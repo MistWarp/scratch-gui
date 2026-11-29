@@ -815,7 +815,7 @@ const Profile = () => {
                                                 variant={profile.followed ? 'secondary' : 'primary'}
                                                 className={styles.railButton}
                                                 busy={followBusy}
-                                                busyLabel={profile.followed ? communityText('Unfollowing…') : communityText('Following…')}
+                                                busyLabel={profile.followed ? communityText('Following…') : communityText('Unfollowing…')}
                                                 onClick={toggleFollow}
                                             >
                                                 {profile.followed ? <UserCheck size={16} /> : <UserPlus size={16} />}

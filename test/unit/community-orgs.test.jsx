@@ -60,7 +60,7 @@ const buttonNamed = (wrapper, label) => wrapper.find('button').filterWhere(node 
 
 const renderOrg = async (path = '/users/studio', data = orgData, profile = {followers: 0, followed: false}) => {
     api.org.mockResolvedValue(data);
-    rotur.profile.mockResolvedValue(profile);
+    if (profile) rotur.profile.mockResolvedValue(profile);
     let wrapper;
     await act(async () => {
         wrapper = mount(
@@ -215,6 +215,46 @@ describe('Rotur orgs on MistWarp', () => {
         expect(wrapper.text()).toContain('2followers');
         expect(wrapper.text()).toContain('Rotur said no');
         expect(buttonNamed(wrapper, 'Following').exists()).toBe(true);
+    });
+
+    test('a follow still on its way says it is following', async () => {
+        mockUser = {username: 'ada'};
+        let finish;
+        rotur.follow.mockReturnValue(new Promise(resolve => {
+            finish = resolve;
+        }));
+        const wrapper = await renderOrg('/users/studio', orgData, {followers: 1, followed: false});
+        await act(async () => {
+            buttonNamed(wrapper, 'Follow').simulate('click');
+            await Promise.resolve();
+        });
+        wrapper.update();
+        const pending = wrapper.find('button[aria-busy=true]');
+        expect(pending.text()).toContain('Following…');
+        expect(pending.text()).not.toContain('Unfollowing…');
+        await act(async () => {
+            finish({});
+            await Promise.resolve();
+        });
+        wrapper.update();
+        expect(wrapper.find('button[aria-pressed=true]').text()).toBe('Following');
+    });
+
+    test('followers that could not load can be tried again', async () => {
+        mockUser = {username: 'ada'};
+        api.org.mockResolvedValue(orgData);
+        rotur.profile.mockRejectedValueOnce(new Error('rate limited')).mockResolvedValue({followers: 7, followed: false});
+        const wrapper = await renderOrg('/users/studio', orgData, null);
+        expect(wrapper.text()).toContain('Could not load followers.');
+        expect(buttonNamed(wrapper, 'Follow').exists()).toBe(false);
+        await act(async () => {
+            buttonNamed(wrapper, 'Try again').simulate('click');
+            await Promise.resolve();
+            await Promise.resolve();
+        });
+        wrapper.update();
+        expect(wrapper.text()).toContain('7followers');
+        expect(buttonNamed(wrapper, 'Follow').exists()).toBe(true);
     });
 
     test('a signed-out visitor is asked to sign in to follow', async () => {

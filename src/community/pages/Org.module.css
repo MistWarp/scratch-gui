@@ -121,10 +121,6 @@
     gap: 9px;
 }
 
-.followAction:empty {
-    display: none;
-}
-
 .externalLinks {
     display: grid;
     gap: 9px;
