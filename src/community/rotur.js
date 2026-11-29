@@ -94,7 +94,8 @@ const cachedGet = (path, params = {}) => {
     }
     pruneCache();
     const promise = get(path, params).then(data => {
-        cache.set(key, {time: Date.now(), data});
+        if (data === null || typeof data === 'undefined') cache.delete(key);
+        else cache.set(key, {time: Date.now(), data});
         pruneCache();
         return data;
     }, err => {
