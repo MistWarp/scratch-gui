@@ -35,8 +35,7 @@ const markProjectHistoryLoading = () => {
     return setState({phase: 'loading', data: null, error: null});
 };
 
-const remoteProjectKey = project => (project ?
-    `${project.id || ''}:${project.gitHead || ''}:${project.workspaceUrl || ''}` : '');
+const remoteProjectKey = project => (project ? `${project.id || ''}:${project.gitHead || ''}` : '');
 
 const gitAuthor = (name, date) => ({
     name: name || '',
@@ -156,7 +155,8 @@ const ensureProjectHistoryHydrated = vm => {
         })
         .then(async manifest => {
             if (project.gitHead && manifest.head && manifest.head !== project.gitHead) {
-                throw new Error('The project history changed while it was loading. Try again.');
+                throw Object.assign(new Error('The saved history of this project moved on after you opened it. ' +
+                    'Reload the project to continue.'), {code: 'head_changed'});
             }
             if (project.gitBranch) await checkoutMwpBranch(project.gitBranch);
             hydration.ready = true;

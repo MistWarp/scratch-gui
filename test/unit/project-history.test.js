@@ -29,6 +29,7 @@ const {
     adoptImportedProjectHistory,
     ensureProjectHistoryHydrated,
     getProjectHistoryState,
+    isProjectHistoryHydrated,
     markProjectHistoryLoading,
     preloadProjectHistory,
     setRemoteProjectHistory,
@@ -184,5 +185,38 @@ describe('project history preload', () => {
         expect(mockImportMwp).toHaveBeenCalledTimes(1);
         expect(mockCheckoutMwpBranch).toHaveBeenCalledWith('main');
         expect(projectSession(vm).historyHydration).toMatchObject({ready: true, manifest: {head, branch: 'main'}});
+    });
+
+    test('a saved new project stays hydrated once the server reports its workspace', () => {
+        const vm = {};
+        adoptImportedProjectHistory(vm, {head: 'e'.repeat(40)}, {id: 'project-4', gitHead: 'e'.repeat(40)});
+        setRemoteProjectHistory({
+            id: 'project-4',
+            gitHead: 'e'.repeat(40),
+            workspaceUrl: 'https://example.com/v1/projects/project-4/workspace.mwp'
+        });
+        expect(isProjectHistoryHydrated(vm)).toBe(true);
+        setRemoteProjectHistory({id: 'project-4', gitHead: 'f'.repeat(40)});
+        expect(isProjectHistoryHydrated(vm)).toBe(false);
+    });
+
+    test('asks for a reload when the saved workspace moved past the open project', async () => {
+        const project = {
+            id: 'project-3',
+            gitHead: 'c'.repeat(40),
+            gitBranch: 'main',
+            workspaceUrl: 'https://example.com/workspace.mwp'
+        };
+        const vm = {};
+        mockFetchWorkspace.mockResolvedValue('workspace');
+        mockImportMwp.mockResolvedValue({head: 'd'.repeat(40), branch: 'main'});
+        setRemoteProjectHistory(project);
+
+        await expect(ensureProjectHistoryHydrated(vm)).rejects.toMatchObject({
+            code: 'head_changed',
+            message: expect.stringContaining('Reload the project')
+        });
+        expect(mockDeleteRepo).toHaveBeenCalled();
+        expect(projectSession(vm).historyHydration).toBeNull();
     });
 });
