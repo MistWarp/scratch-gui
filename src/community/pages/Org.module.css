@@ -86,7 +86,8 @@
 
 .stats {
     display: flex;
-    gap: 15px;
+    flex-wrap: wrap;
+    gap: 10px 15px;
     margin: 18px 0;
     padding: 14px 0;
     border-top: 1px solid var(--mw-border);
@@ -113,6 +114,15 @@
 
 .stats strong {
     color: var(--mw-text);
+}
+
+.followAction {
+    display: grid;
+    gap: 9px;
+}
+
+.followAction:empty {
+    display: none;
 }
 
 .externalLinks {

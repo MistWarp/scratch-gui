@@ -1,7 +1,7 @@
 import {formatCommunityMessage, getCommunityLocale} from '../locale.js';
 import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 /* eslint-disable react/jsx-no-bind, max-len */
-import React, {useCallback, useEffect, useState} from 'react';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
 import PropTypes from 'prop-types';
 import {
     BookOpen,
@@ -12,8 +12,11 @@ import {
     Link2,
     MapPin,
     Plus,
+    Rss,
     Settings,
     Trophy,
+    UserCheck,
+    UserPlus,
     Users
 } from 'lucide-react';
 import {Link, useSearchParams} from 'react-router-dom';
@@ -64,10 +67,17 @@ const Org = ({name}) => {
     const requestedTab = searchParams.get('tab');
     const activeTab = TAB_KEYS.includes(requestedTab) ? requestedTab : 'projects';
     const beginLoad = useLatest();
-    const {user} = useUser();
+    const {user, loading: userLoading, login} = useUser();
     const viewer = user ? user.username : '';
     const context = `${name}\u0000${viewer}`;
     const data = loaded.context === context ? loaded.data : null;
+    const [follow, setFollow] = useState({context: '', followers: 0, followed: false});
+    const [followBusy, setFollowBusy] = useState(false);
+    const [followError, setFollowError] = useState('');
+    const contextRef = useRef(context);
+    contextRef.current = context;
+    const followLocks = useRef(new Set());
+    const followState = follow.context === context ? follow : null;
 
     const load = useCallback(() => {
         const fresh = beginLoad();
@@ -87,6 +97,22 @@ const Org = ({name}) => {
     useEffect(() => {
         load();
     }, [load]);
+
+    useEffect(() => {
+        let live = true;
+        setFollowBusy(false);
+        setFollowError('');
+        Promise.resolve()
+            .then(() => rotur.profile(name))
+            .then(profile => {
+                if (!live || !profile || typeof profile !== 'object') return;
+                setFollow({context, followers: Number(profile.followers) || 0, followed: Boolean(profile.followed)});
+            })
+            .catch(() => {});
+        return () => {
+            live = false;
+        };
+    }, [context, name]);
 
     useEffect(() => {
         const org = data && data.org;
@@ -120,6 +146,33 @@ const Org = ({name}) => {
     const links = safeLinks(org.links);
     const roturPage = `${ROTUR}/@${encodeURIComponent(handle)}`;
     const roturSettings = `${ROTUR}/orgs/${encodeURIComponent(handle)}/settings`;
+
+    const toggleFollow = async () => {
+        const actionContext = contextRef.current;
+        if (!user || !followState || followLocks.current.has(actionContext)) return;
+        followLocks.current.add(actionContext);
+        setFollowBusy(true);
+        setFollowError('');
+        const wasFollowed = followState.followed;
+        const showFollow = followed => setFollow(current => (current.context !== actionContext || current.followed === followed ? current : {
+            ...current,
+            followed,
+            followers: followed ? current.followers + 1 : Math.max(0, current.followers - 1)
+        }));
+        showFollow(!wasFollowed);
+        try {
+            if (wasFollowed) await rotur.unfollow(handle);
+            else await rotur.follow(handle);
+        } catch (e) {
+            if (contextRef.current === actionContext) {
+                showFollow(wasFollowed);
+                setFollowError((e && e.message) || communityText('Could not update follow.'));
+            }
+        } finally {
+            followLocks.current.delete(actionContext);
+            if (contextRef.current === actionContext) setFollowBusy(false);
+        }
+    };
 
     const tabItems = [
         {key: 'projects', label: <>{communityText('Projects')} <b>{projects.length}</b></>},
@@ -228,6 +281,24 @@ const Org = ({name}) => {
                             <div className={styles.stats}>
                                 <button type="button" onClick={() => selectTab('members')}><Users size={16} /><strong>{formatNumber(memberCount)}</strong><span>{communityText('members')}</span></button>
                                 <span><FolderKanban size={16} /><strong>{formatNumber(projects.length)}</strong><span>{communityText('projects')}</span></span>
+                                {followState ? <span><Rss size={16} /><strong>{formatNumber(followState.followers)}</strong><span>{communityText('followers')}</span></span> : null}
+                            </div>
+                            <div className={styles.followAction}>
+                                {user && followState ? (
+                                    <Button
+                                        variant={followState.followed ? 'secondary' : 'primary'}
+                                        busy={followBusy}
+                                        busyLabel={followState.followed ? communityText('Unfollowing…') : communityText('Following…')}
+                                        onClick={toggleFollow}
+                                    >
+                                        {followState.followed ? <UserCheck size={16} /> : <UserPlus size={16} />}
+                                        {followState.followed ? communityText('Following') : communityText('Follow')}
+                                    </Button>
+                                ) : null}
+                                {!user && !userLoading ? (
+                                    <Button variant="primary" onClick={login}><UserPlus size={16} />{communityText('Sign in to follow')}</Button>
+                                ) : null}
+                                {followError ? <StatusMessage error>{followError}</StatusMessage> : null}
                             </div>
                             {links.length ? (
                                 <div className={styles.externalLinks}>
