@@ -100,6 +100,51 @@ describe('MistWarp project upload packaging', () => {
             expect.objectContaining({id: project.id, gitHead: 'abc'}), false);
     });
 
+    test('points history loading at the saved head after an unhydrated save', async () => {
+        const project = {id: 'project-1', isOwner: true, workspaceUrl: '/w.mwp', gitHead: 'opened', edited: 10};
+        rememberPlatformProject(project);
+        mockGetProject.mockResolvedValue({project});
+        mockUploadProject.mockResolvedValue({ok: true, project: {gitHead: 'abc', edited: 20}});
+        const vm = {saveProjectSb3DontZip: () => ({'project.json': '{}'})};
+        await publishToMistWarp({vm});
+        const {adoptImportedProjectHistory, setRemoteProjectHistory} =
+            require('../../src/lib/git/project-history.js');
+        expect(mockDeleteRepo).toHaveBeenCalled();
+        expect(adoptImportedProjectHistory).not.toHaveBeenCalled();
+        expect(setRemoteProjectHistory).toHaveBeenLastCalledWith(expect.objectContaining({
+            id: 'project-1', gitHead: 'abc', workspaceUrl: '/w.mwp'
+        }));
+    });
+
+    test('keeps a hydrated history usable after saving to it', async () => {
+        const project = {id: 'project-1', isOwner: true, workspaceUrl: '/w.mwp', gitHead: 'opened', edited: 10};
+        rememberPlatformProject(project);
+        mockGetProject.mockResolvedValue({project});
+        mockUploadProject.mockResolvedValue({ok: true, project: {gitHead: 'abc', gitBranch: 'main', edited: 20}});
+        const {adoptImportedProjectHistory, isProjectHistoryHydrated} =
+            require('../../src/lib/git/project-history.js');
+        isProjectHistoryHydrated.mockReturnValueOnce(true);
+        const vm = {saveProjectSb3DontZip: () => ({'project.json': '{}'})};
+        await publishToMistWarp({vm});
+        expect(mockDeleteRepo).not.toHaveBeenCalled();
+        expect(adoptImportedProjectHistory).toHaveBeenCalledWith(vm, {head: 'abc'},
+            expect.objectContaining({id: 'project-1', gitHead: 'abc', workspaceUrl: '/w.mwp'}), false);
+    });
+
+    test('reloads history when the server saved a different head than the local repository', async () => {
+        const project = {id: 'project-1', isOwner: true, workspaceUrl: '/w.mwp', gitHead: 'opened', edited: 10};
+        rememberPlatformProject(project);
+        mockGetProject.mockResolvedValue({project});
+        mockUploadProject.mockResolvedValue({ok: true, project: {gitHead: 'merged', edited: 20}});
+        const {adoptImportedProjectHistory, isProjectHistoryHydrated, setRemoteProjectHistory} =
+            require('../../src/lib/git/project-history.js');
+        isProjectHistoryHydrated.mockReturnValueOnce(true);
+        const vm = {saveProjectSb3DontZip: () => ({'project.json': '{}'})};
+        await publishToMistWarp({vm});
+        expect(adoptImportedProjectHistory).not.toHaveBeenCalled();
+        expect(setRemoteProjectHistory).toHaveBeenLastCalledWith(expect.objectContaining({gitHead: 'merged'}));
+    });
+
     test('keeps history replacement pending when an upload fails', async () => {
         rememberPlatformProject({id: 'project-1', isOwner: true});
         const vm = {saveProjectSb3DontZip: () => ({'project.json': '{"targets":[]}'})};

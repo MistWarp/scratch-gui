@@ -295,7 +295,8 @@ const publishWorkspace = async ({
         const remoteHead = replaceHistory ? '' :
             remixBaseHead || (platformProject?.workspaceUrl ? platformProject.gitHead : '');
         const additionalParents = [];
-        if (remoteHead && !isProjectHistoryHydrated(vm)) {
+        const localHistoryComplete = !remoteHead || isProjectHistoryHydrated(vm);
+        if (!localHistoryComplete) {
             if (!baseHistory) {
                 baseHistory = await getProjectCommits(platformId, platformProject.projectJsonUrl);
             }
@@ -371,6 +372,10 @@ const publishWorkspace = async ({
         if (replaceHistory) {
             platformProject = {...platformProject, gitHead: mwp.manifest.head, gitBranch: mwp.manifest.branch};
             adoptImportedProjectHistory(vm, mwp.manifest, platformProject, false);
+        } else if (localHistoryComplete && platformProject.gitHead === mwp.manifest.head) {
+            adoptImportedProjectHistory(vm, mwp.manifest, platformProject, false);
+        } else {
+            setRemoteProjectHistory(platformProject);
         }
         if (updateOnly) setSaveFeedback(vm, 'cloud');
         onProgress({phase: 'finish', message: 'Updating pushed history'});

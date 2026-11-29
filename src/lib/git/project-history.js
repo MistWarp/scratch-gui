@@ -156,7 +156,8 @@ const ensureProjectHistoryHydrated = vm => {
         })
         .then(async manifest => {
             if (project.gitHead && manifest.head && manifest.head !== project.gitHead) {
-                throw new Error('The project history changed while it was loading. Try again.');
+                throw Object.assign(new Error('This project was saved somewhere else after you opened it, ' +
+                    'so its history no longer matches. Reload the project to continue.'), {code: 'head_changed'});
             }
             if (project.gitBranch) await checkoutMwpBranch(project.gitBranch);
             hydration.ready = true;
