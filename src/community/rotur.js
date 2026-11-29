@@ -94,7 +94,8 @@ const cachedGet = (path, params = {}) => {
     }
     pruneCache();
     const promise = get(path, params).then(data => {
-        cache.set(key, {time: Date.now(), data});
+        if (data === null || typeof data === 'undefined') cache.delete(key);
+        else cache.set(key, {time: Date.now(), data});
         pruneCache();
         return data;
     }, err => {
@@ -258,14 +259,20 @@ const rotur = {
     avatar,
     banner,
     profile: getProfile,
-    follow: username => get('/follow', {username}).then(data => {
+    follow: username => {
         cache.clear();
-        return data;
-    }),
-    unfollow: username => get('/unfollow', {username}).then(data => {
+        return get('/follow', {username}).then(data => {
+            cache.clear();
+            return data;
+        });
+    },
+    unfollow: username => {
         cache.clear();
-        return data;
-    }),
+        return get('/unfollow', {username}).then(data => {
+            cache.clear();
+            return data;
+        });
+    },
     // The only follow list Rotur gives out: the signed-in account's own following.
     myFollowing: () => cachedGet('/v2/me/following'),
     badgePreferences: () => authenticatedAction(

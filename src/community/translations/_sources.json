@@ -742,7 +742,7 @@
   "No collections yet": [
     "src/community/components/CollectionSaveModal.jsx:157",
     "src/community/components/MyStuffSpaces.jsx:84",
-    "src/community/pages/Org.jsx:151"
+    "src/community/pages/Org.jsx:226"
   ],
   "You do not have any collections yet.": [
     "src/community/components/CollectionSaveModal.jsx:158"
@@ -801,7 +801,7 @@
   "New collection": [
     "src/community/components/CollectionSaveModal.jsx:203",
     "src/community/components/MyStuffSpaces.jsx:47",
-    "src/community/pages/Org.jsx:150"
+    "src/community/pages/Org.jsx:225"
   ],
   "Collection name": [
     "src/community/components/CollectionSaveModal.jsx:208"
@@ -1227,21 +1227,21 @@
     "src/community/components/ExploreNav.jsx:11",
     "src/community/components/Footer.jsx:72",
     "src/community/components/MyStuffSpaces.jsx:107",
-    "src/community/pages/Org.jsx:127",
+    "src/community/pages/Org.jsx:202",
     "src/community/pages/Spaces.jsx:23"
   ],
   "Studios": [
     "src/community/components/ExploreNav.jsx:12",
     "src/community/components/Footer.jsx:71",
     "src/community/components/MyStuffSpaces.jsx:96",
-    "src/community/pages/Org.jsx:126",
+    "src/community/pages/Org.jsx:201",
     "src/community/pages/Spaces.jsx:22"
   ],
   "Collections": [
     "src/community/components/ExploreNav.jsx:13",
     "src/community/components/MyStuffSpaces.jsx:41",
     "src/community/pages/MyStuff.jsx:224",
-    "src/community/pages/Org.jsx:128",
+    "src/community/pages/Org.jsx:203",
     "src/community/pages/Spaces.jsx:24"
   ],
   "Creators": [
@@ -1606,6 +1606,7 @@
     "src/community/components/HomeDiscovery.jsx:91",
     "src/community/components/HomeGames.jsx:88",
     "src/community/pages/Collection.jsx:76",
+    "src/community/pages/Org.jsx:318",
     "src/community/pages/Profile.jsx:822",
     "src/community/pages/Space.jsx:247",
     "src/community/pages/Studio.jsx:120",
@@ -1614,6 +1615,7 @@
   "Follow": [
     "src/community/components/HomeDiscovery.jsx:91",
     "src/community/pages/Collection.jsx:76",
+    "src/community/pages/Org.jsx:318",
     "src/community/pages/Profile.jsx:822",
     "src/community/pages/Space.jsx:247"
   ],
@@ -2024,7 +2026,7 @@
     "src/community/pages/ManageSpace.jsx:36",
     "src/community/pages/ManageSpace.jsx:806",
     "src/community/pages/Notifications.jsx:103",
-    "src/community/pages/Org.jsx:125",
+    "src/community/pages/Org.jsx:200",
     "src/community/pages/Profile.jsx:537",
     "src/community/pages/Profile.jsx:608",
     "src/community/pages/Search.jsx:222",
@@ -2184,7 +2186,7 @@
     "src/community/components/MyStuffProjects.jsx:202",
     "src/community/components/classroom/StudentHome.jsx:228",
     "src/community/pages/ClassroomStudent.jsx:132",
-    "src/community/pages/Org.jsx:188",
+    "src/community/pages/Org.jsx:263",
     "src/community/pages/Space.jsx:317",
     "src/community/pages/Studio.jsx:144"
   ],
@@ -2322,7 +2324,7 @@
   ],
   "New studio": [
     "src/community/components/MyStuffSpaces.jsx:60",
-    "src/community/pages/Org.jsx:136"
+    "src/community/pages/Org.jsx:211"
   ],
   "Could not load your spaces.": [
     "src/community/components/MyStuffSpaces.jsx:72"
@@ -2332,7 +2334,7 @@
   ],
   "No studios yet": [
     "src/community/components/MyStuffSpaces.jsx:99",
-    "src/community/pages/Org.jsx:137"
+    "src/community/pages/Org.jsx:212"
   ],
   "You do not have any studios yet.": [
     "src/community/components/MyStuffSpaces.jsx:100"
@@ -2342,7 +2344,7 @@
   ],
   "No challenges yet": [
     "src/community/components/MyStuffSpaces.jsx:111",
-    "src/community/pages/Org.jsx:144"
+    "src/community/pages/Org.jsx:219"
   ],
   "You have not joined or followed any challenges yet.": [
     "src/community/components/MyStuffSpaces.jsx:112"
@@ -3439,7 +3441,7 @@
   ],
   "About": [
     "src/community/components/ProjectInfoPanel.jsx:137",
-    "src/community/pages/Org.jsx:130"
+    "src/community/pages/Org.jsx:205"
   ],
   "Details": [
     "src/community/components/ProjectInfoPanel.jsx:138",
@@ -4037,7 +4039,7 @@
     "src/community/components/StandingBanner.jsx:31",
     "src/community/components/StandingBanner.jsx:51",
     "src/community/components/StandingBanner.jsx:100",
-    "src/community/pages/Org.jsx:238"
+    "src/community/pages/Org.jsx:333"
   ],
   "Rotur has a new way to sign in. Reconnect once to stay signed in to MistWarp.": [
     "src/community/components/StandingBanner.jsx:66"
@@ -4252,7 +4254,7 @@
   ],
   "Members": [
     "src/community/components/classroom/ClassGroups.jsx:60",
-    "src/community/pages/Org.jsx:129"
+    "src/community/pages/Org.jsx:204"
   ],
   "{value1, plural, =0 {Nobody picked yet.} one {# student picked.} other {# students picked.}}": [
     "src/community/components/classroom/ClassGroups.jsx:62"
@@ -5425,7 +5427,7 @@
   "Admin": [
     "src/community/pages/Admin.jsx:338",
     "src/community/pages/ClassroomSchool.jsx:84",
-    "src/community/pages/Org.jsx:203",
+    "src/community/pages/Org.jsx:278",
     "src/community/pages/admin/AdminsSection.jsx:37",
     "src/community/pages/admin/UserDetailCard.jsx:377",
     "src/community/pages/admin/UserManager.jsx:157"
@@ -7875,88 +7877,111 @@
     "src/community/pages/Notifications.jsx:780"
   ],
   "Organisation not found.": [
-    "src/community/pages/Org.jsx:78"
+    "src/community/pages/Org.jsx:90"
   ],
   "Could not load this organisation.": [
-    "src/community/pages/Org.jsx:79"
+    "src/community/pages/Org.jsx:91"
   ],
   "Loading organisation…": [
-    "src/community/pages/Org.jsx:110"
+    "src/community/pages/Org.jsx:158"
+  ],
+  "Could not update follow.": [
+    "src/community/pages/Org.jsx:191",
+    "src/community/pages/Profile.jsx:343"
   ],
   "Studios run by {org}": [
-    "src/community/pages/Org.jsx:135"
+    "src/community/pages/Org.jsx:210"
   ],
   "Create the first studio for {org}.": [
-    "src/community/pages/Org.jsx:138"
+    "src/community/pages/Org.jsx:213"
   ],
   "{org} has not published any studios.": [
-    "src/community/pages/Org.jsx:139"
+    "src/community/pages/Org.jsx:214"
   ],
   "Challenges from {org}": [
-    "src/community/pages/Org.jsx:142"
+    "src/community/pages/Org.jsx:217"
   ],
   "New challenge": [
-    "src/community/pages/Org.jsx:143"
+    "src/community/pages/Org.jsx:218"
   ],
   "Create the first challenge for {org}.": [
-    "src/community/pages/Org.jsx:145"
+    "src/community/pages/Org.jsx:220"
   ],
   "{org} has not published any challenges.": [
-    "src/community/pages/Org.jsx:146"
+    "src/community/pages/Org.jsx:221"
   ],
   "Collections by {org}": [
-    "src/community/pages/Org.jsx:149"
+    "src/community/pages/Org.jsx:224"
   ],
   "Create the first collection for {org}.": [
-    "src/community/pages/Org.jsx:152"
+    "src/community/pages/Org.jsx:227"
   ],
   "{org} has not published any collections.": [
-    "src/community/pages/Org.jsx:153"
+    "src/community/pages/Org.jsx:228"
   ],
   "Organisation content": [
-    "src/community/pages/Org.jsx:182"
+    "src/community/pages/Org.jsx:257"
   ],
   "Projects by {org}": [
-    "src/community/pages/Org.jsx:187"
+    "src/community/pages/Org.jsx:262"
   ],
   "Move one of your projects here from its Ownership settings.": [
-    "src/community/pages/Org.jsx:187"
+    "src/community/pages/Org.jsx:262"
   ],
   "Projects this organisation owns will appear here.": [
-    "src/community/pages/Org.jsx:188"
+    "src/community/pages/Org.jsx:263"
   ],
   "{count, plural, one {# member} other {# members}}": [
-    "src/community/pages/Org.jsx:198"
+    "src/community/pages/Org.jsx:273"
   ],
   "Only members who chose to be listed are shown.": [
-    "src/community/pages/Org.jsx:198"
+    "src/community/pages/Org.jsx:273"
   ],
   "Member": [
-    "src/community/pages/Org.jsx:203"
+    "src/community/pages/Org.jsx:278"
   ],
   "No listed members": [
-    "src/community/pages/Org.jsx:206"
+    "src/community/pages/Org.jsx:281"
   ],
   "Members of this organisation have chosen not to be listed.": [
-    "src/community/pages/Org.jsx:206"
+    "src/community/pages/Org.jsx:281"
   ],
   "About {org}": [
-    "src/community/pages/Org.jsx:212"
+    "src/community/pages/Org.jsx:287"
   ],
   "No README yet": [
-    "src/community/pages/Org.jsx:213"
+    "src/community/pages/Org.jsx:288"
   ],
   "This organisation has not written about itself yet.": [
-    "src/community/pages/Org.jsx:213"
+    "src/community/pages/Org.jsx:288"
   ],
   "members": [
-    "src/community/pages/Org.jsx:229"
+    "src/community/pages/Org.jsx:304"
   ],
   "projects": [
-    "src/community/pages/Org.jsx:230"
+    "src/community/pages/Org.jsx:305"
+  ],
+  "followers": [
+    "src/community/pages/Org.jsx:306",
+    "src/community/pages/Profile.jsx:803"
+  ],
+  "Following…": [
+    "src/community/pages/Org.jsx:313",
+    "src/community/pages/Profile.jsx:818"
+  ],
+  "Unfollowing…": [
+    "src/community/pages/Org.jsx:313",
+    "src/community/pages/Profile.jsx:818"
+  ],
+  "Sign in to follow": [
+    "src/community/pages/Org.jsx:322",
+    "src/community/pages/Profile.jsx:868"
+  ],
+  "Could not load followers.": [
+    "src/community/pages/Org.jsx:324"
   ],
   "Manage organisation": [
-    "src/community/pages/Org.jsx:239"
+    "src/community/pages/Org.jsx:334"
   ],
   "{count} days": [
     "src/community/pages/PaidPerks.jsx:34",
@@ -8191,9 +8216,6 @@
     "src/community/pages/Profile.jsx:296",
     "src/community/pages/Profile.jsx:452"
   ],
-  "Could not update follow.": [
-    "src/community/pages/Profile.jsx:343"
-  ],
   "User not found": [
     "src/community/pages/Profile.jsx:465"
   ],
@@ -8295,18 +8317,9 @@
   "Themes this user publishes will appear here.": [
     "src/community/pages/Profile.jsx:754"
   ],
-  "followers": [
-    "src/community/pages/Profile.jsx:803"
-  ],
   "following": [
     "src/community/pages/Profile.jsx:805",
     "src/community/pages/Profile.jsx:807"
-  ],
-  "Unfollowing…": [
-    "src/community/pages/Profile.jsx:818"
-  ],
-  "Following…": [
-    "src/community/pages/Profile.jsx:818"
   ],
   "Send {value1} credits on Rotur": [
     "src/community/pages/Profile.jsx:831",
@@ -8329,9 +8342,6 @@
   ],
   "Block": [
     "src/community/pages/Profile.jsx:855"
-  ],
-  "Sign in to follow": [
-    "src/community/pages/Profile.jsx:868"
   ],
   "Edit profile": [
     "src/community/pages/Profile.jsx:879"

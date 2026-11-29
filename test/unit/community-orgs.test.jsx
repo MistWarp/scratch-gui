@@ -9,14 +9,27 @@ import OrgLabel, {isOrgOwned, ownershipMovable} from '../../src/community/compon
 import OrgMoveRow from '../../src/community/components/OrgMoveRow.jsx';
 import {ownerOptions, publishableOrgs} from '../../src/community/use-publishable-orgs.js';
 import api from '../../src/community/api';
+import rotur from '../../src/community/rotur.js';
+
+let mockUser = null;
+const mockLogin = jest.fn();
 
 jest.mock('../../src/community/api', () => ({
     __esModule: true,
     default: {org: jest.fn()}
 }));
 jest.mock('../../src/community/rotur.js', () => ({
-    avatar: name => `https://avatars.rotur.dev/${name}`,
-    banner: name => `https://avatars.rotur.dev/.banners/${name}`
+    __esModule: true,
+    default: {
+        avatar: name => `https://avatars.rotur.dev/${name}`,
+        banner: name => `https://avatars.rotur.dev/.banners/${name}`,
+        profile: jest.fn(),
+        follow: jest.fn(),
+        unfollow: jest.fn()
+    }
+}));
+jest.mock('../../src/community/UserContext.jsx', () => ({
+    useUser: () => ({user: mockUser, loading: false, login: mockLogin})
 }));
 jest.mock('../../src/community/i18n.jsx', () => ({
     useCommunityIntl: () => ({text: (key, values) => (values ? `${key} ${JSON.stringify(values)}` : key)})
@@ -43,8 +56,11 @@ const orgData = {
     canManage: false
 };
 
-const renderOrg = async (path = '/users/studio', data = orgData) => {
+const buttonNamed = (wrapper, label) => wrapper.find('button').filterWhere(node => node.text() === label);
+
+const renderOrg = async (path = '/users/studio', data = orgData, profile = {followers: 0, followed: false}) => {
     api.org.mockResolvedValue(data);
+    if (profile) rotur.profile.mockResolvedValue(profile);
     let wrapper;
     await act(async () => {
         wrapper = mount(
@@ -65,6 +81,14 @@ const renderOrg = async (path = '/users/studio', data = orgData) => {
 };
 
 describe('Rotur orgs on MistWarp', () => {
+    beforeEach(() => {
+        mockUser = null;
+        mockLogin.mockClear();
+        rotur.profile.mockReset();
+        rotur.follow.mockReset();
+        rotur.unfollow.mockReset();
+    });
+
     test('an org account is told apart from a person by Rotur', () => {
         expect(accountKind({account_type: 'org'})).toBe('org');
         expect(accountKind({account_type: 'bot'})).toBe('person');
@@ -160,6 +184,86 @@ describe('Rotur orgs on MistWarp', () => {
         expect(wrapper.find('a[href="https://rotur.dev/orgs/studio/settings"]').exists()).toBe(false);
         expect(wrapper.find('a[href="https://studio.example"]').exists()).toBe(true);
         expect(wrapper.text()).not.toContain('javascript');
+    });
+
+    test('a signed-in person can follow an org on Rotur', async () => {
+        mockUser = {username: 'ada'};
+        rotur.follow.mockResolvedValue({});
+        const wrapper = await renderOrg('/users/studio', orgData, {followers: 4, followed: false});
+        expect(rotur.profile).toHaveBeenCalledWith('studio');
+        expect(wrapper.text()).toContain('4followers');
+        await act(async () => {
+            buttonNamed(wrapper, 'Follow').simulate('click');
+            await Promise.resolve();
+        });
+        wrapper.update();
+        expect(rotur.follow).toHaveBeenCalledWith('studio');
+        expect(wrapper.text()).toContain('5followers');
+        expect(buttonNamed(wrapper, 'Following').exists()).toBe(true);
+    });
+
+    test('an unfollow Rotur refuses is put back with its reason', async () => {
+        mockUser = {username: 'ada'};
+        rotur.unfollow.mockRejectedValue(new Error('Rotur said no'));
+        const wrapper = await renderOrg('/users/studio', orgData, {followers: 2, followed: true});
+        await act(async () => {
+            buttonNamed(wrapper, 'Following').simulate('click');
+            await Promise.resolve();
+        });
+        wrapper.update();
+        expect(rotur.unfollow).toHaveBeenCalledWith('studio');
+        expect(wrapper.text()).toContain('2followers');
+        expect(wrapper.text()).toContain('Rotur said no');
+        expect(buttonNamed(wrapper, 'Following').exists()).toBe(true);
+    });
+
+    test('a follow still on its way says it is following', async () => {
+        mockUser = {username: 'ada'};
+        let finish;
+        rotur.follow.mockReturnValue(new Promise(resolve => {
+            finish = resolve;
+        }));
+        const wrapper = await renderOrg('/users/studio', orgData, {followers: 1, followed: false});
+        await act(async () => {
+            buttonNamed(wrapper, 'Follow').simulate('click');
+            await Promise.resolve();
+        });
+        wrapper.update();
+        const pending = wrapper.find('button[aria-busy=true]');
+        expect(pending.text()).toContain('Following…');
+        expect(pending.text()).not.toContain('Unfollowing…');
+        await act(async () => {
+            finish({});
+            await Promise.resolve();
+        });
+        wrapper.update();
+        expect(wrapper.find('button[aria-pressed=true]').text()).toBe('Following');
+    });
+
+    test('followers that could not load can be tried again', async () => {
+        mockUser = {username: 'ada'};
+        api.org.mockResolvedValue(orgData);
+        rotur.profile.mockRejectedValueOnce(new Error('rate limited')).mockResolvedValue({followers: 7, followed: false});
+        const wrapper = await renderOrg('/users/studio', orgData, null);
+        expect(wrapper.text()).toContain('Could not load followers.');
+        expect(buttonNamed(wrapper, 'Follow').exists()).toBe(false);
+        await act(async () => {
+            buttonNamed(wrapper, 'Try again').simulate('click');
+            await Promise.resolve();
+            await Promise.resolve();
+        });
+        wrapper.update();
+        expect(wrapper.text()).toContain('7followers');
+        expect(buttonNamed(wrapper, 'Follow').exists()).toBe(true);
+    });
+
+    test('a signed-out visitor is asked to sign in to follow', async () => {
+        const wrapper = await renderOrg();
+        const signIn = buttonNamed(wrapper, 'Sign in to follow');
+        expect(signIn.exists()).toBe(true);
+        signIn.simulate('click');
+        expect(mockLogin).toHaveBeenCalled();
+        expect(buttonNamed(wrapper, 'Follow').exists()).toBe(false);
     });
 
     test('managers see creation links for the org', async () => {
