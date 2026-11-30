@@ -20,7 +20,8 @@ const isCacheEntry = (value: unknown): value is CacheEntry =>
 const pathSegments = (path: string): string[] => (path.split('?')[0] ?? '').split('/').filter(Boolean);
 
 export const isCacheNeutral = (path: string): boolean =>
-    path.endsWith('/view') || path.endsWith('/live') || path === '/errors';
+    path.endsWith('/view') || path.endsWith('/live') || path === '/errors' ||
+    /^\/projects\/[^/]+\/upload-parts(?:\/[^/]+\/complete)?$/.test(path);
 
 export const staleCacheTest = (method: string, path: string): CachedPathTest | null => {
     const [collection, id, action] = pathSegments(path);

@@ -340,7 +340,7 @@ const publishWorkspace = async ({
         const expectedEdited = platformProject.edited;
         onProgress({phase: 'upload', message: 'Uploading project'});
         const upload = () => uploadProject(uploadId, sb3Blob, thumbnail, (loaded, total) => {
-            const percent = total > 0 ? Math.min(100, Math.round((loaded / total) * 100)) : null;
+            const percent = total > 0 ? Math.min(100, Math.floor((loaded / total) * 100)) : null;
             onProgress({
                 phase: 'upload',
                 message: percent !== null && percent >= 100 ? 'Processing on server' :

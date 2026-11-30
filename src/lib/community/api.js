@@ -9,6 +9,7 @@ import {
 } from '../../community/api-errors.js';
 import {reportActionableError} from '../error-reporter.js';
 import {createPlatformApi, staleCacheTest} from '../../modules/platform-api';
+import {uploadProjectForm} from '../../modules/project-upload';
 import {session as sessionStore} from '../../modules/storage';
 
 const API_BASE = process.env.MW_API_BASE || 'https://api.mistwarp.org/v1';
@@ -63,6 +64,17 @@ const request = (path, {raw = false, ...options} = {}) => (raw ?
 const logout = () => platformApi.logout();
 
 const uploadXhr = (path, form, onUploadProgress) => platformApi.upload(path, form, onUploadProgress);
+
+const uploadWithSessionRefresh = async (path, form, onUploadProgress) => {
+    try {
+        return await uploadXhr(path, form, onUploadProgress);
+    } catch (e) {
+        if (e.status !== 401) throw e;
+        storeSession(null);
+        if (!(await refreshSession())) throw e;
+        return uploadXhr(path, form, onUploadProgress);
+    }
+};
 
 const createProject = payload => request('/projects', {method: 'POST', body: payload});
 
@@ -217,14 +229,9 @@ const uploadProject = async (id, sb3Blob, thumbnailBlob, onUploadProgress, {
     if (thumbnailBlob) {
         form.append('thumbnail', thumbnailBlob, 'thumb.png');
     }
-    const path = `/projects/${id}/upload`;
     try {
-        return await uploadXhr(path, form, onUploadProgress);
-    } catch (e) {
-        if (e.status !== 401) throw e;
-        storeSession(null);
-        if (!(await refreshSession())) throw e;
-        return uploadXhr(path, form, onUploadProgress);
+        return await uploadProjectForm({request: platformApi.request, upload: uploadWithSessionRefresh},
+            id, form, onUploadProgress);
     } finally {
         clearApiCache();
         clearContentCache();
