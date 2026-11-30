@@ -10,7 +10,8 @@ const transport = () => {
     const completed: string[] = [];
     const chunks: {path: string; index: string; bytes: number}[] = [];
     const final = jest.fn<(form: FormData) => void>();
-    const onChunk = jest.fn<() => void>();
+    const onChunk = jest.fn<(path: string) => void | Promise<void>>();
+    const onStart = jest.fn<() => void>();
     const api: Pick<PlatformClient, 'request' | 'upload'> = {
         request: <T>(path: string, options?: RequestOptions) => {
             if (path.endsWith('/complete')) {
@@ -18,21 +19,22 @@ const transport = () => {
                 return Promise.resolve({ok: true} as T);
             }
             starts.push(options?.body);
+            onStart();
             return Promise.resolve({token: `token${starts.length.toString()}`} as T);
         },
-        upload: <T>(path: string, form: FormData, progress?: UploadProgress) => {
+        upload: async <T>(path: string, form: FormData, progress?: UploadProgress) => {
             if (path.endsWith('/chunk')) {
                 const data = form.get('chunk') as File;
                 chunks.push({path, index: form.get('index') as string, bytes: data.size});
-                onChunk();
+                await onChunk(path);
             } else {
                 final(form);
             }
             progress?.(10, 10);
-            return Promise.resolve({ok: true} as T);
+            return {ok: true} as T;
         }
     };
-    return {api, starts, completed, chunks, final, onChunk};
+    return {api, starts, completed, chunks, final, onChunk, onStart};
 };
 
 describe('uploadProjectForm', () => {
@@ -64,7 +66,7 @@ describe('uploadProjectForm', () => {
         const progress = jest.fn<UploadProgress>();
 
         const saved = uploadProjectForm(api, '123', form, progress);
-        await jest.runAllTimersAsync();
+        await jest.advanceTimersByTimeAsync(500);
         await expect(saved).resolves.toEqual({ok: true});
 
         expect(starts).toEqual([
@@ -85,5 +87,46 @@ describe('uploadProjectForm', () => {
         expect(progress.mock.calls.slice(0, -1).every(([loaded, total]) => loaded < total)).toBe(true);
         const last = progress.mock.calls.at(-1);
         expect(last?.[0]).toBe(last?.[1]);
+    });
+
+    it('renews already completed parts during a slow workspace upload', async () => {
+        jest.useFakeTimers();
+        const {api, completed, onChunk} = transport();
+        let finishWorkspace: (() => void) | undefined;
+        onChunk.mockImplementation(path => {
+            if (!path.includes('/token2/')) return;
+            return new Promise(resolve => {
+                finishWorkspace = resolve;
+            });
+        });
+        const form = new FormData();
+        form.append('project', archive(90_000_000));
+        form.append('workspace', new Blob(['workspace']));
+        const saved = uploadProjectForm(api, '123', form);
+        await jest.advanceTimersByTimeAsync(16 * 60 * 1000);
+        expect(completed).toEqual(Array<string>(5).fill('/projects/123/upload-parts/token1/complete'));
+        finishWorkspace?.();
+        await expect(saved).resolves.toEqual({ok: true});
+    });
+
+    it('keeps inline uploads working when the server has no project staging', async () => {
+        const {api, final, onStart} = transport();
+        onStart.mockImplementationOnce(() => {
+            throw Object.assign(new Error('Invalid upload part'), {status: 400, serverMessage: 'invalid upload part'});
+        });
+        const form = new FormData();
+        form.append('project', archive(95_000_000));
+        await expect(uploadProjectForm(api, '123', form)).resolves.toEqual({ok: true});
+        expect(final).toHaveBeenCalledWith(form);
+    });
+
+    it('reports an uncertain final save so callers keep the draft', async () => {
+        const {api, final} = transport();
+        final.mockImplementationOnce(() => {
+            throw Object.assign(new Error('Gateway timed out'), {status: 524});
+        });
+        const form = new FormData();
+        form.append('project', new Blob(['sb3']));
+        await expect(uploadProjectForm(api, '123', form)).rejects.toMatchObject({code: 'upload_processing_timeout'});
     });
 });

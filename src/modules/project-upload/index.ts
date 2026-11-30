@@ -2,9 +2,9 @@ import type {ApiError, PlatformClient, UploadProgress} from '../platform-api';
 
 const MAX_INLINE_BYTES = 90_000_000;
 const CHUNK_BYTES = 8 * 1024 * 1024;
+const KEEPALIVE_MS = 4 * 60 * 1000;
 const ARCHIVE_FIELDS = ['project', 'workspace', 'mergeTree'] as const;
 
-type ArchiveField = typeof ARCHIVE_FIELDS[number];
 type UploadTransport = Pick<PlatformClient, 'request' | 'upload'>;
 
 const payloadBytes = (form: FormData): number => Array.from(form.values()).reduce(
@@ -29,13 +29,8 @@ const retryPart = async <T>(send: () => Promise<T>): Promise<T> => {
 };
 
 const stagePart = async (
-    api: UploadTransport, path: string, kind: ArchiveField, blob: Blob, onProgress: (loaded: number) => void
-): Promise<string> => {
-    const chunks = Math.ceil(blob.size / CHUNK_BYTES);
-    const {token} = await api.request<{token: string}>(path, {
-        method: 'POST', body: {kind, size: blob.size, chunks}, timeoutMs: 30_000
-    });
-    const partPath = `${path}/${encodeURIComponent(token)}`;
+    api: UploadTransport, partPath: string, blob: Blob, chunks: number, onProgress: (loaded: number) => void
+): Promise<void> => {
     for (let index = 0; index < chunks; index++) {
         const offset = index * CHUNK_BYTES;
         const chunk = blob.slice(offset, offset + CHUNK_BYTES);
@@ -49,15 +44,37 @@ const stagePart = async (
         onProgress(offset + chunk.size);
     }
     await retryPart(() => api.request(`${partPath}/complete`, {method: 'POST', timeoutMs: 120_000}));
-    return token;
+};
+
+const sendProjectUpload = async <T>(
+    api: UploadTransport, path: string, form: FormData, onProgress?: UploadProgress
+): Promise<T> => {
+    try {
+        return await api.upload<T>(path, form, onProgress);
+    } catch (cause) {
+        const error = cause as ApiError;
+        const status = error.status ?? 0;
+        if (error.code === 'network' || [502, 503, 504].includes(status) || (status >= 520 && status <= 527)) {
+            error.code = 'upload_processing_timeout';
+            error.message = 'The server may still be saving your project. Check My Stuff before retrying.';
+        }
+        throw error;
+    }
+};
+
+const acceptsInlineOnly = (cause: unknown): boolean => {
+    const error = cause as ApiError;
+    return error.status === 404 || (error.status === 400 && error.serverMessage === 'invalid upload part');
 };
 
 export const uploadProjectForm = async <T>(
     api: UploadTransport, projectId: string, form: FormData, onProgress?: UploadProgress
 ): Promise<T> => {
     const projectPath = `/projects/${encodeURIComponent(projectId)}`;
+    const uploadPath = `${projectPath}/upload`;
+    const partsPath = `${projectPath}/upload-parts`;
     const bytes = payloadBytes(form);
-    if (bytes < MAX_INLINE_BYTES) return api.upload<T>(`${projectPath}/upload`, form, onProgress);
+    if (bytes < MAX_INLINE_BYTES) return sendProjectUpload<T>(api, uploadPath, form, onProgress);
 
     const stages = ARCHIVE_FIELDS.flatMap(field => {
         const file = form.get(field);
@@ -76,16 +93,40 @@ export const uploadProjectForm = async <T>(
     form.forEach((value, field) => {
         finalForm.append(field, value);
     });
-    for (const {field, file} of stages) {
-        const offset = stagedBytes;
-        const token = await stagePart(api, `${projectPath}/upload-parts`, field, file, loaded => {
-            reportProgress(offset + loaded);
-        });
-        stagedBytes += file.size;
-        finalForm.delete(field);
-        finalForm.append(`${field}Token`, token);
+    const completedPaths: string[] = [];
+    const keepalive = setInterval(() => {
+        for (const path of completedPaths) {
+            void api.request(`${path}/complete`, {method: 'POST', timeoutMs: 30_000}).catch(() => undefined);
+        }
+    }, KEEPALIVE_MS);
+    try {
+        for (const {field, file} of stages) {
+            const chunks = Math.ceil(file.size / CHUNK_BYTES);
+            let token;
+            try {
+                ({token} = await api.request<{token: string}>(partsPath, {
+                    method: 'POST', body: {kind: field, size: file.size, chunks}, timeoutMs: 30_000
+                }));
+            } catch (error) {
+                if (field === 'project' && acceptsInlineOnly(error)) {
+                    return await sendProjectUpload<T>(api, uploadPath, form, onProgress);
+                }
+                throw error;
+            }
+            const offset = stagedBytes;
+            const partPath = `${partsPath}/${encodeURIComponent(token)}`;
+            await stagePart(api, partPath, file, chunks, loaded => {
+                reportProgress(offset + loaded);
+            });
+            completedPaths.push(partPath);
+            stagedBytes += file.size;
+            finalForm.delete(field);
+            finalForm.append(`${field}Token`, token);
+        }
+    } finally {
+        clearInterval(keepalive);
     }
-    return api.upload<T>(`${projectPath}/upload`, finalForm, (loaded, total) => {
+    return sendProjectUpload<T>(api, uploadPath, finalForm, (loaded, total) => {
         const fraction = total > 0 ? Math.min(1, loaded / total) : 0;
         reportProgress(stagedBytes + Math.floor(fraction * finalBytes));
     });
