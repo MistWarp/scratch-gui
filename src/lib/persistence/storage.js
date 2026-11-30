@@ -2,7 +2,7 @@ import ScratchStorage from '@turbowarp/scratch-storage';
 
 import defaultProject from '../default-project';
 import {hasBridge, bridgeFetch} from '../community/embed-bridge';
-import {cachedFetchBuffer} from '../community/cached-fetch';
+import {cachedFetchBuffer, isContentAddressedFile} from '../community/cached-fetch';
 
 /**
  * Wrapper for ScratchStorage which adds default web sources.
@@ -54,11 +54,11 @@ class Storage extends ScratchStorage {
         this.mistwarpAssetsMirror = mirror;
         const fetchAsset = hasBridge() ?
             url => bridgeFetch(url) :
-            url => cachedFetchBuffer(url, {immutable: true});
+            (url, file) => cachedFetchBuffer(url, {immutable: isContentAddressedFile(file)});
         const fetchFromStores = file => {
             const primary = `${this.mistwarpAssetsBase}/${file}`;
-            if (!this.mistwarpAssetsMirror) return fetchAsset(primary);
-            return fetchAsset(`${this.mistwarpAssetsMirror}/${file}`).catch(() => fetchAsset(primary));
+            if (!this.mistwarpAssetsMirror) return fetchAsset(primary, file);
+            return fetchAsset(`${this.mistwarpAssetsMirror}/${file}`, file).catch(() => fetchAsset(primary, file));
         };
         const loading = (assetType, assetId, dataFormat) => fetchFromStores(`${assetId}.${dataFormat}`)
             .then(buffer => this.createAsset(assetType, dataFormat, new Uint8Array(buffer), assetId));

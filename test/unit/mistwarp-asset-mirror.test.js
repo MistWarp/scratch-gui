@@ -2,7 +2,8 @@ import storage from '../../src/lib/persistence/storage';
 import {cachedFetchBuffer} from '../../src/lib/community/cached-fetch';
 
 jest.mock('../../src/lib/community/cached-fetch', () => ({
-    cachedFetchBuffer: jest.fn()
+    cachedFetchBuffer: jest.fn(),
+    isContentAddressedFile: jest.requireActual('../../src/lib/community/cached-fetch').isContentAddressedFile
 }));
 
 jest.mock('../../src/lib/community/embed-bridge', () => ({
@@ -52,4 +53,13 @@ test('uses only the API when no mirror is offered', async () => {
     await loadAsset();
 
     expect(cachedFetchBuffer.mock.calls.map(call => call[0])).toEqual([`https://api.test/blobs/assets/${assetId}.png`]);
+});
+
+test('only caches md5-named assets as immutable', async () => {
+    storage.addMistWarpAssetStore('https://api.test/blobs/assets', null);
+    cachedFetchBuffer.mockResolvedValue(bytes);
+
+    await storage.load(storage.AssetType.ImageBitmap, 'hand-made-id', 'png');
+
+    expect(cachedFetchBuffer).toHaveBeenCalledWith('https://api.test/blobs/assets/hand-made-id.png', {immutable: false});
 });

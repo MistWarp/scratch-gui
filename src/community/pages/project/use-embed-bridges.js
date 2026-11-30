@@ -1,9 +1,7 @@
 import {useEffect} from 'react';
-import {cachedFetchBuffer, preloadContent} from '../../../lib/community/cached-fetch.js';
+import {cachedFetchBuffer, isContentAddressedFile, preloadContent} from '../../../lib/community/cached-fetch.js';
 import {clearProjectStorage, EMBED_STORAGE_PREFIX, isBlockedProjectStorageKey} from './embed-helpers.js';
 import {local} from '../../../modules/storage';
-
-const ASSET_FILE = /^[a-f0-9]{32}\.[a-z0-9]+$/i;
 
 const parseUrl = url => {
     if (typeof url !== 'string' || !url) return null;
@@ -34,7 +32,7 @@ export const useEmbedFetchBridge = (project, stageFrame) => {
         const isAsset = url => assetFile(url) !== null;
         const isImmutableAsset = url => {
             const file = assetFile(url);
-            return Boolean(file) && !parseUrl(url).search && ASSET_FILE.test(file);
+            return Boolean(file) && !parseUrl(url).search && isContentAddressedFile(file);
         };
         const allowed = url => typeof url === 'string' && (url === project.projectJsonUrl || isAsset(url));
         const onMessage = event => {
@@ -59,7 +57,7 @@ export const useEmbedFetchBridge = (project, stageFrame) => {
                     .catch(() => null);
                 return;
             }
-            if (data.type !== 'mw:fetch' || !allowed(data.url)) return;
+            if (data.type !== 'mw:fetch') return;
             const reply = (message, transfer) => {
                 try {
                     event.source.postMessage(message, '*', transfer);
@@ -67,6 +65,10 @@ export const useEmbedFetchBridge = (project, stageFrame) => {
                     // ignore
                 }
             };
+            if (!allowed(data.url)) {
+                reply({type: 'mw:fetch-result', id: data.id});
+                return;
+            }
             cachedFetchBuffer(data.url, {immutable: isImmutableAsset(data.url)})
                 .then(buffer => {
                     const copy = buffer.slice(0);

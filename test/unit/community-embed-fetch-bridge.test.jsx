@@ -6,6 +6,7 @@ import {cachedFetchBuffer} from '../../src/lib/community/cached-fetch.js';
 
 jest.mock('../../src/lib/community/cached-fetch.js', () => ({
     cachedFetchBuffer: jest.fn(),
+    isContentAddressedFile: jest.requireActual('../../src/lib/community/cached-fetch.js').isContentAddressedFile,
     preloadContent: jest.fn(() => Promise.resolve(null))
 }));
 
@@ -93,5 +94,8 @@ test('refuses paths that climb out of the asset folders and only treats md5 file
     expect(cachedFetchBuffer.mock.calls).toEqual([
         ['https://api.test/blobs/assets/custom-asset.bin', {immutable: false}]
     ]);
+    const refusals = postMessage.mock.calls.filter(([message]) => !message.buffer);
+    expect(refusals).toHaveLength(2);
+    expect(refusals.every(([message]) => message.type === 'mw:fetch-result')).toBe(true);
     wrapper.unmount();
 });

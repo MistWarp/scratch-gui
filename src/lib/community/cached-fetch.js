@@ -163,6 +163,10 @@ const cachedFetchBuffer = (url, {immutable = false} = {}) => {
     return sharedFetch(url, immutable);
 };
 
+const CONTENT_ADDRESSED_FILE = /^[a-f0-9]{32}\.[a-z0-9]+$/i;
+
+const isContentAddressedFile = file => typeof file === 'string' && CONTENT_ADDRESSED_FILE.test(file);
+
 const cachedFetchJson = url => sharedFetch(url)
     .then(buffer => JSON.parse(new TextDecoder().decode(buffer)));
 
@@ -194,4 +198,4 @@ const clearContentCache = () => {
     }
 };
 
-export {cachedFetchBuffer, cachedFetchJson, preloadContent, clearContentCache};
+export {cachedFetchBuffer, cachedFetchJson, clearContentCache, isContentAddressedFile, preloadContent};
