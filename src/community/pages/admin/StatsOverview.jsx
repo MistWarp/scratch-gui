@@ -115,7 +115,7 @@ const StatsOverview = ({view}) => {
     const userSeries = buildSeries(stats.usersByDay, days);
     const loginSeries = buildSeries(stats.loginsByDay, days);
     const loadSeries = buildSeries(stats.loadsByDay, days);
-    const loadTimeSeries = buildSeries(stats.averageLoadMsByDay, days, stats.loadSamplesByDay);
+    const loadTimeSeries = buildSeries(stats.p95LoadMsByDay, days, stats.loadSamplesByDay);
     const startSeries = buildSeries(stats.startsByDay, days);
     const crashSeries = buildSeries(stats.crashesByDay, days);
     const dailyRows = projectSeries.map((projectPoint, index) => ({
@@ -125,7 +125,7 @@ const StatsOverview = ({view}) => {
         users: userSeries[index].value,
         sessions: loginSeries[index].value,
         loads: loadSeries[index].value,
-        averageLoadMs: loadTimeSeries[index].value,
+        p95LoadMs: loadTimeSeries[index].value,
         loadSamples: loadTimeSeries[index].samples,
         starts: startSeries[index].value,
         crashes: crashSeries[index].value
@@ -140,8 +140,8 @@ const StatsOverview = ({view}) => {
     const deviceLoads = Object.values(stats.loadsByDevice || {})
         .reduce((total, value) => total + Number(value || 0), 0);
     const exportDailyData = () => {
-        const headings = ['Date', 'Projects uploaded', 'Projects updated', 'Users joined', 'Current sessions created', 'Player loads', 'Average load ms', 'Load samples', 'Player starts', 'Crashes'];
-        const lines = dailyRows.map(row => [row.date, row.projects, row.updates, row.users, row.sessions, row.loads, row.loadSamples ? Math.round(row.averageLoadMs) : '', row.loadSamples, row.starts, row.crashes].join(','));
+        const headings = ['Date', 'Projects uploaded', 'Projects updated', 'Users joined', 'Current sessions created', 'Player loads', '95th percentile load ms', 'Load samples', 'Player starts', 'Crashes'];
+        const lines = dailyRows.map(row => [row.date, row.projects, row.updates, row.users, row.sessions, row.loads, row.loadSamples ? Math.round(row.p95LoadMs) : '', row.loadSamples, row.starts, row.crashes].join(','));
         const url = URL.createObjectURL(new Blob([[headings.join(','), ...lines].join('\n')], {type: 'text/csv'}));
         const link = document.createElement('a');
         link.href = url;
@@ -398,8 +398,8 @@ const StatsOverview = ({view}) => {
                             detail={communityText('{value1} of {value2} projects', {value1: num(stats.sharedProjects), value2: num(stats.totalProjects)})}
                         />
                         <StatTile
-                            label={communityText('Average load, {value1} days', {value1: days})}
-                            value={formatLoadTime(stats.averageLoadMs || 0)}
+                            label={communityText('95th percentile load, {value1} days', {value1: days})}
+                            value={formatLoadTime(stats.p95LoadMs || 0)}
                             detail={communityText('{value1} completed samples', {value1: num(stats.loadTimeSamples)})}
                         />
                         <StatTile
@@ -455,8 +455,8 @@ const StatsOverview = ({view}) => {
                     />
                     <div className={styles.charts}>
                         <AnalyticsChart
-                            title={communityText('Average project load time')}
-                            description={communityText('{value1} completed player loads in this period. Days without a sample appear as gaps.', {value1: num(stats.loadTimeSamples)})}
+                            title={communityText('Project load time, 95th percentile')}
+                            description={communityText('95% of timed player loads each day finished within this time. Days without a sample appear as gaps.')}
                             series={loadTimeSeries}
                             yLabel={communityText('Milliseconds')}
                             formatValue={formatLoadTime}
@@ -508,7 +508,7 @@ const StatsOverview = ({view}) => {
                     className={styles.dataHeader}
                     icon={Database}
                     title={communityText('Daily data')}
-                    lead={communityText('Exact values behind the charts. Load averages only use completed loads with a recorded duration.')}
+                    lead={communityText('Exact values behind the charts. Load times only use completed loads with a recorded duration.')}
                     actions={(
                         <React.Fragment>
                             <Button onClick={() => setShowDailyData(!showDailyData)}>
@@ -524,10 +524,10 @@ const StatsOverview = ({view}) => {
                 {showDailyData ? (
                     <div className={styles.dataTableWrap}>
                         <table className={styles.dataTable}>
-                            <thead><tr><th>{communityText('Date')}</th><th>{communityText('Uploads')}</th><th>{communityText('Updates')}</th><th>{communityText('Users')}</th><th>{communityText('Sessions')}</th><th>{communityText('Loads')}</th><th>{communityText('Average load')}</th><th>{communityText('Samples')}</th><th>{communityText('Starts')}</th><th>{communityText('Crashes')}</th></tr></thead>
+                            <thead><tr><th>{communityText('Date')}</th><th>{communityText('Uploads')}</th><th>{communityText('Updates')}</th><th>{communityText('Users')}</th><th>{communityText('Sessions')}</th><th>{communityText('Loads')}</th><th>{communityText('95th percentile load')}</th><th>{communityText('Samples')}</th><th>{communityText('Starts')}</th><th>{communityText('Crashes')}</th></tr></thead>
                             <tbody>{dailyRows.map(row => (
                                 <tr key={row.date}>
-                                    <th scope="row">{row.date}</th><td>{num(row.projects)}</td><td>{num(row.updates)}</td><td>{num(row.users)}</td><td>{num(row.sessions)}</td><td>{num(row.loads)}</td><td>{row.loadSamples ? formatLoadTime(row.averageLoadMs) : communityText('No sample')}</td><td>{num(row.loadSamples)}</td><td>{num(row.starts)}</td><td>{num(row.crashes)}</td>
+                                    <th scope="row">{row.date}</th><td>{num(row.projects)}</td><td>{num(row.updates)}</td><td>{num(row.users)}</td><td>{num(row.sessions)}</td><td>{num(row.loads)}</td><td>{row.loadSamples ? formatLoadTime(row.p95LoadMs) : communityText('No sample')}</td><td>{num(row.loadSamples)}</td><td>{num(row.starts)}</td><td>{num(row.crashes)}</td>
                                 </tr>
                             ))}</tbody>
                         </table>

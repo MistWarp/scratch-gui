@@ -18,10 +18,10 @@ const ProjectPreview = ({project}) => {
     const bridged = playing ? project : null;
     useEmbedFetchBridge(bridged, frame);
     useEmbedStorageBridge(bridged, frame);
-    const {id, projectJsonUrl, assetsBase} = project;
+    const {id, projectJsonUrl, assetsBase, assetsMirrorBase} = project;
     const src = useMemo(
         () => (playing ? embedUrl(project, {applyProjectTheme: false, persistStorage: true}) : ''),
-        [playing, id, projectJsonUrl, assetsBase]
+        [playing, id, projectJsonUrl, assetsBase, assetsMirrorBase]
     );
     useEffect(() => {
         if (!playing) return;
@@ -78,6 +78,7 @@ const ProjectPreview = ({project}) => {
 ProjectPreview.propTypes = {
     project: PropTypes.shape({
         assetsBase: PropTypes.string,
+        assetsMirrorBase: PropTypes.string,
         hasContent: PropTypes.bool,
         id: PropTypes.string,
         projectJsonUrl: PropTypes.string,

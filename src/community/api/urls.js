@@ -88,6 +88,7 @@ export const embedUrl = (project, {
     const params = new URLSearchParams();
     params.set('project_url', project.projectJsonUrl);
     params.set('mw_assets', project.assetsBase);
+    if (project.assetsMirrorBase) params.set('mw_assets_mirror', project.assetsMirrorBase);
     if (bridge) params.set('mw_bridge', '1');
     if (profilePreview) params.set('mw_profile_preview', '1');
     if (project.id) params.set('platform_project', project.id);

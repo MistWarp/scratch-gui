@@ -42,7 +42,7 @@ const readProjectResponse = async response => {
     return buffer;
 };
 
-const fetchAndStore = async url => {
+const fetchAndStore = async (url, immutable) => {
     const generation = cacheGeneration;
     const cache = await openCache();
     let cachedHit = null;
@@ -58,7 +58,7 @@ const fetchAndStore = async url => {
                     throw new Error('Discarding cached HTML project response');
                 }
                 const at = Number(getHeader(hit.headers, CACHED_AT_HEADER));
-                if (at && Date.now() - at < TTL) {
+                if (immutable || (at && Date.now() - at < TTL)) {
                     return buffer;
                 }
                 storedEtag = getHeader(hit.headers, ETAG_HEADER) || getHeader(hit.headers, 'etag');
@@ -138,10 +138,10 @@ const fetchAndStore = async url => {
     return buffer;
 };
 
-const sharedFetch = url => {
+const sharedFetch = (url, immutable = false) => {
     let promise = inflight.get(url);
     if (!promise) {
-        promise = fetchAndStore(url);
+        promise = fetchAndStore(url, immutable);
         inflight.set(url, promise);
         const remove = () => {
             if (inflight.get(url) === promise) inflight.delete(url);
@@ -151,7 +151,7 @@ const sharedFetch = url => {
     return promise;
 };
 
-const cachedFetchBuffer = url => {
+const cachedFetchBuffer = (url, {immutable = false} = {}) => {
     const warmed = preloaded.get(url);
     if (warmed && Date.now() - warmed.at < PRELOAD_TTL) {
         preloaded.delete(url);
@@ -160,7 +160,7 @@ const cachedFetchBuffer = url => {
     if (warmed) preloaded.delete(url);
     // Project consumers treat the downloaded bytes as immutable. Returning the
     // shared buffer avoids copying the entire project before JSZip reads it.
-    return sharedFetch(url);
+    return sharedFetch(url, immutable);
 };
 
 const cachedFetchJson = url => sharedFetch(url)

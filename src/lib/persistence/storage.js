@@ -42,30 +42,31 @@ class Storage extends ScratchStorage {
             this.getAssetCreateConfig.bind(this)
         );
     }
-    addMistWarpAssetStore (assetsBase) {
+    addMistWarpAssetStore (assetsBase, mirrorBase) {
         const base = assetsBase.replace(/\/+$/, '');
-        if (this.mistwarpAssetsBase === base) {
-            return;
-        }
+        const mirror = mirrorBase ? mirrorBase.replace(/\/+$/, '') : null;
         if (this.mistwarpAssetsBase) {
             this.mistwarpAssetsBase = base;
+            this.mistwarpAssetsMirror = mirror;
             return;
         }
         this.mistwarpAssetsBase = base;
-        if (hasBridge()) {
-            this.addHelper({
-                load: (assetType, assetId, dataFormat) =>
-                    bridgeFetch(`${this.mistwarpAssetsBase}/${assetId}.${dataFormat}`)
-                        .then(buffer => this.createAsset(assetType, dataFormat, new Uint8Array(buffer), assetId))
-            });
-        } else {
-            this.addHelper({
-                load: (assetType, assetId, dataFormat) =>
-                    cachedFetchBuffer(`${this.mistwarpAssetsBase}/${assetId}.${dataFormat}`)
-                        .then(buffer => this.createAsset(assetType, dataFormat, new Uint8Array(buffer), assetId))
-                        .catch(() => null)
-            });
-        }
+        this.mistwarpAssetsMirror = mirror;
+        const fetchAsset = hasBridge() ?
+            url => bridgeFetch(url) :
+            url => cachedFetchBuffer(url, {immutable: true});
+        const fetchFromStores = file => {
+            const primary = `${this.mistwarpAssetsBase}/${file}`;
+            if (!this.mistwarpAssetsMirror) return fetchAsset(primary);
+            return fetchAsset(`${this.mistwarpAssetsMirror}/${file}`).catch(() => fetchAsset(primary));
+        };
+        const loading = (assetType, assetId, dataFormat) => fetchFromStores(`${assetId}.${dataFormat}`)
+            .then(buffer => this.createAsset(assetType, dataFormat, new Uint8Array(buffer), assetId));
+        this.addHelper({
+            load: hasBridge() ?
+                loading :
+                (assetType, assetId, dataFormat) => loading(assetType, assetId, dataFormat).catch(() => null)
+        });
         this.addWebStore(
             [
                 this.AssetType.ImageVector,

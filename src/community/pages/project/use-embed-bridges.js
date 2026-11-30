@@ -8,9 +8,11 @@ export const useEmbedFetchBridge = (project, stageFrame) => {
     useEffect(() => {
         if (!project || !project.projectJsonUrl) return;
         preloadContent(project.projectJsonUrl).catch(() => null);
-        const assetsBase = project.assetsBase ? `${project.assetsBase.replace(/\/+$/, '')}/` : null;
-        const allowed = url => typeof url === 'string' &&
-            (url === project.projectJsonUrl || (assetsBase && url.startsWith(assetsBase)));
+        const assetBases = [project.assetsBase, project.assetsMirrorBase]
+            .filter(base => typeof base === 'string' && base)
+            .map(base => `${base.replace(/\/+$/, '')}/`);
+        const isAsset = url => assetBases.some(base => url.startsWith(base));
+        const allowed = url => typeof url === 'string' && (url === project.projectJsonUrl || isAsset(url));
         const onMessage = event => {
             const frame = stageFrame.current;
             if (!frame || event.source !== frame.contentWindow) return;
@@ -41,7 +43,7 @@ export const useEmbedFetchBridge = (project, stageFrame) => {
                     // ignore
                 }
             };
-            cachedFetchBuffer(data.url)
+            cachedFetchBuffer(data.url, {immutable: isAsset(data.url)})
                 .then(buffer => {
                     const copy = buffer.slice(0);
                     reply({type: 'mw:fetch-result', id: data.id, buffer: copy}, [copy]);

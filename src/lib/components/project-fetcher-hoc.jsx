@@ -113,7 +113,8 @@ const clearProjectSourceFromUrl = () => {
     const params = new URLSearchParams(location.search);
     let changed = false;
     const sourceKeys = [
-        'clone', 'project_url', 'platform_project', 'mw_assets', 'mw_te', 'starter', 'restore', 'from'
+        'clone', 'project_url', 'platform_project', 'mw_assets', 'mw_assets_mirror', 'mw_te', 'starter', 'restore',
+        'from'
     ];
     for (const key of sourceKeys) {
         if (params.has(key)) {
@@ -338,8 +339,10 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                 location.hash.match(/^#mw-([\w-]+)/);
             const hashProjectId = hashMatch && hashMatch[1];
             const mistwarpAssets = !student && searchParams && searchParams.get('mw_assets');
+            const mirrorParam = mistwarpAssets && searchParams.get('mw_assets_mirror');
+            const assetsMirror = mirrorParam && isHttpUrl(mirrorParam) ? mirrorParam : null;
             if (mistwarpAssets && isHttpUrl(mistwarpAssets)) {
-                storage.addMistWarpAssetStore(mistwarpAssets);
+                storage.addMistWarpAssetStore(mistwarpAssets, assetsMirror);
             }
             let projectUrl = searchParams && searchParams.get('project_url');
             if (student && !isGallerySampleUrl(projectUrl)) projectUrl = null;
@@ -351,7 +354,8 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                 const source = this.props.isEmbedded && platformProject && !hashProjectId && projectUrl ? {
                     id,
                     projectJsonUrl: projectUrl,
-                    assetsBase: mistwarpAssets
+                    assetsBase: mistwarpAssets,
+                    assetsMirrorBase: assetsMirror
                 } : null;
                 assetPromise = loadPlatformProject(id, source);
             } else if (cloneUrl) {
@@ -429,7 +433,10 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                                 if (projectAsset.platformProject) {
                                     const project = projectAsset.platformProject;
                                     if (project.assetsBase && isHttpUrl(project.assetsBase)) {
-                                        storage.addMistWarpAssetStore(project.assetsBase);
+                                        const mirror = project.assetsMirrorBase && isHttpUrl(project.assetsMirrorBase) ?
+                                            project.assetsMirrorBase :
+                                            null;
+                                        storage.addMistWarpAssetStore(project.assetsBase, mirror);
                                     }
                                     rememberPlatformProject(project, {resetSaveBase: true});
                                     await deleteRepo();

@@ -12,8 +12,8 @@
     "src/community/api-errors.js:31",
     "src/community/components/ui/EmptyState.jsx:36",
     "src/community/rotur.js:59",
-    "src/community/rotur.js:148",
-    "src/community/rotur.js:155"
+    "src/community/rotur.js:149",
+    "src/community/rotur.js:156"
   ],
   "You don't have permission to do that.": [
     "src/community/api-errors.js:32"
@@ -1094,7 +1094,7 @@
     "src/community/pages/ManageSpace.jsx:822",
     "src/community/pages/MyStuff.jsx:1325",
     "src/community/pages/MyStuff.jsx:1341",
-    "src/community/pages/Project.jsx:724",
+    "src/community/pages/Project.jsx:725",
     "src/community/pages/Settings.jsx:1003",
     "src/community/pages/Settings.jsx:1018",
     "src/community/pages/Theme.jsx:239",
@@ -2735,7 +2735,7 @@
   "Updated {value1}": [
     "src/community/components/NewsItem.jsx:205",
     "src/community/pages/NewsPost.jsx:136",
-    "src/community/pages/Project.jsx:824",
+    "src/community/pages/Project.jsx:825",
     "src/community/pages/ProjectCode.jsx:118"
   ],
   "Post analytics": [
@@ -7175,7 +7175,7 @@
   "{value1} ms": [
     "src/community/pages/ManageProject.jsx:827"
   ],
-  "Average load": [
+  "95th percentile load": [
     "src/community/pages/ManageProject.jsx:827",
     "src/community/pages/admin/StatsOverview.jsx:527"
   ],
@@ -8427,42 +8427,42 @@
     "src/community/pages/Project.jsx:604"
   ],
   "Delete project?": [
-    "src/community/pages/Project.jsx:721",
+    "src/community/pages/Project.jsx:722",
     "src/community/pages/admin/ProjectManager.jsx:68",
     "src/community/pages/admin/UserDetailCard.jsx:253"
   ],
   "Delete project": [
-    "src/community/pages/Project.jsx:722",
+    "src/community/pages/Project.jsx:723",
     "src/community/pages/admin/ProjectManager.jsx:70",
     "src/community/pages/admin/UserDetailCard.jsx:255",
     "src/community/pages/project/ProjectHeader.jsx:361"
   ],
   "{value1} will be deleted permanently. This cannot be undone.": [
-    "src/community/pages/Project.jsx:728"
+    "src/community/pages/Project.jsx:729"
   ],
   "Run custom extensions without the sandbox?": [
-    "src/community/pages/Project.jsx:734"
-  ],
-  "Keep sandbox": [
     "src/community/pages/Project.jsx:735"
   ],
-  "Run anyway": [
+  "Keep sandbox": [
     "src/community/pages/Project.jsx:736"
   ],
+  "Run anyway": [
+    "src/community/pages/Project.jsx:737"
+  ],
   "This gives the project full access to your MistWarp account. It could read your login session, act as you, or change your data. Continue only if you trust the creator.": [
-    "src/community/pages/Project.jsx:739"
+    "src/community/pages/Project.jsx:740"
   ],
   "Shared {value1}": [
-    "src/community/pages/Project.jsx:816",
+    "src/community/pages/Project.jsx:817",
     "src/community/pages/admin/UserDetailCard.jsx:323",
     "src/community/pages/project/ProjectHeader.jsx:97"
   ],
   "Uploaded {value1}": [
-    "src/community/pages/Project.jsx:817",
+    "src/community/pages/Project.jsx:818",
     "src/community/pages/project/ProjectHeader.jsx:98"
   ],
   "{value1} blocks": [
-    "src/community/pages/Project.jsx:830"
+    "src/community/pages/Project.jsx:831"
   ],
   "About this project": [
     "src/community/pages/ProjectCode.jsx:75"
@@ -10601,7 +10601,7 @@
   "{value1} of {value2} projects": [
     "src/community/pages/admin/StatsOverview.jsx:398"
   ],
-  "Average load, {value1} days": [
+  "95th percentile load, {value1} days": [
     "src/community/pages/admin/StatsOverview.jsx:401"
   ],
   "{value1} completed samples": [
@@ -10658,10 +10658,10 @@
   "Dashed lines estimate today's UTC close from its current pace and the prior seven days.": [
     "src/community/pages/admin/StatsOverview.jsx:454"
   ],
-  "Average project load time": [
+  "Project load time, 95th percentile": [
     "src/community/pages/admin/StatsOverview.jsx:458"
   ],
-  "{value1} completed player loads in this period. Days without a sample appear as gaps.": [
+  "95% of timed player loads each day finished within this time. Days without a sample appear as gaps.": [
     "src/community/pages/admin/StatsOverview.jsx:459"
   ],
   "Milliseconds": [
@@ -10704,7 +10704,7 @@
   "Daily data": [
     "src/community/pages/admin/StatsOverview.jsx:510"
   ],
-  "Exact values behind the charts. Load averages only use completed loads with a recorded duration.": [
+  "Exact values behind the charts. Load times only use completed loads with a recorded duration.": [
     "src/community/pages/admin/StatsOverview.jsx:511"
   ],
   "Hide data": [
@@ -11639,7 +11639,7 @@
   ],
   "MistWarp needs your permission on Rotur to do this.": [
     "src/community/rotur.js:52",
-    "src/community/rotur.js:157"
+    "src/community/rotur.js:158"
   ],
   "This remix changed while it was syncing. Sync again to include the new changes.": [
     "src/community/use-remix-sync.js:47"
