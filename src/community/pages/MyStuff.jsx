@@ -42,7 +42,7 @@ const uploadErrorTarget = (agreementAccepted, error) => {
 
 const uploadProgressLabel = (loaded, total) => {
     if (!(total > 0)) return 'Uploading…';
-    const percent = Math.min(100, Math.max(0, Math.round((loaded / total) * 100)));
+    const percent = Math.min(100, Math.max(0, Math.floor((loaded / total) * 100)));
     return percent >= 100 ? 'Processing on server…' : `Uploading ${percent}%`;
 };
 
