@@ -21,3 +21,20 @@ test('project embeds never carry a trusted extension list in the URL', () => {
     }), window.location.origin);
     expect(url.searchParams.has('mw_te')).toBe(false);
 });
+
+test('project embeds pass the asset mirror when the API offers one', () => {
+    const withMirror = new URL(embedUrl({
+        id: 'project-1',
+        projectJsonUrl: 'https://api.example/project.json',
+        assetsBase: 'https://api.example/assets',
+        assetsMirrorBase: 'https://cdn.example/assets'
+    }), window.location.origin);
+    expect(withMirror.searchParams.get('mw_assets_mirror')).toBe('https://cdn.example/assets');
+
+    const withoutMirror = new URL(embedUrl({
+        id: 'project-1',
+        projectJsonUrl: 'https://api.example/project.json',
+        assetsBase: 'https://api.example/assets'
+    }), window.location.origin);
+    expect(withoutMirror.searchParams.has('mw_assets_mirror')).toBe(false);
+});

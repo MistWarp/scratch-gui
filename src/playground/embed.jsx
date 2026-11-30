@@ -44,6 +44,11 @@ window.addEventListener('message', applyEmbedThemeMessage);
 const urlParams = new URLSearchParams(location.search);
 const projectId = urlParams.get('platform_project') || getProjectId();
 const sessionStartedAt = performance.now();
+let hiddenDuringLoad = document.visibilityState === 'hidden';
+const noteHiddenDuringLoad = () => {
+    if (document.visibilityState === 'hidden') hiddenDuringLoad = true;
+};
+document.addEventListener('visibilitychange', noteHiddenDuringLoad);
 let playing = false;
 const LINK_BACK_REFS = new Set(['embed', 'oembed']);
 const linkBack = urlParams.get('mw_public') === '1' ? document.createElement('a') : null;
@@ -117,9 +122,10 @@ const onVmInit = _vm => {
 };
 
 const onProjectLoaded = () => {
+    document.removeEventListener('visibilitychange', noteHiddenDuringLoad);
     reportDiagnostic({
         type: 'load',
-        loadMs: Math.round(performance.now() - sessionStartedAt),
+        loadMs: hiddenDuringLoad ? 0 : Math.round(performance.now() - sessionStartedAt),
         device: matchMedia('(pointer: coarse)').matches ? 'touch' : 'desktop'
     });
     if (window.parent !== window && vm && vm.runtime) {
@@ -162,6 +168,7 @@ const resolvePublicEmbed = async () => {
         const params = new URLSearchParams();
         params.set('project_url', project.projectJsonUrl);
         params.set('mw_assets', project.assetsBase);
+        if (project.assetsMirrorBase) params.set('mw_assets_mirror', project.assetsMirrorBase);
         params.set('platform_project', project.id);
         if (project.shared === true && project.visibility === 'public') params.set('mw_public', '1');
         if (project.canRemix === true) params.set('mw_remix', '1');

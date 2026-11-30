@@ -651,6 +651,7 @@ const Project = () => {
         project.id,
         project.projectJsonUrl,
         project.assetsBase,
+        project.assetsMirrorBase,
         Boolean(unsandboxed),
         Boolean(themeAllowed)
     ]);

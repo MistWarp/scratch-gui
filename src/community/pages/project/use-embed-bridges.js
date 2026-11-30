@@ -1,16 +1,40 @@
 import {useEffect} from 'react';
-import {cachedFetchBuffer, preloadContent} from '../../../lib/community/cached-fetch.js';
+import {cachedFetchBuffer, isContentAddressedFile, preloadContent} from '../../../lib/community/cached-fetch.js';
 import {clearProjectStorage, EMBED_STORAGE_PREFIX, isBlockedProjectStorageKey} from './embed-helpers.js';
 import {local} from '../../../modules/storage';
+
+const parseUrl = url => {
+    if (typeof url !== 'string' || !url) return null;
+    try {
+        return new URL(url);
+    } catch (e) {
+        return null;
+    }
+};
 
 // Serves the project file and its assets to the player frame from this page's cache.
 export const useEmbedFetchBridge = (project, stageFrame) => {
     useEffect(() => {
         if (!project || !project.projectJsonUrl) return;
         preloadContent(project.projectJsonUrl).catch(() => null);
-        const assetsBase = project.assetsBase ? `${project.assetsBase.replace(/\/+$/, '')}/` : null;
-        const allowed = url => typeof url === 'string' &&
-            (url === project.projectJsonUrl || (assetsBase && url.startsWith(assetsBase)));
+        const assetBases = [project.assetsBase, project.assetsMirrorBase]
+            .map(parseUrl)
+            .filter(Boolean)
+            .map(base => ({origin: base.origin, path: `${base.pathname.replace(/\/+$/, '')}/`}));
+        const assetFile = url => {
+            const parsed = parseUrl(url);
+            if (!parsed) return null;
+            const file = parsed.pathname.split('/').pop();
+            const inBase = assetBases.some(base => parsed.origin === base.origin &&
+                parsed.pathname === `${base.path}${file}`);
+            return inBase && file ? file : null;
+        };
+        const isAsset = url => assetFile(url) !== null;
+        const isImmutableAsset = url => {
+            const file = assetFile(url);
+            return Boolean(file) && !parseUrl(url).search && isContentAddressedFile(file);
+        };
+        const allowed = url => typeof url === 'string' && (url === project.projectJsonUrl || isAsset(url));
         const onMessage = event => {
             const frame = stageFrame.current;
             if (!frame || event.source !== frame.contentWindow) return;
@@ -33,7 +57,7 @@ export const useEmbedFetchBridge = (project, stageFrame) => {
                     .catch(() => null);
                 return;
             }
-            if (data.type !== 'mw:fetch' || !allowed(data.url)) return;
+            if (data.type !== 'mw:fetch') return;
             const reply = (message, transfer) => {
                 try {
                     event.source.postMessage(message, '*', transfer);
@@ -41,7 +65,11 @@ export const useEmbedFetchBridge = (project, stageFrame) => {
                     // ignore
                 }
             };
-            cachedFetchBuffer(data.url)
+            if (!allowed(data.url)) {
+                reply({type: 'mw:fetch-result', id: data.id});
+                return;
+            }
+            cachedFetchBuffer(data.url, {immutable: isImmutableAsset(data.url)})
                 .then(buffer => {
                     const copy = buffer.slice(0);
                     reply({type: 'mw:fetch-result', id: data.id, buffer: copy}, [copy]);

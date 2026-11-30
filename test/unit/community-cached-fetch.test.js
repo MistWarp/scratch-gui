@@ -195,4 +195,31 @@ describe('community project content cache', () => {
         expect(loaded).toBe(buffer);
         expect(cache.put).toHaveBeenCalledTimes(1);
     });
+
+    test('uses a cached immutable file without revalidating it', async () => {
+        const assetUrl = 'https://assets.example/0123456789abcdef0123456789abcdef.png';
+        const cached = new Uint8Array([7, 8, 9]).buffer;
+        const tenMinutesAgo = String(Date.now() - (10 * 60 * 1000));
+        global.caches.open = jest.fn(() => Promise.resolve({
+            match: jest.fn(() => Promise.resolve({
+                arrayBuffer: async () => cached,
+                headers: {get: name => (name === 'x-mw-cached-at' ? tenMinutesAgo : null)}
+            })),
+            put: jest.fn(() => Promise.resolve()),
+            delete: jest.fn(() => Promise.resolve())
+        }));
+
+        await expect(cachedFetchBuffer(assetUrl, {immutable: true})).resolves.toBe(cached);
+        expect(global.fetch).not.toHaveBeenCalled();
+
+        clearContentCache();
+        global.fetch.mockResolvedValue({
+            ok: true,
+            status: 200,
+            headers: {get: () => null},
+            arrayBuffer: async () => cached
+        });
+        await cachedFetchBuffer(assetUrl);
+        expect(global.fetch).toHaveBeenCalledTimes(1);
+    });
 });

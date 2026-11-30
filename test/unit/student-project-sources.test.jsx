@@ -63,6 +63,11 @@ const makeFetcher = ({isEmbedded = false} = {}) => {
     return {instance, onFetchedProjectData, onError, vm};
 };
 
+const releaseHandoff = vm => {
+    const handoff = takeLoadHandoff(vm);
+    if (handoff && typeof handoff.release === 'function') handoff.release();
+};
+
 describe('project sources for class accounts', () => {
     let originalLoad;
     let originalAddStore;
@@ -132,6 +137,44 @@ describe('project sources for class accounts', () => {
         expect(cachedFetchBuffer).not.toHaveBeenCalledWith('https://tracker.example/p1.json');
         expect(storage.addMistWarpAssetStore).not.toHaveBeenCalledWith('https://tracker.example/assets/');
         expect(onFetchedProjectData).toHaveBeenCalledTimes(1);
+        takeLoadHandoff(vm).release();
+    });
+
+    test('an embed passes the asset mirror from the URL to storage', async () => {
+        window.history.replaceState({}, '', '/embed?platform_project=p1' +
+            '&project_url=https://api.mistwarp.org/p1.json&mw_assets=https://api.mistwarp.org/assets' +
+            '&mw_assets_mirror=https://assets.mistwarp.org/assets');
+        const {instance, vm} = makeFetcher({isEmbedded: true});
+        await instance.fetchProject('0', LoadingState.FETCHING_WITH_ID);
+        expect(storage.addMistWarpAssetStore).toHaveBeenCalledWith(
+            'https://api.mistwarp.org/assets',
+            'https://assets.mistwarp.org/assets'
+        );
+        releaseHandoff(vm);
+    });
+
+    test('an asset mirror that is not a web address is ignored', async () => {
+        window.history.replaceState({}, '', '/embed?platform_project=p1' +
+            '&project_url=https://api.mistwarp.org/p1.json&mw_assets=https://api.mistwarp.org/assets' +
+            '&mw_assets_mirror=javascript:alert(1)');
+        const {instance, vm} = makeFetcher({isEmbedded: true});
+        await instance.fetchProject('0', LoadingState.FETCHING_WITH_ID);
+        expect(storage.addMistWarpAssetStore).toHaveBeenCalledWith('https://api.mistwarp.org/assets', null);
+        releaseHandoff(vm);
+    });
+
+    test('a student ignores an asset mirror in the URL', async () => {
+        localStorage.setItem(STUDENT_KEY, '1');
+        getEditorProject.mockResolvedValue({project: {
+            id: 'p1', title: 'Class project', projectJsonUrl: 'https://api.mistwarp.org/p1.json'
+        }});
+        window.history.replaceState({}, '', '/embed?platform_project=p1' +
+            '&project_url=https://tracker.example/p1.json&mw_assets=https://tracker.example/assets/' +
+            '&mw_assets_mirror=https://tracker.example/mirror/');
+        const {instance, vm} = makeFetcher({isEmbedded: true});
+        await instance.fetchProject('0', LoadingState.FETCHING_WITH_ID);
+        const mirrors = storage.addMistWarpAssetStore.mock.calls.map(call => call[1]);
+        expect(mirrors).not.toContain('https://tracker.example/mirror/');
         takeLoadHandoff(vm).release();
     });
 
