@@ -93,6 +93,7 @@ export const uploadProjectForm = async <T>(
     form.forEach((value, field) => {
         finalForm.append(field, value);
     });
+    const startedPaths: string[] = [];
     const completedPaths: string[] = [];
     const keepalive = setInterval(() => {
         for (const path of completedPaths) {
@@ -115,6 +116,7 @@ export const uploadProjectForm = async <T>(
             }
             const offset = stagedBytes;
             const partPath = `${partsPath}/${encodeURIComponent(token)}`;
+            startedPaths.push(partPath);
             await stagePart(api, partPath, file, chunks, loaded => {
                 reportProgress(offset + loaded);
             });
@@ -123,11 +125,18 @@ export const uploadProjectForm = async <T>(
             finalForm.delete(field);
             finalForm.append(`${field}Token`, token);
         }
+        return await sendProjectUpload<T>(api, uploadPath, finalForm, (loaded, total) => {
+            const fraction = total > 0 ? Math.min(1, loaded / total) : 0;
+            reportProgress(stagedBytes + Math.floor(fraction * finalBytes));
+        });
+    } catch (cause) {
+        const error = cause as ApiError;
+        if (error.code !== 'upload_processing_timeout') {
+            await Promise.all(startedPaths.map(path =>
+                api.request(`${path}/discard`, {method: 'POST', timeoutMs: 5_000}).catch(() => undefined)));
+        }
+        throw error;
     } finally {
         clearInterval(keepalive);
     }
-    return sendProjectUpload<T>(api, uploadPath, finalForm, (loaded, total) => {
-        const fraction = total > 0 ? Math.min(1, loaded / total) : 0;
-        reportProgress(stagedBytes + Math.floor(fraction * finalBytes));
-    });
 };

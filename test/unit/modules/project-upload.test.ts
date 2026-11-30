@@ -8,12 +8,17 @@ const archive = (size: number): Blob => new Blob([new Uint8Array(size)]);
 const transport = () => {
     const starts: unknown[] = [];
     const completed: string[] = [];
+    const discarded: string[] = [];
     const chunks: {path: string; index: string; bytes: number}[] = [];
     const final = jest.fn<(form: FormData) => void>();
     const onChunk = jest.fn<(path: string) => void | Promise<void>>();
     const onStart = jest.fn<() => void>();
     const api: Pick<PlatformClient, 'request' | 'upload'> = {
         request: <T>(path: string, options?: RequestOptions) => {
+            if (path.endsWith('/discard')) {
+                discarded.push(path);
+                return Promise.resolve({ok: true} as T);
+            }
             if (path.endsWith('/complete')) {
                 completed.push(path);
                 return Promise.resolve({ok: true} as T);
@@ -34,7 +39,7 @@ const transport = () => {
             return {ok: true} as T;
         }
     };
-    return {api, starts, completed, chunks, final, onChunk, onStart};
+    return {api, starts, completed, discarded, chunks, final, onChunk, onStart};
 };
 
 describe('uploadProjectForm', () => {
@@ -121,12 +126,30 @@ describe('uploadProjectForm', () => {
     });
 
     it('reports an uncertain final save so callers keep the draft', async () => {
-        const {api, final} = transport();
+        const {api, final, discarded} = transport();
         final.mockImplementationOnce(() => {
             throw Object.assign(new Error('Gateway timed out'), {status: 524});
         });
         const form = new FormData();
-        form.append('project', new Blob(['sb3']));
+        form.append('project', archive(90_000_000));
         await expect(uploadProjectForm(api, '123', form)).rejects.toMatchObject({code: 'upload_processing_timeout'});
+        expect(discarded).toEqual([]);
+    });
+
+    it('releases the staged archives before allowing a retry after a definite refusal', async () => {
+        const {api, final, discarded} = transport();
+        const refusal = Object.assign(new Error('Missing worktree assets'), {
+            status: 409, code: 'worktree_assets_unavailable'
+        });
+        final.mockImplementationOnce(() => {
+            throw refusal;
+        });
+        const form = new FormData();
+        form.append('project', archive(90_000_000));
+        form.append('workspace', new Blob(['workspace']));
+        await expect(uploadProjectForm(api, '123', form)).rejects.toBe(refusal);
+        expect(discarded).toEqual([
+            '/projects/123/upload-parts/token1/discard', '/projects/123/upload-parts/token2/discard'
+        ]);
     });
 });
