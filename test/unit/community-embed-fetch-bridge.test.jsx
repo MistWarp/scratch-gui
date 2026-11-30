@@ -78,3 +78,20 @@ test('serves mirrored and API assets from the cache without revalidating them', 
     ]);
     wrapper.unmount();
 });
+
+test('refuses paths that climb out of the asset folders and only treats md5 files as immutable', async () => {
+    cachedFetchBuffer.mockReset();
+    cachedFetchBuffer.mockResolvedValue(new Uint8Array([1]).buffer);
+    const postMessage = jest.fn();
+    const frame = {contentWindow: {postMessage}};
+    const wrapper = mount(<Bridge frame={frame} />);
+
+    await requestThroughBridge(frame, 'https://r2.test/assets/../projects/p1/project.json');
+    await requestThroughBridge(frame, 'https://r2.test/assets-evil/0123456789abcdef0123456789abcdef.png');
+    await requestThroughBridge(frame, 'https://api.test/blobs/assets/custom-asset.bin');
+
+    expect(cachedFetchBuffer.mock.calls).toEqual([
+        ['https://api.test/blobs/assets/custom-asset.bin', {immutable: false}]
+    ]);
+    wrapper.unmount();
+});

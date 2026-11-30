@@ -825,6 +825,7 @@ const ManageProject = () => {
                                         <div className={styles.stat}><span className={styles.statNumber}>{diagnostics.counts.start || 0}</span><span className={styles.statLabel}>{communityText('Green flags')}</span></div>
                                         <div className={styles.stat}><span className={styles.statNumber}>{diagnostics.counts.crash || 0}</span><span className={styles.statLabel}>{communityText('Errors')}</span></div>
                                         <div className={styles.stat}><span className={styles.statNumber}>{communityText('{value1} ms', {value1: Math.round(diagnostics.p95LoadMs || 0)})}</span><span className={styles.statLabel}>{communityText('95th percentile load')}</span></div>
+                                        <div className={styles.stat}><span className={styles.statNumber}>{diagnostics.loadSamples || 0}</span><span className={styles.statLabel}>{communityText('Timed loads')}</span></div>
                                     </div>
                                 ) : diagnosticsError ? (
                                     <StatusMessage compact error onRetry={loadDiagnostics}>{diagnosticsError}</StatusMessage>

@@ -3839,5 +3839,6 @@
   "95th percentile load, {value1} days": "95th percentile load, {value1} days",
   "Project load time, 95th percentile": "Project load time, 95th percentile",
   "Exact values behind the charts. Load times only use completed loads with a recorded duration.": "Exact values behind the charts. Load times only use completed loads with a recorded duration.",
-  "95% of timed player loads each day finished within this time. Days without a sample appear as gaps.": "95% of timed player loads each day finished within this time. Days without a sample appear as gaps."
+  "95% of timed player loads each day finished within this time. Days without a sample appear as gaps.": "95% of timed player loads each day finished within this time. Days without a sample appear as gaps.",
+  "Timed loads": "Timed loads"
 }

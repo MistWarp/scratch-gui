@@ -168,6 +168,7 @@ const resolvePublicEmbed = async () => {
         const params = new URLSearchParams();
         params.set('project_url', project.projectJsonUrl);
         params.set('mw_assets', project.assetsBase);
+        if (project.assetsMirrorBase) params.set('mw_assets_mirror', project.assetsMirrorBase);
         params.set('platform_project', project.id);
         if (project.shared === true && project.visibility === 'public') params.set('mw_public', '1');
         if (project.canRemix === true) params.set('mw_remix', '1');

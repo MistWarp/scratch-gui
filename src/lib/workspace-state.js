@@ -9,7 +9,10 @@ const detachWorkspace = vm => {
     detachProjectSession(vm);
     const url = new URL(window.location.href);
     url.hash = '';
-    for (const key of ['clone', 'project_url', 'platform_project', 'mw_assets', 'mw_te', 'starter', 'restore']) {
+    const sourceKeys = [
+        'clone', 'project_url', 'platform_project', 'mw_assets', 'mw_assets_mirror', 'mw_te', 'starter', 'restore'
+    ];
+    for (const key of sourceKeys) {
         url.searchParams.delete(key);
     }
     window.history.replaceState(null, '', url);

@@ -319,7 +319,7 @@
     "src/community/pages/ClassroomSchool.jsx:230",
     "src/community/pages/ManageProject.jsx:101",
     "src/community/pages/ManageProject.jsx:810",
-    "src/community/pages/ManageProject.jsx:845",
+    "src/community/pages/ManageProject.jsx:846",
     "src/community/pages/Profile.jsx:902",
     "src/community/pages/Wallet.jsx:232",
     "src/community/pages/admin/StatsOverview.jsx:155",
@@ -775,7 +775,7 @@
     "src/community/pages/ManageProject.jsx:645",
     "src/community/pages/ManageProject.jsx:702",
     "src/community/pages/ManageProject.jsx:777",
-    "src/community/pages/ManageProject.jsx:992",
+    "src/community/pages/ManageProject.jsx:993",
     "src/community/pages/ManageSpace.jsx:692",
     "src/community/pages/ManageSpace.jsx:705",
     "src/community/pages/ManageSpace.jsx:754",
@@ -934,7 +934,7 @@
     "src/community/components/ui/ConfirmModal.jsx:22",
     "src/community/pages/Classroom.jsx:93",
     "src/community/pages/Classroom.jsx:348",
-    "src/community/pages/ManageProject.jsx:1072",
+    "src/community/pages/ManageProject.jsx:1073",
     "src/community/pages/ManageSpace.jsx:798",
     "src/community/pages/MyStuff.jsx:1298",
     "src/community/pages/News.jsx:293",
@@ -1260,8 +1260,8 @@
   ],
   "Bounties": [
     "src/community/components/ExploreNav.jsx:21",
-    "src/community/pages/ManageProject.jsx:890",
-    "src/community/pages/ManageProject.jsx:1004",
+    "src/community/pages/ManageProject.jsx:891",
+    "src/community/pages/ManageProject.jsx:1005",
     "src/community/pages/project/ProjectActivity.jsx:39",
     "src/community/pages/project/ProjectBounties.jsx:47"
   ],
@@ -1352,7 +1352,7 @@
   "Editor": [
     "src/community/components/Footer.jsx:65",
     "src/community/components/SharedProjects.jsx:18",
-    "src/community/pages/ManageProject.jsx:941",
+    "src/community/pages/ManageProject.jsx:942",
     "src/community/pages/Roadmap.jsx:497"
   ],
   "My stuff": [
@@ -2218,7 +2218,7 @@
     "src/community/components/MyStuffProjects.jsx:230",
     "src/community/components/ReportModal.jsx:105",
     "src/community/components/classroom/CredentialsResult.jsx:48",
-    "src/community/pages/ManageProject.jsx:875",
+    "src/community/pages/ManageProject.jsx:876",
     "src/community/pages/Roadmap.jsx:34",
     "src/community/pages/project/IssueThread.jsx:208"
   ],
@@ -2450,7 +2450,7 @@
     "src/community/components/classroom/ClassSettings.jsx:266",
     "src/community/pages/ClassroomSchool.jsx:96",
     "src/community/pages/Commit.jsx:542",
-    "src/community/pages/ManageProject.jsx:971",
+    "src/community/pages/ManageProject.jsx:972",
     "src/community/pages/ManageSpace.jsx:743"
   ],
   "Create a theme": [
@@ -3498,8 +3498,8 @@
   ],
   "Team": [
     "src/community/components/ProjectInfoPanel.jsx:217",
-    "src/community/pages/ManageProject.jsx:890",
-    "src/community/pages/ManageProject.jsx:1004"
+    "src/community/pages/ManageProject.jsx:891",
+    "src/community/pages/ManageProject.jsx:1005"
   ],
   "person": [
     "src/community/components/ProjectInfoPanel.jsx:222"
@@ -3518,7 +3518,7 @@
   "Contributor": [
     "src/community/components/ProjectInfoPanel.jsx:230",
     "src/community/components/SharedProjects.jsx:20",
-    "src/community/pages/ManageProject.jsx:943"
+    "src/community/pages/ManageProject.jsx:944"
   ],
   "name or MistWarp username": [
     "src/community/components/ProjectInfoPanel.jsx:262"
@@ -3773,7 +3773,7 @@
   ],
   "Maintainer": [
     "src/community/components/SharedProjects.jsx:19",
-    "src/community/pages/ManageProject.jsx:942"
+    "src/community/pages/ManageProject.jsx:943"
   ],
   "Edit, publish, and manage changes.": [
     "src/community/components/SharedProjects.jsx:19"
@@ -3783,7 +3783,7 @@
   ],
   "Tester": [
     "src/community/components/SharedProjects.jsx:21",
-    "src/community/pages/ManageProject.jsx:944"
+    "src/community/pages/ManageProject.jsx:945"
   ],
   "Open and test private drafts.": [
     "src/community/components/SharedProjects.jsx:21"
@@ -4397,7 +4397,7 @@
     "src/community/pages/Commit.jsx:554",
     "src/community/pages/Commit.jsx:555",
     "src/community/pages/ManageProject.jsx:801",
-    "src/community/pages/ManageProject.jsx:924",
+    "src/community/pages/ManageProject.jsx:925",
     "src/community/pages/ManageSpace.jsx:679",
     "src/community/pages/Support.jsx:137"
   ],
@@ -4541,7 +4541,7 @@
     "src/community/components/classroom/ClassStudents.jsx:223",
     "src/community/pages/Admin.jsx:161",
     "src/community/pages/Admin.jsx:177",
-    "src/community/pages/ManageProject.jsx:920",
+    "src/community/pages/ManageProject.jsx:921",
     "src/community/pages/admin/AdminsSection.jsx:18"
   ],
   "Last sign-in": [
@@ -4682,7 +4682,7 @@
     "src/community/components/classroom/PresentControls.jsx:147",
     "src/community/components/classroom/StudentHome.jsx:64",
     "src/community/components/classroom/StudentHome.jsx:221",
-    "src/community/pages/ManageProject.jsx:873",
+    "src/community/pages/ManageProject.jsx:874",
     "src/community/pages/PullRequest.jsx:738",
     "src/community/pages/admin/ErrorManager.jsx:212",
     "src/community/pages/admin/UserDetailCard.jsx:66",
@@ -5434,7 +5434,7 @@
   ],
   "Could not load bounties.": [
     "src/community/pages/Bounties.jsx:64",
-    "src/community/pages/ManageProject.jsx:1033"
+    "src/community/pages/ManageProject.jsx:1034"
   ],
   "Funded improvements open across public MistWarp projects.": [
     "src/community/pages/Bounties.jsx:98"
@@ -6318,7 +6318,7 @@
   "Feedback": [
     "src/community/pages/ClassroomAssignment.jsx:53",
     "src/community/pages/ManageProject.jsx:812",
-    "src/community/pages/ManageProject.jsx:847"
+    "src/community/pages/ManageProject.jsx:848"
   ],
   "Grade": [
     "src/community/pages/ClassroomAssignment.jsx:57"
@@ -6551,7 +6551,7 @@
   ],
   "Role": [
     "src/community/pages/ClassroomSchool.jsx:69",
-    "src/community/pages/ManageProject.jsx:932"
+    "src/community/pages/ManageProject.jsx:933"
   ],
   "Remove admin": [
     "src/community/pages/ClassroomSchool.jsx:93"
@@ -6911,8 +6911,8 @@
   ],
   "Collaboration": [
     "src/community/pages/ManageProject.jsx:100",
-    "src/community/pages/ManageProject.jsx:888",
-    "src/community/pages/ManageProject.jsx:1002",
+    "src/community/pages/ManageProject.jsx:889",
+    "src/community/pages/ManageProject.jsx:1003",
     "src/community/pages/Roadmap.jsx:497"
   ],
   "Ownership": [
@@ -7148,15 +7148,15 @@
   ],
   "Review player feedback and recent runtime health.": [
     "src/community/pages/ManageProject.jsx:810",
-    "src/community/pages/ManageProject.jsx:845"
+    "src/community/pages/ManageProject.jsx:846"
   ],
   "Diagnostics": [
     "src/community/pages/ManageProject.jsx:812",
-    "src/community/pages/ManageProject.jsx:847"
+    "src/community/pages/ManageProject.jsx:848"
   ],
   "Activity sections": [
     "src/community/pages/ManageProject.jsx:818",
-    "src/community/pages/ManageProject.jsx:853"
+    "src/community/pages/ManageProject.jsx:854"
   ],
   "Player diagnostics": [
     "src/community/pages/ManageProject.jsx:821"
@@ -7179,76 +7179,79 @@
     "src/community/pages/ManageProject.jsx:827",
     "src/community/pages/admin/StatsOverview.jsx:527"
   ],
+  "Timed loads": [
+    "src/community/pages/ManageProject.jsx:828"
+  ],
   "Loading diagnostics…": [
-    "src/community/pages/ManageProject.jsx:831"
+    "src/community/pages/ManageProject.jsx:832"
   ],
   "Recent errors": [
-    "src/community/pages/ManageProject.jsx:835"
+    "src/community/pages/ManageProject.jsx:836"
   ],
   "Tracked feedback": [
-    "src/community/pages/ManageProject.jsx:856"
-  ],
-  "Loading feedback…": [
     "src/community/pages/ManageProject.jsx:857"
   ],
-  "No feedback yet": [
-    "src/community/pages/ManageProject.jsx:860"
+  "Loading feedback…": [
+    "src/community/pages/ManageProject.jsx:858"
   ],
-  "Feedback players send from inside the project will show up here.": [
+  "No feedback yet": [
     "src/community/pages/ManageProject.jsx:861"
   ],
+  "Feedback players send from inside the project will show up here.": [
+    "src/community/pages/ManageProject.jsx:862"
+  ],
   "Working": [
-    "src/community/pages/ManageProject.jsx:874"
+    "src/community/pages/ManageProject.jsx:875"
   ],
   "Dismissed": [
-    "src/community/pages/ManageProject.jsx:876"
+    "src/community/pages/ManageProject.jsx:877"
   ],
   "Manage project access and funded work.": [
-    "src/community/pages/ManageProject.jsx:888",
-    "src/community/pages/ManageProject.jsx:1002"
+    "src/community/pages/ManageProject.jsx:889",
+    "src/community/pages/ManageProject.jsx:1003"
   ],
   "Collaboration sections": [
-    "src/community/pages/ManageProject.jsx:896",
-    "src/community/pages/ManageProject.jsx:1010"
+    "src/community/pages/ManageProject.jsx:897",
+    "src/community/pages/ManageProject.jsx:1011"
   ],
   "Project team": [
-    "src/community/pages/ManageProject.jsx:902"
-  ],
-  "Give other people access without sharing your account.": [
     "src/community/pages/ManageProject.jsx:903"
   ],
+  "Give other people access without sharing your account.": [
+    "src/community/pages/ManageProject.jsx:904"
+  ],
   "Add teammate": [
-    "src/community/pages/ManageProject.jsx:912"
+    "src/community/pages/ManageProject.jsx:913"
   ],
   "Sale share": [
-    "src/community/pages/ManageProject.jsx:949"
+    "src/community/pages/ManageProject.jsx:950"
   ],
   "No teammates yet": [
-    "src/community/pages/ManageProject.jsx:983"
-  ],
-  "Add someone when you are ready to work together.": [
     "src/community/pages/ManageProject.jsx:984"
   ],
+  "Add someone when you are ready to work together.": [
+    "src/community/pages/ManageProject.jsx:985"
+  ],
   "Save team": [
-    "src/community/pages/ManageProject.jsx:995"
+    "src/community/pages/ManageProject.jsx:996"
   ],
   "Bounty cancelled and refunded.": [
-    "src/community/pages/ManageProject.jsx:1044"
+    "src/community/pages/ManageProject.jsx:1045"
   ],
   "Could not cancel the bounty.": [
-    "src/community/pages/ManageProject.jsx:1047"
+    "src/community/pages/ManageProject.jsx:1048"
   ],
   "Create a bounty": [
-    "src/community/pages/ManageProject.jsx:1056"
+    "src/community/pages/ManageProject.jsx:1057"
   ],
   "New bounties are paused while MistWarp moves payments to Rotur. Bounties already funded still pay out when you merge a linked pull request, and you can cancel them for a refund.": [
-    "src/community/pages/ManageProject.jsx:1058"
+    "src/community/pages/ManageProject.jsx:1059"
   ],
   "Project bounties": [
-    "src/community/pages/ManageProject.jsx:1063"
+    "src/community/pages/ManageProject.jsx:1064"
   ],
   "No bounties yet": [
-    "src/community/pages/ManageProject.jsx:1078"
+    "src/community/pages/ManageProject.jsx:1079"
   ],
   "Curators": [
     "src/community/pages/ManageSpace.jsx:35",
