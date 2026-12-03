@@ -12,6 +12,7 @@ import Markdown from '../../community/components/Markdown.jsx';
 import {
     getState as getIdentityState,
     login as roturLogin,
+    shareProject,
     subscribe as subscribeIdentity
 } from '../../lib/rotur/identity.js';
 import {track} from '../../community/analytics.js';
@@ -399,6 +400,7 @@ class ShareWindow extends React.Component {
                 allowLoss,
                 thumbnailBlob,
                 share: !isUpdate && !this.props.student && this.state.share,
+                shareProject,
                 titleForNewOnly: this.props.action === 'remix',
                 updateOnly: isUpdate,
                 onProgress: this.handleProgress
@@ -418,6 +420,8 @@ class ShareWindow extends React.Component {
             onSaved(result);
         } catch (e) {
             this.releasePublish();
+            const currentDestination = getRememberedPlatformProjectState()?.id;
+            if (this.initialDestination !== currentDestination) this.initialDestination = currentDestination;
             if (e.code === 'agreement_required' && e.data && e.data.agreement) {
                 this.agreementPromise = Promise.resolve({data: {agreement: e.data.agreement}});
                 this.setState({

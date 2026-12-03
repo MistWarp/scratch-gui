@@ -26,3 +26,21 @@ test('on the account origin nothing uses the account frame', async () => {
     expect(mockBridge.call).not.toHaveBeenCalled();
     expect(mockBridge.subscribeIdentity).not.toHaveBeenCalled();
 });
+
+test('on the account origin sharing publishes with the full session', async () => {
+    storeSession('full-session');
+    const calls = [];
+    window.fetch = jest.fn((url, options) => {
+        calls.push({url, options});
+        return Promise.resolve({ok: true, status: 200, json: () => Promise.resolve({ok: true})});
+    });
+
+    await identity.shareProject('p1');
+
+    expect(mockBridge.call).not.toHaveBeenCalled();
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toContain('/v1/projects/p1/publish');
+    expect(calls[0].options.method).toBe('POST');
+    expect(calls[0].options.headers.Authorization).toBe('Bearer full-session');
+    storeSession(null);
+});

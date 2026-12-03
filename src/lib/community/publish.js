@@ -209,7 +209,8 @@ const prepareThumbnailBlob = async dataUri => {
 // user has added. Sharing remains a separate action.
 const publishWorkspace = async ({
     vm, title, thumbnailBlob, changeMessage = '', commitChanges = true,
-    share = false, updateOnly = false, allowLoss = true, titleForNewOnly = false, onProgress = () => {}
+    share = false, updateOnly = false, allowLoss = true, titleForNewOnly = false, onProgress = () => {},
+    shareProject = publishProject
 }) => {
     const projectTitle = (title && title.trim()) || 'Untitled';
 
@@ -403,7 +404,7 @@ const publishWorkspace = async ({
     let shared = Boolean(platformProject && platformProject.shared);
     if (share && createdNow && !shared && platformProject.isOwner && !isStudentSession()) {
         onProgress({phase: 'publish', message: 'Sharing'});
-        await publishProject(platformId);
+        await shareProject(platformId);
         shared = true;
     }
     rememberPlatformProject({...platformProject, id: platformId, shared});

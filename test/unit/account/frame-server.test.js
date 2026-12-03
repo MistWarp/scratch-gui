@@ -83,6 +83,7 @@ const setup = (user = {username: 'mist', id: 'u1', bio: 'hi', avatarUrl: 'x'}, {
         tokenRejected,
         confirmSignOut: jest.fn(async () => signOutAnswer),
         createEditorSession,
+        publishProject: jest.fn(async id => ({id})),
         callRotur: jest.fn(async (method, args) => ({method, args})),
         editorData: {
             status: jest.fn(() => ({moved: false})),
@@ -214,6 +215,22 @@ test('project requests need a valid project and pass through to the project host
     expect((await send('projectRotur', {action: 'ensureConsent', project: {name: 'x'}, scopes: [{}]})).error)
         .toBeTruthy();
     expect((await send('projectRotur', {action: 'delete', project: {name: 'x'}})).error).toBeTruthy();
+});
+
+test('publishing a saved project goes through the full account session', async () => {
+    const {send, deps} = setup();
+    expect((await send('publishProject', {id: 'p123'})).result).toEqual({id: 'p123'});
+    expect(deps.publishProject).toHaveBeenCalledWith('p123');
+    for (const id of ['', 'p/../admin', '../p', 'p 1', 7, undefined]) {
+        expect((await send('publishProject', {id})).error.message).toBe('Unknown project');
+    }
+    expect(deps.publishProject).toHaveBeenCalledTimes(1);
+});
+
+test('publishing requires a signed-in account', async () => {
+    const {send, deps} = setup(null);
+    expect((await send('publishProject', {id: 'p123'})).error.code).toBe('signed_out');
+    expect(deps.publishProject).not.toHaveBeenCalled();
 });
 
 test('signing out goes through the account once the user confirms it in the frame', async () => {

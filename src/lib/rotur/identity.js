@@ -20,7 +20,8 @@ import {
     setRoturTokenGetter,
     setSessionProvider,
     request as mistRequest,
-    logout as mistLogout
+    logout as mistLogout,
+    publishProject
 } from '../community/api.js';
 import {ACCOUNT_ORIGIN, isSplitEditor} from '../account/origins.js';
 import {FRAME_PATH} from '../account/protocol.js';
@@ -121,6 +122,10 @@ const splitSession = {
         editorTokenRequest = null;
     }
 };
+
+const shareProject = id => (isSplitEditor() ?
+    accountBridge.call('publishProject', {id: String(id)}) :
+    publishProject(id));
 
 const studentUser = me => ({
     username: me.username,
@@ -532,6 +537,7 @@ export {
     ensureMistSession,
     getMistSession,
     isStudentSession,
+    shareProject,
     getRoturToken,
     getMistWarpAuthor
 };

@@ -182,6 +182,10 @@ const startFrame = () => {
             dropMistSession: () => storeSession(null),
             mint: () => request('/auth/editor-session', {method: 'POST', cache: false, timeoutMs: 20000})
         }),
+        publishProject: id => request(`/projects/${encodeURIComponent(id)}/publish`, {
+            method: 'POST',
+            cache: false
+        }),
         mistSession: identity.getMistSession,
         tokenRejected: editorTokenRejected,
         store: createStorageStore(local, EDITOR_SESSION_KEY),

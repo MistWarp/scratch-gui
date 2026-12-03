@@ -73,6 +73,16 @@ test('signing out asks the account frame and clears the editor token', async () 
     expect(loadSession()).toBeNull();
 });
 
+test('sharing a saved project asks the account frame to publish it', async () => {
+    await identity.restore();
+    mockCall.mockClear();
+    mockCall.mockResolvedValueOnce({ok: true});
+
+    await identity.shareProject('p123');
+
+    expect(mockCall).toHaveBeenCalledWith('publishProject', {id: 'p123'});
+});
+
 test('a sign-out the user cancels in the frame keeps the editor signed in', async () => {
     await identity.restore();
     const before = loadSession();

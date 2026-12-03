@@ -13,7 +13,7 @@ import {
     rememberPlatformProject
 } from '../../../src/lib/community/publish.js';
 import {getProject, request} from '../../../src/lib/community/api.js';
-import {getState as getIdentityState, login, subscribe} from '../../../src/lib/rotur/identity.js';
+import {getState as getIdentityState, login, shareProject, subscribe} from '../../../src/lib/rotur/identity.js';
 import {getRepoChanges} from '../../../src/lib/git/browser-git.js';
 
 jest.mock('../../../src/lib/community/publish.js', () => ({
@@ -31,6 +31,7 @@ jest.mock('../../../src/lib/community/api.js', () => ({
 jest.mock('../../../src/lib/rotur/identity.js', () => ({
     getState: jest.fn(() => ({status: 'ready', user: {username: 'me'}})),
     login: jest.fn(),
+    shareProject: jest.fn(),
     subscribe: jest.fn(() => () => {})
 }));
 jest.mock('../../../src/community/analytics.js', () => ({track: jest.fn()}));
@@ -211,6 +212,36 @@ describe('MistWarp share window workflows', () => {
         wrapper.instance().handleShareChange({target: {checked: true}});
         await wrapper.instance().handlePublish();
         expect(publishToMistWarp).toHaveBeenLastCalledWith(expect.objectContaining({share: true}));
+        wrapper.unmount();
+    });
+
+    test('sharing uses the full account session', async () => {
+        publishToMistWarp.mockResolvedValue({id: 'p1', remoteWarnings: [], shared: true, url: '/project/p1'});
+        const wrapper = makeWindow('save');
+        wrapper.setState({share: true});
+
+        await wrapper.instance().handlePublish();
+
+        expect(publishToMistWarp).toHaveBeenCalledWith(expect.objectContaining({share: true, shareProject}));
+        wrapper.unmount();
+    });
+
+    test('a retry can save the project its first attempt created', async () => {
+        publishToMistWarp.mockImplementationOnce(async () => {
+            getRememberedPlatformProjectState.mockReturnValue({id: 'p1'});
+            throw new Error('Could not share');
+        });
+        publishToMistWarp.mockResolvedValueOnce({id: 'p1', remoteWarnings: [], shared: false, url: '/project/p1'});
+        const wrapper = makeWindow('save');
+
+        await wrapper.instance().handlePublish();
+        expect(wrapper.state('error')).toBe('Could not share');
+
+        await wrapper.instance().handlePublish();
+
+        expect(publishToMistWarp).toHaveBeenCalledTimes(2);
+        expect(wrapper.state('error')).toBeNull();
+        expect(wrapper.state('done')).toEqual(expect.objectContaining({id: 'p1'}));
         wrapper.unmount();
     });
 

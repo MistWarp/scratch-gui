@@ -303,6 +303,18 @@ describe('MistWarp project upload packaging', () => {
         expect(getScratchOrigin()).toBeNull();
     });
 
+    test('sharing can run through the full account session', async () => {
+        const api = require('../../src/lib/community/api.js');
+        const shareProject = jest.fn(async () => ({}));
+        const vm = {saveProjectSb3DontZip: () => ({'project.json': '{}'})};
+
+        const result = await publishToMistWarp({vm, title: 'Pong', share: true, shareProject});
+
+        expect(shareProject).toHaveBeenCalledWith('project-1');
+        expect(api.publishProject).not.toHaveBeenCalled();
+        expect(result.shared).toBe(true);
+    });
+
     test('remembers the open project\'s title and creator for remix credit', () => {
         const {getRememberedPlatformProjectState} = require('../../src/lib/community/publish.js');
         rememberPlatformProject({id: 'original', title: 'Racer', owner: 'ana', isOwner: false, canRemix: true});

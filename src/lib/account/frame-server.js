@@ -122,9 +122,11 @@ const CHAT_ACTIONS = ['validator', 'signingStatus', 'sign'];
 
 const ACTIVITY_ACTIONS = ['set', 'clear'];
 
+const PROJECT_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
+
 const createFrameServer = ({
     identity, createEditorSession, mistSession, callRotur, projectRotur, confirmSignOut,
-    activity, chat, editorData, analytics,
+    activity, chat, editorData, analytics, publishProject,
     tokenRejected = () => Promise.resolve(false),
     store = createMemoryStore(), lock = createSerialLock(), now = Date.now
 }) => {
@@ -188,6 +190,15 @@ const createFrameServer = ({
     const handlers = {
         identity: () => publicIdentity(identity.getState()),
         editorSession: ({stale}) => lock(() => editorSession(stale)),
+        publishProject: ({id}) => {
+            if (!signedInName(identity.getState())) {
+                throw Object.assign(new Error('Sign in to MistWarp first'), {code: 'signed_out'});
+            }
+            if (typeof id !== 'string' || !PROJECT_ID.test(id)) {
+                throw new Error('Unknown project');
+            }
+            return publishProject(id);
+        },
         signOut: async () => {
             const username = signedInName(identity.getState());
             if (!username) return publicIdentity(identity.getState());
