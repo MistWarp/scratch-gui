@@ -27,3 +27,5 @@ npm-*
 
 # Local agent session exports
 /session-ses_*.md
+
+.wrangler
