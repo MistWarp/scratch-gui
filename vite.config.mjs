@@ -91,11 +91,6 @@ const scratchCompatibility = ({inlineWorkers = false} = {}) => ({
     transform (code, id) {
         if (id.startsWith('\0')) return;
         id = id.split('?')[0];
-        if (/\/peerjs\/dist\/peerjs(?:\.min)?\.js$/.test(id)) {
-            // PeerJS 1.3's Parcel bundle assigns an undeclared variable. Modules
-            // run in strict mode, so keep that bundle variable local.
-            return transformWithEsbuild(`var parcelRequire;\n${code}`, id, {loader: 'js', format: 'esm'});
-        }
         if (/\/(linebreak|grapheme-breaker)\/src\//.test(id)) {
             const data = fs.readFileSync(path.join(path.dirname(id), 'classes.trie'));
             code = code.replace(/fs\.readFileSync\(__dirname \+ '\/classes\.trie'(, 'base64')?\)/g,

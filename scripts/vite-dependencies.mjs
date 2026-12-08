@@ -63,8 +63,5 @@ export const scratchDependencies = bundleScript => ({
                     JSON.stringify(data.toString('base64')) : `new Uint8Array(${JSON.stringify([...data])})`));
             return {contents, loader: 'js'};
         });
-        builder.onLoad({filter: /\/peerjs\/dist\/peerjs(?:\.min)?\.js$/}, args => ({
-            contents: `var parcelRequire;\n${fs.readFileSync(args.path, 'utf8')}`, loader: 'js'
-        }));
     }
 });

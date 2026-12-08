@@ -2,11 +2,17 @@ import PeerModule from 'peerjs';
 import {resolvePeerConstructor} from '../../../src/lib/collaboration/peer-constructor';
 
 test('uses the installed PeerJS constructor', () => {
-    expect(resolvePeerConstructor(PeerModule)).toBe(window.Peer);
-    expect(typeof resolvePeerConstructor(PeerModule)).toBe('function');
+    const Peer = resolvePeerConstructor(PeerModule);
+    expect(typeof Peer).toBe('function');
+    expect(Peer.prototype.connect).toBeInstanceOf(Function);
 });
 
-test('accepts direct, Parcel default, and named constructor exports', () => {
+test('leaves the page globals alone', () => {
+    expect(window.Peer).toBeUndefined();
+    expect(window.peerjs).toBeUndefined();
+});
+
+test('accepts direct, default, and named constructor exports', () => {
     class Peer {}
     for (const module of [Peer, {default: Peer}, {Peer}, {default: {}, peerjs: {Peer}}]) {
         expect(new (resolvePeerConstructor(module))()).toBeInstanceOf(Peer);
