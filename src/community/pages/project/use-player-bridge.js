@@ -2,6 +2,7 @@ import {useCallback, useMemo} from 'react';
 import {themeCustomFor} from '../../api';
 import {getUsernameOverride} from '../../../lib/rotur/cloud-sync.js';
 import {useEmbedFetchBridge, useEmbedStorageBridge} from './use-embed-bridges.js';
+import useFullscreenBridge from './use-fullscreen-bridge.js';
 import useGamesBridge from './use-games-bridge.js';
 import useRoturBridge from './use-rotur-bridge.js';
 import {local} from '../../../modules/storage';
@@ -10,6 +11,7 @@ import {local} from '../../../modules/storage';
 // Games saves and purchases, Rotur calls, storage, and who is signed in.
 const usePlayerBridge = ({id, project, user, userLoading, stageFrame}) => {
     useEmbedFetchBridge(project, stageFrame);
+    useFullscreenBridge(stageFrame);
 
     const userMessage = useMemo(() => ({
         type: 'mw:rotur-user',

@@ -81,6 +81,7 @@ const enableSettingsButton = new URLSearchParams(location.search).has('settings-
 
 const StageHeaderComponent = function (props) {
     const {
+        canUseParentFullScreen,
         customStageSize,
         hideFullscreenButton,
         showFixedLargeSize,
@@ -141,7 +142,7 @@ const StageHeaderComponent = function (props) {
                     />
                 </Button>
             </div>
-        ) : FullscreenAPI.available() ? (
+        ) : (FullscreenAPI.available() || canUseParentFullScreen) ? (
             <div className={styles.unselectWrapper}>
                 <Button
                     aria-label={props.intl.formatMessage(messages.fullScreenMessage)}
@@ -284,6 +285,7 @@ const mapStateToProps = state => ({
 });
 
 StageHeaderComponent.propTypes = {
+    canUseParentFullScreen: PropTypes.bool,
     hideFullscreenButton: PropTypes.bool,
     intl: intlShape,
     customStageSize: PropTypes.shape({
