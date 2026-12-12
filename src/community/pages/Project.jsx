@@ -111,7 +111,7 @@ const Project = () => {
     const [deleteConfirm, setDeleteConfirm] = useState(false);
     const [deletingProject, setDeletingProject] = useState(false);
     const {
-        stageHeightRatio, setStageHeightRatio, blockStats, customExtensions, failedExtensions, contentError,
+        stageHeightRatio, setStageHeightRatio, blockStats, customExtensions, failedExtensions, sandboxRefusals, contentError,
         unsandboxed, setUnsandboxed, confirmUnsandboxed, setConfirmUnsandboxed, runUnsandboxed, confirmRunUnsandboxed
     } = useStageContent(id, project, stageFrame, () => {
         if (userLoading) return;
@@ -796,6 +796,7 @@ const Project = () => {
                     runUnsandboxed={runUnsandboxed}
                     customExtensions={customExtensions}
                     failedExtensions={failedExtensions}
+                    sandboxRefusals={sandboxRefusals}
                     react={react}
                     reactionBusy={reactionBusy}
                     savingLibrary={savingLibrary}

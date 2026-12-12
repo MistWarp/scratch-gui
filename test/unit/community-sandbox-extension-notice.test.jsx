@@ -62,11 +62,13 @@ describe('extensions that fail in the sandbox', () => {
                 data: {type: 'mw:project-metadata',
                     blockStats: {total: 0, categories: {}},
                     customExtensions: [],
-                    failedExtensions: 3}
+                    failedExtensions: 3,
+                    sandboxRefusals: 2}
             }));
             await Promise.resolve();
         });
         expect(state.failedExtensions).toBe(3);
+        expect(state.sandboxRefusals).toBe(2);
         wrapper.unmount();
     });
 
@@ -74,9 +76,22 @@ describe('extensions that fail in the sandbox', () => {
         const wrapper = mount(<ProjectStage
             {...stageProps}
             failedExtensions={2}
+            sandboxRefusals={2}
         />);
         expect(wrapper.text()).toContain(SANDBOX_FAILURE);
         expect(wrapper.text()).toContain('Run without sandbox');
+        wrapper.unmount();
+    });
+
+    test('an extension that failed for another reason does not suggest leaving the sandbox', () => {
+        const wrapper = mount(<ProjectStage
+            {...stageProps}
+            failedExtensions={1}
+            sandboxRefusals={0}
+        />);
+        expect(wrapper.text()).toContain('Some of this project\'s extensions couldn\'t load, so parts of it may not work.');
+        expect(wrapper.text()).not.toContain(SANDBOX_FAILURE);
+        expect(wrapper.text()).not.toContain('Run without sandbox');
         wrapper.unmount();
     });
 

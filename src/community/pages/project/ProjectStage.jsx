@@ -18,7 +18,7 @@ import styles from '../Project.module.css';
 const ProjectStage = ({
     project, user, userLoading, hasContent, contentError,
     followThemeDecision, stageHeightRatio, stageSourceKey, stageFrame, stageSource,
-    sendThemeToStage, unsandboxed, setUnsandboxed, runUnsandboxed, customExtensions, failedExtensions, react,
+    sendThemeToStage, unsandboxed, setUnsandboxed, runUnsandboxed, customExtensions, failedExtensions, sandboxRefusals, react,
     reactionBusy, savingLibrary, saveAfterLogin, thumbInput, pickThumbnail
 }) => {
     const {text: communityText} = useCommunityText();
@@ -76,15 +76,17 @@ const ProjectStage = ({
                     className={styles.stageNotice}
                     action={unsandboxed ? (
                         <Button onClick={() => setUnsandboxed(false)}>{communityText('Back to sandbox')}</Button>
-                    ) : (
+                    ) : customExtensions.length || sandboxRefusals ? (
                         <Button onClick={runUnsandboxed}>{communityText('Run without sandbox')}</Button>
-                    )}
+                    ) : null}
                 >
                     {unsandboxed ?
                         communityText('Running with full access to your account. Only for projects you trust.') :
-                        failedExtensions ?
+                        sandboxRefusals ?
                             communityText('Some of this project\'s extensions can\'t run in the sandbox, so parts of it may not work. Run it without the sandbox only if you trust the creator.') :
-                            communityText('Uses custom extensions, running in a sandbox. Saved data can persist to browser storage.')}
+                            failedExtensions ?
+                                communityText('Some of this project\'s extensions couldn\'t load, so parts of it may not work.') :
+                                communityText('Uses custom extensions, running in a sandbox. Saved data can persist to browser storage.')}
                 </Notice>
             ) : null}
             <div className={styles.statsBar}>

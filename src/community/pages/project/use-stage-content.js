@@ -12,6 +12,7 @@ const useStageContent = (id, project, stageFrame, onPlayStart) => {
     const [blockStats, setBlockStats] = useState(null);
     const [customExtensions, setCustomExtensions] = useState([]);
     const [failedExtensions, setFailedExtensions] = useState(0);
+    const [sandboxRefusals, setSandboxRefusals] = useState(0);
     const [contentError, setContentError] = useState(false);
     const [unsandboxed, setUnsandboxed] = useState(false);
     const [confirmUnsandboxed, setConfirmUnsandboxed] = useState(false);
@@ -48,6 +49,7 @@ const useStageContent = (id, project, stageFrame, onPlayStart) => {
         setBlockStats(null);
         setCustomExtensions([]);
         setFailedExtensions(0);
+        setSandboxRefusals(0);
         setContentError(false);
         setUnsandboxed(false);
         setConfirmUnsandboxed(false);
@@ -71,6 +73,7 @@ const useStageContent = (id, project, stageFrame, onPlayStart) => {
             if (!data || data.type !== 'mw:project-metadata') return;
             setBlockStats(analyzeBlocks(data.blockStats));
             setFailedExtensions(Math.max(0, Math.floor(Number(data.failedExtensions)) || 0));
+            setSandboxRefusals(Math.max(0, Math.floor(Number(data.sandboxRefusals)) || 0));
             getCustomExtensions(data.customExtensions, (project && project.trustedExtensions) || [])
                 .then(urls => {
                     if (!cancelled) setCustomExtensions(urls);
@@ -100,6 +103,7 @@ const useStageContent = (id, project, stageFrame, onPlayStart) => {
         blockStats,
         customExtensions,
         failedExtensions,
+        sandboxRefusals,
         contentError,
         unsandboxed,
         setUnsandboxed,

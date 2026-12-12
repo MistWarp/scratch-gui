@@ -1,7 +1,8 @@
 import log from './utils/log';
 
 // The sandbox's own errors for a script it couldn't fetch or that never registered.
-const UNHELPED_BY_FULL_ACCESS = /Error in sandboxed script|did not finish registering|Failed to load extension script/;
+const UNHELPED_BY_FULL_ACCESS =
+    /Error in sandboxed script|did not finish (registering|loading)|Failed to load extension script/;
 
 /**
  * Whether a link's extension URL may be offered full access after it fails in the sandbox:
