@@ -54,6 +54,22 @@ describe('Rotur account controls', () => {
         expect(onOpenSettings).toHaveBeenCalledTimes(1);
     });
 
+    test('keeps the community account menu to account pages', () => {
+        const wrapper = shallowWithIntl(
+            <RoturAccount
+                username="tester"
+                showEditorItems={false}
+                onCloseMenu={() => {}}
+                onOpenLogin={() => {}}
+                onOpenMenu={() => {}}
+            />
+        );
+        const ids = wrapper.find(FormattedMessage).map(message => message.prop('id'));
+
+        expect(ids).toContain('mw.rotur.accountMenu.wallet');
+        expect(ids).not.toContain('mw.rotur.accountMenu.leaderboard');
+    });
+
     test('switching accounts signs out and opens the sign-in window without leaving the page', async () => {
         const onLogout = jest.fn();
         const onOpenLogin = jest.fn();
