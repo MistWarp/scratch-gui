@@ -52,6 +52,11 @@ describe('community analytics privacy controls', () => {
         expect(JSON.parse(fetchSpy.mock.calls[0][1].body)).toEqual({name: 'project_view', variant: 'signed_out'});
     });
 
+    test('sends events as plain text so the browser does not preflight them', () => {
+        track('home_view');
+        expect(fetchSpy.mock.calls[0][1].headers).toEqual({'Content-Type': 'text/plain;charset=UTF-8'});
+    });
+
     test('sends no variant when none is given', () => {
         track('editor_open');
         expect(JSON.parse(fetchSpy.mock.calls[0][1].body)).toEqual({name: 'editor_open'});

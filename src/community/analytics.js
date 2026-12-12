@@ -5,6 +5,7 @@ import {local, session} from '../modules/storage';
 
 const EVENTS_URL = `${process.env.MW_API_BASE || 'https://api.mistwarp.org/v1'}/events`;
 const ANALYTICS_KEY = 'mw:anonymous-analytics';
+const HEADERS_WITHOUT_PREFLIGHT = {'Content-Type': 'text/plain;charset=UTF-8'};
 
 let editorChoiceSynced = false;
 
@@ -47,7 +48,7 @@ export const track = (name, {variant} = {}) => {
     if (isSplitEditor() && !editorChoiceSynced) return;
     fetch(EVENTS_URL, {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: HEADERS_WITHOUT_PREFLIGHT,
         body: JSON.stringify(variant ? {name, variant} : {name}),
         keepalive: true,
         credentials: 'omit'
