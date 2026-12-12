@@ -4,7 +4,6 @@ import {Link} from 'react-router-dom';
 import {CircleDashed, History} from 'lucide-react';
 import {useCommunityIntl as useCommunityText} from '../../i18n.jsx';
 import api, {projectUrl} from '../../api';
-import {buildSb3FromFileEntries} from '../../../lib/git/mwp.js';
 import GitGraph from '../../components/GitGraph.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
@@ -58,6 +57,7 @@ const HistoryList = ({id, history, canRestore, onChange, baseUrl}) => {
                 for (let index = 0; index < binary.length; index++) data[index] = binary.charCodeAt(index);
                 return {path: file.path, data};
             }));
+            const {buildSb3FromFileEntries} = await import('../../../lib/git/mwp.js');
             const sb3 = await buildSb3FromFileEntries(files);
             await api.uploadProject(actionId, sb3, null, null, {
                 expectedHead: project.gitHead,
