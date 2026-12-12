@@ -3846,5 +3846,14 @@
   "Suggest a feature": "Suggest a feature",
   "See what is planned on the roadmap": "See what is planned on the roadmap",
   "Some of this project's extensions can't run in the sandbox, so parts of it may not work. Run it without the sandbox only if you trust the creator.": "Some of this project's extensions can't run in the sandbox, so parts of it may not work. Run it without the sandbox only if you trust the creator.",
-  "Some of this project's extensions couldn't load, so parts of it may not work.": "Some of this project's extensions couldn't load, so parts of it may not work."
+  "Some of this project's extensions couldn't load, so parts of it may not work.": "Some of this project's extensions couldn't load, so parts of it may not work.",
+  "Could not update friends.": "Could not update friends.",
+  "Accept request": "Accept request",
+  "Cancel your friend request": "Cancel your friend request",
+  "Request sent": "Request sent",
+  "Remove friend": "Remove friend",
+  "Friends": "Friends",
+  "Remove {value1} as a friend?": "Remove {value1} as a friend?",
+  "You can send them a new friend request later.": "You can send them a new friend request later.",
+  "Add friend": "Add friend"
 }
