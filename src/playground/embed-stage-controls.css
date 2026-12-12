@@ -1,0 +1,12 @@
+.overlay {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1000;
+    max-width: 30rem;
+    margin: 0 auto;
+    padding: 0 0.5rem 0.5rem;
+    background: color-mix(in srgb, var(--ui-primary, #fff) 85%, transparent);
+    border-radius: 0.75rem 0.75rem 0 0;
+}

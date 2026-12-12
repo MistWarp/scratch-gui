@@ -16,6 +16,7 @@ import TWEmbedFullScreenHOC from '../lib/components/tw-embed-fullscreen-hoc.jsx'
 import TWStateManagerHOC from '../lib/components/tw-state-manager-hoc.jsx';
 import {applyEmbedThemeMessage} from '../lib/themes/embed-theme';
 import {dispatchMobileKeyboardEvent, getMobileGamepadKeys} from '../lib/mobile-keyboard.js';
+import {setStageControlsKeys, setStageControlsState} from './embed-stage-controls.jsx';
 import {request} from '../lib/community/api.js';
 import {ACCOUNT_ORIGIN, isSplitEditor} from '../lib/account/origins.js';
 import initDebugger from '../lib/debugger/controller.js';
@@ -136,7 +137,9 @@ const onProjectLoaded = () => {
             width: vm.runtime.stageWidth,
             height: vm.runtime.stageHeight
         }, '*');
-        window.parent.postMessage({type: 'mw:project-metadata', ...getProjectMetadata()}, '*');
+        const metadata = getProjectMetadata();
+        setStageControlsKeys(metadata.gamepadKeys);
+        window.parent.postMessage({type: 'mw:project-metadata', ...metadata}, '*');
     }
     if (urlParams.has('autoplay')) {
         vm.start();
@@ -234,7 +237,12 @@ window.addEventListener('message', event => {
 const MAX_KEY_LENGTH = 16;
 window.addEventListener('message', event => {
     const data = event.data;
-    if (!data || data.type !== 'mw:key' || event.source !== window.parent) return;
+    if (!data || event.source !== window.parent) return;
+    if (data.type === 'mw:stage-controls') {
+        setStageControlsState(data);
+        return;
+    }
+    if (data.type !== 'mw:key') return;
     if (typeof data.key !== 'string' || !data.key || data.key.length > MAX_KEY_LENGTH) return;
     dispatchMobileKeyboardEvent(data.key, data.isDown === true);
 });

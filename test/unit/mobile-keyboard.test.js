@@ -58,4 +58,12 @@ describe('mobile keyboard input', () => {
             {type: 'keyup', key: 'ArrowLeft', code: 'ArrowLeft'}
         ]);
     });
+
+    test('treats key names like constructor as plain letters', () => {
+        const vm = makeVM(['constructor', 'toString', 'space']);
+        expect(getProjectKeyboardKeys(vm)).toEqual(new Set(['c', 't', ' ']));
+        const mapping = getMobileGamepadKeys(vm);
+        expect(mapping.actions.every(key => typeof key === 'string')).toBe(true);
+        expect(() => JSON.stringify(mapping)).not.toThrow();
+    });
 });

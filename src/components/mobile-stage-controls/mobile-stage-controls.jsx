@@ -17,7 +17,11 @@ const KEY_LABELS = {
     ' ': 'Space'
 };
 
-const friendlyKey = key => KEY_LABELS[key] || key.toUpperCase();
+const BACKSPACE_SENTINEL = '\u200b';
+
+const friendlyKey = key => (
+    Object.prototype.hasOwnProperty.call(KEY_LABELS, key) ? KEY_LABELS[key] : key.toUpperCase()
+);
 const normalizeNativeKey = key => {
     if (key === 'Spacebar') return ' ';
     if (!key || key === 'Dead' || key === 'Process' || key === 'Unidentified') return '';
@@ -100,24 +104,29 @@ const MobileStageControls = ({className, dispatchKey, gamepadKeys}) => {
         heldKeys.current.delete(key);
         dispatchMobileKey(key, false);
     }, [dispatchMobileKey]);
-    const handleNativeBeforeInput = useCallback(event => {
-        const nativeEvent = event.nativeEvent;
-        if (nativeEvent.inputType === 'deleteContentBackward') {
+    const handleNativeInput = useCallback(event => {
+        const input = event.currentTarget;
+        const value = input.value;
+        input.value = BACKSPACE_SENTINEL;
+        const deleted = !value.startsWith(BACKSPACE_SENTINEL);
+        if (deleted && !heldKeys.current.has('Backspace')) {
             dispatchMobileKey('Backspace', true);
             dispatchMobileKey('Backspace', false);
-            return;
         }
-        if (!nativeEvent.data) return;
-        for (const character of nativeEvent.data) {
+        for (const character of value.split(BACKSPACE_SENTINEL).join('')) {
             const key = normalizeNativeKey(character);
             if (!key || heldKeys.current.has(key)) continue;
             dispatchMobileKey(key, true);
             dispatchMobileKey(key, false);
         }
     }, [dispatchMobileKey]);
-    const clearNativeInput = useCallback(event => {
-        event.currentTarget.value = '';
+    const handleNativeFocus = useCallback(event => {
+        event.currentTarget.value = BACKSPACE_SENTINEL;
     }, []);
+    const handleNativeBlur = useCallback(event => {
+        event.currentTarget.value = '';
+        releaseAllKeys();
+    }, [releaseAllKeys]);
 
     const renderKey = useCallback((key, extraClassName) => (
         <button
@@ -220,9 +229,9 @@ const MobileStageControls = ({className, dispatchKey, gamepadKeys}) => {
                         ref={nativeInput}
                         spellCheck={false}
                         type="text"
-                        onBeforeInput={handleNativeBeforeInput}
-                        onBlur={releaseAllKeys}
-                        onInput={clearNativeInput}
+                        onBlur={handleNativeBlur}
+                        onFocus={handleNativeFocus}
+                        onInput={handleNativeInput}
                         onKeyDown={handleNativeKeyDown}
                         onKeyUp={handleNativeKeyUp}
                     />

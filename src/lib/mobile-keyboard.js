@@ -17,9 +17,11 @@ const KEY_CODES = {
     ' ': 32
 };
 
+const ownValue = (table, key) => (Object.prototype.hasOwnProperty.call(table, key) ? table[key] : null);
+
 const scratchKeyToKeyboardKey = key => {
     if (typeof key !== 'string') return '';
-    return SCRATCH_KEY_NAMES[key] || key.toLowerCase().charAt(0);
+    return ownValue(SCRATCH_KEY_NAMES, key) || key.toLowerCase().charAt(0);
 };
 
 const getProjectKeyboardKeys = vm => {
@@ -76,7 +78,7 @@ const getMobileGamepadKeys = vm => {
 };
 
 const getKeyCode = key => {
-    if (KEY_CODES[key]) return KEY_CODES[key];
+    if (ownValue(KEY_CODES, key)) return KEY_CODES[key];
     if (key.length === 1) return key.toUpperCase().charCodeAt(0);
     return 0;
 };

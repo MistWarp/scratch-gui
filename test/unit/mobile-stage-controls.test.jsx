@@ -56,4 +56,30 @@ describe('on-screen stage controls', () => {
         expect(second).toHaveBeenCalledWith('d', true);
         wrapper.unmount();
     });
+
+    test('forwards text and backspace typed on a phone keyboard', () => {
+        const dispatchKey = jest.fn();
+        const wrapper = mount(<MobileStageControls
+            dispatchKey={dispatchKey}
+            gamepadKeys={gamepadKeys}
+        />);
+        act(() => {
+            wrapper.find('button[role="tab"]').at(1)
+                .simulate('click');
+        });
+        wrapper.update();
+        const field = wrapper.find('input').getDOMNode();
+        const input = wrapper.find('input');
+        input.simulate('focus');
+        expect(field.value).toBe('\u200b');
+        field.value = '\u200bHi';
+        input.simulate('input');
+        expect(field.value).toBe('\u200b');
+        field.value = '';
+        input.simulate('input');
+        expect(dispatchKey.mock.calls).toEqual([
+            ['h', true], ['h', false], ['i', true], ['i', false], ['Backspace', true], ['Backspace', false]
+        ]);
+        wrapper.unmount();
+    });
 });

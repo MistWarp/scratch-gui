@@ -27,6 +27,26 @@ const ProjectStage = ({
         const frame = stageFrame.current;
         if (frame && frame.contentWindow) frame.contentWindow.postMessage({type: 'mw:key', key, isDown}, '*');
     }, [stageFrame]);
+    const controlsOpen = Boolean(showStageControls && gamepadKeys);
+    React.useEffect(() => {
+        const sendControlsState = () => {
+            const frame = stageFrame.current;
+            if (!frame || !frame.contentWindow) return;
+            const fullscreenElement = document.fullscreenElement || document.webkitFullscreenElement;
+            frame.contentWindow.postMessage({
+                type: 'mw:stage-controls',
+                open: controlsOpen,
+                frameFullscreen: fullscreenElement === frame
+            }, '*');
+        };
+        sendControlsState();
+        document.addEventListener('fullscreenchange', sendControlsState);
+        document.addEventListener('webkitfullscreenchange', sendControlsState);
+        return () => {
+            document.removeEventListener('fullscreenchange', sendControlsState);
+            document.removeEventListener('webkitfullscreenchange', sendControlsState);
+        };
+    }, [controlsOpen, stageFrame, stageSourceKey, gamepadKeys]);
     return (
         <div className={styles.stageCol}>
             <div
@@ -74,7 +94,7 @@ const ProjectStage = ({
                     )}
                 </div>
             </div>
-            {showStageControls && gamepadKeys ? (
+            {controlsOpen ? (
                 <MobileStageControls
                     className={styles.stageControls}
                     dispatchKey={sendKeyToStage}
