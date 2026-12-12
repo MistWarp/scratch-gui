@@ -367,10 +367,7 @@ const rotur = {
     status: getStatus,
     followerLeaderboard,
     friendState,
-    requestFriend: username => clickAction(
-        ['friends:view', 'friends:request'],
-        client => client.friends.request(username)
-    ),
+    requestFriend: username => clickAction(['friends:request'], client => client.friends.request(username)),
     acceptFriend: username => clickAction(['friends:accept'], client => client.friends.accept(username)),
     declineFriend: username => clickAction(['friends:accept'], client => client.friends.reject(username)),
     cancelFriendRequest: username => clickAction(['friends:cancel'], client => client.friends.cancel(username)),

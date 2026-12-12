@@ -44,7 +44,7 @@ describe('friend state', () => {
 describe('friend actions', () => {
     test('ask for the matching permission before calling Rotur', async () => {
         await rotur.requestFriend('dave');
-        expect(ensureScopes).toHaveBeenCalledWith(['friends:view', 'friends:request'], {prompt: true});
+        expect(ensureScopes).toHaveBeenCalledWith(['friends:request'], {prompt: true});
         expect(friends.request).toHaveBeenCalledWith('dave');
         await rotur.acceptFriend('bob');
         expect(friends.accept).toHaveBeenCalledWith('bob');

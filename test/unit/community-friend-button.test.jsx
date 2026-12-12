@@ -74,4 +74,36 @@ describe('friend button', () => {
         expect(onError).toHaveBeenLastCalledWith('Too many requests');
         expect(labels(wrapper)).toEqual(['Add friend']);
     });
+
+    test('ignores a slow refresh from an earlier action', async () => {
+        const wrapper = await render('none');
+        let finishSlowRead;
+        rotur.friendState.mockImplementationOnce(() => new Promise(resolve => {
+            finishSlowRead = resolve;
+        }));
+        wrapper.find('button').simulate('click');
+        await flush();
+        wrapper.update();
+        expect(labels(wrapper)).toEqual(['Request sent']);
+        rotur.friendState.mockResolvedValue('none');
+        wrapper.find('button').simulate('click');
+        await flush();
+        await act(async () => finishSlowRead('outgoing'));
+        wrapper.update();
+        expect(labels(wrapper)).toEqual(['Add friend']);
+    });
+
+    test('drops a late failure after the profile goes away', async () => {
+        const onError = jest.fn();
+        const wrapper = await render('none', onError);
+        let fail;
+        rotur.requestFriend.mockImplementationOnce(() => new Promise((resolve, reject) => {
+            fail = reject;
+        }));
+        wrapper.find('button').simulate('click');
+        wrapper.unmount();
+        onError.mockClear();
+        await act(async () => fail(new Error('Too many requests')));
+        expect(onError).not.toHaveBeenCalled();
+    });
 });

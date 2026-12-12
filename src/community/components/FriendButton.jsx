@@ -11,47 +11,41 @@ const FriendButton = ({className, username, onError}) => {
     const [state, setState] = useState(null);
     const [busy, setBusy] = useState(false);
     const [confirmRemove, setConfirmRemove] = useState(false);
-    const current = useRef(username);
-    current.current = username;
+    const generation = useRef(0);
 
-    useEffect(() => {
-        let active = true;
-        setState(null);
-        rotur.friendState(username)
-            .then(next => {
-                if (active) setState(next);
-            })
-            .catch(() => {
-                if (active) setState(null);
-            });
-        return () => {
-            active = false;
-        };
-    }, [username]);
-
-    const refresh = target => rotur.friendState(target)
-        .then(fresh => {
-            if (fresh && current.current === target) setState(fresh);
+    const load = (target, mine) => rotur.friendState(target)
+        .then(next => {
+            if (generation.current === mine) setState(next);
         })
         .catch(() => {});
+
+    useEffect(() => {
+        const mine = ++generation.current;
+        setState(null);
+        setBusy(false);
+        setConfirmRemove(false);
+        load(username, mine);
+        return () => {
+            generation.current++;
+        };
+    }, [username]);
 
     const run = async (action, nextState) => {
         if (busy) return;
         const target = username;
+        const mine = ++generation.current;
         setBusy(true);
         onError(null);
         try {
             await action(target);
-            if (current.current !== target) return;
+            if (generation.current !== mine) return;
             setState(nextState);
-            refresh(target);
         } catch (e) {
-            if (current.current !== target) return;
+            if (generation.current !== mine) return;
             onError(e.message || communityText('Could not update friends.'));
-            refresh(target);
-        } finally {
-            if (current.current === target) setBusy(false);
         }
+        setBusy(false);
+        load(target, mine);
     };
 
     if (state === 'incoming') {
@@ -116,7 +110,10 @@ const FriendButton = ({className, username, onError}) => {
                         confirmLabel={communityText('Remove friend')}
                         busy={busy}
                         busyLabel={communityText('Saving…')}
-                        onConfirm={() => run(rotur.removeFriend, 'none').then(() => setConfirmRemove(false))}
+                        onConfirm={() => {
+                            setConfirmRemove(false);
+                            run(rotur.removeFriend, 'none');
+                        }}
                         onCancel={() => setConfirmRemove(false)}
                     >{communityText('You can send them a new friend request later.')}</ConfirmModal>
                 ) : null}
