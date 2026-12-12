@@ -70,6 +70,7 @@ if (window.parent !== window && urlParams.get('mw_bridge') === '1') {
 }
 
 let vm;
+let failedExtensions = 0;
 
 const getProjectMetadata = () => {
     const categories = {};
@@ -87,7 +88,8 @@ const getProjectMetadata = () => {
         vm.extensionManager.getExtensionURLs() : {};
     return {
         blockStats: {total, categories},
-        customExtensions: [...new Set(Object.values(extensionURLs))]
+        customExtensions: [...new Set(Object.values(extensionURLs))],
+        failedExtensions
     };
 };
 
@@ -99,6 +101,9 @@ const finishPlaytime = () => {
 
 const onVmInit = _vm => {
     vm = _vm;
+    vm.on('EXTENSION_LOAD_ERROR', () => {
+        failedExtensions += 1;
+    });
     vm.on('PROJECT_RUN_START', () => {
         projectRunning = true;
         updateLinkBack();

@@ -11,6 +11,7 @@ const useStageContent = (id, project, stageFrame, onPlayStart) => {
     const [stageHeightRatio, setStageHeightRatio] = useState(3 / 4);
     const [blockStats, setBlockStats] = useState(null);
     const [customExtensions, setCustomExtensions] = useState([]);
+    const [failedExtensions, setFailedExtensions] = useState(0);
     const [contentError, setContentError] = useState(false);
     const [unsandboxed, setUnsandboxed] = useState(false);
     const [confirmUnsandboxed, setConfirmUnsandboxed] = useState(false);
@@ -46,6 +47,7 @@ const useStageContent = (id, project, stageFrame, onPlayStart) => {
     useEffect(() => {
         setBlockStats(null);
         setCustomExtensions([]);
+        setFailedExtensions(0);
         setContentError(false);
         setUnsandboxed(false);
         setConfirmUnsandboxed(false);
@@ -68,6 +70,7 @@ const useStageContent = (id, project, stageFrame, onPlayStart) => {
             const data = event.data;
             if (!data || data.type !== 'mw:project-metadata') return;
             setBlockStats(analyzeBlocks(data.blockStats));
+            setFailedExtensions(Math.max(0, Math.floor(Number(data.failedExtensions)) || 0));
             getCustomExtensions(data.customExtensions, (project && project.trustedExtensions) || [])
                 .then(urls => {
                     if (!cancelled) setCustomExtensions(urls);
@@ -96,6 +99,7 @@ const useStageContent = (id, project, stageFrame, onPlayStart) => {
         setStageHeightRatio,
         blockStats,
         customExtensions,
+        failedExtensions,
         contentError,
         unsandboxed,
         setUnsandboxed,

@@ -3844,5 +3844,6 @@
   "Have an idea for MistWarp?": "Have an idea for MistWarp?",
   "Suggest it on the roadmap. Other users can vote for it, and you can follow what is planned, in progress, and shipped.": "Suggest it on the roadmap. Other users can vote for it, and you can follow what is planned, in progress, and shipped.",
   "Suggest a feature": "Suggest a feature",
-  "See what is planned on the roadmap": "See what is planned on the roadmap"
+  "See what is planned on the roadmap": "See what is planned on the roadmap",
+  "Some of this project's extensions can't run in the sandbox, so parts of it may not work. Run it without the sandbox only if you trust the creator.": "Some of this project's extensions can't run in the sandbox, so parts of it may not work. Run it without the sandbox only if you trust the creator."
 }
