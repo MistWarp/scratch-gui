@@ -10,17 +10,21 @@ import {openSettingsModal, openVariableManagerModal} from '../reducers/modals';
 import {connect} from 'react-redux';
 
 import StageHeaderComponent from '../components/stage-header/stage-header.jsx';
+import {parentFullscreenAvailable, subscribeToParentFullscreen} from '../lib/community/parent-fullscreen.js';
 
 // eslint-disable-next-line react/prefer-stateless-function
 class StageHeader extends React.Component {
     constructor (props) {
         super(props);
         bindAll(this, [
-            'handleKeyPress'
+            'handleKeyPress',
+            'handleParentFullscreen'
         ]);
+        this.state = {parentFullscreenAvailable: parentFullscreenAvailable()};
     }
     componentDidMount () {
         document.addEventListener('keydown', this.handleKeyPress);
+        this.unsubscribeParentFullscreen = subscribeToParentFullscreen(this.handleParentFullscreen);
         this.checkInvalidStageSizeMode();
     }
     componentDidUpdate () {
@@ -28,6 +32,10 @@ class StageHeader extends React.Component {
     }
     componentWillUnmount () {
         document.removeEventListener('keydown', this.handleKeyPress);
+        this.unsubscribeParentFullscreen();
+    }
+    handleParentFullscreen ({available}) {
+        if (available !== this.state.parentFullscreenAvailable) this.setState({parentFullscreenAvailable: available});
     }
     handleKeyPress (event) {
         if (event.key === 'Escape' && this.props.isFullScreen) {
@@ -56,6 +64,7 @@ class StageHeader extends React.Component {
         return (
             <StageHeaderComponent
                 {...props}
+                canUseParentFullScreen={this.state.parentFullscreenAvailable}
                 onKeyPress={this.handleKeyPress}
                 showFixedLargeSize={this.showFixedLargeSize()}
             />
