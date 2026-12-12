@@ -90,8 +90,10 @@ const MobileStageControls = ({className, dispatchKey, gamepadKeys}) => {
     }, [dispatchMobileKey]);
     const preventContextMenu = useCallback(event => event.preventDefault(), []);
 
+    const composing = useRef(false);
     const handleNativeKeyDown = useCallback(event => {
         event.stopPropagation();
+        if (composing.current || event.nativeEvent.isComposing || event.keyCode === 229) return;
         const key = normalizeNativeKey(event.key);
         if (!key || heldKeys.current.has(key)) return;
         heldKeys.current.add(key);
@@ -104,8 +106,7 @@ const MobileStageControls = ({className, dispatchKey, gamepadKeys}) => {
         heldKeys.current.delete(key);
         dispatchMobileKey(key, false);
     }, [dispatchMobileKey]);
-    const handleNativeInput = useCallback(event => {
-        const input = event.currentTarget;
+    const sendNativeText = useCallback(input => {
         const value = input.value;
         input.value = BACKSPACE_SENTINEL;
         const deleted = !value.startsWith(BACKSPACE_SENTINEL);
@@ -120,10 +121,22 @@ const MobileStageControls = ({className, dispatchKey, gamepadKeys}) => {
             dispatchMobileKey(key, false);
         }
     }, [dispatchMobileKey]);
+    const handleNativeInput = useCallback(event => {
+        if (composing.current || event.nativeEvent.isComposing) return;
+        sendNativeText(event.currentTarget);
+    }, [sendNativeText]);
+    const handleCompositionStart = useCallback(() => {
+        composing.current = true;
+    }, []);
+    const handleCompositionEnd = useCallback(event => {
+        composing.current = false;
+        sendNativeText(event.currentTarget);
+    }, [sendNativeText]);
     const handleNativeFocus = useCallback(event => {
         event.currentTarget.value = BACKSPACE_SENTINEL;
     }, []);
     const handleNativeBlur = useCallback(event => {
+        composing.current = false;
         event.currentTarget.value = '';
         releaseAllKeys();
     }, [releaseAllKeys]);
@@ -230,6 +243,8 @@ const MobileStageControls = ({className, dispatchKey, gamepadKeys}) => {
                         spellCheck={false}
                         type="text"
                         onBlur={handleNativeBlur}
+                        onCompositionEnd={handleCompositionEnd}
+                        onCompositionStart={handleCompositionStart}
                         onFocus={handleNativeFocus}
                         onInput={handleNativeInput}
                         onKeyDown={handleNativeKeyDown}
