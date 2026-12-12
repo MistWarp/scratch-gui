@@ -768,7 +768,7 @@ export default async function ({ addon, console, msg }) {
       const renameFolder = async () => {
         let newName = await addon.tab.prompt(
           msg('rename-folder-prompt-title'),
-          msg('rename-folder-prompt') + ':',
+          msg('rename-folder-prompt'),
           data.folder
         );
         // Prompt cancelled, do not rename
@@ -833,7 +833,7 @@ export default async function ({ addon, console, msg }) {
       const createFolder = async () => {
         const name = await addon.tab.prompt(
           msg('name-prompt-title'),
-          msg('name-prompt') + ':',
+          msg('name-prompt'),
           getNameWithoutFolder(data.realName)
         );
         if (name === null) {

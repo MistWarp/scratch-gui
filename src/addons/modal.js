@@ -6,28 +6,28 @@ import styles from './modal.css';
 
 export const createEditorModal = (tab, title, {isOpen = false} = {}) => {
     const container = Object.assign(document.createElement('div'), {
-        className: tab.scratchClass('modal_modal-overlay'),
+        className: styles.overlay,
         dir: tab.direction
     });
     container.style.display = isOpen ? '' : 'none';
     document.body.appendChild(container);
     const modal = Object.assign(document.createElement('div'), {
-        className: tab.scratchClass('modal_modal-content')
+        className: styles.modal
     });
     modal.addEventListener('click', e => e.stopPropagation());
     container.appendChild(modal);
     const header = Object.assign(document.createElement('div'), {
-        className: tab.scratchClass('modal_header')
+        className: styles.header
     });
     modal.appendChild(header);
     header.appendChild(
         Object.assign(document.createElement('div'), {
-            className: tab.scratchClass('modal_header-item', 'modal_header-item-title'),
+            className: `${styles.headerItem} ${styles.headerTitle}`,
             innerText: title
         })
     );
     const closeContainer = Object.assign(document.createElement('div'), {
-        className: tab.scratchClass('modal_header-item', 'modal_header-item-close')
+        className: `${styles.headerItem} ${styles.headerClose}`
     });
     header.appendChild(closeContainer);
     const closeButton = Object.assign(document.createElement('div'), {
@@ -36,7 +36,7 @@ export const createEditorModal = (tab, title, {isOpen = false} = {}) => {
     closeContainer.appendChild(closeButton);
     closeButton.appendChild(
         Object.assign(document.createElement('img'), {
-            className: tab.scratchClass('close-button_close-icon'),
+            className: `${tab.scratchClass('close-button_close-icon')} ${styles.closeIcon}`,
             src: closeIcon
         })
     );
