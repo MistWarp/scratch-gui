@@ -1,11 +1,10 @@
 import classNames from 'classnames';
 import PropTypes from 'prop-types';
-import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {Gamepad2, Keyboard} from 'lucide-react';
-import VM from 'scratch-vm';
 
 import Box from '../box/box.jsx';
-import {dispatchMobileKeyboardEvent, getMobileGamepadKeys} from '../../lib/mobile-keyboard.js';
+import {dispatchMobileKeyboardEvent} from '../../lib/mobile-keyboard.js';
 
 import styles from './mobile-stage-controls.css';
 
@@ -25,16 +24,18 @@ const normalizeNativeKey = key => {
     return key.length === 1 ? key.toLowerCase() : key;
 };
 
-const MobileStageControls = ({vm}) => {
+const MobileStageControls = ({className, dispatchKey, gamepadKeys}) => {
     const [mode, setMode] = useState('gamepad');
     const heldKeys = useRef(new Set());
     const nativeInput = useRef(null);
-    const gamepadKeys = useMemo(() => getMobileGamepadKeys(vm), [vm]);
+    const sendKey = useRef(dispatchKey);
+    sendKey.current = dispatchKey;
+    const dispatchMobileKey = useCallback((key, isDown) => sendKey.current(key, isDown), []);
 
     const releaseAllKeys = useCallback(() => {
-        for (const key of heldKeys.current) dispatchMobileKeyboardEvent(key, false);
+        for (const key of heldKeys.current) dispatchMobileKey(key, false);
         heldKeys.current.clear();
-    }, []);
+    }, [dispatchMobileKey]);
 
     useEffect(() => () => releaseAllKeys(), [releaseAllKeys]);
     useEffect(() => {
@@ -72,8 +73,8 @@ const MobileStageControls = ({vm}) => {
             event.currentTarget.setPointerCapture(event.pointerId);
         }
         heldKeys.current.add(key);
-        dispatchMobileKeyboardEvent(key, true);
-    }, []);
+        dispatchMobileKey(key, true);
+    }, [dispatchMobileKey]);
     const handleKeyUp = useCallback(event => {
         event.preventDefault();
         event.currentTarget.classList.remove(styles.pressed);
@@ -81,8 +82,8 @@ const MobileStageControls = ({vm}) => {
         const key = event.currentTarget.dataset.key;
         if (!key || !heldKeys.current.has(key)) return;
         heldKeys.current.delete(key);
-        dispatchMobileKeyboardEvent(key, false);
-    }, []);
+        dispatchMobileKey(key, false);
+    }, [dispatchMobileKey]);
     const preventContextMenu = useCallback(event => event.preventDefault(), []);
 
     const handleNativeKeyDown = useCallback(event => {
@@ -90,30 +91,30 @@ const MobileStageControls = ({vm}) => {
         const key = normalizeNativeKey(event.key);
         if (!key || heldKeys.current.has(key)) return;
         heldKeys.current.add(key);
-        dispatchMobileKeyboardEvent(key, true);
-    }, []);
+        dispatchMobileKey(key, true);
+    }, [dispatchMobileKey]);
     const handleNativeKeyUp = useCallback(event => {
         event.stopPropagation();
         const key = normalizeNativeKey(event.key);
         if (!key || !heldKeys.current.has(key)) return;
         heldKeys.current.delete(key);
-        dispatchMobileKeyboardEvent(key, false);
-    }, []);
+        dispatchMobileKey(key, false);
+    }, [dispatchMobileKey]);
     const handleNativeBeforeInput = useCallback(event => {
         const nativeEvent = event.nativeEvent;
         if (nativeEvent.inputType === 'deleteContentBackward') {
-            dispatchMobileKeyboardEvent('Backspace', true);
-            dispatchMobileKeyboardEvent('Backspace', false);
+            dispatchMobileKey('Backspace', true);
+            dispatchMobileKey('Backspace', false);
             return;
         }
         if (!nativeEvent.data) return;
         for (const character of nativeEvent.data) {
             const key = normalizeNativeKey(character);
             if (!key || heldKeys.current.has(key)) continue;
-            dispatchMobileKeyboardEvent(key, true);
-            dispatchMobileKeyboardEvent(key, false);
+            dispatchMobileKey(key, true);
+            dispatchMobileKey(key, false);
         }
-    }, []);
+    }, [dispatchMobileKey]);
     const clearNativeInput = useCallback(event => {
         event.currentTarget.value = '';
     }, []);
@@ -137,7 +138,7 @@ const MobileStageControls = ({vm}) => {
     ), [handleKeyDown, handleKeyUp, preventContextMenu]);
 
     return (
-        <Box className={styles.wrapper}>
+        <Box className={classNames(styles.wrapper, className)}>
             <Box
                 className={styles.modeBar}
                 role="tablist"
@@ -238,7 +239,21 @@ const MobileStageControls = ({vm}) => {
 };
 
 MobileStageControls.propTypes = {
-    vm: PropTypes.instanceOf(VM).isRequired
+    className: PropTypes.string,
+    dispatchKey: PropTypes.func,
+    gamepadKeys: PropTypes.shape({
+        directions: PropTypes.shape({
+            up: PropTypes.string,
+            down: PropTypes.string,
+            left: PropTypes.string,
+            right: PropTypes.string
+        }).isRequired,
+        actions: PropTypes.arrayOf(PropTypes.string).isRequired
+    }).isRequired
+};
+
+MobileStageControls.defaultProps = {
+    dispatchKey: dispatchMobileKeyboardEvent
 };
 
 export default MobileStageControls;

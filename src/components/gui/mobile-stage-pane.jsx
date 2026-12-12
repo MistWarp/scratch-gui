@@ -1,11 +1,12 @@
 import classNames from 'classnames';
 import PropTypes from 'prop-types';
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useEffect, useMemo, useRef, useState} from 'react';
 import VM from 'scratch-vm';
 
 import Box from '../box/box.jsx';
 import StageWrapper from '../../containers/stage-wrapper.jsx';
 import MobileStageControls from '../mobile-stage-controls/mobile-stage-controls.jsx';
+import {getMobileGamepadKeys} from '../../lib/mobile-keyboard.js';
 import {STAGE_SIZE_MODES} from '../../lib/constants/layout-constants';
 import {isRendererSupported} from '../../lib/utils/tw-environment-support-prober.js';
 import {getMobileStageWidth} from '../../modules/editor-layout';
@@ -51,6 +52,7 @@ const useFittedStageWidth = paneRef => {
 const MobileStagePane = ({isFullScreen, isRtl, vm}) => {
     const paneRef = useRef(null);
     const stageContainerWidth = useFittedStageWidth(paneRef);
+    const gamepadKeys = useMemo(() => getMobileGamepadKeys(vm), [vm]);
     return (
         <Box
             className={classNames(styles.mobileEditorPane, styles.mobileStagePane)}
@@ -68,7 +70,7 @@ const MobileStagePane = ({isFullScreen, isRtl, vm}) => {
                     vm={vm}
                 />
             </Box>
-            <MobileStageControls vm={vm} />
+            <MobileStageControls gamepadKeys={gamepadKeys} />
         </Box>
     );
 };

@@ -12,6 +12,7 @@ import EmptyState from '../../components/ui/EmptyState.jsx';
 import Notice from '../../components/ui/Notice.jsx';
 import StatusMessage from '../../components/ui/StatusMessage.jsx';
 import ReactionButtons from '../../components/ReactionButtons.jsx';
+import MobileStageControls from '../../../components/mobile-stage-controls/mobile-stage-controls.jsx';
 import styles from '../Project.module.css';
 
 // The player frame (or an empty state in its place) with the reaction and stats bar below it.
@@ -19,9 +20,13 @@ const ProjectStage = ({
     project, user, userLoading, hasContent, contentError,
     followThemeDecision, stageHeightRatio, stageSourceKey, stageFrame, stageSource,
     sendThemeToStage, unsandboxed, setUnsandboxed, runUnsandboxed, customExtensions, react,
-    reactionBusy, savingLibrary, saveAfterLogin, thumbInput, pickThumbnail
+    reactionBusy, savingLibrary, saveAfterLogin, thumbInput, pickThumbnail, gamepadKeys, showStageControls
 }) => {
     const {text: communityText} = useCommunityText();
+    const sendKeyToStage = React.useCallback((key, isDown) => {
+        const frame = stageFrame.current;
+        if (frame && frame.contentWindow) frame.contentWindow.postMessage({type: 'mw:key', key, isDown}, '*');
+    }, [stageFrame]);
     return (
         <div className={styles.stageCol}>
             <div
@@ -69,6 +74,13 @@ const ProjectStage = ({
                     )}
                 </div>
             </div>
+            {showStageControls && gamepadKeys ? (
+                <MobileStageControls
+                    className={styles.stageControls}
+                    dispatchKey={sendKeyToStage}
+                    gamepadKeys={gamepadKeys}
+                />
+            ) : null}
             {customExtensions.length ? (
                 <Notice
                     variant={unsandboxed ? 'warning' : 'info'}
