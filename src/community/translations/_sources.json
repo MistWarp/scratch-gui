@@ -784,7 +784,7 @@
     "src/community/pages/Theme.jsx:258",
     "src/community/pages/project/IssueThread.jsx:257",
     "src/community/pages/project/IssueThread.jsx:266",
-    "src/community/pages/project/ProjectStage.jsx:95",
+    "src/community/pages/project/ProjectStage.jsx:99",
     "src/community/pages/project/ReviewPanel.jsx:172"
   ],
   "Saved": [
@@ -1932,7 +1932,7 @@
   ],
   "Not played yet": [
     "src/community/components/MyStuffLibrary.jsx:21",
-    "src/community/pages/project/ProjectStage.jsx:120"
+    "src/community/pages/project/ProjectStage.jsx:124"
   ],
   "{duration} played": [
     "src/community/components/MyStuffLibrary.jsx:22",
@@ -2735,7 +2735,7 @@
   "Updated {value1}": [
     "src/community/components/NewsItem.jsx:205",
     "src/community/pages/NewsPost.jsx:136",
-    "src/community/pages/Project.jsx:825",
+    "src/community/pages/Project.jsx:827",
     "src/community/pages/ProjectCode.jsx:118"
   ],
   "Post analytics": [
@@ -8456,16 +8456,16 @@
     "src/community/pages/Project.jsx:740"
   ],
   "Shared {value1}": [
-    "src/community/pages/Project.jsx:817",
+    "src/community/pages/Project.jsx:819",
     "src/community/pages/admin/UserDetailCard.jsx:323",
     "src/community/pages/project/ProjectHeader.jsx:97"
   ],
   "Uploaded {value1}": [
-    "src/community/pages/Project.jsx:818",
+    "src/community/pages/Project.jsx:820",
     "src/community/pages/project/ProjectHeader.jsx:98"
   ],
   "{value1} blocks": [
-    "src/community/pages/Project.jsx:831"
+    "src/community/pages/Project.jsx:833"
   ],
   "About this project": [
     "src/community/pages/ProjectCode.jsx:75"
@@ -11448,29 +11448,35 @@
   "Running with full access to your account. Only for projects you trust.": [
     "src/community/pages/project/ProjectStage.jsx:84"
   ],
+  "Some of this project's extensions can't run in the sandbox, so parts of it may not work. Run it without the sandbox only if you trust the creator.": [
+    "src/community/pages/project/ProjectStage.jsx:86"
+  ],
+  "Some of this project's extensions couldn't load, so parts of it may not work.": [
+    "src/community/pages/project/ProjectStage.jsx:88"
+  ],
   "Uses custom extensions, running in a sandbox. Saved data can persist to browser storage.": [
-    "src/community/pages/project/ProjectStage.jsx:85"
+    "src/community/pages/project/ProjectStage.jsx:89"
   ],
   "Remove from your library": [
-    "src/community/pages/project/ProjectStage.jsx:101"
-  ],
-  "Save to your library": [
-    "src/community/pages/project/ProjectStage.jsx:101"
-  ],
-  "Sign in to save to your library": [
-    "src/community/pages/project/ProjectStage.jsx:102"
-  ],
-  "Remove from library, {value1} saves": [
-    "src/community/pages/project/ProjectStage.jsx:104"
-  ],
-  "Save to library, {value1} saves": [
     "src/community/pages/project/ProjectStage.jsx:105"
   ],
+  "Save to your library": [
+    "src/community/pages/project/ProjectStage.jsx:105"
+  ],
+  "Sign in to save to your library": [
+    "src/community/pages/project/ProjectStage.jsx:106"
+  ],
+  "Remove from library, {value1} saves": [
+    "src/community/pages/project/ProjectStage.jsx:108"
+  ],
+  "Save to library, {value1} saves": [
+    "src/community/pages/project/ProjectStage.jsx:109"
+  ],
   "Your playtime on this project": [
-    "src/community/pages/project/ProjectStage.jsx:117"
+    "src/community/pages/project/ProjectStage.jsx:121"
   ],
   "{value1} played": [
-    "src/community/pages/project/ProjectStage.jsx:120"
+    "src/community/pages/project/ProjectStage.jsx:124"
   ],
   "{value1} closed": [
     "src/community/pages/project/PullList.jsx:59"
