@@ -3661,7 +3661,7 @@
   ],
   "Sending…": [
     "src/community/components/ReportModal.jsx:112",
-    "src/community/pages/Support.jsx:141",
+    "src/community/pages/Support.jsx:147",
     "src/community/pages/project/ContributionPanel.jsx:219"
   ],
   "Send report": [
@@ -4399,7 +4399,7 @@
     "src/community/pages/ManageProject.jsx:801",
     "src/community/pages/ManageProject.jsx:925",
     "src/community/pages/ManageSpace.jsx:679",
-    "src/community/pages/Support.jsx:137"
+    "src/community/pages/Support.jsx:143"
   ],
   "Add co-teacher": [
     "src/community/components/classroom/ClassSettings.jsx:281"
@@ -5321,7 +5321,7 @@
   ],
   "Message": [
     "src/community/pages/Admin.jsx:92",
-    "src/community/pages/Support.jsx:139",
+    "src/community/pages/Support.jsx:145",
     "src/community/pages/admin/UserDetailCard.jsx:669"
   ],
   "Hide this project?": [
@@ -9652,53 +9652,65 @@
   "Open the roadmap bug tracker": [
     "src/community/pages/Support.jsx:107"
   ],
-  "Ask the community": [
+  "Have an idea for MistWarp?": [
     "src/community/pages/Support.jsx:110"
   ],
-  "The MistWarp chat is the best place to ask quick questions and talk with other creators. It runs on OriginChats, so you can open it beside your project with the Chat button in the editor, or use any OriginChats client with chats.mistwarp.org.": [
+  "Suggest it on the roadmap. Other users can vote for it, and you can follow what is planned, in progress, and shipped.": [
     "src/community/pages/Support.jsx:111"
   ],
-  "Open chat in the editor": [
+  "Suggest a feature": [
     "src/community/pages/Support.jsx:112"
   ],
-  "Join the server in OriginChats": [
+  "See what is planned on the roadmap": [
     "src/community/pages/Support.jsx:113"
   ],
-  "Prefer Discord? The chat is bridged with the MistWarp Discord server, so you can join the same conversations there.": [
-    "src/community/pages/Support.jsx:114"
+  "Ask the community": [
+    "src/community/pages/Support.jsx:116"
   ],
-  "Join the MistWarp Discord server": [
-    "src/community/pages/Support.jsx:115"
+  "The MistWarp chat is the best place to ask quick questions and talk with other creators. It runs on OriginChats, so you can open it beside your project with the Chat button in the editor, or use any OriginChats client with chats.mistwarp.org.": [
+    "src/community/pages/Support.jsx:117"
   ],
-  "Send a private request": [
+  "Open chat in the editor": [
     "src/community/pages/Support.jsx:118"
   ],
+  "Join the server in OriginChats": [
+    "src/community/pages/Support.jsx:119"
+  ],
+  "Prefer Discord? The chat is bridged with the MistWarp Discord server, so you can join the same conversations there.": [
+    "src/community/pages/Support.jsx:120"
+  ],
+  "Join the MistWarp Discord server": [
+    "src/community/pages/Support.jsx:121"
+  ],
+  "Send a private request": [
+    "src/community/pages/Support.jsx:124"
+  ],
   "Send another request": [
-    "src/community/pages/Support.jsx:129"
+    "src/community/pages/Support.jsx:135"
   ],
   "Your request was sent to the MistWarp moderators.": [
-    "src/community/pages/Support.jsx:132"
-  ],
-  "Topic": [
-    "src/community/pages/Support.jsx:136"
-  ],
-  "Account help": [
-    "src/community/pages/Support.jsx:136"
-  ],
-  "Safety concern": [
-    "src/community/pages/Support.jsx:136"
-  ],
-  "Legal or copyright": [
-    "src/community/pages/Support.jsx:136"
-  ],
-  "Moderation appeal": [
-    "src/community/pages/Support.jsx:136"
-  ],
-  "Subject": [
     "src/community/pages/Support.jsx:138"
   ],
+  "Topic": [
+    "src/community/pages/Support.jsx:142"
+  ],
+  "Account help": [
+    "src/community/pages/Support.jsx:142"
+  ],
+  "Safety concern": [
+    "src/community/pages/Support.jsx:142"
+  ],
+  "Legal or copyright": [
+    "src/community/pages/Support.jsx:142"
+  ],
+  "Moderation appeal": [
+    "src/community/pages/Support.jsx:142"
+  ],
+  "Subject": [
+    "src/community/pages/Support.jsx:144"
+  ],
   "Send request": [
-    "src/community/pages/Support.jsx:141"
+    "src/community/pages/Support.jsx:147"
   ],
   "Could not load this theme.": [
     "src/community/pages/Theme.jsx:110"

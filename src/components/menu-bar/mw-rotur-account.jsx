@@ -3,7 +3,7 @@ import PropTypes from 'prop-types';
 import React from 'react';
 import {connect} from 'react-redux';
 import {FormattedMessage} from 'react-intl';
-import {LogOut, Settings, ShieldCheck, Trophy, User, UserCog, Users, Wallet} from 'lucide-react';
+import {LogOut, Settings, ShieldCheck, User, UserCog, Users, Wallet} from 'lucide-react';
 
 import MenuLabel from './tw-menu-label.jsx';
 import MenuBarMenu from './menu-bar-menu.jsx';
@@ -148,14 +148,6 @@ const RoturAccount = props => {
                 ))}
                 {props.showEditorItems || props.studentMode ? null : (
                     <React.Fragment>
-                        <MenuItemContainer onClick={go('/leaderboard')}>
-                            <Trophy />
-                            <FormattedMessage
-                                defaultMessage="Leaderboard"
-                                description="Text to link to the leaderboard, in the Rotur account navigation menu"
-                                id="mw.rotur.accountMenu.leaderboard"
-                            />
-                        </MenuItemContainer>
                         <MenuItemContainer onClick={go('/wallet')}>
                             <Wallet />
                             <FormattedMessage

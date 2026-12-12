@@ -4,7 +4,7 @@ import React, {useEffect, useRef, useState} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
 import api, {editorUrl} from '../api';
 import {CHAT_INVITE, DISCORD_INVITE} from '../../lib/originchats/links.js';
-import {Bug, LifeBuoy, MessagesSquare, Send} from 'lucide-react';
+import {Bug, LifeBuoy, Map as RoadmapIcon, MessagesSquare, Send} from 'lucide-react';
 import {useUser} from '../UserContext.jsx';
 import Button from '../components/ui/Button.jsx';
 import Notice from '../components/ui/Notice.jsx';
@@ -105,6 +105,12 @@ const Support = () => {
                 <SectionHeading icon={Bug} title={communityText('Found a product bug?')} />
                 <p>{communityText('Post it on the roadmap bug tracker. Other users can confirm it, add context, and follow its status.')}</p>
                 <p><Link to="/roadmap?new=bug">{communityText('Open the roadmap bug tracker')}</Link></p>
+            </section>
+            <section className={styles.section}>
+                <SectionHeading icon={RoadmapIcon} title={communityText('Have an idea for MistWarp?')} />
+                <p>{communityText('Suggest it on the roadmap. Other users can vote for it, and you can follow what is planned, in progress, and shipped.')}</p>
+                <p><Link to="/roadmap?new=idea">{communityText('Suggest a feature')}</Link></p>
+                <p><Link to="/roadmap">{communityText('See what is planned on the roadmap')}</Link></p>
             </section>
             <section className={styles.section}>
                 <SectionHeading icon={MessagesSquare} title={communityText('Ask the community')} />
