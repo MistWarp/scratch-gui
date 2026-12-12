@@ -3,7 +3,7 @@ import {getCommunityLocale} from '../../locale.js';
 import React from 'react';
 import {useCommunityIntl as useCommunityText} from '../../i18n.jsx';
 import {
-    Play, ExternalLink, Clock3, Upload, ShieldCheck, ShieldAlert, Bookmark, BookmarkCheck
+    Play, ExternalLink, Clock3, Upload, ShieldCheck, ShieldAlert, Bookmark, BookmarkCheck, Keyboard
 } from 'lucide-react';
 import {editorUrl} from '../../api';
 import {formatPlaytime} from '../../format';
@@ -13,6 +13,7 @@ import Notice from '../../components/ui/Notice.jsx';
 import StatusMessage from '../../components/ui/StatusMessage.jsx';
 import ReactionButtons from '../../components/ReactionButtons.jsx';
 import MobileStageControls from '../../../components/mobile-stage-controls/mobile-stage-controls.jsx';
+import useTouchScreen from './use-touch-screen.js';
 import styles from '../Project.module.css';
 
 // The player frame (or an empty state in its place) with the reaction and stats bar below it.
@@ -20,14 +21,16 @@ const ProjectStage = ({
     project, user, userLoading, hasContent, contentError,
     followThemeDecision, stageHeightRatio, stageSourceKey, stageFrame, stageSource,
     sendThemeToStage, unsandboxed, setUnsandboxed, runUnsandboxed, customExtensions, react,
-    reactionBusy, savingLibrary, saveAfterLogin, thumbInput, pickThumbnail, gamepadKeys, showStageControls
+    reactionBusy, savingLibrary, saveAfterLogin, thumbInput, pickThumbnail, gamepadKeys
 }) => {
     const {text: communityText} = useCommunityText();
     const sendKeyToStage = React.useCallback((key, isDown) => {
         const frame = stageFrame.current;
         if (frame && frame.contentWindow) frame.contentWindow.postMessage({type: 'mw:key', key, isDown}, '*');
     }, [stageFrame]);
-    const controlsOpen = Boolean(showStageControls && gamepadKeys);
+    const touchScreen = useTouchScreen();
+    const [stageControlsOpen, setStageControlsOpen] = React.useState(false);
+    const controlsOpen = Boolean(touchScreen && stageControlsOpen && gamepadKeys);
     React.useEffect(() => {
         const sendControlsState = () => {
             const frame = stageFrame.current;
@@ -141,6 +144,17 @@ const ProjectStage = ({
                     {project.saved ? <BookmarkCheck size={16} /> : <Bookmark size={16} />}
                     {(project.saveCount || 0).toLocaleString(getCommunityLocale())}
                 </button>
+                {touchScreen && gamepadKeys ? (
+                    <button
+                        type="button"
+                        className={`${styles.statButton} ${controlsOpen ? styles.statButtonActive : ''}`}
+                        aria-pressed={controlsOpen}
+                        onClick={() => setStageControlsOpen(open => !open)}
+                    >
+                        <Keyboard size={16} />
+                        {controlsOpen ? communityText('Hide keyboard') : communityText('Keyboard')}
+                    </button>
+                ) : null}
                 <span className={styles.statMuted}>
                     <Play size={15} />
                     {project.views || 0}

@@ -3,7 +3,7 @@ import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 /* eslint-disable max-len */
 import React, {useEffect, useState, useMemo, useRef} from 'react';
 import {useParams, Link, Navigate, useLocation, useNavigate} from 'react-router-dom';
-import {Blocks, CalendarDays, History, Keyboard, ShieldAlert, Trash2, SearchX} from 'lucide-react';
+import {Blocks, CalendarDays, History, ShieldAlert, Trash2, SearchX} from 'lucide-react';
 import api, {editorUrl, embedUrl} from '../api';
 import {useResolvedProjectId, projectBaseUrl} from '../use-resolved-project-id.js';
 import {listCommerceBounties} from '../credits';
@@ -47,7 +47,6 @@ import useProjectRealtime from './project/use-project-realtime.js';
 import useStageContent from './project/use-stage-content.js';
 import useProjectTheme from './project/use-project-theme.js';
 import usePlayerBridge from './project/use-player-bridge.js';
-import useTouchScreen from './project/use-touch-screen.js';
 import ProjectHeader from './project/ProjectHeader.jsx';
 import ForkSetupModal from './project/ForkSetupModal.jsx';
 import PlayerPrompts from './project/PlayerPrompts.jsx';
@@ -111,8 +110,6 @@ const Project = () => {
     const [creatingFork, setCreatingFork] = useState(false);
     const [deleteConfirm, setDeleteConfirm] = useState(false);
     const [deletingProject, setDeletingProject] = useState(false);
-    const [stageControlsOpen, setStageControlsOpen] = useState(false);
-    const touchScreen = useTouchScreen();
     const {
         stageHeightRatio, setStageHeightRatio, blockStats, gamepadKeys, customExtensions, contentError,
         unsandboxed, setUnsandboxed, confirmUnsandboxed, setConfirmUnsandboxed, runUnsandboxed, confirmRunUnsandboxed
@@ -805,7 +802,6 @@ const Project = () => {
                     thumbInput={thumbInput}
                     pickThumbnail={pickThumbnail}
                     gamepadKeys={gamepadKeys}
-                    showStageControls={stageControlsOpen}
                 />
 
                 <div className={styles.sideCol}>
@@ -835,17 +831,6 @@ const Project = () => {
                                             <Blocks size={15} />
                                             {communityText('{value1} blocks', {value1: blockStats.total.toLocaleString(getCommunityLocale())})}
                                         </span>
-                                    ) : null}
-                                    {touchScreen && gamepadKeys ? (
-                                        <button
-                                            type="button"
-                                            className={`${styles.factButton} ${stageControlsOpen ? styles.factButtonActive : ''}`}
-                                            aria-pressed={stageControlsOpen}
-                                            onClick={() => setStageControlsOpen(open => !open)}
-                                        >
-                                            <Keyboard size={15} />
-                                            {stageControlsOpen ? communityText('Hide keyboard') : communityText('Keyboard')}
-                                        </button>
                                     ) : null}
                                     <ProjectCompatibility compatibility={project.compatibility} compact />
                                 </React.Fragment>

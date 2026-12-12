@@ -222,32 +222,6 @@ a.remixDelta:hover {
     opacity: 0.6;
 }
 
-.factButton {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 9px;
-    border: 1px solid var(--mw-border);
-    border-radius: var(--radius-xs);
-    background: var(--mw-panel);
-    color: inherit;
-    font: inherit;
-    font-weight: 700;
-    cursor: pointer;
-    touch-action: manipulation;
-}
-
-.factButton:hover {
-    border-color: var(--mw-accent);
-    color: var(--mw-text);
-}
-
-.factButtonActive {
-    border-color: var(--mw-accent);
-    color: var(--accent-strong);
-    background: color-mix(in srgb, var(--mw-accent) 10%, var(--mw-panel));
-}
-
 .stageControls {
     margin-top: 10px;
 }
