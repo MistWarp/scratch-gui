@@ -1,5 +1,7 @@
 import {useEffect} from 'react';
 
+const FULLSCREEN_SETTLE_MS = 1000;
+
 const fullscreenElement = () => document.fullscreenElement || document.webkitFullscreenElement || null;
 
 const canFullscreen = () => Boolean(document.fullscreenEnabled || document.webkitFullscreenEnabled);
@@ -33,6 +35,7 @@ const exitFullscreen = onFailure => {
 
 const useFullscreenBridge = stageFrame => {
     useEffect(() => {
+        const settleChecks = new Set();
         const sendState = () => {
             const frame = stageFrame.current;
             if (!frame || !frame.contentWindow) return;
@@ -50,6 +53,11 @@ const useFullscreenBridge = stageFrame => {
             const isFullscreen = fullscreenElement() === frame;
             if (data.kind === 'enter' && !isFullscreen) {
                 enterFullscreen(frame, sendState);
+                const check = window.setTimeout(() => {
+                    settleChecks.delete(check);
+                    sendState();
+                }, FULLSCREEN_SETTLE_MS);
+                settleChecks.add(check);
             } else if (data.kind === 'exit' && isFullscreen) {
                 exitFullscreen(sendState);
             } else {
@@ -59,7 +67,10 @@ const useFullscreenBridge = stageFrame => {
         window.addEventListener('message', onMessage);
         document.addEventListener('fullscreenchange', sendState);
         document.addEventListener('webkitfullscreenchange', sendState);
+        window.addEventListener('pageshow', sendState);
         return () => {
+            for (const check of settleChecks) window.clearTimeout(check);
+            window.removeEventListener('pageshow', sendState);
             window.removeEventListener('message', onMessage);
             document.removeEventListener('fullscreenchange', sendState);
             document.removeEventListener('webkitfullscreenchange', sendState);

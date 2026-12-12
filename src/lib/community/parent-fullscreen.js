@@ -32,7 +32,7 @@ const subscribe = listener => {
 };
 
 const requestParentFullscreen = wanted => {
-    if (!available || wanted === fullscreen) return;
+    if (!available) return;
     window.parent.postMessage({type: 'mw:fullscreen', kind: wanted ? 'enter' : 'exit'}, '*');
 };
 

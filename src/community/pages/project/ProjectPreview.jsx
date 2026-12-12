@@ -5,6 +5,7 @@ import {useCommunityIntl as useCommunityText} from '../../i18n.jsx';
 import {embedUrl} from '../../api';
 import ProjectThumbnail from '../../components/ProjectThumbnail.jsx';
 import {useEmbedFetchBridge, useEmbedStorageBridge} from './use-embed-bridges.js';
+import useFullscreenBridge from './use-fullscreen-bridge.js';
 import styles from '../ProjectCode.module.css';
 
 const SANDBOX = 'allow-scripts allow-forms allow-pointer-lock allow-downloads ' +
@@ -18,6 +19,7 @@ const ProjectPreview = ({project}) => {
     const bridged = playing ? project : null;
     useEmbedFetchBridge(bridged, frame);
     useEmbedStorageBridge(bridged, frame);
+    useFullscreenBridge(frame);
     const {id, projectJsonUrl, assetsBase, assetsMirrorBase} = project;
     const src = useMemo(
         () => (playing ? embedUrl(project, {applyProjectTheme: false, persistStorage: true}) : ''),

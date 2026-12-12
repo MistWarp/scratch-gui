@@ -83,6 +83,40 @@ describe('project page side', () => {
         wrapper.unmount();
     });
 
+    test('corrects the player when an older Safari refuses full screen without saying so', async () => {
+        jest.useFakeTimers();
+        setDocumentFullscreen({enabled: true, element: null});
+        const frame = {
+            contentWindow: {postMessage: jest.fn()},
+            webkitRequestFullscreen: jest.fn(() => undefined)
+        };
+        const wrapper = mount(<Bridge frame={frame} />);
+        await fromPlayer(frame, {type: 'mw:fullscreen', kind: 'enter'});
+        expect(frame.webkitRequestFullscreen).toHaveBeenCalledTimes(1);
+        expect(frame.contentWindow.postMessage).not.toHaveBeenCalled();
+        act(() => {
+            jest.advanceTimersByTime(1000);
+        });
+        expect(frame.contentWindow.postMessage).toHaveBeenCalledWith(
+            {type: 'mw:fullscreen-state', available: true, fullscreen: false}, '*'
+        );
+        wrapper.unmount();
+        jest.useRealTimers();
+    });
+
+    test('resends the state when the page comes back from the back-forward cache', async () => {
+        setDocumentFullscreen({enabled: true, element: null});
+        const frame = playerFrame();
+        const wrapper = mount(<Bridge frame={frame} />);
+        await act(async () => {
+            window.dispatchEvent(new Event('pageshow'));
+        });
+        expect(frame.contentWindow.postMessage).toHaveBeenCalledWith(
+            {type: 'mw:fullscreen-state', available: true, fullscreen: false}, '*'
+        );
+        wrapper.unmount();
+    });
+
     test('ignores requests from other frames', async () => {
         setDocumentFullscreen({enabled: true, element: null});
         const frame = playerFrame();
@@ -113,10 +147,11 @@ describe('player side', () => {
         expect(parentFullscreenAvailable()).toBe(true);
         expect(states).toEqual([{available: true, fullscreen: false}]);
 
-        requestParentFullscreen(false);
-        expect(postMessage).toHaveBeenCalledTimes(1);
         requestParentFullscreen(true);
         expect(postMessage).toHaveBeenLastCalledWith({type: 'mw:fullscreen', kind: 'enter'}, '*');
+        requestParentFullscreen(false);
+        expect(postMessage).toHaveBeenLastCalledWith({type: 'mw:fullscreen', kind: 'exit'}, '*');
+        expect(postMessage).toHaveBeenCalledTimes(3);
 
         unsubscribe();
         postMessage.mockRestore();
