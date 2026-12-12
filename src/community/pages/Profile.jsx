@@ -27,6 +27,7 @@ import {tabPanelProps} from '../components/SectionTabs.jsx';
 import ActivityCard from '../components/ActivityCard.jsx';
 import FeaturedProject from '../components/FeaturedProject.jsx';
 import ProfileBadges from '../components/ProfileBadges.jsx';
+import FriendButton from '../components/FriendButton.jsx';
 import ProfilePosts from '../components/ProfilePosts.jsx';
 import ProfileConnections from '../components/ProfileConnections.jsx';
 import ThemeCard from '../components/ThemeCard.jsx';
@@ -821,6 +822,11 @@ const Profile = () => {
                                                 {profile.followed ? <UserCheck size={16} /> : <UserPlus size={16} />}
                                                 {profile.followed ? communityText('Following') : communityText('Follow')}
                                             </Button>
+                                            <FriendButton
+                                                className={styles.railButton}
+                                                username={profile.username || name}
+                                                onError={setActionError}
+                                            />
                                             <Button
                                                 as="a"
                                                 variant="primary"

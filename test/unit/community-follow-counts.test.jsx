@@ -13,7 +13,7 @@ jest.mock('../../src/community/api', () => ({
     default: {getUser: jest.fn(), userReviews: jest.fn(), themes: jest.fn()}
 }));
 jest.mock('../../src/community/rotur', () => ({
-    profile: jest.fn(), myFollowing: jest.fn(), avatar: () => '', banner: () => ''
+    profile: jest.fn(), myFollowing: jest.fn(), friendState: jest.fn(() => Promise.resolve(null)), avatar: () => '', banner: () => ''
 }));
 jest.mock('../../src/community/UserContext.jsx', () => {
     let user = null;

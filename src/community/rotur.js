@@ -255,6 +255,27 @@ const reportImpressions = async (impressions, {keepalive = false} = {}) => {
     throw error;
 };
 
+const sameUser = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
+const namesIn = list => (Array.isArray(list) ? list : []).map(entry => (
+    entry && typeof entry === 'object' ? entry.username || entry.name : entry
+));
+
+const friendState = async (username, {prompt = false} = {}) => {
+    if (!roturToken()) return null;
+    if (!(await ensureScopes(['friends:view'], {prompt}))) return null;
+    const client = getRotur();
+    if (!client.loggedIn) return null;
+    const [list, incoming, outgoing] = await Promise.all([
+        client.friends.list(),
+        client.friends.requests(),
+        client.friends.outgoing()
+    ]);
+    if (namesIn(list && list.friends).some(name => sameUser(name, username))) return 'friends';
+    if (namesIn(incoming).some(name => sameUser(name, username))) return 'incoming';
+    if (namesIn(outgoing).some(name => sameUser(name, username))) return 'outgoing';
+    return 'none';
+};
+
 const rotur = {
     avatar,
     banner,
@@ -344,7 +365,13 @@ const rotur = {
     ),
     deletePost: id => authenticatedAction(['posts:delete'], client => client.posts.delete(id)),
     status: getStatus,
-    followerLeaderboard
+    followerLeaderboard,
+    friendState,
+    requestFriend: username => clickAction(['friends:request'], client => client.friends.request(username)),
+    acceptFriend: username => clickAction(['friends:accept'], client => client.friends.accept(username)),
+    declineFriend: username => clickAction(['friends:accept'], client => client.friends.reject(username)),
+    cancelFriendRequest: username => clickAction(['friends:cancel'], client => client.friends.cancel(username)),
+    removeFriend: username => clickAction(['friends:remove'], client => client.friends.remove(username))
 };
 
 export default rotur;
