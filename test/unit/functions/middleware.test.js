@@ -1154,6 +1154,25 @@ describe('editor host', () => {
         expect(next).toHaveBeenCalled();
     });
 
+    test.each(['/docs', '/docs/', '/docs/blocks/looks'])('the Help window can frame %s on the editor host', async path => {
+        const response = htmlResponse();
+        const {result, next} = await editor(path, {response, headers: {'Sec-Fetch-Dest': 'iframe'}});
+        expect(next).toHaveBeenCalled();
+        expect(result).toBe(response);
+    });
+
+    test('opening the docs directly on the editor host still goes to mistwarp.org', async () => {
+        const {result, next} = await editor('/docs/blocks/', {headers: {'Sec-Fetch-Dest': 'document'}});
+        expect(result.status).toBe(301);
+        expect(result.headers.get('location')).toBe('https://mistwarp.org/docs/blocks/');
+        expect(next).not.toHaveBeenCalled();
+    });
+
+    test('other pages framed on the editor host still go to mistwarp.org', async () => {
+        const {result} = await editor('/explore', {headers: {'Sec-Fetch-Dest': 'iframe'}});
+        expect(result.status).toBe(301);
+    });
+
     test('a trailing dot on the host is still the editor host', async () => {
         const {result, next} = await run('/settings', {origin: 'https://editor.mistwarp.org.'});
         expect(result.status).toBe(301);

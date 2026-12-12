@@ -457,7 +457,12 @@ const renamedPagePath = path => {
     return GROUP_PAGE.test(path) ? '/explore' : path;
 };
 
-const editorHostRoute = url => {
+const HELP_WINDOW_FRAME_DESTINATIONS = new Set(['iframe', 'frame']);
+
+const editorHostRoute = (url, request) => {
+    if (DOCS_PATH.test(url.pathname) && HELP_WINDOW_FRAME_DESTINATIONS.has(request.headers.get('Sec-Fetch-Dest'))) {
+        return {asset: null};
+    }
     const path = pagePath(url.pathname);
     if (path === '/' || path === '/editor') {
         return url.pathname === '/' ? {asset: '/editor'} : {redirect: `${EDITOR_ORIGIN}/${url.search}`};
@@ -647,7 +652,7 @@ export const onRequest = async context => {
 
     const host = hostOf(url);
     if (host === EDITOR_HOST) {
-        const route = editorHostRoute(url);
+        const route = editorHostRoute(url, request);
         if (route.redirect) return permanent(route.redirect);
         const served = route.asset ?
             await context.env.ASSETS.fetch(new Request(new URL(route.asset, url).href, request)) :
