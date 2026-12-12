@@ -4,7 +4,6 @@ import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Check, GitBranch, GitMerge, Pencil, Plus, Trash2, X} from 'lucide-react';
 import api from '../api';
 import {formatDate} from '../format.js';
-import {buildProjectArtifactsFromFileEntries} from '../../lib/git/mwp.js';
 import {
     materializeMerge, resolvedMergeFiles, unresolvedBinaryConflict, unresolvedTextConflict,
     withBinaryChoice, withTextResolution
@@ -79,6 +78,7 @@ const ProjectBranches = ({id, canManage, onChange}) => {
     }, [availableSources, source, target]);
 
     const upload = async (mergeData, files, startedFor) => {
+        const {buildProjectArtifactsFromFileEntries} = await import('../../lib/git/mwp.js');
         const artifacts = await buildProjectArtifactsFromFileEntries(
             [...files].map(([path, fileData]) => ({path, data: fileData}))
         );
