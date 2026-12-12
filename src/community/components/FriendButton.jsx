@@ -15,7 +15,7 @@ const FriendButton = ({className, username, onError}) => {
 
     const load = (target, mine) => rotur.friendState(target)
         .then(next => {
-            if (generation.current === mine) setState(next);
+            if (next && generation.current === mine) setState(next);
         })
         .catch(() => {});
 

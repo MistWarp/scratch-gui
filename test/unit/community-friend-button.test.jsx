@@ -106,4 +106,14 @@ describe('friend button', () => {
         await act(async () => fail(new Error('Too many requests')));
         expect(onError).not.toHaveBeenCalled();
     });
+
+    test('keeps a sent request showing when Rotur will not share the friend list', async () => {
+        const wrapper = await render(null);
+        rotur.friendState.mockResolvedValue(null);
+        wrapper.find('button').simulate('click');
+        await flush();
+        wrapper.update();
+        expect(rotur.requestFriend).toHaveBeenCalledWith('bob');
+        expect(labels(wrapper)).toEqual(['Request sent']);
+    });
 });
