@@ -1,12 +1,9 @@
-import {getRotur, fetchCurrentUser} from './client.js';
+import Bowser from 'bowser';
+import {createDeviceSignIn} from '../../modules/device-sign-in';
+import {local} from '../../modules/storage';
 
 const GIT_HOST = 'https://git.rotur.dev';
 
-// Rotur Git's password is the Rotur token. Its REST API (/api/v1) and its Git
-// endpoints (info/refs, git-upload-pack, git-receive-pack) both send CORS
-// headers, so both are called directly. Nothing here goes through a third-party
-// CORS proxy, so the token only ever goes to git.rotur.dev.
-//
 // The Git endpoints allow exactly Content-Type, Authorization, User-Agent and
 // Git-Protocol. isomorphic-git sends Git-Protocol on every request because it
 // defaults to protocolVersion 2, so that header has to stay on the allow list
@@ -18,38 +15,58 @@ const ROTUR_GIT_SYNC_AVAILABLE = true;
 // projects. The direct route is available for pushing and pulling.
 const ROTUR_GIT_DOWNLOAD_AVAILABLE = true;
 const API_BASE = `${GIT_HOST}/api/v1`;
-const PAGE_SIZE = 50;
-const MAX_PAGES = 10;
 
-let cachedIdentity = null;
+const signIn = createDeviceSignIn({
+    host: GIT_HOST,
+    clientId: 'mistwarp',
+    storageKey: 'mw:rotur-git-token',
+    store: local
+});
 
-const requireAuth = async () => {
-    const rotur = getRotur();
-    if (!rotur.loggedIn || !rotur.token) {
-        cachedIdentity = null;
-        throw new Error('Sign in to Rotur to use Rotur Git');
-    }
-    const token = rotur.token;
-    if (cachedIdentity && cachedIdentity.token === token) {
-        return {username: cachedIdentity.username, password: token};
-    }
-    const user = await fetchCurrentUser();
-    if (!user) {
-        throw new Error('Sign in to Rotur to use Rotur Git');
-    }
-    // eslint-disable-next-line require-atomic-updates
-    cachedIdentity = {token, username: user.username};
-    return {username: user.username, password: token};
+const NOT_CONNECTED = 'Connect Rotur Git first, under Connections in Project history.';
+const DISCONNECTED = 'Rotur Git ended this connection. Connect it again under Connections in Project history.';
+
+const signedInBrowser = () => {
+    const {browser, os} = Bowser.parse(navigator.userAgent);
+    const system = os.name || 'unknown system';
+    return `${browser.name || 'a browser'} (${system})`;
 };
 
-const clearGitAuth = () => {
-    cachedIdentity = null;
+const ownerOf = roturUsername => (roturUsername || '').toLowerCase();
+const connectGit = roturUsername => signIn.start({
+    deviceName: signedInBrowser(),
+    owner: ownerOf(roturUsername)
+});
+const disconnectGit = () => signIn.signOut();
+const keepGitFor = roturUsername => signIn.keepFor(ownerOf(roturUsername));
+const onGitConnectionChange = listener => signIn.subscribe(listener);
+const getGitUsername = () => {
+    const current = signIn.current();
+    return current ? current.username : null;
+};
+
+const credentials = () => {
+    const current = signIn.current();
+    return current && {username: current.username, password: current.token};
+};
+
+const requireAuth = () => {
+    const auth = credentials();
+    if (!auth) throw new Error(NOT_CONNECTED);
+    return auth;
 };
 
 const authHeader = ({username, password}) => `Basic ${btoa(`${username}:${password}`)}`;
 
+const responseError = async response => {
+    const data = await response.json().catch(() => null);
+    const error = new Error((data && data.message) || `Rotur Git request failed (${response.status})`);
+    error.status = response.status;
+    return error;
+};
+
 const apiFetch = async (path, {method = 'GET', body} = {}) => {
-    const auth = await requireAuth();
+    const auth = requireAuth();
     const headers = {Authorization: authHeader(auth)};
     const init = {method, headers};
     if (body) {
@@ -57,20 +74,11 @@ const apiFetch = async (path, {method = 'GET', body} = {}) => {
         init.body = JSON.stringify(body);
     }
     const response = await fetch(`${API_BASE}${path}`, init);
-    if (!response.ok) {
-        let message = `Rotur Git request failed (${response.status})`;
-        try {
-            const data = await response.json();
-            if (data && data.message) {
-                message = data.message;
-            }
-        } catch (e) {
-            // ignore
-        }
-        const error = new Error(message);
-        error.status = response.status;
-        throw error;
+    if (response.status === 401) {
+        signIn.forget();
+        throw new Error(DISCONNECTED);
     }
+    if (!response.ok) throw await responseError(response);
     if (response.status === 204) {
         return null;
     }
@@ -90,83 +98,26 @@ const normalizeRepo = repo => ({
     isEmpty: Boolean(repo.empty)
 });
 
-const listMyRepos = async () => {
-    const repos = [];
-    for (let page = 1; page <= MAX_PAGES; page++) {
-        const batch = await apiFetch(`/user/repos?page=${page}&limit=${PAGE_SIZE}`);
-        if (!Array.isArray(batch) || batch.length === 0) {
-            break;
-        }
-        repos.push(...batch);
-        if (batch.length < PAGE_SIZE) {
-            break;
-        }
-    }
-    return repos.map(normalizeRepo);
-};
-
 const getRepo = async (owner, name) => {
     const repo = await apiFetch(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`);
     return normalizeRepo(repo);
-};
-
-const createRepo = async ({name, description = '', isPrivate = false, defaultBranch = 'main'}) => {
-    const repo = await apiFetch('/user/repos', {
-        method: 'POST',
-        body: {
-            name,
-            description,
-            private: isPrivate,
-            default_branch: defaultBranch,
-            auto_init: false
-        }
-    });
-    return normalizeRepo(repo);
-};
-
-const deleteRepo = (owner, name) => apiFetch(
-    `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`,
-    {method: 'DELETE'}
-);
-
-
-const getGitUsername = async () => {
-    const auth = await requireAuth();
-    return auth.username;
 };
 
 const getRemoteUrl = (owner, name) => `${GIT_HOST}/${encodeURIComponent(owner)}/${encodeURIComponent(name)}.git`;
 
 const repoPath = (owner, name) => `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`;
 
-// Repository reads work without signing in when the repository is public, so
-// these attach the token only if there is one.
-const archiveHeaders = async () => {
-    try {
-        const auth = await requireAuth();
-        return {Authorization: authHeader(auth)};
-    } catch (e) {
-        // Public repositories download without signing in.
-        return {};
-    }
+const readRepository = async url => {
+    const auth = credentials();
+    const response = await fetch(url, {headers: auth ? {Authorization: authHeader(auth)} : {}});
+    if (!auth || response.status !== 401) return response;
+    signIn.forget();
+    return fetch(url);
 };
 
-// Repository reads work without signing in for public repos, so these send the
-// token only when there is one and never fail just because nobody is signed in.
 const readFetch = async path => {
-    const response = await fetch(`${API_BASE}${path}`, {headers: await archiveHeaders()});
-    if (!response.ok) {
-        let message = `Rotur Git request failed (${response.status})`;
-        try {
-            const data = await response.json();
-            if (data && data.message) message = data.message;
-        } catch (e) {
-            // ignore
-        }
-        const error = new Error(message);
-        error.status = response.status;
-        throw error;
-    }
+    const response = await readRepository(`${API_BASE}${path}`);
+    if (!response.ok) throw await responseError(response);
     return response.json();
 };
 
@@ -263,7 +214,7 @@ const getArchiveUrl = (owner, name, ref) =>
     `/archive/${encodeURIComponent(ref)}.zip`;
 
 const fetchArchive = async (owner, name, ref) => {
-    const response = await fetch(getArchiveUrl(owner, name, ref), {headers: await archiveHeaders()});
+    const response = await readRepository(getArchiveUrl(owner, name, ref));
     if (!response.ok) {
         const error = new Error(`Rotur Git could not serve ${owner}/${name} at ${ref} (${response.status})`);
         error.status = response.status;
@@ -311,10 +262,9 @@ const isRoturGitUrl = url => {
 
 // isomorphic-git calls onAuth(url) whenever any server answers 401, so only
 // answer for Rotur Git itself. Anything else gets nothing.
-const getAuth = url => {
-    if (!isRoturGitUrl(url)) {
-        return Promise.resolve({cancel: true});
-    }
+const getAuth = async url => {
+    if (!isRoturGitUrl(url)) return {cancel: true};
+    await apiFetch('/user');
     return requireAuth();
 };
 
@@ -350,10 +300,7 @@ export {
     ROTUR_GIT_DOWNLOAD_AVAILABLE,
     getArchiveUrl,
     downloadArchive,
-    listMyRepos,
     getRepo,
-    createRepo,
-    deleteRepo,
     getAuth,
     getGitUsername,
     getRemoteUrl,
@@ -364,5 +311,8 @@ export {
     listCommits,
     isRoturGitUrl,
     parseRepoUrl,
-    clearGitAuth
+    connectGit,
+    disconnectGit,
+    keepGitFor,
+    onGitConnectionChange
 };

@@ -55,7 +55,7 @@ import {
     REPO_DIR as GIT_REPO_DIR,
     getFs as getGitFs
 } from '../../lib/git/browser-git';
-import {readRemoteToken} from '../../lib/git/sync-remotes.js';
+import {authForRemoteUrl} from '../../lib/git/sync-remotes.js';
 import {buildSb3FromFractchTree} from '../../lib/git/fractch-tree';
 import {createMwp} from '../../lib/git/mwp.js';
 import {
@@ -975,11 +975,9 @@ class MenuBar extends React.Component {
         }
     }
 
-    gitAuth () {
-        const token = readRemoteToken();
-        const username = (getDefaultAuthor().name || '').trim();
-        if (!token) return null;
-        return () => (username ? {username, password: token} : {username: token, password: token});
+    gitAuth (name) {
+        const remote = this.state.gitRemotes.find(item => item.name === name);
+        return authForRemoteUrl(remote ? remote.url : '');
     }
 
     async handleClickGitPush (remote) {
@@ -993,7 +991,7 @@ class MenuBar extends React.Component {
                 vm: this.props.vm,
                 remote,
                 setUpstream: true,
-                onAuth: this.gitAuth()
+                onAuth: this.gitAuth(remote)
             });
             this.props.onGitStatusDone('gitPushSuccess');
             return true;
@@ -1032,7 +1030,7 @@ class MenuBar extends React.Component {
                 await gitPull({
                     vm: this.props.vm,
                     remote,
-                    onAuth: this.gitAuth()
+                    onAuth: this.gitAuth(remote)
                 });
                 // The working tree changed; rebuild the project and reload it.
                 const fs = getGitFs();

@@ -30,18 +30,19 @@ jest.mock('../../src/lib/community/api.js', () => {
 });
 
 jest.mock('../../src/lib/rotur/cloud-sync.js', () => ({onRoturLogout: jest.fn()}));
-jest.mock('../../src/lib/rotur/git-api.js', () => ({clearGitAuth: jest.fn()}));
+jest.mock('../../src/lib/rotur/git-api.js', () => ({keepGitFor: jest.fn()}));
 
 import {getState, login, loginStudent, restore} from '../../src/lib/rotur/identity.js';
 import {exchangeValidator, logout as mistLogout} from '../../src/lib/community/api.js';
 import {onRoturLogout} from '../../src/lib/rotur/cloud-sync.js';
-import {clearGitAuth} from '../../src/lib/rotur/git-api.js';
+import {keepGitFor} from '../../src/lib/rotur/git-api.js';
 import {logout as roturLogout, restoreSession} from '../../src/lib/rotur/client.js';
 
 test('switching Rotur accounts exchanges a fresh MistWarp session', async () => {
     localStorage.setItem('mw:mistwarp-session', 'old-account-session');
 
     await expect(login()).resolves.toEqual({username: 'new-user'});
+    expect(keepGitFor).toHaveBeenLastCalledWith('new-user');
 
     expect(exchangeValidator).toHaveBeenCalledWith('new-rotur-token');
     expect(localStorage.getItem('mw:mistwarp-session')).toBeNull();
@@ -143,7 +144,7 @@ test('a class sign-in clears everything the previous account left behind', async
     const user = await loginStudent({token: 'student-session', username: 'ada~k7p2q', displayName: 'Ada'});
     expect(mistLogout).toHaveBeenCalled();
     expect(onRoturLogout).toHaveBeenCalled();
-    expect(clearGitAuth).toHaveBeenCalled();
+    expect(keepGitFor).toHaveBeenCalled();
     expect(roturLogout).toHaveBeenCalled();
     expect(localStorage.getItem('mw:rotur-grants')).toBe('{}');
     expect(localStorage.getItem('mw:minor-account')).toBeNull();

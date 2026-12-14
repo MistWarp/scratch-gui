@@ -14,11 +14,8 @@ import {
     Download,
     Trash,
     Check,
-    Upload,
     GitMerge,
-    Globe,
-    ExternalLink,
-    Lock
+    ExternalLink
 } from 'lucide-react';
 
 import Box from '../box/box.jsx';
@@ -32,13 +29,9 @@ import {
     ModalSidebarItem,
     ModalSidebarLayout
 } from '../modal-sidebar/modal-sidebar.jsx';
+import copyText from '../../lib/utils/copy-text.js';
 import {takeGitModalInitialView} from '../../lib/git/modal-view.js';
-import {
-    GIT_HOST,
-    ROTUR_GIT_DOWNLOAD_AVAILABLE,
-    ROTUR_GIT_SYNC_AVAILABLE,
-    parseRepoUrl
-} from '../../lib/rotur/git-api.js';
+import {isRoturGitUrl} from '../../lib/rotur/git-api.js';
 
 import styles from './git-modal.css';
 
@@ -150,45 +143,25 @@ GitFileRow.propTypes = {
     selected: PropTypes.bool
 };
 
-const getRoturRepoKey = repo => repo.fullName || repo.cloneUrl || repo.name;
-
 class GitModalComponent extends React.Component {
     constructor (props) {
         super(props);
         const requestedView = takeGitModalInitialView();
         const views = props.remotesDisabled ? ['history', 'branches'] : ['history', 'branches', 'remote'];
         this.state = {
-            currentView: views.includes(requestedView) ? requestedView : 'history'
+            currentView: views.includes(requestedView) ? requestedView : 'history',
+            copiedCode: null
         };
         this.handleNavigate = this.handleNavigate.bind(this);
         this.handleNavigateClick = this.handleNavigateClick.bind(this);
         this.handleDiffChangedFile = this.handleDiffChangedFile.bind(this);
         this.handleSetMergeResolution = this.handleSetMergeResolution.bind(this);
-        this.handleRoturPush = this.handleRoturPush.bind(this);
-        this.handleRoturClone = this.handleRoturClone.bind(this);
-        this.handleRoturDelete = this.handleRoturDelete.bind(this);
-    }
-
-    componentDidMount () {
-        this.maybeLoadRoturRepos(this.state.currentView);
-    }
-
-    maybeLoadRoturRepos (view) {
-        if (
-            view === 'rotur' &&
-            this.props.roturUsername &&
-            !this.props.roturReposLoaded &&
-            !this.props.roturReposLoading &&
-            typeof this.props.onLoadRoturRepos === 'function'
-        ) {
-            this.props.onLoadRoturRepos();
-        }
+        this.handleCopyRoturCode = this.handleCopyRoturCode.bind(this);
     }
 
     handleNavigate (view) {
         this.setState({currentView: view});
         this.props.onClearDiff();
-        this.maybeLoadRoturRepos(view);
     }
 
     handleNavigateClick (event) {
@@ -206,25 +179,12 @@ class GitModalComponent extends React.Component {
         );
     }
 
-    findRoturRepo (event) {
-        const key = event.currentTarget.dataset.repoKey;
-        return [this.props.connectedRoturRepo, ...(this.props.roturRepos || [])]
-            .find(repo => repo && getRoturRepoKey(repo) === key);
-    }
-
-    handleRoturPush (event) {
-        const repo = this.findRoturRepo(event);
-        if (repo) this.props.onRoturPush(repo);
-    }
-
-    handleRoturClone (event) {
-        const repo = this.findRoturRepo(event);
-        if (repo) this.props.onRoturClone(repo);
-    }
-
-    handleRoturDelete (event) {
-        const repo = this.findRoturRepo(event);
-        if (repo) this.props.onRoturDelete(repo);
+    async handleCopyRoturCode (event) {
+        const {userCode} = this.props.roturGitCode;
+        await copyText(userCode, {document: event.currentTarget.ownerDocument}).then(
+            () => this.setState({copiedCode: userCode}),
+            () => null
+        );
     }
 
     renderNotInitialized () {
@@ -329,6 +289,7 @@ class GitModalComponent extends React.Component {
                                 />
                             </p>
                         )}
+                        {isRoturGitUrl((this.props.cloneUrl || '').trim()) && this.renderRoturGit()}
                     </React.Fragment>
                 )}
             </Box>
@@ -820,6 +781,7 @@ class GitModalComponent extends React.Component {
                         </button>
                     </Box>
                 </Box>
+                {this.renderRoturGit()}
                 <p className={styles.muted}>
                     <FormattedMessage
                         // eslint-disable-next-line max-len
@@ -857,415 +819,114 @@ class GitModalComponent extends React.Component {
         );
     }
 
-    renderRoturRepoRow (repo) {
-        const repoKey = getRoturRepoKey(repo);
-        const cloneConfirmPending = this.props.roturCloneConfirm === repo.fullName;
-        const deleteConfirmPending = this.props.roturDeleteConfirm === repo.fullName;
-        const isConnected = Boolean(
-            this.props.connectedRoturRepo &&
-            this.props.connectedRoturRepo.fullName === repo.fullName
-        );
+    renderRoturGit () {
+        const {roturGitCode, roturGitConnecting, roturGitUsername} = this.props;
         return (
-            <li
-                key={repo.fullName}
-                className={styles.remoteRow}
-            >
-                <GitBranch className={styles.remoteIcon} />
-                <div className={styles.remoteInfo}>
-                    <span className={styles.remoteName}>
-                        {repo.name}
-                        {isConnected && (
-                            <span className={styles.currentTag}>
-                                <FormattedMessage
-                                    defaultMessage="connected"
-                                    description="Tag on the rotur repo this project is connected to"
-                                    id="mw.git.rotur.connectedTag"
-                                />
-                            </span>
-                        )}
-                        {repo.isPrivate && (
-                            <Lock
-                                className={styles.buttonIcon}
-                                aria-label={this.props.intl.formatMessage({
-                                    defaultMessage: 'Private repository',
-                                    description: 'Private repo badge tooltip',
-                                    id: 'mw.git.rotur.private'
-                                })}
-                            />
-                        )}
-                    </span>
-                    <span className={styles.remoteUrl}>
-                        {repo.description || repo.cloneUrl}
-                    </span>
-                    {cloneConfirmPending && (
-                        <span className={styles.cloneConfirm}>
-                            <FormattedMessage
-                                defaultMessage="This replaces your current project. Click clone again to confirm."
-                                description="Confirm replacing project on rotur clone"
-                                id="mw.git.rotur.cloneConfirm"
-                            />
-                        </span>
-                    )}
-                    {deleteConfirmPending && (
-                        <span className={styles.cloneConfirm}>
-                            <FormattedMessage
-                                // eslint-disable-next-line max-len
-                                defaultMessage="This permanently deletes the repository on Rotur Git. Click delete again to confirm."
-                                description="Confirm deleting rotur repo"
-                                id="mw.git.rotur.deleteConfirm"
-                            />
-                        </span>
-                    )}
-                </div>
-                <button
-                    type="button"
-                    className={styles.iconButton}
-                    data-repo-key={repoKey}
-                    disabled={this.props.busy || !ROTUR_GIT_SYNC_AVAILABLE}
-                    onClick={this.handleRoturPush}
-                    title={this.props.intl.formatMessage({
-                        defaultMessage: 'Push project to this repo',
-                        description: 'Push to rotur repo tooltip',
-                        id: 'mw.git.rotur.pushRepo'
-                    })}
-                >
-                    <Upload className={styles.buttonIcon} />
-                </button>
-                <button
-                    type="button"
-                    className={styles.iconButton}
-                    data-repo-key={repoKey}
-                    disabled={this.props.busy || repo.isEmpty || !ROTUR_GIT_DOWNLOAD_AVAILABLE}
-                    onClick={this.handleRoturClone}
-                    title={this.props.intl.formatMessage({
-                        defaultMessage: 'Clone this repo as your project',
-                        description: 'Clone rotur repo tooltip',
-                        id: 'mw.git.rotur.cloneRepo'
-                    })}
-                >
-                    <Download className={styles.buttonIcon} />
-                </button>
-                <a
-                    className={styles.iconButton}
-                    href={repo.htmlUrl}
-                    rel="noopener noreferrer"
-                    target="_blank"
-                    title={this.props.intl.formatMessage({
-                        defaultMessage: 'Open on git.rotur.dev',
-                        description: 'Open rotur repo in browser tooltip',
-                        id: 'mw.git.rotur.openRepo'
-                    })}
-                >
-                    <ExternalLink className={styles.buttonIcon} />
-                </a>
-                <button
-                    type="button"
-                    className={styles.iconButton}
-                    data-repo-key={repoKey}
-                    disabled={this.props.busy}
-                    onClick={this.handleRoturDelete}
-                    title={this.props.intl.formatMessage({
-                        defaultMessage: 'Delete repository',
-                        description: 'Delete rotur repo tooltip',
-                        id: 'mw.git.rotur.deleteRepo'
-                    })}
-                >
-                    <Trash className={styles.buttonIcon} />
-                </button>
-            </li>
-        );
-    }
-
-    renderRotur () {
-        const {roturUsername, roturRepos, roturReposLoading} = this.props;
-
-        if (!roturUsername) {
-            return (
-                <Box className={styles.emptyState}>
-                    <Globe className={styles.emptyIcon} />
-                    <p>
+            <Box className={styles.roturGit}>
+                <span className={styles.fieldLabel}>{this.props.intl.formatMessage(messages.rotur)}</span>
+                {roturGitUsername ? (
+                    <Box className={styles.roturGitRow}>
                         <FormattedMessage
-                            // eslint-disable-next-line max-len
-                            defaultMessage="Sign in with Rotur to create repos on git.rotur.dev and push your project straight from MistWarp."
-                            description="Shown on the Rotur Git tab when signed out"
-                            id="mw.git.rotur.signedOut"
-                        />
-                    </p>
-                    <button
-                        type="button"
-                        className={styles.primaryButton}
-                        disabled={this.props.busy}
-                        onClick={this.props.onRoturLogin}
-                    >
-                        <FormattedMessage
-                            defaultMessage="Sign in with Rotur"
-                            description="Sign in button on the Rotur Git tab"
-                            id="mw.git.rotur.signIn"
-                        />
-                    </button>
-                </Box>
-            );
-        }
-
-        const connected = this.props.connectedRoturRepo;
-        return (
-            <Box className={styles.section}>
-                <h2 className={styles.sectionTitle}>
-                    <Globe className={styles.buttonIcon} />
-                    <FormattedMessage
-                        defaultMessage="Your repositories"
-                        description="Rotur Git section heading"
-                        id="mw.git.rotur.heading"
-                    />
-                </h2>
-                <p className={styles.muted}>
-                    <FormattedMessage
-                        defaultMessage="Signed in as {username}. Repos live on {link}."
-                        description="Rotur Git signed-in note"
-                        id="mw.git.rotur.signedInAs"
-                        values={{
-                            username: roturUsername,
-                            link: (
-                                <a
-                                    href={GIT_HOST}
-                                    rel="noopener noreferrer"
-                                    target="_blank"
-                                >{'git.rotur.dev'}</a>
-                            )
-                        }}
-                    />
-                </p>
-                {ROTUR_GIT_SYNC_AVAILABLE ? null : (
-                    <p className={styles.muted}>
-                        <FormattedMessage
-                            // eslint-disable-next-line max-len
-                            defaultMessage="Cloning rebuilds the repository from Rotur Git, so its commits come across. Pushing and pulling need a direct connection to git.rotur.dev."
-                            description="Rotur Git note while pushes are turned off"
-                            id="mw.git.rotur.syncPaused"
-                        />
-                    </p>
-                )}
-                {connected && (
-                    <ul className={styles.remoteList}>
-                        <li className={styles.remoteRow}>
-                            <Cloud className={styles.remoteIcon} />
-                            <div className={styles.remoteInfo}>
-                                <span className={styles.remoteName}>
-                                    {connected.fullName}
-                                    <span className={styles.currentTag}>
-                                        <FormattedMessage
-                                            defaultMessage="connected"
-                                            description="Tag on the rotur repo this project is connected to"
-                                            id="mw.git.rotur.connectedTag"
-                                        />
-                                    </span>
-                                </span>
-                                <span className={styles.remoteUrl}>
-                                    <FormattedMessage
-                                        defaultMessage="This project pushes to and pulls from this repository."
-                                        description="Connected rotur repo explanation"
-                                        id="mw.git.rotur.connectedDesc"
-                                    />
-                                </span>
-                            </div>
-                            <button
-                                type="button"
-                                className={styles.iconButton}
-                                data-repo-key={getRoturRepoKey(connected)}
-                                disabled={this.props.busy || !ROTUR_GIT_SYNC_AVAILABLE}
-                                onClick={this.handleRoturPush}
-                                title={this.props.intl.formatMessage({
-                                    defaultMessage: 'Push project to this repo',
-                                    description: 'Push to rotur repo tooltip',
-                                    id: 'mw.git.rotur.pushRepo'
-                                })}
-                            >
-                                <Upload className={styles.buttonIcon} />
-                            </button>
-                            <a
-                                className={styles.iconButton}
-                                href={`${GIT_HOST}/${connected.fullName}`}
-                                rel="noopener noreferrer"
-                                target="_blank"
-                                title={this.props.intl.formatMessage({
-                                    defaultMessage: 'Open on git.rotur.dev',
-                                    description: 'Open rotur repo in browser tooltip',
-                                    id: 'mw.git.rotur.openRepo'
-                                })}
-                            >
-                                <ExternalLink className={styles.buttonIcon} />
-                            </a>
-                        </li>
-                    </ul>
-                )}
-                <Box className={styles.field}>
-                    <label className={styles.fieldLabel}>
-                        <FormattedMessage
-                            defaultMessage="Create a repository"
-                            description="Create rotur repo label"
-                            id="mw.git.rotur.create"
-                        />
-                    </label>
-                    <Box className={styles.inlineForm}>
-                        <input
-                            className={styles.inputSmall}
-                            type="text"
-                            value={this.props.roturNewRepoName}
-                            onChange={this.props.onChangeRoturNewRepoName}
-                            disabled={this.props.busy}
-                            placeholder={this.props.intl.formatMessage({
-                                defaultMessage: 'repo-name',
-                                description: 'Placeholder for new repo name',
-                                id: 'mw.git.rotur.namePlaceholder'
-                            })}
-                        />
-                        <input
-                            className={styles.input}
-                            type="text"
-                            value={this.props.roturNewRepoDesc}
-                            onChange={this.props.onChangeRoturNewRepoDesc}
-                            disabled={this.props.busy}
-                            placeholder={this.props.intl.formatMessage({
-                                defaultMessage: 'Description (optional)',
-                                description: 'Placeholder for new repo description',
-                                id: 'mw.git.rotur.descPlaceholder'
-                            })}
-                        />
-                        <button
-                            type="button"
-                            className={styles.primaryButton}
-                            disabled={this.props.busy || !this.props.roturNewRepoName.trim()}
-                            onClick={this.props.onCreateRoturRepo}
-                        >
-                            <Plus className={styles.buttonIcon} />
-                            <FormattedMessage
-                                defaultMessage="Create"
-                                description="Create rotur repo button"
-                                id="mw.git.rotur.createButton"
-                            />
-                        </button>
-                    </Box>
-                    <label className={styles.checkboxRow}>
-                        <input
-                            type="checkbox"
-                            checked={this.props.roturNewRepoPrivate}
-                            disabled={this.props.busy}
-                            onChange={this.props.onToggleRoturNewRepoPrivate}
-                        />
-                        <FormattedMessage
-                            defaultMessage="Private repository"
-                            description="Private repo checkbox"
-                            id="mw.git.rotur.privateCheckbox"
-                        />
-                    </label>
-                </Box>
-                <Box className={styles.field}>
-                    <Box className={styles.rowButtons}>
-                        <label className={styles.fieldLabel}>
-                            <FormattedMessage
-                                defaultMessage="Repositories"
-                                description="Rotur repo list label"
-                                id="mw.git.rotur.repoList"
-                            />
-                        </label>
-                        <button
-                            type="button"
-                            className={styles.iconButton}
-                            disabled={this.props.busy || roturReposLoading}
-                            onClick={this.props.onLoadRoturRepos}
-                            title={this.props.intl.formatMessage({
-                                defaultMessage: 'Reload repositories',
-                                description: 'Reload rotur repos tooltip',
-                                id: 'mw.git.rotur.reload'
-                            })}
-                        >
-                            <RefreshCcw className={styles.buttonIcon} />
-                        </button>
-                    </Box>
-                    {roturReposLoading ? (
-                        <p className={styles.muted}>
-                            <FormattedMessage
-                                defaultMessage="Loading repositories…"
-                                description="Rotur repos loading message"
-                                id="mw.git.rotur.loading"
-                            />
-                        </p>
-                    ) : roturRepos && roturRepos.length > 0 ? (
-                        <ul className={styles.remoteList}>
-                            {roturRepos.map(repo => this.renderRoturRepoRow(repo))}
-                        </ul>
-                    ) : (
-                        <div className={styles.remoteEmpty}>
-                            <Globe className={styles.remoteEmptyIcon} />
-                            <FormattedMessage
-                                defaultMessage="No repositories yet. Create one above, then push your project to it."
-                                description="No rotur repos message"
-                                id="mw.git.rotur.noRepos"
-                            />
-                        </div>
-                    )}
-                    <p className={styles.muted}>
-                        <FormattedMessage
-                            // eslint-disable-next-line max-len
-                            defaultMessage="Push sends your committed history. Pushing an uninitialized project creates the repo locally and makes an initial commit first."
-                            description="Rotur push help text"
-                            id="mw.git.rotur.pushHelp"
-                        />
-                    </p>
-                </Box>
-                <Box className={styles.field}>
-                    <label className={styles.fieldLabel}>
-                        <FormattedMessage
-                            defaultMessage="Clone any Rotur repo"
-                            description="Clone other rotur repo label"
-                            id="mw.git.rotur.cloneOther"
-                        />
-                    </label>
-                    <Box className={styles.inlineForm}>
-                        <input
-                            className={styles.input}
-                            type="text"
-                            value={this.props.roturCloneOther}
-                            onChange={this.props.onChangeRoturCloneOther}
-                            disabled={this.props.busy}
-                            placeholder="owner/repo"
+                            defaultMessage="Connected as {username}"
+                            description="Shows which Rotur Git account MistWarp may use"
+                            id="mw.git.rotur.connectedAs"
+                            values={{username: roturGitUsername}}
                         />
                         <button
                             type="button"
                             className={styles.button}
-                            disabled={
-                                this.props.busy || !this.props.roturCloneOther.trim() || !ROTUR_GIT_DOWNLOAD_AVAILABLE
-                            }
-                            onClick={this.props.onRoturCloneOther}
+                            disabled={this.props.busy}
+                            onClick={this.props.onRoturDisconnect}
                         >
-                            <Download className={styles.buttonIcon} />
                             <FormattedMessage
-                                defaultMessage="Clone"
-                                description="Clone button"
-                                id="mw.git.rotur.cloneOtherButton"
+                                defaultMessage="Disconnect"
+                                description="Button that ends MistWarp's access to Rotur Git"
+                                id="mw.git.rotur.disconnect"
                             />
                         </button>
                     </Box>
-                    {this.props.roturCloneOther.trim() &&
-                        this.props.roturCloneConfirm ===
-                        (parseRepoUrl(this.props.roturCloneOther.trim()) || {}).fullName && (
-                        <p className={styles.cloneConfirm}>
+                ) : (roturGitCode ? (
+                    <React.Fragment>
+                        <span>
                             <FormattedMessage
-                                defaultMessage="This replaces your current project. Click clone again to confirm."
-                                description="Confirm replacing project on rotur clone"
-                                id="mw.git.rotur.cloneConfirm"
+                                defaultMessage="Enter this code on git.rotur.dev and choose Allow."
+                                description="Asks the person to type the code shown below on the Rotur Git website"
+                                id="mw.git.rotur.connectCode"
                             />
-                        </p>
-                    )}
-                    <p className={styles.muted}>
-                        <FormattedMessage
-                            // eslint-disable-next-line max-len
-                            defaultMessage="Cloning someone else's repo opens it as your project; push it to one of your own repos to keep changes."
-                            description="Clone other rotur repo help text"
-                            id="mw.git.rotur.cloneOtherHelp"
-                        />
-                    </p>
-                </Box>
+                        </span>
+                        <Box className={styles.roturGitRow}>
+                            <output className={styles.roturGitCode}>{roturGitCode.userCode}</output>
+                            <button
+                                type="button"
+                                className={styles.button}
+                                onClick={this.handleCopyRoturCode}
+                            >
+                                {this.state.copiedCode === roturGitCode.userCode ? (
+                                    <FormattedMessage
+                                        defaultMessage="Copied"
+                                        description="Shown on the button after the Rotur Git code was copied"
+                                        id="mw.git.rotur.connectCopied"
+                                    />
+                                ) : (
+                                    <FormattedMessage
+                                        defaultMessage="Copy code"
+                                        description="Button that copies the Rotur Git code"
+                                        id="mw.git.rotur.connectCopy"
+                                    />
+                                )}
+                            </button>
+                            <a
+                                className={styles.primaryButton}
+                                href={roturGitCode.verificationUri}
+                                rel="noopener noreferrer"
+                                target="_blank"
+                            >
+                                <ExternalLink className={styles.buttonIcon} />
+                                <FormattedMessage
+                                    defaultMessage="Open git.rotur.dev"
+                                    description="Link to the page where the Rotur Git code is entered"
+                                    id="mw.git.rotur.connectOpen"
+                                />
+                            </a>
+                            <button
+                                type="button"
+                                className={styles.button}
+                                onClick={this.props.onRoturCancelConnect}
+                            >
+                                <FormattedMessage
+                                    defaultMessage="Cancel"
+                                    description="Button that stops connecting MistWarp to Rotur Git"
+                                    id="mw.git.rotur.connectCancel"
+                                />
+                            </button>
+                        </Box>
+                    </React.Fragment>
+                ) : (
+                    <React.Fragment>
+                        <span className={styles.roturGitNote}>
+                            <FormattedMessage
+                                // eslint-disable-next-line max-len
+                                defaultMessage="Connect once to sync with repositories on git.rotur.dev. You allow it there, and can end its access whenever you like."
+                                description="Shown before MistWarp has been allowed to use Rotur Git"
+                                id="mw.git.rotur.connectIntro"
+                            />
+                        </span>
+                        <Box className={styles.roturGitRow}>
+                            <button
+                                type="button"
+                                className={styles.button}
+                                disabled={this.props.busy || roturGitConnecting}
+                                onClick={this.props.onRoturConnect}
+                            >
+                                <FormattedMessage
+                                    defaultMessage="Connect Rotur Git"
+                                    description="Button that starts connecting MistWarp to Rotur Git"
+                                    id="mw.git.rotur.connect"
+                                />
+                            </button>
+                        </Box>
+                    </React.Fragment>
+                ))}
             </Box>
         );
     }
@@ -1477,33 +1138,15 @@ GitModalComponent.propTypes = {
     onAddRemote: PropTypes.func,
     onRemoveRemote: PropTypes.func,
     onClose: PropTypes.func,
-    roturUsername: PropTypes.string,
-    roturRepos: PropTypes.arrayOf(PropTypes.object),
-    roturReposLoaded: PropTypes.bool,
-    roturReposLoading: PropTypes.bool,
-    roturNewRepoName: PropTypes.string,
-    roturNewRepoDesc: PropTypes.string,
-    roturNewRepoPrivate: PropTypes.bool,
-    roturCloneOther: PropTypes.string,
-    roturCloneConfirm: PropTypes.string,
-    roturDeleteConfirm: PropTypes.string,
-    connectedRoturRepo: PropTypes.shape({
-        owner: PropTypes.string,
-        name: PropTypes.string,
-        fullName: PropTypes.string,
-        remoteName: PropTypes.string
+    roturGitUsername: PropTypes.string,
+    roturGitConnecting: PropTypes.bool,
+    roturGitCode: PropTypes.shape({
+        userCode: PropTypes.string,
+        verificationUri: PropTypes.string
     }),
-    onRoturLogin: PropTypes.func,
-    onLoadRoturRepos: PropTypes.func,
-    onChangeRoturNewRepoName: PropTypes.func,
-    onChangeRoturNewRepoDesc: PropTypes.func,
-    onToggleRoturNewRepoPrivate: PropTypes.func,
-    onCreateRoturRepo: PropTypes.func,
-    onRoturPush: PropTypes.func,
-    onRoturClone: PropTypes.func,
-    onRoturDelete: PropTypes.func,
-    onChangeRoturCloneOther: PropTypes.func,
-    onRoturCloneOther: PropTypes.func
+    onRoturConnect: PropTypes.func,
+    onRoturCancelConnect: PropTypes.func,
+    onRoturDisconnect: PropTypes.func
 };
 
 export default injectIntl(GitModalComponent);

@@ -34,6 +34,7 @@ const intl = {
 const makeMenuBar = props => {
     const menuBar = Object.create(MenuBar.prototype);
     menuBar.props = props;
+    menuBar.state = {gitRemotes: [{name: 'origin', url: 'https://github.com/mist/game.git'}]};
     return menuBar;
 };
 
