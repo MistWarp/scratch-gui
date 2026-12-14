@@ -125,10 +125,18 @@ test('announces the public identity on connect and when it changes', () => {
     const {port, identity} = setup();
     expect(port.sent[0]).toEqual({
         kind: 'ready',
-        identity: {status: 'ready', user: {username: 'mist', id: 'u1', bio: 'hi'}, banMessage: null}
+        identity: {
+            status: 'ready',
+            user: {username: 'mist', id: 'u1', bio: 'hi'},
+            banMessage: null,
+            unconfirmed: false
+        }
     });
     identity.set({status: 'idle', user: null});
-    expect(port.sent[1]).toEqual({kind: 'identity', identity: {status: 'idle', user: null, banMessage: null}});
+    expect(port.sent[1]).toEqual({
+        kind: 'identity',
+        identity: {status: 'idle', user: null, banMessage: null, unconfirmed: false}
+    });
 });
 
 test('hands the editor only an editor session token', async () => {

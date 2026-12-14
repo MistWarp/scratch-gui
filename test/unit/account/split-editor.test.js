@@ -22,6 +22,9 @@ jest.mock('../../../src/lib/account/bridge.js', () => ({
     }
 }));
 
+jest.mock('../../../src/lib/rotur/git-api.js', () => ({keepGitFor: jest.fn()}));
+
+const {keepGitFor} = require('../../../src/lib/rotur/git-api.js');
 const identity = require('../../../src/lib/rotur/identity.js');
 const {request, loadSession} = require('../../../src/lib/community/api.js');
 const {isLoggedIn, getAccessToken, accountKey, syncActivity, clearActivity} = require('../../../src/lib/rotur/client.js');
@@ -124,6 +127,17 @@ test('signing out elsewhere reaches the editor', async () => {
     expect(identity.getState().user).toBeNull();
     expect(loadSession()).toBeNull();
     mockIdentity = {status: 'ready', user: {username: 'mist', id: 'u1', bio: null}, banMessage: null};
+});
+
+test('only a confirmed sign-out ends the Rotur Git connection', async () => {
+    await identity.restore();
+    const tell = next => Promise.all([...mockIdentityListeners].map(listener => listener(next)));
+    keepGitFor.mockClear();
+    await tell({status: 'idle', user: null, banMessage: null, unconfirmed: true});
+    expect(keepGitFor).not.toHaveBeenCalled();
+    await tell({status: 'restoring', user: null, banMessage: null});
+    await tell({status: 'idle', user: null, banMessage: null, unconfirmed: false});
+    expect(keepGitFor).toHaveBeenCalledWith(null);
 });
 
 test('the editor learns who is signed in only once it holds an editor token', async () => {

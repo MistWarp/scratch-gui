@@ -21,6 +21,7 @@ const ACCOUNT_KEYS = new Set([
     'mw:mistwarp-session',
     'mw:warptheme-session',
     'mw:git-token',
+    'mw:rotur-git-token',
     'mw:analytics-session',
     'mw:session-projects',
     'mw:visit',

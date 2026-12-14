@@ -509,6 +509,48 @@
     opacity: 0.5;
 }
 
+.roturGit {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin: 1rem 0;
+    font-size: 0.875rem;
+    color: $text-primary;
+    text-align: start;
+}
+
+.emptyState .roturGit {
+    width: 100%;
+    max-width: 420px;
+    margin: 0;
+}
+
+.roturGitNote {
+    opacity: 0.65;
+    max-width: 60ch;
+}
+
+.roturGitRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.roturGitRow a {
+    text-decoration: none;
+}
+
+.roturGitCode {
+    margin-inline-end: 0.5rem;
+    font-family: monospace;
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    user-select: all;
+}
+
 .emptyDivider {
     display: flex;
     align-items: center;

@@ -17,7 +17,8 @@ const publicIdentity = state => {
                 displayName: String(user.displayName || user.username || '')
             } : {})
         } : null,
-        banMessage: state && state.banMessage ? String(state.banMessage) : null
+        banMessage: state && state.banMessage ? String(state.banMessage) : null,
+        unconfirmed: Boolean(state && state.unconfirmed)
     };
 };
 

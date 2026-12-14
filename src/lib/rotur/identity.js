@@ -10,7 +10,7 @@ import {
     onSessionChange
 } from './client.js';
 import {onRoturLogout} from './cloud-sync.js';
-import {clearGitAuth} from './git-api.js';
+import {keepGitFor} from './git-api.js';
 import {
     runExchange,
     onAuthInvalid,
@@ -57,7 +57,8 @@ const emit = () => {
 };
 
 const setState = patch => {
-    state = {...state, ...patch};
+    state = {...state, unconfirmed: false, ...patch};
+    if (state.status === 'ready') keepGitFor(state.user && state.user.username);
     emit();
 };
 
@@ -153,6 +154,7 @@ const applyIdentity = async (entry, generation) => {
         if (generation !== identityGeneration) return;
     }
     const latest = entry.next;
+    if (!user && latest.status !== 'restoring' && !latest.unconfirmed) keepGitFor(null);
     setState({
         status: latest.status === 'restoring' ? 'restoring' : (user ? 'ready' : 'idle'),
         user,
@@ -249,6 +251,7 @@ const invalidateFailedValidator = error => {
     roturLogout();
     storeSession(null);
     setMinorAccount(false);
+    keepGitFor(null);
     setState({status: 'idle', user: null});
     return true;
 };
@@ -257,6 +260,7 @@ const invalidateFailedValidator = error => {
 // first use rather than on import.
 // Signed out here, keeping the Rotur session if another tab still uses it.
 const signedOutElsewhere = () => {
+    keepGitFor(null);
     setState({status: 'idle', user: null, reconnect: false});
     roturLogout();
     storeSession(null);
@@ -355,14 +359,14 @@ const doRestore = async () => {
         return student.user;
     }
     if (student.retry) {
-        setState({status: 'idle', user: null});
+        setState({status: 'idle', user: null, unconfirmed: true});
         return null;
     }
     let user = null;
     try {
         user = await restoreWithRetry();
     } catch (_) {
-        setState({status: 'idle', user: null});
+        setState({status: 'idle', user: null, unconfirmed: true});
         return null;
     }
     if (!user) {
@@ -371,8 +375,11 @@ const doRestore = async () => {
             setState({status: 'ready', user: late.user, banMessage: null});
             return late.user;
         }
-        if (!late.retry) storeSession(null);
-        setState({status: 'idle', user: null});
+        if (!late.retry) {
+            storeSession(null);
+            keepGitFor(null);
+        }
+        setState({status: 'idle', user: null, unconfirmed: Boolean(late.retry)});
         return null;
     }
     try {
@@ -413,11 +420,7 @@ const loginStudent = async ({token, username, displayName}) => {
     } catch (_) {
         // ignore
     }
-    try {
-        clearGitAuth();
-    } catch (_) {
-        // ignore
-    }
+    keepGitFor(null);
     forgetProjectGrants();
     roturLogout();
     setMinorAccount(false);
@@ -459,6 +462,7 @@ const logout = () => {
             identityGeneration += 1;
             applying = null;
             storeSession(null);
+            keepGitFor(null);
             try {
                 onRoturLogout();
             } catch (_) {
@@ -476,11 +480,7 @@ const logout = () => {
     } catch (_) {
         // ignore
     }
-    try {
-        clearGitAuth();
-    } catch (_) {
-        // ignore
-    }
+    keepGitFor(null);
     roturLogout();
     writeStudentFlag(false);
     storeSession(null);
@@ -509,11 +509,7 @@ onBanned((message, redirectUrl) => {
     roturLogout();
     storeSession(null);
     setMinorAccount(false);
-    try {
-        clearGitAuth();
-    } catch (_) {
-        // ignore
-    }
+    keepGitFor(null);
     try {
         onRoturLogout();
     } catch (_) {

@@ -29,7 +29,6 @@ import {
     mergeBranchesPreview,
     mergeBranchesApply,
     restoreProjectFromCurrentRef,
-    getRemotes,
     addRemote,
     removeRemote,
     push,
@@ -43,21 +42,21 @@ import {
 import {inspectHistoryCommit, inspectHistoryWorktree} from '../lib/git/mwp.js';
 import {buildSb3FromFractchTree} from '../lib/git/fractch-tree.js';
 import {
-    listMyRepos as listRoturRepos,
-    createRepo as createRoturRepo,
-    deleteRepo as deleteRoturRepoApi,
-    getAuth as getRoturGitAuth,
+    connectGit as connectRoturGit,
+    disconnectGit as disconnectRoturGit,
+    getGitUsername as getRoturGitUsername,
+    onGitConnectionChange as onRoturGitConnectionChange,
     getRemoteUrl as getRoturRemoteUrl,
     downloadArchive as downloadRoturArchive,
     isRoturGitUrl,
     parseRepoUrl as parseRoturRepoUrl
 } from '../lib/rotur/git-api.js';
-import {getRoturSessionApi} from '../lib/rotur/session-api.js';
 import {
     getFileContentAtCommit,
     computeLineDiff
 } from '../lib/git/git-diff.js';
 import {TOKEN_KEY, authForRemoteUrl} from '../lib/git/sync-remotes.js';
+import {getState as getIdentity} from '../lib/rotur/identity.js';
 import {isStudentSession} from '../lib/rotur/student-flag.js';
 import {
     ensureProjectHistoryHydrated,
@@ -192,15 +191,9 @@ export class TWGitModal extends React.Component {
             defaultBranch: readLocal(DEFAULT_BRANCH_KEY, 'main'),
             autoCommit: readLocal(AUTO_COMMIT_KEY, 'false') === 'true',
             // Rotur Git
-            roturRepos: [],
-            roturReposLoaded: false,
-            roturReposLoading: false,
-            roturNewRepoName: '',
-            roturNewRepoDesc: '',
-            roturNewRepoPrivate: false,
-            roturCloneOther: '',
-            roturCloneConfirm: null,
-            roturDeleteConfirm: null
+            roturGitUsername: getRoturGitUsername(),
+            roturGitConnecting: false,
+            roturGitCode: null
         };
 
         this._lastProgressUpdate = 0;
@@ -208,6 +201,7 @@ export class TWGitModal extends React.Component {
         this._pollTimer = null;
         this._pollPromise = null;
         this._openDiffSig = null;
+        this._roturGitSignIn = null;
 
         bindAll(this, [
             'refresh',
@@ -257,26 +251,14 @@ export class TWGitModal extends React.Component {
             'handleToggleAutoCommit',
             'handleChangeReadme',
             'handleSaveReadme',
-            'handleRoturLogin',
-            'handleLoadRoturRepos',
-            'handleChangeRoturNewRepoName',
-            'handleChangeRoturNewRepoDesc',
-            'handleToggleRoturNewRepoPrivate',
-            'handleCreateRoturRepo',
-            'handleRoturPush',
-            'handleRoturClone',
-            'handleRoturDelete',
-            'handleChangeRoturCloneOther',
-            'handleRoturCloneOther'
+            'handleRoturGitChange',
+            'handleRoturConnect',
+            'handleRoturCancelConnect',
+            'handleRoturDisconnect'
         ]);
         this.confirmingAction = false;
         const replacements = {
             handleClone: [
-                'Open cloned project in a new workspace',
-                'Clone into new workspace',
-                'The clone replaces the editor contents and local history. Your saved MistWarp project stays unchanged.'
-            ],
-            handleRoturClone: [
                 'Open cloned project in a new workspace',
                 'Clone into new workspace',
                 'The clone replaces the editor contents and local history. Your saved MistWarp project stays unchanged.'
@@ -324,7 +306,6 @@ export class TWGitModal extends React.Component {
                     target: {value: arg.target?.value}
                 } : arg));
                 if (method === 'handleClone' && !this.state.cloneUrl.trim()) return false;
-                if (method === 'handleRoturClone' && !args[0]?.cloneUrl) return false;
                 this.confirmingAction = true;
                 try {
                     const accepted = await new Promise(resolve => this.props.openSimpleDialog({
@@ -339,7 +320,7 @@ export class TWGitModal extends React.Component {
                     if (!accepted || !this._isMounted) return false;
                     await withProjectReplacement(this.props.vm, this.props.projectTitle || 'Before history change',
                         () => perform(...args));
-                    if (method === 'handleClone' || method === 'handleRoturClone') detachWorkspace(this.props.vm);
+                    if (method === 'handleClone') detachWorkspace(this.props.vm);
                     else projectSession(this.props.vm).pendingDiskOverwrite = true;
                     return true;
                 } catch (error) {
@@ -355,6 +336,7 @@ export class TWGitModal extends React.Component {
     componentDidMount () {
         this._isMounted = true;
         this._unsubscribeHistory = subscribeProjectHistory(this.handleHistoryState);
+        this._unsubscribeRoturGit = onRoturGitConnectionChange(this.handleRoturGitChange);
         const historyState = getProjectHistoryState();
         if (historyState.phase === 'ready') {
             this.handleHistoryState(historyState);
@@ -380,6 +362,8 @@ export class TWGitModal extends React.Component {
     componentWillUnmount () {
         this._isMounted = false;
         if (this._unsubscribeHistory) this._unsubscribeHistory();
+        if (this._unsubscribeRoturGit) this._unsubscribeRoturGit();
+        if (this._roturGitSignIn) this._roturGitSignIn.cancel();
         if (this.props.vm && typeof this.props.vm.off === 'function') {
             this.props.vm.off('PROJECT_CHANGED', this.handleProjectChanged);
         }
@@ -1146,205 +1130,53 @@ export class TWGitModal extends React.Component {
         }
     }
 
-    async handleRoturLogin () {
-        const api = getRoturSessionApi();
-        if (!api || typeof api.login !== 'function') {
-            this.setStateIfMounted({error: 'Rotur session is not ready yet. Try again in a moment.'});
-            return;
-        }
-        try {
-            const user = await api.login();
-            if (user) {
-                await this.handleLoadRoturRepos();
-            }
-        } catch (err) {
-            this.setStateIfMounted({error: err && err.message ? err.message : String(err)});
-        }
+    handleRoturGitChange () {
+        this.setStateIfMounted({roturGitUsername: getRoturGitUsername()});
     }
 
-    async handleLoadRoturRepos () {
-        if (this.state.roturReposLoading) return;
-        this.setStateIfMounted({roturReposLoading: true, error: null});
+    async handleRoturConnect () {
+        if (this.state.roturGitConnecting) return;
+        this.setStateIfMounted({roturGitConnecting: true, error: null});
+        let signIn = null;
         try {
-            const repos = await listRoturRepos();
-            this.setStateIfMounted({roturRepos: repos, roturReposLoaded: true, roturReposLoading: false});
-        } catch (err) {
+            const {user} = getIdentity();
+            signIn = await connectRoturGit(user && user.username);
+            if (!this._isMounted) {
+                signIn.cancel();
+                return;
+            }
+            this._roturGitSignIn = signIn;
             this.setStateIfMounted({
-                roturReposLoading: false,
-                error: err && err.message ? err.message : String(err)
+                roturGitCode: {userCode: signIn.userCode, verificationUri: signIn.verificationUri}
             });
-        }
-    }
-
-    handleChangeRoturNewRepoName (e) {
-        this.setStateIfMounted({roturNewRepoName: e.target.value});
-    }
-
-    handleChangeRoturNewRepoDesc (e) {
-        this.setStateIfMounted({roturNewRepoDesc: e.target.value});
-    }
-
-    handleToggleRoturNewRepoPrivate () {
-        this.setStateIfMounted(prev => ({roturNewRepoPrivate: !prev.roturNewRepoPrivate}));
-    }
-
-    async handleCreateRoturRepo () {
-        const name = this.state.roturNewRepoName.trim();
-        if (!name) {
-            this.setStateIfMounted({error: 'Repository name is required'});
-            return;
-        }
-        this.setStateIfMounted({busy: true, busyMessage: `Creating ${name}…`, busyProgress: null, error: null});
-        try {
-            await createRoturRepo({
-                name,
-                description: this.state.roturNewRepoDesc.trim(),
-                isPrivate: this.state.roturNewRepoPrivate,
-                defaultBranch: this.state.defaultBranch || 'main'
-            });
-            this.setStateIfMounted({roturNewRepoName: '', roturNewRepoDesc: '', roturNewRepoPrivate: false});
-            await this.handleLoadRoturRepos();
+            await signIn.finished;
         } catch (err) {
-            this.setStateIfMounted({error: err && err.message ? err.message : String(err)});
-        } finally {
-            this.setStateIfMounted({busy: false, busyMessage: null, busyProgress: null});
-        }
-    }
-
-    async handleRoturPush (repo) {
-        if (!repo || !repo.owner || !repo.name) return;
-        this.setStateIfMounted({busy: true,
-            busyMessage: `Pushing to ${repo.fullName}…`,
-            busyProgress: null,
-            error: null});
-        try {
-            await this.waitForPollIdle();
-            await this.ensureLocalHistory();
-            let branch = this.state.currentBranch;
-            if (!this.state.initialized) {
-                branch = this.state.defaultBranch || 'main';
-                await initRepo({
-                    vm: this.props.vm,
-                    defaultBranch: branch,
-                    onProgress: this.handleGitProgress
-                });
+            if (!err || err.code !== 'cancelled') {
+                this.setStateIfMounted({error: err && err.message ? err.message : String(err)});
             }
-            branch = branch || this.state.defaultBranch || 'main';
-
-            const url = getRoturRemoteUrl(repo.owner, repo.name);
-            const remotes = await getRemotes(this.props.vm);
-            let remoteName = null;
-            const matching = remotes.find(r => r.url === url);
-            if (matching) {
-                remoteName = matching.name;
-            } else {
-                remoteName = 'rotur';
-                if (remotes.some(r => r.name === 'rotur')) {
-                    await removeRemote({vm: this.props.vm, name: 'rotur'});
-                }
-                await addRemote({vm: this.props.vm, name: 'rotur', url});
+        } finally {
+            if (this._roturGitSignIn === signIn) {
+                this._roturGitSignIn = null;
+                this.setStateIfMounted({roturGitConnecting: false, roturGitCode: null});
             }
-
-            await push({
-                vm: this.props.vm,
-                remote: remoteName,
-                ref: branch,
-                setUpstream: true,
-                onProgress: this.handleGitProgress,
-                onAuth: getRoturGitAuth
-            });
-            await this.handleLoadRoturRepos();
-            await this.refresh();
-        } catch (err) {
-            this.setStateIfMounted({error: err && err.message ? err.message : String(err)});
-        } finally {
-            this.setStateIfMounted({busy: false, busyMessage: null, busyProgress: null});
         }
     }
 
-    async handleRoturClone (repo) {
-        if (!repo || !repo.cloneUrl) return;
-        this.setStateIfMounted({
-            roturCloneConfirm: null,
-            busy: true,
-            busyMessage: `Cloning ${repo.fullName}…`,
-            busyProgress: null,
-            error: null
-        });
-        try {
-            await this.waitForPollIdle();
-            const {bytes, branch} = await downloadRoturArchive(repo.owner, repo.name);
-            await cloneRepoFromArchive({
-                url: getRoturRemoteUrl(repo.owner, repo.name),
-                bytes,
-                branch,
-                author: {name: this.state.authorName || 'User', email: this.state.authorEmail || 'user@example.com'},
-                onProgress: this.handleGitProgress
-            });
-            await this.loadProjectFromClonedRepo();
-            this.setStateIfMounted({roturCloneOther: ''});
-            await this.refresh();
-        } finally {
-            this.setStateIfMounted({busy: false, busyMessage: null, busyProgress: null});
-        }
+    handleRoturCancelConnect () {
+        if (!this._roturGitSignIn) return;
+        this._roturGitSignIn.cancel();
+        this._roturGitSignIn = null;
+        this.setStateIfMounted({roturGitConnecting: false, roturGitCode: null});
     }
 
-    handleChangeRoturCloneOther (e) {
-        this.setStateIfMounted({roturCloneOther: e.target.value, roturCloneConfirm: null});
-    }
-
-    async handleRoturCloneOther () {
-        const parsed = parseRoturRepoUrl(this.state.roturCloneOther.trim());
-        if (!parsed) {
-            this.setStateIfMounted({error: 'Enter a repo as owner/name or a git.rotur.dev URL'});
-            return;
-        }
-        await this.handleRoturClone({
-            fullName: parsed.fullName,
-            owner: parsed.owner,
-            name: parsed.name,
-            cloneUrl: getRoturRemoteUrl(parsed.owner, parsed.name)
-        });
-    }
-
-    async handleRoturDelete (repo) {
-        if (!repo || !repo.owner || !repo.name) return;
-        if (this.state.roturDeleteConfirm !== repo.fullName) {
-            this.setStateIfMounted({roturDeleteConfirm: repo.fullName, error: null});
-            return;
-        }
-        this.setStateIfMounted({
-            roturDeleteConfirm: null,
-            busy: true,
-            busyMessage: `Deleting ${repo.fullName}…`,
-            busyProgress: null,
-            error: null
-        });
-        try {
-            await deleteRoturRepoApi(repo.owner, repo.name);
-            await this.handleLoadRoturRepos();
-        } catch (err) {
-            this.setStateIfMounted({error: err && err.message ? err.message : String(err)});
-        } finally {
-            this.setStateIfMounted({busy: false, busyMessage: null, busyProgress: null});
-        }
+    async handleRoturDisconnect () {
+        await disconnectRoturGit();
     }
 
     render () {
         const canUndoCommit = Boolean(this.state.currentBranch) &&
             Array.isArray(this.state.commits) &&
             this.state.commits.length >= 2;
-
-        let connectedRoturRepo = null;
-        for (const remote of this.state.remotes || []) {
-            if (isRoturGitUrl(remote.url)) {
-                const parsed = parseRoturRepoUrl(remote.url);
-                if (parsed) {
-                    connectedRoturRepo = {...parsed, remoteName: remote.name};
-                    break;
-                }
-            }
-        }
 
         return (
             <GitModalComponent
@@ -1427,29 +1259,13 @@ export class TWGitModal extends React.Component {
                 onChangeDefaultBranch={this.handleChangeDefaultBranch}
                 onToggleAutoCommit={this.handleToggleAutoCommit}
                 onClose={this.handleClose}
-                roturUsername={this.props.roturUsername}
+                roturGitUsername={this.state.roturGitUsername}
+                roturGitConnecting={this.state.roturGitConnecting}
+                roturGitCode={this.state.roturGitCode}
                 remotesDisabled={this.props.isStudent || isStudentSession()}
-                roturRepos={this.state.roturRepos}
-                roturReposLoaded={this.state.roturReposLoaded}
-                roturReposLoading={this.state.roturReposLoading}
-                roturNewRepoName={this.state.roturNewRepoName}
-                roturNewRepoDesc={this.state.roturNewRepoDesc}
-                roturNewRepoPrivate={this.state.roturNewRepoPrivate}
-                roturCloneOther={this.state.roturCloneOther}
-                roturCloneConfirm={this.state.roturCloneConfirm}
-                roturDeleteConfirm={this.state.roturDeleteConfirm}
-                connectedRoturRepo={connectedRoturRepo}
-                onRoturLogin={this.handleRoturLogin}
-                onLoadRoturRepos={this.handleLoadRoturRepos}
-                onChangeRoturNewRepoName={this.handleChangeRoturNewRepoName}
-                onChangeRoturNewRepoDesc={this.handleChangeRoturNewRepoDesc}
-                onToggleRoturNewRepoPrivate={this.handleToggleRoturNewRepoPrivate}
-                onCreateRoturRepo={this.handleCreateRoturRepo}
-                onRoturPush={this.handleRoturPush}
-                onRoturClone={this.handleRoturClone}
-                onRoturDelete={this.handleRoturDelete}
-                onChangeRoturCloneOther={this.handleChangeRoturCloneOther}
-                onRoturCloneOther={this.handleRoturCloneOther}
+                onRoturConnect={this.handleRoturConnect}
+                onRoturCancelConnect={this.handleRoturCancelConnect}
+                onRoturDisconnect={this.handleRoturDisconnect}
             />
         );
     }

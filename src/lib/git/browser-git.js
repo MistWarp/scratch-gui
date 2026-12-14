@@ -698,9 +698,6 @@ const hostnameOf = url => {
     }
 };
 
-// Rotur Git's password is the Rotur token, so it must never go through the
-// public proxy. Its Git endpoints send CORS headers, so the direct route is
-// used (see ROTUR_GIT_SYNC_AVAILABLE).
 const corsProxyForUrl = url => {
     const hostname = hostnameOf(url);
     if (hostname === ROTUR_GIT_HOSTNAME) {
