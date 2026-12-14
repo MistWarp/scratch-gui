@@ -73,7 +73,7 @@
     flex-shrink: 0;
 }
 
-.author:hover span {
+a.author:hover span {
     text-decoration: underline;
 }
 

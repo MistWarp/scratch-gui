@@ -7,6 +7,7 @@ import {useCommunityIntl} from '../i18n.jsx';
 import loadProjectPreview from '../project-preview.js';
 import {excerptParts, imageFor, linkedPlaces} from '../news-excerpt.js';
 import Avatar from './Avatar.jsx';
+import UserLink from './UserLink.jsx';
 import styles from './NewsParts.module.css';
 
 // Shared by the News page and home's News section, so the two match.
@@ -189,9 +190,9 @@ Excerpt.propTypes = {
 
 // Avatar and name, the same size everywhere a person is credited.
 export const AuthorLink = ({username}) => (username ? (
-    <Link
+    <UserLink
         className={styles.author}
-        to={`/users/${username}`}
+        username={username}
     >
         <Avatar
             className={styles.authorAvatar}
@@ -199,7 +200,7 @@ export const AuthorLink = ({username}) => (username ? (
             size={18}
         />
         <span>{username}</span>
-    </Link>
+    </UserLink>
 ) : null);
 
 AuthorLink.propTypes = {
