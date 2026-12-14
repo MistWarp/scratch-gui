@@ -161,6 +161,16 @@ test('connecting before signing in stays when the same person signs in', async (
     expect(signIn.current()).toBeNull();
 });
 
+test('signing in while the code is on screen keeps the code', async () => {
+    const {signIn} = server([token()]);
+    const starting = signIn.start({...REQUEST, owner: ''});
+    await signIn.keepFor('mist');
+    const {finished} = await starting;
+    await expect(finished).resolves.toMatchObject({owner: 'mist'});
+    await signIn.keepFor('mist');
+    expect(signIn.current()).not.toBeNull();
+});
+
 test('another tab connecting or disconnecting is noticed', () => {
     const {signIn} = server([]);
     const changed = jest.fn();

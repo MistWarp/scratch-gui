@@ -56,6 +56,7 @@ import {
     computeLineDiff
 } from '../lib/git/git-diff.js';
 import {TOKEN_KEY, authForRemoteUrl} from '../lib/git/sync-remotes.js';
+import {getState as getIdentity} from '../lib/rotur/identity.js';
 import {isStudentSession} from '../lib/rotur/student-flag.js';
 import {
     ensureProjectHistoryHydrated,
@@ -1138,7 +1139,8 @@ export class TWGitModal extends React.Component {
         this.setStateIfMounted({roturGitConnecting: true, error: null});
         let signIn = null;
         try {
-            signIn = await connectRoturGit(this.props.roturUsername);
+            const {user} = getIdentity();
+            signIn = await connectRoturGit(user && user.username);
             if (!this._isMounted) {
                 signIn.cancel();
                 return;

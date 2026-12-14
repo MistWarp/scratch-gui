@@ -121,13 +121,16 @@ export const createDeviceSignIn = ({
     };
 
     const keepFor = async (owner: string) => {
+        if (pending?.owner === '') pending.owner = owner;
+        if (pending && pending.owner !== owner) cancelPending();
         const signedIn = current();
-        if (!pending && signedIn?.owner === '' && signedIn.username.toLowerCase() === owner) {
+        if (!signedIn || signedIn.owner === owner) return;
+        if (signedIn.owner === '' && signedIn.username.toLowerCase() === owner) {
             save({...signedIn, owner});
             return;
         }
-        const kept = pending?.owner ?? signedIn?.owner ?? owner;
-        if (kept !== owner) await signOut();
+        forget();
+        await endToken(signedIn.token);
     };
 
     const usernameOf = async (token: string) => {
@@ -146,7 +149,8 @@ export const createDeviceSignIn = ({
     ): Promise<PendingSignIn> => {
         cancelPending();
         const controller = new AbortController();
-        pending = {controller, owner};
+        const request = {controller, owner};
+        pending = request;
         const stopped = () => controller.signal.aborted;
         const response = await fetch(
             `${host}/login/device/code`,
@@ -185,7 +189,7 @@ export const createDeviceSignIn = ({
                             throw cancelled();
                         }
                         const replaced = current();
-                        const signedIn = {username, token, owner};
+                        const signedIn = {username, token, owner: request.owner};
                         if (!save(signedIn)) {
                             await endToken(token);
                             throw new DeviceSignInError(

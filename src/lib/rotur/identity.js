@@ -57,7 +57,7 @@ const emit = () => {
 };
 
 const setState = patch => {
-    state = {...state, ...patch};
+    state = {...state, unconfirmed: false, ...patch};
     if (state.status === 'ready') keepGitFor(state.user && state.user.username);
     emit();
 };
@@ -154,7 +154,7 @@ const applyIdentity = async (entry, generation) => {
         if (generation !== identityGeneration) return;
     }
     const latest = entry.next;
-    if (!user && latest.status !== 'restoring') keepGitFor(null);
+    if (!user && latest.status !== 'restoring' && !latest.unconfirmed) keepGitFor(null);
     setState({
         status: latest.status === 'restoring' ? 'restoring' : (user ? 'ready' : 'idle'),
         user,
@@ -359,14 +359,14 @@ const doRestore = async () => {
         return student.user;
     }
     if (student.retry) {
-        setState({status: 'idle', user: null});
+        setState({status: 'idle', user: null, unconfirmed: true});
         return null;
     }
     let user = null;
     try {
         user = await restoreWithRetry();
     } catch (_) {
-        setState({status: 'idle', user: null});
+        setState({status: 'idle', user: null, unconfirmed: true});
         return null;
     }
     if (!user) {
@@ -379,7 +379,7 @@ const doRestore = async () => {
             storeSession(null);
             keepGitFor(null);
         }
-        setState({status: 'idle', user: null});
+        setState({status: 'idle', user: null, unconfirmed: Boolean(late.retry)});
         return null;
     }
     try {

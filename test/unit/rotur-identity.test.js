@@ -80,9 +80,12 @@ test('restoring gives up after repeated Rotur failures', async () => {
     restoreSession.mockRejectedValue(Object.assign(new Error('Could not reach Rotur'), {transient: true}));
 
     const restored = restore();
+    keepGitFor.mockClear();
     await jest.advanceTimersByTimeAsync(4000);
 
     await expect(restored).resolves.toBeNull();
+    expect(keepGitFor).not.toHaveBeenCalled();
+    expect(getState().unconfirmed).toBe(true);
     expect(restoreSession).toHaveBeenCalledTimes(3);
     jest.useRealTimers();
 });
