@@ -65,24 +65,13 @@ const responseError = async response => {
     return error;
 };
 
-const apiFetch = async (path, {method = 'GET', body} = {}) => {
-    const auth = requireAuth();
-    const headers = {Authorization: authHeader(auth)};
-    const init = {method, headers};
-    if (body) {
-        headers['Content-Type'] = 'application/json';
-        init.body = JSON.stringify(body);
-    }
-    const response = await fetch(`${API_BASE}${path}`, init);
+const checkConnection = async () => {
+    const response = await fetch(`${API_BASE}/user`, {headers: {Authorization: authHeader(requireAuth())}});
     if (response.status === 401) {
         signIn.forget();
         throw new Error(DISCONNECTED);
     }
     if (!response.ok) throw await responseError(response);
-    if (response.status === 204) {
-        return null;
-    }
-    return response.json();
 };
 
 const normalizeRepo = repo => ({
@@ -97,11 +86,6 @@ const normalizeRepo = repo => ({
     updatedAt: repo.updated_at || null,
     isEmpty: Boolean(repo.empty)
 });
-
-const getRepo = async (owner, name) => {
-    const repo = await apiFetch(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`);
-    return normalizeRepo(repo);
-};
 
 const getRemoteUrl = (owner, name) => `${GIT_HOST}/${encodeURIComponent(owner)}/${encodeURIComponent(name)}.git`;
 
@@ -119,6 +103,11 @@ const readFetch = async path => {
     const response = await readRepository(`${API_BASE}${path}`);
     if (!response.ok) throw await responseError(response);
     return response.json();
+};
+
+const getRepo = async (owner, name) => {
+    const repo = await readFetch(repoPath(owner, name));
+    return normalizeRepo(repo);
 };
 
 // Git dates look like "2026-09-26T13:12:01+01:00" or "...Z". Converting to the
@@ -264,7 +253,7 @@ const isRoturGitUrl = url => {
 // answer for Rotur Git itself. Anything else gets nothing.
 const getAuth = async url => {
     if (!isRoturGitUrl(url)) return {cancel: true};
-    await apiFetch('/user');
+    await checkConnection();
     return requireAuth();
 };
 

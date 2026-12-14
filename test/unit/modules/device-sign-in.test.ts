@@ -143,3 +143,29 @@ test('a token that cannot be saved is ended', async () => {
     writeJSON.mockRestore();
     expect(calls.at(-1)).toBe('DELETE /api/v1/token');
 });
+
+test('connecting again ends the token it replaces', async () => {
+    const {signIn, calls} = server([token(), token()]);
+    await (await signIn.start(REQUEST)).finished;
+    await (await signIn.start(REQUEST)).finished;
+    expect(signIn.current()).not.toBeNull();
+    expect(calls.filter(call => call === 'DELETE /api/v1/token')).toHaveLength(1);
+});
+
+test('connecting before signing in stays when the same person signs in', async () => {
+    const {signIn} = server([token()]);
+    await (await signIn.start({...REQUEST, owner: ''})).finished;
+    await signIn.keepFor('mist');
+    expect(signIn.current()?.owner).toBe('mist');
+    await signIn.keepFor('');
+    expect(signIn.current()).toBeNull();
+});
+
+test('another tab connecting or disconnecting is noticed', () => {
+    const {signIn} = server([]);
+    const changed = jest.fn();
+    signIn.subscribe(changed);
+    globalThis.dispatchEvent(new StorageEvent('storage', {key: KEY}));
+    globalThis.dispatchEvent(new StorageEvent('storage', {key: 'other'}));
+    expect(changed).toHaveBeenCalledTimes(1);
+});

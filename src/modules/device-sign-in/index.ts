@@ -114,8 +114,19 @@ export const createDeviceSignIn = ({
         if (signedIn) await endToken(signedIn.token);
     };
 
+    const save = (signedIn: SignedIn) => {
+        const saved = store.writeJSON(storageKey, signedIn);
+        if (saved) changed();
+        return saved;
+    };
+
     const keepFor = async (owner: string) => {
-        const kept = pending?.owner ?? current()?.owner ?? owner;
+        const signedIn = current();
+        if (!pending && signedIn?.owner === '' && signedIn.username.toLowerCase() === owner) {
+            save({...signedIn, owner});
+            return;
+        }
+        const kept = pending?.owner ?? signedIn?.owner ?? owner;
         if (kept !== owner) await signOut();
     };
 
@@ -173,15 +184,16 @@ export const createDeviceSignIn = ({
                             await endToken(token);
                             throw cancelled();
                         }
+                        const replaced = current();
                         const signedIn = {username, token, owner};
-                        if (!store.writeJSON(storageKey, signedIn)) {
+                        if (!save(signedIn)) {
                             await endToken(token);
                             throw new DeviceSignInError(
                                 'unsaved',
                                 'This browser could not save the connection. Free up some storage and try again.'
                             );
                         }
-                        changed();
+                        if (replaced) await endToken(replaced.token);
                         return signedIn;
                     }
                     if (answer.error === 'access_denied') {
@@ -193,15 +205,23 @@ export const createDeviceSignIn = ({
             }
             throw new DeviceSignInError('expired', 'The code expired. Get a new one and try again.');
         };
+        const finished = finish().finally(() => {
+            if (pending?.controller === controller) pending = null;
+        });
+        finished.catch(() => null);
         return {
             userCode,
             verificationUri,
-            finished: finish(),
+            finished,
             cancel: () => {
                 controller.abort();
             }
         };
     };
+
+    globalThis.addEventListener('storage', event => {
+        if (event.key === storageKey) changed();
+    });
 
     return {
         current,
