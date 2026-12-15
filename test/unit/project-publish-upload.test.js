@@ -18,12 +18,14 @@ jest.mock('../../src/lib/community/api.js', () => ({
     getProjectCommits: (...args) => mockGetProjectCommits(...args),
     remixProject: (...args) => mockRemixProject(...args),
     deleteProject: jest.fn(),
+    bootstrapProjectHistory: jest.fn(),
     collectExtensionSources: (...args) => mockCollectExtensionSources(...args)
 }));
 jest.mock('../../src/lib/git/mwp.js', () => ({
     createMwp: (...args) => mockCreateMwp(...args)
 }));
 jest.mock('../../src/lib/git/browser-git.js', () => ({
+    embedRepoIntoSb3Blob: jest.fn(blob => Promise.resolve(blob)),
     deleteRepo: (...args) => mockDeleteRepo(...args)
 }));
 jest.mock('../../src/lib/git/sync-remotes.js', () => ({
@@ -36,12 +38,15 @@ jest.mock('../../src/lib/error-reporter.js', () => ({
 }));
 jest.mock('../../src/lib/git/project-history.js', () => ({
     adoptImportedProjectHistory: jest.fn(),
+    ensureProjectHistoryHydrated: jest.fn(),
     isProjectHistoryHydrated: jest.fn(() => false),
     preloadProjectHistory: jest.fn(() => Promise.resolve()),
     setRemoteProjectHistory: jest.fn()
 }));
 
-const {publishToMistWarp, rememberPlatformProject} = require('../../src/lib/community/publish.js');
+const {
+    publishToMistWarp, rememberPlatformProject, retryProjectShare, startProjectHistory
+} = require('../../src/lib/community/publish.js');
 const {projectSession} = require('../../src/modules/project-session');
 
 describe('MistWarp project upload packaging', () => {
@@ -92,7 +97,7 @@ describe('MistWarp project upload packaging', () => {
         expect(mockDeleteRepo).not.toHaveBeenCalled();
         expect(mockGetProjectCommits).not.toHaveBeenCalled();
         expect(mockCreateMwp).toHaveBeenCalledWith(expect.objectContaining({
-            remoteHead: '', baseHistory: null, requireChanges: false
+            remoteHead: '', shallow: false, requireChanges: false
         }));
         expect(mockUploadProject.mock.calls[0][4]).toEqual(expect.objectContaining({expectedHead: 'old', replaceHistory: true}));
         const {adoptImportedProjectHistory} = require('../../src/lib/git/project-history.js');
@@ -109,11 +114,30 @@ describe('MistWarp project upload packaging', () => {
         await publishToMistWarp({vm});
         const {adoptImportedProjectHistory, setRemoteProjectHistory} =
             require('../../src/lib/git/project-history.js');
-        expect(mockDeleteRepo).toHaveBeenCalled();
+        expect(mockDeleteRepo).not.toHaveBeenCalled();
         expect(adoptImportedProjectHistory).not.toHaveBeenCalled();
         expect(setRemoteProjectHistory).toHaveBeenLastCalledWith(expect.objectContaining({
             id: 'project-1', gitHead: 'abc', workspaceUrl: '/w.mwp'
         }));
+    });
+
+    test.each([
+        [true, false, true],
+        [true, true, false],
+        [false, false, false]
+    ])('cold saves only load extra files for commits that need them (%s, %s)', async (commitChanges, fast, load) => {
+        const project = {
+            id: 'p1',
+            isOwner: true,
+            workspaceUrl: '/w.mwp',
+            gitHead: 'opened',
+            uploadFeatures: fast ? ['projectOnlyCommit'] : []
+        };
+        rememberPlatformProject(project);
+        mockGetProject.mockResolvedValue({project});
+        const vm = {saveProjectSb3DontZip: () => ({'project.json': '{}'})};
+        await publishToMistWarp({vm, commitChanges});
+        expect(typeof mockCreateMwp.mock.calls[0][0].loadBaseWorkspace === 'function').toBe(load);
     });
 
     test('keeps a hydrated history usable after saving to it', async () => {
@@ -315,6 +339,43 @@ describe('MistWarp project upload packaging', () => {
         expect(result.shared).toBe(true);
     });
 
+    test('a sharing failure can be retried without another commit or upload', async () => {
+        const shareProject = jest.fn().mockRejectedValueOnce(new Error('offline'))
+            .mockResolvedValueOnce({});
+        const vm = {saveProjectSb3DontZip: jest.fn(() => ({'project.json': '{}'}))};
+        const project = {
+            id: 'project-1', isOwner: true, gitHead: 'abc', saveRevision: 'saved', gitBranch: 'main'
+        };
+        mockUploadProject.mockResolvedValue({ok: true, project});
+        mockGetProject.mockResolvedValue({project});
+        const saved = await publishToMistWarp({vm, title: 'Pong', share: true, shareProject});
+        expect(saved).toMatchObject({id: project.id, shared: false, shareRetry: {head: 'abc', revision: 'saved'}});
+        await expect(retryProjectShare({vm, saved, shareProject})).resolves.toMatchObject({
+            id: project.id, shared: true
+        });
+        expect(shareProject.mock.calls).toEqual([[project.id], [project.id]]);
+        expect(mockCreateMwp).toHaveBeenCalledTimes(1);
+        expect(mockUploadProject).toHaveBeenCalledTimes(1);
+        expect(vm.saveProjectSb3DontZip).toHaveBeenCalledTimes(1);
+        expect(mockReportActionableError).not.toHaveBeenCalled();
+    });
+
+    test('sharing cannot be retried for another person, a different project or a newer upload', async () => {
+        const shareProject = jest.fn();
+        const vm = {};
+        const project = {id: 'p1', isOwner: true, gitHead: 'abc', saveRevision: 'saved'};
+        const saved = {id: 'p1', shareRetry: {head: 'abc', revision: 'saved'}};
+        rememberPlatformProject(project);
+        mockGetProject.mockResolvedValueOnce({project: {...project, saveRevision: 'newer'}});
+        await expect(retryProjectShare({vm, saved, shareProject})).rejects.toMatchObject({code: 'head_changed'});
+        mockGetProject.mockResolvedValueOnce({project: {...project, isOwner: false}});
+        await expect(retryProjectShare({vm, saved, shareProject})).rejects.toThrow();
+        rememberPlatformProject({id: 'another'});
+        await expect(retryProjectShare({vm, saved, shareProject})).rejects.toThrow();
+        expect(shareProject).not.toHaveBeenCalled();
+        expect(mockUploadProject).not.toHaveBeenCalled();
+    });
+
     test('remembers the open project\'s title and creator for remix credit', () => {
         const {getRememberedPlatformProjectState} = require('../../src/lib/community/publish.js');
         rememberPlatformProject({id: 'original', title: 'Racer', owner: 'ana', isOwner: false, canRemix: true});
@@ -353,14 +414,14 @@ describe('MistWarp project upload packaging', () => {
         await publishToMistWarp({vm, title: 'Fork'});
 
         expect(mockRemixProject).toHaveBeenCalledWith('original', {title: 'Fork'});
-        expect(mockDeleteRepo).toHaveBeenCalledTimes(1);
-        expect(mockGetProjectCommits).toHaveBeenCalledWith('original', '/original.json');
+        expect(mockDeleteRepo).not.toHaveBeenCalled();
+        expect(mockGetProjectCommits).not.toHaveBeenCalled();
         expect(mockCreateMwp).toHaveBeenCalledWith(expect.objectContaining({
             projectId: 'fork-1',
             remixParent: 'original',
             baseCommit: 'base-sha',
-            remoteHead: 'base-sha',
-            baseHistory: expect.objectContaining({branch: 'main'})
+            remoteHead: 'detached-bootstrap-sha',
+            shallow: true
         }));
     });
 
@@ -378,80 +439,159 @@ describe('MistWarp project upload packaging', () => {
         };
         rememberPlatformProject(project);
         mockGetProject.mockResolvedValue({project});
-        mockGetProjectCommits.mockResolvedValue({
-            branch: 'main',
-            commits: [{sha: 'fork-head'}, {sha: 'base-sha'}],
-            graph: {
-                branches: ['main'],
-                branchLogs: [{branch: 'main', oids: ['fork-head', 'base-sha']}],
-                nodes: [
-                    {sha: 'fork-head', parents: ['base-sha']},
-                    {sha: 'base-sha', parents: []}
-                ]
-            }
-        });
-
         await publishToMistWarp({vm, title: 'Fork'});
 
-        expect(mockGetProjectCommits).toHaveBeenCalledWith('fork-1', '/fork.json');
-        expect(mockDeleteRepo).toHaveBeenCalledTimes(1);
+        expect(mockGetProjectCommits).not.toHaveBeenCalled();
+        expect(mockDeleteRepo).not.toHaveBeenCalled();
         expect(mockCreateMwp).toHaveBeenCalledWith(expect.objectContaining({
-            remoteHead: 'fork-head',
-            additionalParents: [],
-            baseHistory: expect.objectContaining({branch: 'main'})
+            remoteHead: 'fork-head', shallow: true, cloud: true
         }));
+        expect(mockCreateMwp.mock.calls[0][0].additionalParents).toBeUndefined();
     });
 
-    test('does not infer repair parents from bounded history metadata', async () => {
-        const files = {'project.json': JSON.stringify({targets: []})};
-        const vm = {saveProjectSb3DontZip: jest.fn(() => files)};
-        const project = {
-            id: 'fork-1',
-            isOwner: true,
-            remixParent: 'original',
-            remixBaseCommit: 'base-sha',
-            projectJsonUrl: '/fork.json',
-            workspaceUrl: '/fork.mwp',
-            gitHead: 'detached-head'
-        };
+    test('allows metadata-only updates but rejects newer work even without a new commit', async () => {
+        const project = {id: 'project-1', isOwner: true, gitHead: 'opened', edited: 10, saveRevision: 'a'};
+        rememberPlatformProject(project);
+        mockGetProject.mockResolvedValue({project: {...project, edited: 12}});
+        mockUploadProject.mockResolvedValue({project: {...project, edited: 20, saveRevision: 'b'}});
+        const vm = {saveProjectSb3DontZip: () => ({'project.json': '{}'})};
+        await publishToMistWarp({vm, commitChanges: false});
+        expect(mockGetProject).toHaveBeenCalledWith('project-1', {cache: false});
+        expect(mockUploadProject.mock.calls[0][4]).toMatchObject({expectedRevision: 'a', expectedEdited: 12});
+        mockGetProject.mockResolvedValue({project: {...project, edited: 20, saveRevision: 'c'}});
+        await expect(publishToMistWarp({vm, commitChanges: false, useSavedHistory: true})).rejects
+            .toMatchObject({code: 'head_changed'});
+        expect(mockUploadProject).toHaveBeenCalledTimes(1);
+    });
+
+    test('undoes only the failed upload commit so the same message can be retried', async () => {
+        const project = {id: 'project-1', isOwner: true, gitHead: 'opened', edited: 10};
         rememberPlatformProject(project);
         mockGetProject.mockResolvedValue({project});
-        mockGetProjectCommits
-            .mockResolvedValueOnce({
-                branch: 'main',
-                commits: [{sha: 'detached-head'}],
-                graph: {
-                    branches: ['main'],
-                    branchLogs: [{branch: 'main', oids: ['detached-head']}],
-                    nodes: [{sha: 'detached-head', parents: []}]
-                }
-            })
-            .mockResolvedValueOnce({
-                branch: 'main',
-                commits: [{sha: 'base-sha'}],
-                graph: {
-                    branches: ['main'],
-                    branchLogs: [{branch: 'main', oids: ['base-sha']}],
-                    nodes: [{sha: 'base-sha', parents: []}]
-                }
-            });
+        const {isProjectHistoryHydrated} = require('../../src/lib/git/project-history.js');
+        isProjectHistoryHydrated.mockReturnValueOnce(true).mockReturnValueOnce(true);
+        const undo = jest.fn();
+        const packageCommit = ({onRollback}) => {
+            onRollback(undo);
+            return {blob: new Blob(['commit']), manifest: {head: 'abc'}};
+        };
+        mockCreateMwp.mockImplementationOnce(packageCommit).mockImplementationOnce(packageCommit);
+        mockUploadProject.mockRejectedValueOnce(new Error('offline'));
+        const vm = {saveProjectSb3DontZip: () => ({'project.json': '{}'})};
+        await expect(publishToMistWarp({vm, changeMessage: 'Add a level'})).rejects.toThrow('offline');
+        expect(undo).toHaveBeenCalledTimes(1);
+        await publishToMistWarp({vm, changeMessage: 'Add a level'});
+        expect(mockUploadProject).toHaveBeenCalledTimes(2);
+        expect(undo).toHaveBeenCalledTimes(1);
+    });
 
-        await publishToMistWarp({vm, title: 'Fork'});
+    test('a failed recovery backup prevents any upload or lost history', async () => {
+        const project = {id: 'project-1', isOwner: true, gitHead: 'tip', edited: 10};
+        rememberPlatformProject(project);
+        mockGetProject.mockResolvedValue({project});
+        const vm = {saveProjectSb3DontZip: () => ({'project.json': '{}'})};
+        const hydration = {projectId: project.id, ready: true};
+        projectSession(vm).historyHydration = hydration;
+        const onHistoryBackup = jest.fn().mockRejectedValue(new Error('Could not back up'));
+        await expect(publishToMistWarp({vm, commitChanges: false, useSavedHistory: true, onHistoryBackup}))
+            .rejects.toThrow('Could not back up');
+        expect(mockUploadProject).not.toHaveBeenCalled();
+        expect(projectSession(vm).historyHydration).toBe(hydration);
+    });
 
-        expect(mockGetProjectCommits).toHaveBeenNthCalledWith(1, 'fork-1', '/fork.json');
-        expect(mockGetProjectCommits).toHaveBeenCalledTimes(1);
-        expect(mockCreateMwp).toHaveBeenCalledWith(expect.objectContaining({
-            remoteHead: 'detached-head',
-            additionalParents: [],
-            baseHistory: expect.objectContaining({
-                commits: [{sha: 'detached-head'}],
-                graph: expect.objectContaining({
-                    nodes: [
-                        {sha: 'detached-head', parents: []}
-                    ]
-                })
-            })
+    test('reconnecting to saved history only sends working files and keeps the server ancestry check', async () => {
+        const project = {id: 'project-1', isOwner: true, gitHead: 'tip', gitBranch: 'art', edited: 10};
+        rememberPlatformProject(project);
+        mockGetProject.mockResolvedValue({project});
+        const vm = {saveProjectSb3DontZip: () => ({'project.json': '{}'})};
+        const {adoptImportedProjectHistory} = require('../../src/lib/git/project-history.js');
+        projectSession(vm).historyHydration = {projectId: project.id, ready: true};
+        const onHistoryBackup = jest.fn();
+        await publishToMistWarp({vm, commitChanges: false, useSavedHistory: true, onHistoryBackup});
+        const {embedRepoIntoSb3Blob} = require('../../src/lib/git/browser-git.js');
+        expect(embedRepoIntoSb3Blob).toHaveBeenCalledWith(expect.any(Blob), {strict: true});
+        expect(onHistoryBackup).toHaveBeenCalledWith(expect.any(Blob));
+        expect(onHistoryBackup.mock.invocationCallOrder[0]).toBeLessThan(mockUploadProject.mock.invocationCallOrder[0]);
+        expect(mockCreateMwp.mock.calls[0][0]).toMatchObject({
+            commitChanges: false, shallow: true, remoteHead: 'tip', branch: 'art'
+        });
+        expect(mockUploadProject.mock.calls[0][4]).toMatchObject({replaceHistory: false, expectedHead: 'tip'});
+        expect(adoptImportedProjectHistory).not.toHaveBeenCalled();
+        expect(projectSession(vm).historyHydration).toBeNull();
+    });
+
+    test('cleans up the new remix and restores the source if fetching its history fails', async () => {
+        const project = {id: 'original', isOwner: false, canRemix: true, gitHead: 'tip', edited: 10};
+        rememberPlatformProject(project);
+        mockGetProject.mockResolvedValueOnce({project}).mockRejectedValueOnce(new Error('offline'));
+        await expect(publishToMistWarp({vm: {}})).rejects.toThrow('offline');
+        const {getRememberedPlatformProjectState} = require('../../src/lib/community/publish.js');
+        expect(getRememberedPlatformProjectState().id).toBe('original');
+        expect(require('../../src/lib/community/api.js').deleteProject).toHaveBeenCalledWith('fork-1');
+    });
+
+    test('starting history for a legacy project imports the saved snapshot without committing local edits', async () => {
+        const project = {id: 'legacy', isOwner: true, saveRevision: 'old', needsHistoryBootstrap: true};
+        rememberPlatformProject(project);
+        mockGetProject.mockResolvedValue({project});
+        const {bootstrapProjectHistory} = require('../../src/lib/community/api.js');
+        const {ensureProjectHistoryHydrated, setRemoteProjectHistory} = require('../../src/lib/git/project-history.js');
+        bootstrapProjectHistory.mockResolvedValueOnce({
+            head: 'base', workspaceUrl: '/history.mwp', saveRevision: 'prepared', branch: 'main'
+        });
+        const initialize = jest.fn();
+        const vm = {};
+        await startProjectHistory(vm, initialize);
+        expect(initialize).not.toHaveBeenCalled();
+        expect(bootstrapProjectHistory).toHaveBeenCalledWith(project.id, {expectedRevision: 'old'});
+        expect(setRemoteProjectHistory).toHaveBeenCalledWith(expect.objectContaining({
+            gitHead: 'base', saveRevision: 'prepared', workspaceUrl: '/history.mwp'
         }));
+        expect(ensureProjectHistoryHydrated).toHaveBeenCalledWith(vm);
+        expect(mockUploadProject).not.toHaveBeenCalled();
+    });
+
+    test('a new empty cloud project adopts its first local commit', async () => {
+        const project = {id: 'project-1', isOwner: true};
+        rememberPlatformProject(project);
+        const {adoptImportedProjectHistory} = require('../../src/lib/git/project-history.js');
+        const initialize = jest.fn();
+        const vm = {};
+        await startProjectHistory(vm, initialize);
+        expect(initialize).toHaveBeenCalledTimes(1);
+        expect(adoptImportedProjectHistory).toHaveBeenCalledWith(vm, null, project, false);
+    });
+
+    test('missing saved history cannot be replaced with a new first commit', async () => {
+        const project = {id: 'lost', isOwner: true, gitHead: 'saved'};
+        rememberPlatformProject(project);
+        mockGetProject.mockResolvedValue({project});
+        const initialize = jest.fn();
+        await expect(startProjectHistory({}, initialize)).rejects.toMatchObject({code: 'history_unavailable'});
+        expect(initialize).not.toHaveBeenCalled();
+    });
+
+    test('a missing cloud project does not silently create and upload a different project', async () => {
+        rememberPlatformProject({id: 'missing', isOwner: true});
+        mockGetProject.mockRejectedValueOnce(Object.assign(new Error('Project unavailable'), {status: 404}));
+        await expect(publishToMistWarp({vm: {}, updateOnly: true})).rejects.toMatchObject({status: 404});
+        expect(mockCreateProject).not.toHaveBeenCalled();
+        expect(mockUploadProject).not.toHaveBeenCalled();
+    });
+
+    test('prepares legacy history from the saved snapshot before applying any local edits', async () => {
+        const project = {id: 'legacy', isOwner: true, edited: 10, saveRevision: 'old', needsHistoryBootstrap: true};
+        rememberPlatformProject(project);
+        mockGetProject.mockResolvedValue({project});
+        const {bootstrapProjectHistory} = require('../../src/lib/community/api.js');
+        bootstrapProjectHistory.mockResolvedValueOnce({
+            head: 'base', workspaceUrl: '/history.mwp', saveRevision: 'prepared', branch: 'main', edited: 10
+        });
+        const vm = {saveProjectSb3DontZip: () => ({'project.json': '{}'})};
+        await publishToMistWarp({vm, commitChanges: false});
+        expect(bootstrapProjectHistory).toHaveBeenCalledWith(project.id, {expectedRevision: 'old'});
+        expect(mockCreateMwp.mock.calls[0][0]).toMatchObject({remoteHead: 'base', shallow: true});
+        expect(mockUploadProject.mock.calls[0][4]).toMatchObject({expectedHead: 'base', expectedRevision: 'prepared'});
     });
 
     test('does not upload an update when no files changed', async () => {

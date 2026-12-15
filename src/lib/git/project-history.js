@@ -7,6 +7,7 @@ import {
 } from './browser-git.js';
 import {checkoutMwpBranch, importMwp} from './mwp.js';
 import {fetchWorkspace, getProjectCommits} from '../community/api.js';
+import {withHistoryWorkspace} from '../../modules/project-history';
 import {projectSession} from '../../modules/project-session';
 
 let generation = 0;
@@ -35,7 +36,8 @@ const markProjectHistoryLoading = () => {
     return setState({phase: 'loading', data: null, error: null});
 };
 
-const remoteProjectKey = project => (project ? `${project.id || ''}:${project.gitHead || ''}` : '');
+const remoteProjectKey = project => (project ?
+    [project.id, project.gitHead, project.gitBranch || 'main', project.saveRevision].join(':') : '');
 
 const gitAuthor = (name, date) => ({
     name: name || '',
@@ -99,7 +101,7 @@ const preloadRemoteProjectHistory = project => {
     setState({phase: 'loading', data: null, error: null});
     currentPromise = getProjectCommits(target.id, target.projectJsonUrl)
         .then(history => {
-            const data = remoteHistoryData(history);
+            const data = {...remoteHistoryData(history), hasWorkspace: Boolean(target.workspaceUrl)};
             if (loadGeneration === generation && remoteProjectKey(target) === remoteProjectKey(remoteProject)) {
                 setState({phase: 'ready', data, error: null});
             }
@@ -146,26 +148,37 @@ const ensureProjectHistoryHydrated = vm => {
         if (existing.ready) return Promise.resolve(existing.manifest);
         if (existing.promise) return existing.promise;
     }
-    const hydration = {key, ready: false, manifest: null, promise: null};
-    let restoreRepo;
+    const hydration = {key, projectId: String(project.id), ready: false, manifest: null, promise: null};
+    const assertCurrent = () => {
+        if (session.historyHydration !== hydration || remoteProjectKey(remoteProject) !== key) {
+            throw Object.assign(new Error('The open project changed while loading history.'),
+                {code: 'history_changed'});
+        }
+    };
     hydration.promise = fetchWorkspace(project.workspaceUrl)
-        .then(async workspace => {
-            restoreRepo = await createRepoBackup();
-            return importMwp(workspace);
-        })
-        .then(async manifest => {
-            if (project.gitHead && manifest.head && manifest.head !== project.gitHead) {
-                throw Object.assign(new Error('The saved history of this project moved on after you opened it. ' +
-                    'Reload the project to continue.'), {code: 'head_changed'});
+        .then(workspace => withHistoryWorkspace(async () => {
+            assertCurrent();
+            const restoreRepo = await createRepoBackup();
+            try {
+                assertCurrent();
+                const manifest = await importMwp(workspace);
+                assertCurrent();
+                if (project.gitHead && manifest.head !== project.gitHead) {
+                    throw Object.assign(new Error('The saved history of this project moved on after you opened it. ' +
+                        'Reload the project to continue.'), {code: 'head_changed'});
+                }
+                if (project.gitBranch) await checkoutMwpBranch(project.gitBranch);
+                assertCurrent();
+                hydration.ready = true;
+                hydration.manifest = manifest;
+                hydration.promise = null;
+                return manifest;
+            } catch (error) {
+                await restoreRepo();
+                throw error;
             }
-            if (project.gitBranch) await checkoutMwpBranch(project.gitBranch);
-            hydration.ready = true;
-            hydration.manifest = manifest;
-            hydration.promise = null;
-            return manifest;
-        })
-        .catch(async error => {
-            if (restoreRepo) await restoreRepo();
+        }))
+        .catch(error => {
             if (session.historyHydration === hydration) session.historyHydration = null;
             throw error;
         });

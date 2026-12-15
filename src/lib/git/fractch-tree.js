@@ -338,6 +338,7 @@ const buildSb3FromFractchTree = async ({fs, dir, onProgress} = {}) => {
 export {
     clearWorkingTree,
     notExactError,
+    projectFilesFromSb3,
     worktreeAssetPaths,
     writeProjectToFractchTree,
     buildSb3FromFractchTree,

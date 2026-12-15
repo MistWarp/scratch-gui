@@ -104,6 +104,67 @@ describe('Project content action payloads', () => {
         expect(shallow(<div>{confirmation.prop('children')}</div>).text()).toContain('Added level two');
     });
 
+    test('warns before restoring over saved edits and links to the project in the editor', () => {
+        const commit = {sha: 'abcdef123456', message: 'Added level two'};
+        const history = {head: 'tip', graph: {nodes: [commit]}, uncommitted: {files: 2}};
+        const wrapper = shallow(<HistoryList
+            canRestore
+            history={history}
+            id="project-1"
+            onChange={jest.fn()}
+        />);
+        wrapper.find(GitGraph).prop('onRestore')(commit);
+        wrapper.update();
+        const confirmation = wrapper.find(ConfirmModal);
+        expect(confirmation.prop('destructive')).toBe(true);
+        expect(confirmation.prop('confirmLabel')).toBe('Replace changes and restore');
+        const body = shallow(<div>{confirmation.prop('children')}</div>);
+        expect(body.text()).toContain('Added level two');
+        expect(body.text()).toContain('commit');
+        expect(body.find('a').prop('href')).toContain('#mw-project-1');
+        confirmation.prop('onCancel')();
+        wrapper.update();
+        expect(wrapper.find(ConfirmModal)).toHaveLength(0);
+        wrapper.unmount();
+    });
+
+    test('restore uses the revision the user reviewed even if history refreshes during confirmation', async () => {
+        const commit = {sha: 'abcdef123456', message: 'Added level two'};
+        const history = {
+            head: 'main-tip', branch: 'main', saveRevision: 'reviewed', commits: [commit], graph: {nodes: [commit]}
+        };
+        const project = jest.spyOn(api, 'getProject').mockResolvedValue({
+            project: {gitHead: 'main-tip', saveRevision: 'newer'}
+        });
+        const tree = jest.spyOn(api, 'commitTree').mockResolvedValue({files: []});
+        const build = jest.spyOn(require('../../src/lib/git/mwp.js'), 'buildSb3FromFileEntries')
+            .mockResolvedValue('sb3');
+        const upload = jest.spyOn(api, 'uploadProject').mockRejectedValue(
+            Object.assign(new Error('Newer changes were saved'), {code: 'head_changed'}));
+        const onChange = jest.fn();
+        const wrapper = shallow(<HistoryList
+            canRestore
+            history={history}
+            id="project-1"
+            onChange={onChange}
+        />);
+        try {
+            wrapper.find(GitGraph).prop('onRestore')(commit);
+            wrapper.setProps({history: {...history, saveRevision: 'newer'}});
+            await wrapper.find(ConfirmModal).prop('onConfirm')();
+            wrapper.update();
+            expect(upload).toHaveBeenCalledWith('project-1', 'sb3', null, null, expect.objectContaining({
+                expectedHead: 'main-tip', restoreCommit: commit.sha, expectedRevision: 'reviewed'
+            }));
+            expect(wrapper.find(ConfirmModal)).toHaveLength(0);
+            expect(wrapper.contains('Someone saved a newer copy. Review the latest changes before restoring.')).toBe(true);
+            expect(onChange).toHaveBeenCalledTimes(1);
+        } finally {
+            wrapper.unmount();
+            for (const mock of [project, tree, build, upload]) mock.mockRestore();
+        }
+    });
+
     test('renders commits with malformed dates', () => {
         const wrapper = mount(
             <GitGraph

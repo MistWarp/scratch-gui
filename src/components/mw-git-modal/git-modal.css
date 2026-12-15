@@ -1,20 +1,266 @@
 @import "../../css/colors.css";
+@import "../../css/project-history.css";
 
 .modalContent {
     height: 100%;
 }
 
-.contentArea {
-    overflow-y: auto;
+.layout {
+    display: flex;
+    flex-direction: column;
+    container-type: inline-size;
+    min-height: 0;
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+    background: $ui-modal-background;
+    color: $text-primary;
 }
 
-.sidebarRefresh {
+@media (max-width: 900px) {
+    .layout {
+        --history-gutter: $history-padding;
+    }
+}
+
+.toolbar,
+.tools,
+.navButton,
+.branchPicker,
+.saveButton {
+    display: flex;
+    align-items: center;
+    gap: $history-gap;
+    flex-shrink: 0;
+    color: $text-primary;
+    font-size: $history-text;
+}
+
+.toolbar {
+    gap: 0.25rem;
+    padding: $history-padding $history-gutter;
+    border-bottom: 1px solid $ui-black-transparent;
+}
+
+.navButton,
+.saveButton,
+.branchPicker {
+    min-height: $history-control;
+    border: 0;
+    padding: 0 $history-padding;
+    border-radius: $history-radius;
+    font-weight: 600;
+    background: transparent;
+    cursor: pointer;
+}
+
+.navButton:hover,
+.saveButton:hover:not(:disabled) {
+    background: $ui-tertiary;
+}
+
+.navButton[aria-pressed="true"] {
+    background: color-mix(in srgb, $looks-secondary 20%, transparent);
+    color: $accent-text;
+}
+
+.count {
+    background: color-mix(in srgb, $text-primary 10%, transparent);
+    border-radius: $history-radius;
+    padding: 0.1rem 0.38rem;
+    font-size: 0.72rem;
+}
+
+.tools {
+    margin-inline-start: auto;
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.branchPicker {
+    gap: 0.25rem;
+    background: $ui-modal-inset;
+    flex-shrink: 1;
+    min-width: 0;
+    max-width: 13rem;
+    padding: 0 $history-padding;
+}
+
+.branchPicker select {
+    min-width: 0;
+    max-width: 100%;
+    padding: 0.3rem 0;
+    font: inherit;
+    border: none;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    text-overflow: ellipsis;
+}
+
+.branchPicker option {
+    color: $text-primary;
+    background: $ui-white;
+}
+
+.branchPicker svg {
+    flex-shrink: 0;
+}
+
+.saveButton {
+    background: color-mix(in srgb, $looks-secondary 13%, transparent);
+    color: $accent-text;
+}
+
+.savePending,
+.savePending:hover:not(:disabled) {
+    background: $looks-secondary;
+    color: $accent-foreground;
+}
+
+.saveButton:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.layout :where(button, input, select, a, summary):focus-visible {
+    outline: 2px solid $accent-text;
+    outline-offset: 2px;
+}
+
+.contentArea {
+    flex: 1;
+    scrollbar-width: thin;
+    overflow: auto;
+    min-height: 0;
+}
+
+.branches {
     width: 100%;
-    justify-content: center;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+}
+
+.branches .input {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+
+.branches .branchRow {
+    padding: $history-padding;
+    gap: $history-padding;
+}
+
+.branchInfo {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+}
+
+.branchInfo span {
+    color: $history-muted;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.branchInfo code {
+    margin-inline-end: 0.5rem;
+    font-size: 0.75rem;
+}
+
+.activeBranch {
+    background: color-mix(in srgb, $looks-secondary 10%, transparent);
+}
+
+@container (max-width: 850px) {
+    .navButton,
+    .saveButton {
+        padding: 0 0.5rem;
+    }
+
+    .saveButton span {
+        display: none;
+    }
+}
+
+@container (max-width: 650px) {
+    .toolbar {
+        gap: 0;
+        padding: $history-gap $history-gutter;
+    }
+
+    .navButton,
+    .saveButton {
+        justify-content: center;
+        min-width: $history-control;
+    }
+
+    .navButton span {
+        display: none;
+    }
+
+    .navButton[aria-pressed="true"] span:first-of-type {
+        display: inline;
+    }
+
+    .tools {
+        gap: 0.25rem;
+    }
+
+    .branchPicker {
+        max-width: 9rem;
+    }
+
+    .layout .select {
+        max-width: 100%;
+    }
+}
+
+@container (max-width: 440px) {
+    .toolbar {
+        display: grid;
+        grid-template-columns: repeat(3, auto);
+        gap: $history-gap 0;
+    }
+
+    .navButton {
+        padding-inline: 0.25rem;
+        font-size: $history-label;
+    }
+
+    .navButton span:first-of-type {
+        display: inline;
+    }
+
+    .tools {
+        grid-column: 1 / -1;
+        width: 100%;
+        gap: $history-gap;
+    }
+
+    .branchPicker {
+        flex: 1;
+        max-width: none;
+    }
+
+    .saveButton span {
+        display: inline;
+        font-size: $history-label;
+    }
+}
+
+@container (max-width: 350px) {
+    .navButton svg,
+    .saveButton span {
+        display: none;
+    }
 }
 
 .section {
-    padding: 1.25rem 1.5rem;
+    padding: $history-gutter;
     display: flex;
     flex-direction: column;
 }
@@ -22,15 +268,15 @@
 .sectionTitle {
     display: flex;
     align-items: center;
-    gap: 0.4rem;
-    margin: 0 0 1rem;
+    gap: $history-gap;
+    margin: 0 0 $history-gutter;
     font-size: 1.1rem;
     color: $text-primary;
 }
 
 .subSection {
-    margin-top: 1.25rem;
-    padding-top: 1rem;
+    margin-top: $history-gutter;
+    padding-top: $history-gutter;
     border-top: 1px solid $ui-black-transparent;
     display: flex;
     flex-direction: column;
@@ -39,17 +285,16 @@
 .subTitle {
     display: flex;
     align-items: center;
-    gap: 0.4rem;
-    margin: 0 0 0.75rem;
+    gap: $history-gap;
+    margin: 0 0 $history-padding;
     font-size: 0.95rem;
     color: $text-primary;
 }
 
 .muted {
-    color: $text-primary;
-    opacity: 0.65;
-    font-size: 0.85rem;
-    margin: 0.5rem 0;
+    color: $history-muted;
+    font-size: $history-text;
+    margin: $history-gap 0;
 }
 
 /* Buttons */
@@ -57,13 +302,14 @@
 .primaryButton {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
-    padding: 0.45rem 0.85rem;
-    border-radius: 6px;
+    gap: $history-gap;
+    padding: 0 $history-padding;
+    min-height: $history-control;
+    border-radius: $history-radius;
     border: 1px solid $ui-black-transparent;
     background: $ui-white;
     color: $text-primary;
-    font-size: 0.85rem;
+    font-size: $history-text;
     font-weight: 500;
     cursor: pointer;
     transition: filter 0.15s ease;
@@ -76,7 +322,7 @@
 
 .primaryButton {
     background: $looks-secondary;
-    color: white;
+    color: $accent-foreground;
     border-color: transparent;
     font-size: 0.875rem;
     font-weight: 600;
@@ -98,8 +344,11 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 0.35rem;
-    border-radius: 6px;
+    width: $history-control;
+    height: $history-control;
+    flex-shrink: 0;
+    padding: 0;
+    border-radius: $history-radius;
     border: 1px solid transparent;
     background: transparent;
     color: $text-primary;
@@ -122,8 +371,8 @@
 
 .rowButtons {
     display: flex;
-    gap: 0.5rem;
-    margin: 0.75rem 0;
+    gap: $history-gap;
+    margin: $history-padding 0;
     flex-wrap: wrap;
 }
 
@@ -133,44 +382,49 @@
     min-height: 64px;
     resize: vertical;
     padding: 0.6rem;
-    border-radius: 6px;
+    border-radius: $history-radius;
     border: 1px solid $ui-black-transparent;
-    background: $ui-primary;
+    background: $ui-modal-inset;
     color: $text-primary;
     font-family: inherit;
-    font-size: 0.85rem;
-    box-sizing: border-box;
+    font-size: $history-text;
 }
 
 /* Fields */
 .field {
     display: flex;
     flex-direction: column;
-    margin-bottom: 0.85rem;
+    margin-bottom: $history-gutter;
 }
 
 .fieldLabel {
-    font-size: 0.8rem;
+    font-size: $history-label;
     font-weight: 600;
     color: $text-primary;
-    margin-bottom: 0.3rem;
+    margin-bottom: $history-gap;
 }
 
 .input,
 .inputSmall,
 .select {
-    padding: 0.45rem 0.6rem;
-    border-radius: 6px;
-    border: 1px solid $ui-black-transparent;
-    background: $ui-primary;
-    color: $text-primary;
-    font-size: 0.85rem;
+    padding: 0 $history-padding;
+    min-height: $history-control;
     box-sizing: border-box;
+    border-radius: $history-radius;
+    border: 1px solid $ui-black-transparent;
+    background: $ui-modal-inset;
+    color: $text-primary;
+    font-size: $history-text;
 }
 
 .input {
     flex: 1;
     width: 100%;
+}
+
+.input::placeholder {
+    color: $history-muted;
+    opacity: 1;
 }
 
 .inputSmall {
@@ -180,7 +434,7 @@
 
 .inlineForm {
     display: flex;
-    gap: 0.5rem;
+    gap: $history-gap;
     align-items: center;
     flex-wrap: wrap;
 }
@@ -201,10 +455,10 @@
 .branchRow {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: $history-gap;
     padding: 0.4rem 0.5rem;
-    border-radius: 6px;
-    font-size: 0.82rem;
+    border-radius: $history-radius;
+    font-size: $history-label;
 }
 
 .fileRowButton:hover,
@@ -265,12 +519,12 @@
     min-height: 260px;
     resize: vertical;
     padding: 0.75rem;
-    border-radius: 8px;
+    border-radius: $history-radius;
     border: 1px solid $ui-black-transparent;
-    background: $ui-primary;
+    background: $ui-modal-inset;
     color: $text-primary;
     font-family: monospace;
-    font-size: 0.85rem;
+    font-size: $history-text;
     line-height: 1.5;
     box-sizing: border-box;
 }
@@ -280,9 +534,9 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.5rem;
+    gap: $history-gap;
     padding: 0.5rem;
-    border-radius: 6px;
+    border-radius: $history-radius;
     border: 1px solid transparent;
 }
 
@@ -316,7 +570,7 @@
 }
 
 .commitMessage {
-    font-size: 0.85rem;
+    font-size: $history-text;
     color: $text-primary;
     white-space: nowrap;
     overflow: hidden;
@@ -326,7 +580,7 @@
 .commitMeta {
     display: flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: $history-gap;
     flex-wrap: wrap;
 }
 
@@ -340,7 +594,7 @@
 .branchChip {
     font-size: 0.68rem;
     padding: 0.05rem 0.4rem;
-    border-radius: 8px;
+    border-radius: $history-radius;
     color: white;
     font-weight: 600;
 }
@@ -352,10 +606,12 @@
 }
 
 .currentTag {
-    margin-left: 0.5rem;
-    font-size: 0.68rem;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: $history-label;
     padding: 0.05rem 0.4rem;
-    border-radius: 8px;
+    border-radius: $history-radius;
     font-weight: 600;
     font-family: sans-serif;
     background: transparent;
@@ -365,26 +621,20 @@
 /* Remotes */
 .remoteList {
     list-style: none;
-    margin: 0.25rem 0 1.25rem;
+    margin: 0 0 $history-gutter;
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: $history-gap;
 }
 
 .remoteRow {
     display: flex;
     align-items: center;
-    gap: 0.7rem;
-    padding: 0.6rem 0.75rem;
-    border-radius: 8px;
-    border: 1px solid $ui-black-transparent;
-    background: $ui-primary;
-    transition: border-color 0.15s ease;
-}
-
-.remoteRow:hover {
-    border-color: color-mix(in srgb, $looks-secondary 45%, transparent);
+    gap: $history-gap;
+    padding: $history-padding;
+    border-radius: $history-radius;
+    background: $ui-modal-inset;
 }
 
 .remoteIcon {
@@ -397,36 +647,33 @@
 .remoteInfo {
     display: flex;
     flex-direction: column;
-    gap: 0.1rem;
+    gap: 0.25rem;
     flex: 1;
     min-width: 0;
 }
 
 .remoteName {
     font-weight: 600;
-    font-size: 0.85rem;
+    font-size: $history-text;
     color: $text-primary;
 }
 
 .remoteUrl {
-    font-family: monospace;
-    font-size: 0.75rem;
-    color: $text-primary;
-    opacity: 0.6;
-    word-break: break-all;
+    font-size: $history-label;
+    color: $history-muted;
+    overflow-wrap: anywhere;
 }
 
 .remoteEmpty {
     display: flex;
     align-items: center;
-    gap: 0.6rem;
-    padding: 0.85rem 1rem;
-    margin: 0.25rem 0 1.25rem;
-    border-radius: 8px;
-    border: 1px dashed color-mix(in srgb, $text-primary 25%, transparent);
-    color: $text-primary;
-    opacity: 0.75;
-    font-size: 0.85rem;
+    gap: $history-gap;
+    padding: $history-gutter;
+    margin: 0 0 $history-gutter;
+    border-radius: $history-radius;
+    background: $ui-modal-inset;
+    color: $history-muted;
+    font-size: $history-text;
 }
 
 .remoteEmptyIcon {
@@ -437,30 +684,49 @@
 }
 
 /* Merge / conflicts */
+.mergeChanges {
+    margin-top: $history-gap;
+    min-width: 0;
+}
+
+.mergeChanges .subTitle {
+    margin-bottom: $history-gap;
+}
+
 .conflicts {
-    margin: 0.75rem 0;
+    margin: $history-padding 0;
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: $history-gap;
 }
 
 .conflictRow {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.4rem 0.5rem;
-    border-radius: 6px;
+    gap: $history-gap;
+    padding: $history-padding;
+    border-radius: $history-radius;
     background: $ui-tertiary;
 }
 
+.conflictRow .filePath {
+    flex-basis: 14rem;
+}
+
+.conflictRow .rowButtons {
+    margin: 0;
+}
+
 .chip {
-    padding: 0.25rem 0.6rem;
-    border-radius: 6px;
+    padding: 0 $history-padding;
+    min-height: $history-control;
+    border-radius: $history-radius;
     border: 1px solid $ui-black-transparent;
     background: $ui-white;
     color: $text-primary;
-    font-size: 0.78rem;
+    font-size: $history-label;
     cursor: pointer;
 }
 
@@ -474,16 +740,16 @@
 .checkboxRow {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    font-size: 0.85rem;
+    gap: $history-gap;
+    font-size: $history-text;
     color: $text-primary;
     margin: 0.5rem 0 1rem;
     cursor: pointer;
 }
 
 .dangerZone {
-    margin-top: 1.25rem;
-    padding-top: 1rem;
+    margin-top: $history-gutter;
+    padding-top: $history-gutter;
     border-top: 1px solid color-mix(in srgb, #c62828 30%, transparent);
     display: flex;
     flex-direction: column;
@@ -492,42 +758,56 @@
 
 /* Empty state */
 .emptyState {
-    flex: 1;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 1rem;
-    padding: 2rem;
-    text-align: center;
+    gap: $history-gutter;
+    width: min(100%, 28rem);
+    box-sizing: border-box;
+    margin-inline: auto;
+    padding: 3rem $history-gutter;
+    font-size: $history-text;
+    line-height: 1.5;
     color: $text-primary;
 }
 
-.emptyIcon {
-    width: 48px;
-    height: 48px;
-    opacity: 0.5;
+.emptyState > button {
+    justify-content: center;
+}
+
+.startNote {
+    margin: 0;
+}
+
+.cloneSection {
+    display: flex;
+    flex-direction: column;
+    padding-top: $history-gutter;
+    border-top: 1px solid $ui-black-transparent;
+}
+
+.cloneSection .otherServices {
+    margin-top: $history-gutter;
 }
 
 .roturGit {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.5rem;
-    margin: 1rem 0;
-    font-size: 0.875rem;
+    gap: $history-gap;
+    margin: $history-gutter 0;
+    padding-block: $history-gutter;
+    border-block: 1px solid $ui-black-transparent;
+    font-size: $history-text;
     color: $text-primary;
     text-align: start;
 }
 
 .emptyState .roturGit {
-    width: 100%;
-    max-width: 420px;
-    margin: 0;
+    margin-bottom: 0;
 }
 
 .roturGitNote {
-    opacity: 0.65;
+    color: $history-muted;
     max-width: 60ch;
 }
 
@@ -535,7 +815,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
+    gap: $history-gap;
 }
 
 .roturGitRow a {
@@ -551,47 +831,14 @@
     user-select: all;
 }
 
-.emptyDivider {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    width: 100%;
-    max-width: 420px;
-    margin: 0.5rem 0;
-    color: $text-primary;
-    opacity: 0.55;
-    font-size: 0.78rem;
-}
-
-.emptyDivider::before,
-.emptyDivider::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background: $ui-black-transparent;
-}
-
 .cloneForm {
     display: flex;
-    gap: 0.5rem;
-    width: 100%;
-    max-width: 420px;
+    gap: $history-gap;
     align-items: center;
 }
 
-.cloneConfirm {
-    width: 100%;
-    max-width: 420px;
-    padding: 0.75rem 1rem;
-    border-radius: 8px;
-    border: 1px solid color-mix(in srgb, #c62828 40%, transparent);
-    background: color-mix(in srgb, #c62828 10%, transparent);
-    color: $text-primary;
-    font-size: 0.82rem;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.25rem;
+.cloneForm .input {
+    min-width: 0;
 }
 
 /* Busy / error bars */
@@ -599,10 +846,10 @@
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
-    padding: 0.5rem 1.5rem;
+    padding: $history-gap $history-gutter;
     background: color-mix(in srgb, $looks-secondary 12%, transparent);
     color: $text-primary;
-    font-size: 0.82rem;
+    font-size: $history-label;
 }
 
 .progressBar {
@@ -619,10 +866,10 @@
 }
 
 .errorBar {
-    padding: 0.6rem 1.5rem;
+    padding: $history-padding $history-gutter;
     background: color-mix(in srgb, #c62828 15%, transparent);
-    color: #c62828;
-    font-size: 0.82rem;
+    color: $text-primary;
+    font-size: $history-label;
     word-break: break-word;
 }
 
@@ -635,4 +882,104 @@
 .contentAreaHistory > :last-child {
     flex: 1;
     min-height: 0;
+}
+
+.connections {
+    gap: $history-gutter;
+    line-height: 1.4;
+}
+
+.connections :where(.sectionTitle, .remoteList, .remoteEmpty, .field, .muted, .roturGit) {
+    margin: 0;
+}
+
+.connections .roturGit .fieldLabel {
+    margin: 0;
+}
+
+.connections .input {
+    min-width: 0;
+}
+
+.otherServices summary {
+    display: flex;
+    align-items: center;
+    gap: $history-gap;
+    cursor: pointer;
+    font-size: $history-label;
+    font-weight: 600;
+}
+
+.otherServices[open] summary svg {
+    transform: rotate(90deg);
+}
+
+.otherServices .muted {
+    margin-top: $history-gap;
+}
+
+.otherServices label {
+    display: block;
+    margin-block: $history-gap;
+}
+
+.otherServices input {
+    width: 100%;
+}
+
+.remoteRow .button {
+    flex-shrink: 0;
+}
+
+@container (max-width: 440px) {
+    .emptyState {
+        padding-block: $history-gutter;
+    }
+
+    .branches form .primaryButton {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .branches .branchRow {
+        display: grid;
+        grid-template-columns: 1rem minmax(0, 1fr) auto auto;
+        gap: 0.25rem $history-gap;
+    }
+
+    .branchInfo {
+        display: contents;
+    }
+
+    .branchInfo span {
+        grid-row: 2;
+        grid-column: 2 / -1;
+    }
+
+    .currentTag {
+        grid-column: 3 / -1;
+    }
+
+    .remoteRow {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .remoteIcon {
+        display: none;
+    }
+
+    .remoteInfo {
+        grid-column: 1 / -1;
+    }
+
+    .remoteRow .button {
+        justify-self: start;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .layout * {
+        transition: none;
+    }
 }

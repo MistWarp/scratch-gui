@@ -10,11 +10,16 @@ import {
     getRememberedPlatformProjectState,
     getScratchOrigin,
     publishToMistWarp,
-    rememberPlatformProject
+    rememberPlatformProject,
+    retryProjectShare
 } from '../../../src/lib/community/publish.js';
 import {getProject, request} from '../../../src/lib/community/api.js';
 import {getState as getIdentityState, login, shareProject, subscribe} from '../../../src/lib/rotur/identity.js';
-import {getRepoChanges} from '../../../src/lib/git/browser-git.js';
+import {embedRepoIntoSb3Blob, getRepoChanges} from '../../../src/lib/git/browser-git.js';
+import {projectSession} from '../../../src/modules/project-session';
+import downloadBlob from '../../../src/lib/utils/download-blob.js';
+
+jest.mock('../../../src/lib/utils/download-blob.js', () => jest.fn());
 
 jest.mock('../../../src/lib/community/publish.js', () => ({
     getRememberedPlatformProjectState: jest.fn(() => null),
@@ -22,7 +27,8 @@ jest.mock('../../../src/lib/community/publish.js', () => ({
     rememberPlatformProject: jest.fn(),
     captureThumbnailDataUri: jest.fn(() => Promise.resolve(null)),
     prepareThumbnailBlob: jest.fn(() => Promise.resolve(null)),
-    publishToMistWarp: jest.fn()
+    publishToMistWarp: jest.fn(),
+    retryProjectShare: jest.fn()
 }));
 jest.mock('../../../src/lib/community/api.js', () => ({
     getProject: jest.fn(),
@@ -36,9 +42,11 @@ jest.mock('../../../src/lib/rotur/identity.js', () => ({
 }));
 jest.mock('../../../src/community/analytics.js', () => ({track: jest.fn()}));
 jest.mock('../../../src/lib/git/browser-git.js', () => ({
+    embedRepoIntoSb3Blob: jest.fn(),
     getRepoChanges: jest.fn()
 }));
 jest.mock('../../../src/lib/git/project-history.js', () => ({
+    getProjectHistoryState: jest.fn(() => ({data: null})),
     ensureProjectHistoryHydrated: jest.fn(() => Promise.resolve())
 }));
 
@@ -58,7 +66,10 @@ const makeWindow = (action = 'update', props = {}) => shallow(
 describe('MistWarp share window workflows', () => {
     beforeEach(() => {
         request.mockReset();
+        embedRepoIntoSb3Blob.mockReset();
+        downloadBlob.mockClear();
         publishToMistWarp.mockReset();
+        retryProjectShare.mockReset();
         request.mockResolvedValue({agreement: {accepted: true, version: 1}});
         getRememberedPlatformProjectState.mockReturnValue(null);
         getScratchOrigin.mockReturnValue(null);
@@ -142,11 +153,113 @@ describe('MistWarp share window workflows', () => {
         wrapper.unmount();
     });
 
-    test('asks for a written version name without offering Sable generation', () => {
+    test('only creates a commit when the user has written a message', () => {
         const wrapper = makeWindow();
 
-        expect(wrapper.text()).toContain('Write the name yourself.');
+        expect(wrapper.text()).toContain('Commit message (optional)');
+        expect(wrapper.findWhere(node => node.prop('onClick') === wrapper.instance().handleSkipSave)).toHaveLength(1);
+        wrapper.find('#mw-share-change').simulate('change', {target: {value: 'New map'}});
+        expect(wrapper.findWhere(node => node.prop('onClick') === wrapper.instance().handlePublish)).toHaveLength(1);
+        wrapper.find('#mw-share-change').simulate('change', {target: {value: '   '}});
+        expect(wrapper.findWhere(node => node.prop('onClick') === wrapper.instance().handleSkipSave)).toHaveLength(1);
         expect(wrapper.find('button').filterWhere(button => button.text() === 'Generate name')).toHaveLength(0);
+        wrapper.unmount();
+    });
+
+    test('reconnects after the old ancestry error without retrying a failed commit', async () => {
+        getRememberedPlatformProjectState.mockReturnValue({
+            id: 'p9', gitBranch: 'art', gitHead: 'head', saveBase: {head: 'head'}, isOwner: true
+        });
+        publishToMistWarp.mockResolvedValue({remoteWarnings: [], shared: true, url: '/project/p9'});
+        const wrapper = makeWindow('update', {
+            initialError: {serverMessage: 'save does not descend from stored HEAD'},
+            initialMessage: 'Background'
+        });
+        expect(wrapper.text()).toContain('Your history and the saved branch differ');
+        expect(wrapper.text()).not.toContain('stored HEAD');
+        expect(wrapper.state('changeMessage')).toBe('Background');
+        const reconnect = wrapper.findWhere(node => node.prop('onClick') === wrapper.instance().handleReconnect);
+        expect(reconnect).toHaveLength(1);
+        await reconnect.prop('onClick')();
+        expect(publishToMistWarp).toHaveBeenCalledWith(expect.objectContaining({
+            commitChanges: false, useSavedHistory: true, onHistoryBackup: expect.any(Function)
+        }));
+        wrapper.unmount();
+    });
+
+    test('newer cloud edits cannot be overwritten from recovery', async () => {
+        getRememberedPlatformProjectState.mockReturnValue({
+            id: 'p9', gitBranch: 'art', gitHead: 'head', saveBase: {head: 'head'}, isOwner: true
+        });
+        publishToMistWarp.mockRejectedValue({code: 'workspace_base_changed'});
+        const wrapper = makeWindow('update', {initialMessage: 'Background'});
+        await wrapper.instance().handlePublish();
+        expect(wrapper.text()).toContain('A newer copy was saved');
+        expect(wrapper.findWhere(node => node.prop('onClick') === wrapper.instance().handleReconnect)).toHaveLength(0);
+        expect(wrapper.findWhere(node => node.prop('onClick') === wrapper.instance().handleDownloadEdits)).toHaveLength(1);
+        expect(wrapper.findWhere(node => node.prop('href')?.endsWith('#mw-p9')).prop('target')).toBe('_blank');
+        expect(wrapper.find('#mw-share-change')).toHaveLength(0);
+        wrapper.unmount();
+    });
+
+    test('a project switch during the agreement check also blocks retries and downloads', async () => {
+        let resolve;
+        request.mockReturnValueOnce(new Promise(done => {
+            resolve = done;
+        }));
+        getRememberedPlatformProjectState.mockReturnValue({id: 'first'});
+        const wrapper = makeWindow('update', {initialMessage: 'Only for the first project'});
+        const save = wrapper.instance().handlePublish();
+        getRememberedPlatformProjectState.mockReturnValue({id: 'second'});
+        resolve({agreement: {accepted: true, version: 1}});
+        await save;
+        await wrapper.instance().handlePublish();
+        expect(wrapper.state('error')).toMatch(/workspace changed/i);
+        expect(publishToMistWarp).not.toHaveBeenCalled();
+        wrapper.instance().props.vm.saveProjectSb3 = jest.fn().mockResolvedValue(new Blob());
+        await wrapper.instance().handleDownloadEdits();
+        expect(downloadBlob).not.toHaveBeenCalled();
+        wrapper.unmount();
+    });
+
+    test('the stale-save download includes the current local branches and uncommitted code', async () => {
+        getRememberedPlatformProjectState.mockReturnValue({id: 'first'});
+        const wrapper = makeWindow('update', {initialError: {code: 'head_changed'}});
+        const vm = wrapper.instance().props.vm;
+        const code = new Blob(['edits']);
+        const backup = new Blob(['edits and local merge']);
+        vm.saveProjectSb3 = jest.fn().mockResolvedValue(code);
+        projectSession(vm).historyHydration = {projectId: 'first', ready: true};
+        embedRepoIntoSb3Blob.mockResolvedValue(backup);
+        await wrapper.instance().handleDownloadEdits();
+        expect(embedRepoIntoSb3Blob).toHaveBeenCalledWith(code, {strict: true});
+        expect(downloadBlob).toHaveBeenCalledWith('Project.sb3', backup);
+        wrapper.unmount();
+    });
+
+    test('an unreadable history never prevents downloading the code', async () => {
+        getRememberedPlatformProjectState.mockReturnValue({id: 'first'});
+        const wrapper = makeWindow('update', {initialError: {code: 'history_unavailable'}});
+        const vm = wrapper.instance().props.vm;
+        const code = new Blob(['edits']);
+        vm.saveProjectSb3 = jest.fn().mockResolvedValue(code);
+        projectSession(vm).historyHydration = {projectId: 'first', ready: true};
+        embedRepoIntoSb3Blob.mockRejectedValue(new Error('storage unavailable'));
+        await wrapper.instance().handleDownloadEdits();
+        expect(downloadBlob).toHaveBeenCalledWith('Project.sb3', code);
+        expect(wrapper.state('notice')).toMatch(/history/i);
+        wrapper.unmount();
+    });
+
+    test('Ctrl+Enter saves the retained commit draft', async () => {
+        publishToMistWarp.mockResolvedValue({remoteWarnings: [], shared: true, url: '/project/p9'});
+        const wrapper = makeWindow('update', {initialMessage: 'Background'});
+        await wrapper.find('#mw-share-change').prop('onKeyDown')({
+            key: 'Enter', ctrlKey: true, preventDefault: jest.fn()
+        });
+        expect(publishToMistWarp).toHaveBeenCalledWith(expect.objectContaining({
+            commitChanges: true, changeMessage: 'Background'
+        }));
         wrapper.unmount();
     });
 
@@ -226,22 +339,44 @@ describe('MistWarp share window workflows', () => {
         wrapper.unmount();
     });
 
-    test('a retry can save the project its first attempt created', async () => {
+    test('a sharing retry only shares the project saved on the first attempt', async () => {
+        const saved = {id: 'p1', remoteWarnings: [], shared: false, url: '/project/p1', shareRetry: {head: 'first'}};
         publishToMistWarp.mockImplementationOnce(async () => {
             getRememberedPlatformProjectState.mockReturnValue({id: 'p1'});
-            throw new Error('Could not share');
+            return saved;
+        });
+        retryProjectShare.mockResolvedValue({...saved, shared: true, shareRetry: null});
+        const onResult = jest.fn();
+        const wrapper = makeWindow('save', {onResult});
+        wrapper.setState({share: true});
+        await wrapper.instance().handlePublish();
+        expect(onResult).toHaveBeenCalledTimes(1);
+        expect(wrapper.text()).toContain('Your project is saved.');
+        expect(wrapper.state('error')).toBeNull();
+        const retry = wrapper.findWhere(node => node.prop('onClick') === wrapper.instance().handleRetrySharing);
+        expect(retry).toHaveLength(1);
+        await retry.prop('onClick')();
+        expect(onResult).toHaveBeenCalledTimes(2);
+        expect(retryProjectShare).toHaveBeenCalledWith(expect.objectContaining({saved, shareProject}));
+        expect(publishToMistWarp).toHaveBeenCalledTimes(1);
+        expect(wrapper.state('done')).toEqual(expect.objectContaining({id: 'p1', shared: true}));
+        expect(wrapper.instance().props.onPublished).toHaveBeenCalledTimes(1);
+        wrapper.unmount();
+    });
+
+    test('an interrupted first upload can retry the project it created', async () => {
+        publishToMistWarp.mockImplementationOnce(async () => {
+            getRememberedPlatformProjectState.mockReturnValue({id: 'p1'});
+            throw Object.assign(new Error('Upload timed out'), {
+                code: 'upload_processing_timeout', createdProjectId: 'p1'
+            });
         });
         publishToMistWarp.mockResolvedValueOnce({id: 'p1', remoteWarnings: [], shared: false, url: '/project/p1'});
         const wrapper = makeWindow('save');
-
         await wrapper.instance().handlePublish();
-        expect(wrapper.state('error')).toBe('Could not share');
-
         await wrapper.instance().handlePublish();
-
         expect(publishToMistWarp).toHaveBeenCalledTimes(2);
-        expect(wrapper.state('error')).toBeNull();
-        expect(wrapper.state('done')).toEqual(expect.objectContaining({id: 'p1'}));
+        expect(wrapper.state('done')).toMatchObject({id: 'p1'});
         wrapper.unmount();
     });
 

@@ -7,6 +7,7 @@ import {guardSavedCallback} from './smart-save.js';
 import {getSettings} from './autosave-settings.js';
 import {flushDraftWrites} from '../code-mode/code-drafts.js';
 import {projectSession} from '../../modules/project-session';
+import {historyProblem} from '../../modules/project-history';
 import {setSaveFeedback} from './save-feedback.js';
 
 const messages = defineMessages({
@@ -14,6 +15,11 @@ const messages = defineMessages({
         defaultMessage: 'Project autosaved.',
         description: 'Toast shown after the project was automatically saved to MistWarp',
         id: 'mw.autosave.saved'
+    },
+    conflict: {
+        defaultMessage: 'Autosave paused. Choose Save changes to review the project history.',
+        description: 'A history conflict requires a manual save',
+        id: 'mw.autosave.historyConflict'
     },
     failed: {
         defaultMessage: 'Autosave failed.',
@@ -69,7 +75,10 @@ const runAutosave = async ({
     } catch (e) {
         // A pending upload agreement needs an explicit user decision in the
         // save window; never nag for it from a background tick.
-        if (!e || e.code !== 'agreement_required') {
+        if (historyProblem(e)) {
+            session.pendingDiskOverwrite = true;
+            if (config.notifications) showToast(toastMessage(messages.conflict), 'error');
+        } else if (!e || e.code !== 'agreement_required') {
             if (config.notifications) showToast(toastMessage(messages.failed), 'error');
         }
         return false;

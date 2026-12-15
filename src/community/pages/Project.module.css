@@ -537,6 +537,23 @@ a.remixDelta:hover {
     font-weight: 700;
 }
 
+.restoreSummary {
+    margin: 0;
+    font-size: var(--fs-md);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.restoreSummary a {
+    display: block;
+    width: fit-content;
+    margin-top: 8px;
+    color: var(--accent-strong);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
 .commitList {
     list-style: none;
     margin: 0;

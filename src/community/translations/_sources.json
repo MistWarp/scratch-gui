@@ -301,8 +301,8 @@
   "Untitled commit": [
     "src/community/commit-summary.js:81",
     "src/community/pages/Commit.jsx:414",
-    "src/community/pages/PullRequest.jsx:790",
-    "src/community/pages/PullRequest.jsx:852",
+    "src/community/pages/PullRequest.jsx:791",
+    "src/community/pages/PullRequest.jsx:853",
     "src/community/pages/RemixTree.jsx:115"
   ],
   "1 changed file": [
@@ -410,7 +410,7 @@
     "src/community/components/CommentThread.jsx:30",
     "src/community/components/CommentThread.jsx:88",
     "src/community/pages/Bounty.jsx:168",
-    "src/community/pages/PullRequest.jsx:807",
+    "src/community/pages/PullRequest.jsx:808",
     "src/community/pages/admin/labels.js:11"
   ],
   "Monitor": [
@@ -470,7 +470,7 @@
   ],
   "Current": [
     "src/community/components/ChangesView.jsx:58",
-    "src/community/components/ProjectBranches.jsx:401"
+    "src/community/components/ProjectBranches.jsx:414"
   ],
   "Layout": [
     "src/community/components/ChangesView.jsx:59"
@@ -815,7 +815,7 @@
   ],
   "Creating…": [
     "src/community/components/CollectionSaveModal.jsx:228",
-    "src/community/components/ProjectBranches.jsx:304",
+    "src/community/components/ProjectBranches.jsx:317",
     "src/community/components/classroom/ClassGroups.jsx:96",
     "src/community/pages/Classroom.jsx:349",
     "src/community/pages/ManageProject.jsx:710",
@@ -917,14 +917,14 @@
     "src/community/components/CommentThread.jsx:250",
     "src/community/components/CommentThread.jsx:1171",
     "src/community/pages/Bounty.jsx:162",
-    "src/community/pages/PullRequest.jsx:780"
+    "src/community/pages/PullRequest.jsx:781"
   ],
   "Cancel": [
     "src/community/components/CommentThread.jsx:267",
     "src/community/components/CommentThread.jsx:363",
     "src/community/components/ForkStatus.jsx:78",
     "src/community/components/GameMarketplaceModal.jsx:227",
-    "src/community/components/ProjectBranches.jsx:364",
+    "src/community/components/ProjectBranches.jsx:377",
     "src/community/components/ProjectInfoPanel.jsx:422",
     "src/community/components/ReportModal.jsx:108",
     "src/community/components/RoturConsentModal.jsx:70",
@@ -942,7 +942,7 @@
     "src/community/pages/ManageSpace.jsx:798",
     "src/community/pages/MyStuff.jsx:1298",
     "src/community/pages/News.jsx:293",
-    "src/community/pages/PullRequest.jsx:917",
+    "src/community/pages/PullRequest.jsx:918",
     "src/community/pages/Roadmap.jsx:501",
     "src/community/pages/Spaces.jsx:350",
     "src/community/pages/Theme.jsx:257",
@@ -1620,14 +1620,14 @@
     "src/community/components/GitGraph.jsx:121",
     "src/community/pages/Commit.jsx:423",
     "src/community/pages/ProjectCode.jsx:364",
-    "src/community/pages/project/HistoryList.jsx:135"
+    "src/community/pages/project/HistoryList.jsx:159"
   ],
   "Uncommitted changes": [
     "src/community/components/GitGraph.jsx:123",
     "src/community/pages/Commit.jsx:365",
     "src/community/pages/Commit.jsx:414",
     "src/community/pages/ProjectCode.jsx:367",
-    "src/community/pages/project/HistoryList.jsx:137"
+    "src/community/pages/project/HistoryList.jsx:161"
   ],
   "Working copy": [
     "src/community/components/GitGraph.jsx:126",
@@ -1638,7 +1638,7 @@
   ],
   "Restoring…": [
     "src/community/components/GitGraph.jsx:191",
-    "src/community/pages/project/HistoryList.jsx:113"
+    "src/community/pages/project/HistoryList.jsx:130"
   ],
   "Restore this version": [
     "src/community/components/GitGraph.jsx:192"
@@ -2190,8 +2190,10 @@
   ],
   "Open in editor": [
     "src/community/components/MyStuffProjects.jsx:96",
+    "src/community/components/ProjectBranches.jsx:114",
     "src/community/pages/ClassroomStudent.jsx:121",
     "src/community/pages/MyStuff.jsx:989",
+    "src/community/pages/project/HistoryList.jsx:139",
     "src/community/pages/project/ProjectStage.jsx:39"
   ],
   "Manage & analytics": [
@@ -2766,7 +2768,7 @@
   ],
   "Delete {value1}": [
     "src/community/components/NewsItem.jsx:181",
-    "src/community/components/ProjectBranches.jsx:417",
+    "src/community/components/ProjectBranches.jsx:430",
     "src/community/components/classroom/ClassGroups.jsx:215"
   ],
   "By": [
@@ -3209,141 +3211,144 @@
     "src/community/components/ProjectBranches.jsx:59"
   ],
   "Merged {value1} into {value2}.": [
-    "src/community/components/ProjectBranches.jsx:100"
+    "src/community/components/ProjectBranches.jsx:102"
+  ],
+  "Commit your saved changes before merging branches.": [
+    "src/community/components/ProjectBranches.jsx:112"
   ],
   "A branch changed while you were merging. Merge again to include the latest changes.": [
-    "src/community/components/ProjectBranches.jsx:107"
+    "src/community/components/ProjectBranches.jsx:120"
   ],
   "Only project owners and maintainers can merge branches.": [
-    "src/community/components/ProjectBranches.jsx:113"
+    "src/community/components/ProjectBranches.jsx:126"
   ],
   "One of these branches no longer exists.": [
-    "src/community/components/ProjectBranches.jsx:121"
+    "src/community/components/ProjectBranches.jsx:134"
   ],
   "{value1} is already included in {value2}.": [
-    "src/community/components/ProjectBranches.jsx:142"
+    "src/community/components/ProjectBranches.jsx:155"
   ],
   "Could not merge the branches.": [
-    "src/community/components/ProjectBranches.jsx:153"
+    "src/community/components/ProjectBranches.jsx:166"
   ],
   "Resolve the conflict in {value1}.": [
-    "src/community/components/ProjectBranches.jsx:168",
-    "src/community/pages/PullRequest.jsx:536",
-    "src/community/use-remix-sync.js:141"
+    "src/community/components/ProjectBranches.jsx:181",
+    "src/community/pages/PullRequest.jsx:537",
+    "src/community/use-remix-sync.js:142"
   ],
   "Choose a version for {value1}.": [
-    "src/community/components/ProjectBranches.jsx:173",
-    "src/community/pages/PullRequest.jsx:541",
-    "src/community/use-remix-sync.js:146"
+    "src/community/components/ProjectBranches.jsx:186",
+    "src/community/pages/PullRequest.jsx:542",
+    "src/community/use-remix-sync.js:147"
   ],
   "Could not resolve the merge.": [
-    "src/community/components/ProjectBranches.jsx:178"
+    "src/community/components/ProjectBranches.jsx:191"
   ],
   "Created {value1} from {value2}.": [
-    "src/community/components/ProjectBranches.jsx:210"
+    "src/community/components/ProjectBranches.jsx:223"
   ],
   "Could not create the branch.": [
-    "src/community/components/ProjectBranches.jsx:214"
+    "src/community/components/ProjectBranches.jsx:227"
   ],
   "Renamed {value1} to {value2}.": [
-    "src/community/components/ProjectBranches.jsx:240"
+    "src/community/components/ProjectBranches.jsx:253"
   ],
   "Could not rename the branch.": [
-    "src/community/components/ProjectBranches.jsx:244"
+    "src/community/components/ProjectBranches.jsx:257"
   ],
   "Deleted {value1}.": [
-    "src/community/components/ProjectBranches.jsx:260"
+    "src/community/components/ProjectBranches.jsx:273"
   ],
   "Could not delete the branch.": [
-    "src/community/components/ProjectBranches.jsx:264"
+    "src/community/components/ProjectBranches.jsx:277"
   ],
   "Loading branches…": [
-    "src/community/components/ProjectBranches.jsx:275"
+    "src/community/components/ProjectBranches.jsx:288"
   ],
   "Branches": [
-    "src/community/components/ProjectBranches.jsx:281",
+    "src/community/components/ProjectBranches.jsx:294",
     "src/community/pages/ProjectCode.jsx:279",
     "src/community/pages/project/VersionControlPanel.jsx:23"
   ],
   "Each branch points to its latest saved project version.": [
-    "src/community/components/ProjectBranches.jsx:282"
+    "src/community/components/ProjectBranches.jsx:295"
   ],
   "New branch name": [
-    "src/community/components/ProjectBranches.jsx:288"
+    "src/community/components/ProjectBranches.jsx:301"
   ],
   "feature-name": [
-    "src/community/components/ProjectBranches.jsx:293"
-  ],
-  "Start from": [
-    "src/community/components/ProjectBranches.jsx:299"
-  ],
-  "Create branch": [
     "src/community/components/ProjectBranches.jsx:306"
   ],
+  "Start from": [
+    "src/community/components/ProjectBranches.jsx:312"
+  ],
+  "Create branch": [
+    "src/community/components/ProjectBranches.jsx:319"
+  ],
   "Merge": [
-    "src/community/components/ProjectBranches.jsx:315"
+    "src/community/components/ProjectBranches.jsx:328"
   ],
   "into": [
-    "src/community/components/ProjectBranches.jsx:320"
+    "src/community/components/ProjectBranches.jsx:333"
   ],
   "Target branch": [
-    "src/community/components/ProjectBranches.jsx:322"
+    "src/community/components/ProjectBranches.jsx:335"
   ],
   "Merging…": [
-    "src/community/components/ProjectBranches.jsx:327",
-    "src/community/components/ProjectBranches.jsx:350",
-    "src/community/pages/PullRequest.jsx:832",
-    "src/community/pages/PullRequest.jsx:902"
+    "src/community/components/ProjectBranches.jsx:340",
+    "src/community/components/ProjectBranches.jsx:363",
+    "src/community/pages/PullRequest.jsx:833",
+    "src/community/pages/PullRequest.jsx:903"
   ],
   "Merge branches": [
-    "src/community/components/ProjectBranches.jsx:329"
+    "src/community/components/ProjectBranches.jsx:342"
   ],
   "The project switches to the target branch after the merge.": [
-    "src/community/components/ProjectBranches.jsx:332"
+    "src/community/components/ProjectBranches.jsx:345"
   ],
   "Resolve merge conflicts": [
-    "src/community/components/ProjectBranches.jsx:342",
-    "src/community/pages/PullRequest.jsx:894"
+    "src/community/components/ProjectBranches.jsx:355",
+    "src/community/pages/PullRequest.jsx:895"
   ],
   "Edit text conflicts and choose which branch to keep for assets.": [
-    "src/community/components/ProjectBranches.jsx:343"
+    "src/community/components/ProjectBranches.jsx:356"
   ],
   "Keep {value1}": [
-    "src/community/components/ProjectBranches.jsx:346"
+    "src/community/components/ProjectBranches.jsx:359"
   ],
   "Use {value1}": [
-    "src/community/components/ProjectBranches.jsx:347"
+    "src/community/components/ProjectBranches.jsx:360"
   ],
   "Save resolutions and merge": [
-    "src/community/components/ProjectBranches.jsx:348",
-    "src/community/pages/PullRequest.jsx:900"
+    "src/community/components/ProjectBranches.jsx:361",
+    "src/community/pages/PullRequest.jsx:901"
   ],
   "New name for {value1}": [
-    "src/community/components/ProjectBranches.jsx:388"
+    "src/community/components/ProjectBranches.jsx:401"
   ],
   "Save branch name": [
-    "src/community/components/ProjectBranches.jsx:392"
-  ],
-  "Cancel rename": [
-    "src/community/components/ProjectBranches.jsx:393"
-  ],
-  "Rename {value1}": [
     "src/community/components/ProjectBranches.jsx:405"
   ],
+  "Cancel rename": [
+    "src/community/components/ProjectBranches.jsx:406"
+  ],
+  "Rename {value1}": [
+    "src/community/components/ProjectBranches.jsx:418"
+  ],
   "Delete?": [
-    "src/community/components/ProjectBranches.jsx:409"
+    "src/community/components/ProjectBranches.jsx:422"
   ],
   "Yes": [
-    "src/community/components/ProjectBranches.jsx:410"
+    "src/community/components/ProjectBranches.jsx:423"
   ],
   "No": [
-    "src/community/components/ProjectBranches.jsx:411"
+    "src/community/components/ProjectBranches.jsx:424"
   ],
   "No branches yet": [
-    "src/community/components/ProjectBranches.jsx:433"
+    "src/community/components/ProjectBranches.jsx:446"
   ],
   "This project does not have saved branch history yet.": [
-    "src/community/components/ProjectBranches.jsx:434"
+    "src/community/components/ProjectBranches.jsx:447"
   ],
   "Open {value1}": [
     "src/community/components/ProjectCard.jsx:22",
@@ -3534,8 +3539,8 @@
     "src/community/components/ProjectInfoPanel.jsx:212",
     "src/community/components/classroom/PresentControls.jsx:94",
     "src/community/components/classroom/PresentControls.jsx:98",
-    "src/community/pages/PullRequest.jsx:731",
-    "src/community/pages/PullRequest.jsx:747",
+    "src/community/pages/PullRequest.jsx:732",
+    "src/community/pages/PullRequest.jsx:748",
     "src/community/pages/RemixTree.jsx:192",
     "src/community/pages/admin/ShadowBansSection.jsx:61",
     "src/community/pages/admin/labels.js:9"
@@ -4722,7 +4727,7 @@
     "src/community/components/classroom/StudentHome.jsx:64",
     "src/community/components/classroom/StudentHome.jsx:221",
     "src/community/pages/ManageProject.jsx:874",
-    "src/community/pages/PullRequest.jsx:738",
+    "src/community/pages/PullRequest.jsx:739",
     "src/community/pages/admin/ErrorManager.jsx:212",
     "src/community/pages/admin/UserDetailCard.jsx:66",
     "src/community/pages/project/IssueThread.jsx:208"
@@ -5583,7 +5588,7 @@
   ],
   "Conversation": [
     "src/community/pages/Bounty.jsx:159",
-    "src/community/pages/PullRequest.jsx:752"
+    "src/community/pages/PullRequest.jsx:753"
   ],
   "Ask a question or coordinate the work.": [
     "src/community/pages/Bounty.jsx:165"
@@ -5593,7 +5598,7 @@
   ],
   "Sign in to comment": [
     "src/community/pages/Bounty.jsx:168",
-    "src/community/pages/PullRequest.jsx:812"
+    "src/community/pages/PullRequest.jsx:813"
   ],
   "Working on this": [
     "src/community/pages/Bounty.jsx:173"
@@ -6712,7 +6717,7 @@
   "Back to project": [
     "src/community/pages/Commit.jsx:363",
     "src/community/pages/ManageProject.jsx:506",
-    "src/community/pages/PullRequest.jsx:713",
+    "src/community/pages/PullRequest.jsx:714",
     "src/community/pages/RemixTree.jsx:213"
   ],
   "Commit": [
@@ -6722,7 +6727,7 @@
     "src/community/pages/Commit.jsx:377",
     "src/community/pages/Project.jsx:614",
     "src/community/pages/ProjectCode.jsx:479",
-    "src/community/pages/PullRequest.jsx:701",
+    "src/community/pages/PullRequest.jsx:702",
     "src/community/pages/PullRequests.jsx:58",
     "src/community/pages/RemixTree.jsx:197"
   ],
@@ -6743,7 +6748,7 @@
   ],
   "committed {value1}": [
     "src/community/pages/Commit.jsx:439",
-    "src/community/pages/PullRequest.jsx:852"
+    "src/community/pages/PullRequest.jsx:853"
   ],
   "co-authored by": [
     "src/community/pages/Commit.jsx:442"
@@ -7812,7 +7817,7 @@
   ],
   "Posting…": [
     "src/community/pages/News.jsx:299",
-    "src/community/pages/PullRequest.jsx:807",
+    "src/community/pages/PullRequest.jsx:808",
     "src/community/pages/Roadmap.jsx:500",
     "src/community/pages/project/IssueThread.jsx:275"
   ],
@@ -8567,7 +8572,7 @@
   ],
   "Commits": [
     "src/community/pages/ProjectCode.jsx:278",
-    "src/community/pages/PullRequest.jsx:753",
+    "src/community/pages/PullRequest.jsx:754",
     "src/community/pages/RemixTree.jsx:278"
   ],
   "Pull requests": [
@@ -8601,168 +8606,168 @@
     "src/community/pages/ProjectCode.jsx:469"
   ],
   "Commit the changes saved in this project before merging this pull request.": [
-    "src/community/pages/PullRequest.jsx:119"
+    "src/community/pages/PullRequest.jsx:120"
   ],
   "Switch this project to the {value1} branch before merging this pull request.": [
-    "src/community/pages/PullRequest.jsx:122",
-    "src/community/pages/PullRequest.jsx:903"
+    "src/community/pages/PullRequest.jsx:123",
+    "src/community/pages/PullRequest.jsx:904"
   ],
   "This pull request targets the {value1} branch, which no longer exists. Close it and open a new one.": [
-    "src/community/pages/PullRequest.jsx:125",
-    "src/community/pages/PullRequest.jsx:823"
+    "src/community/pages/PullRequest.jsx:126",
+    "src/community/pages/PullRequest.jsx:824"
   ],
   "The remix changed while you were merging. Review the new changes, then merge again.": [
-    "src/community/pages/PullRequest.jsx:128"
+    "src/community/pages/PullRequest.jsx:129"
   ],
   "This project changed while you were merging. Merge again to include the latest changes.": [
-    "src/community/pages/PullRequest.jsx:131"
+    "src/community/pages/PullRequest.jsx:132"
   ],
   "This pull request was closed or merged while you were merging.": [
-    "src/community/pages/PullRequest.jsx:134"
+    "src/community/pages/PullRequest.jsx:135"
   ],
   "This pull request cannot be merged because the two histories could not be compared.": [
-    "src/community/pages/PullRequest.jsx:137"
+    "src/community/pages/PullRequest.jsx:138"
   ],
   "The project saved, but the pull request could not be marked as merged. Reload the page to check its state.": [
-    "src/community/pages/PullRequest.jsx:140"
+    "src/community/pages/PullRequest.jsx:141"
   ],
   "Only project owners and maintainers can merge this pull request, and only while they can see inside the remix.": [
-    "src/community/pages/PullRequest.jsx:143"
+    "src/community/pages/PullRequest.jsx:144"
   ],
   "The changes in this pull request could not be compared with the project.": [
-    "src/community/pages/PullRequest.jsx:306"
-  ],
-  "Could not load these file changes.": [
     "src/community/pages/PullRequest.jsx:307"
   ],
+  "Could not load these file changes.": [
+    "src/community/pages/PullRequest.jsx:308"
+  ],
   "{title} · Pull request #{index}": [
-    "src/community/pages/PullRequest.jsx:344"
+    "src/community/pages/PullRequest.jsx:345"
   ],
   "Merge failed.": [
-    "src/community/pages/PullRequest.jsx:521"
+    "src/community/pages/PullRequest.jsx:522"
   ],
   "The conflicts could not be resolved.": [
-    "src/community/pages/PullRequest.jsx:546"
+    "src/community/pages/PullRequest.jsx:547"
   ],
   "This pull request was already closed or merged.": [
-    "src/community/pages/PullRequest.jsx:569"
+    "src/community/pages/PullRequest.jsx:570"
   ],
   "Only the remix owner and project maintainers can close this pull request.": [
-    "src/community/pages/PullRequest.jsx:576"
+    "src/community/pages/PullRequest.jsx:577"
   ],
   "Could not close this pull request.": [
-    "src/community/pages/PullRequest.jsx:583",
-    "src/community/pages/PullRequest.jsx:587"
+    "src/community/pages/PullRequest.jsx:584",
+    "src/community/pages/PullRequest.jsx:588"
   ],
   "Pull request": [
-    "src/community/pages/PullRequest.jsx:713"
+    "src/community/pages/PullRequest.jsx:714"
   ],
   "Loading pull request…": [
-    "src/community/pages/PullRequest.jsx:718"
+    "src/community/pages/PullRequest.jsx:719"
   ],
   "Merged": [
-    "src/community/pages/PullRequest.jsx:738"
+    "src/community/pages/PullRequest.jsx:739"
   ],
   "Closed": [
-    "src/community/pages/PullRequest.jsx:738",
+    "src/community/pages/PullRequest.jsx:739",
     "src/community/pages/admin/UserDetailCard.jsx:66"
   ],
   "wants to merge from": [
-    "src/community/pages/PullRequest.jsx:741"
+    "src/community/pages/PullRequest.jsx:742"
   ],
   "Fork": [
-    "src/community/pages/PullRequest.jsx:743"
+    "src/community/pages/PullRequest.jsx:744"
   ],
   "Files changed": [
-    "src/community/pages/PullRequest.jsx:754"
+    "src/community/pages/PullRequest.jsx:755"
   ],
   "opened this pull request": [
-    "src/community/pages/PullRequest.jsx:770"
-  ],
-  "No description was provided.": [
     "src/community/pages/PullRequest.jsx:771"
   ],
+  "No description was provided.": [
+    "src/community/pages/PullRequest.jsx:772"
+  ],
   "commented {value1}": [
-    "src/community/pages/PullRequest.jsx:778"
+    "src/community/pages/PullRequest.jsx:779"
   ],
   "committed to {value1}": [
-    "src/community/pages/PullRequest.jsx:789"
+    "src/community/pages/PullRequest.jsx:790"
   ],
   "committed on {value1}": [
-    "src/community/pages/PullRequest.jsx:789"
+    "src/community/pages/PullRequest.jsx:790"
   ],
   "Leave a comment": [
-    "src/community/pages/PullRequest.jsx:803"
+    "src/community/pages/PullRequest.jsx:804"
   ],
   "Join the conversation on this pull request once you are signed in.": [
-    "src/community/pages/PullRequest.jsx:812"
+    "src/community/pages/PullRequest.jsx:813"
   ],
   "Ready for review": [
-    "src/community/pages/PullRequest.jsx:818"
+    "src/community/pages/PullRequest.jsx:819"
   ],
   "Pull request closed": [
-    "src/community/pages/PullRequest.jsx:818"
+    "src/community/pages/PullRequest.jsx:819"
   ],
   "Review the files before merging.": [
-    "src/community/pages/PullRequest.jsx:818"
+    "src/community/pages/PullRequest.jsx:819"
   ],
   "No more changes can be merged.": [
-    "src/community/pages/PullRequest.jsx:818"
+    "src/community/pages/PullRequest.jsx:819"
   ],
   "This pull request targets the {value1} branch, and this project is on {value2}. It can be merged once the project is back on {value1}.": [
-    "src/community/pages/PullRequest.jsx:827"
+    "src/community/pages/PullRequest.jsx:828"
   ],
   "Resolve the conflicts below to finish merging.": [
-    "src/community/pages/PullRequest.jsx:830"
+    "src/community/pages/PullRequest.jsx:831"
   ],
   "Merge pull request": [
-    "src/community/pages/PullRequest.jsx:832"
-  ],
-  "Only project owners and maintainers can merge this pull request.": [
     "src/community/pages/PullRequest.jsx:833"
   ],
+  "Only project owners and maintainers can merge this pull request.": [
+    "src/community/pages/PullRequest.jsx:834"
+  ],
   "Close pull request": [
-    "src/community/pages/PullRequest.jsx:842",
-    "src/community/pages/PullRequest.jsx:930"
+    "src/community/pages/PullRequest.jsx:843",
+    "src/community/pages/PullRequest.jsx:931"
   ],
   "Commits on {value1}": [
-    "src/community/pages/PullRequest.jsx:848"
+    "src/community/pages/PullRequest.jsx:849"
   ],
   "this pull request": [
-    "src/community/pages/PullRequest.jsx:848"
+    "src/community/pages/PullRequest.jsx:849"
   ],
   "No commits yet": [
-    "src/community/pages/PullRequest.jsx:855"
+    "src/community/pages/PullRequest.jsx:856"
   ],
   "No commits found after the fork point.": [
-    "src/community/pages/PullRequest.jsx:855"
+    "src/community/pages/PullRequest.jsx:856"
   ],
   "Show summary": [
-    "src/community/pages/PullRequest.jsx:872"
+    "src/community/pages/PullRequest.jsx:873"
   ],
   "Show file diff": [
-    "src/community/pages/PullRequest.jsx:872"
+    "src/community/pages/PullRequest.jsx:873"
   ],
   "Loading file changes…": [
-    "src/community/pages/PullRequest.jsx:884"
+    "src/community/pages/PullRequest.jsx:885"
   ],
   "Edit each text file, then choose which version to keep for every asset.": [
-    "src/community/pages/PullRequest.jsx:895"
+    "src/community/pages/PullRequest.jsx:896"
   ],
   "Keep current project": [
-    "src/community/pages/PullRequest.jsx:898"
-  ],
-  "Use pull request": [
     "src/community/pages/PullRequest.jsx:899"
   ],
+  "Use pull request": [
+    "src/community/pages/PullRequest.jsx:900"
+  ],
   "Close pull request?": [
-    "src/community/pages/PullRequest.jsx:926"
+    "src/community/pages/PullRequest.jsx:927"
   ],
   "Closing…": [
-    "src/community/pages/PullRequest.jsx:929"
+    "src/community/pages/PullRequest.jsx:930"
   ],
   "This closes the pull request without merging its changes.": [
-    "src/community/pages/PullRequest.jsx:935"
+    "src/community/pages/PullRequest.jsx:936"
   ],
   "Pull requests · {value1}": [
     "src/community/pages/PullRequests.jsx:36"
@@ -11228,26 +11233,38 @@
   "Create fork": [
     "src/community/pages/project/ForkSetupModal.jsx:75"
   ],
-  "Could not load version history.": [
+  "Someone saved a newer copy. Review the latest changes before restoring.": [
     "src/community/pages/project/HistoryList.jsx:81"
   ],
+  "Could not restore this version.": [
+    "src/community/pages/project/HistoryList.jsx:84"
+  ],
+  "Could not load version history.": [
+    "src/community/pages/project/HistoryList.jsx:94"
+  ],
   "No version history yet": [
-    "src/community/pages/project/HistoryList.jsx:87"
+    "src/community/pages/project/HistoryList.jsx:100"
   ],
   "Saved versions of this project will appear here.": [
-    "src/community/pages/project/HistoryList.jsx:88"
-  ],
-  "Restore this version?": [
-    "src/community/pages/project/HistoryList.jsx:110"
-  ],
-  "Restore version": [
-    "src/community/pages/project/HistoryList.jsx:111"
-  ],
-  "{value1} will become the current project. Newer versions will stay in the history.": [
-    "src/community/pages/project/HistoryList.jsx:118"
+    "src/community/pages/project/HistoryList.jsx:101"
   ],
   "Saved version": [
-    "src/community/pages/project/HistoryList.jsx:119"
+    "src/community/pages/project/HistoryList.jsx:106"
+  ],
+  "Restore this version?": [
+    "src/community/pages/project/HistoryList.jsx:124"
+  ],
+  "Replace changes and restore": [
+    "src/community/pages/project/HistoryList.jsx:127"
+  ],
+  "Restore version": [
+    "src/community/pages/project/HistoryList.jsx:128"
+  ],
+  "Restoring “{value1}” will replace your uncommitted changes. Commit them first to keep them.": [
+    "src/community/pages/project/HistoryList.jsx:138"
+  ],
+  "{value1} will become the current project. Newer versions will stay in the history.": [
+    "src/community/pages/project/HistoryList.jsx:141"
   ],
   "Could not open the issue.": [
     "src/community/pages/project/IssueList.jsx:37",
@@ -11719,9 +11736,9 @@
     "src/community/use-remix-sync.js:72"
   ],
   "Brought in the latest changes from {value1}.": [
-    "src/community/use-remix-sync.js:101"
+    "src/community/use-remix-sync.js:102"
   ],
   "This remix already has every change from {value1}.": [
-    "src/community/use-remix-sync.js:115"
+    "src/community/use-remix-sync.js:116"
   ]
 }

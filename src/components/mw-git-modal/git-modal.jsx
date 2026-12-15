@@ -3,10 +3,13 @@ import React from 'react';
 import classNames from 'classnames';
 import {defineMessages, FormattedMessage, injectIntl, intlShape} from 'react-intl';
 import {
+    ChevronRight,
     GitBranch,
     History,
     GitCommit,
     Cloud,
+    CloudUpload,
+    Save,
     FileText,
     Plus,
     RefreshCcw,
@@ -22,20 +25,66 @@ import Box from '../box/box.jsx';
 import Modal from '../../containers/windowed-modal.jsx';
 import HistoryView from './history-view.jsx';
 import DiffViewer from '../mw-git-diff-viewer/diff-viewer.jsx';
-import {
-    ModalSidebar,
-    ModalSidebarContent,
-    ModalSidebarFooter,
-    ModalSidebarItem,
-    ModalSidebarLayout
-} from '../modal-sidebar/modal-sidebar.jsx';
+import {availableBranchName} from '../../modules/project-history';
 import copyText from '../../lib/utils/copy-text.js';
 import {takeGitModalInitialView} from '../../lib/git/modal-view.js';
 import {isRoturGitUrl} from '../../lib/rotur/git-api.js';
 
 import styles from './git-modal.css';
 
+const HistoryDiffPanel = React.lazy(() => import('./history-diff-panel.jsx'));
+
 const messages = defineMessages({
+    mergeSource: {
+        defaultMessage: 'Branch to merge',
+        description: 'The branch to bring changes from',
+        id: 'mw.git.branches.selectSource'
+    },
+    useBranchFile: {
+        defaultMessage: 'Keep {branch}',
+        description: 'Keep the named branch’s file when resolving a conflict',
+        id: 'mw.git.branches.keepFile'
+    },
+    useBranchDeletion: {
+        defaultMessage: 'Delete as on {branch}',
+        description: 'Keep the file deletion from the named branch',
+        id: 'mw.git.branches.keepDeletion'
+    },
+    sections: {
+        defaultMessage: 'Project history sections',
+        description: 'Navigation for the history window',
+        id: 'mw.git.nav.sections'
+    },
+    switchBranch: {
+        defaultMessage: 'Switch branch',
+        description: 'Switch the working project to another branch',
+        id: 'mw.git.switchBranch'
+    },
+    switchTo: {
+        defaultMessage: 'Switch to {branch}',
+        description: 'Button to switch to the specified branch',
+        id: 'mw.git.switchTo'
+    },
+    refresh: {
+        defaultMessage: 'Refresh',
+        description: 'Refresh the project history',
+        id: 'mw.git.refresh'
+    },
+    saveChanges: {
+        defaultMessage: 'Save changes',
+        description: 'Save changes on the active branch without adding a commit',
+        id: 'mw.git.saveChanges'
+    },
+    saveCopy: {
+        defaultMessage: 'Save a copy',
+        description: 'Download an MWP or save a remix when the original is read only',
+        id: 'mw.git.saveCopy'
+    },
+    branchName: {
+        defaultMessage: 'New branch name',
+        description: 'Enter a new project branch name',
+        id: 'mw.git.branchName'
+    },
     title: {
         defaultMessage: 'Project history',
         description: 'Title of the git window (pushed history on MistWarp, like git push)',
@@ -153,6 +202,8 @@ class GitModalComponent extends React.Component {
             copiedCode: null
         };
         this.handleNavigate = this.handleNavigate.bind(this);
+        this.handleBranchSubmit = this.handleBranchSubmit.bind(this);
+        this.handleAddConnection = this.handleAddConnection.bind(this);
         this.handleNavigateClick = this.handleNavigateClick.bind(this);
         this.handleDiffChangedFile = this.handleDiffChangedFile.bind(this);
         this.handleSetMergeResolution = this.handleSetMergeResolution.bind(this);
@@ -188,13 +239,31 @@ class GitModalComponent extends React.Component {
     }
 
     renderNotInitialized () {
+        if (this.props.historyFailed) {
+            return (
+                <div className={styles.emptyState}>
+                    <button
+                        className={styles.button}
+                        disabled={this.props.busy}
+                        type="button"
+                        onClick={this.props.onRefresh}
+                    >
+                        <RefreshCcw className={styles.buttonIcon} />
+                        <FormattedMessage
+                            defaultMessage="Reload history"
+                            description="Try to open the saved history again"
+                            id="mw.git.empty.reload"
+                        />
+                    </button>
+                </div>
+            );
+        }
+        const url = this.props.cloneUrl?.trim();
         return (
-            <Box className={styles.emptyState}>
-                <GitCommit className={styles.emptyIcon} />
-                <p>
+            <div className={styles.emptyState}>
+                <p className={styles.startNote}>
                     <FormattedMessage
-                        // eslint-disable-next-line max-len
-                        defaultMessage="This project has no pushed history yet. Device backups still protect you on this browser."
+                        defaultMessage="The first commit keeps a copy of your project that you can restore later."
                         description="Shown when no repository exists"
                         id="mw.git.empty.description"
                     />
@@ -205,6 +274,7 @@ class GitModalComponent extends React.Component {
                     disabled={this.props.busy}
                     onClick={this.props.onInit}
                 >
+                    <GitCommit className={styles.buttonIcon} />
                     <FormattedMessage
                         defaultMessage="Start project history"
                         description="Init button"
@@ -212,27 +282,31 @@ class GitModalComponent extends React.Component {
                     />
                 </button>
                 {this.props.remotesDisabled ? null : (
-                    <React.Fragment>
-                        <div className={styles.emptyDivider}>
+                    <div className={styles.cloneSection}>
+                        <label
+                            className={styles.fieldLabel}
+                            htmlFor="mw-git-clone"
+                        >
                             <FormattedMessage
-                                defaultMessage="or clone an existing project"
-                                description="Divider between init and clone"
+                                defaultMessage="Or clone a Git repository"
+                                description="Repository URL to clone instead of starting a new history"
                                 id="mw.git.empty.or"
                             />
-                        </div>
-                        <Box className={styles.cloneForm}>
+                        </label>
+                        <div className={styles.cloneForm}>
                             <input
                                 className={styles.input}
+                                id="mw-git-clone"
                                 type="text"
                                 value={this.props.cloneUrl}
                                 onChange={this.props.onChangeCloneUrl}
                                 disabled={this.props.busy}
-                                placeholder="https://git.example.com/user/project.git"
+                                placeholder="https://git.rotur.dev/…"
                             />
                             <button
                                 type="button"
                                 className={styles.button}
-                                disabled={this.props.busy || !this.props.cloneUrl || !this.props.cloneUrl.trim()}
+                                disabled={this.props.busy || !url}
                                 onClick={this.props.onClone}
                             >
                                 <Download className={styles.buttonIcon} />
@@ -242,57 +316,11 @@ class GitModalComponent extends React.Component {
                                     id="mw.git.empty.clone"
                                 />
                             </button>
-                        </Box>
-                        {this.props.cloneConfirm ? (
-                            <Box className={styles.cloneConfirm}>
-                                <p>
-                                    <FormattedMessage
-                                        // eslint-disable-next-line max-len
-                                        defaultMessage="Cloning replaces your current project. A device backup is saved first. Discard unsaved changes and clone?"
-                                        description="Clone overwrite confirmation"
-                                        id="mw.git.empty.cloneConfirm"
-                                    />
-                                </p>
-                                <Box className={styles.rowButtons}>
-                                    <button
-                                        type="button"
-                                        className={classNames(styles.button, styles.dangerButton)}
-                                        disabled={this.props.busy}
-                                        onClick={this.props.onClone}
-                                    >
-                                        <FormattedMessage
-                                            defaultMessage="Clone anyway"
-                                            description="Confirm clone button"
-                                            id="mw.git.empty.cloneAnyway"
-                                        />
-                                    </button>
-                                    <button
-                                        type="button"
-                                        className={styles.button}
-                                        disabled={this.props.busy}
-                                        onClick={this.props.onCancelClone}
-                                    >
-                                        <FormattedMessage
-                                            defaultMessage="Cancel"
-                                            description="Cancel clone button"
-                                            id="mw.git.empty.cloneCancel"
-                                        />
-                                    </button>
-                                </Box>
-                            </Box>
-                        ) : (
-                            <p className={styles.muted}>
-                                <FormattedMessage
-                                    defaultMessage="Private repos use your token (Remote) and author name (Settings)."
-                                    description="Clone auth hint"
-                                    id="mw.git.empty.cloneHint"
-                                />
-                            </p>
-                        )}
-                        {isRoturGitUrl((this.props.cloneUrl || '').trim()) && this.renderRoturGit()}
-                    </React.Fragment>
+                        </div>
+                        {url && (isRoturGitUrl(url) ? this.renderRoturGit() : this.renderOtherServices())}
+                    </div>
                 )}
-            </Box>
+            </div>
         );
     }
 
@@ -407,6 +435,8 @@ class GitModalComponent extends React.Component {
                 branchColors={this.props.branchColors}
                 busy={this.props.busy}
                 changeCount={Array.isArray(this.props.changes) ? this.props.changes.length : 0}
+                cloudCommit={this.props.cloudCommit}
+                commitMessage={this.props.commitMessage}
                 currentBranch={this.props.currentBranch}
                 detail={this.props.historyDetail}
                 graph={{
@@ -417,6 +447,8 @@ class GitModalComponent extends React.Component {
                 hasMore={this.props.historyHasMore}
                 selection={this.props.historySelection}
                 onChangeBase={this.props.onChangeHistoryBase}
+                onChangeCommitMessage={this.props.onChangeCommitMessage}
+                onCommit={this.props.onCommit}
                 onDownloadCommit={this.props.onDownloadCommit}
                 onLoadMore={this.props.onLoadMoreHistory}
                 onRestoreCommit={this.props.onRestoreCommit}
@@ -426,120 +458,153 @@ class GitModalComponent extends React.Component {
         );
     }
 
+    handleBranchSubmit (event) {
+        event.preventDefault();
+        if (!this.props.busy && availableBranchName(this.props.newBranchName.trim(), this.props.branches)) {
+            this.props.onCreateBranch();
+        }
+    }
+
     renderBranches () {
-        const {branches, currentBranch, mergeConflicts, mergeResolutions} = this.props;
+        const {branches = [], currentBranch, intl, mergeConflicts = [], mergeResolutions = {}} = this.props;
+        const name = (this.props.newBranchName || '').trim();
+        const available = availableBranchName(name, branches);
+        const preview = this.props.mergePreview;
+        const choice = (path, side, branch) => intl.formatMessage(
+            preview?.deletedBy?.[path] === side ? messages.useBranchDeletion : messages.useBranchFile, {branch}
+        );
+        const dirty = this.props.changes?.length > 0;
+        const ordered = [currentBranch, ...branches.filter(branch => branch !== currentBranch)].filter(Boolean);
         return (
-            <Box className={styles.section}>
+            <Box className={classNames(styles.section, styles.branches)}>
                 <h2 className={styles.sectionTitle}>
-                    <FormattedMessage
-                        defaultMessage="Branches"
-                        description="Branches section heading"
-                        id="mw.git.branches.heading"
-                    />
+                    <GitBranch size={19} />
+                    {intl.formatMessage(messages.branches)}
                 </h2>
-                <Box className={styles.field}>
-                    <label className={styles.fieldLabel}>
-                        <FormattedMessage
-                            defaultMessage="Current branch"
-                            description="Current branch label"
-                            id="mw.git.branches.current"
-                        />
-                    </label>
-                    <select
-                        className={styles.select}
-                        value={currentBranch || ''}
+                <form
+                    className={styles.inlineForm}
+                    onSubmit={this.handleBranchSubmit}
+                >
+                    <input
+                        aria-invalid={Boolean(name && !available)}
+                        aria-label={intl.formatMessage(messages.branchName)}
+                        className={styles.input}
+                        type="text"
+                        maxLength={100}
+                        value={this.props.newBranchName}
+                        onChange={this.props.onChangeNewBranchName}
                         disabled={this.props.busy}
-                        onChange={this.props.onCheckoutBranch}
+                        placeholder={intl.formatMessage(messages.branchName)}
+                    />
+                    <button
+                        type="submit"
+                        className={styles.primaryButton}
+                        disabled={this.props.busy || !available}
                     >
-                        {(branches || []).map(b => (
-                            <option
-                                key={b}
-                                value={b}
-                            >{b}</option>
-                        ))}
-                    </select>
-                </Box>
-                <Box className={styles.field}>
-                    <label className={styles.fieldLabel}>
+                        <Plus className={styles.buttonIcon} />
                         <FormattedMessage
-                            defaultMessage="Create new branch"
-                            description="New branch label"
-                            id="mw.git.branches.new"
+                            defaultMessage="Create and switch"
+                            description="Create a branch from the current commit and switch to it"
+                            id="mw.git.branches.createAndSwitch"
                         />
-                    </label>
-                    <Box className={styles.inlineForm}>
-                        <input
-                            className={styles.input}
-                            type="text"
-                            value={this.props.newBranchName}
-                            onChange={this.props.onChangeNewBranchName}
-                            disabled={this.props.busy}
-                            placeholder="feature/my-branch"
+                    </button>
+                </form>
+                <p className={styles.muted}>
+                    {name && !available ? (
+                        <FormattedMessage
+                            defaultMessage="Use a unique name like level-2 or art/sky, without spaces."
+                            description="Help when a new branch name is invalid or conflicts with another branch"
+                            id="mw.git.branches.unavailable"
                         />
-                        <button
-                            type="button"
-                            className={styles.button}
-                            disabled={this.props.busy || !this.props.newBranchName.trim()}
-                            onClick={this.props.onCreateBranch}
-                        >
-                            <Plus className={styles.buttonIcon} />
-                            <FormattedMessage
-                                defaultMessage="Create"
-                                description="Create branch button"
-                                id="mw.git.branches.create"
-                            />
-                        </button>
-                    </Box>
-                </Box>
+                    ) : (
+                        <FormattedMessage
+                            defaultMessage="New branches start from {branch} and carry your edits with them."
+                            description="Describe what happens to current changes on a new branch"
+                            id="mw.git.branches.from"
+                            values={{branch: <strong>{currentBranch}</strong>}}
+                        />
+                    )}
+                </p>
                 <ul className={styles.branchList}>
-                    {(branches || []).map(b => (
-                        <li
-                            key={b}
-                            className={styles.branchRow}
-                        >
-                            <span className={styles.filePath}>
-                                {b}
-                                {b === currentBranch && (
+                    {ordered.map(b => {
+                        const oid = this.props.graphBranchLogs?.find(log => log.branch === b)?.oids?.[0];
+                        const node = this.props.graphNodes?.find(item => item.oid === oid);
+                        const subject = node?.commit?.message?.split('\n')[0] || '';
+                        const current = b === currentBranch;
+                        const deleteLabel = intl.formatMessage({
+                            defaultMessage: 'Delete branch {branch}',
+                            description: 'Delete an inactive branch',
+                            id: 'mw.git.branches.deleteNamed'
+                        }, {branch: b});
+                        return (
+                            <li
+                                className={classNames(styles.branchRow, {[styles.activeBranch]: current})}
+                                key={b}
+                            >
+                                <GitBranch
+                                    className={styles.buttonIcon}
+                                    style={{color: this.props.branchColors?.[b]}}
+                                />
+                                <div className={styles.branchInfo}>
+                                    <strong>{b}</strong>
+                                    {oid && <span title={subject}><code>{oid.slice(0, 7)}</code>{subject}</span>}
+                                </div>
+                                {current ? (
                                     <span className={styles.currentTag}>
+                                        <Check size={15} />
                                         <FormattedMessage
-                                            defaultMessage="current"
+                                            defaultMessage="Current"
                                             description="Current branch tag"
-                                            id="mw.git.branches.currentTag"
+                                            id="mw.git.branches.currentLabel"
                                         />
                                     </span>
+                                ) : (
+                                    <React.Fragment>
+                                        <button
+                                            type="button"
+                                            aria-label={intl.formatMessage(messages.switchTo, {branch: b})}
+                                            className={styles.button}
+                                            disabled={this.props.busy}
+                                            value={b}
+                                            onClick={this.props.onCheckoutBranch}
+                                        >
+                                            <FormattedMessage
+                                                defaultMessage="Switch"
+                                                description="Switch to another branch"
+                                                id="mw.git.branches.switch"
+                                            />
+                                        </button>
+                                        <button
+                                            aria-label={deleteLabel}
+                                            className={styles.iconButton}
+                                            data-ref={b}
+                                            disabled={this.props.busy}
+                                            title={deleteLabel}
+                                            type="button"
+                                            onClick={this.props.onDeleteBranch}
+                                        >
+                                            <Trash className={styles.buttonIcon} />
+                                        </button>
+                                    </React.Fragment>
                                 )}
-                            </span>
-                            {b !== currentBranch && (
-                                <button
-                                    type="button"
-                                    className={styles.iconButton}
-                                    data-ref={b}
-                                    disabled={this.props.busy}
-                                    onClick={this.props.onDeleteBranch}
-                                    title={this.props.intl.formatMessage({
-                                        defaultMessage: 'Delete branch',
-                                        description: 'Delete branch tooltip',
-                                        id: 'mw.git.branches.delete'
-                                    })}
-                                >
-                                    <Trash className={styles.buttonIcon} />
-                                </button>
-                            )}
-                        </li>
-                    ))}
+                            </li>
+                        );
+                    })}
                 </ul>
-                <Box className={styles.subSection}>
+                {branches.length > 1 && <Box className={styles.subSection}>
                     <h3 className={styles.subTitle}>
                         <GitMerge className={styles.buttonIcon} />
                         <FormattedMessage
-                            defaultMessage="Merge"
-                            description="Merge heading"
-                            id="mw.git.branches.merge"
+                            defaultMessage="Merge into {branch}"
+                            description="The active branch will receive the merge"
+                            id="mw.git.branches.mergeInto"
+                            values={{branch: currentBranch}}
                         />
                     </h3>
                     <Box className={styles.inlineForm}>
                         <select
                             className={styles.select}
+                            aria-label={intl.formatMessage(messages.mergeSource)}
                             value={this.props.mergeSourceBranch}
                             disabled={this.props.busy}
                             onChange={this.props.onChangeMergeSourceBranch}
@@ -561,7 +626,7 @@ class GitModalComponent extends React.Component {
                         <button
                             type="button"
                             className={styles.button}
-                            disabled={this.props.busy || !this.props.mergeSourceBranch}
+                            disabled={this.props.busy || dirty || !this.props.mergeSourceBranch}
                             onClick={this.props.onPreviewMerge}
                         >
                             <FormattedMessage
@@ -570,13 +635,53 @@ class GitModalComponent extends React.Component {
                                 id="mw.git.branches.preview"
                             />
                         </button>
+                        {preview && !preview.alreadyMerged && !dirty && (
+                            <button
+                                type="button"
+                                className={styles.primaryButton}
+                                disabled={this.props.busy || mergeConflicts.some(path => !mergeResolutions[path])}
+                                onClick={this.props.onApplyMerge}
+                            >
+                                <GitMerge className={styles.buttonIcon} />
+                                <FormattedMessage
+                                    defaultMessage="Apply merge"
+                                    description="Apply merge button"
+                                    id="mw.git.branches.apply"
+                                />
+                            </button>
+                        )}
                     </Box>
-                    {Array.isArray(mergeConflicts) && mergeConflicts.length > 0 && (
+                    {dirty && (
+                        <p className={styles.muted}>
+                            <FormattedMessage
+                                defaultMessage="Commit your changes before merging branches."
+                                description="A merge would discard uncommitted edits"
+                                id="mw.git.branches.dirty"
+                            />
+                        </p>
+                    )}
+                    {this.props.mergePreview && !dirty && !mergeConflicts.length && (
+                        <p className={styles.muted}>
+                            {this.props.mergePreview.alreadyMerged ? (
+                                <FormattedMessage
+                                    defaultMessage="This branch is already merged."
+                                    description="No new commits to merge"
+                                    id="mw.git.branches.upToDate"
+                                />
+                            ) : (
+                                <FormattedMessage
+                                    defaultMessage="These branches can merge without conflicts."
+                                    description="The preview found no merge conflicts"
+                                    id="mw.git.branches.clean"
+                                />
+                            )}
+                        </p>
+                    )}
+                    {!dirty && mergeConflicts.length > 0 && (
                         <Box className={styles.conflicts}>
                             <p className={styles.muted}>
                                 <FormattedMessage
-                                    // eslint-disable-next-line max-len
-                                    defaultMessage="These files changed on both branches. Choose which version of each to keep:"
+                                    defaultMessage="Choose which version of each file to keep."
                                     description="Conflict resolution instructions"
                                     id="mw.git.branches.conflictHelp"
                                 />
@@ -599,11 +704,7 @@ class GitModalComponent extends React.Component {
                                             onClick={this.handleSetMergeResolution}
                                             type="button"
                                         >
-                                            <FormattedMessage
-                                                defaultMessage="Keep current version"
-                                                description="Merge conflict choice: keep the current branch's file"
-                                                id="mw.git.branches.keepCurrent"
-                                            />
+                                            {choice(path, 'ours', currentBranch)}
                                         </button>
                                         <button
                                             className={classNames(styles.chip, {
@@ -616,36 +717,34 @@ class GitModalComponent extends React.Component {
                                             onClick={this.handleSetMergeResolution}
                                             type="button"
                                         >
-                                            <FormattedMessage
-                                                defaultMessage="Use version from {branch}"
-                                                // eslint-disable-next-line max-len
-                                                description="Merge conflict choice: take the file from the branch being merged in. {branch} is its name."
-                                                id="mw.git.branches.useIncoming"
-                                                values={{branch: this.props.mergeSourceBranch}}
-                                            />
+                                            {choice(path, 'theirs', this.props.mergeSourceBranch)}
                                         </button>
                                     </Box>
                                 </Box>
                             ))}
                         </Box>
                     )}
-                    {this.props.mergeSourceBranch && (
-                        <Box className={styles.rowButtons}>
-                            <button
-                                type="button"
-                                className={styles.primaryButton}
-                                disabled={this.props.busy}
-                                onClick={this.props.onApplyMerge}
-                            >
+                    {preview?.changes && !dirty && (
+                        <div className={styles.mergeChanges}>
+                            <h4 className={styles.subTitle}>
                                 <FormattedMessage
-                                    defaultMessage="Apply merge"
-                                    description="Apply merge button"
-                                    id="mw.git.branches.apply"
+                                    defaultMessage="Changes from {branch}"
+                                    description="Changes since the branches split"
+                                    id="mw.git.branches.incomingChanges"
+                                    values={{branch: this.props.mergeSourceBranch}}
                                 />
-                            </button>
-                        </Box>
+                            </h4>
+                            <React.Suspense fallback={null}>
+                                <HistoryDiffPanel
+                                    assets={preview.changes.assets}
+                                    diff={preview.changes.diff}
+                                    fileTexts={preview.changes.fileTexts}
+                                    locale={intl.locale}
+                                />
+                            </React.Suspense>
+                        </div>
                     )}
-                </Box>
+                </Box>}
             </Box>
         );
     }
@@ -704,11 +803,17 @@ class GitModalComponent extends React.Component {
         );
     }
 
+    handleAddConnection (event) {
+        event.preventDefault();
+        if (this.props.newRemoteUrl.trim()) this.props.onAddRemote();
+    }
+
     renderRemote () {
-        const {remotes} = this.props;
+        const {remotes = [], pushedRemote} = this.props;
         return (
-            <Box className={styles.section}>
+            <Box className={classNames(styles.section, styles.connections)}>
                 <h2 className={styles.sectionTitle}>
+                    <Cloud size={18} />
                     <FormattedMessage
                         defaultMessage="Connections"
                         description="Remote section heading"
@@ -727,6 +832,33 @@ class GitModalComponent extends React.Component {
                                     <span className={styles.remoteName}>{remote.name}</span>
                                     <span className={styles.remoteUrl}>{remote.url}</span>
                                 </div>
+                                <button
+                                    type="button"
+                                    className={styles.button}
+                                    data-name={remote.name}
+                                    disabled={this.props.busy || !this.props.currentBranch}
+                                    onClick={this.props.onPush}
+                                >
+                                    {pushedRemote === remote.name ? (
+                                        <React.Fragment>
+                                            <Check className={styles.buttonIcon} />
+                                            <FormattedMessage
+                                                defaultMessage="Pushed"
+                                                description="The latest commit was pushed to this connection"
+                                                id="mw.git.remote.pushed"
+                                            />
+                                        </React.Fragment>
+                                    ) : (
+                                        <React.Fragment>
+                                            <CloudUpload className={styles.buttonIcon} />
+                                            <FormattedMessage
+                                                defaultMessage="Push"
+                                                description="Push the current branch to this connection"
+                                                id="mw.git.remote.pushBranch"
+                                            />
+                                        </React.Fragment>
+                                    )}
+                                </button>
                                 <button
                                     type="button"
                                     className={styles.iconButton}
@@ -748,14 +880,20 @@ class GitModalComponent extends React.Component {
                     <div className={styles.remoteEmpty}>
                         <Cloud className={styles.remoteEmptyIcon} />
                         <FormattedMessage
-                            defaultMessage="No connections yet. Add a repository URL to sync it whenever you save."
+                            defaultMessage="Add a repository to sync your commits when you save to MistWarp."
                             description="No remotes message"
                             id="mw.git.remote.none"
                         />
                     </div>
                 )}
-                <Box className={styles.field}>
-                    <label className={styles.fieldLabel}>
+                <form
+                    className={styles.field}
+                    onSubmit={this.handleAddConnection}
+                >
+                    <label
+                        className={styles.fieldLabel}
+                        htmlFor="mw-git-repository"
+                    >
                         <FormattedMessage
                             defaultMessage="Repository URL"
                             description="Add remote label"
@@ -765,57 +903,85 @@ class GitModalComponent extends React.Component {
                     <Box className={styles.inlineForm}>
                         <input
                             className={styles.input}
+                            id="mw-git-repository"
                             type="text"
                             value={this.props.newRemoteUrl}
                             onChange={this.props.onChangeNewRemoteUrl}
                             disabled={this.props.busy}
-                            placeholder="https://github.com/user/repo.git"
+                            placeholder="https://git.rotur.dev/…"
                         />
                         <button
-                            type="button"
-                            className={styles.button}
-                            disabled={this.props.busy}
-                            onClick={this.props.onAddRemote}
+                            type="submit"
+                            className={styles.primaryButton}
+                            disabled={this.props.busy || !this.props.newRemoteUrl?.trim()}
                         >
                             <Plus className={styles.buttonIcon} />
+                            <FormattedMessage
+                                defaultMessage="Add"
+                                description="Add a Git connection"
+                                id="mw.git.remote.addButton"
+                            />
                         </button>
                     </Box>
-                </Box>
+                </form>
+                {remotes.length > 0 && (
+                    <p className={styles.muted}>
+                        <FormattedMessage
+                            defaultMessage="Push sends commits on {branch}. Push manually for imported connections."
+                            description="When to push manually"
+                            id="mw.git.remote.syncBranch"
+                            values={{branch: <strong>{this.props.currentBranch}</strong>}}
+                        />
+                    </p>
+                )}
                 {this.renderRoturGit()}
+                {this.renderOtherServices()}
+            </Box>
+        );
+    }
+
+    renderOtherServices () {
+        return (
+            <details className={styles.otherServices}>
+                <summary>
+                    <ChevronRight
+                        aria-hidden
+                        size={16}
+                    />
+                    <FormattedMessage
+                        defaultMessage="Other Git services"
+                        description="Show credentials for Git services other than Rotur Git"
+                        id="mw.git.remote.otherServices"
+                    />
+                </summary>
+                <label
+                    className={styles.fieldLabel}
+                    htmlFor="mw-git-other-service"
+                >
+                    <FormattedMessage
+                        defaultMessage="Token or password for other services (stored locally)"
+                        description="Token label"
+                        id="mw.git.remote.token"
+                    />
+                </label>
+                <input
+                    className={styles.input}
+                    id="mw-git-other-service"
+                    type="password"
+                    value={this.props.remoteToken}
+                    onChange={this.props.onChangeRemoteToken}
+                    disabled={this.props.busy}
+                    placeholder="token…"
+                />
                 <p className={styles.muted}>
                     <FormattedMessage
                         // eslint-disable-next-line max-len
-                        defaultMessage="Connections you add here sync after Save to MistWarp. Connections imported from a file require an explicit Push."
-                        description="Explains automatic repository syncing"
-                        id="mw.git.remote.syncNote"
+                        defaultMessage="Rotur Git does not need this. Other services use your author name as the username."
+                        description="Explains that the author name is the git username"
+                        id="mw.git.remote.usernameNote"
                     />
                 </p>
-                <Box className={styles.field}>
-                    <label className={styles.fieldLabel}>
-                        <FormattedMessage
-                            defaultMessage="Token or password for other services (stored locally)"
-                            description="Token label"
-                            id="mw.git.remote.token"
-                        />
-                    </label>
-                    <input
-                        className={styles.input}
-                        type="password"
-                        value={this.props.remoteToken}
-                        onChange={this.props.onChangeRemoteToken}
-                        disabled={this.props.busy}
-                        placeholder="token…"
-                    />
-                    <p className={styles.muted}>
-                        <FormattedMessage
-                            // eslint-disable-next-line max-len
-                            defaultMessage="Rotur Git does not need this. Other services use your author name as the username."
-                            description="Explains that the author name is the git username"
-                            id="mw.git.remote.usernameNote"
-                        />
-                    </p>
-                </Box>
-            </Box>
+            </details>
         );
     }
 
@@ -906,7 +1072,7 @@ class GitModalComponent extends React.Component {
                         <span className={styles.roturGitNote}>
                             <FormattedMessage
                                 // eslint-disable-next-line max-len
-                                defaultMessage="Connect once to sync with repositories on git.rotur.dev. You allow it there, and can end its access whenever you like."
+                                defaultMessage="Connect to sync your commits with repositories on git.rotur.dev."
                                 description="Shown before MistWarp has been allowed to use Rotur Git"
                                 id="mw.git.rotur.connectIntro"
                             />
@@ -977,7 +1143,7 @@ class GitModalComponent extends React.Component {
     }
 
     renderContent () {
-        if (!this.props.initialized) {
+        if (!this.props.initialized || this.props.historyFailed) {
             return this.renderNotInitialized();
         }
         switch (this.state.currentView) {
@@ -1006,45 +1172,91 @@ class GitModalComponent extends React.Component {
                 onRequestClose={this.props.onClose}
                 contentLabel={intl.formatMessage(messages.title)}
                 id="gitModal"
-                width={Math.min(1200, Math.max(880, window.innerWidth - 64))}
-                height={Math.min(800, Math.max(560, window.innerHeight - 64))}
+                minWidth={Math.min(360, window.innerWidth - 16)}
+                minHeight={Math.min(420, window.innerHeight - 16)}
+                width={Math.min(1120, window.innerWidth - (window.innerWidth < 720 ? 16 : 64))}
+                height={Math.min(800, window.innerHeight - (window.innerHeight < 720 ? 16 : 64))}
             >
-                <ModalSidebarLayout>
-                    <ModalSidebar
-                        ariaLabel="Version control sections"
-                        width="narrow"
-                        footer={
-                            <ModalSidebarFooter>
-                                <button
-                                    className={classNames(styles.button, styles.sidebarRefresh)}
-                                    disabled={this.props.busy}
-                                    onClick={this.props.onRefresh}
-                                    type="button"
-                                >
-                                    <RefreshCcw className={styles.buttonIcon} />
-                                    <FormattedMessage
-                                        defaultMessage="Refresh"
-                                        description="Refresh button"
-                                        id="mw.git.refresh"
-                                    />
-                                </button>
-                            </ModalSidebarFooter>
-                        }
+                <div className={styles.layout}>
+                    {this.props.initialized && !this.props.historyFailed && <nav
+                        aria-label={intl.formatMessage(messages.sections)}
+                        className={styles.toolbar}
                     >
-                        {categories.map(cat => (
-                            <ModalSidebarItem
-                                key={cat.id}
-                                icon={cat.icon}
-                                label={cat.label}
-                                selected={this.state.currentView === cat.id}
-                                value={cat.id}
+                        {categories.map(({id, label, icon: Icon}) => (
+                            <button
+                                aria-label={label}
+                                aria-pressed={this.state.currentView === id}
+                                className={styles.navButton}
+                                key={id}
+                                title={label}
+                                type="button"
+                                value={id}
                                 onClick={this.handleNavigateClick}
-                            />
+                            >
+                                <Icon size={16} />
+                                <span>{label}</span>
+                                {id === 'history' && this.props.changes?.length > 0 && (
+                                    <span className={styles.count}>{this.props.changes.length}</span>
+                                )}
+                            </button>
                         ))}
-                    </ModalSidebar>
-                    <ModalSidebarContent
+                        <div className={styles.tools}>
+                            {this.props.initialized && (
+                                <label className={styles.branchPicker}>
+                                    <GitBranch size={15} />
+                                    <select
+                                        aria-label={intl.formatMessage(messages.switchBranch)}
+                                        disabled={this.props.busy || !this.props.branches?.length}
+                                        value={this.props.currentBranch || ''}
+                                        onChange={this.props.onCheckoutBranch}
+                                    >
+                                        {!this.props.currentBranch &&
+                                            <option value="">{intl.formatMessage(messages.switchBranch)}</option>}
+                                        {(this.props.branches || []).map(name => (
+                                            <option
+                                                key={name}
+                                                value={name}
+                                            >{name}</option>
+                                        ))}
+                                    </select>
+                                </label>
+                            )}
+                            <button
+                                aria-label={intl.formatMessage(messages.refresh)}
+                                className={styles.iconButton}
+                                disabled={this.props.busy}
+                                title={intl.formatMessage(messages.refresh)}
+                                type="button"
+                                onClick={this.props.onRefresh}
+                            >
+                                <RefreshCcw className={styles.buttonIcon} />
+                            </button>
+                            {this.props.initialized && this.props.onSave && (
+                                <button
+                                    aria-label={intl.formatMessage(this.props.cloudCommit ?
+                                        messages.saveChanges : messages.saveCopy)}
+                                    className={classNames(styles.saveButton, {
+                                        [styles.savePending]: this.props.unsaved
+                                    })}
+                                    disabled={this.props.busy}
+                                    title={intl.formatMessage(this.props.cloudCommit ?
+                                        messages.saveChanges : messages.saveCopy)}
+                                    type="button"
+                                    onClick={this.props.onSave}
+                                >
+                                    {this.props.cloudCommit ? <CloudUpload size={16} /> : <Save size={16} />}
+                                    <span>
+                                        {intl.formatMessage(this.props.cloudCommit ?
+                                            messages.saveChanges : messages.saveCopy)}
+                                    </span>
+                                </button>
+                            )}
+                        </div>
+                    </nav>}
+                    <div
                         className={classNames(styles.contentArea, {
-                            [styles.contentAreaHistory]: this.state.currentView === 'history' && this.props.initialized
+                            [styles.contentAreaHistory]: this.state.currentView === 'history' &&
+                                this.props.initialized && !this.props.historyFailed
                         })}
                     >
                         {this.props.busy && (
@@ -1064,8 +1276,8 @@ class GitModalComponent extends React.Component {
                             <Box className={styles.errorBar}>{this.props.error}</Box>
                         )}
                         {this.renderContent()}
-                    </ModalSidebarContent>
-                </ModalSidebarLayout>
+                    </div>
+                </div>
             </Modal>
         );
     }
@@ -1074,6 +1286,10 @@ class GitModalComponent extends React.Component {
 GitModalComponent.propTypes = {
     intl: intlShape,
     remotesDisabled: PropTypes.bool,
+    cloudCommit: PropTypes.bool,
+    unsaved: PropTypes.bool,
+    onSave: PropTypes.func,
+    mergePreview: PropTypes.object,
     graphBranches: PropTypes.arrayOf(PropTypes.string),
     graphBranchLogs: PropTypes.arrayOf(PropTypes.object),
     historyDetail: PropTypes.object,
@@ -1111,10 +1327,9 @@ GitModalComponent.propTypes = {
     onChangeReadme: PropTypes.func,
     onSaveReadme: PropTypes.func,
     cloneUrl: PropTypes.string,
-    cloneConfirm: PropTypes.bool,
+    historyFailed: PropTypes.bool,
     onChangeCloneUrl: PropTypes.func,
     onClone: PropTypes.func,
-    onCancelClone: PropTypes.func,
     onChangeCommitMessage: PropTypes.func,
     onChangeNewBranchName: PropTypes.func,
     onCheckoutBranch: PropTypes.func,
@@ -1137,6 +1352,8 @@ GitModalComponent.propTypes = {
     onChangeRemoteToken: PropTypes.func,
     onAddRemote: PropTypes.func,
     onRemoveRemote: PropTypes.func,
+    onPush: PropTypes.func,
+    pushedRemote: PropTypes.string,
     onClose: PropTypes.func,
     roturGitUsername: PropTypes.string,
     roturGitConnecting: PropTypes.bool,

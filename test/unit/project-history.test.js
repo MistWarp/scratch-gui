@@ -200,6 +200,24 @@ describe('project history preload', () => {
         expect(isProjectHistoryHydrated(vm)).toBe(false);
     });
 
+    test('never imports a slow workspace over a more recent project or save', async () => {
+        const vm = {};
+        const project = {id: 'project-1', gitHead: 'a', saveRevision: '1', workspaceUrl: '/a.mwp'};
+        let finish;
+        mockFetchWorkspace.mockReturnValueOnce(new Promise(resolve => {
+            finish = resolve;
+        }));
+        setRemoteProjectHistory(project);
+        const loading = ensureProjectHistoryHydrated(vm);
+        const active = {head: 'a', branch: 'main'};
+        adoptImportedProjectHistory(vm, active, {...project, saveRevision: '2'}, false);
+        finish('stale');
+        await expect(loading).rejects.toMatchObject({code: 'history_changed'});
+        expect(mockImportMwp).not.toHaveBeenCalled();
+        expect(mockDeleteRepo).not.toHaveBeenCalled();
+        expect(await ensureProjectHistoryHydrated(vm)).toBe(active);
+    });
+
     test('asks for a reload when the saved workspace moved past the open project', async () => {
         const project = {
             id: 'project-3',

@@ -3,6 +3,7 @@ import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Check, GitBranch, GitMerge, Pencil, Plus, Trash2, X} from 'lucide-react';
 import api from '../api';
+import {editorUrl} from '../api/urls.js';
 import {formatDate} from '../format.js';
 import {
     materializeMerge, resolvedMergeFiles, unresolvedBinaryConflict, unresolvedTextConflict,
@@ -86,6 +87,7 @@ const ProjectBranches = ({id, canManage, onChange}) => {
         await api.uploadBranchMerge(startedFor, {
             sb3: artifacts.sb3,
             mergeTree: artifacts.tree,
+            expectedRevision: mergeData.expectedRevision,
             sourceBranch: mergeData.sourceBranch,
             targetBranch: mergeData.targetBranch,
             sourceHead: mergeData.sourceHead,
@@ -103,6 +105,17 @@ const ProjectBranches = ({id, canManage, onChange}) => {
 
     const failMerge = async (failure, fallback, startedFor) => {
         if (!stillActive(startedFor)) return;
+        if (failure.code === 'uncommitted_changes') {
+            setSession(null);
+            setMergeError((
+                <React.Fragment>
+                    {communityText('Commit your saved changes before merging branches.')}
+                    {' '}
+                    <a href={editorUrl({platformProject: startedFor})}>{communityText('Open in editor')}</a>
+                </React.Fragment>
+            ));
+            return;
+        }
         if (failure.code === 'branch_head_changed' || failure.code === 'head_changed') {
             setMergeError(communityText('A branch changed while you were merging. Merge again to include the latest changes.'));
             setSession(null);

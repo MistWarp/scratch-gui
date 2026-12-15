@@ -135,6 +135,7 @@ describe('project branch management', () => {
         api.mergeBranches.mockResolvedValue({
             ok: true,
             targetProjectId: '123',
+            expectedRevision: 'branch-revision',
             targetHead: mainHead,
             sourceHead: featureHead,
             sourceBranch: 'feature',
@@ -190,9 +191,30 @@ describe('project branch management', () => {
             sourceBranch: 'feature',
             targetBranch: 'main',
             sourceHead: featureHead,
+            expectedRevision: 'branch-revision',
             targetHead: mainHead
         }));
         expect(wrapper.text()).toContain('Merged feature into main.');
+    });
+
+    test('links to the editor when uncommitted work blocks a merge', async () => {
+        api.mergeBranches.mockRejectedValueOnce(Object.assign(new Error('blocked'), {code: 'uncommitted_changes'}));
+        api.uploadBranchMerge.mockClear();
+        const wrapper = mount(<ProjectBranches
+            id="123"
+            canManage
+            onChange={jest.fn()}
+        />);
+        await settle(wrapper);
+        await act(async () => {
+            wrapper.find('button').filterWhere(button => button.text().includes('Merge branches'))
+                .simulate('click');
+        });
+        await settle(wrapper);
+        expect(wrapper.find('[role="alert"]').text()).toContain('Commit your saved changes before merging branches.');
+        expect(wrapper.find('[role="alert"] a').prop('href')).toContain('#mw-123');
+        expect(api.uploadBranchMerge).not.toHaveBeenCalled();
+        wrapper.unmount();
     });
 
     test('a branch that moved during the merge closes the session and reloads the branches', async () => {

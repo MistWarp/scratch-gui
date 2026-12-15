@@ -93,6 +93,7 @@ const useRemixSync = ({projectId, remixFrom, onSynced}) => {
         await api.uploadRemixSync(startedFor, {
             sb3: artifacts.sb3,
             mergeTree: artifacts.tree,
+            expectedRevision: data.expectedRevision,
             expectedHead: data.expectedHead,
             syncHead: data.sourceHead
         });

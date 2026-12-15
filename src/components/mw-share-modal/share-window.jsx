@@ -3,11 +3,21 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import {defineMessages, injectIntl} from 'react-intl';
 import {
+    CloudUpload, Download, ExternalLink, GitBranch, GitCommitHorizontal, GitPullRequest, Share2
+} from 'lucide-react';
+import {historyProblem, withHistoryWorkspace} from '../../modules/project-history';
+import {embedRepoIntoSb3Blob} from '../../lib/git/browser-git.js';
+import {withProjectOperation} from '../../lib/project-operation.js';
+import downloadBlob from '../../lib/utils/download-blob.js';
+import {projectFilename} from '../../lib/utils/safe-filename.js';
+import {getProjectHistoryState} from '../../lib/git/project-history.js';
+import {
     publishToMistWarp, captureThumbnailDataUri, prepareThumbnailBlob, getRememberedPlatformProjectState,
-    getScratchOrigin, rememberPlatformProject
+    getScratchOrigin, rememberPlatformProject, retryProjectShare
 } from '../../lib/community/publish.js';
 import {getProject, request} from '../../lib/community/api.js';
 import {friendlyError} from '../../community/api-errors.js';
+import {editorUrl} from '../../community/api/urls.js';
 import Markdown from '../../community/components/Markdown.jsx';
 import {
     getState as getIdentityState,
@@ -41,15 +51,130 @@ const messages = defineMessages({
         description: 'Button that opens the shared project page',
         id: 'mw.shareWindow.openProjectPage'
     },
-    saveWithoutVersion: {
-        defaultMessage: 'Save without a version',
-        description: 'Button that saves the project without creating a version',
-        id: 'mw.shareWindow.saveWithoutVersion'
+    saveChanges: {
+        defaultMessage: 'Save changes',
+        description: 'Save an edited project without committing',
+        id: 'mw.shareWindow.saveChanges'
     },
-    createVersionAndSave: {
-        defaultMessage: 'Create version and save',
-        description: 'Button that creates a version and saves the project',
-        id: 'mw.shareWindow.createVersionAndSave'
+    commitAndSave: {
+        defaultMessage: 'Commit and save',
+        description: 'Save a named version',
+        id: 'mw.shareWindow.commitAndSave'
+    },
+    commitLabel: {
+        defaultMessage: 'Commit message (optional)',
+        description: 'Change message field',
+        id: 'mw.shareWindow.commitLabel'
+    },
+    saveHint: {
+        defaultMessage: 'Save your edits now, or add a message to record a commit in project history.',
+        description: 'How saving and committing differ',
+        id: 'mw.shareWindow.saveHint'
+    },
+    replaceHistory: {
+        defaultMessage: 'This import will replace the saved project, including all its commits and branches.',
+        description: 'Warn before replacing history',
+        id: 'mw.shareWindow.replaceHistory'
+    },
+    changed: {
+        defaultMessage: 'A newer copy was saved',
+        description: 'Title when the saved project changed in another tab',
+        id: 'mw.shareWindow.changed'
+    },
+    changedHint: {
+        defaultMessage: 'Your edits are still here. Download them, then open the latest copy in a new tab.',
+        description: 'How to recover after an edit elsewhere',
+        id: 'mw.shareWindow.changedHint'
+    },
+    diverged: {
+        defaultMessage: 'Your history and the saved branch differ',
+        description: 'History cannot be combined safely',
+        id: 'mw.shareWindow.diverged'
+    },
+    unavailable: {
+        defaultMessage: 'The local history could not be read',
+        description: 'History is incomplete',
+        id: 'mw.shareWindow.unavailable'
+    },
+    reconnectHint: {
+        defaultMessage: 'Reconnecting downloads your local history and saves your edits here without a new commit.',
+        description: 'How reconnecting affects commits',
+        id: 'mw.shareWindow.reconnectHint'
+    },
+    downloadHint: {
+        defaultMessage: 'Your edits are still here. Download them before reopening the saved project.',
+        description: 'How to recover without a saved branch',
+        id: 'mw.shareWindow.downloadHint'
+    },
+    backupAndSave: {
+        defaultMessage: 'Back up and reconnect',
+        description: 'Download local history and save edits to the original branch',
+        id: 'mw.shareWindow.backupAndSave'
+    },
+    downloadEdits: {
+        defaultMessage: 'Download my edits',
+        description: 'Download the current editor project',
+        id: 'mw.shareWindow.downloadEdits'
+    },
+    downloadBackup: {
+        defaultMessage: 'Download backup again',
+        description: 'Download the recovery copy including local history again',
+        id: 'mw.shareWindow.downloadBackup'
+    },
+    openSaved: {
+        defaultMessage: 'Open saved copy',
+        description: 'Open the latest saved project in another tab',
+        id: 'mw.shareWindow.openSaved'
+    },
+    sharePending: {
+        defaultMessage: 'Your project is saved. Sharing didn’t finish.',
+        description: 'The upload succeeded but sharing needs another attempt',
+        id: 'mw.shareWindow.sharePending'
+    },
+    retryShare: {
+        defaultMessage: 'Retry sharing',
+        description: 'Share the saved project without another upload',
+        id: 'mw.shareWindow.retryShare'
+    },
+    sharing: {
+        defaultMessage: 'Sharing…',
+        description: 'Sharing is in progress',
+        id: 'mw.shareWindow.sharing'
+    },
+    reviewShare: {
+        defaultMessage: 'The saved copy changed. Review it on the project page before sharing.',
+        description: 'A sharing retry needs a review of the latest saved copy',
+        id: 'mw.shareWindow.reviewShare'
+    },
+    retryShareFailed: {
+        defaultMessage: 'Could not share this copy. Try again or open the project page.',
+        description: 'Sharing failed again after the project was saved',
+        id: 'mw.shareWindow.retryShareFailed'
+    },
+    codeOnly: {
+        defaultMessage: 'Your edits downloaded without history. Keep this tab open to retry the backup.',
+        description: 'The local repository could not be included in a download',
+        id: 'mw.shareWindow.codeOnly'
+    },
+    workspaceChanged: {
+        defaultMessage: 'The workspace changed. Close this window and save from the current workspace.',
+        description: 'The project in the editor has changed since this save window opened',
+        id: 'mw.shareWindow.workspaceChanged'
+    },
+    downloadFailed: {
+        defaultMessage: 'Could not download your edits. Keep this tab open and try again.',
+        description: 'Backup download failed',
+        id: 'mw.shareWindow.downloadFailed'
+    },
+    savedEdits: {
+        defaultMessage: 'Your edits are saved. You can commit them later in Project history.',
+        description: 'Successful save without committing',
+        id: 'mw.shareWindow.savedEdits'
+    },
+    savedCommit: {
+        defaultMessage: 'Your commit is saved in Project history.',
+        description: 'Successful commit and save',
+        id: 'mw.shareWindow.savedCommit'
     },
     useCurrentCanvas: {
         defaultMessage: 'Use current canvas',
@@ -174,6 +299,11 @@ class ShareWindow extends React.Component {
         super(props);
         this.handlePublish = this.handlePublish.bind(this);
         this.handleSkipSave = this.handleSkipSave.bind(this);
+        this.handleSaveKey = this.handleSaveKey.bind(this);
+        this.handleReconnect = this.handleReconnect.bind(this);
+        this.handleRetrySharing = this.handleRetrySharing.bind(this);
+        this.handleDownloadEdits = this.handleDownloadEdits.bind(this);
+        this.handleBackup = this.handleBackup.bind(this);
         this.handleRetake = this.handleRetake.bind(this);
         this.handleUpload = this.handleUpload.bind(this);
         this.handleTitleChange = this.handleTitleChange.bind(this);
@@ -193,6 +323,7 @@ class ShareWindow extends React.Component {
         this.publishInFlight = false;
         this.pendingPublish = null;
         this.initialDestination = getRememberedPlatformProjectState()?.id;
+        this.initialStage = props.vm.runtime?.getTargetForStage?.();
         this.thumbnailPreparation = null;
         this.thumbnailPreparationSource = null;
         this.remixSource = props.action === 'remix' ? getRememberedPlatformProjectState() : null;
@@ -200,19 +331,24 @@ class ShareWindow extends React.Component {
         this.state = {
             title: props.action === 'remix' ? remixTitle(props.initialTitle) : (props.initialTitle || 'Untitled'),
             share: (props.action === 'remix' || Boolean(this.scratchOrigin)) && !props.student,
-            changeMessage: '',
+            changeMessage: props.initialMessage || '',
+            historyProblem: props.action === 'update' ? historyProblem(props.initialError) : null,
+            backup: null,
+            downloading: false,
             thumbnail: null,
             thumbnailBlob: null,
             status: null,
             phase: null,
             loaded: 0,
             total: 0,
-            error: props.initialError ? friendlyError(props.initialError, SAVE_FALLBACK_ERROR) : null,
+            error: props.initialError && (props.action !== 'update' || !historyProblem(props.initialError)) ?
+                friendlyError(props.initialError, SAVE_FALLBACK_ERROR) : null,
             errorCode: props.initialError ? props.initialError.code : null,
             differences: props.initialError && Array.isArray(props.initialError.differences) ?
                 props.initialError.differences : [],
             notice: null,
             done: null,
+            retryingShare: false,
             agreement: null,
             agreeBusy: false,
             agreeError: ''
@@ -220,7 +356,8 @@ class ShareWindow extends React.Component {
     }
     componentDidMount () {
         if (this.props.onRegisterBusyCheck) {
-            this.props.onRegisterBusyCheck(() => this.publishInFlight || this.state.agreeBusy);
+            this.props.onRegisterBusyCheck(() =>
+                this.publishInFlight || this.state.agreeBusy || this.state.downloading);
         }
         this.agreementPromise = request('/agreement').then(
             data => ({data}),
@@ -234,6 +371,12 @@ class ShareWindow extends React.Component {
                 this.prepareThumbnail(thumbnail);
             }
         });
+    }
+    componentDidUpdate (prevProps, prevState) {
+        if (this.state.done && (this.state.done !== prevState.done || this.state.notice !== prevState.notice ||
+            this.state.clawNeedsSignIn !== prevState.clawNeedsSignIn)) {
+            this.props.onResult?.();
+        }
     }
     handleTitleChange (event) {
         this.setState({title: event.target.value});
@@ -319,23 +462,92 @@ class ShareWindow extends React.Component {
         // snapshot preserves the edits, which stay as uncommitted changes.
         return this.runPublish({commitChanges: false, changeMessage: ''});
     }
+    handleSaveKey (event) {
+        if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey) || event.isComposing) return;
+        event.preventDefault();
+        return this.state.changeMessage.trim() ? this.handlePublish() : this.handleSkipSave();
+    }
+    async handleRetrySharing () {
+        const saved = this.state.done;
+        if (!saved?.shareRetry || this.publishInFlight || this.props.student) return;
+        if (this.initialStage !== this.props.vm.runtime?.getTargetForStage?.()) {
+            this.setState({notice: this.props.intl.formatMessage(messages.workspaceChanged)});
+            return;
+        }
+        this.publishInFlight = true;
+        this.setState({retryingShare: true});
+        try {
+            const done = await retryProjectShare({vm: this.props.vm, saved, shareProject});
+            this.setState({done, notice: null});
+        } catch (error) {
+            const message = error.code === 'head_changed' ? messages.reviewShare : messages.retryShareFailed;
+            this.setState({notice: this.props.intl.formatMessage(message)});
+        } finally {
+            this.releasePublish();
+            this.setState({retryingShare: false});
+        }
+    }
+    handleReconnect () {
+        return this.runPublish({commitChanges: false, changeMessage: '', useSavedHistory: true});
+    }
+    handleBackup (blob) {
+        const filename = projectFilename(`${this.state.title} backup`, 'project', 'sb3');
+        downloadBlob(filename, blob);
+        this.setState({backup: blob});
+    }
+    sameWorkspace () {
+        return this.initialDestination === getRememberedPlatformProjectState()?.id &&
+            this.initialStage === this.props.vm.runtime?.getTargetForStage?.();
+    }
+    async downloadWorkspace () {
+        if (!this.sameWorkspace()) {
+            this.setState({error: this.props.intl.formatMessage(messages.workspaceChanged)});
+            return;
+        }
+        const {vm, intl} = this.props;
+        await withProjectOperation(vm, () => withHistoryWorkspace(async () => {
+            const local = projectSession(vm).historyHydration;
+            let blob = await vm.saveProjectSb3();
+            if (local?.ready && local.projectId === this.initialDestination) {
+                try {
+                    blob = await embedRepoIntoSb3Blob(blob, {strict: true});
+                } catch {
+                    this.setState({notice: intl.formatMessage(messages.codeOnly)});
+                }
+            }
+            downloadBlob(projectFilename(this.state.title, 'project', 'sb3'), blob);
+        }));
+    }
+    async handleDownloadEdits () {
+        if (this.state.downloading) return;
+        this.setState({downloading: true, notice: null});
+        try {
+            if (this.state.done && this.state.backup) {
+                this.handleBackup(this.state.backup);
+            } else {
+                await this.downloadWorkspace();
+            }
+            this.setState({downloading: false});
+        } catch {
+            this.setState({downloading: false, notice: this.props.intl.formatMessage(messages.downloadFailed)});
+        }
+    }
     handleSaveAnyway () {
         const pending = this.pendingPublish;
         if (!pending) return Promise.resolve();
         return this.runPublish({...pending, allowLoss: true});
     }
-    async runPublish ({commitChanges, changeMessage, allowLoss = false}) {
+    async runPublish ({commitChanges, changeMessage, allowLoss = false, useSavedHistory = false}) {
         if (this.publishInFlight || this.state.status || this.state.agreeBusy) {
             return;
         }
-        if (this.initialDestination !== getRememberedPlatformProjectState()?.id) {
-            this.setState({error: 'The workspace changed. Close this window and save from the current workspace.'});
+        if (!this.sameWorkspace()) {
+            this.setState({error: this.props.intl.formatMessage(messages.workspaceChanged)});
             return;
         }
         const isUpdate = this.props.action === 'update';
         this.publishInFlight = true;
-        this.pendingPublish = {commitChanges, changeMessage, allowLoss};
-        const destination = getRememberedPlatformProjectState()?.id;
+        this.pendingPublish = {commitChanges, changeMessage, allowLoss, useSavedHistory};
         const onSaved = guardSavedCallback(this.props.vm, this.props.onPublished);
 
         this.setState({
@@ -389,8 +601,8 @@ class ShareWindow extends React.Component {
             }
         }
         try {
-            if (destination !== getRememberedPlatformProjectState()?.id) {
-                throw new Error('The open workspace changed. Close this window and save from the current workspace.');
+            if (!this.sameWorkspace()) {
+                throw new Error(this.props.intl.formatMessage(messages.workspaceChanged));
             }
             const result = await publishToMistWarp({
                 vm: this.props.vm,
@@ -398,6 +610,8 @@ class ShareWindow extends React.Component {
                 changeMessage,
                 commitChanges,
                 allowLoss,
+                useSavedHistory,
+                onHistoryBackup: this.handleBackup,
                 thumbnailBlob,
                 share: !isUpdate && !this.props.student && this.state.share,
                 shareProject,
@@ -421,7 +635,11 @@ class ShareWindow extends React.Component {
         } catch (e) {
             this.releasePublish();
             const currentDestination = getRememberedPlatformProjectState()?.id;
-            if (this.initialDestination !== currentDestination) this.initialDestination = currentDestination;
+            if (e.code === 'upload_processing_timeout' && e.createdProjectId &&
+                e.createdProjectId === currentDestination &&
+                this.initialStage === this.props.vm.runtime?.getTargetForStage?.()) {
+                this.initialDestination = currentDestination;
+            }
             if (e.code === 'agreement_required' && e.data && e.data.agreement) {
                 this.agreementPromise = Promise.resolve({data: {agreement: e.data.agreement}});
                 this.setState({
@@ -441,7 +659,8 @@ class ShareWindow extends React.Component {
                 phase: null,
                 loaded: 0,
                 total: 0,
-                error: friendlyError(e, SAVE_FALLBACK_ERROR),
+                historyProblem: isUpdate && (historyProblem(e) || (useSavedHistory ? this.state.historyProblem : null)),
+                error: isUpdate && historyProblem(e) ? null : friendlyError(e, SAVE_FALLBACK_ERROR),
                 errorCode: e && e.code ? e.code : null,
                 differences: e && Array.isArray(e.differences) ? e.differences : []
             });
@@ -572,6 +791,11 @@ class ShareWindow extends React.Component {
     }
     doneMessage () {
         if (this.props.student) return 'Your project is saved to your class.';
+        if (this.state.done.shareRetry) return this.props.intl.formatMessage(messages.sharePending);
+        if (this.props.action === 'update' && this.pendingPublish) {
+            return this.props.intl.formatMessage(this.pendingPublish.commitChanges ?
+                messages.savedCommit : messages.savedEdits);
+        }
         if (this.state.done.shared && this.remixSource && this.remixSource.owner) {
             return this.props.intl.formatMessage(messages.remixShared, {owner: this.remixSource.owner});
         }
@@ -621,10 +845,21 @@ class ShareWindow extends React.Component {
 
         if (this.state.done) {
             return (
-                <div className={styles.root}>
+                <div className={`${styles.root} ${styles.result}`}>
                     <div className={styles.body}>
-                        <p className={styles.doneMessage}>{this.doneMessage()}</p>
+                        <p
+                            className={styles.doneMessage}
+                            role="status"
+                        >{this.doneMessage()}</p>
                         {this.state.notice ? <div className={styles.notice}>{this.state.notice}</div> : null}
+                        {this.state.backup && (
+                            <Button
+                                type="button"
+                                variant="secondary"
+                                iconElem={Download}
+                                onClick={this.handleDownloadEdits}
+                            >{intl.formatMessage(messages.downloadBackup)}</Button>
+                        )}
                         {this.state.clawNeedsSignIn ? (
                             <div className={styles.notice}>
                                 {intl.formatMessage(messages.clawSignIn)}
@@ -642,6 +877,7 @@ class ShareWindow extends React.Component {
                             type="button"
                             variant="secondary"
                             onClick={this.props.onClose}
+                            disabled={this.state.retryingShare}
                         >{intl.formatMessage(messages.close)}</Button>
                         {this.state.done.shared && this.state.done.id && !this.props.student ? (
                             <Button
@@ -653,7 +889,8 @@ class ShareWindow extends React.Component {
                         {this.props.student ? null : (
                             <Button
                                 type="button"
-                                variant="primary"
+                                variant={this.state.done.shareRetry ? 'secondary' : 'primary'}
+                                disabled={this.state.retryingShare}
                                 onClick={() => {
                                     const pageUrl = projectPageUrl(this.state.done.url, editorInCodeMode());
                                     window.open(pageUrl, '_blank', 'noopener');
@@ -661,36 +898,87 @@ class ShareWindow extends React.Component {
                                 }}
                             >{intl.formatMessage(messages.openProjectPage)}</Button>
                         )}
+                        {this.state.done.shareRetry && !this.props.student && (
+                            <Button
+                                type="button"
+                                variant="primary"
+                                iconElem={Share2}
+                                disabled={this.state.retryingShare}
+                                onClick={this.handleRetrySharing}
+                            >
+                                {intl.formatMessage(this.state.retryingShare ? messages.sharing : messages.retryShare)}
+                            </Button>
+                        )}
                     </div>
                 </div>
             );
         }
         const isUpdate = this.props.action === 'update';
         if (isUpdate) {
+            const problem = this.state.historyProblem;
+            const saved = getRememberedPlatformProjectState();
+            const canReconnect = problem && problem !== 'changed' && saved?.saveBase && saved.gitHead &&
+                (saved.isOwner || saved.canSaveDirectly);
+            const replacing = projectSession(this.props.vm).historyHydration?.replaceHistory;
+            const branch = problem ? saved?.gitBranch :
+                getProjectHistoryState()?.data?.status?.currentBranch || saved?.gitBranch;
+            const busy = Boolean(this.state.status || this.state.downloading);
+            const commit = Boolean(this.state.changeMessage.trim());
             return (
                 <div className={styles.root}>
                     <div className={styles.body}>
-                        <p className={styles.doneMessage}>
-                            {projectSession(this.props.vm).historyHydration?.replaceHistory ?
-                                'Saving replaces the saved project and all its commits and branches ' +
-                                'with the imported history.' :
-                                'Saving replaces the saved project code. Existing commits stay in history.'}
-                            {' Save without a version uploads your code without adding a commit. ' +
-                            'Create version and save adds a named commit. Cancel uploads nothing.'}
-                        </p>
-                        <label className={styles.label} htmlFor="mw-share-change">What changed?</label>
-                        <input
-                            id="mw-share-change"
-                            className={styles.input}
-                            value={this.state.changeMessage}
-                            disabled={!!this.state.status}
-                            maxLength={120}
-                            placeholder={this.props.intl.formatMessage(messages.changeMessagePlaceholder)}
-                            onChange={this.handleChangeMessage}
-                        />
-                        <p className={styles.notice}>
-                            {'Write the name yourself.'}
-                        </p>
+                        <div className={styles.destination}>
+                            <strong>{saved?.title || this.state.title}</strong>
+                            {branch && <span title={branch}><GitBranch size={14} />{branch}</span>}
+                        </div>
+                        {problem ? (
+                            <div
+                                className={styles.recovery}
+                                role="alert"
+                            >
+                                <strong>{intl.formatMessage(messages[problem])}</strong>
+                                <span>{intl.formatMessage(problem === 'changed' ? messages.changedHint :
+                                    canReconnect ? messages.reconnectHint : messages.downloadHint)}</span>
+                                <div className={styles.recoveryActions}>
+                                    <Button
+                                        type="button"
+                                        variant={canReconnect ? 'secondary' : 'primary'}
+                                        iconElem={Download}
+                                        disabled={busy}
+                                        onClick={this.handleDownloadEdits}
+                                    >{intl.formatMessage(messages.downloadEdits)}</Button>
+                                    {saved?.id && (
+                                        <Button
+                                            variant="secondary"
+                                            iconElem={ExternalLink}
+                                            href={editorUrl({platformProject: saved.id})}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                        >{intl.formatMessage(messages.openSaved)}</Button>
+                                    )}
+                                </div>
+                            </div>
+                        ) : (
+                            <React.Fragment>
+                                <p className={replacing ? styles.recovery : styles.saveHint}>
+                                    {intl.formatMessage(replacing ? messages.replaceHistory : messages.saveHint)}
+                                </p>
+                                <label
+                                    className={styles.label}
+                                    htmlFor="mw-share-change"
+                                >{intl.formatMessage(messages.commitLabel)}</label>
+                                <input
+                                    id="mw-share-change"
+                                    className={styles.input}
+                                    value={this.state.changeMessage}
+                                    disabled={busy}
+                                    maxLength={120}
+                                    placeholder={intl.formatMessage(messages.changeMessagePlaceholder)}
+                                    onChange={this.handleChangeMessage}
+                                    onKeyDown={this.handleSaveKey}
+                                />
+                            </React.Fragment>
+                        )}
                         {this.state.notice ? <div className={styles.notice}>{this.state.notice}</div> : null}
                         {this.renderStatus()}
                         {this.renderError()}
@@ -700,22 +988,29 @@ class ShareWindow extends React.Component {
                             type="button"
                             variant="secondary"
                             onClick={this.props.onClose}
-                            disabled={!!this.state.status}
+                            disabled={busy}
                         >{intl.formatMessage(messages.cancel)}</Button>
-                        <Button
-                            type="button"
-                            variant="secondary"
-                            onClick={this.handleSkipSave}
-                            disabled={!!this.state.status}
-                        >{intl.formatMessage(messages.saveWithoutVersion)}</Button>
-                        <Button
-                            type="button"
-                            variant="primary"
-                            onClick={this.handlePublish}
-                            disabled={!!this.state.status || !this.state.changeMessage.trim()}
-                        >
-                            {intl.formatMessage(this.state.status ? messages.saving : messages.createVersionAndSave)}
-                        </Button>
+                        {canReconnect && (
+                            <Button
+                                type="button"
+                                variant="primary"
+                                iconElem={GitPullRequest}
+                                onClick={this.handleReconnect}
+                                disabled={busy}
+                            >{intl.formatMessage(messages.backupAndSave)}</Button>
+                        )}
+                        {!problem && (
+                            <Button
+                                type="button"
+                                variant="primary"
+                                iconElem={commit ? GitCommitHorizontal : CloudUpload}
+                                onClick={commit ? this.handlePublish : this.handleSkipSave}
+                                disabled={busy}
+                            >
+                                {intl.formatMessage(this.state.status ? messages.saving :
+                                    commit ? messages.commitAndSave : messages.saveChanges)}
+                            </Button>
+                        )}
                     </div>
                 </div>
             );
@@ -827,12 +1122,14 @@ ShareWindow.propTypes = {
         code: PropTypes.string,
         message: PropTypes.string
     }),
+    initialMessage: PropTypes.string,
     initialTitle: PropTypes.string,
     action: PropTypes.oneOf(['save', 'remix', 'update']),
     student: PropTypes.bool,
     onClose: PropTypes.func.isRequired,
     onReviewStorage: PropTypes.func.isRequired,
     onPublished: PropTypes.func.isRequired,
+    onResult: PropTypes.func,
     onRegisterBusyCheck: PropTypes.func
 };
 

@@ -14,7 +14,7 @@ let shareWindow = null;
 let container = null;
 let isBusy = null;
 
-const openMistWarpShareWindow = ({vm, initialTitle, initialError, action = 'save', onPublished}) => {
+const openMistWarpShareWindow = ({vm, initialTitle, initialError, initialMessage, action = 'save', onPublished}) => {
     if (shareWindow) {
         if (isBusy && isBusy()) {
             shareWindow.show().bringToFront();
@@ -45,7 +45,7 @@ const openMistWarpShareWindow = ({vm, initialTitle, initialError, action = 'save
             action === 'remix' ? 'Remix to MistWarp' :
                 action === 'update' ? 'Update MistWarp project' : 'Save to MistWarp',
         width: action === 'update' ? 540 : 460,
-        height: 430,
+        height: action === 'update' ? (initialError ? 334 : 300) : 430,
         minWidth: 360,
         minHeight: 300,
         className: 'mw-share-window',
@@ -77,9 +77,21 @@ const openMistWarpShareWindow = ({vm, initialTitle, initialError, action = 'save
                     vm,
                     initialTitle,
                     initialError,
+                    initialMessage,
                     action,
                     student: isStudentSession(),
                     onClose: cleanup,
+                    onResult: () => {
+                        if (!shareWindow?.fitToViewport || shareWindow.isMaximized || window.innerWidth <= 900) return;
+                        const headerHeight = shareWindow.element.clientHeight - container.clientHeight;
+                        container.style.height = 'auto';
+                        const height = headerHeight + container.scrollHeight;
+                        container.style.height = '100%';
+                        shareWindow.minHeight = Math.min(height, 160);
+                        shareWindow.y += (shareWindow.height - height) / 2;
+                        shareWindow.height = height;
+                        shareWindow.fitToViewport();
+                    },
                     onRegisterBusyCheck: check => {
                         isBusy = check;
                     },
