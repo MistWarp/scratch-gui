@@ -82,3 +82,11 @@ test('MW_PINNED_FORKS keeps the committed pins and lockfile', async () => {
     expect(names(steps)).not.toContain('scripts/sync-forks.mjs');
     expect(names(steps)).toContain('pnpm install --frozen-lockfile --ignore-scripts');
 });
+
+test('preview branches keep the reviewed forks while develop still syncs', async () => {
+    const preview = await runCloudflareBuild({env: {CF_PAGES_BRANCH: 'fix-blocks'}});
+    expect(names(preview.steps)).not.toContain('scripts/sync-forks.mjs');
+    expect(names(preview.steps)).toContain('pnpm install --frozen-lockfile --ignore-scripts');
+    const production = await runCloudflareBuild({env: {CF_PAGES_BRANCH: 'develop'}});
+    expect(names(production.steps)).toContain('scripts/sync-forks.mjs');
+});

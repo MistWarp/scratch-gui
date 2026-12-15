@@ -48,8 +48,10 @@ const docs = downloadDocs().catch(error => {
     return null;
 });
 
-if (!process.env.MW_PINNED_FORKS) await run(process.execPath, ['scripts/sync-forks.mjs']);
-await run('pnpm', ['install', process.env.MW_PINNED_FORKS ? '--frozen-lockfile' : '--no-frozen-lockfile',
+const branch = process.env.CF_PAGES_BRANCH;
+const pinned = process.env.MW_PINNED_FORKS || (branch && branch !== 'develop');
+if (!pinned) await run(process.execPath, ['scripts/sync-forks.mjs']);
+await run('pnpm', ['install', pinned ? '--frozen-lockfile' : '--no-frozen-lockfile',
     '--ignore-scripts']);
 await run('pnpm', ['run', 'setup:microbit']);
 const docsBuild = await docs;
