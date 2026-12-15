@@ -397,6 +397,11 @@ class Blocks extends React.Component {
             this.ScratchBlocks.hideChaff();
         }
 
+        if (prevProps.customProceduresVisible && !this.props.customProceduresVisible &&
+            this.props.isVisible && this.workspace) {
+            this.workspace.markFocused();
+        }
+
         // Only rerender the toolbox when the blocks are visible and the xml is
         // different from the previously rendered toolbox xml.
         // Do not check against prevProps.toolboxXML because that may not have been rendered.
