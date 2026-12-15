@@ -106,6 +106,7 @@ export const writePullDiffCache = (pull, diff, refs = null, fileTexts = {}) => {
 export const pullMergeUpload = (data, pullIndex, artifacts) => ({
     sb3: artifacts.sb3,
     mergeTree: artifacts.tree,
+    expectedRevision: data.expectedRevision,
     expectedHead: data.expectedHead,
     pullId: pullIndex,
     sourceHead: data.sourceHead

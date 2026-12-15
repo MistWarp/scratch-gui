@@ -30,6 +30,7 @@ const syncResponse = changes => ({
     sourceProjectId: 'parent',
     sourceHead: 'b'.repeat(40),
     targetHead: 'a'.repeat(40),
+    expectedRevision: 'sync-revision',
     expectedHead: 'a'.repeat(40)
 });
 
@@ -114,7 +115,11 @@ describe('remix fork status', () => {
         const entries = buildProjectArtifactsFromFileEntries.mock.calls[0][0];
         expect(entries.map(entry => entry.path).sort()).toEqual(['Cat/main.fractch', 'Stage/main.fractch']);
         expect(api.uploadRemixSync).toHaveBeenCalledWith('remix', {
-            sb3: 'sb3', mergeTree: 'tree', expectedHead: 'a'.repeat(40), syncHead: 'b'.repeat(40)
+            sb3: 'sb3',
+            mergeTree: 'tree',
+            expectedRevision: 'sync-revision',
+            expectedHead: 'a'.repeat(40),
+            syncHead: 'b'.repeat(40)
         });
         expect(onSynced).toHaveBeenCalled();
         expect(wrapper.text()).toContain('Brought in the latest changes from flufi / Meowing Simulator.');

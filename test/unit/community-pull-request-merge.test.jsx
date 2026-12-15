@@ -56,6 +56,7 @@ const conflictMerge = {
     ok: true,
     merged: false,
     pull,
+    expectedRevision: 'pull-revision',
     expectedHead: sha('c'),
     sourceHead: sha('b'),
     targetProjectId: 'target',
@@ -179,6 +180,7 @@ describe('pull request merges', () => {
         await settle(wrapper);
 
         expect(api.uploadPullMerge).toHaveBeenCalledWith('target', expect.objectContaining({
+            expectedRevision: 'pull-revision',
             expectedHead: sha('c'),
             sourceHead: sha('b'),
             pullId: 2

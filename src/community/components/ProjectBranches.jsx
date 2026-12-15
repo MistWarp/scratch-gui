@@ -86,6 +86,7 @@ const ProjectBranches = ({id, canManage, onChange}) => {
         await api.uploadBranchMerge(startedFor, {
             sb3: artifacts.sb3,
             mergeTree: artifacts.tree,
+            expectedRevision: mergeData.expectedRevision,
             sourceBranch: mergeData.sourceBranch,
             targetBranch: mergeData.targetBranch,
             sourceHead: mergeData.sourceHead,

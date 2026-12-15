@@ -135,6 +135,7 @@ describe('project branch management', () => {
         api.mergeBranches.mockResolvedValue({
             ok: true,
             targetProjectId: '123',
+            expectedRevision: 'branch-revision',
             targetHead: mainHead,
             sourceHead: featureHead,
             sourceBranch: 'feature',
@@ -190,6 +191,7 @@ describe('project branch management', () => {
             sourceBranch: 'feature',
             targetBranch: 'main',
             sourceHead: featureHead,
+            expectedRevision: 'branch-revision',
             targetHead: mainHead
         }));
         expect(wrapper.text()).toContain('Merged feature into main.');

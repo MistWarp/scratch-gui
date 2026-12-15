@@ -37,7 +37,7 @@ const HistoryList = ({id, history, canRestore, onChange, baseUrl}) => {
     const requestRestore = commit => {
         if (restoring) return;
         setRestoreError(null);
-        setRestoreCandidate(commit);
+        setRestoreCandidate({...commit, expectedHead: history.head, expectedRevision: history.saveRevision});
     };
     const restore = async commit => {
         const actionId = id;
@@ -60,7 +60,9 @@ const HistoryList = ({id, history, canRestore, onChange, baseUrl}) => {
             const {buildSb3FromFileEntries} = await import('../../../lib/git/mwp.js');
             const sb3 = await buildSb3FromFileEntries(files);
             await api.uploadProject(actionId, sb3, null, null, {
-                expectedHead: project.gitHead,
+                expectedHead: commit.expectedHead || project.gitHead,
+                expectedRevision: commit.expectedRevision || project.saveRevision,
+                expectedEdited: project.edited,
                 restoreCommit: commit.sha,
                 restoreMessage: `Restored version ${commit.sha.slice(0, 7)}`
             });
@@ -70,6 +72,10 @@ const HistoryList = ({id, history, canRestore, onChange, baseUrl}) => {
         } catch (error) {
             if (idRef.current === actionId) {
                 setRestoreError(error.message || 'Could not restore this version.');
+                if (error.code === 'head_changed') {
+                    setRestoreCandidate(null);
+                    if (onChange) await onChange();
+                }
             }
         } finally {
             restoreLocks.current.delete(lockId);
