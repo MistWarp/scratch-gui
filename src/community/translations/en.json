@@ -3855,5 +3855,10 @@
   "Friends": "Friends",
   "Remove {value1} as a friend?": "Remove {value1} as a friend?",
   "You can send them a new friend request later.": "You can send them a new friend request later.",
-  "Add friend": "Add friend"
+  "Add friend": "Add friend",
+  "Commit your saved changes before merging branches.": "Commit your saved changes before merging branches.",
+  "Someone saved a newer copy. Review the latest changes before restoring.": "Someone saved a newer copy. Review the latest changes before restoring.",
+  "Could not restore this version.": "Could not restore this version.",
+  "Replace changes and restore": "Replace changes and restore",
+  "Restoring “{value1}” will replace your uncommitted changes. Commit them first to keep them.": "Restoring “{value1}” will replace your uncommitted changes. Commit them first to keep them."
 }

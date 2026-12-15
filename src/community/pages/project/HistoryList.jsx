@@ -3,7 +3,7 @@ import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {CircleDashed, History} from 'lucide-react';
 import {useCommunityIntl as useCommunityText} from '../../i18n.jsx';
-import api, {projectUrl} from '../../api';
+import api, {editorUrl, projectUrl} from '../../api';
 import GitGraph from '../../components/GitGraph.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
@@ -37,7 +37,12 @@ const HistoryList = ({id, history, canRestore, onChange, baseUrl}) => {
     const requestRestore = commit => {
         if (restoring) return;
         setRestoreError(null);
-        setRestoreCandidate({...commit, expectedHead: history.head, expectedRevision: history.saveRevision});
+        setRestoreCandidate({
+            ...commit,
+            expectedHead: history.head,
+            expectedRevision: history.saveRevision,
+            replacesChanges: Boolean(history.uncommitted)
+        });
     };
     const restore = async commit => {
         const actionId = id;
@@ -71,10 +76,12 @@ const HistoryList = ({id, history, canRestore, onChange, baseUrl}) => {
             if (onChange) await onChange();
         } catch (error) {
             if (idRef.current === actionId) {
-                setRestoreError(error.message || 'Could not restore this version.');
                 if (error.code === 'head_changed') {
                     setRestoreCandidate(null);
+                    setRestoreError(communityText('Someone saved a newer copy. Review the latest changes before restoring.'));
                     if (onChange) await onChange();
+                } else {
+                    setRestoreError(error.message || communityText('Could not restore this version.'));
                 }
             }
         } finally {
@@ -96,6 +103,7 @@ const HistoryList = ({id, history, canRestore, onChange, baseUrl}) => {
         );
     }
     const commitBase = baseUrl || projectUrl(id);
+    const versionName = (restoreCandidate?.message || communityText('Saved version')).split('\n')[0];
     if (history.graph?.nodes?.length) {
         return (
             <>
@@ -114,16 +122,26 @@ const HistoryList = ({id, history, canRestore, onChange, baseUrl}) => {
                     <ConfirmModal
                         icon={History}
                         title={communityText('Restore this version?')}
-                        confirmLabel={communityText('Restore version')}
+                        destructive={restoreCandidate.replacesChanges}
+                        confirmLabel={restoreCandidate.replacesChanges ?
+                            communityText('Replace changes and restore') :
+                            communityText('Restore version')}
                         busy={Boolean(restoring)}
                         busyLabel={communityText('Restoring…')}
                         error={restoreError}
                         onConfirm={() => restore(restoreCandidate)}
                         onCancel={() => setRestoreCandidate(null)}
                     >
-                        {communityText('{value1} will become the current project. Newer versions will stay in the history.', {
-                            value1: (restoreCandidate.message || communityText('Saved version')).split('\n')[0]
-                        })}
+                        <p className={styles.restoreSummary}>
+                            {restoreCandidate.replacesChanges ? (
+                                <React.Fragment>
+                                    {communityText('Restoring “{value1}” will replace your uncommitted changes. Commit them first to keep them.', {value1: versionName})}
+                                    <a href={editorUrl({platformProject: id})}>{communityText('Open in editor')}</a>
+                                </React.Fragment>
+                            ) : communityText('{value1} will become the current project. Newer versions will stay in the history.', {
+                                value1: versionName
+                            })}
+                        </p>
                     </ConfirmModal>
                 ) : null}
             </>
