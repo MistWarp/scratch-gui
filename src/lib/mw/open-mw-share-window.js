@@ -81,6 +81,17 @@ const openMistWarpShareWindow = ({vm, initialTitle, initialError, initialMessage
                     action,
                     student: isStudentSession(),
                     onClose: cleanup,
+                    onResult: () => {
+                        if (!shareWindow?.fitToViewport || shareWindow.isMaximized || window.innerWidth <= 900) return;
+                        const headerHeight = shareWindow.element.clientHeight - container.clientHeight;
+                        container.style.height = 'auto';
+                        const height = headerHeight + container.scrollHeight;
+                        container.style.height = '100%';
+                        shareWindow.minHeight = Math.min(height, 160);
+                        shareWindow.y += (shareWindow.height - height) / 2;
+                        shareWindow.height = height;
+                        shareWindow.fitToViewport();
+                    },
                     onRegisterBusyCheck: check => {
                         isBusy = check;
                     },

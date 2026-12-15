@@ -17,6 +17,12 @@
     color: $text-primary;
 }
 
+@media (max-width: 900px) {
+    .layout {
+        --history-gutter: $history-padding;
+    }
+}
+
 .toolbar,
 .tools,
 .navButton,

@@ -10,7 +10,8 @@ import {
     getRememberedPlatformProjectState,
     getScratchOrigin,
     publishToMistWarp,
-    rememberPlatformProject
+    rememberPlatformProject,
+    retryProjectShare
 } from '../../../src/lib/community/publish.js';
 import {getProject, request} from '../../../src/lib/community/api.js';
 import {getState as getIdentityState, login, shareProject, subscribe} from '../../../src/lib/rotur/identity.js';
@@ -26,7 +27,8 @@ jest.mock('../../../src/lib/community/publish.js', () => ({
     rememberPlatformProject: jest.fn(),
     captureThumbnailDataUri: jest.fn(() => Promise.resolve(null)),
     prepareThumbnailBlob: jest.fn(() => Promise.resolve(null)),
-    publishToMistWarp: jest.fn()
+    publishToMistWarp: jest.fn(),
+    retryProjectShare: jest.fn()
 }));
 jest.mock('../../../src/lib/community/api.js', () => ({
     getProject: jest.fn(),
@@ -67,6 +69,7 @@ describe('MistWarp share window workflows', () => {
         embedRepoIntoSb3Blob.mockReset();
         downloadBlob.mockClear();
         publishToMistWarp.mockReset();
+        retryProjectShare.mockReset();
         request.mockResolvedValue({agreement: {accepted: true, version: 1}});
         getRememberedPlatformProjectState.mockReturnValue(null);
         getScratchOrigin.mockReturnValue(null);
@@ -336,22 +339,44 @@ describe('MistWarp share window workflows', () => {
         wrapper.unmount();
     });
 
-    test('a retry can save the project its first attempt created', async () => {
+    test('a sharing retry only shares the project saved on the first attempt', async () => {
+        const saved = {id: 'p1', remoteWarnings: [], shared: false, url: '/project/p1', shareRetry: {head: 'first'}};
         publishToMistWarp.mockImplementationOnce(async () => {
             getRememberedPlatformProjectState.mockReturnValue({id: 'p1'});
-            throw new Error('Could not share');
+            return saved;
+        });
+        retryProjectShare.mockResolvedValue({...saved, shared: true, shareRetry: null});
+        const onResult = jest.fn();
+        const wrapper = makeWindow('save', {onResult});
+        wrapper.setState({share: true});
+        await wrapper.instance().handlePublish();
+        expect(onResult).toHaveBeenCalledTimes(1);
+        expect(wrapper.text()).toContain('Your project is saved.');
+        expect(wrapper.state('error')).toBeNull();
+        const retry = wrapper.findWhere(node => node.prop('onClick') === wrapper.instance().handleRetrySharing);
+        expect(retry).toHaveLength(1);
+        await retry.prop('onClick')();
+        expect(onResult).toHaveBeenCalledTimes(2);
+        expect(retryProjectShare).toHaveBeenCalledWith(expect.objectContaining({saved, shareProject}));
+        expect(publishToMistWarp).toHaveBeenCalledTimes(1);
+        expect(wrapper.state('done')).toEqual(expect.objectContaining({id: 'p1', shared: true}));
+        expect(wrapper.instance().props.onPublished).toHaveBeenCalledTimes(1);
+        wrapper.unmount();
+    });
+
+    test('an interrupted first upload can retry the project it created', async () => {
+        publishToMistWarp.mockImplementationOnce(async () => {
+            getRememberedPlatformProjectState.mockReturnValue({id: 'p1'});
+            throw Object.assign(new Error('Upload timed out'), {
+                code: 'upload_processing_timeout', createdProjectId: 'p1'
+            });
         });
         publishToMistWarp.mockResolvedValueOnce({id: 'p1', remoteWarnings: [], shared: false, url: '/project/p1'});
         const wrapper = makeWindow('save');
-
         await wrapper.instance().handlePublish();
-        expect(wrapper.state('error')).toBe('Could not share');
-
         await wrapper.instance().handlePublish();
-
         expect(publishToMistWarp).toHaveBeenCalledTimes(2);
-        expect(wrapper.state('error')).toBeNull();
-        expect(wrapper.state('done')).toEqual(expect.objectContaining({id: 'p1'}));
+        expect(wrapper.state('done')).toMatchObject({id: 'p1'});
         wrapper.unmount();
     });
 

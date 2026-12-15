@@ -341,6 +341,42 @@ test('missing tree data during commit staging is recoverable from the save windo
     })).rejects.toMatchObject({code: 'history_unavailable'});
 });
 
+test('an index rewritten later cannot hide same-size worktree edits made in one second', async () => {
+    const {getRepoChanges} = require('../../../src/lib/git/browser-git.js');
+    const fs = getFs();
+    const original = fs.promises;
+    fs.promises = Object.create(original);
+    const timestamp = 1700000000000;
+    fs.promises.lstat = async path => {
+        const info = await original.lstat(path);
+        if (info.isFile() && !path.includes('/.git/')) {
+            Object.assign(info, {mtimeMs: timestamp, ctimeMs: timestamp});
+        }
+        return info;
+    };
+    fs.promises.stat = async path => {
+        const info = await original.stat(path);
+        if (path.endsWith('/.git/index')) info.mtimeMs = timestamp + 2000;
+        return info;
+    };
+    try {
+        const {manifest} = await createMwp({sb3Files: projectFiles(0)});
+        const vm = {saveProjectSb3DontZip: () => projectFiles(5)};
+        expect(await getRepoChanges(vm)).toContainEqual(expect.objectContaining({description: 'modified'}));
+        signedIn();
+        const retry = await createMwp({
+            sb3Files: projectFiles(5),
+            commitChanges: true,
+            requireChanges: true,
+            message: 'Change score'
+        });
+        expect(retry.manifest.head).not.toBe(manifest.head);
+        expect(await getRepoChanges(vm)).toEqual([]);
+    } finally {
+        fs.promises = original;
+    }
+});
+
 test('a failed upload restores the old ref and index without losing edits or breaking retry', async () => {
     const {manifest: initial} = await createMwp({sb3Files: projectFiles(0)});
     const fs = getFs();

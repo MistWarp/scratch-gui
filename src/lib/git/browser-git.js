@@ -103,23 +103,25 @@ const ensureParentDir = async (pfs, filePath) => {
     }
 };
 
-const projectStatusMatrix = async (fs, dir) => {
-    const indexPath = `${dir}/.git/index`;
-    const index = await exists(fs.promises, indexPath) ? await fs.promises.stat(indexPath) : null;
-    if (!index) return git.statusMatrix({fs, dir, refresh: false});
-    const indexSecond = Math.floor(index.mtimeMs / 1000);
+const projectStatusMatrix = (fs, dir, files) => {
     const promises = Object.create(fs.promises);
     promises.lstat = async path => {
         const stat = await fs.promises.lstat(path);
-        if (stat.isFile() && !path.startsWith(`${dir}/.git/`) && Math.floor(stat.mtimeMs / 1000) >= indexSecond) {
+        if (stat.isFile() && !path.startsWith(`${dir}/.git/`)) {
             return Object.assign(Object.create(stat), {mtimeSeconds: -1, mtimeNanoseconds: 0});
         }
         return stat;
     };
+    if (files) {
+        promises.readFile = (path, options) => {
+            const data = path?.startsWith(`${dir}/`) && files.get(path.slice(dir.length + 1));
+            return data ? Promise.resolve(data) : fs.promises.readFile(path, options);
+        };
+    }
     return git.statusMatrix({fs: {promises}, dir, refresh: false});
 };
 
-const stageAll = async (fs, dir, {onProgress} = {}) => {
+const stageAll = async (fs, dir, {onProgress, files} = {}) => {
     if (!fs || !dir || typeof dir !== 'string') {
         throw new Error('Invalid filesystem or directory');
     }
@@ -128,7 +130,7 @@ const stageAll = async (fs, dir, {onProgress} = {}) => {
         onProgress({phase: 'status', message: 'Computing file status…', completed: 0, total: 1});
     }
 
-    const matrix = await projectStatusMatrix(fs, dir);
+    const matrix = await projectStatusMatrix(fs, dir, files);
     const rows = matrix.filter(row => row && row[0] !== '.gitignore' &&
         !(row[1] === 1 && row[2] === 1 && row[3] === 1));
     const total = Math.max(1, rows.length);
@@ -373,7 +375,7 @@ const initRepo = async ({
                     vm, sb3Files, fs: pfs, dir, onProgress, verify: !allowLoss
                 });
                 if (written && written.differences.length) throw notExactError(written.differences);
-                await stageAll(fs, dir, {onProgress});
+                await stageAll(fs, dir, {onProgress, files: written?.files});
             }
 
             const commitOptions = {
@@ -509,8 +511,8 @@ const getRepoChanges = vm => withHistoryWorkspace(async () => {
     const fs = getFs();
     const pfs = fs.promises;
     const dir = REPO_DIR;
-    await writeProjectToFractchTree({vm, fs: pfs, dir});
-    const status = await projectStatusMatrix(fs, dir);
+    const written = await writeProjectToFractchTree({vm, fs: pfs, dir});
+    const status = await projectStatusMatrix(fs, dir, written?.files);
     return status.map(row => {
         const [filepath] = row;
         const description = describeRepoChange(row);
@@ -908,7 +910,7 @@ const commitProject = async ({
 
         // Ensure any new files are discoverable by isomorphic-git (it uses callback fs,
         // but LightningFS mirrors state).
-        await stageAll(fs, dir, {onProgress});
+        await stageAll(fs, dir, {onProgress, files: written?.files});
 
         // After staging, ensure there are changes to commit.
         // If there are no differences, abort the commit.
@@ -1426,7 +1428,7 @@ const commitSb3 = async ({
         onProgress({phase: 'snapshot', message: 'Converting project to fractch…'});
     }
 
-    await writeProjectToFractchTree({
+    const written = await writeProjectToFractchTree({
         sb3ArrayBuffer,
         fs: pfs,
         dir: REPO_DIR,
@@ -1434,7 +1436,7 @@ const commitSb3 = async ({
         vm: vm
     });
 
-    await stageAll(fs, REPO_DIR, {onProgress});
+    await stageAll(fs, REPO_DIR, {onProgress, files: written?.files});
 
     const authorUsed = author || getDefaultAuthor();
     if (author) setDefaultAuthor(author);

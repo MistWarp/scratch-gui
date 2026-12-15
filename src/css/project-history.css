@@ -1,4 +1,4 @@
-$history-gutter: clamp(0.75rem, 3.125cqi, 1rem);
+$history-gutter: var(--history-gutter, 1rem);
 $history-gap: 0.5rem;
 $history-padding: 0.75rem;
 $history-control: 2.25rem;

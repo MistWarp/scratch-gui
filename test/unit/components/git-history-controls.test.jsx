@@ -45,6 +45,7 @@ describe('git history controls', () => {
         select.simulate('click');
         expect(onSelectCommit).toHaveBeenCalled();
         expect(select.prop('data-oid')).toBe('c2');
+        view.unmount();
     });
 
     test('searches by author and short ID, opens results with Enter and clears with Escape', () => {
@@ -113,6 +114,7 @@ describe('git history controls', () => {
         expect(rows.first().text()).toContain('2 files changed since the last commit');
         rows.first().simulate('click');
         expect(onSelectWorktree).toHaveBeenCalled();
+        view.unmount();
     });
 
     test('offers other commits to compare with', () => {
@@ -127,6 +129,7 @@ describe('git history controls', () => {
         expect(options).toEqual(['', 'c2', 'c1']);
         view.find('select').simulate('change', {target: {value: 'c1'}});
         expect(onChangeBase).toHaveBeenCalled();
+        view.unmount();
     });
 
     test('explains that the first commit is all new and offers restore for it', () => {
@@ -139,6 +142,7 @@ describe('git history controls', () => {
         expect(view.find('select option').map(option => option.prop('value'))).toEqual(['', 'c3', 'c2']);
         expect(view.find('button[data-oid="c1"]').filterWhere(button => button.text().includes('Restore')))
             .toHaveLength(1);
+        view.unmount();
     });
 
     test('says when changes could not be loaded', () => {
@@ -149,6 +153,7 @@ describe('git history controls', () => {
 
         expect(view.text()).toContain('Could not load the changes for this commit.');
         expect(view.text()).toContain('Object not found');
+        view.unmount();
     });
 
     test('a connection has an explicit push action and the empty URL cannot be submitted', () => {

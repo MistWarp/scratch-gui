@@ -442,6 +442,9 @@ const publishWorkspace = async ({
                 console.warn('Could not undo the pending commit', rollbackError);
             }
         }
+        if (createdNow && !uploadedProject && e.code === 'upload_processing_timeout') {
+            e.createdProjectId = platformId;
+        }
         if (createdNow && !uploadedProject && e.code !== 'upload_processing_timeout') {
             try {
                 await deleteProject(platformId);
@@ -466,10 +469,15 @@ const publishWorkspace = async ({
     }
 
     let shared = Boolean(platformProject && platformProject.shared);
+    let shareRetry = null;
     if (share && createdNow && !shared && platformProject.isOwner && !isStudentSession()) {
         onProgress({phase: 'publish', message: 'Sharing'});
-        await shareProject(platformId);
-        shared = true;
+        try {
+            await shareProject(platformId);
+            shared = true;
+        } catch {
+            shareRetry = saveBaseFor(platformProject);
+        }
     }
     rememberPlatformProject({...platformProject, id: platformId, shared});
 
@@ -491,8 +499,26 @@ const publishWorkspace = async ({
         platformProject.vanitySlug.trim() : '';
     const projectLink = /^[A-Za-z0-9-]{3,40}$/.test(vanitySlug) ?
         `/p/${encodeURIComponent(vanitySlug)}` : `/project/${platformId}`;
-    return {id: platformId, url: projectLink, shared, remoteWarnings};
+    return {id: platformId, url: projectLink, shared, remoteWarnings, ...(shareRetry ? {shareRetry} : {})};
 };
+
+const retryProjectShare = ({vm, saved, shareProject = publishProject}) => withProjectOperation(vm, async () => {
+    if (!saved?.id || !saved.shareRetry || saved.id !== getRememberedPlatformProject() || isStudentSession()) {
+        throw new Error('Open your saved project before sharing it.');
+    }
+    const {project} = await getProject(saved.id, {cache: false});
+    if (!project.isOwner || project.id !== saved.id || getRememberedPlatformProject() !== saved.id) {
+        throw new Error('Open your saved project before sharing it.');
+    }
+    if (!saveBaseMatches(saved.shareRetry, project)) {
+        throw Object.assign(new Error('The saved project changed. Review the latest copy before sharing.'), {
+            code: 'head_changed'
+        });
+    }
+    if (!project.shared) await shareProject(saved.id);
+    rememberPlatformProject({...project, shared: true});
+    return {...saved, shared: true, shareRetry: null};
+});
 
 // Save feedback ('uploading' -> 'cloud' | 'cloudFailed') drives the menu bar
 // save status for every upload: Ctrl+S, autosave and the save window.
@@ -511,6 +537,7 @@ export {
     snapshotPlatformProject,
     restorePlatformProject,
     publishToMistWarp,
+    retryProjectShare,
     startProjectHistory,
     captureThumbnail,
     captureThumbnailDataUri,

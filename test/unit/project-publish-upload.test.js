@@ -44,7 +44,9 @@ jest.mock('../../src/lib/git/project-history.js', () => ({
     setRemoteProjectHistory: jest.fn()
 }));
 
-const {publishToMistWarp, rememberPlatformProject, startProjectHistory} = require('../../src/lib/community/publish.js');
+const {
+    publishToMistWarp, rememberPlatformProject, retryProjectShare, startProjectHistory
+} = require('../../src/lib/community/publish.js');
 const {projectSession} = require('../../src/modules/project-session');
 
 describe('MistWarp project upload packaging', () => {
@@ -335,6 +337,43 @@ describe('MistWarp project upload packaging', () => {
         expect(shareProject).toHaveBeenCalledWith('project-1');
         expect(api.publishProject).not.toHaveBeenCalled();
         expect(result.shared).toBe(true);
+    });
+
+    test('a sharing failure can be retried without another commit or upload', async () => {
+        const shareProject = jest.fn().mockRejectedValueOnce(new Error('offline'))
+            .mockResolvedValueOnce({});
+        const vm = {saveProjectSb3DontZip: jest.fn(() => ({'project.json': '{}'}))};
+        const project = {
+            id: 'project-1', isOwner: true, gitHead: 'abc', saveRevision: 'saved', gitBranch: 'main'
+        };
+        mockUploadProject.mockResolvedValue({ok: true, project});
+        mockGetProject.mockResolvedValue({project});
+        const saved = await publishToMistWarp({vm, title: 'Pong', share: true, shareProject});
+        expect(saved).toMatchObject({id: project.id, shared: false, shareRetry: {head: 'abc', revision: 'saved'}});
+        await expect(retryProjectShare({vm, saved, shareProject})).resolves.toMatchObject({
+            id: project.id, shared: true
+        });
+        expect(shareProject.mock.calls).toEqual([[project.id], [project.id]]);
+        expect(mockCreateMwp).toHaveBeenCalledTimes(1);
+        expect(mockUploadProject).toHaveBeenCalledTimes(1);
+        expect(vm.saveProjectSb3DontZip).toHaveBeenCalledTimes(1);
+        expect(mockReportActionableError).not.toHaveBeenCalled();
+    });
+
+    test('sharing cannot be retried for another person, a different project or a newer upload', async () => {
+        const shareProject = jest.fn();
+        const vm = {};
+        const project = {id: 'p1', isOwner: true, gitHead: 'abc', saveRevision: 'saved'};
+        const saved = {id: 'p1', shareRetry: {head: 'abc', revision: 'saved'}};
+        rememberPlatformProject(project);
+        mockGetProject.mockResolvedValueOnce({project: {...project, saveRevision: 'newer'}});
+        await expect(retryProjectShare({vm, saved, shareProject})).rejects.toMatchObject({code: 'head_changed'});
+        mockGetProject.mockResolvedValueOnce({project: {...project, isOwner: false}});
+        await expect(retryProjectShare({vm, saved, shareProject})).rejects.toThrow();
+        rememberPlatformProject({id: 'another'});
+        await expect(retryProjectShare({vm, saved, shareProject})).rejects.toThrow();
+        expect(shareProject).not.toHaveBeenCalled();
+        expect(mockUploadProject).not.toHaveBeenCalled();
     });
 
     test('remembers the open project\'s title and creator for remix credit', () => {
