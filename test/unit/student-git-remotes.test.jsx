@@ -20,8 +20,9 @@ const collectElements = (node, found = []) => {
     return found;
 };
 
-const sidebarViews = modal => collectElements(modal.render())
-    .filter(element => element.props && element.props.label && typeof element.props.value === 'string')
+const navigationViews = modal => collectElements(modal.render())
+    .filter(element => element.type === 'button' && element.props['aria-label'] &&
+        typeof element.props.value === 'string')
     .map(element => element.props.value);
 
 const modalProps = extra => Object.assign({
@@ -65,10 +66,20 @@ describe('git remotes for class accounts', () => {
         setGitModalInitialView('remote');
         const modal = new GitModalComponent(modalProps({remotesDisabled: true, onAddRemote: jest.fn()}));
         expect(modal.state.currentView).toBe('history');
-        expect(sidebarViews(modal)).toEqual(['history', 'branches']);
+        expect(navigationViews(modal)).toEqual(['history', 'branches']);
         modal.state.currentView = 'remote';
         expect(collectElements(modal.renderContent()).some(element =>
             element.props && element.props.onClick === modal.props.onAddRemote)).toBe(false);
+    });
+
+    test('no inert tabs or initialization prompt appear when saved history fails to load', () => {
+        const onRefresh = jest.fn();
+        const modal = new GitModalComponent(modalProps({initialized: false, historyFailed: true, onRefresh}));
+        expect(navigationViews(modal)).toEqual([]);
+        const empty = shallow(modal.renderContent());
+        expect(empty.find('input')).toHaveLength(0);
+        empty.find('button').simulate('click');
+        expect(onRefresh).toHaveBeenCalledTimes(1);
     });
 
     test('a student can start local history but cannot clone', () => {
@@ -83,7 +94,7 @@ describe('git remotes for class accounts', () => {
         setGitModalInitialView('remote');
         const modal = new GitModalComponent(modalProps());
         expect(modal.state.currentView).toBe('remote');
-        expect(sidebarViews(modal)).toEqual(['history', 'branches', 'remote']);
+        expect(navigationViews(modal)).toEqual(['history', 'branches', 'remote']);
         const empty = shallow(new GitModalComponent(modalProps({initialized: false})).renderNotInitialized());
         expect(empty.find('input')).toHaveLength(1);
     });

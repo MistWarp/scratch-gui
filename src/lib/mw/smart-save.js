@@ -1,3 +1,5 @@
+import {projectSession} from '../../modules/project-session';
+import {withHistoryWorkspace} from '../../modules/project-history';
 import {guardSavedCallback} from './save-guard.js';
 import {isProjectOperationActive, isProjectOperationActiveError, withProjectOperation} from '../project-operation.js';
 import openMistWarpShareWindow from './open-mw-share-window.js';
@@ -50,7 +52,9 @@ const runSmartSave = async ({vm, title, onSaved}) => {
         let blob;
         try {
             ({blob} = await withProjectOperation(vm, () =>
-                createMwp({vm, message: 'Save MistWarp project', commitChanges: false, compact: true})));
+                withHistoryWorkspace(() => createMwp({
+                    vm, message: 'Save MistWarp project', commitChanges: false, compact: true
+                }))));
         } catch (e) {
             if (isProjectOperationActiveError(e)) {
                 // Another operation started first; nothing was attempted.
@@ -73,7 +77,7 @@ const runSmartSave = async ({vm, title, onSaved}) => {
         return false;
     }
 
-    if (!(await agreementAccepted())) {
+    if (projectSession(vm).historyHydration?.replaceHistory || !(await agreementAccepted())) {
         openMistWarpShareWindow({vm, initialTitle: title, action: 'update', onPublished: onSavedIfCurrent});
         return false;
     }

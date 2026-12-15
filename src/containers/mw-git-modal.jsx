@@ -1,4 +1,11 @@
 import {withProjectReplacement} from '../lib/project-replacement.js';
+import {isProjectOperationActive, projectRevision, withProjectOperation} from '../lib/project-operation.js';
+import {getRememberedPlatformProjectState, publishToMistWarp, startProjectHistory} from '../lib/community/publish.js';
+import communityEnabled from '../lib/community/enabled.js';
+import openMistWarpShareWindow from '../lib/mw/open-mw-share-window.js';
+import smartSave, {guardSavedCallback} from '../lib/mw/smart-save.js';
+import {setProjectChanged, setProjectUnchanged} from '../reducers/project-changed.js';
+import {availableBranchName, withHistoryWorkspace} from '../modules/project-history';
 import {detachWorkspace} from '../lib/workspace-state.js';
 import PropTypes from 'prop-types';
 import React from 'react';
@@ -21,7 +28,7 @@ import {
     initRepo,
     createBranch,
     checkoutBranchAndRestore,
-    checkoutCommitAndRestore,
+    restoreCommitChanges,
     readSnapshotAtCommit,
     deleteRepo,
     deleteBranch,
@@ -79,7 +86,7 @@ const isDiffable = filepath => /\.(fractch|svg|json|txt|md)$/i.test(filepath || 
 // Cheap content signature so a live-refreshing diff only re-renders when it changed.
 const diffSignature = diff => (diff && Array.isArray(diff.hunks) ? JSON.stringify(diff.hunks) : '');
 
-export const loadClonedProject = async (vm, projectTitle) => {
+export const loadClonedProject = async (vm, projectTitle, {backedUp = false} = {}) => {
     if (!(await repoHasFractch())) {
         await deleteRepo();
         throw new Error('That repository is not a fractch project (no .fractch files found).');
@@ -90,7 +97,7 @@ export const loadClonedProject = async (vm, projectTitle) => {
     const bytes = await buildSb3FromFractchTree({fs: pfs, dir: REPO_DIR});
     const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
 
-    await RestorePointAPI.createSafetyRestorePoint(vm, projectTitle);
+    if (!backedUp) await RestorePointAPI.createSafetyRestorePoint(vm, projectTitle);
     vm.quit();
     await vm.loadProject(buffer, {skipGitImport: true, mwPreserveProjectSource: true});
     try {
@@ -111,6 +118,8 @@ const palette = [
 const stateFromHistory = (data, currentState = {}) => {
     const status = data && data.status ? data.status : {};
     const graph = data && data.graph ? data.graph : {branches: [], nodes: [], branchLogs: []};
+    const moved = status.currentBranch !== currentState.currentBranch ||
+        status.commits?.[0]?.oid !== currentState.commits?.[0]?.oid;
     const hasCommits = Array.isArray(status.commits) && status.commits.length > 0;
     const branchColors = {};
     (graph.branches || []).forEach((branch, index) => {
@@ -118,6 +127,14 @@ const stateFromHistory = (data, currentState = {}) => {
     });
     const remotes = Array.isArray(data && data.remotes) ? data.remotes : [];
     return {
+        ...(moved ? {
+            historySelection: null,
+            historyDetail: null,
+            mergeSourceBranch: '',
+            mergeConflicts: [],
+            mergePreview: null,
+            mergeResolutions: {}
+        } : {}),
         initialized: Boolean(status.initialized) && hasCommits,
         currentBranch: status.currentBranch || null,
         branches: status.branches || [],
@@ -130,10 +147,7 @@ const stateFromHistory = (data, currentState = {}) => {
         changes: status.changes || [],
         remotes,
         readmeContent: currentState.readmeDirty ? currentState.readmeContent : ((data && data.readme) || ''),
-        pushRemote: (remotes[0] && remotes[0].name) || currentState.pushRemote || 'origin',
-        pushBranch: currentState.pushBranch || status.currentBranch ||
-            (Array.isArray(status.branches) && status.branches.includes('main') ?
-                'main' : (status.branches && status.branches[0])) || ''
+        pushed: moved ? null : currentState.pushed
     };
 };
 
@@ -162,6 +176,7 @@ export class TWGitModal extends React.Component {
             authorName: props.roturUsername || author.name,
             authorEmail: author.email,
             newBranchName: '',
+            mergePreview: null,
             mergeSourceBranch: '',
             mergeConflicts: [],
             mergeResolutions: {},
@@ -170,12 +185,11 @@ export class TWGitModal extends React.Component {
             remotes: preloaded.remotes || [],
             newRemoteName: 'origin',
             newRemoteUrl: '',
-            pushRemote: preloaded.pushRemote || 'origin',
-            pushBranch: preloaded.pushBranch || '',
+            pushed: null,
             remoteToken: readLocal(TOKEN_KEY, ''),
             // Clone
             cloneUrl: '',
-            cloneConfirm: false,
+            historyFailed: false,
             // Readme
             readmeContent: preloaded.readmeContent || '',
             readmeDirty: false,
@@ -217,9 +231,9 @@ export class TWGitModal extends React.Component {
             'handleRefresh',
             'handleInit',
             'handleClone',
-            'handleCancelClone',
             'handleChangeCloneUrl',
             'handleCommit',
+            'handleSave',
             'handleUndoCommit',
             'handleCheckoutBranch',
             'handleCreateBranch',
@@ -241,8 +255,6 @@ export class TWGitModal extends React.Component {
             'handleClearDiff',
             'handleChangeNewRemoteName',
             'handleChangeNewRemoteUrl',
-            'handleChangePushRemote',
-            'handleChangePushBranch',
             'handleChangeRemoteToken',
             'handleAddRemote',
             'handleRemoveRemote',
@@ -270,14 +282,13 @@ export class TWGitModal extends React.Component {
             ],
             handleCheckoutBranch: [
                 'Switch branches',
-                'Back up and switch branch',
-                'The selected branch replaces the code in the editor. Uncommitted edits are not ' +
-                    'carried to the other branch.'
+                'Back up and switch',
+                'Your uncommitted edits will stay in the backup. The editor will load the selected branch.'
             ],
             handleRestoreCommit: [
-                'Open this history version',
-                'Back up and open version',
-                'This replaces the editor code with the selected version. Existing commits remain in history.'
+                'Restore this version',
+                'Back up and restore',
+                'This loads the selected version as edits on your current branch. All commits stay in history.'
             ],
             handleDeleteRepo: [
                 'Delete local project history',
@@ -288,12 +299,12 @@ export class TWGitModal extends React.Component {
             handleDeleteBranch: [
                 'Delete this branch',
                 'Delete branch',
-                'Commits found only on this branch may become inaccessible. Download an MWP first to keep its history.'
+                'Only merged branches can be removed. Save the project to keep this change.'
             ],
             handleApplyMerge: [
                 'Apply this merge',
                 'Back up and apply merge',
-                'This replaces the editor code with the merge result. Uncommitted edits are not included in the merge.'
+                'The editor will load the merged project. Save it to keep the merge.'
             ]
         };
         for (const [method, [title, action, message]] of Object.entries(replacements)) {
@@ -302,17 +313,27 @@ export class TWGitModal extends React.Component {
                 if (this.state.busy || this.confirmingAction) return false;
                 // React releases synthetic event fields before the dialog resolves.
                 args = args.map(arg => (arg && (arg.currentTarget || arg.target) ? {
-                    currentTarget: {dataset: {...arg.currentTarget?.dataset}},
+                    currentTarget: {dataset: {...arg.currentTarget?.dataset}, value: arg.currentTarget?.value},
                     target: {value: arg.target?.value}
                 } : arg));
                 if (method === 'handleClone' && !this.state.cloneUrl.trim()) return false;
+                if (method === 'handleCheckoutBranch' &&
+                    args[0]?.currentTarget?.value === this.state.currentBranch) return false;
                 this.confirmingAction = true;
                 try {
-                    const accepted = await new Promise(resolve => this.props.openSimpleDialog({
+                    const vm = this.props.vm;
+                    let cleanSwitch = false;
+                    if (method === 'handleCheckoutBranch' && this.state.changes?.length === 0) {
+                        await this.waitForPollIdle();
+                        await this.ensureLocalHistory();
+                        const before = projectRevision(vm);
+                        cleanSwitch = !(await getRepoChanges(vm)).length && before === projectRevision(vm);
+                        if (!this._isMounted) return false;
+                    }
+                    const accepted = cleanSwitch || await new Promise(resolve => this.props.openSimpleDialog({
                         type: 'confirm',
                         title,
-                        message: `${message} A device backup keeps your current code. ` +
-                            'Cancel leaves everything as it is.',
+                        message,
                         choices: [{value: 'continue', label: action}],
                         onOk: () => resolve(true),
                         onCancel: () => resolve(false)
@@ -321,7 +342,10 @@ export class TWGitModal extends React.Component {
                     await withProjectReplacement(this.props.vm, this.props.projectTitle || 'Before history change',
                         () => perform(...args));
                     if (method === 'handleClone') detachWorkspace(this.props.vm);
-                    else projectSession(this.props.vm).pendingDiskOverwrite = true;
+                    else {
+                        projectSession(this.props.vm).pendingDiskOverwrite = true;
+                        this.props.onProjectChanged?.();
+                    }
                     return true;
                 } catch (error) {
                     this.setStateIfMounted({error: error.message});
@@ -338,11 +362,7 @@ export class TWGitModal extends React.Component {
         this._unsubscribeHistory = subscribeProjectHistory(this.handleHistoryState);
         this._unsubscribeRoturGit = onRoturGitConnectionChange(this.handleRoturGitChange);
         const historyState = getProjectHistoryState();
-        if (historyState.phase === 'ready') {
-            this.handleHistoryState(historyState);
-        } else if (historyState.phase !== 'loading') {
-            this.refresh();
-        }
+        if (historyState.phase !== 'loading') this.refresh();
         // Re-check working changes only when the VM reports an actual project
         // edit, debounced so a burst of edits triggers a single re-serialization.
         if (this.props.vm && typeof this.props.vm.on === 'function') {
@@ -381,8 +401,14 @@ export class TWGitModal extends React.Component {
         if (historyState.phase === 'loading') {
             this.setStateIfMounted({busy: true, busyMessage: 'Loading project history…', error: null});
         } else if (historyState.phase === 'ready') {
+            if (historyState.data.remote && historyState.data.hasWorkspace && !this._refreshing) {
+                this.refresh();
+                return;
+            }
+            this._historyToken = null;
             this.setStateIfMounted(current => ({
                 ...stateFromHistory(historyState.data, current),
+                historyFailed: false,
                 busy: false,
                 busyMessage: null,
                 busyProgress: null,
@@ -390,6 +416,7 @@ export class TWGitModal extends React.Component {
             }));
         } else if (historyState.phase === 'error') {
             this.setStateIfMounted({
+                historyFailed: true,
                 busy: false,
                 busyMessage: null,
                 error: historyState.error && historyState.error.message ?
@@ -406,8 +433,11 @@ export class TWGitModal extends React.Component {
     pollChanges () {
         // Skip while another operation is running, before init, or if a poll is
         // still in flight (computing status re-serializes the project).
-        if (this._pollPromise || this.state.busy || !this.state.initialized ||
-            !isProjectHistoryHydrated(this.props.vm)) return;
+        if (!this._isMounted || !this.state.initialized || !isProjectHistoryHydrated(this.props.vm)) return;
+        if (this._pollPromise || this.state.busy || isProjectOperationActive(this.props.vm)) {
+            this.handleProjectChanged();
+            return;
+        }
         this._pollPromise = this.runPoll().finally(() => {
             this._pollPromise = null;
         });
@@ -428,16 +458,21 @@ export class TWGitModal extends React.Component {
     }
 
     ensureHistorySelection () {
-        if (!this.state.initialized) return;
+        if (!this.state.initialized || this.state.busy) return;
         const selection = this.state.historySelection;
         const nodes = this.state.graphNodes || [];
         const hasChanges = Array.isArray(this.state.changes) && this.state.changes.length > 0;
+        const head = this.state.graphBranchLogs.find(logEntry =>
+            logEntry.branch === this.state.currentBranch)?.oids?.[0];
         const preferred = hasChanges ? {kind: 'worktree'} :
-            (nodes.length ? {kind: 'commit', oid: nodes[0].oid, base: null} : null);
+            (nodes.length ? {kind: 'commit', oid: head || nodes[0].oid, base: null} : null);
         const stillThere = selection && (selection.kind === 'worktree' ? hasChanges :
             nodes.some(node => node.oid === selection.oid));
         const samePlace = (a, b) => Boolean(a && b) && a.kind === b.kind && a.oid === b.oid;
-        if (stillThere && !(selection.auto && preferred && !samePlace(selection, preferred))) return;
+        if (stillThere && !(selection.auto && preferred && !samePlace(selection, preferred))) {
+            if (!this._historyToken) this.selectHistory(selection);
+            return;
+        }
         if (preferred) this.selectHistory({...preferred, auto: true});
         else if (selection) this.setState({historySelection: null, historyDetail: null});
     }
@@ -478,7 +513,7 @@ export class TWGitModal extends React.Component {
     }
 
     handleSelectHistoryCommit (event) {
-        const oid = event && event.currentTarget ? event.currentTarget.dataset.oid : null;
+        const oid = typeof event === 'string' ? event : event?.currentTarget?.dataset.oid;
         if (oid) this.selectHistory({kind: 'commit', oid, base: null});
     }
 
@@ -521,7 +556,7 @@ export class TWGitModal extends React.Component {
             }
             const selection = this.state.historySelection;
             const detail = this.state.historyDetail;
-            if (changed && changes.length && selection && selection.kind === 'worktree' &&
+            if (changes.length && selection && selection.kind === 'worktree' &&
                 detail && detail.status === 'ready') {
                 const token = this._historyToken;
                 const data = await inspectHistoryWorktree({
@@ -577,13 +612,17 @@ export class TWGitModal extends React.Component {
     }
 
     async refresh () {
+        if (this._refreshing) return;
+        this._refreshing = true;
         this.setStateIfMounted({busy: true, busyMessage: 'Refreshing…', busyProgress: null, error: null});
         try {
-            const data = await preloadProjectHistory(this.props.vm, {force: true});
-            this.setStateIfMounted(current => stateFromHistory(data, current));
+            await this.waitForPollIdle();
+            await this.ensureLocalHistory();
+            await preloadProjectHistory(this.props.vm, {force: true});
         } catch (err) {
-            this.setStateIfMounted({error: err && err.message ? err.message : String(err)});
+            this.setStateIfMounted({historyFailed: true, error: err && err.message ? err.message : String(err)});
         } finally {
+            this._refreshing = false;
             this.setStateIfMounted({busy: false, busyMessage: null, busyProgress: null});
         }
     }
@@ -596,11 +635,13 @@ export class TWGitModal extends React.Component {
         this.setStateIfMounted({busy: true, busyMessage: 'Initializing repository…', busyProgress: 0, error: null});
         try {
             await this.waitForPollIdle();
-            await initRepo({
-                vm: this.props.vm,
+            const vm = this.props.vm;
+            const initialize = () => withHistoryWorkspace(() => initRepo({
+                vm,
                 defaultBranch: this.state.defaultBranch || 'main',
                 onProgress: this.handleGitProgress
-            });
+            }));
+            await withProjectOperation(vm, () => startProjectHistory(vm, initialize));
             await this.refresh();
         } catch (err) {
             this.setStateIfMounted({error: err && err.message ? err.message : String(err)});
@@ -610,11 +651,7 @@ export class TWGitModal extends React.Component {
     }
 
     handleChangeCloneUrl (e) {
-        this.setStateIfMounted({cloneUrl: e.target.value, cloneConfirm: false});
-    }
-
-    handleCancelClone () {
-        this.setStateIfMounted({cloneConfirm: false});
+        this.setStateIfMounted({cloneUrl: e.target.value});
     }
 
     async handleClone () {
@@ -623,7 +660,6 @@ export class TWGitModal extends React.Component {
             this.setStateIfMounted({error: 'Enter a git URL to clone'});
             return;
         }
-        this.setStateIfMounted({cloneConfirm: false});
         const token = this.state.remoteToken;
         const username = (this.state.authorName || '').trim();
         this.setStateIfMounted({busy: true, busyMessage: 'Cloning…', busyProgress: null, error: null});
@@ -687,33 +723,82 @@ export class TWGitModal extends React.Component {
     }
 
     loadProjectFromClonedRepo () {
-        return loadClonedProject(this.props.vm, this.props.projectTitle);
+        return loadClonedProject(this.props.vm, this.props.projectTitle, {backedUp: true});
+    }
+
+    canCommitToCloud () {
+        const project = communityEnabled && getRememberedPlatformProjectState();
+        return Boolean(project?.id && (project.isOwner || project.canSaveDirectly) &&
+            !projectSession(this.props.vm).historyHydration?.replaceHistory);
+    }
+
+    async handleSave () {
+        if (this.state.busy || isProjectOperationActive(this.props.vm)) return;
+        this.setStateIfMounted({busy: true, busyMessage: 'Saving…', error: null});
+        try {
+            await this.waitForPollIdle();
+            await smartSave({
+                vm: this.props.vm,
+                title: this.props.projectTitle,
+                onSaved: this.props.onProjectUnchanged || (() => {})
+            });
+        } catch (error) {
+            this.setStateIfMounted({error: error.message});
+        } finally {
+            this.setStateIfMounted({busy: false, busyMessage: null});
+        }
     }
 
     async handleCommit () {
         const message = this.state.commitMessage.trim();
-        if (!message) {
-            this.setStateIfMounted({error: 'Commit message is required'});
-            return;
-        }
-
-        this.setStateIfMounted({busy: true, busyMessage: 'Committing…', busyProgress: 0, error: null});
+        const vm = this.props.vm;
+        if (!message || this.state.busy || isProjectOperationActive(vm)) return;
+        const cloud = this.canCommitToCloud();
+        const saved = guardSavedCallback(vm, result => {
+            this.props.onProjectUnchanged?.();
+            this.setStateIfMounted({
+                commitMessage: '',
+                error: result?.remoteWarnings?.length ? 'Saved to MistWarp. A Git connection could not sync.' : null
+            });
+        });
+        this.setStateIfMounted({busy: true, busyMessage: 'Committing…', busyProgress: null, error: null});
         try {
             await this.waitForPollIdle();
-            await this.ensureLocalHistory();
-            await commitProject({
-                vm: this.props.vm,
-                message,
-                author: {
-                    name: this.state.authorName || 'User',
-                    email: this.state.authorEmail || 'user@example.com'
-                },
-                onProgress: this.handleGitProgress
-            });
-            this.setStateIfMounted({commitMessage: '', diffData: null, diffFilepath: null});
-            await this.refresh();
+            if (cloud) {
+                const result = await publishToMistWarp({
+                    vm, title: null, changeMessage: message, commitChanges: true, updateOnly: true, allowLoss: false
+                });
+                saved(result);
+            } else {
+                await withProjectOperation(vm, async () => {
+                    await this.ensureLocalHistory();
+                    await withHistoryWorkspace(() => commitProject({
+                        vm,
+                        message,
+                        author: {
+                            name: this.state.authorName || 'User',
+                            email: this.state.authorEmail || 'user@example.com'
+                        },
+                        onProgress: this.handleGitProgress
+                    }));
+                });
+                this.props.onProjectChanged?.();
+                this.setStateIfMounted({commitMessage: '', diffData: null, diffFilepath: null});
+                await this.refresh();
+            }
         } catch (err) {
-            this.setStateIfMounted({error: err && err.message ? err.message : String(err)});
+            if (cloud && err.code !== 'no_changes') {
+                openMistWarpShareWindow({
+                    vm,
+                    action: 'update',
+                    initialTitle: this.props.projectTitle,
+                    initialMessage: message,
+                    initialError: err,
+                    onPublished: saved
+                });
+            } else {
+                this.setStateIfMounted({error: err && err.message ? err.message : String(err)});
+            }
         } finally {
             this.setStateIfMounted({busy: false, busyMessage: null, busyProgress: null});
         }
@@ -763,16 +848,20 @@ export class TWGitModal extends React.Component {
 
     async handleCreateBranch () {
         const ref = this.state.newBranchName.trim();
-        if (!ref) {
-            this.setStateIfMounted({error: 'Branch name is required'});
+        if (!availableBranchName(ref, this.state.branches)) {
+            this.setStateIfMounted({error: 'Choose a unique branch name without spaces.'});
             return;
         }
 
         this.setStateIfMounted({busy: true, busyMessage: 'Creating branch…', busyProgress: null, error: null});
         try {
             await this.waitForPollIdle();
-            await this.ensureLocalHistory();
-            await createBranch({ref, vm: this.props.vm, checkout: true});
+            await withProjectOperation(this.props.vm, async () => {
+                await this.ensureLocalHistory();
+                await withHistoryWorkspace(() => createBranch({ref, checkout: true}));
+            });
+            projectSession(this.props.vm).pendingDiskOverwrite = true;
+            this.props.onProjectChanged?.();
             this.setStateIfMounted({newBranchName: ''});
             await this.refresh();
         } catch (err) {
@@ -783,7 +872,7 @@ export class TWGitModal extends React.Component {
     }
 
     async handleCheckoutBranch (e) {
-        const ref = e && e.target ? e.target.value : null;
+        const ref = e?.currentTarget?.value || e?.target?.value;
         if (!ref) return;
 
         this.setStateIfMounted({busy: true, busyMessage: 'Checking out branch…', busyProgress: null, error: null});
@@ -805,7 +894,8 @@ export class TWGitModal extends React.Component {
         try {
             await this.waitForPollIdle();
             await this.ensureLocalHistory();
-            await checkoutCommitAndRestore({vm: this.props.vm, oid});
+            await restoreCommitChanges({vm: this.props.vm, oid});
+            this.setStateIfMounted({historySelection: null, historyDetail: null});
             await this.refresh();
         } finally {
             this.setStateIfMounted({busy: false, busyMessage: null, busyProgress: null});
@@ -838,6 +928,7 @@ export class TWGitModal extends React.Component {
         try {
             await this.waitForPollIdle();
             await deleteRepo();
+            projectSession(this.props.vm).historyHydration = null;
             this.setStateIfMounted({diffData: null, diffFilepath: null, historySelection: null, historyDetail: null});
             await this.refresh();
         } finally {
@@ -922,14 +1013,6 @@ export class TWGitModal extends React.Component {
         this.setStateIfMounted({newRemoteUrl: e.target.value});
     }
 
-    handleChangePushRemote (e) {
-        this.setStateIfMounted({pushRemote: e.target.value});
-    }
-
-    handleChangePushBranch (e) {
-        this.setStateIfMounted({pushBranch: e.target.value});
-    }
-
     handleChangeRemoteToken (e) {
         const token = e.target.value;
         this.setStateIfMounted({remoteToken: token});
@@ -951,8 +1034,11 @@ export class TWGitModal extends React.Component {
         }
         this.setStateIfMounted({busy: true, busyMessage: 'Adding remote…', busyProgress: null, error: null});
         try {
-            await this.ensureLocalHistory();
-            await addRemote({vm: this.props.vm, name, url});
+            await withProjectOperation(this.props.vm, async () => {
+                await this.ensureLocalHistory();
+                await withHistoryWorkspace(() => addRemote({vm: this.props.vm, name, url}));
+            });
+            this.props.onProjectChanged?.();
             this.setStateIfMounted({newRemoteUrl: ''});
             await this.refresh();
         } catch (err) {
@@ -972,8 +1058,12 @@ export class TWGitModal extends React.Component {
         if (!name) return;
         this.setStateIfMounted({busy: true, busyMessage: 'Removing remote…', busyProgress: null, error: null});
         try {
-            await this.ensureLocalHistory();
-            await removeRemote({vm: this.props.vm, name});
+            await withProjectOperation(this.props.vm, async () => {
+                await this.ensureLocalHistory();
+                await withHistoryWorkspace(() => removeRemote({vm: this.props.vm, name}));
+            });
+            this.props.onProjectChanged?.();
+            this.setStateIfMounted({pushed: null});
             await this.refresh();
         } catch (err) {
             this.setStateIfMounted({error: err && err.message ? err.message : String(err)});
@@ -982,11 +1072,11 @@ export class TWGitModal extends React.Component {
         }
     }
 
-    async handlePush () {
-        const remote = this.state.pushRemote;
-        const branch = this.state.pushBranch || this.state.currentBranch;
+    async handlePush (event) {
+        const remote = event.currentTarget.dataset.name;
+        const branch = this.state.currentBranch;
         const selected = (this.state.remotes || []).find(item => item.name === remote);
-        if (!remote) {
+        if (!selected) {
             this.setStateIfMounted({error: 'Select a remote to push to'});
             return;
         }
@@ -996,19 +1086,20 @@ export class TWGitModal extends React.Component {
         }
         this.setStateIfMounted({busy: true,
             busyMessage: `Pushing ${branch} to ${remote}…`,
+            pushed: null,
             busyProgress: null,
             error: null});
         try {
             await this.ensureLocalHistory();
-            await push({
+            await withProjectOperation(this.props.vm, () => push({
                 vm: this.props.vm,
                 remote,
                 ref: branch,
                 setUpstream: true,
                 onProgress: this.handleGitProgress,
-                onAuth: authForRemoteUrl(selected ? selected.url : '')
-            });
-            this.setStateIfMounted({error: null, busyMessage: 'Pushed'});
+                onAuth: authForRemoteUrl(selected.url)
+            }));
+            this.setStateIfMounted({error: null, pushed: remote});
         } catch (err) {
             this.setStateIfMounted({error: err && err.message ? err.message : String(err)});
         } finally {
@@ -1068,7 +1159,9 @@ export class TWGitModal extends React.Component {
     }
 
     handleChangeMergeSourceBranch (e) {
-        this.setStateIfMounted({mergeSourceBranch: e.target.value});
+        this.setStateIfMounted({
+            mergeSourceBranch: e.target.value, mergePreview: null, mergeConflicts: [], mergeResolutions: {}
+        });
     }
 
     async handlePreviewMerge () {
@@ -1082,6 +1175,7 @@ export class TWGitModal extends React.Component {
         this.setStateIfMounted({
             busy: true,
             busyMessage: 'Analyzing merge…',
+            mergePreview: null,
             busyProgress: null,
             error: null,
             mergeConflicts: [],
@@ -1090,8 +1184,14 @@ export class TWGitModal extends React.Component {
         try {
             await this.ensureLocalHistory();
             const preview = await mergeBranchesPreview({ours, theirs});
-            const conflicts = Array.isArray(preview.conflicts) ? preview.conflicts : [];
-            this.setStateIfMounted({mergeConflicts: conflicts});
+            const changes = preview.alreadyMerged ? null : await inspectHistoryCommit({
+                oid: preview.theirsOid,
+                baseOid: preview.baseOid
+            });
+            this.setStateIfMounted({
+                mergeConflicts: preview.conflicts,
+                mergePreview: {...preview, changes}
+            });
         } catch (err) {
             this.setStateIfMounted({error: err && err.message ? err.message : String(err)});
         } finally {
@@ -1113,9 +1213,13 @@ export class TWGitModal extends React.Component {
         try {
             await this.waitForPollIdle();
             await this.ensureLocalHistory();
+            if ((await getRepoChanges(this.props.vm)).length) {
+                throw new Error('Commit your changes before merging branches.');
+            }
             await mergeBranchesApply({
                 ours,
                 theirs,
+                preview: this.state.mergePreview,
                 resolutions: this.state.mergeResolutions,
                 author: {
                     name: this.state.authorName || 'User',
@@ -1123,7 +1227,9 @@ export class TWGitModal extends React.Component {
                 }
             });
             await restoreProjectFromCurrentRef(this.props.vm);
-            this.setStateIfMounted({mergeConflicts: [], mergeResolutions: {}, mergeSourceBranch: ''});
+            this.setStateIfMounted({
+                mergeConflicts: [], mergeResolutions: {}, mergeSourceBranch: '', mergePreview: null
+            });
             await this.refresh();
         } finally {
             this.setStateIfMounted({busy: false, busyMessage: null, busyProgress: null});
@@ -1191,11 +1297,14 @@ export class TWGitModal extends React.Component {
                 graphNodes={this.state.graphNodes}
                 graphBranchLogs={this.state.graphBranchLogs}
                 branchColors={this.state.branchColors}
+                cloudCommit={this.canCommitToCloud()}
+                unsaved={this.props.projectChanged}
                 commitMessage={this.state.commitMessage}
                 authorName={this.state.authorName}
                 authorEmail={this.state.authorEmail}
                 newBranchName={this.state.newBranchName}
                 mergeSourceBranch={this.state.mergeSourceBranch}
+                mergePreview={this.state.mergePreview}
                 mergeConflicts={this.state.mergeConflicts}
                 mergeResolutions={this.state.mergeResolutions}
                 canUndoCommit={canUndoCommit}
@@ -1203,8 +1312,7 @@ export class TWGitModal extends React.Component {
                 remotes={this.state.remotes}
                 newRemoteName={this.state.newRemoteName}
                 newRemoteUrl={this.state.newRemoteUrl}
-                pushRemote={this.state.pushRemote}
-                pushBranch={this.state.pushBranch}
+                pushedRemote={this.state.pushed}
                 remoteToken={this.state.remoteToken}
                 diffLoading={this.state.diffLoading}
                 diffFilepath={this.state.diffFilepath}
@@ -1223,13 +1331,13 @@ export class TWGitModal extends React.Component {
                 onCheckoutBranch={this.handleCheckoutBranch}
                 onCreateBranch={this.handleCreateBranch}
                 onCommit={this.handleCommit}
+                onSave={this.handleSave}
                 onUndoCommit={this.handleUndoCommit}
                 onInit={this.handleInit}
                 cloneUrl={this.state.cloneUrl}
-                cloneConfirm={this.state.cloneConfirm}
+                historyFailed={this.state.historyFailed}
                 onChangeCloneUrl={this.handleChangeCloneUrl}
                 onClone={this.handleClone}
-                onCancelClone={this.handleCancelClone}
                 onRefresh={this.handleRefresh}
                 onRestoreCommit={this.handleRestoreCommit}
                 onDownloadCommit={this.handleDownloadCommit}
@@ -1241,7 +1349,7 @@ export class TWGitModal extends React.Component {
                 onApplyMerge={this.handleApplyMerge}
                 onDiffChangedFile={this.handleDiffChangedFile}
                 historyDetail={this.state.historyDetail}
-                historyHasMore={(this.state.graphNodes || []).length >= this.state.historyDepth}
+                historyHasMore={this.state.graphBranchLogs.some(entry => entry.oids.length >= this.state.historyDepth)}
                 historySelection={this.state.historySelection}
                 onChangeHistoryBase={this.handleChangeHistoryBase}
                 onLoadMoreHistory={this.handleLoadMoreHistory}
@@ -1250,8 +1358,6 @@ export class TWGitModal extends React.Component {
                 onClearDiff={this.handleClearDiff}
                 onChangeNewRemoteName={this.handleChangeNewRemoteName}
                 onChangeNewRemoteUrl={this.handleChangeNewRemoteUrl}
-                onChangePushRemote={this.handleChangePushRemote}
-                onChangePushBranch={this.handleChangePushBranch}
                 onChangeRemoteToken={this.handleChangeRemoteToken}
                 onAddRemote={this.handleAddRemote}
                 onRemoveRemote={this.handleRemoveRemote}
@@ -1274,8 +1380,11 @@ export class TWGitModal extends React.Component {
 TWGitModal.propTypes = {
     openSimpleDialog: PropTypes.func.isRequired,
     onClose: PropTypes.func.isRequired,
+    onProjectChanged: PropTypes.func,
+    onProjectUnchanged: PropTypes.func,
     vm: PropTypes.instanceOf(VM).isRequired,
     projectTitle: PropTypes.string,
+    projectChanged: PropTypes.bool,
     isStudent: PropTypes.bool,
     roturUsername: PropTypes.string
 };
@@ -1283,12 +1392,15 @@ TWGitModal.propTypes = {
 const mapStateToProps = state => ({
     vm: state.scratchGui.vm,
     projectTitle: state.scratchGui.projectTitle,
+    projectChanged: state.scratchGui.projectChanged,
     isStudent: Boolean(state.scratchGui.rotur && state.scratchGui.rotur.isStudent),
     roturUsername: (state.scratchGui.rotur && state.scratchGui.rotur.username) || null
 });
 
 const mapDispatchToProps = dispatch => ({
     openSimpleDialog: config => dispatch(openSimpleDialog(config)),
+    onProjectChanged: () => dispatch(setProjectChanged()),
+    onProjectUnchanged: () => dispatch(setProjectUnchanged()),
     onClose: () => dispatch(closeGitModal())
 });
 

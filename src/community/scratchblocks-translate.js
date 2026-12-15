@@ -596,7 +596,7 @@ const markDiffLine = (line, marker) => {
 
 const lineContent = line => line.replace(/^[+-]\s/, '');
 
-const isControlLine = line => /^(?:forever|repeat\b|repeat until\b|while\b|if\b)/.test(lineContent(line).trim());
+const isControlLine = line => /^(?:forever$|repeat\b|while\b|if .+ then$)/.test(lineContent(line).trim());
 
 // Keep control blocks and their closing lines together while matching siblings.
 const scriptDiffNodes = source => {

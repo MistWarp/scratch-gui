@@ -2,6 +2,7 @@ import LightningFS from '@isomorphic-git/lightning-fs';
 import http from 'isomorphic-git/http/web';
 import git, {Errors} from 'isomorphic-git';
 import JSZip from '@turbowarp/jszip';
+import {deflate} from 'pako';
 
 
 import {
@@ -9,7 +10,6 @@ import {
     writeProjectToFractchTree,
     buildSb3FromFractchTree
 } from './fractch-tree.js';
-import RestorePointAPI from '../api/restore-points.js';
 import {
     ROTUR_GIT_SYNC_AVAILABLE,
     getCommit,
@@ -20,6 +20,9 @@ import {
     parseRepoUrl
 } from '../rotur/git-api.js';
 import {isStudentSession} from '../rotur/student-flag.js';
+import {
+    availableBranchName, mergeProjectBranches, validBranchName, withHistoryWorkspace
+} from '../../modules/project-history';
 import {projectSession} from '../../modules/project-session';
 import {local, session} from '../../modules/storage';
 
@@ -100,6 +103,22 @@ const ensureParentDir = async (pfs, filePath) => {
     }
 };
 
+const projectStatusMatrix = async (fs, dir) => {
+    const indexPath = `${dir}/.git/index`;
+    const index = await exists(fs.promises, indexPath) ? await fs.promises.stat(indexPath) : null;
+    if (!index) return git.statusMatrix({fs, dir, refresh: false});
+    const indexSecond = Math.floor(index.mtimeMs / 1000);
+    const promises = Object.create(fs.promises);
+    promises.lstat = async path => {
+        const stat = await fs.promises.lstat(path);
+        if (stat.isFile() && !path.startsWith(`${dir}/.git/`) && Math.floor(stat.mtimeMs / 1000) >= indexSecond) {
+            return Object.assign(Object.create(stat), {mtimeSeconds: -1, mtimeNanoseconds: 0});
+        }
+        return stat;
+    };
+    return git.statusMatrix({fs: {promises}, dir, refresh: false});
+};
+
 const stageAll = async (fs, dir, {onProgress} = {}) => {
     if (!fs || !dir || typeof dir !== 'string') {
         throw new Error('Invalid filesystem or directory');
@@ -109,7 +128,7 @@ const stageAll = async (fs, dir, {onProgress} = {}) => {
         onProgress({phase: 'status', message: 'Computing file status…', completed: 0, total: 1});
     }
 
-    const matrix = await git.statusMatrix({fs, dir});
+    const matrix = await projectStatusMatrix(fs, dir);
     const rows = matrix.filter(row => row && row[0] !== '.gitignore' &&
         !(row[1] === 1 && row[2] === 1 && row[3] === 1));
     const total = Math.max(1, rows.length);
@@ -135,25 +154,21 @@ const stageAll = async (fs, dir, {onProgress} = {}) => {
     const batchSize = 10;
     for (let i = 0; i < rows.length; i += batchSize) {
         const batch = rows.slice(i, i + batchSize);
-        await Promise.all(batch.map(async row => {
+        const results = await Promise.allSettled(batch.map(async row => {
             if (!row || row.length < 3) return;
 
             const [filepath, head, workdir] = row;
             if (!filepath) return;
 
-            try {
-                if (workdir === 0) {
-                    if (head !== 0) {
-                        await git.remove({fs, dir, filepath});
-                    }
-                } else {
-                    await git.add({fs, dir, filepath});
-                }
-            } catch (e) {
-                console.warn('Failed to stage file:', filepath, e);
+            if (workdir === 0) {
+                if (head !== 0 || row[3] !== 0) await git.remove({fs, dir, filepath});
+            } else {
+                await git.add({fs, dir, filepath});
             }
             report();
         }));
+        const failed = results.find(result => result.status === 'rejected');
+        if (failed) throw failed.reason;
         completed += batch.length;
 
         // Yield control to browser between batches
@@ -180,12 +195,13 @@ const setDefaultAuthor = author => {
 };
 
 
-const listFilesRecursive = async (pfs, rootDir) => {
+const listFilesRecursive = async (pfs, rootDir, skipDir = null) => {
     const out = [];
     const walk = async currentDir => {
         const entries = await pfs.readdir(currentDir);
         for (const entry of entries) {
             const full = `${currentDir}/${entry}`;
+            if (full === skipDir) continue;
             const stat = await pfs.stat(full);
             if (stat.isDirectory()) {
                 await walk(full);
@@ -301,10 +317,10 @@ const getFs = () => {
     return fsSingleton;
 };
 
-const repoExists = () => {
+const repoExists = (dir = REPO_DIR) => {
     const fs = getFs();
     const pfs = fs.promises;
-    return exists(pfs, pathJoin(REPO_DIR, '.git'));
+    return exists(pfs, pathJoin(dir, '.git'));
 };
 
 const clearWorkdirExceptGit = async pfs => {
@@ -321,27 +337,28 @@ const clearWorkdirExceptGit = async pfs => {
 };
 
 const initRepo = async ({
-    defaultBranch = 'main', vm = null, sb3Files = null, initialMessage = 'Initial version', initialParent = '',
+    dir = REPO_DIR, defaultBranch = 'main', vm = null, sb3Files = null,
+    initialMessage = 'Initial version', initialParent = '',
     initialParents = null, author, onProgress, allowLoss = true
 } = {}) => {
-    if (!defaultBranch || typeof defaultBranch !== 'string') {
+    if (!validBranchName(defaultBranch)) {
         throw new Error('Invalid default branch name');
     }
 
     const fs = getFs();
     const pfs = fs.promises;
-    await ensureDir(pfs, REPO_DIR);
+    await ensureDir(pfs, dir);
 
-    const already = await repoExists();
+    const already = await repoExists(dir);
     if (!already) {
         if (typeof onProgress === 'function') {
             onProgress({phase: 'init', message: 'Initializing repository…', completed: 0, total: 1});
         }
 
         try {
-            await git.init({fs, dir: REPO_DIR, defaultBranch});
-            await pfs.writeFile(pathJoin(REPO_DIR, '.gitignore'), '');
-            await git.add({fs, dir: REPO_DIR, filepath: '.gitignore'});
+            await git.init({fs, dir, defaultBranch});
+            await pfs.writeFile(pathJoin(dir, '.gitignore'), '');
+            await git.add({fs, dir, filepath: '.gitignore'});
 
             if (vm || sb3Files) {
                 if (typeof onProgress === 'function') {
@@ -353,15 +370,15 @@ const initRepo = async ({
                 }
 
                 const written = await writeProjectToFractchTree({
-                    vm, sb3Files, fs: pfs, dir: REPO_DIR, onProgress, verify: !allowLoss
+                    vm, sb3Files, fs: pfs, dir, onProgress, verify: !allowLoss
                 });
                 if (written && written.differences.length) throw notExactError(written.differences);
-                await stageAll(fs, REPO_DIR, {onProgress});
+                await stageAll(fs, dir, {onProgress});
             }
 
             const commitOptions = {
                 fs,
-                dir: REPO_DIR,
+                dir,
                 message: initialMessage,
                 author: author || getDefaultAuthor()
             };
@@ -372,7 +389,7 @@ const initRepo = async ({
         } catch (e) {
             // Clean up partial initialization on error
             try {
-                await removeRecursive(pfs, REPO_DIR);
+                await removeRecursive(pfs, dir);
             } catch (cleanupError) {
                 console.warn('Failed to clean up after initialization error:', cleanupError);
             }
@@ -382,7 +399,7 @@ const initRepo = async ({
 
     return {
         fs,
-        dir: REPO_DIR
+        dir
     };
 };
 
@@ -471,7 +488,6 @@ const restoreProjectFromCurrentRef = async vm => {
             throw new Error('VM does not support loadProject method');
         }
 
-        await RestorePointAPI.createSafetyRestorePoint(vm, 'Before git restore');
         vm.quit();
         await vm.loadProject(snapshot, {skipGitImport: true, mwPreserveProjectSource: true});
     } catch (e) {
@@ -480,14 +496,13 @@ const restoreProjectFromCurrentRef = async vm => {
 };
 
 const describeRepoChange = ([, head, workdir, stage]) => {
-    if (head === 1 && workdir === 2 && stage === 1) return 'modified';
-    if (head === 0 && workdir === 2) return 'untracked';
-    if (head === 1 && stage === 2) return 'staged';
-    if (head === 1 && workdir === 0) return 'deleted';
-    return 'unmodified';
+    if (head === workdir) return 'unmodified';
+    if (workdir === 0) return 'deleted';
+    if (head === 0) return 'untracked';
+    return stage === 2 ? 'staged' : 'modified';
 };
 
-const getRepoChanges = async vm => {
+const getRepoChanges = vm => withHistoryWorkspace(async () => {
     if (!(await repoExists())) {
         throw new Error('Repository not initialized');
     }
@@ -495,10 +510,7 @@ const getRepoChanges = async vm => {
     const pfs = fs.promises;
     const dir = REPO_DIR;
     await writeProjectToFractchTree({vm, fs: pfs, dir});
-    const status = await git.statusMatrix({
-        fs,
-        dir
-    });
+    const status = await projectStatusMatrix(fs, dir);
     return status.map(row => {
         const [filepath] = row;
         const description = describeRepoChange(row);
@@ -508,7 +520,7 @@ const getRepoChanges = async vm => {
         };
     })
         .filter(v => v.description !== 'unmodified');
-};
+});
 
 const getRepoStatus = async vm => {
     const fs = getFs();
@@ -550,7 +562,7 @@ const createBranch = async ({ref, checkout = false} = {}) => {
         throw new Error('Invalid branch name');
     }
 
-    if (!/^[a-zA-Z0-9._/-]+$/.test(ref) || ref.startsWith('/') || ref.endsWith('/') || ref.includes('//')) {
+    if (!validBranchName(ref)) {
         throw new Error('Invalid branch name format');
     }
 
@@ -567,10 +579,16 @@ const createBranch = async ({ref, checkout = false} = {}) => {
         throw new Error('Cannot create branch: HEAD is missing. Initialize or check out a commit.');
     }
 
+    if (!availableBranchName(ref, await git.listBranches({fs, dir: REPO_DIR}))) {
+        throw new Error('This name conflicts with an existing branch.');
+    }
+    if (checkout) window.dispatchEvent(new Event('mw:branch-changing'));
     try {
         await git.branch({fs, dir: REPO_DIR, ref, checkout});
     } catch (e) {
         throw new Error(`Failed to create branch ${ref}: ${e.message}`);
+    } finally {
+        if (checkout) window.dispatchEvent(new Event('mw:branch-changed'));
     }
     return 'ok';
 };
@@ -590,21 +608,6 @@ const checkoutBranch = async ref => {
     return 'ok';
 };
 
-const checkoutCommit = async oid => {
-    if (!oid || typeof oid !== 'string') {
-        throw new Error('Invalid commit OID');
-    }
-
-    const fs = getFs();
-    try {
-        await clearWorkdirExceptGit(fs.promises);
-        await git.checkout({fs, dir: REPO_DIR, ref: oid, force: true});
-    } catch (e) {
-        throw new Error(`Failed to checkout commit ${oid}: ${e.message}`);
-    }
-    return 'ok';
-};
-
 const checkoutBranchAndRestore = async ({vm, ref}) => {
     window.dispatchEvent(new Event('mw:branch-changing'));
     try {
@@ -616,15 +619,10 @@ const checkoutBranchAndRestore = async ({vm, ref}) => {
     return 'ok';
 };
 
-const checkoutCommitAndRestore = async ({vm, oid}) => {
-    window.dispatchEvent(new Event('mw:branch-changing'));
-    try {
-        await checkoutCommit(oid);
-        await restoreProjectFromCurrentRef(vm);
-    } finally {
-        window.dispatchEvent(new Event('mw:branch-changed'));
-    }
-    return 'ok';
+const restoreCommitChanges = async ({vm, oid}) => {
+    const snapshot = await readSnapshotAtCommit(oid);
+    vm.quit();
+    await vm.loadProject(snapshot, {skipGitImport: true, mwPreserveProjectSource: true});
 };
 
 const assertRemotesAllowed = () => {
@@ -657,11 +655,15 @@ const removeRemote = async ({vm, name}) => {
 
     const fs = getFs();
 
-    if (!(await repoExists())) {
-        await initRepo({defaultBranch: 'main', vm: vm});
-    }
+    if (!(await repoExists())) throw new Error('Repository not initialized');
 
-    await git.deleteRemote({fs, dir: REPO_DIR, name});
+    assertRemotesAllowed();
+    const remotes = await git.listRemotes({fs, dir: REPO_DIR});
+    const connection = remotes.find(item => item.remote === name);
+    await git.deleteRemote({fs, dir: REPO_DIR, remote: name});
+    if (connection && !remotes.some(item => item.remote !== name && item.url === connection.url)) {
+        projectSession(vm).approvedRemotes.delete(connection.url);
+    }
 };
 
 const getRemotes = async vm => {
@@ -671,9 +673,7 @@ const getRemotes = async vm => {
 
     const fs = getFs();
 
-    if (!(await repoExists())) {
-        await initRepo({defaultBranch: 'main', vm: vm});
-    }
+    if (!(await repoExists())) return [];
 
     const remotes = await git.listRemotes({fs, dir: REPO_DIR});
 
@@ -732,9 +732,7 @@ const push = async ({vm, remote, branch, ref, setUpstream = true, onProgress, ..
 
     const fs = getFs();
 
-    if (!(await repoExists())) {
-        await initRepo({defaultBranch: 'main', vm: vm});
-    }
+    if (!(await repoExists())) throw new Error('Repository not initialized');
 
     // isomorphic-git's push uses `ref`/`remoteRef`, not `branch`. Default to the
     // current branch, and create the same-named branch on the remote.
@@ -840,7 +838,7 @@ const pull = async ({vm, remote, ref, author, onAuth, onProgress} = {}) => {
 };
 
 const commitProject = async ({
-    vm, sb3Files, message, author, rememberAuthor = true, onProgress, allowLoss = true
+    vm, sb3Files, message, author, rememberAuthor = true, onProgress, allowLoss = true, onRollback
 } = {}) => {
     if (!message || typeof message !== 'string' || !message.trim()) {
         throw new Error('Commit message is required');
@@ -892,6 +890,16 @@ const commitProject = async ({
         onProgress({phase: 'snapshot', message: 'Saving project snapshot…', completed: 0, total: 1});
     }
 
+    const dir = REPO_DIR;
+    const ref = await git.currentBranch({fs, dir, fullname: true});
+    if (!ref) throw Object.assign(new Error('Choose a branch before committing.'), {code: 'history_diverged'});
+    const previous = onRollback ? await git.resolveRef({fs, dir, ref}) : null;
+    const indexPath = `${dir}/.git/index`;
+    const index = onRollback && await exists(pfs, indexPath) ? await pfs.readFile(indexPath) : null;
+    const restoreIndex = async () => {
+        if (index) await pfs.writeFile(indexPath, index);
+        else if (await exists(pfs, indexPath)) await pfs.unlink(indexPath);
+    };
     try {
         const written = await writeProjectToFractchTree({
             vm, sb3ArrayBuffer, sb3Files: projectFiles, fs: pfs, dir: REPO_DIR, onProgress, verify: !allowLoss
@@ -934,8 +942,16 @@ const commitProject = async ({
             message: message.trim(),
             author: effectiveAuthor
         });
+        if (onRollback) {
+            onRollback(async () => {
+                if (await git.resolveRef({fs, dir, ref}) !== ret) return;
+                await git.writeRef({fs, dir, ref, value: previous, force: true});
+                await restoreIndex();
+            });
+        }
         return ret;
     } catch (e) {
+        if (onRollback) await restoreIndex();
         if (e.code === 'project_not_exact') throw e;
         throw new Error(`Failed to commit: ${e.message}`);
     }
@@ -987,6 +1003,19 @@ const deleteBranch = async ref => {
         if (currentBranch && currentBranch === ref) {
             throw new Error('Cannot delete the currently checked out branch');
         }
+        const branches = await git.listBranches({fs, dir: REPO_DIR});
+        const tip = branch => git.resolveRef({fs, dir: REPO_DIR, ref: `refs/heads/${branch}`});
+        const ancestor = await tip(ref);
+        let merged = false;
+        for (const name of branches) {
+            if (name === ref) continue;
+            const oid = await tip(name);
+            if (oid === ancestor || await git.isDescendent({fs, dir: REPO_DIR, oid, ancestor})) {
+                merged = true;
+                break;
+            }
+        }
+        if (!merged) throw new Error('Merge this branch first to keep its unique commits.');
         await git.deleteBranch({fs, dir: REPO_DIR, ref});
     } catch (e) {
         throw new Error(`Failed to delete branch ${ref}: ${e.message}`);
@@ -1002,123 +1031,24 @@ const listBranches = async () => {
     }
 };
 
-const mergeBranchesPreview = async ({ours, theirs} = {}) => {
-    if (!ours || !theirs || typeof ours !== 'string' || typeof theirs !== 'string') {
-        throw new Error('Invalid branches for merge preview');
-    }
-    const fs = getFs();
-    try {
-        const result = await git.merge({
-            fs,
-            dir: REPO_DIR,
-            ours,
-            theirs,
-            abortOnConflict: true,
-            dryRun: true
-        });
-        return {
-            result,
-            conflicts: []
-        };
-    } catch (e) {
-        if (Errors && e instanceof Errors.MergeConflictError) {
-            const data = e.data || {};
-            const conflicts = Array.isArray(data.filepaths) ? data.filepaths : [];
-            return {
-                result: null,
-                conflicts
-            };
-        }
-        throw new Error(`Failed to preview merge: ${e.message}`);
-    }
-};
-
 const TEXT_MERGE_RE = /\.(fractch|json|svg|txt|md)$/i;
 
-const mergeBranchesApply = async ({ours, theirs, resolutions, author} = {}) => {
-    if (!ours || !theirs || typeof ours !== 'string' || typeof theirs !== 'string') {
-        throw new Error('Invalid branches for merge');
-    }
+const mergeBranchesPreview = ({ours, theirs}) => mergeProjectBranches({
+    fs: getFs(), dir: REPO_DIR, ours, theirs
+});
+
+const mergeBranchesApply = async ({ours, theirs, resolutions, author, preview}) => {
+    if (!preview) throw new Error('Preview this merge before applying it.');
     const fs = getFs();
-    const pfs = fs.promises;
-    const map = resolutions && typeof resolutions === 'object' ? resolutions : {};
-    const mergeAuthor = author || getDefaultAuthor();
-    const message = `Merge branch '${theirs}' into ${ours}`;
-
-    const oursOid = await git.resolveRef({fs, dir: REPO_DIR, ref: ours});
-    const theirsOid = await git.resolveRef({fs, dir: REPO_DIR, ref: theirs});
-    const {conflicts} = await mergeBranchesPreview({ours, theirs});
-
-    let res;
-    if (conflicts.length === 0) {
-        res = await git.merge({
-            fs,
-            dir: REPO_DIR,
-            ours,
-            theirs,
-            abortOnConflict: true,
-            author: mergeAuthor,
-            message
-        });
-    } else {
-        const mergeDriver = ({path, contents}) => {
-            const mergedText = map[path] === 'theirs' ? contents[2] : contents[1];
-            return {cleanMerge: true, mergedText};
-        };
-        try {
-            res = await git.merge({
-                fs,
-                dir: REPO_DIR,
-                ours,
-                theirs,
-                abortOnConflict: false,
-                author: mergeAuthor,
-                message,
-                mergeDriver
-            });
-        } catch (e) {
-            await clearWorkdirExceptGit(pfs);
-            await git.checkout({fs, dir: REPO_DIR, ref: ours, force: true});
-            throw new Error(`Failed to merge: ${e.message}`);
-        }
-    }
-
-    await clearWorkdirExceptGit(pfs);
-    await git.checkout({fs, dir: REPO_DIR, ref: ours, force: true});
-
-    const binaryConflicts = conflicts.filter(p => !TEXT_MERGE_RE.test(p));
-    if (binaryConflicts.length > 0) {
-        for (const filepath of binaryConflicts) {
-            const sideOid = map[filepath] === 'theirs' ? theirsOid : oursOid;
-            let blob = null;
-            try {
-                ({blob} = await git.readBlob({fs, dir: REPO_DIR, oid: sideOid, filepath}));
-            } catch (e) {
-                blob = null;
-            }
-            const dest = pathJoin(REPO_DIR, filepath);
-            if (blob) {
-                await ensureParentDir(pfs, dest);
-                await pfs.writeFile(dest, blob instanceof Uint8Array ? blob : new Uint8Array(blob));
-                await git.add({fs, dir: REPO_DIR, filepath});
-            } else {
-                try {
-                    await pfs.unlink(dest);
-                } catch (e) {
-                    // already absent
-                }
-                await git.remove({fs, dir: REPO_DIR, filepath});
-            }
-        }
-        res = await git.commit({
-            fs,
-            dir: REPO_DIR,
-            message,
-            author: mergeAuthor,
-            parent: [oursOid, theirsOid]
-        });
-    }
-    return res;
+    const result = await mergeProjectBranches({
+        fs,
+        dir: REPO_DIR,
+        ours,
+        theirs,
+        apply: {preview, resolutions, author: author || getDefaultAuthor()}
+    });
+    await checkoutBranch(ours);
+    return result;
 };
 
 const getBranchLogs = async ({depth = 50} = {}) => {
@@ -1333,29 +1263,47 @@ const zipCompressionFor = relPath => (
     relPath.startsWith('.git/objects/') || STORED_EXTENSIONS.test(relPath) ? 'STORE' : 'DEFLATE'
 );
 
+const addCloudObjects = async (zip, fs, dir, oids) => {
+    const cache = {};
+    for (const oid of oids) {
+        const path = `.git/objects/${oid.slice(0, 2)}/${oid.slice(2)}`;
+        if (zip.file(path)) continue;
+        const {type, object, format} = await git.readObject({fs, dir, oid, format: 'deflated', cache});
+        let data = object;
+        if (format === 'content') {
+            const header = new TextEncoder().encode(`${type} ${object.byteLength}\0`);
+            data = new Uint8Array(header.length + object.byteLength);
+            data.set(header);
+            data.set(object, header.length);
+        }
+        zip.file(path, format === 'deflated' ? data : deflate(data), {compression: 'STORE'});
+    }
+};
+
 const buildRepoZip = async ({
-    includeGitDir = true, includeWorktree = true, includeObjectOids = null,
+    dir = REPO_DIR, cloud = false, includeGitDir = true, includeWorktree = true, includeObjectOids = null,
     worktreeAssetRefs = null, referencedAssets = null, omitWorktreeBlobs = false, report = null
 } = {}) => {
     const fs = getFs();
     const pfs = fs.promises;
 
-    if (!(await repoExists())) {
+    if (!(await repoExists(dir))) {
         throw new Error('Repository not initialized');
     }
 
     const zip = new JSZip();
-    const root = REPO_DIR;
+    const root = dir;
 
-    const files = await listFilesRecursive(pfs, root);
+    const noObjects = cloud && includeObjectOids?.size === 0;
+    const files = await listFilesRecursive(pfs, root, noObjects ? `${root}/.git/objects` : null);
     const compact = omitWorktreeBlobs && includeWorktree && !includeObjectOids;
     const omitted = compact ? new Set() : null;
     const zipped = new Set();
     let omittedCount = 0;
     if (compact) {
         for (const absPath of files) {
-            if (absPath.startsWith(`${REPO_DIR}/.git/`)) continue;
-            const relPath = absPath.replace(`${REPO_DIR}/`, '');
+            if (absPath.startsWith(`${root}/.git/`)) continue;
+            const relPath = absPath.replace(`${root}/`, '');
             const data = await pfs.readFile(absPath);
             const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
             zip.file(relPath, bytes, {compression: zipCompressionFor(relPath)});
@@ -1366,12 +1314,14 @@ const buildRepoZip = async ({
 
     const selected = files.filter(absPath => {
         if (zipped.has(absPath)) return false;
-        if (!includeGitDir && absPath.startsWith(`${REPO_DIR}/.git/`)) {
+        if (!includeGitDir && absPath.startsWith(`${root}/.git/`)) {
             return false;
         }
-        if (!includeWorktree && !absPath.startsWith(`${REPO_DIR}/.git/`)) return false;
-        const relPath = absPath.replace(`${REPO_DIR}/`, '');
+        if (!includeWorktree && !absPath.startsWith(`${root}/.git/`)) return false;
+        const relPath = absPath.replace(`${root}/`, '');
         if (relPath.startsWith('.git/logs/')) return false;
+        if (cloud && relPath.startsWith('.git/refs/') && !relPath.startsWith('.git/refs/heads/')) return false;
+        if (cloud && relPath === '.git/packed-refs') return false;
         if (worktreeAssetRefs && referencedAssets && worktreeAssetRefs.has(relPath)) {
             referencedAssets[relPath] = worktreeAssetRefs.get(relPath);
             return false;
@@ -1396,9 +1346,10 @@ const buildRepoZip = async ({
     for (let i = 0; i < selected.length; i += batchSize) {
         const batch = selected.slice(i, i + batchSize);
         await Promise.all(batch.map(async absPath => {
-            const relPath = absPath.replace(`${REPO_DIR}/`, '');
+            const relPath = absPath.replace(`${root}/`, '');
             try {
                 const data = await pfs.readFile(absPath);
+                if (!data) throw new Error(`Missing file: ${relPath}`);
                 const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
                 zip.file(relPath, bytes, {
                     // Loose Git objects are already zlib-compressed. Deflating them again
@@ -1406,12 +1357,23 @@ const buildRepoZip = async ({
                     compression: zipCompressionFor(relPath)
                 });
             } catch (e) {
-                console.warn('Skipping file during zip export:', relPath, e);
+                throw Object.assign(new Error(`Could not read ${relPath} while saving: ${e.message}`), {
+                    code: 'history_unavailable'
+                });
             }
         }));
         if (i + batchSize < selected.length) await new Promise(resolve => setTimeout(resolve, 0));
     }
 
+    if (cloud) {
+        if (includeObjectOids) await addCloudObjects(zip, fs, dir, includeObjectOids);
+        for (const branch of await git.listBranches({fs, dir})) {
+            if (!validBranchName(branch)) throw new Error(`Invalid branch name: ${branch}`);
+            const ref = `refs/heads/${branch}`;
+            const oid = await git.resolveRef({fs, dir, ref});
+            zip.file(`.git/${ref}`, `${oid}\n`);
+        }
+    }
     return zip;
 };
 
@@ -1987,7 +1949,7 @@ const writeWorktreeFile = async (filepath, data) => {
 // Copy the entire LightningFS repo (fractch working tree + .git) into an sb3 zip
 // under GIT_EMBED_DIR, leaving the normal project.json/assets at the top level.
 // Returns a new Blob; if there is no repo, the original blob is returned as-is.
-const embedRepoIntoSb3Blob = async blob => {
+const embedRepoIntoSb3Blob = async (blob, {strict = false} = {}) => {
     if (!blob) return blob;
     if (!(await repoExists())) return blob;
 
@@ -1998,6 +1960,7 @@ const embedRepoIntoSb3Blob = async blob => {
     try {
         zip = await JSZip.loadAsync(blob);
     } catch (e) {
+        if (strict) throw e;
         console.warn('Could not open sb3 to embed git history:', e);
         return blob;
     }
@@ -2008,8 +1971,10 @@ const embedRepoIntoSb3Blob = async blob => {
         if (!rel) continue;
         try {
             const data = await pfs.readFile(absPath);
+            if (!data && strict) throw new Error(`Could not back up ${rel}`);
             zip.file(`${GIT_EMBED_DIR}/${rel}`, data instanceof Uint8Array ? data : new Uint8Array(data));
         } catch (e) {
+            if (strict) throw e;
             console.warn('Skipping repo file while embedding:', rel, e);
         }
     }
@@ -2116,7 +2081,7 @@ export {
     checkoutBranch,
     checkoutBranchAndRestore,
     listBranches,
-    checkoutCommitAndRestore,
+    restoreCommitChanges,
     restoreProjectFromCurrentRef,
     resolveEditorMergeBinary,
     readSnapshotAtCommit,

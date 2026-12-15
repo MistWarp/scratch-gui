@@ -1,19 +1,33 @@
 import {loadClonedProject, TWGitModal} from '../../../src/containers/mw-git-modal.jsx';
 import RestorePointAPI from '../../../src/lib/api/restore-points.js';
 import {
+    checkoutBranchAndRestore,
     getFs,
+    getRepoChanges,
+    mergeBranchesPreview,
+    push,
     repoHasFractch
 } from '../../../src/lib/git/browser-git.js';
+import {inspectHistoryCommit, inspectHistoryWorktree} from '../../../src/lib/git/mwp.js';
 import {buildSb3FromFractchTree} from '../../../src/lib/git/fractch-tree.js';
 
+jest.mock('../../../src/lib/git/mwp.js', () => ({
+    inspectHistoryCommit: jest.fn(),
+    inspectHistoryWorktree: jest.fn()
+}));
 jest.mock('../../../src/lib/api/restore-points.js', () => ({
     createSafetyRestorePoint: jest.fn()
 }));
 jest.mock('../../../src/lib/git/browser-git.js', () => ({
     REPO_DIR: '/repo',
+    checkoutBranchAndRestore: jest.fn(),
+    createRepoBackup: jest.fn(async () => jest.fn()),
+    mergeBranchesPreview: jest.fn(),
     deleteRepo: jest.fn(),
     getDefaultAuthor: jest.fn(() => ({name: 'User', email: 'user@example.com'})),
     getFs: jest.fn(),
+    getRepoChanges: jest.fn(),
+    push: jest.fn(),
     repoHasFractch: jest.fn()
 }));
 jest.mock('../../../src/lib/git/fractch-tree.js', () => ({
@@ -83,5 +97,94 @@ describe('git modal dismissal', () => {
         modal.state.busy = false;
         modal.handleClose();
         expect(onClose).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('history selection and live diffs', () => {
+    const makeModal = () => {
+        const modal = new TWGitModal({vm: {}});
+        Object.assign(modal.state, {
+            initialized: true,
+            currentBranch: 'main',
+            graphBranchLogs: [{branch: 'main', oids: ['current']}],
+            graphNodes: [{oid: 'newer-on-feature'}, {oid: 'current'}]
+        });
+        modal.selectHistory = jest.fn();
+        modal.setStateIfMounted = data => Object.assign(modal.state, data);
+        return modal;
+    };
+
+    test('the current branch tip opens first even if another branch has a newer commit', () => {
+        const modal = makeModal();
+        modal.ensureHistorySelection();
+        expect(modal.selectHistory).toHaveBeenCalledWith(expect.objectContaining({oid: 'current'}));
+        modal.state.historySelection = {kind: 'commit', oid: 'newer-on-feature'};
+        modal._historyToken = {};
+        modal.ensureHistorySelection();
+        expect(modal.selectHistory).toHaveBeenCalledTimes(1);
+    });
+
+    test('a clean switch verifies the worktree and keeps one backup without a dialog', async () => {
+        const modal = makeModal();
+        modal._isMounted = true;
+        modal.props.vm.addLoadProjectInterceptor = jest.fn(() => jest.fn());
+        modal.props.openSimpleDialog = jest.fn();
+        modal.state.changes = [];
+        modal.refresh = jest.fn();
+        RestorePointAPI.createSafetyRestorePoint.mockClear();
+        getRepoChanges.mockResolvedValueOnce([]);
+        await expect(modal.handleCheckoutBranch({currentTarget: {value: 'dusk'}})).resolves.toBe(true);
+        expect(modal.props.openSimpleDialog).not.toHaveBeenCalled();
+        expect(RestorePointAPI.createSafetyRestorePoint).toHaveBeenCalledTimes(1);
+        expect(checkoutBranchAndRestore).toHaveBeenCalledWith({vm: modal.props.vm, ref: 'dusk'});
+    });
+
+    test('edits since the last poll require confirmation before switching branches', async () => {
+        const modal = makeModal();
+        modal._isMounted = true;
+        modal.state.changes = [];
+        modal.props.openSimpleDialog = jest.fn(({onCancel}) => onCancel());
+        getRepoChanges.mockResolvedValueOnce([{filepath: 'cat.fractch'}]);
+        checkoutBranchAndRestore.mockClear();
+        await expect(modal.handleCheckoutBranch({currentTarget: {value: 'dusk'}})).resolves.toBe(false);
+        expect(modal.props.openSimpleDialog).toHaveBeenCalledTimes(1);
+        expect(checkoutBranchAndRestore).not.toHaveBeenCalled();
+    });
+
+    test('the merge preview compares incoming changes against the common branch point', async () => {
+        const modal = makeModal();
+        modal.state.mergeSourceBranch = 'dusk';
+        const changes = {diff: 'Changed blocks'};
+        mergeBranchesPreview.mockResolvedValueOnce({baseOid: 'base', theirsOid: 'tip', conflicts: []});
+        inspectHistoryCommit.mockResolvedValueOnce(changes);
+        await modal.handlePreviewMerge();
+        expect(inspectHistoryCommit).toHaveBeenCalledWith({oid: 'tip', baseOid: 'base'});
+        expect(modal.state.mergePreview.changes).toBe(changes);
+    });
+
+    test('push sends only the active branch to the selected connection', async () => {
+        const modal = makeModal();
+        modal.state.remotes = [
+            {name: 'origin', url: 'https://git.rotur.dev/sam/firefly.git'},
+            {name: 'second', url: 'https://github.com/sam/firefly.git'}
+        ];
+        await modal.handlePush({currentTarget: {dataset: {name: 'missing'}}});
+        expect(push).not.toHaveBeenCalled();
+        await modal.handlePush({currentTarget: {dataset: {name: 'second'}}});
+        expect(push).toHaveBeenCalledTimes(1);
+        expect(push).toHaveBeenCalledWith(expect.objectContaining({remote: 'second', ref: 'main'}));
+        expect(modal.state.pushed).toBe('second');
+        expect(modal.state.busy).toBe(false);
+    });
+
+    test('a second edit to the same file refreshes the selected diff', async () => {
+        const modal = makeModal();
+        modal.state.historySelection = {kind: 'worktree'};
+        modal.state.historyDetail = {status: 'ready', data: {diff: 'first'}};
+        modal.state.changes = [{filepath: 'stage.fractch', description: 'modified'}];
+        getRepoChanges.mockResolvedValue(modal.state.changes);
+        inspectHistoryWorktree.mockResolvedValue({diff: 'second'});
+        await modal.runPoll();
+        expect(modal.state.historyDetail.data.diff).toBe('second');
     });
 });

@@ -145,3 +145,20 @@ test.each([
     await expect(runAutosave({vm, projectChanged: true, settings})).resolves.toBe(false);
     expect(publishToMistWarp).not.toHaveBeenCalled();
 });
+
+test.each(['head_changed', 'history_diverged', 'invalid_workspace'])(
+    'a %s pauses background retries until an explicit save resolves the conflict',
+    async code => {
+        const vm = {};
+        publishToMistWarp.mockRejectedValueOnce(Object.assign(new Error('History changed'), {code}));
+        const showToast = jest.fn();
+        const save = () => runAutosave({vm, projectChanged: true, showToast, settings});
+        expect(await save()).toBe(false);
+        expect(await save()).toBe(false);
+        expect(publishToMistWarp).toHaveBeenCalledTimes(1);
+        expect(showToast).toHaveBeenCalledTimes(1);
+        expect(showToast.mock.calls[0][0].props.id).toBe('mw.autosave.historyConflict');
+        projectSession(vm).pendingDiskOverwrite = false;
+        expect(await save()).toBe(true);
+    }
+);

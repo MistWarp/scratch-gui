@@ -1,5 +1,6 @@
 import blockCountStyles from './block-count.module.css';
 import {withProjectReplacement} from '../../lib/project-replacement.js';
+import {withHistoryWorkspace} from '../../modules/project-history';
 import {isProjectOperationActive, withProjectOperation} from '../../lib/project-operation.js';
 /* eslint-disable react/no-unused-prop-types */
 /* eslint-disable no-unused-vars */
@@ -1073,11 +1074,13 @@ class MenuBar extends React.Component {
                 return false;
             }
             this.props.onShowGitStatus('gitCommitting');
-            await ensureProjectHistoryHydrated(this.props.vm);
-            await commitProject({
-                vm: this.props.vm,
-                message: message.trim(),
-                author: getDefaultAuthor()
+            await withProjectOperation(this.props.vm, async () => {
+                await ensureProjectHistoryHydrated(this.props.vm);
+                await withHistoryWorkspace(() => commitProject({
+                    vm: this.props.vm,
+                    message: message.trim(),
+                    author: getDefaultAuthor()
+                }));
             });
             await preloadProjectHistory(this.props.vm, {force: true});
             this.props.onGitStatusDone('gitCommitSuccess');
@@ -1115,16 +1118,18 @@ class MenuBar extends React.Component {
             // Loading cloud history and packing the archive can take a while.
             this.props.onShowGitStatus('savingMwp');
             const platformProject = getRememberedPlatformProjectState();
-            await ensureProjectHistoryHydrated(this.props.vm);
-            const exported = await withProjectOperation(this.props.vm, () => createMwp({
-                vm: this.props.vm,
-                projectId: platformProject && platformProject.id,
-                remixParent: platformProject && platformProject.remixParent,
-                baseCommit: platformProject && platformProject.remixBaseCommit,
-                message: 'Initial version',
-                commitChanges: false,
-                compact: true
-            }));
+            const exported = await withProjectOperation(this.props.vm, async () => {
+                await ensureProjectHistoryHydrated(this.props.vm);
+                return withHistoryWorkspace(() => createMwp({
+                    vm: this.props.vm,
+                    projectId: platformProject && platformProject.id,
+                    remixParent: platformProject && platformProject.remixParent,
+                    baseCommit: platformProject && platformProject.remixBaseCommit,
+                    message: 'Initial version',
+                    commitChanges: false,
+                    compact: true
+                }));
+            });
             if (handle) {
                 const writable = await handle.createWritable();
                 await writable.write(exported.blob);

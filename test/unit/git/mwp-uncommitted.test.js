@@ -221,3 +221,316 @@ test('saving a cloud project to the computer does not need a Rotur sign-in', asy
     expect(entry.commit.author.name).toBe('User');
     await expect(createMwp({sb3Files: projectFiles(1), projectId: 'p1'})).rejects.toThrow('Sign in to Rotur');
 });
+
+const signedIn = () => require('../../../src/lib/rotur/identity.js').getMistWarpAuthor
+    .mockResolvedValueOnce({name: 'Ana', email: 'ana@example.org'});
+
+test.each([false, true])('saving before history loads leaves the open repository alone, commit %s', async commitChanges => {
+    const {manifest: initial} = await createMwp({sb3Files: projectFiles(0)});
+    const remoteHead = '1'.repeat(40);
+    const fs = getFs();
+    const index = await fs.promises.readFile(`${REPO_DIR}/.git/index`);
+    if (commitChanges) signedIn();
+    const saved = await createMwp({
+        projectId: 'p1',
+        sb3Files: projectFiles(9),
+        branch: 'art/draft',
+        remoteHead,
+        shallow: true,
+        cloud: true,
+        commitChanges,
+        message: 'New level'
+    });
+    const zip = await JSZip.loadAsync(await bytes(saved.blob));
+    expect(saved.manifest).toMatchObject({
+        worktree: !commitChanges, baseHead: remoteHead, branch: 'art/draft', delta: true
+    });
+    expect(await zip.file('.git/HEAD').async('text')).toContain('ref: refs/heads/art/draft');
+    expect(await zip.file('.git/refs/heads/art/draft').async('text')).toContain(saved.manifest.head);
+    if (commitChanges) {
+        expect(saved.manifest.head).not.toBe(remoteHead);
+        expect(saved.manifest.commits[0]).toMatchObject({message: expect.stringContaining('New level')});
+        expect(saved.manifest.graph.nodes[0].parents).toEqual([remoteHead]);
+    } else {
+        expect(saved.manifest.head).toBe(remoteHead);
+        expect(Object.keys(zip.files).some(name => name.startsWith('.git/objects/'))).toBe(false);
+        expect(Object.keys(zip.files).some(name => name.endsWith('.fractch'))).toBe(true);
+    }
+    expect(await fs.promises.readFile(`${REPO_DIR}/.git/index`)).toEqual(index);
+    expect(await git.resolveRef({fs, dir: REPO_DIR, ref: 'HEAD'})).toBe(initial.head);
+    expect(await fs.promises.readdir('/')).toEqual(['repo']);
+});
+
+test('a failed upload restores the old ref and index without losing edits or breaking retry', async () => {
+    const {manifest: initial} = await createMwp({sb3Files: projectFiles(0)});
+    const fs = getFs();
+    const index = await fs.promises.readFile(`${REPO_DIR}/.git/index`);
+    let rollback;
+    const options = {
+        projectId: 'p1',
+        sb3Files: projectFiles(5),
+        branch: 'main',
+        remoteHead: initial.head,
+        cloud: true,
+        commitChanges: true,
+        requireChanges: true,
+        message: 'First level',
+        onRollback: undo => {
+            rollback = undo;
+        }
+    };
+    signedIn();
+    const saved = await createMwp(options);
+    expect(saved.manifest.head).not.toBe(initial.head);
+    await rollback();
+    expect(await git.resolveRef({fs, dir: REPO_DIR, ref: 'HEAD'})).toBe(initial.head);
+    expect(await fs.promises.readFile(`${REPO_DIR}/.git/index`)).toEqual(index);
+    const {getRepoChanges} = require('../../../src/lib/git/browser-git.js');
+    const status = await getRepoChanges({saveProjectSb3DontZip: () => projectFiles(5)});
+    expect(status).toEqual(expect.arrayContaining([expect.objectContaining({description: 'modified'})]));
+    signedIn();
+    const retry = await createMwp(options);
+    expect(retry.manifest.graph.nodes.find(node => node.sha === retry.manifest.head).parents).toEqual([initial.head]);
+    expect(await git.log({fs, dir: REPO_DIR})).toHaveLength(2);
+});
+
+test('restoring an older snapshot makes a forward commit on the active branch', async () => {
+    const {restoreCommitChanges} = require('../../../src/lib/git/browser-git.js');
+    const {manifest: first} = await createMwp({sb3Files: projectFiles(1)});
+    const {manifest: second} = await createMwp({sb3Files: projectFiles(2)});
+    const vm = {quit: jest.fn(), loadProject: jest.fn()};
+    await restoreCommitChanges({vm, oid: first.head});
+    const fs = getFs();
+    expect(await git.currentBranch({fs, dir: REPO_DIR})).toBe('main');
+    expect(await git.resolveRef({fs, dir: REPO_DIR, ref: 'HEAD'})).toBe(second.head);
+    const zip = await JSZip.loadAsync(vm.loadProject.mock.calls[0][0]);
+    const restored = JSON.parse(await zip.file('project.json').async('text'));
+    expect(Object.values(restored.targets[0].variables)).toContainEqual(['score', 1]);
+    const {manifest} = await createMwp({
+        cloud: true, remoteHead: second.head, branch: 'main', sb3Files: projectFiles(1), message: 'Restore score'
+    });
+    expect(manifest.graph.nodes.find(node => node.sha === manifest.head).parents).toEqual([second.head]);
+    expect(await git.log({fs, dir: REPO_DIR})).toHaveLength(3);
+});
+
+test('a detached or rewound branch cannot masquerade as another saved branch', async () => {
+    const {manifest: first} = await createMwp({sb3Files: projectFiles(1)});
+    const {manifest: second} = await createMwp({sb3Files: projectFiles(2)});
+    const fs = getFs();
+    await git.writeRef({fs, dir: REPO_DIR, ref: 'refs/heads/main', value: first.head, force: true});
+    const options = {
+        cloud: true, remoteHead: second.head, branch: 'main', sb3Files: projectFiles(3), commitChanges: false
+    };
+    await expect(createMwp(options)).rejects.toMatchObject({code: 'history_diverged'});
+    await git.writeRef({fs, dir: REPO_DIR, ref: 'HEAD', value: first.head, force: true});
+    await expect(createMwp(options)).rejects.toMatchObject({code: 'history_diverged'});
+});
+
+test('cloud exports expand packed objects and refs without uploading tracking refs or losing a branch', async () => {
+    const {collectReachableObjectOids} = require('../../../src/lib/git/browser-git.js');
+    const {manifest: original} = await createMwp({sb3Files: projectFiles(0)});
+    const fs = getFs();
+    const dir = REPO_DIR;
+    const head = original.head;
+    const oids = [...await collectReachableObjectOids(head)];
+    const {filename} = await git.packObjects({fs, dir, oids, write: true});
+    await git.indexPack({fs, dir, filepath: `.git/objects/pack/${filename}`});
+    for (const oid of oids) {
+        await fs.promises.unlink(`${dir}/.git/objects/${oid.slice(0, 2)}/${oid.slice(2)}`);
+    }
+    await fs.promises.writeFile(`${dir}/.git/packed-refs`, `${head} refs/heads/art\n${head} refs/tags/v1\n`);
+    await git.writeRef({fs, dir, ref: 'refs/remotes/origin/main', value: head});
+    const saved = await createMwp({sb3Files: projectFiles(3), cloud: true, commitChanges: false});
+    const archive = await JSZip.loadAsync(await bytes(saved.blob));
+    expect(archive.file('.git/packed-refs')).toBeNull();
+    expect(archive.file('.git/refs/remotes/origin/main')).toBeNull();
+    expect(archive.file('.git/refs/tags/v1')).toBeNull();
+    expect(archive.file('.git/refs/heads/art')).not.toBeNull();
+    expect(Object.keys(archive.files).some(path => path.startsWith('.git/objects/pack/'))).toBe(false);
+    await deleteRepo();
+    await importMwp(await bytes(saved.blob));
+    expect(await git.resolveRef({fs, dir, ref: 'art'})).toBe(head);
+    expect(await git.resolveRef({fs, dir, ref: 'main'})).toBe(head);
+});
+
+test('switching to a sibling branch never rewrites main and deleting unique work is blocked', async () => {
+    const {createBranch, deleteBranch} = require('../../../src/lib/git/browser-git.js');
+    const {manifest: initial} = await createMwp({sb3Files: projectFiles(1)});
+    const fs = getFs();
+    const dir = REPO_DIR;
+    await createBranch({ref: 'sprite'});
+    await createBranch({ref: 'merged'});
+    const {manifest: main} = await createMwp({sb3Files: projectFiles(2)});
+    await git.checkout({fs, dir, ref: 'sprite', force: true});
+    const options = {
+        sb3Files: projectFiles(3), branch: 'main', cloud: true, completeRefs: true, remoteHead: main.head
+    };
+    const {manifest} = await createMwp(options);
+    expect(manifest.branch).toBe('sprite');
+    expect(manifest.graph.nodes.find(node => node.sha === manifest.head).parents).toEqual([initial.head]);
+    await expect(deleteBranch('main')).rejects.toThrow('unique commits');
+    await deleteBranch('merged');
+    const saved = await createMwp({...options, commitChanges: false});
+    expect(saved.manifest.completeRefs).toBe(true);
+    const archive = await JSZip.loadAsync(await bytes(saved.blob));
+    expect(archive.file('.git/refs/heads/merged')).toBeNull();
+    expect((await archive.file('.git/refs/heads/main').async('text')).trim()).toBe(main.head);
+    expect((await archive.file('.git/refs/heads/sprite').async('text')).trim()).toBe(manifest.head);
+});
+
+const makeCommit = async (files, message) => {
+    const {stageAll} = require('../../../src/lib/git/browser-git.js');
+    const fs = getFs();
+    const dir = REPO_DIR;
+    for (const [path, value] of Object.entries(files)) {
+        if (value === null) await fs.promises.unlink(`${dir}/${path}`);
+        else await fs.promises.writeFile(`${dir}/${path}`, value);
+    }
+    await stageAll(fs, dir);
+    return git.commit({fs, dir, message, author: {name: 'Ana', email: 'ana@example.org'}});
+};
+
+test('merge previews protect independent edits, nested conflicts, deletions and exact binary content', async () => {
+    const {checkoutBranch, createBranch, mergeBranchesApply, mergeBranchesPreview} =
+        require('../../../src/lib/git/browser-git.js');
+    const fs = getFs();
+    const dir = REPO_DIR;
+    await git.init({fs, dir, defaultBranch: 'main'});
+    await fs.promises.mkdir(`${dir}/scripts`);
+    const base = await makeCommit({
+        'scripts/common.txt': 'start\ncenter\nend\n',
+        'scripts/conflict.txt': 'same\n',
+        'obsolete.txt': 'present\n',
+        'image.png': new Uint8Array([128, 0, 1])
+    }, 'base');
+    await createBranch({ref: 'art'});
+    const main = await makeCommit({
+        'scripts/common.txt': 'main\ncenter\nend\n',
+        'scripts/conflict.txt': 'ours\n',
+        'obsolete.txt': null,
+        'image.png': new Uint8Array([129, 0, 2])
+    }, 'main changes');
+    await checkoutBranch('art');
+    const art = await makeCommit({
+        'scripts/common.txt': 'start\ncenter\nart\n',
+        'scripts/conflict.txt': 'theirs\n',
+        'obsolete.txt': 'edit\n',
+        'image.png': new Uint8Array([130, 0, 3]),
+        'new.txt': 'art only'
+    }, 'art changes');
+    await checkoutBranch('main');
+    const branches = {ours: 'main', theirs: 'art'};
+    const preview = await mergeBranchesPreview(branches);
+    expect(preview.baseOid).toBe(base);
+    expect(preview.deletedBy).toEqual({'obsolete.txt': 'ours'});
+    expect(preview.conflicts.sort()).toEqual(['image.png', 'obsolete.txt', 'scripts/conflict.txt']);
+    await expect(mergeBranchesApply({...branches, preview, resolutions: {}})).rejects.toThrow('Choose');
+    expect(await git.resolveRef({fs, dir, ref: 'HEAD'})).toBe(main);
+    const resolutions = {'scripts/conflict.txt': 'theirs', 'obsolete.txt': 'ours', 'image.png': 'theirs'};
+    await mergeBranchesApply({...branches, preview, resolutions});
+    const [merged] = await git.log({fs, dir, depth: 1});
+    expect(merged.commit.parent).toEqual([main, art]);
+    const read = path => fs.promises.readFile(`${dir}/${path}`);
+    expect(String(await read('scripts/common.txt'))).toBe('main\ncenter\nart\n');
+    expect(String(await read('scripts/conflict.txt'))).toBe('theirs\n');
+    expect(String(await read('new.txt'))).toBe('art only');
+    expect([...await read('image.png')]).toEqual([130, 0, 3]);
+    await expect(read('obsolete.txt')).rejects.toMatchObject({code: 'ENOENT'});
+    await expect(mergeBranchesPreview(branches)).resolves.toMatchObject({alreadyMerged: true});
+});
+
+test('a merge must match its preview and a fast forward creates no extra commit', async () => {
+    const {checkoutBranch, createBranch, mergeBranchesApply, mergeBranchesPreview} =
+        require('../../../src/lib/git/browser-git.js');
+    const fs = getFs();
+    const dir = REPO_DIR;
+    await git.init({fs, dir, defaultBranch: 'main'});
+    await makeCommit({'file.txt': 'version 1'}, 'base');
+    await createBranch({ref: 'art', checkout: true});
+    await makeCommit({'file.txt': 'version 2'}, 'edit');
+    await checkoutBranch('main');
+    const branches = {ours: 'main', theirs: 'art'};
+    const stale = await mergeBranchesPreview(branches);
+    expect(stale.fastForward).toBe(true);
+    await checkoutBranch('art');
+    const latest = await makeCommit({'file.txt': 'version 3'}, 'edit again');
+    await checkoutBranch('main');
+    await expect(mergeBranchesApply({...branches, preview: stale})).rejects.toThrow('Preview the merge again');
+    const preview = await mergeBranchesPreview(branches);
+    await mergeBranchesApply({...branches, preview});
+    expect(await git.resolveRef({fs, dir, ref: 'HEAD'})).toBe(latest);
+    expect(String(await fs.promises.readFile(`${dir}/file.txt`))).toBe('version 3');
+});
+
+test('removing a connection updates Git config and drops approval for that URL', async () => {
+    const {addRemote, getRemotes, removeRemote} = require('../../../src/lib/git/browser-git.js');
+    const {projectSession} = require('../../../src/modules/project-session');
+    const vm = {};
+    const state = projectSession(vm);
+    state.requireExplicitPush = true;
+    await createMwp({sb3Files: projectFiles(0), commitChanges: false});
+    const url = 'https://git.rotur.dev/sam/firefly.git';
+    await addRemote({vm, name: 'origin', url});
+    await addRemote({vm, name: 'backup', url});
+    expect(state.approvedRemotes.has(url)).toBe(true);
+    await removeRemote({vm, name: 'origin'});
+    expect(await getRemotes(vm)).toEqual([{name: 'backup', url}]);
+    expect(state.approvedRemotes.has(url)).toBe(true);
+    await removeRemote({vm, name: 'backup'});
+    expect(await getRemotes(vm)).toEqual([]);
+    expect(state.approvedRemotes.has(url)).toBe(false);
+});
+
+test('creating a branch only changes the live branch room when it also checks out', async () => {
+    const {createBranch} = require('../../../src/lib/git/browser-git.js');
+    await createMwp({sb3Files: projectFiles(0), commitChanges: false});
+    const events = [];
+    const record = event => events.push(event.type);
+    window.addEventListener('mw:branch-changing', record);
+    window.addEventListener('mw:branch-changed', record);
+    try {
+        await createBranch({ref: 'other'});
+        expect(events).toEqual([]);
+        await createBranch({ref: 'dusk', checkout: true});
+        expect(events).toEqual(['mw:branch-changing', 'mw:branch-changed']);
+        expect(await git.currentBranch({fs: getFs(), dir: REPO_DIR})).toBe('dusk');
+    } finally {
+        window.removeEventListener('mw:branch-changing', record);
+        window.removeEventListener('mw:branch-changed', record);
+    }
+});
+
+test('plain saves skip the object store when the server has every tip, but include new branch objects', async () => {
+    const {manifest: initial} = await createMwp({sb3Files: projectFiles(1)});
+    const fs = getFs();
+    await git.branch({fs, dir: REPO_DIR, ref: 'dusk'});
+    const {manifest: next} = await createMwp({sb3Files: projectFiles(2)});
+    const options = {
+        cloud: true, remoteHead: next.head, branch: 'main', sb3Files: projectFiles(3), commitChanges: false
+    };
+    const readdir = jest.spyOn(require('fs').promises, 'readdir');
+    try {
+        const saved = await createMwp({...options, savedHeads: [initial.head]});
+        expect(readdir).toHaveBeenCalledWith(expect.stringMatching(/\/repo\/\.git$/));
+        expect(readdir).not.toHaveBeenCalledWith(expect.stringMatching(/\/repo\/\.git\/objects$/));
+        const zip = await JSZip.loadAsync(await bytes(saved.blob));
+        expect(Object.keys(zip.files).some(path => path.startsWith('.git/objects/'))).toBe(false);
+        expect(await zip.file('.git/refs/heads/dusk').async('text')).toContain(initial.head);
+    } finally {
+        readdir.mockRestore();
+    }
+    await git.checkout({fs, dir: REPO_DIR, ref: 'dusk', force: true});
+    const {manifest: dusk} = await createMwp({sb3Files: projectFiles(4)});
+    const updated = await createMwp({...options, savedHeads: [initial.head]});
+    const delta = await JSZip.loadAsync(await bytes(updated.blob));
+    expect(delta.file(`.git/objects/${dusk.head.slice(0, 2)}/${dusk.head.slice(2)}`)).toBeTruthy();
+});
+
+test('a missing local branch object routes cloud saves to recovery', async () => {
+    const {manifest} = await createMwp({sb3Files: projectFiles(1)});
+    const path = `${REPO_DIR}/.git/objects/${manifest.head.slice(0, 2)}/${manifest.head.slice(2)}`;
+    await getFs().promises.unlink(path);
+    await expect(createMwp({
+        cloud: true, remoteHead: manifest.head, branch: 'main', sb3Files: projectFiles(2), commitChanges: false
+    })).rejects.toMatchObject({code: 'history_unavailable'});
+});

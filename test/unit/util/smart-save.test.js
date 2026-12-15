@@ -82,6 +82,15 @@ describe('MistWarp smart save results', () => {
         }));
     });
 
+    test('an imported repository must be confirmed before replacing cloud history', async () => {
+        const vm = {};
+        getRememberedPlatformProjectState.mockReturnValue({isOwner: true, id: 'project'});
+        require('../../../src/modules/project-session').projectSession(vm).historyHydration = {replaceHistory: true};
+        await expect(smartSave({vm, title: 'Project'})).resolves.toBe(false);
+        expect(publishToMistWarp).not.toHaveBeenCalled();
+        expect(openMistWarpShareWindow).toHaveBeenCalledWith(expect.objectContaining({action: 'update'}));
+    });
+
     test('returns true after a silent platform update', async () => {
         getRememberedPlatformProjectState.mockReturnValue({isOwner: true});
         publishToMistWarp.mockResolvedValue({id: 'project'});

@@ -2,17 +2,19 @@ import JSZip from '@turbowarp/jszip';
 import {isStudentSession} from '../rotur/student-flag.js';
 import {withProjectOperation} from '../project-operation.js';
 import {
-    createProject, uploadProject, publishProject, updateProject, checkProjectAssets, getProject, getProjectCommits,
-    remixProject, deleteProject, collectExtensionSources
+    createProject, uploadProject, publishProject, updateProject, checkProjectAssets, getProject,
+    remixProject, deleteProject, collectExtensionSources, bootstrapProjectHistory
 } from './api';
 import {createMwp} from '../git/mwp.js';
-import {deleteRepo} from '../git/browser-git.js';
+import {embedRepoIntoSb3Blob} from '../git/browser-git.js';
+import {saveBaseFor, saveBaseMatches, withHistoryWorkspace} from '../../modules/project-history';
 import {syncConfiguredRemotes} from '../git/sync-remotes.js';
 import {enableAfterCloudSave} from '../mw/autosave-settings.js';
 import {setSaveFeedback} from '../mw/save-feedback.js';
 import {trackDaily} from '../../community/analytics.js';
 import {
     adoptImportedProjectHistory,
+    ensureProjectHistoryHydrated,
     isProjectHistoryHydrated,
     preloadProjectHistory,
     setRemoteProjectHistory
@@ -77,8 +79,8 @@ const rememberPlatformProject = (project, {resetSaveBase = false} = {}) => {
                 edited: value.edited,
                 saveBase: !resetSaveBase && String(previousProject?.id) === String(value.id) &&
                     previousProject?.saveBase ?
-                    previousProject.saveBase : (typeof value.gitHead !== 'undefined' ||
-                        typeof value.edited === 'number' ? {head: value.gitHead || '', edited: value.edited} : null),
+                    previousProject.saveBase : saveBaseFor(value),
+                saveRevision: value.saveRevision,
                 gitHead: value.gitHead,
                 gitBranch: value.gitBranch,
                 remixParent: value.remixParent,
@@ -205,86 +207,117 @@ const prepareThumbnailBlob = async dataUri => {
     return null;
 };
 
+const loadSaveTarget = async (project, replaceHistory = false) => {
+    const {id, saveBase} = project;
+    const {project: existing} = await getProject(id, {cache: false});
+    if (!saveBaseMatches(saveBase, existing)) {
+        throw Object.assign(new Error('This project was saved elsewhere after you opened it. ' +
+            'Download your work before reopening the saved project.'), {code: 'head_changed'});
+    }
+    const prepare = !replaceHistory && existing.needsHistoryBootstrap && existing.isOwner && existing.saveRevision;
+    let target = existing;
+    if (prepare) {
+        const prepared = await bootstrapProjectHistory(id, {expectedRevision: existing.saveRevision});
+        target = {
+            ...existing,
+            needsHistoryBootstrap: false,
+            gitHead: prepared.head,
+            gitBranch: prepared.branch,
+            workspaceUrl: prepared.workspaceUrl,
+            saveRevision: prepared.saveRevision,
+            edited: prepared.edited,
+            remixBaseCommit: prepared.remixBaseCommit
+        };
+    }
+    if (getRememberedPlatformProject() !== id) {
+        throw Object.assign(new Error('The open project changed while loading history.'), {code: 'history_changed'});
+    }
+    rememberPlatformProject(target, {resetSaveBase: Boolean(prepare)});
+    setRemoteProjectHistory(target);
+    return target;
+};
+
+const startProjectHistory = async (vm, initialize) => {
+    const current = getRememberedPlatformProjectState();
+    if (!current || isProjectHistoryHydrated(vm)) {
+        await initialize();
+        return;
+    }
+    const target = await loadSaveTarget(current);
+    if (target.workspaceUrl) {
+        await ensureProjectHistoryHydrated(vm);
+        return;
+    }
+    if (target.gitHead || target.needsHistoryBootstrap) {
+        throw Object.assign(new Error('Saved history is unavailable. Try again before starting a new history.'),
+            {code: 'history_unavailable'});
+    }
+    await initialize();
+    adoptImportedProjectHistory(vm, null, target, false);
+};
+
 // Save to MistWarp first, then mirror the new version to any connections the
 // user has added. Sharing remains a separate action.
 const publishWorkspace = async ({
     vm, title, thumbnailBlob, changeMessage = '', commitChanges = true,
     share = false, updateOnly = false, allowLoss = true, titleForNewOnly = false, onProgress = () => {},
-    shareProject = publishProject
+    useSavedHistory = false, onHistoryBackup, shareProject = publishProject
 }) => {
     const projectTitle = (title && title.trim()) || 'Untitled';
 
     let createdNow = false;
-    let baseHistory = null;
+    let uploadedProject = false;
+    let rollbackCommit = null;
+    let syncLocal = false;
+    const previousProject = snapshotPlatformProject();
     let platformProject = getRememberedPlatformProjectState();
+    const originalProject = platformProject;
     const wasLiveContributor = platformProject && !platformProject.isOwner && platformProject.canSaveDirectly;
     let platformId = platformProject && platformProject.id;
     const saveBase = platformProject && platformProject.saveBase;
     const importedHistory = vm && projectSession(vm).historyHydration;
-    const replaceHistory = Boolean(importedHistory && importedHistory.replaceHistory &&
+    const replaceHistory = Boolean(!useSavedHistory && importedHistory && importedHistory.replaceHistory &&
         importedHistory.projectId === String(platformId));
     if (platformId) {
-        try {
-            const existing = (await getProject(platformId)).project;
-            if (saveBase && ((saveBase.head || '') !== (existing.gitHead || '') ||
-                (typeof saveBase.edited === 'number' && saveBase.edited !== existing.edited))) {
-                throw Object.assign(new Error('This project was saved elsewhere after you opened it. ' +
-                    'Your code has not been uploaded. Download your work before reopening the saved project.'),
-                {code: 'head_changed'});
-            }
-            platformProject = existing;
-            rememberPlatformProject(existing);
-            setRemoteProjectHistory(existing);
-        } catch (e) {
-            if (e.status === 404) {
-                platformId = null;
-                setRemoteProjectHistory(null);
-            } else {
-                throw e;
-            }
-        }
+        platformProject = await loadSaveTarget(platformProject, replaceHistory);
         if (wasLiveContributor && !platformProject.canSaveDirectly) {
             throw new Error('Your live editing access ended. Ask the owner to approve a new session before saving.');
         }
+    }
+
+    if (useSavedHistory && (typeof onHistoryBackup !== 'function' || !platformId ||
+        !saveBase || !platformProject.gitHead ||
+        !(platformProject.isOwner || platformProject.canSaveDirectly) || commitChanges)) {
+        throw Object.assign(new Error('The saved branch is unavailable.'), {code: 'history_unavailable'});
+    }
+
+    try {
         if (platformId && !platformProject.isOwner && !platformProject.canSaveDirectly) {
             onProgress({phase: 'register', message: 'Creating remix'});
-            const remixSource = platformProject;
             const remix = await remixProject(platformId, title && title.trim() ? {title: projectTitle} : {});
             platformId = remix.id;
-            // The remix inherits the parent's history at its recorded base commit.
-            // Keep the complete server state so createMwp can export only objects
-            // created after that base instead of uploading the inherited DAG again.
-            platformProject = (await getProject(platformId)).project;
-            baseHistory = await getProjectCommits(remixSource.id, remixSource.projectJsonUrl);
-            rememberPlatformProject(platformProject);
-            setRemoteProjectHistory(platformProject);
             createdNow = true;
+            platformProject = (await getProject(platformId, {cache: false})).project;
+            setRemoteProjectHistory(platformProject);
+        } else if (!platformId) {
+            setRemoteProjectHistory(null);
+            onProgress({phase: 'register', message: 'Creating project'});
+            const scratchOrigin = getScratchOrigin();
+            const payload = {title: projectTitle};
+            if (scratchOrigin) payload.scratchOrigin = scratchOrigin;
+            const created = await createProject(payload);
+            platformId = created.id;
+            createdNow = true;
+            platformProject = {id: platformId, isOwner: true, shared: false};
         }
-    }
 
-    if (!platformId) {
-        setRemoteProjectHistory(null);
-        onProgress({phase: 'register', message: 'Creating project'});
-        const scratchOrigin = getScratchOrigin();
-        const payload = {title: projectTitle};
-        if (scratchOrigin) {
-            payload.scratchOrigin = scratchOrigin;
+        if (createdNow) rememberPlatformProject(platformProject);
+        if (!createdNow && !titleForNewOnly && platformProject.isOwner && !updateOnly && title &&
+            platformProject.title !== projectTitle) {
+            await updateProject(platformId, {title: projectTitle});
+            platformProject = {...platformProject, title: projectTitle};
         }
-        const created = await createProject(payload);
-        platformId = created.id;
-        platformProject = {id: platformId, isOwner: true, shared: false};
-        rememberPlatformProject(platformProject);
-        createdNow = true;
-    }
 
-    if (!createdNow && !titleForNewOnly && platformProject.isOwner && !updateOnly && title &&
-        platformProject.title !== projectTitle) {
-        await updateProject(platformId, {title: projectTitle});
-    }
-
-    // Create + upload must be atomic: if the upload fails on a project we just
-    // created, delete it so we never leave a data-less project behind.
-    try {
         onProgress({phase: 'package', message: 'Preparing project files'});
         const thumbnailPromise = updateOnly ? Promise.resolve(null) :
             Promise.resolve(thumbnailBlob || captureThumbnail(vm));
@@ -293,39 +326,45 @@ const publishWorkspace = async ({
         onProgress({phase: 'package', message: 'Preparing pushed history and extensions'});
         const remixBaseHead = createdNow && platformProject?.remixParent ?
             platformProject.remixBaseCommit || '' : '';
-        const remoteHead = replaceHistory ? '' :
-            remixBaseHead || (platformProject?.workspaceUrl ? platformProject.gitHead : '');
-        const additionalParents = [];
-        const localHistoryComplete = !remoteHead || isProjectHistoryHydrated(vm);
-        if (!localHistoryComplete) {
-            if (!baseHistory) {
-                baseHistory = await getProjectCommits(platformId, platformProject.projectJsonUrl);
-            }
-            // Bounded graph metadata cannot prove that an older fork base is
-            // missing. Ordinary saves never add speculative repair parents.
-            await deleteRepo();
-        }
+        const remoteHead = replaceHistory ? '' : platformProject.gitHead || remixBaseHead || '';
+        const localHistoryComplete = !remoteHead || (!useSavedHistory && isProjectHistoryHydrated(vm));
         const sb3BlobPromise = buildSparseSb3(sb3Files, platformId)
             .catch(() => zipProjectFiles(sb3Files, () => true));
         const extensionSourcesPromise = sb3BlobPromise.then(collectExtensionSources);
-        const referenceStoredAssets = !replaceHistory &&
+        const referenceStoredAssets = !commitChanges && !replaceHistory &&
             (platformProject?.uploadFeatures || []).includes('worktreeAssets');
+        const savedLogs = localHistoryComplete && remoteHead && importedHistory?.manifest?.head === remoteHead &&
+            importedHistory.projectId === String(platformId) ? importedHistory.manifest.graph?.branchLogs : null;
         const mwpOptions = {
             vm,
+            savedHeads: Array.isArray(savedLogs) ? savedLogs.map(entry => entry?.oids?.[0]).filter(Boolean) : [],
             sb3Files,
             projectId: platformId,
             remixParent: platformProject && platformProject.remixParent,
             baseCommit: platformProject && platformProject.remixBaseCommit,
             remoteHead,
             branch: platformProject?.gitBranch || 'main',
-            additionalParents,
+            cloud: true,
+            completeRefs: localHistoryComplete && (platformProject.uploadFeatures || []).includes('completeRefs'),
+            shallow: !localHistoryComplete,
+            onRollback: undo => {
+                rollbackCommit = undo;
+            },
             message: changeMessage.trim() || (createdNow ? 'Initial version' : 'Updated project'),
             commitChanges,
             requireChanges: commitChanges && !createdNow && !replaceHistory,
-            baseHistory,
             allowLoss: allowLoss || createdNow
         };
-        const mwpPromise = createMwp({...mwpOptions, referenceStoredAssets});
+        const mwpPromise = withHistoryWorkspace(async () => {
+            if (useSavedHistory) {
+                const backup = await zipProjectFiles(sb3Files, () => true);
+                const hasLocalHistory = importedHistory?.ready &&
+                    importedHistory.projectId === String(mwpOptions.projectId);
+                await onHistoryBackup(hasLocalHistory ?
+                    await embedRepoIntoSb3Blob(backup, {strict: true}) : backup);
+            }
+            return createMwp({...mwpOptions, referenceStoredAssets});
+        });
         const prepared = await Promise.allSettled([
             thumbnailPromise,
             mwpPromise,
@@ -339,6 +378,7 @@ const publishWorkspace = async ({
         const uploadId = platformId;
         const expectedHead = platformProject.gitHead || '';
         const expectedEdited = platformProject.edited;
+        const expectedRevision = platformProject.saveRevision;
         onProgress({phase: 'upload', message: 'Uploading project'});
         const upload = () => uploadProject(uploadId, sb3Blob, thumbnail, (loaded, total) => {
             const percent = total > 0 ? Math.min(100, Math.floor((loaded / total) * 100)) : null;
@@ -354,28 +394,33 @@ const publishWorkspace = async ({
             replaceHistory,
             extensions,
             expectedHead,
-            expectedEdited});
+            expectedEdited,
+            expectedRevision});
         let uploaded;
         try {
             uploaded = await upload();
         } catch (e) {
             if (!referenceStoredAssets || e.code !== 'worktree_assets_unavailable') throw e;
-            mwp = await createMwp(mwpOptions);
+            mwp = await withHistoryWorkspace(() => createMwp(mwpOptions));
             uploaded = await upload();
         }
+        uploadedProject = true;
+        rollbackCommit = null;
         platformProject = {...platformProject,
+            saveRevision: uploaded?.project?.saveRevision,
+            projectJsonUrl: uploaded?.projectJsonUrl || platformProject.projectJsonUrl,
             ...(uploaded && uploaded.project),
             gitHead: uploaded?.project?.gitHead || mwp.manifest.head,
             gitBranch: uploaded?.project?.gitBranch || mwp.manifest.branch
         };
         rememberPlatformProject(platformProject, {resetSaveBase: true});
         projectSession(vm).pendingDiskOverwrite = false;
-        if (replaceHistory) {
-            platformProject = {...platformProject, gitHead: mwp.manifest.head, gitBranch: mwp.manifest.branch};
-            adoptImportedProjectHistory(vm, mwp.manifest, platformProject, false);
-        } else if (localHistoryComplete && platformProject.gitHead === mwp.manifest.head) {
+        syncLocal = localHistoryComplete && !mwp.shallow && platformProject.gitHead === mwp.manifest.head &&
+            (!mwp.manifest.branch || platformProject.gitBranch === mwp.manifest.branch);
+        if (syncLocal) {
             adoptImportedProjectHistory(vm, mwp.manifest, platformProject, false);
         } else {
+            projectSession(vm).historyHydration = null;
             setRemoteProjectHistory(platformProject);
         }
         if (updateOnly) setSaveFeedback(vm, 'cloud');
@@ -386,20 +431,35 @@ const publishWorkspace = async ({
             console.warn('Could not refresh project history after saving', e);
         }
     } catch (e) {
-        if (createdNow && e.code !== 'upload_processing_timeout') {
+        if (rollbackCommit) {
+            try {
+                await withHistoryWorkspace(rollbackCommit);
+            } catch (rollbackError) {
+                console.warn('Could not undo the pending commit', rollbackError);
+            }
+        }
+        if (createdNow && !uploadedProject && e.code !== 'upload_processing_timeout') {
             try {
                 await deleteProject(platformId);
             } catch (_) {
                 // best-effort cleanup
             }
-            rememberPlatformProject(null);
+            restorePlatformProject(previousProject);
+            setRemoteProjectHistory(originalProject);
         }
         throw e;
     }
 
     if (createdNow) rememberScratchOrigin(null);
-    const remoteSync = await syncConfiguredRemotes({vm, onProgress});
-    const remoteWarnings = remoteSync.filter(remote => !remote.ok);
+    const remoteWarnings = [];
+    if (syncLocal) {
+        try {
+            const remoteSync = await syncConfiguredRemotes({vm, onProgress});
+            remoteWarnings.push(...remoteSync.filter(remote => !remote.ok));
+        } catch (error) {
+            remoteWarnings.push({name: 'Git', ok: false, error: error.message || String(error)});
+        }
+    }
 
     let shared = Boolean(platformProject && platformProject.shared);
     if (share && createdNow && !shared && platformProject.isOwner && !isStudentSession()) {
@@ -447,6 +507,7 @@ export {
     snapshotPlatformProject,
     restorePlatformProject,
     publishToMistWarp,
+    startProjectHistory,
     captureThumbnail,
     captureThumbnailDataUri,
     prepareThumbnailBlob,

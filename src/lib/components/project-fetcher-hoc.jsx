@@ -65,6 +65,7 @@ import defaultProjectData from '../default-project/project-data.js';
 import RestorePointAPI from '../api/restore-points';
 import {isStudentSession} from '../rotur/student-flag.js';
 import {isGalleryExtensionUrl} from '../trusted-extension.js';
+import {withHistoryWorkspace} from '../../modules/project-history';
 import {projectSession, setLoadHandoff, takeLoadHandoff} from '../../modules/project-session';
 
 const isGallerySampleUrl = url => typeof url === 'string' && (
@@ -100,13 +101,6 @@ const cloneProjectFromRepo = async url => {
 const isHttpUrl = url => /^https?:\/\//.test(url);
 
 let fetchInitiatedLoad = false;
-let projectHistoryLoadQueue = Promise.resolve();
-
-const queueProjectHistoryLoad = task => {
-    const result = projectHistoryLoadQueue.then(task, task);
-    projectHistoryLoadQueue = result.catch(() => {});
-    return result;
-};
 
 const clearProjectSourceFromUrl = () => {
     if (typeof location === 'undefined' || typeof URLSearchParams === 'undefined') return;
@@ -360,7 +354,7 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                 assetPromise = loadPlatformProject(id, source);
             } else if (cloneUrl) {
                 sourceProvidesHistory = true;
-                assetPromise = queueProjectHistoryLoad(async () => {
+                assetPromise = withHistoryWorkspace(async () => {
                     if (fetchGeneration !== this.fetchGeneration) return null;
                     rememberPlatformProject(null);
                     setRemoteProjectHistory(null);
@@ -381,7 +375,7 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                 assetPromise = (hasBridge() ? bridgeFetch(jsonUrl) : fetchArrayBuffer(jsonUrl))
                     .then(async buffer => {
                         if (!(await isMwpArchive(buffer))) return {data: buffer};
-                        return queueProjectHistoryLoad(async () => {
+                        return withHistoryWorkspace(async () => {
                             if (fetchGeneration !== this.fetchGeneration) return null;
                             rememberPlatformProject(null);
                             setRemoteProjectHistory(null);
@@ -428,7 +422,7 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                     if (fetchGeneration !== this.fetchGeneration) return;
                     if (projectAsset) {
                         if (!projectAsset.historyPrepared) {
-                            const historyReady = await queueProjectHistoryLoad(async () => {
+                            const historyReady = await withHistoryWorkspace(async () => {
                                 if (fetchGeneration !== this.fetchGeneration) return false;
                                 if (projectAsset.platformProject) {
                                     const project = projectAsset.platformProject;

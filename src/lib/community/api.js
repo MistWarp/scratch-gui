@@ -195,6 +195,7 @@ const uploadProject = async (id, sb3Blob, thumbnailBlob, onUploadProgress, {
     git,
     expectedHead,
     expectedEdited,
+    expectedRevision,
     replaceHistory = false,
     pullId,
     mergeSourceBranch,
@@ -215,6 +216,7 @@ const uploadProject = async (id, sb3Blob, thumbnailBlob, onUploadProgress, {
     if (workspace) form.append('workspace', workspace, 'project.mwp');
     if (git) form.append('git', JSON.stringify(git));
     if (expectedHead) form.append('expectedHead', expectedHead);
+    if (expectedRevision) form.append('expectedRevision', expectedRevision);
     if (replaceHistory) form.append('replaceHistory', 'true');
     if (typeof expectedEdited === 'number') form.append('expectedEdited', String(expectedEdited));
     if (pullId) form.append('pullId', String(pullId));
@@ -247,10 +249,11 @@ const fetchWorkspace = async url => {
     return response.blob();
 };
 
-const bootstrapProjectHistory = (id, {workspace, git}) => {
+const bootstrapProjectHistory = (id, {workspace, git, expectedRevision} = {}) => {
     const form = new FormData();
-    form.append('workspace', workspace, 'project.mwp');
-    form.append('git', JSON.stringify(git));
+    if (workspace) form.append('workspace', workspace, 'project.mwp');
+    if (git) form.append('git', JSON.stringify(git));
+    if (expectedRevision) form.append('expectedRevision', expectedRevision);
     return uploadXhr(`/projects/${id}/history/bootstrap`, form);
 };
 
@@ -258,7 +261,7 @@ const publishProject = id => request(`/projects/${id}/publish`, {method: 'POST'}
 
 const updateProject = (id, patch) => request(`/projects/${id}`, {method: 'PUT', body: patch});
 
-const getProject = id => request(`/projects/${id}`);
+const getProject = (id, {cache = true} = {}) => request(`/projects/${id}`, {cache});
 
 const getRandomProject = exclude => request(
     exclude ? `/projects/random?exclude=${encodeURIComponent(exclude)}` : '/projects/random',

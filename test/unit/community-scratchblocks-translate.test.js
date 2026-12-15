@@ -215,6 +215,23 @@ describe('scratchblocks translation', () => {
         ].join('\n'));
     });
 
+    test('keeps edge bounce inside its loop without adding a phantom end or omission', () => {
+        const before = 'when green flag clicked\nforever\n  move (4) steps\nend';
+        const after = 'when green flag clicked\nforever\n  move (12) steps\n  if on edge, bounce\nend';
+        const expected = [
+            'when green flag clicked',
+            'forever',
+            '-   move (4) steps',
+            '+   move (12) steps',
+            '+   if on edge, bounce',
+            'end'
+        ].join('\n');
+        expect(mergeScriptDiff(before, after)).toBe(expected);
+        expect(compactScriptDiff(mergeScriptDiff(after, after.replace('(12)', '(8)')))).toBe(
+            after.replace('  move (12) steps', '-   move (12) steps\n+   move (8) steps')
+        );
+    });
+
     test('closes a deleted loop before adding its replacement inside a condition', () => {
         const before = [
             'when I receive [coinclaim v]',

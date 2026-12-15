@@ -39,6 +39,7 @@ jest.mock('../../../src/lib/git/browser-git.js', () => ({
     getRepoChanges: jest.fn()
 }));
 jest.mock('../../../src/lib/git/project-history.js', () => ({
+    getProjectHistoryState: jest.fn(() => ({data: null})),
     ensureProjectHistoryHydrated: jest.fn(() => Promise.resolve())
 }));
 
@@ -142,11 +143,64 @@ describe('MistWarp share window workflows', () => {
         wrapper.unmount();
     });
 
-    test('asks for a written version name without offering Sable generation', () => {
+    test('only creates a commit when the user has written a message', () => {
         const wrapper = makeWindow();
 
-        expect(wrapper.text()).toContain('Write the name yourself.');
+        expect(wrapper.text()).toContain('Commit message (optional)');
+        expect(wrapper.findWhere(node => node.prop('onClick') === wrapper.instance().handleSkipSave)).toHaveLength(1);
+        wrapper.find('#mw-share-change').simulate('change', {target: {value: 'New map'}});
+        expect(wrapper.findWhere(node => node.prop('onClick') === wrapper.instance().handlePublish)).toHaveLength(1);
+        wrapper.find('#mw-share-change').simulate('change', {target: {value: '   '}});
+        expect(wrapper.findWhere(node => node.prop('onClick') === wrapper.instance().handleSkipSave)).toHaveLength(1);
         expect(wrapper.find('button').filterWhere(button => button.text() === 'Generate name')).toHaveLength(0);
+        wrapper.unmount();
+    });
+
+    test('reconnects after the old ancestry error without retrying a failed commit', async () => {
+        getRememberedPlatformProjectState.mockReturnValue({
+            id: 'p9', gitBranch: 'art', gitHead: 'head', saveBase: {head: 'head'}, isOwner: true
+        });
+        publishToMistWarp.mockResolvedValue({remoteWarnings: [], shared: true, url: '/project/p9'});
+        const wrapper = makeWindow('update', {
+            initialError: {serverMessage: 'save does not descend from stored HEAD'},
+            initialMessage: 'Background'
+        });
+        expect(wrapper.text()).toContain('Your history and the saved branch differ');
+        expect(wrapper.text()).not.toContain('stored HEAD');
+        expect(wrapper.state('changeMessage')).toBe('Background');
+        const reconnect = wrapper.findWhere(node => node.prop('onClick') === wrapper.instance().handleReconnect);
+        expect(reconnect).toHaveLength(1);
+        await reconnect.prop('onClick')();
+        expect(publishToMistWarp).toHaveBeenCalledWith(expect.objectContaining({
+            commitChanges: false, useSavedHistory: true, onHistoryBackup: expect.any(Function)
+        }));
+        wrapper.unmount();
+    });
+
+    test('newer cloud edits cannot be overwritten from recovery', async () => {
+        getRememberedPlatformProjectState.mockReturnValue({
+            id: 'p9', gitBranch: 'art', gitHead: 'head', saveBase: {head: 'head'}, isOwner: true
+        });
+        publishToMistWarp.mockRejectedValue({code: 'workspace_base_changed'});
+        const wrapper = makeWindow('update', {initialMessage: 'Background'});
+        await wrapper.instance().handlePublish();
+        expect(wrapper.text()).toContain('A newer copy was saved');
+        expect(wrapper.findWhere(node => node.prop('onClick') === wrapper.instance().handleReconnect)).toHaveLength(0);
+        expect(wrapper.findWhere(node => node.prop('onClick') === wrapper.instance().handleDownloadEdits)).toHaveLength(1);
+        expect(wrapper.findWhere(node => node.prop('href')?.endsWith('#mw-p9')).prop('target')).toBe('_blank');
+        expect(wrapper.find('#mw-share-change')).toHaveLength(0);
+        wrapper.unmount();
+    });
+
+    test('Ctrl+Enter saves the retained commit draft', async () => {
+        publishToMistWarp.mockResolvedValue({remoteWarnings: [], shared: true, url: '/project/p9'});
+        const wrapper = makeWindow('update', {initialMessage: 'Background'});
+        await wrapper.find('#mw-share-change').prop('onKeyDown')({
+            key: 'Enter', ctrlKey: true, preventDefault: jest.fn()
+        });
+        expect(publishToMistWarp).toHaveBeenCalledWith(expect.objectContaining({
+            commitChanges: true, changeMessage: 'Background'
+        }));
         wrapper.unmount();
     });
 

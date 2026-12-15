@@ -1,0 +1,8 @@
+$history-gutter: clamp(0.75rem, 3.125cqi, 1rem);
+$history-gap: 0.5rem;
+$history-padding: 0.75rem;
+$history-control: 2.25rem;
+$history-radius: 0.5rem;
+$history-label: 0.8125rem;
+$history-text: 0.875rem;
+$history-muted: light-dark(color-mix(in srgb, var(--text-primary) 94%, transparent), color-mix(in srgb, var(--text-primary) 72%, transparent));

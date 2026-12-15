@@ -1,26 +1,28 @@
 @import "../../css/colors.css";
+@import "../../css/project-history.css";
 
 .history {
     display: flex;
     height: 100%;
     min-height: 0;
     color: $text-primary;
-    font-size: 0.85rem;
+    font-size: $history-text;
 }
 
 .list-pane {
     display: flex;
-    flex: 0 0 clamp(16rem, 34%, 24rem);
+    flex: 0 0 clamp(17rem, 34%, 26rem);
+    min-height: 0;
     flex-direction: column;
     min-width: 0;
     border-inline-end: 1px solid $ui-black-transparent;
+    overflow-y: auto;
+    scrollbar-width: thin;
 }
 
 .list-scroll {
-    flex: 1;
-    min-height: 0;
-    overflow: auto;
-    padding: 0.75rem 0;
+    flex-shrink: 0;
+    padding: 0 $history-gutter $history-gutter;
 }
 
 .rows {
@@ -32,6 +34,7 @@
     top: 0;
     inset-inline-start: 0;
     pointer-events: none;
+    z-index: 1;
 }
 
 [dir="rtl"] .lanes {
@@ -45,7 +48,7 @@
 
 .row-list {
     margin: 0;
-    padding: 0 0.5rem 0 0;
+    padding: 0;
     list-style: none;
 }
 
@@ -53,12 +56,16 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 0.2rem;
+    gap: 0.25rem;
     width: 100%;
-    height: 100%;
-    padding: 0 0.6rem;
+    box-sizing: border-box;
+    height: calc(100% - 4px);
+    position: relative;
+    top: 2px;
+    padding: 0 $history-padding;
+    padding-inline-start: var(--lanes);
     border: none;
-    border-radius: 6px;
+    border-radius: $history-radius;
     background: transparent;
     color: inherit;
     font: inherit;
@@ -77,17 +84,18 @@
 
 .row-selected,
 .row-selected:hover {
-    background: color-mix(in srgb, $looks-secondary 16%, transparent);
+    background: color-mix(in srgb, $looks-secondary 18%, transparent);
 }
 
 .worktree-row .row-title {
-    font-style: italic;
+    color: $accent-text;
 }
 
 .row-title {
     display: flex;
+    justify-content: space-between;
     align-items: center;
-    gap: 0.35rem;
+    gap: 0.25rem;
     min-width: 0;
     font-weight: 600;
 }
@@ -101,33 +109,112 @@
 
 .row-meta {
     overflow: hidden;
-    color: color-mix(in srgb, $text-primary 65%, transparent);
-    font-size: 0.78rem;
+    color: $history-muted;
+    font-size: $history-label;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.branch-chip,
-.current-chip {
-    flex-shrink: 0;
-    padding: 0.05rem 0.4rem;
-    border-radius: 999px;
-    color: #ffffff;
-    font-size: 0.7rem;
-    font-weight: 600;
+.byline {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: $history-gap;
 }
 
-.current-chip {
-    background: color-mix(in srgb, $text-primary 14%, transparent);
+.short-hash {
+    flex-shrink: 0;
+    font-size: 0.72rem;
+    font-weight: 400;
+    color: $history-muted;
+}
+
+.branch-chip {
+    flex-shrink: 0;
+    max-width: 44%;
+    padding: 0.1rem 0.4rem;
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--branch) 20%, transparent);
+    color: color-mix(in srgb, var(--branch) 40%, $text-primary);
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.filters {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    flex-shrink: 0;
+    background: $ui-modal-background;
+    display: grid;
+    gap: $history-gap;
+    padding: $history-gutter $history-gutter $history-gap;
+}
+
+.search-box,
+.filter-branch {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: $history-gap;
+    color: $history-muted;
+}
+
+.search-box {
+    height: $history-control;
+    padding-inline: $history-padding;
+    border-radius: $history-radius;
+    background: $ui-modal-inset;
+}
+
+.filter-branch {
+    padding-inline: $history-padding;
+    height: $history-control;
+}
+
+.search-input,
+.filter-select {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
     color: $text-primary;
+    font: inherit;
+    font-size: $history-label;
+    padding: 0.3rem 0;
+}
+
+.filter-select option {
+    background: $ui-white;
+    color: $text-primary;
+}
+
+.search-input::placeholder,
+.commit-input::placeholder {
+    opacity: 1;
+    color: $history-muted;
+}
+
+.search-box:focus-within,
+.commit-input:focus {
+    outline: 2px solid $looks-secondary;
+    outline-offset: 1px;
+}
+
+.search-input:focus {
+    outline: none;
 }
 
 .load-more {
     display: block;
-    margin: 0.5rem auto 0;
-    padding: 0.4rem 0.85rem;
+    margin: $history-gap auto 0;
+    min-height: $history-control;
+    padding: 0 $history-padding;
     border: 1px solid $ui-black-transparent;
-    border-radius: 6px;
+    border-radius: $history-radius;
     background: $ui-white;
     color: $text-primary;
     font: inherit;
@@ -149,15 +236,19 @@
 .detail-header {
     display: flex;
     flex-direction: column;
-    gap: 0.4rem;
-    padding: 1rem 1.25rem 0.75rem;
+    gap: $history-gap;
+    padding: $history-gutter;
     border-bottom: 1px solid $ui-black-transparent;
+    flex-shrink: 0;
+    max-height: 55%;
+    overflow: auto;
+    overflow-wrap: anywhere;
 }
 
 .detail-title-row {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: $history-gap;
     min-width: 0;
 }
 
@@ -170,27 +261,28 @@
     flex: 1;
     min-width: 0;
     margin: 0;
-    overflow: hidden;
     font-size: 1rem;
     font-weight: 600;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
 }
 
 .detail-actions {
     display: flex;
+    max-width: 100%;
     flex-shrink: 0;
     align-items: center;
-    gap: 0.35rem;
+    gap: $history-gap;
 }
 
 .action-button {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
-    padding: 0.35rem 0.7rem;
+    gap: $history-gap;
+    min-height: $history-control;
+    padding: 0 $history-padding;
     border: 1px solid $ui-black-transparent;
-    border-radius: 6px;
+    border-radius: $history-radius;
     background: $ui-white;
     color: $text-primary;
     font: inherit;
@@ -202,9 +294,11 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 0.4rem;
+    padding: 0;
+    width: $history-control;
+    height: $history-control;
     border: 1px solid transparent;
-    border-radius: 6px;
+    border-radius: $history-radius;
     background: transparent;
     color: $text-primary;
     cursor: pointer;
@@ -223,7 +317,7 @@
 
 .detail-body {
     margin: 0;
-    color: color-mix(in srgb, $text-primary 80%, transparent);
+    color: $history-muted;
     white-space: pre-wrap;
 }
 
@@ -231,14 +325,26 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.4rem 0.75rem;
-    color: color-mix(in srgb, $text-primary 70%, transparent);
-    font-size: 0.8rem;
+    gap: $history-gap $history-padding;
+    color: $history-muted;
+    font-size: $history-label;
 }
 
-.hash {
-    padding: 0.05rem 0.35rem;
-    border-radius: 4px;
+.full-hash {
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+
+.copy-hash {
+    display: inline-flex;
+    align-items: center;
+    gap: $history-gap;
+    padding: 0 $history-gap;
+    min-height: $history-control;
+    color: $text-primary;
+    border: 0;
+    cursor: pointer;
+    border-radius: $history-radius;
     background: color-mix(in srgb, $text-primary 8%, transparent);
     font-size: 0.75rem;
 }
@@ -246,15 +352,21 @@
 .compare {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: $history-gap;
     margin-inline-start: auto;
+    max-width: 100%;
+    min-width: 0;
 }
 
 .compare-select {
     max-width: 16rem;
-    padding: 0.2rem 0.4rem;
+    min-width: 0;
+    min-height: $history-control;
+    padding: 0 $history-gap;
+    cursor: pointer;
+    text-overflow: ellipsis;
     border: 1px solid $ui-black-transparent;
-    border-radius: 6px;
+    border-radius: $history-radius;
     background: $ui-white;
     color: $text-primary;
     font: inherit;
@@ -264,12 +376,16 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
-    padding: 1rem 1.25rem 1.5rem;
+    padding: $history-gutter;
+}
+
+.diff-scope > :first-child {
+    margin-top: 0;
 }
 
 .placeholder {
-    margin: 1rem;
-    color: color-mix(in srgb, $text-primary 65%, transparent);
+    margin: 0;
+    color: $history-muted;
 }
 
 .error-text {
@@ -278,16 +394,155 @@
 
 .error-detail {
     display: block;
-    margin-top: 0.35rem;
-    font-size: 0.78rem;
+    margin-top: $history-gap;
+    font-size: $history-label;
     opacity: 0.8;
 }
 
 .note {
-    margin: 0 0 0.75rem;
-    color: color-mix(in srgb, $text-primary 70%, transparent);
+    margin: 0 0 $history-padding;
+    color: $history-muted;
 }
 
-.diff-scope {
+.commit-form {
+    display: flex;
+    gap: $history-gap;
+    flex-shrink: 0;
+    padding: $history-padding $history-gutter;
+    border-top: 1px solid $ui-black-transparent;
+    flex-wrap: wrap;
+}
+
+.commit-input,
+.commit-button {
+    box-sizing: border-box;
+    min-height: $history-control;
+    padding: 0 $history-padding;
+    border: 0;
+    border-radius: $history-radius;
+    font: inherit;
+}
+
+.commit-input {
+    flex: 1 1 12rem;
+    min-width: 0;
+    background: $ui-modal-inset;
     color: $text-primary;
+}
+
+.commit-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: $history-gap;
+    color: $accent-foreground;
+    background: $looks-secondary;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.commit-button:disabled {
+    cursor: default;
+    opacity: 0.55;
+}
+
+.commit-button:hover:not(:disabled),
+.copy-hash:hover {
+    filter: brightness(1.12);
+}
+
+@container (max-width: 710px) {
+    .history {
+        flex-direction: column;
+    }
+
+    .list-pane {
+        flex: 0 0 min(36%, 17rem);
+        border-inline-end: 0;
+        border-bottom: 1px solid $ui-black-transparent;
+    }
+
+    .filters {
+        display: flex;
+        gap: $history-gap;
+    }
+
+    .search-box {
+        flex: 1;
+    }
+
+    .filter-branch {
+        max-width: 42%;
+        padding-inline: $history-gap 0;
+    }
+
+    .detail-pane {
+        min-height: 0;
+    }
+
+    .diff-scope [role="tablist"] {
+        order: 1;
+        width: 100%;
+    }
+
+    .diff-scope [role="tab"] {
+        flex: 1;
+        justify-content: center;
+        padding-inline: 0.25rem;
+    }
+
+    .diff-scope [role="tab"] span {
+        min-width: 0;
+        padding-inline: 0.25rem;
+    }
+
+    .commit-form {
+        flex-wrap: nowrap;
+    }
+
+    .commit-button {
+        flex-shrink: 0;
+        max-width: 50%;
+        font-size: $history-label;
+    }
+
+    .detail-title-row {
+        flex-wrap: wrap;
+    }
+
+    .detail-title {
+        flex-basis: 40%;
+    }
+
+    .compare {
+        margin-inline-start: 0;
+        width: 100%;
+        white-space: nowrap;
+    }
+
+    .compare-select {
+        flex: 1;
+        max-width: none;
+    }
+}
+
+@container (max-width: 370px) {
+    .filter-branch svg {
+        display: none;
+    }
+
+    .commit-button,
+    .commit-input {
+        padding-inline: $history-gap;
+    }
+
+    .commit-form {
+        flex-wrap: wrap;
+    }
+
+    .commit-input,
+    .commit-button {
+        flex: 1 0 100%;
+        max-width: none;
+    }
 }

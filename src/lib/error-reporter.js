@@ -250,6 +250,8 @@ const NON_ACTIONABLE_CODES = new Set([
     'debounced',
     'empty',
     'head_changed',
+    'history_diverged',
+    'workspace_base_changed',
     'network',
     'no_changes',
     'project_not_exact',

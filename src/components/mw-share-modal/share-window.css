@@ -1,4 +1,7 @@
+@import "../../css/project-history.css";
+
 .root {
+    container-type: inline-size;
     height: 100%;
     display: flex;
     flex-direction: column;
@@ -12,10 +15,10 @@
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
-    padding: 16px 18px;
+    padding: $history-gutter;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: $history-gap;
 }
 
 .body > * {
@@ -23,21 +26,27 @@
 }
 
 .label {
-    font-size: 12px;
-    font-weight: 700;
-    opacity: 0.7;
-    margin-top: 6px;
+    font-size: $history-label;
+    font-weight: 600;
+    color: $history-muted;
+    margin-top: $history-gap;
 }
 
 .input {
-    height: 38px;
+    min-height: $history-control;
+    box-sizing: border-box;
     border: 1px solid var(--ui-black-transparent, #2c2c33);
-    border-radius: 9px;
-    padding: 0 12px;
+    border-radius: $history-radius;
+    padding: 0 $history-padding;
     background: var(--input-background, #111);
     color: var(--text-primary, #eee);
-    font-size: 14px;
+    font-size: $history-text;
     outline: none;
+}
+
+.input::placeholder {
+    color: $history-muted;
+    opacity: 1;
 }
 
 .input:focus {
@@ -46,14 +55,14 @@
 
 .thumbRow {
     display: flex;
-    gap: 14px;
+    gap: $history-padding;
     align-items: center;
 }
 
 .thumbButtons {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: $history-gap;
 }
 
 .hiddenInput {
@@ -64,7 +73,7 @@
     width: 160px;
     height: 120px;
     object-fit: cover;
-    border-radius: 9px;
+    border-radius: $history-radius;
     background: #000;
 }
 
@@ -73,24 +82,33 @@
     height: 120px;
     display: grid;
     place-items: center;
-    border-radius: 9px;
+    border-radius: $history-radius;
     background: #000;
     color: #888;
-    font-size: 13px;
+    font-size: $history-label;
 }
 
 .footer {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: 10px;
-    padding: 12px 18px;
+    gap: $history-gap;
+    padding: $history-padding $history-gutter;
     border-top: 1px solid var(--ui-black-transparent, #2c2c33);
 }
 
+.footer button,
+.recovery-actions :is(button, a) {
+    min-height: $history-control;
+    padding-inline: $history-padding;
+    gap: $history-gap;
+    border-radius: $history-radius;
+}
+
 .error {
-    color: #f0a3a3;
-    font-size: 13px;
+    color: var(--text-primary);
+    color: light-dark(#ab2435, #f0a3a3);
+    font-size: $history-label;
     line-height: 1.45;
     margin-top: 4px;
     overflow-wrap: anywhere;
@@ -100,7 +118,7 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 8px;
+    gap: $history-gap;
 }
 
 .review-storage {
@@ -109,7 +127,7 @@
     color: var(--motion-primary, #855cd6);
     background: transparent;
     font: inherit;
-    font-size: 13px;
+    font-size: $history-label;
     font-weight: 700;
     cursor: pointer;
     text-decoration: underline;
@@ -119,7 +137,7 @@
     margin: 0;
     padding-inline-start: 18px;
     color: var(--text-primary, #ccc);
-    font-size: 13px;
+    font-size: $history-label;
     line-height: 1.45;
     max-height: 132px;
     overflow-y: auto;
@@ -129,9 +147,9 @@
 .share-row {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: $history-gap;
     margin-top: 10px;
-    font-size: 14px;
+    font-size: $history-text;
     cursor: pointer;
 }
 
@@ -144,7 +162,7 @@
 
 .notice {
     color: var(--text-primary, #ccc);
-    font-size: 13px;
+    font-size: $history-label;
     margin-top: 4px;
     opacity: 0.8;
 }
@@ -158,9 +176,9 @@
     flex-direction: column;
     gap: 7px;
     margin-top: 8px;
-    padding: 12px;
+    padding: $history-padding;
     border: 1px solid var(--ui-black-transparent, #2c2c33);
-    border-radius: 9px;
+    border-radius: $history-radius;
     background: var(--input-background, #111);
 }
 
@@ -168,7 +186,7 @@
     display: flex;
     align-items: center;
     gap: 9px;
-    font-size: 14px;
+    font-size: $history-text;
 }
 
 .status-detail {
@@ -225,7 +243,7 @@
 
 .done-message {
     color: var(--text-primary, #eee);
-    font-size: 14px;
+    font-size: $history-text;
     line-height: 1.5;
     margin: 8px 0;
 }
@@ -240,7 +258,7 @@
 .agree-body {
     background: var(--input-background, #111);
     border: 1px solid var(--ui-black-transparent, #2c2c33);
-    border-radius: 9px;
+    border-radius: $history-radius;
     padding: 14px;
     max-height: 40vh;
     min-height: 80px;
@@ -253,7 +271,62 @@
     white-space: normal;
     word-wrap: break-word;
     font-family: inherit;
-    font-size: 13px;
+    font-size: $history-label;
     line-height: 1.6;
     color: var(--text-primary, #ccc);
+}
+
+.destination,
+.destination span,
+.recovery-actions {
+    display: flex;
+    align-items: center;
+    gap: $history-gap;
+}
+
+.destination {
+    justify-content: space-between;
+    font-size: 16px;
+}
+
+.destination strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.destination span {
+    max-width: 60%;
+    overflow-wrap: anywhere;
+    font-size: $history-label;
+    font-weight: 600;
+    background: color-mix(in srgb, var(--motion-primary, #855cd6) 16%, transparent);
+    padding: 0.25rem $history-gap;
+    border-radius: $history-radius;
+}
+
+.destination svg {
+    flex-shrink: 0;
+}
+
+.save-hint,
+.recovery {
+    font-size: $history-text;
+    line-height: 1.5;
+    margin: 0;
+}
+
+.recovery {
+    display: flex;
+    flex-direction: column;
+    gap: $history-gap;
+    overflow-wrap: anywhere;
+    background: color-mix(in srgb, #e8a139 12%, transparent);
+    border-radius: $history-radius;
+    padding: $history-padding;
+}
+
+.recovery-actions {
+    flex-wrap: wrap;
+    margin-top: $history-gap;
 }
