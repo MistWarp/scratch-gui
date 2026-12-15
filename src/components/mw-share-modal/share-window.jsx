@@ -3,7 +3,9 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import {defineMessages, injectIntl} from 'react-intl';
 import {CloudUpload, Download, ExternalLink, GitBranch, GitCommitHorizontal, GitPullRequest} from 'lucide-react';
-import {historyProblem} from '../../modules/project-history';
+import {historyProblem, withHistoryWorkspace} from '../../modules/project-history';
+import {embedRepoIntoSb3Blob} from '../../lib/git/browser-git.js';
+import {withProjectOperation} from '../../lib/project-operation.js';
 import downloadBlob from '../../lib/utils/download-blob.js';
 import {projectFilename} from '../../lib/utils/safe-filename.js';
 import {getProjectHistoryState} from '../../lib/git/project-history.js';
@@ -121,6 +123,16 @@ const messages = defineMessages({
         defaultMessage: 'Open saved copy',
         description: 'Open the latest saved project in another tab',
         id: 'mw.shareWindow.openSaved'
+    },
+    codeOnly: {
+        defaultMessage: 'Your edits downloaded without history. Keep this tab open to retry the backup.',
+        description: 'The local repository could not be included in a download',
+        id: 'mw.shareWindow.codeOnly'
+    },
+    workspaceChanged: {
+        defaultMessage: 'The workspace changed. Close this window and save from the current workspace.',
+        description: 'The project in the editor has changed since this save window opened',
+        id: 'mw.shareWindow.workspaceChanged'
     },
     downloadFailed: {
         defaultMessage: 'Could not download your edits. Keep this tab open and try again.',
@@ -283,6 +295,7 @@ class ShareWindow extends React.Component {
         this.publishInFlight = false;
         this.pendingPublish = null;
         this.initialDestination = getRememberedPlatformProjectState()?.id;
+        this.initialStage = props.vm.runtime?.getTargetForStage?.();
         this.thumbnailPreparation = null;
         this.thumbnailPreparationSource = null;
         this.remixSource = props.action === 'remix' ? getRememberedPlatformProjectState() : null;
@@ -314,7 +327,8 @@ class ShareWindow extends React.Component {
     }
     componentDidMount () {
         if (this.props.onRegisterBusyCheck) {
-            this.props.onRegisterBusyCheck(() => this.publishInFlight || this.state.agreeBusy);
+            this.props.onRegisterBusyCheck(() =>
+                this.publishInFlight || this.state.agreeBusy || this.state.downloading);
         }
         this.agreementPromise = request('/agreement').then(
             data => ({data}),
@@ -426,15 +440,37 @@ class ShareWindow extends React.Component {
         downloadBlob(filename, blob);
         this.setState({backup: blob});
     }
+    sameWorkspace () {
+        return this.initialDestination === getRememberedPlatformProjectState()?.id &&
+            this.initialStage === this.props.vm.runtime?.getTargetForStage?.();
+    }
+    async downloadWorkspace () {
+        if (!this.sameWorkspace()) {
+            this.setState({error: this.props.intl.formatMessage(messages.workspaceChanged)});
+            return;
+        }
+        const {vm, intl} = this.props;
+        await withProjectOperation(vm, () => withHistoryWorkspace(async () => {
+            const local = projectSession(vm).historyHydration;
+            let blob = await vm.saveProjectSb3();
+            if (local?.ready && local.projectId === this.initialDestination) {
+                try {
+                    blob = await embedRepoIntoSb3Blob(blob, {strict: true});
+                } catch {
+                    this.setState({notice: intl.formatMessage(messages.codeOnly)});
+                }
+            }
+            downloadBlob(projectFilename(this.state.title, 'project', 'sb3'), blob);
+        }));
+    }
     async handleDownloadEdits () {
         if (this.state.downloading) return;
-        this.setState({downloading: true});
+        this.setState({downloading: true, notice: null});
         try {
             if (this.state.done && this.state.backup) {
                 this.handleBackup(this.state.backup);
             } else {
-                const blob = await this.props.vm.saveProjectSb3();
-                downloadBlob(projectFilename(this.state.title, 'project', 'sb3'), blob);
+                await this.downloadWorkspace();
             }
             this.setState({downloading: false});
         } catch {
@@ -450,14 +486,14 @@ class ShareWindow extends React.Component {
         if (this.publishInFlight || this.state.status || this.state.agreeBusy) {
             return;
         }
-        if (this.initialDestination !== getRememberedPlatformProjectState()?.id) {
-            this.setState({error: 'The workspace changed. Close this window and save from the current workspace.'});
+        if (!this.sameWorkspace()) {
+            this.setState({error: this.props.intl.formatMessage(messages.workspaceChanged)});
             return;
         }
         const isUpdate = this.props.action === 'update';
         this.publishInFlight = true;
         this.pendingPublish = {commitChanges, changeMessage, allowLoss, useSavedHistory};
-        const destination = getRememberedPlatformProjectState()?.id;
+        let submitted = false;
         const onSaved = guardSavedCallback(this.props.vm, this.props.onPublished);
 
         this.setState({
@@ -511,9 +547,10 @@ class ShareWindow extends React.Component {
             }
         }
         try {
-            if (destination !== getRememberedPlatformProjectState()?.id) {
-                throw new Error('The open workspace changed. Close this window and save from the current workspace.');
+            if (!this.sameWorkspace()) {
+                throw new Error(this.props.intl.formatMessage(messages.workspaceChanged));
             }
+            submitted = true;
             const result = await publishToMistWarp({
                 vm: this.props.vm,
                 title: isUpdate ? null : this.state.title,
@@ -545,7 +582,10 @@ class ShareWindow extends React.Component {
         } catch (e) {
             this.releasePublish();
             const currentDestination = getRememberedPlatformProjectState()?.id;
-            if (this.initialDestination !== currentDestination) this.initialDestination = currentDestination;
+            if (submitted && !isUpdate && currentDestination &&
+                this.initialStage === this.props.vm.runtime?.getTargetForStage?.()) {
+                this.initialDestination = currentDestination;
+            }
             if (e.code === 'agreement_required' && e.data && e.data.agreement) {
                 this.agreementPromise = Promise.resolve({data: {agreement: e.data.agreement}});
                 this.setState({

@@ -119,6 +119,25 @@ describe('MistWarp project upload packaging', () => {
         }));
     });
 
+    test.each([
+        [true, false, true],
+        [true, true, false],
+        [false, false, false]
+    ])('cold saves only load extra files for commits that need them (%s, %s)', async (commitChanges, fast, load) => {
+        const project = {
+            id: 'p1',
+            isOwner: true,
+            workspaceUrl: '/w.mwp',
+            gitHead: 'opened',
+            uploadFeatures: fast ? ['projectOnlyCommit'] : []
+        };
+        rememberPlatformProject(project);
+        mockGetProject.mockResolvedValue({project});
+        const vm = {saveProjectSb3DontZip: () => ({'project.json': '{}'})};
+        await publishToMistWarp({vm, commitChanges});
+        expect(typeof mockCreateMwp.mock.calls[0][0].loadBaseWorkspace === 'function').toBe(load);
+    });
+
     test('keeps a hydrated history usable after saving to it', async () => {
         const project = {id: 'project-1', isOwner: true, workspaceUrl: '/w.mwp', gitHead: 'opened', edited: 10};
         rememberPlatformProject(project);

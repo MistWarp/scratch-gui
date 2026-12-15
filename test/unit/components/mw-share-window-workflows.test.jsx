@@ -14,7 +14,11 @@ import {
 } from '../../../src/lib/community/publish.js';
 import {getProject, request} from '../../../src/lib/community/api.js';
 import {getState as getIdentityState, login, shareProject, subscribe} from '../../../src/lib/rotur/identity.js';
-import {getRepoChanges} from '../../../src/lib/git/browser-git.js';
+import {embedRepoIntoSb3Blob, getRepoChanges} from '../../../src/lib/git/browser-git.js';
+import {projectSession} from '../../../src/modules/project-session';
+import downloadBlob from '../../../src/lib/utils/download-blob.js';
+
+jest.mock('../../../src/lib/utils/download-blob.js', () => jest.fn());
 
 jest.mock('../../../src/lib/community/publish.js', () => ({
     getRememberedPlatformProjectState: jest.fn(() => null),
@@ -36,6 +40,7 @@ jest.mock('../../../src/lib/rotur/identity.js', () => ({
 }));
 jest.mock('../../../src/community/analytics.js', () => ({track: jest.fn()}));
 jest.mock('../../../src/lib/git/browser-git.js', () => ({
+    embedRepoIntoSb3Blob: jest.fn(),
     getRepoChanges: jest.fn()
 }));
 jest.mock('../../../src/lib/git/project-history.js', () => ({
@@ -59,6 +64,8 @@ const makeWindow = (action = 'update', props = {}) => shallow(
 describe('MistWarp share window workflows', () => {
     beforeEach(() => {
         request.mockReset();
+        embedRepoIntoSb3Blob.mockReset();
+        downloadBlob.mockClear();
         publishToMistWarp.mockReset();
         request.mockResolvedValue({agreement: {accepted: true, version: 1}});
         getRememberedPlatformProjectState.mockReturnValue(null);
@@ -189,6 +196,55 @@ describe('MistWarp share window workflows', () => {
         expect(wrapper.findWhere(node => node.prop('onClick') === wrapper.instance().handleDownloadEdits)).toHaveLength(1);
         expect(wrapper.findWhere(node => node.prop('href')?.endsWith('#mw-p9')).prop('target')).toBe('_blank');
         expect(wrapper.find('#mw-share-change')).toHaveLength(0);
+        wrapper.unmount();
+    });
+
+    test('a project switch during the agreement check also blocks retries and downloads', async () => {
+        let resolve;
+        request.mockReturnValueOnce(new Promise(done => {
+            resolve = done;
+        }));
+        getRememberedPlatformProjectState.mockReturnValue({id: 'first'});
+        const wrapper = makeWindow('update', {initialMessage: 'Only for the first project'});
+        const save = wrapper.instance().handlePublish();
+        getRememberedPlatformProjectState.mockReturnValue({id: 'second'});
+        resolve({agreement: {accepted: true, version: 1}});
+        await save;
+        await wrapper.instance().handlePublish();
+        expect(wrapper.state('error')).toMatch(/workspace changed/i);
+        expect(publishToMistWarp).not.toHaveBeenCalled();
+        wrapper.instance().props.vm.saveProjectSb3 = jest.fn().mockResolvedValue(new Blob());
+        await wrapper.instance().handleDownloadEdits();
+        expect(downloadBlob).not.toHaveBeenCalled();
+        wrapper.unmount();
+    });
+
+    test('the stale-save download includes the current local branches and uncommitted code', async () => {
+        getRememberedPlatformProjectState.mockReturnValue({id: 'first'});
+        const wrapper = makeWindow('update', {initialError: {code: 'head_changed'}});
+        const vm = wrapper.instance().props.vm;
+        const code = new Blob(['edits']);
+        const backup = new Blob(['edits and local merge']);
+        vm.saveProjectSb3 = jest.fn().mockResolvedValue(code);
+        projectSession(vm).historyHydration = {projectId: 'first', ready: true};
+        embedRepoIntoSb3Blob.mockResolvedValue(backup);
+        await wrapper.instance().handleDownloadEdits();
+        expect(embedRepoIntoSb3Blob).toHaveBeenCalledWith(code, {strict: true});
+        expect(downloadBlob).toHaveBeenCalledWith('Project.sb3', backup);
+        wrapper.unmount();
+    });
+
+    test('an unreadable history never prevents downloading the code', async () => {
+        getRememberedPlatformProjectState.mockReturnValue({id: 'first'});
+        const wrapper = makeWindow('update', {initialError: {code: 'history_unavailable'}});
+        const vm = wrapper.instance().props.vm;
+        const code = new Blob(['edits']);
+        vm.saveProjectSb3 = jest.fn().mockResolvedValue(code);
+        projectSession(vm).historyHydration = {projectId: 'first', ready: true};
+        embedRepoIntoSb3Blob.mockRejectedValue(new Error('storage unavailable'));
+        await wrapper.instance().handleDownloadEdits();
+        expect(downloadBlob).toHaveBeenCalledWith('Project.sb3', code);
+        expect(wrapper.state('notice')).toMatch(/history/i);
         wrapper.unmount();
     });
 

@@ -838,7 +838,7 @@ const pull = async ({vm, remote, ref, author, onAuth, onProgress} = {}) => {
 };
 
 const commitProject = async ({
-    vm, sb3Files, message, author, rememberAuthor = true, onProgress, allowLoss = true, onRollback
+    vm, sb3Files, message, author, rememberAuthor = true, onProgress, allowLoss = true, onRollback, dir = REPO_DIR
 } = {}) => {
     if (!message || typeof message !== 'string' || !message.trim()) {
         throw new Error('Commit message is required');
@@ -852,9 +852,10 @@ const commitProject = async ({
     const pfs = fs.promises;
     const effectiveAuthor = author || getDefaultAuthor();
 
-    if (!(await repoExists())) {
+    if (!(await repoExists(dir))) {
         if (author && rememberAuthor) setDefaultAuthor(author);
         await initRepo({
+            dir,
             defaultBranch: 'main',
             vm,
             sb3Files,
@@ -863,7 +864,7 @@ const commitProject = async ({
             onProgress,
             allowLoss
         });
-        return git.resolveRef({fs, dir: REPO_DIR, ref: 'HEAD'});
+        return git.resolveRef({fs, dir, ref: 'HEAD'});
     }
 
     if (!sb3Files && (!vm || typeof vm.saveProjectSb3 !== 'function')) {
@@ -890,7 +891,6 @@ const commitProject = async ({
         onProgress({phase: 'snapshot', message: 'Saving project snapshot…', completed: 0, total: 1});
     }
 
-    const dir = REPO_DIR;
     const ref = await git.currentBranch({fs, dir, fullname: true});
     if (!ref) throw Object.assign(new Error('Choose a branch before committing.'), {code: 'history_diverged'});
     const previous = onRollback ? await git.resolveRef({fs, dir, ref}) : null;
@@ -902,17 +902,17 @@ const commitProject = async ({
     };
     try {
         const written = await writeProjectToFractchTree({
-            vm, sb3ArrayBuffer, sb3Files: projectFiles, fs: pfs, dir: REPO_DIR, onProgress, verify: !allowLoss
+            vm, sb3ArrayBuffer, sb3Files: projectFiles, fs: pfs, dir, onProgress, verify: !allowLoss
         });
         if (written && written.differences.length) throw notExactError(written.differences);
 
         // Ensure any new files are discoverable by isomorphic-git (it uses callback fs,
         // but LightningFS mirrors state).
-        await stageAll(fs, REPO_DIR, {onProgress});
+        await stageAll(fs, dir, {onProgress});
 
         // After staging, ensure there are changes to commit.
         // If there are no differences, abort the commit.
-        const matrixAfter = await git.statusMatrix({fs, dir: REPO_DIR});
+        const matrixAfter = await git.statusMatrix({fs, dir});
         const rowsAfter = matrixAfter.filter(row => row && row[0] !== '.gitignore');
         const hasChanges = rowsAfter.some(row => {
             // statusMatrix rows can be [path, HEAD, WORKDIR] or [path, HEAD, WORKDIR, STAGE]
@@ -938,7 +938,7 @@ const commitProject = async ({
 
         const ret = await git.commit({
             fs,
-            dir: REPO_DIR,
+            dir,
             message: message.trim(),
             author: effectiveAuthor
         });
@@ -953,7 +953,7 @@ const commitProject = async ({
     } catch (e) {
         if (onRollback) await restoreIndex();
         if (e.code === 'project_not_exact') throw e;
-        throw new Error(`Failed to commit: ${e.message}`);
+        throw Object.assign(new Error(`Failed to commit: ${e.message}`), {code: e.code, cause: e});
     }
 };
 
@@ -1951,7 +1951,10 @@ const writeWorktreeFile = async (filepath, data) => {
 // Returns a new Blob; if there is no repo, the original blob is returned as-is.
 const embedRepoIntoSb3Blob = async (blob, {strict = false} = {}) => {
     if (!blob) return blob;
-    if (!(await repoExists())) return blob;
+    if (!(await repoExists())) {
+        if (strict) throw new Error('The local history could not be found.');
+        return blob;
+    }
 
     const fs = getFs();
     const pfs = fs.promises;

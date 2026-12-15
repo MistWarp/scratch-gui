@@ -261,6 +261,86 @@ test.each([false, true])('saving before history loads leaves the open repository
     expect(await fs.promises.readdir('/')).toEqual(['repo']);
 });
 
+test('previous partial saves missing the generated ignore file open without a phantom deletion', async () => {
+    const {getRepoChanges} = require('../../../src/lib/git/browser-git.js');
+    const saved = await createMwp({sb3Files: projectFiles(1), commitChanges: false});
+    const archive = await JSZip.loadAsync(await bytes(saved.blob));
+    archive.remove('.gitignore');
+    await importMwp(await archive.generateAsync({type: 'arraybuffer'}));
+    expect(await getRepoChanges({saveProjectSb3DontZip: () => projectFiles(1)})).toEqual([]);
+    expect(await getFs().promises.readFile(`${REPO_DIR}/.gitignore`, 'utf8')).toBe('');
+});
+
+test('a cold commit preserves project notes without importing the saved repository into the editor', async () => {
+    const fs = getFs();
+    const {writeReadme} = require('../../../src/lib/git/browser-git.js');
+    await createMwp({sb3Files: projectFiles(1)});
+    await writeReadme('Keep my notes');
+    const base = await createMwp({sb3Files: projectFiles(2)});
+    await deleteRepo();
+    const editor = await createMwp({sb3Files: projectFiles(7)});
+    const loadBaseWorkspace = jest.fn(async () => base.blob);
+    signedIn();
+    const saved = await createMwp({
+        projectId: 'with-notes',
+        sb3Files: projectFiles(3),
+        remoteHead: base.manifest.head,
+        branch: base.manifest.branch,
+        shallow: true,
+        cloud: true,
+        loadBaseWorkspace
+    });
+    expect(loadBaseWorkspace).toHaveBeenCalledTimes(1);
+    expect(await git.resolveRef({fs, dir: REPO_DIR, ref: 'HEAD'})).toBe(editor.manifest.head);
+    expect(await fs.promises.readdir('/')).toEqual(['repo']);
+    const merged = await JSZip.loadAsync(await bytes(base.blob));
+    const delta = await JSZip.loadAsync(await bytes(saved.blob));
+    for (const [path, entry] of Object.entries(delta.files)) {
+        if (!entry.dir) merged.file(path, await entry.async('uint8array'));
+    }
+    await importMwp(await merged.generateAsync({type: 'arraybuffer'}));
+    expect(await fs.promises.readFile(`${REPO_DIR}/README.md`, 'utf8')).toBe('Keep my notes');
+    const [tip] = await git.log({fs, dir: REPO_DIR, depth: 1});
+    expect(tip.commit.parent).toEqual([base.manifest.head]);
+});
+
+test('a failed initial upload on an empty cloud project leaves the first commit retryable', async () => {
+    let rollback;
+    const options = {
+        projectId: 'empty',
+        sb3Files: projectFiles(8),
+        cloud: true,
+        requireChanges: true,
+        message: 'First level',
+        onRollback: undo => {
+            rollback = undo;
+        }
+    };
+    signedIn();
+    await createMwp(options);
+    expect(rollback).toEqual(expect.any(Function));
+    await rollback();
+    signedIn();
+    const saved = await createMwp(options);
+    expect(saved.manifest.graph.nodes).toHaveLength(1);
+    expect(saved.manifest.graph.nodes[0].parents).toEqual([]);
+    expect(saved.manifest.commits[0].message.trim()).toBe('First level');
+});
+
+test('missing tree data during commit staging is recoverable from the save window', async () => {
+    const {manifest} = await createMwp({sb3Files: projectFiles(0)});
+    const fs = getFs();
+    const {commit: {tree}} = await git.readCommit({fs, dir: REPO_DIR, oid: manifest.head});
+    await fs.promises.unlink(`${REPO_DIR}/.git/objects/${tree.slice(0, 2)}/${tree.slice(2)}`);
+    signedIn();
+    await expect(createMwp({
+        projectId: 'p1',
+        sb3Files: projectFiles(5),
+        remoteHead: manifest.head,
+        cloud: true
+    })).rejects.toMatchObject({code: 'history_unavailable'});
+});
+
 test('a failed upload restores the old ref and index without losing edits or breaking retry', async () => {
     const {manifest: initial} = await createMwp({sb3Files: projectFiles(0)});
     const fs = getFs();

@@ -1,7 +1,9 @@
 import {loadClonedProject, TWGitModal} from '../../../src/containers/mw-git-modal.jsx';
+import {detachWorkspace} from '../../../src/lib/workspace-state.js';
 import RestorePointAPI from '../../../src/lib/api/restore-points.js';
 import {
     checkoutBranchAndRestore,
+    cloneRepo,
     getFs,
     getRepoChanges,
     mergeBranchesPreview,
@@ -11,6 +13,7 @@ import {
 import {inspectHistoryCommit, inspectHistoryWorktree} from '../../../src/lib/git/mwp.js';
 import {buildSb3FromFractchTree} from '../../../src/lib/git/fractch-tree.js';
 
+jest.mock('../../../src/lib/workspace-state.js', () => ({detachWorkspace: jest.fn()}));
 jest.mock('../../../src/lib/git/mwp.js', () => ({
     inspectHistoryCommit: jest.fn(),
     inspectHistoryWorktree: jest.fn()
@@ -21,6 +24,7 @@ jest.mock('../../../src/lib/api/restore-points.js', () => ({
 jest.mock('../../../src/lib/git/browser-git.js', () => ({
     REPO_DIR: '/repo',
     checkoutBranchAndRestore: jest.fn(),
+    cloneRepo: jest.fn(),
     createRepoBackup: jest.fn(async () => jest.fn()),
     mergeBranchesPreview: jest.fn(),
     deleteRepo: jest.fn(),
@@ -122,6 +126,21 @@ describe('history selection and live diffs', () => {
         modal._historyToken = {};
         modal.ensureHistorySelection();
         expect(modal.selectHistory).toHaveBeenCalledTimes(1);
+    });
+
+    test('cloning detaches the previous save destination before reading the new history', async () => {
+        const modal = makeModal();
+        modal._isMounted = true;
+        modal.props.vm.addLoadProjectInterceptor = jest.fn(() => jest.fn());
+        modal.props.openSimpleDialog = jest.fn(({onOk}) => onOk());
+        modal.state.cloneUrl = 'https://example.org/toy.git';
+        modal.loadProjectFromClonedRepo = jest.fn();
+        modal.refresh = jest.fn();
+        await expect(modal.handleClone()).resolves.toBe(true);
+        expect(cloneRepo).toHaveBeenCalled();
+        expect(detachWorkspace).toHaveBeenCalledWith(modal.props.vm);
+        expect(modal.refresh).toHaveBeenCalledTimes(1);
+        expect(detachWorkspace.mock.invocationCallOrder[0]).toBeLessThan(modal.refresh.mock.invocationCallOrder[0]);
     });
 
     test('a clean switch verifies the worktree and keeps one backup without a dialog', async () => {

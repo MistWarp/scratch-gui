@@ -166,11 +166,11 @@ const isMwpArchive = async input => {
     }
 };
 
-const importMwp = async input => {
+const importMwp = async (input, destinationDir = REPO_DIR) => {
     const {zip, manifest, paths, derived} = await loadMwp(input);
     const fs = getFs();
     const pfs = fs.promises;
-    const staging = `${REPO_DIR}-import-${Date.now()}-${Math.random().toString(36)
+    const staging = `${destinationDir}-import-${Date.now()}-${Math.random().toString(36)
         .slice(2)}`;
     const backup = `${staging}-previous`;
     let previousMoved = false;
@@ -224,22 +224,32 @@ const importMwp = async input => {
         manifest.baseHead = null;
         manifest.head = await git.resolveRef({fs, dir: staging, ref: 'HEAD'});
         manifest.branch = branch;
-        if (manifest.worktree === false) await git.checkout({fs, dir: staging, ref: branch, force: true});
+        if (manifest.worktree === false) {
+            await git.checkout({fs, dir: staging, ref: branch, force: true});
+        } else if (!paths.includes('.gitignore')) {
+            const {tree} = await git.readTree({fs, dir: staging, oid: manifest.head});
+            const ignore = tree.find(entry => entry.path === '.gitignore' && entry.type === 'blob');
+            if (ignore) {
+                const {blob} = await git.readBlob({fs, dir: staging, oid: ignore.oid});
+                await pfs.writeFile(`${staging}/.gitignore`, blob);
+                await git.resetIndex({fs, dir: staging, filepath: '.gitignore'});
+            }
+        }
         let existingDirectory = false;
         try {
-            await pfs.stat(REPO_DIR);
+            await pfs.stat(destinationDir);
             existingDirectory = true;
         } catch (error) {
             if (error.code !== 'ENOENT') throw error;
         }
         if (existingDirectory) {
-            await pfs.rename(REPO_DIR, backup);
+            await pfs.rename(destinationDir, backup);
             previousMoved = true;
         }
         try {
-            await pfs.rename(staging, REPO_DIR);
+            await pfs.rename(staging, destinationDir);
         } catch (error) {
-            if (previousMoved) await pfs.rename(backup, REPO_DIR);
+            if (previousMoved) await pfs.rename(backup, destinationDir);
             previousMoved = false;
             throw error;
         }
@@ -448,11 +458,13 @@ const packageMwp = async ({
         if (commitChanges) return getMistWarpAuthor();
         return getMistWarpAuthor().catch(() => getDefaultAuthor());
     };
-    let shallowBase = false;
-    if (dir !== REPO_DIR || !(await repoExists())) {
+    let shallowBase = dir !== REPO_DIR && Boolean(remoteHead);
+    let includeWorktree = !commitChanges;
+    if (!(await repoExists(dir))) {
         if (remixParent && !remoteHead) {
             throw new Error('Remix history is unavailable; reload its inherited history before saving');
         }
+        const restore = onRollback && dir === REPO_DIR ? await createRepoBackup() : null;
         const initialParent = remoteHead || '';
         const initialParents = [initialParent, ...additionalParents].filter(Boolean);
         await initRepo({
@@ -466,11 +478,19 @@ const packageMwp = async ({
             author: await resolveAuthor(),
             allowLoss: allowLoss || !commitChanges
         });
+        if (restore) {
+            const fs = getFs();
+            const head = await git.resolveRef({fs, dir, ref: 'HEAD'});
+            onRollback(async () => {
+                if (await git.resolveRef({fs, dir, ref: 'HEAD'}) === head &&
+                    (await git.listBranches({fs, dir})).length === 1) await restore();
+            });
+        }
         shallowBase = Boolean(initialParent);
     } else if ((vm || sb3Files) && commitChanges) {
         try {
             await commitProject({
-                vm, sb3Files, message, author: await resolveAuthor(), rememberAuthor: false, allowLoss, onRollback
+                vm, dir, sb3Files, message, author: await resolveAuthor(), rememberAuthor: false, allowLoss, onRollback
             });
         } catch (error) {
             if (!/No changes to commit/.test(error.message || '')) throw error;
@@ -479,6 +499,7 @@ const packageMwp = async ({
                 noChanges.code = 'no_changes';
                 throw noChanges;
             }
+            if (remoteHead) includeWorktree = true;
         }
     } else if (vm || sb3Files) {
         // A non-committing save still needs the current editor snapshot. Keep
@@ -492,10 +513,10 @@ const packageMwp = async ({
             cloud,
             completeRefs,
             baseHead: remoteHead,
-            includeWorktree: !commitChanges,
+            includeWorktree,
             assumeBaseKnown: shallowBase,
             baseHistory,
-            knownBaseHeads: shallowBase ? additionalParents : savedHeads,
+            knownBaseHeads: shallowBase ? [...additionalParents, ...savedHeads] : savedHeads,
             worktreeAssetRefs: referenceStoredAssets && !commitChanges && remoteHead && sb3Files ?
                 await worktreeAssetPaths(sb3Files) : null,
             compact
@@ -522,7 +543,18 @@ const prepareMwp = async (options = {}) => {
         if (shallow || cloud) {
             const dir = `${REPO_DIR}-save-${Date.now()}`;
             try {
-                return {...await packageMwp({...options, dir}), shallow: true};
+                let savedHeads = [];
+                if (options.loadBaseWorkspace) {
+                    const manifest = await importMwp(await options.loadBaseWorkspace(), dir);
+                    if (manifest.head !== remoteHead || manifest.branch !== branch) {
+                        throw Object.assign(new Error('The saved history changed before the commit.'), {
+                            code: 'head_changed'
+                        });
+                    }
+                    savedHeads = (manifest.graph?.branchLogs || []).map(entry => entry?.oids?.[0]).filter(Boolean);
+                }
+                const result = await packageMwp({...options, dir, savedHeads, onRollback: null});
+                return {...result, shallow: true};
             } finally {
                 await removeDiffDirectory(getFs().promises, dir);
             }

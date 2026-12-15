@@ -1129,6 +1129,8 @@
   "mw.shareWindow.downloadEdits": "Download my edits",
   "mw.shareWindow.downloadBackup": "Download backup again",
   "mw.shareWindow.openSaved": "Open saved copy",
+  "mw.shareWindow.codeOnly": "Your edits downloaded without history. Keep this tab open to retry the backup.",
+  "mw.shareWindow.workspaceChanged": "The workspace changed. Close this window and save from the current workspace.",
   "mw.shareWindow.downloadFailed": "Could not download your edits. Keep this tab open and try again.",
   "mw.shareWindow.savedEdits": "Your edits are saved. You can commit them later in Project history.",
   "mw.shareWindow.savedCommit": "Your commit is saved in Project history.",

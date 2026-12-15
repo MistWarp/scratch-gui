@@ -341,8 +341,7 @@ export class TWGitModal extends React.Component {
                     if (!accepted || !this._isMounted) return false;
                     await withProjectReplacement(this.props.vm, this.props.projectTitle || 'Before history change',
                         () => perform(...args));
-                    if (method === 'handleClone') detachWorkspace(this.props.vm);
-                    else {
+                    if (method !== 'handleClone') {
                         projectSession(this.props.vm).pendingDiskOverwrite = true;
                         this.props.onProjectChanged?.();
                     }
@@ -678,7 +677,7 @@ export class TWGitModal extends React.Component {
                 await cloneRepo(cloneOpts);
             }
             await this.loadProjectFromClonedRepo();
-
+            detachWorkspace(this.props.vm);
             this.setStateIfMounted({cloneUrl: ''});
             await this.refresh();
             // The notice is set after refresh, which clears the error field.

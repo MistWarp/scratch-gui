@@ -3,7 +3,7 @@ import {isStudentSession} from '../rotur/student-flag.js';
 import {withProjectOperation} from '../project-operation.js';
 import {
     createProject, uploadProject, publishProject, updateProject, checkProjectAssets, getProject,
-    remixProject, deleteProject, collectExtensionSources, bootstrapProjectHistory
+    remixProject, deleteProject, collectExtensionSources, bootstrapProjectHistory, fetchWorkspace
 } from './api';
 import {createMwp} from '../git/mwp.js';
 import {embedRepoIntoSb3Blob} from '../git/browser-git.js';
@@ -335,6 +335,7 @@ const publishWorkspace = async ({
             (platformProject?.uploadFeatures || []).includes('worktreeAssets');
         const savedLogs = localHistoryComplete && remoteHead && importedHistory?.manifest?.head === remoteHead &&
             importedHistory.projectId === String(platformId) ? importedHistory.manifest.graph?.branchLogs : null;
+        const baseWorkspaceUrl = platformProject.workspaceUrl;
         const mwpOptions = {
             vm,
             savedHeads: Array.isArray(savedLogs) ? savedLogs.map(entry => entry?.oids?.[0]).filter(Boolean) : [],
@@ -347,6 +348,9 @@ const publishWorkspace = async ({
             cloud: true,
             completeRefs: localHistoryComplete && (platformProject.uploadFeatures || []).includes('completeRefs'),
             shallow: !localHistoryComplete,
+            loadBaseWorkspace: !localHistoryComplete && commitChanges && baseWorkspaceUrl &&
+                !platformProject.uploadFeatures?.includes('projectOnlyCommit') ?
+                () => fetchWorkspace(baseWorkspaceUrl) : null,
             onRollback: undo => {
                 rollbackCommit = undo;
             },
