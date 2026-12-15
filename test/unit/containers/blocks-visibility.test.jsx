@@ -35,6 +35,16 @@ describe('returning to the Code tab', () => {
 
     afterEach(() => jest.restoreAllMocks());
 
+    test('returns keyboard shortcuts to the canvas when the custom block dialog closes', () => {
+        blocks.workspace.markFocused = jest.fn();
+        blocks.componentDidUpdate({...blocks.props, customProceduresVisible: true});
+        expect(blocks.workspace.markFocused).toHaveBeenCalledTimes(1);
+
+        blocks.props = {...blocks.props, isVisible: false};
+        blocks.componentDidUpdate({...blocks.props, customProceduresVisible: true});
+        expect(blocks.workspace.markFocused).toHaveBeenCalledTimes(1);
+    });
+
     test('restores the SVG dimensions after the tab becomes visible', () => {
         blocks.componentDidUpdate({...blocks.props, isVisible: false});
         expect(blocks.workspace.setVisible).toHaveBeenCalledWith(true);
