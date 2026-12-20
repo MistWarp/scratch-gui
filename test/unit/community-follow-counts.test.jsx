@@ -3,6 +3,7 @@ import {act} from 'react-dom/test-utils';
 import {mount} from 'enzyme';
 import {MemoryRouter, Route, Routes} from 'react-router-dom';
 import Profile from '../../src/community/pages/Profile.jsx';
+import {bioPreview} from '../../src/community/components/ProfileHeader.jsx';
 import Following from '../../src/community/pages/Following.jsx';
 import api from '../../src/community/api';
 import rotur from '../../src/community/rotur';
@@ -88,6 +89,45 @@ describe('follower and following counts', () => {
         expect(links(wrapper)).toContain('/users/alice/following');
         expect(links(wrapper)).not.toContain('/users/alice/followers');
         wrapper.unmount();
+    });
+
+    test('a comment link opens comments and the owner can switch to projects', async () => {
+        setMockUser({username: 'alice'});
+        const wrapper = render('/users/alice#comment-id-14');
+        await settle(wrapper);
+        expect(wrapper.find('#profile-tab-comments').prop('aria-selected')).toBe(true);
+        expect(wrapper.text()).toContain('Turn off comments');
+        expect(links(wrapper)).toEqual(expect.arrayContaining([
+            'https://rotur.dev/account/profile?app=mistwarp#apps', 'https://rotur.dev/account/profile'
+        ]));
+        wrapper.find('#profile-tab-projects').simulate('click');
+        await settle(wrapper);
+        expect(wrapper.find('#profile-tab-projects').prop('aria-selected')).toBe(true);
+        expect(wrapper.text()).toContain('No shared projects yet');
+        wrapper.unmount();
+    });
+
+    test('a visitor can expand the bio and reach safety actions without owner controls', async () => {
+        setMockUser({username: 'viewer'});
+        rotur.profile.mockResolvedValue({username: 'alice', bio: 'One\nTwo\nThree\nFour'});
+        const wrapper = render('/users/alice');
+        await settle(wrapper);
+        expect(wrapper.text()).not.toContain('Four');
+        expect(wrapper.find('button[aria-label="More profile actions"]')).toHaveLength(1);
+        expect(links(wrapper).some(href => href.includes('/account/profile'))).toBe(false);
+        wrapper.find('button').filterWhere(b => b.text() === 'Show more')
+            .simulate('click');
+        expect(wrapper.text()).toContain('Four');
+        wrapper.find('button').filterWhere(b => b.text() === 'Show less')
+            .simulate('click');
+        expect(wrapper.text()).not.toContain('Four');
+        wrapper.unmount();
+    });
+
+    test('bio previews preserve short paragraphs and whole Unicode characters', () => {
+        expect(bioPreview('Short\nbio')).toBe('Short\nbio');
+        const long = '𝄞'.repeat(220);
+        expect(bioPreview(`${long}last`)).toBe(`${long}…`);
     });
 
     test('the following page lists only your own following', async () => {

@@ -185,7 +185,7 @@ describe('collaboration avatars', () => {
     });
 
     test('Rotur users outside a student session keep their Rotur avatar', () => {
-        expect(avatarForCollabUser({username: 'Mist', handle: 'mist'})).toBe('https://avatars.rotur.dev/mist');
+        expect(avatarForCollabUser({username: 'Mist', handle: 'mist'})).toBe('https://avatars.rotur.dev/mist?app=app_1938b6a87799f862');
         expect(avatarForCollabUser({username: 'Guest'})).toBeNull();
     });
 });

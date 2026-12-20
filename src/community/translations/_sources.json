@@ -11,9 +11,9 @@
   "Sign in to continue": [
     "src/community/api-errors.js:31",
     "src/community/components/ui/EmptyState.jsx:36",
-    "src/community/rotur.js:59",
-    "src/community/rotur.js:149",
-    "src/community/rotur.js:156"
+    "src/community/rotur.js:54",
+    "src/community/rotur.js:140",
+    "src/community/rotur.js:147"
   ],
   "You don't have permission to do that.": [
     "src/community/api-errors.js:32"
@@ -320,7 +320,7 @@
     "src/community/pages/ManageProject.jsx:101",
     "src/community/pages/ManageProject.jsx:810",
     "src/community/pages/ManageProject.jsx:846",
-    "src/community/pages/Profile.jsx:908",
+    "src/community/pages/Profile.jsx:640",
     "src/community/pages/Wallet.jsx:232",
     "src/community/pages/admin/StatsOverview.jsx:155",
     "src/community/pages/admin/UserDetailCard.jsx:345"
@@ -763,10 +763,10 @@
     "src/community/components/CollectionSaveModal.jsx:167",
     "src/community/components/CommentThread.jsx:271",
     "src/community/components/CommentThread.jsx:287",
-    "src/community/components/FriendButton.jsx:64",
-    "src/community/components/FriendButton.jsx:88",
-    "src/community/components/FriendButton.jsx:104",
-    "src/community/components/FriendButton.jsx:118",
+    "src/community/components/FriendButton.jsx:58",
+    "src/community/components/FriendButton.jsx:82",
+    "src/community/components/FriendButton.jsx:98",
+    "src/community/components/FriendButton.jsx:112",
     "src/community/components/NewsItem.jsx:281",
     "src/community/components/ProfileBadges.jsx:204",
     "src/community/components/ProjectInfoPanel.jsx:428",
@@ -1058,8 +1058,8 @@
     "src/community/components/ui/StatusMessage.jsx:24",
     "src/community/pages/Explore.jsx:269",
     "src/community/pages/Following.jsx:67",
-    "src/community/pages/Profile.jsx:446",
-    "src/community/pages/Profile.jsx:623",
+    "src/community/pages/Profile.jsx:442",
+    "src/community/pages/Profile.jsx:666",
     "src/community/pages/Project.jsx:614",
     "src/community/pages/RemixTree.jsx:248",
     "src/community/pages/Search.jsx:211",
@@ -1253,14 +1253,14 @@
   ],
   "Posts": [
     "src/community/components/ExploreNav.jsx:17",
-    "src/community/pages/Profile.jsx:539"
+    "src/community/pages/Profile.jsx:638"
   ],
   "Themes": [
     "src/community/components/ExploreNav.jsx:20",
     "src/community/components/Footer.jsx:73",
     "src/community/components/MyStuffThemes.jsx:218",
     "src/community/pages/MyStuff.jsx:226",
-    "src/community/pages/Profile.jsx:540"
+    "src/community/pages/Profile.jsx:639"
   ],
   "Bounties": [
     "src/community/components/ExploreNav.jsx:21",
@@ -1287,7 +1287,7 @@
   ],
   "Play {value1}": [
     "src/community/components/FeaturedProject.jsx:87",
-    "src/community/pages/project/ProjectPreview.jsx:62"
+    "src/community/pages/project/ProjectPreview.jsx:64"
   ],
   "Loading project…": [
     "src/community/components/FeaturedProject.jsx:100",
@@ -1483,44 +1483,44 @@
     "src/community/components/ForkStatus.jsx:64"
   ],
   "Could not update friends.": [
-    "src/community/components/FriendButton.jsx:50"
+    "src/community/components/FriendButton.jsx:45"
   ],
   "Accept request": [
-    "src/community/components/FriendButton.jsx:68"
+    "src/community/components/FriendButton.jsx:62"
   ],
   "Decline": [
-    "src/community/components/FriendButton.jsx:77",
+    "src/community/components/FriendButton.jsx:71",
     "src/community/pages/Challenge.jsx:711",
     "src/community/pages/Space.jsx:265",
     "src/community/pages/Studio.jsx:107"
   ],
   "Cancel your friend request": [
-    "src/community/components/FriendButton.jsx:89"
+    "src/community/components/FriendButton.jsx:83"
   ],
   "Request sent": [
-    "src/community/components/FriendButton.jsx:93"
+    "src/community/components/FriendButton.jsx:87"
   ],
   "Remove friend": [
-    "src/community/components/FriendButton.jsx:105",
-    "src/community/components/FriendButton.jsx:116"
+    "src/community/components/FriendButton.jsx:99",
+    "src/community/components/FriendButton.jsx:110"
   ],
   "Friends": [
-    "src/community/components/FriendButton.jsx:109"
+    "src/community/components/FriendButton.jsx:103"
   ],
   "Remove {value1} as a friend?": [
-    "src/community/components/FriendButton.jsx:115"
+    "src/community/components/FriendButton.jsx:109"
   ],
   "You can send them a new friend request later.": [
-    "src/community/components/FriendButton.jsx:121"
+    "src/community/components/FriendButton.jsx:118"
   ],
   "Sending…": [
-    "src/community/components/FriendButton.jsx:131",
+    "src/community/components/FriendButton.jsx:128",
     "src/community/components/ReportModal.jsx:112",
     "src/community/pages/Support.jsx:147",
     "src/community/pages/project/ContributionPanel.jsx:219"
   ],
   "Add friend": [
-    "src/community/components/FriendButton.jsx:135"
+    "src/community/components/FriendButton.jsx:132"
   ],
   "{value1, plural, one {# love} other {# loves}}": [
     "src/community/components/GameCard.jsx:172",
@@ -1651,7 +1651,7 @@
     "src/community/components/HomeGames.jsx:88",
     "src/community/pages/Collection.jsx:76",
     "src/community/pages/Org.jsx:318",
-    "src/community/pages/Profile.jsx:823",
+    "src/community/pages/Profile.jsx:535",
     "src/community/pages/Space.jsx:247",
     "src/community/pages/Studio.jsx:120",
     "src/community/pages/admin/UserDetailCard.jsx:468"
@@ -1660,7 +1660,7 @@
     "src/community/components/HomeDiscovery.jsx:91",
     "src/community/pages/Collection.jsx:76",
     "src/community/pages/Org.jsx:318",
-    "src/community/pages/Profile.jsx:823",
+    "src/community/pages/Profile.jsx:535",
     "src/community/pages/Space.jsx:247"
   ],
   "Featured": [
@@ -1984,7 +1984,7 @@
   ],
   "Last played {value1}": [
     "src/community/components/MyStuffLibrary.jsx:27",
-    "src/community/pages/Profile.jsx:117"
+    "src/community/pages/Profile.jsx:118"
   ],
   "Loading your library…": [
     "src/community/components/MyStuffLibrary.jsx:37"
@@ -2002,7 +2002,7 @@
     "src/community/pages/Challenge.jsx:559",
     "src/community/pages/Challenge.jsx:574",
     "src/community/pages/ManageSpace.jsx:811",
-    "src/community/pages/Profile.jsx:578"
+    "src/community/pages/Profile.jsx:789"
   ],
   "Hidden from your profile": [
     "src/community/components/MyStuffLibrary.jsx:64"
@@ -2071,8 +2071,7 @@
     "src/community/pages/ManageSpace.jsx:806",
     "src/community/pages/Notifications.jsx:103",
     "src/community/pages/Org.jsx:200",
-    "src/community/pages/Profile.jsx:538",
-    "src/community/pages/Profile.jsx:609",
+    "src/community/pages/Profile.jsx:636",
     "src/community/pages/Search.jsx:222",
     "src/community/pages/Settings.jsx:76",
     "src/community/pages/Space.jsx:310",
@@ -2341,12 +2340,12 @@
   "Load more projects": [
     "src/community/components/MyStuffProjects.jsx:392",
     "src/community/components/SpaceProjectPicker.jsx:252",
-    "src/community/pages/Profile.jsx:625"
+    "src/community/pages/Profile.jsx:668"
   ],
   "Could not load more projects.": [
     "src/community/components/MyStuffProjects.jsx:393",
     "src/community/pages/Explore.jsx:176",
-    "src/community/pages/Profile.jsx:629",
+    "src/community/pages/Profile.jsx:672",
     "src/community/pages/Search.jsx:124"
   ],
   "Your project collections.": [
@@ -2488,7 +2487,7 @@
   ],
   "Apply": [
     "src/community/components/MyStuffThemes.jsx:150",
-    "src/community/pages/Profile.jsx:952",
+    "src/community/pages/Profile.jsx:898",
     "src/community/pages/admin/UserDetailCard.jsx:614"
   ],
   "Remove {value1}": [
@@ -2725,17 +2724,17 @@
   ],
   "Release": [
     "src/community/components/NewsItem.jsx:109",
-    "src/community/components/NewsParts.jsx:16",
+    "src/community/components/NewsParts.jsx:17",
     "src/community/pages/News.jsx:233"
   ],
   "Event": [
     "src/community/components/NewsItem.jsx:110",
-    "src/community/components/NewsParts.jsx:17",
+    "src/community/components/NewsParts.jsx:18",
     "src/community/pages/News.jsx:234"
   ],
   "Poll": [
     "src/community/components/NewsItem.jsx:111",
-    "src/community/components/NewsParts.jsx:18",
+    "src/community/components/NewsParts.jsx:19",
     "src/community/components/PostComposer.jsx:280",
     "src/community/pages/News.jsx:235"
   ],
@@ -2835,19 +2834,19 @@
     "src/community/components/NewsItem.jsx:300"
   ],
   "Update": [
-    "src/community/components/NewsParts.jsx:15",
+    "src/community/components/NewsParts.jsx:16",
     "src/community/pages/News.jsx:232"
   ],
   "General": [
-    "src/community/components/NewsParts.jsx:19",
+    "src/community/components/NewsParts.jsx:20",
     "src/community/pages/ManageSpace.jsx:34",
     "src/community/pages/News.jsx:236"
   ],
   "the space": [
-    "src/community/components/NewsParts.jsx:145"
+    "src/community/components/NewsParts.jsx:146"
   ],
   "the project": [
-    "src/community/components/NewsParts.jsx:145"
+    "src/community/components/NewsParts.jsx:146"
   ],
   "Organisation": [
     "src/community/components/OrgLabel.jsx:16"
@@ -2894,7 +2893,7 @@
   ],
   "This user has chosen not to share what they play.": [
     "src/community/components/PlaytimeLibrary.jsx:36",
-    "src/community/pages/Profile.jsx:600"
+    "src/community/pages/Profile.jsx:811"
   ],
   "No library games with playtime yet": [
     "src/community/components/PlaytimeLibrary.jsx:43"
@@ -2910,7 +2909,7 @@
   ],
   "Only visible to you": [
     "src/community/components/PlaytimeLibrary.jsx:58",
-    "src/community/pages/Profile.jsx:561"
+    "src/community/pages/Profile.jsx:772"
   ],
   "Open attachment": [
     "src/community/components/PostAttachment.jsx:20"
@@ -3198,6 +3197,29 @@
   "{value1} on {value2}": [
     "src/community/components/ProfileConnections.jsx:64"
   ],
+  "following": [
+    "src/community/components/ProfileHeader.jsx:36"
+  ],
+  "Show less": [
+    "src/community/components/ProfileHeader.jsx:84"
+  ],
+  "Show more": [
+    "src/community/components/ProfileHeader.jsx:84"
+  ],
+  "followers": [
+    "src/community/components/ProfileHeader.jsx:90",
+    "src/community/pages/Org.jsx:306"
+  ],
+  "Joined {value1}": [
+    "src/community/components/ProfileHeader.jsx:94"
+  ],
+  "Account #{value1}": [
+    "src/community/components/ProfileHeader.jsx:96",
+    "src/community/pages/Leaderboard.jsx:162"
+  ],
+  "Connections": [
+    "src/community/components/ProfileHeader.jsx:103"
+  ],
   "No posts yet": [
     "src/community/components/ProfilePosts.jsx:104"
   ],
@@ -3354,7 +3376,7 @@
     "src/community/components/ProjectCard.jsx:22",
     "src/community/pages/Challenge.jsx:430",
     "src/community/pages/ManageProject.jsx:638",
-    "src/community/pages/Profile.jsx:569"
+    "src/community/pages/Profile.jsx:780"
   ],
   "Views in the last seven days": [
     "src/community/components/ProjectCard.jsx:26"
@@ -3428,7 +3450,7 @@
   "Preview": [
     "src/community/components/ProjectFiles.jsx:322",
     "src/community/pages/News.jsx:199",
-    "src/community/pages/project/ProjectPreview.jsx:44"
+    "src/community/pages/project/ProjectPreview.jsx:46"
   ],
   "Source": [
     "src/community/components/ProjectFiles.jsx:327"
@@ -3856,6 +3878,7 @@
   ],
   "No shared projects yet": [
     "src/community/components/SharedProjects.jsx:88",
+    "src/community/pages/Profile.jsx:659",
     "src/community/pages/Random.jsx:51"
   ],
   "Projects will appear here when someone adds you to their team.": [
@@ -3956,7 +3979,7 @@
   "Report": [
     "src/community/components/SocialPost.jsx:397",
     "src/community/pages/Bounty.jsx:149",
-    "src/community/pages/Profile.jsx:869",
+    "src/community/pages/Profile.jsx:596",
     "src/community/pages/project/ProjectHeader.jsx:316"
   ],
   "Unblock {value1}": [
@@ -4476,7 +4499,7 @@
   "Recent activity": [
     "src/community/components/classroom/ClassSettings.jsx:319",
     "src/community/pages/ClassroomSchool.jsx:294",
-    "src/community/pages/Profile.jsx:558"
+    "src/community/pages/Profile.jsx:769"
   ],
   "Could not load the activity log.": [
     "src/community/components/classroom/ClassSettings.jsx:321",
@@ -5315,7 +5338,7 @@
   ],
   "Could not load this profile.": [
     "src/community/pages/Account.jsx:42",
-    "src/community/pages/Profile.jsx:462"
+    "src/community/pages/Profile.jsx:458"
   ],
   "Overview": [
     "src/community/pages/Admin.jsx:31",
@@ -5423,7 +5446,7 @@
     "src/community/pages/Admin.jsx:146",
     "src/community/pages/Admin.jsx:156",
     "src/community/pages/Admin.jsx:158",
-    "src/community/pages/Profile.jsx:989",
+    "src/community/pages/Profile.jsx:935",
     "src/community/pages/admin/ReportsSection.jsx:110",
     "src/community/pages/admin/UserDetailCard.jsx:204"
   ],
@@ -6837,6 +6860,7 @@
   ],
   "Could not load projects.": [
     "src/community/pages/Explore.jsx:239",
+    "src/community/pages/Profile.jsx:657",
     "src/community/pages/Search.jsx:196"
   ],
   "Nothing here yet.": [
@@ -6892,10 +6916,6 @@
   ],
   "Check back once the community has been active for a while.": [
     "src/community/pages/Leaderboard.jsx:140"
-  ],
-  "Account #{value1}": [
-    "src/community/pages/Leaderboard.jsx:162",
-    "src/community/pages/Profile.jsx:898"
   ],
   "Account number unavailable": [
     "src/community/pages/Leaderboard.jsx:163"
@@ -7103,7 +7123,7 @@
   ],
   "Turn off comments": [
     "src/community/pages/ManageProject.jsx:697",
-    "src/community/pages/Profile.jsx:710",
+    "src/community/pages/Profile.jsx:707",
     "src/community/pages/project/ProjectActivity.jsx:94"
   ],
   "Turn off issues": [
@@ -7929,7 +7949,7 @@
   ],
   "Could not update follow.": [
     "src/community/pages/Org.jsx:191",
-    "src/community/pages/Profile.jsx:344"
+    "src/community/pages/Profile.jsx:340"
   ],
   "Studios run by {org}": [
     "src/community/pages/Org.jsx:210"
@@ -8003,21 +8023,17 @@
   "projects": [
     "src/community/pages/Org.jsx:305"
   ],
-  "followers": [
-    "src/community/pages/Org.jsx:306",
-    "src/community/pages/Profile.jsx:804"
-  ],
   "Following…": [
     "src/community/pages/Org.jsx:313",
-    "src/community/pages/Profile.jsx:819"
+    "src/community/pages/Profile.jsx:531"
   ],
   "Unfollowing…": [
     "src/community/pages/Org.jsx:313",
-    "src/community/pages/Profile.jsx:819"
+    "src/community/pages/Profile.jsx:531"
   ],
   "Sign in to follow": [
     "src/community/pages/Org.jsx:322",
-    "src/community/pages/Profile.jsx:874"
+    "src/community/pages/Profile.jsx:604"
   ],
   "Could not load followers.": [
     "src/community/pages/Org.jsx:324"
@@ -8252,80 +8268,73 @@
     "src/community/pages/Posts.jsx:195"
   ],
   "Moderation action failed.": [
-    "src/community/pages/Profile.jsx:287"
+    "src/community/pages/Profile.jsx:283"
   ],
   "Banned from MistWarp by site admins.": [
-    "src/community/pages/Profile.jsx:297",
-    "src/community/pages/Profile.jsx:453"
+    "src/community/pages/Profile.jsx:293",
+    "src/community/pages/Profile.jsx:449"
   ],
   "User not found": [
-    "src/community/pages/Profile.jsx:466"
+    "src/community/pages/Profile.jsx:462"
   ],
   "Browse projects": [
-    "src/community/pages/Profile.jsx:467",
+    "src/community/pages/Profile.jsx:463",
     "src/community/pages/Project.jsx:591",
     "src/community/pages/Project.jsx:603"
   ],
   "This user does not exist on Rotur.": [
-    "src/community/pages/Profile.jsx:468"
+    "src/community/pages/Profile.jsx:464"
   ],
   "Block {value1}?": [
-    "src/community/pages/Profile.jsx:503"
+    "src/community/pages/Profile.jsx:500"
   ],
   "Block user": [
-    "src/community/pages/Profile.jsx:504"
+    "src/community/pages/Profile.jsx:501"
   ],
   "Blocking…": [
-    "src/community/pages/Profile.jsx:506"
+    "src/community/pages/Profile.jsx:503"
   ],
   "You will stop receiving MistWarp comments and notifications from each other.": [
-    "src/community/pages/Profile.jsx:510"
+    "src/community/pages/Profile.jsx:507"
+  ],
+  "Donate": [
+    "src/community/pages/Profile.jsx:545",
+    "src/community/pages/Profile.jsx:551"
+  ],
+  "Send {value1} credits on Rotur": [
+    "src/community/pages/Profile.jsx:549",
+    "src/community/pages/project/ProjectHeader.jsx:136"
+  ],
+  "More profile actions": [
+    "src/community/pages/Profile.jsx:557"
+  ],
+  "Unmute": [
+    "src/community/pages/Profile.jsx:577",
+    "src/community/pages/Settings.jsx:821"
+  ],
+  "Mute": [
+    "src/community/pages/Profile.jsx:577"
+  ],
+  "Unblock": [
+    "src/community/pages/Profile.jsx:586",
+    "src/community/pages/Settings.jsx:803",
+    "src/community/pages/admin/ExtensionManager.jsx:299"
+  ],
+  "Block": [
+    "src/community/pages/Profile.jsx:586"
+  ],
+  "Edit MistWarp profile": [
+    "src/community/pages/Profile.jsx:610"
+  ],
+  "Default profile": [
+    "src/community/pages/Profile.jsx:613"
   ],
   "Not on MistWarp yet. This is {value1}'s Rotur profile.": [
-    "src/community/pages/Profile.jsx:527"
-  ],
-  "View game library": [
-    "src/community/pages/Profile.jsx:560"
-  ],
-  "Activity is private": [
-    "src/community/pages/Profile.jsx:596"
-  ],
-  "No recent activity": [
-    "src/community/pages/Profile.jsx:597",
-    "src/community/pages/admin/UserDetailCard.jsx:588"
-  ],
-  "Games added to the library will appear here after they are played.": [
-    "src/community/pages/Profile.jsx:601"
-  ],
-  "Unshared projects": [
-    "src/community/pages/Profile.jsx:638"
-  ],
-  "Only admins can see these projects.": [
-    "src/community/pages/Profile.jsx:639"
-  ],
-  "Recent reviews": [
-    "src/community/pages/Profile.jsx:654"
-  ],
-  "Loading reviews…": [
-    "src/community/pages/Profile.jsx:655",
-    "src/community/pages/project/ReviewPanel.jsx:192"
-  ],
-  "No reviews yet": [
-    "src/community/pages/Profile.jsx:657",
-    "src/community/pages/project/ReviewPanel.jsx:195"
-  ],
-  "Reviews this user writes on projects will appear here.": [
-    "src/community/pages/Profile.jsx:658"
-  ],
-  "{value1} out of 5 stars": [
-    "src/community/pages/Profile.jsx:675",
-    "src/community/pages/project/ReviewPanel.jsx:22"
-  ],
-  "No written review.": [
-    "src/community/pages/Profile.jsx:688"
+    "src/community/pages/Profile.jsx:625"
   ],
   "Comments": [
-    "src/community/pages/Profile.jsx:701",
+    "src/community/pages/Profile.jsx:637",
+    "src/community/pages/Profile.jsx:698",
     "src/community/pages/ProjectCode.jsx:276",
     "src/community/pages/Space.jsx:323",
     "src/community/pages/Studio.jsx:86",
@@ -8333,130 +8342,135 @@
     "src/community/pages/admin/UserDetailCard.jsx:344",
     "src/community/pages/project/ProjectActivity.jsx:35"
   ],
+  "Featured project": [
+    "src/community/pages/Profile.jsx:650"
+  ],
+  "Unshared projects": [
+    "src/community/pages/Profile.jsx:678"
+  ],
+  "Only admins can see these projects.": [
+    "src/community/pages/Profile.jsx:679"
+  ],
   "Turning on…": [
-    "src/community/pages/Profile.jsx:707"
+    "src/community/pages/Profile.jsx:704"
   ],
   "Turning off…": [
-    "src/community/pages/Profile.jsx:707"
+    "src/community/pages/Profile.jsx:704"
   ],
   "Turn on comments": [
-    "src/community/pages/Profile.jsx:710",
+    "src/community/pages/Profile.jsx:707",
     "src/community/pages/project/ProjectActivity.jsx:94"
   ],
   "Published themes": [
-    "src/community/pages/Profile.jsx:744"
+    "src/community/pages/Profile.jsx:736"
   ],
   "Loading themes…": [
-    "src/community/pages/Profile.jsx:746",
+    "src/community/pages/Profile.jsx:738",
     "src/community/pages/Themes.jsx:203"
   ],
   "Could not load published themes.": [
-    "src/community/pages/Profile.jsx:748"
+    "src/community/pages/Profile.jsx:740"
   ],
   "No published themes yet": [
-    "src/community/pages/Profile.jsx:754"
+    "src/community/pages/Profile.jsx:746"
   ],
   "Themes this user publishes will appear here.": [
-    "src/community/pages/Profile.jsx:755"
+    "src/community/pages/Profile.jsx:747"
   ],
-  "following": [
-    "src/community/pages/Profile.jsx:806",
-    "src/community/pages/Profile.jsx:808"
+  "Active now": [
+    "src/community/pages/Profile.jsx:757"
   ],
-  "Send {value1} credits on Rotur": [
-    "src/community/pages/Profile.jsx:837",
-    "src/community/pages/project/ProjectHeader.jsx:136"
+  "View game library": [
+    "src/community/pages/Profile.jsx:771"
   ],
-  "Donate": [
-    "src/community/pages/Profile.jsx:839"
+  "Activity is private": [
+    "src/community/pages/Profile.jsx:807"
   ],
-  "Unmute": [
-    "src/community/pages/Profile.jsx:850",
-    "src/community/pages/Settings.jsx:821"
+  "No recent activity": [
+    "src/community/pages/Profile.jsx:808",
+    "src/community/pages/admin/UserDetailCard.jsx:588"
   ],
-  "Mute": [
-    "src/community/pages/Profile.jsx:850"
+  "Games added to the library will appear here after they are played.": [
+    "src/community/pages/Profile.jsx:812"
   ],
-  "Unblock": [
-    "src/community/pages/Profile.jsx:861",
-    "src/community/pages/Settings.jsx:803",
-    "src/community/pages/admin/ExtensionManager.jsx:299"
+  "Recent reviews": [
+    "src/community/pages/Profile.jsx:819"
   ],
-  "Block": [
-    "src/community/pages/Profile.jsx:861"
+  "Loading reviews…": [
+    "src/community/pages/Profile.jsx:820",
+    "src/community/pages/project/ReviewPanel.jsx:192"
   ],
-  "Edit profile": [
-    "src/community/pages/Profile.jsx:885"
+  "No reviews yet": [
+    "src/community/pages/Profile.jsx:822",
+    "src/community/pages/project/ReviewPanel.jsx:195"
   ],
-  "About me": [
-    "src/community/pages/Profile.jsx:889"
+  "Reviews this user writes on projects will appear here.": [
+    "src/community/pages/Profile.jsx:823"
   ],
-  "No bio yet.": [
-    "src/community/pages/Profile.jsx:891"
+  "{value1} out of 5 stars": [
+    "src/community/pages/Profile.jsx:840",
+    "src/community/pages/project/ReviewPanel.jsx:22"
   ],
-  "Joined {value1}": [
-    "src/community/pages/Profile.jsx:896"
-  ],
-  "Connections": [
-    "src/community/pages/Profile.jsx:902"
+  "No written review.": [
+    "src/community/pages/Profile.jsx:853"
   ],
   "Moderate @{value1}": [
-    "src/community/pages/Profile.jsx:923"
+    "src/community/pages/Profile.jsx:869"
   ],
   "Only admins can see these tools.": [
-    "src/community/pages/Profile.jsx:924"
+    "src/community/pages/Profile.jsx:870"
   ],
   "Banned": [
-    "src/community/pages/Profile.jsx:927",
+    "src/community/pages/Profile.jsx:873",
     "src/community/pages/admin/UserDetailCard.jsx:379",
     "src/community/pages/admin/UserManager.jsx:159",
     "src/community/pages/admin/labels.js:5"
   ],
   "Good standing": [
-    "src/community/pages/Profile.jsx:927",
+    "src/community/pages/Profile.jsx:873",
     "src/community/pages/admin/labels.js:2"
   ],
   "Account standing": [
-    "src/community/pages/Profile.jsx:933",
+    "src/community/pages/Profile.jsx:879",
     "src/community/pages/admin/UserDetailCard.jsx:597"
   ],
   "Reason shown to the user": [
-    "src/community/pages/Profile.jsx:941"
+    "src/community/pages/Profile.jsx:887"
   ],
   "Standing updated.": [
-    "src/community/pages/Profile.jsx:950",
+    "src/community/pages/Profile.jsx:896",
     "src/community/pages/admin/UserDetailCard.jsx:189"
   ],
   "Private moderation message": [
-    "src/community/pages/Profile.jsx:956"
+    "src/community/pages/Profile.jsx:902"
   ],
   "Message sent.": [
-    "src/community/pages/Profile.jsx:966",
+    "src/community/pages/Profile.jsx:912",
     "src/community/pages/admin/UserDetailCard.jsx:212"
   ],
   "Send message": [
-    "src/community/pages/Profile.jsx:968"
+    "src/community/pages/Profile.jsx:914"
   ],
   "Profile comments enabled.": [
-    "src/community/pages/Profile.jsx:977"
+    "src/community/pages/Profile.jsx:923"
   ],
   "Profile comments disabled.": [
-    "src/community/pages/Profile.jsx:977"
+    "src/community/pages/Profile.jsx:923"
   ],
   "Enable comments": [
-    "src/community/pages/Profile.jsx:979"
+    "src/community/pages/Profile.jsx:925"
   ],
   "Disable comments": [
-    "src/community/pages/Profile.jsx:979"
+    "src/community/pages/Profile.jsx:925"
   ],
   "User unbanned.": [
-    "src/community/pages/Profile.jsx:987"
+    "src/community/pages/Profile.jsx:933"
   ],
   "User banned.": [
-    "src/community/pages/Profile.jsx:987"
+    "src/community/pages/Profile.jsx:933"
   ],
   "Unban user": [
-    "src/community/pages/Profile.jsx:989"
+    "src/community/pages/Profile.jsx:935"
   ],
   "Project not found": [
     "src/community/pages/Project.jsx:590",
@@ -11710,8 +11724,8 @@
     "src/community/remix-origin.js:73"
   ],
   "MistWarp needs your permission on Rotur to do this.": [
-    "src/community/rotur.js:52",
-    "src/community/rotur.js:158"
+    "src/community/rotur.js:47",
+    "src/community/rotur.js:149"
   ],
   "This remix changed while it was syncing. Sync again to include the new changes.": [
     "src/community/use-remix-sync.js:47"

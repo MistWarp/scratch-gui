@@ -21,7 +21,10 @@ describe('Profile loading', () => {
     test('uses URL hashes for profile tabs', () => {
         expect(profileTabFromHash('#posts')).toBe('posts');
         expect(profileTabFromHash('#themes')).toBe('themes');
-        expect(profileTabFromHash('#comments')).toBe('projects');
+        expect(profileTabFromHash('#comments')).toBe('comments');
+        expect(profileTabFromHash('#comment-id-52')).toBe('comments');
+        expect(profileTabFromHash('#activity')).toBe('activity');
+        expect(profileTabFromHash('#invalid')).toBe('projects');
     });
     test('merges later project pages without duplicating a featured project', () => {
         expect(mergeProjects(
