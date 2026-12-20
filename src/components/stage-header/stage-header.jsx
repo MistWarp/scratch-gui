@@ -11,6 +11,7 @@ import ToggleButtons from '../toggle-buttons/toggle-buttons.jsx';
 import Controls from '../../containers/controls.jsx';
 import ScreenshotButton from '../mw-stage-controls/screenshot-button.jsx';
 import {getStageDimensions} from '../../lib/utils/screen';
+import releasePointerFocus from '../../lib/utils/release-pointer-focus.js';
 import {STAGE_DISPLAY_SIZES, STAGE_SIZE_MODES} from '../../lib/constants/layout-constants';
 
 import largeStageIcon from './icon--large-stage.svg?recolor';
@@ -162,6 +163,8 @@ const StageHeaderComponent = function (props) {
                 className={classNames(styles.stageHeaderWrapperOverlay, {
                     [styles.embedded]: isEmbedded
                 })}
+                onClick={releasePointerFocus}
+                onContextMenu={releasePointerFocus}
             >
                 <Box
                     className={styles.stageMenuWrapper}
@@ -223,6 +226,8 @@ const StageHeaderComponent = function (props) {
         header = (
             <Box
                 className={styles.stageHeaderWrapper}
+                onClick={releasePointerFocus}
+                onContextMenu={releasePointerFocus}
                 // + 2 px because the stage will have 2 pixels of border around it
                 style={{
                     minWidth: stageSizeMode === STAGE_SIZE_MODES.hidden ?
