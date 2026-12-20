@@ -1,15 +1,10 @@
+import {avatarUrl, bannerUrl, ROTUR_APP_ID} from '../modules/rotur-profile';
 import {getRoturToken} from '../lib/rotur/identity.js';
 import {ensureScopes, getRotur} from '../lib/rotur/client.js';
 import {responseMessage} from './api-errors.js';
 import {formatCommunityMessage} from './locale.js';
 
 const ROTUR_API = 'https://api.rotur.dev';
-const AVATARS = 'https://avatars.rotur.dev';
-// Rotur shows an app's badges only in that app. A request made with
-// MistWarp's sign-in token already counts as MistWarp; `app` names it for the
-// rest (signed out, or a legacy Rotur key).
-const ROTUR_APP_ID = 'app_1938b6a87799f862';
-
 const roturToken = () => getRoturToken();
 
 const roturError = (response, data) => {
@@ -108,34 +103,31 @@ const cachedGet = (path, params = {}) => {
 
 const getProfile = (username, {includePosts = false} = {}) => {
     const canonicalUsername = String(username || '').trim().toLowerCase();
+    if (canonicalUsername.includes('~')) return Promise.reject(roturError({status: 404}, null));
     const path = `/profile/${encodeURIComponent(canonicalUsername)}`;
     const params = {include_posts: includePosts ? '1' : '0', app: ROTUR_APP_ID};
+    const plainKey = includePosts && cacheKey(path, {...params, include_posts: '0'});
     return cachedGet(path, params).then(data => {
-        if (includePosts) {
-            cache.set(cacheKey(path, {...params, include_posts: '0'}), {time: Date.now(), data});
+        if (plainKey && data) {
+            cache.set(plainKey, {time: Date.now(), data});
             pruneCache();
         }
         return data;
     });
 };
 
-const avatar = (username, size = 128, radius = 0) => {
-    const params = new URLSearchParams({s: String(size)});
-    if (radius) params.set('radius', String(radius));
-    return `${AVATARS}/${encodeURIComponent((username || '').toLowerCase())}?${params}`;
-};
+const avatar = (username, size = 128, radius = 0) => avatarUrl(username || '', size, radius);
 
-const banner = username => `${AVATARS}/.banners/${encodeURIComponent((username || '').toLowerCase())}`;
+const banner = username => bannerUrl(username || '');
 
-const getStatus = username => cachedGet('/status/get', {name: username});
+const getStatus = username => (String(username).includes('~') ?
+    Promise.resolve(null) : cachedGet('/status/get', {name: username, app: ROTUR_APP_ID}));
 
 const followerLeaderboard = async (max = 15) => {
     const users = await cachedGet('/stats/followers', {max});
     return Promise.all(users.map(async user => {
         try {
-            const profile = await cachedGet(`/profile/${encodeURIComponent(user.username)}`, {
-                include_posts: '0'
-            });
+            const profile = await getProfile(user.username);
             return {...user, index: profile.index, status: profile.status || null};
         } catch (e) {
             return user;

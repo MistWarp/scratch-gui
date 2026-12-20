@@ -781,13 +781,33 @@ describe('the oEmbed endpoint', () => {
 describe('user pages', () => {
     const alice = {exists: true, username: 'Alice', bio: 'Makes  games', projects: [1, 2, 3]};
 
+    test.each(['/users/ada~k7p2q', '/users/ada%7Ek7p2q/library'])('keeps classroom handles local for %s', async path => {
+        stubApi({});
+        const meta = await renderPath(path);
+        expect(meta.title).toBe('Profile - MistWarp');
+        expect(global.fetch).not.toHaveBeenCalled();
+    });
+
     test('profile with a bio and avatar', async () => {
-        stubApi({[`${API}/users/alice`]: alice});
+        stubApi({
+            [`${API}/users/alice`]: {...alice, bio: 'Old profile'},
+            'https://api.rotur.dev/profile/alice?app=mistwarp&include_posts=0': {bio: 'Makes  games'}
+        });
         const meta = await renderPath('/users/alice');
         expect(meta.title).toBe('Alice - MistWarp');
         expect(meta.description).toBe('Makes games');
-        expect(meta.ogImage).toBe('https://avatars.rotur.dev/alice');
+        expect(meta.ogImage).toBe('https://avatars.rotur.dev/alice?app=mistwarp');
         expect(meta.twitterCard).toBe('summary');
+    });
+
+    test('an empty MistWarp bio or missing public profile never shows a previous bio', async () => {
+        stubApi({
+            [`${API}/users/alice`]: alice,
+            'https://api.rotur.dev/profile/alice?app=mistwarp&include_posts=0': {bio: ''}
+        });
+        expect((await renderPath('/users/alice')).description).toBe('Alice has shared 3 projects on MistWarp.');
+        stubApi({[`${API}/users/alice`]: alice});
+        expect((await renderPath('/users/alice')).description).toBe('Alice has shared 3 projects on MistWarp.');
     });
 
     test('profile without a bio counts projects', async () => {
@@ -820,7 +840,7 @@ describe('user pages', () => {
     test('avatar URL encodes the lowercased name', async () => {
         stubApi({[`${API}/users/A%20B`]: {exists: true, username: 'A B'}});
         const meta = await renderPath('/users/A%20B');
-        expect(meta.ogImage).toBe('https://avatars.rotur.dev/a%20b');
+        expect(meta.ogImage).toBe('https://avatars.rotur.dev/a%20b?app=mistwarp');
     });
 });
 
@@ -980,7 +1000,7 @@ describe('space, org, news and theme pages', () => {
         }});
         const meta = await renderPath('/posts/abcdef');
         expect(meta.description).toBe('A post by Bob on claw.');
-        expect(meta.ogImage).toBe('https://avatars.rotur.dev/bob');
+        expect(meta.ogImage).toBe('https://avatars.rotur.dev/bob?app=mistwarp');
         expect(meta.twitterCard).toBe('summary');
     });
 

@@ -3,6 +3,7 @@ import {act} from 'react-dom/test-utils';
 import {mount} from 'enzyme';
 import {MemoryRouter, Route, Routes} from 'react-router-dom';
 import Profile from '../../src/community/pages/Profile.jsx';
+import {bioPreview} from '../../src/community/components/ProfileHeader.jsx';
 import Following from '../../src/community/pages/Following.jsx';
 import api from '../../src/community/api';
 import rotur from '../../src/community/rotur';
@@ -13,7 +14,12 @@ jest.mock('../../src/community/api', () => ({
     default: {getUser: jest.fn(), userReviews: jest.fn(), themes: jest.fn()}
 }));
 jest.mock('../../src/community/rotur', () => ({
-    profile: jest.fn(), myFollowing: jest.fn(), friendState: jest.fn(() => Promise.resolve(null)), avatar: () => '', banner: () => ''
+    follow: jest.fn(),
+    profile: jest.fn(),
+    myFollowing: jest.fn(),
+    friendState: jest.fn(() => Promise.resolve(null)),
+    avatar: () => '',
+    banner: () => ''
 }));
 jest.mock('../../src/community/UserContext.jsx', () => {
     let user = null;
@@ -70,6 +76,55 @@ describe('follower and following counts', () => {
         rotur.myFollowing.mockResolvedValue({following: ['bob', 'cat']});
     });
 
+    test('a hidden profile never requests a banner', async () => {
+        rotur.profile.mockResolvedValue({username: 'alice', restricted: true});
+        const banner = jest.spyOn(rotur, 'banner');
+        const wrapper = render('/users/alice');
+        await settle(wrapper);
+        expect(banner).not.toHaveBeenCalled();
+        expect(wrapper.text()).not.toMatch(/\d+(followers|following)/);
+        wrapper.unmount();
+        banner.mockRestore();
+    });
+
+    test('following a restricted profile and rolling back preserves hidden counts', async () => {
+        setMockUser({username: 'viewer'});
+        rotur.profile.mockResolvedValue({username: 'alice', restricted: true});
+        let reject;
+        rotur.follow.mockReturnValueOnce(new Promise((resolve, fail) => {
+            reject = fail;
+        }));
+        const wrapper = render('/users/alice');
+        await settle(wrapper);
+        wrapper.find('button').filterWhere(button => button.text() === 'Follow')
+            .simulate('click');
+        await settle(wrapper);
+        expect(rotur.follow).toHaveBeenCalledWith('alice');
+        expect(wrapper.text()).not.toMatch(/\d+followers/);
+        reject(new Error('Not allowed'));
+        await settle(wrapper);
+        expect(wrapper.text()).toContain('Not allowed');
+        expect(wrapper.text()).not.toMatch(/\d+followers/);
+        wrapper.unmount();
+    });
+
+    test('public accounts can still have zero followers and following', async () => {
+        rotur.profile.mockResolvedValue({username: 'alice', followers: 0, following: 0});
+        const wrapper = render('/users/alice');
+        await settle(wrapper);
+        expect(wrapper.text()).toContain('0followers');
+        expect(wrapper.text()).toContain('0following');
+        wrapper.unmount();
+    });
+
+    test('the last link in a collapsed bio has its original target', async () => {
+        rotur.profile.mockResolvedValue({username: 'alice', bio: 'One\nTwo\nhttps://example.test/doc\nFour'});
+        const wrapper = render('/users/alice');
+        await settle(wrapper);
+        expect(links(wrapper)).toContain('https://example.test/doc');
+        wrapper.unmount();
+    });
+
     test("someone else's profile shows both counts and no lists", async () => {
         setMockUser({username: 'viewer'});
         const wrapper = render('/users/alice');
@@ -88,6 +143,49 @@ describe('follower and following counts', () => {
         expect(links(wrapper)).toContain('/users/alice/following');
         expect(links(wrapper)).not.toContain('/users/alice/followers');
         wrapper.unmount();
+    });
+
+    test('a comment link opens comments and the owner can switch to projects', async () => {
+        setMockUser({username: 'alice'});
+        const wrapper = render('/users/alice#comment-id-14');
+        await settle(wrapper);
+        expect(wrapper.find('#profile-tab-comments').prop('aria-selected')).toBe(true);
+        expect(wrapper.text()).toContain('Turn off comments');
+        expect(links(wrapper)).toEqual(expect.arrayContaining([
+            'https://rotur.dev/account/profile?app=mistwarp#apps', 'https://rotur.dev/account/profile'
+        ]));
+        wrapper.find('#profile-tab-projects').simulate('click');
+        await settle(wrapper);
+        expect(wrapper.find('#profile-tab-projects').prop('aria-selected')).toBe(true);
+        expect(wrapper.text()).toContain('No shared projects yet');
+        wrapper.unmount();
+    });
+
+    test('a visitor can expand the bio and reach safety actions without owner controls', async () => {
+        setMockUser({username: 'viewer'});
+        rotur.profile.mockResolvedValue({username: 'alice', bio: 'One\nTwo\nThree\nFour'});
+        const wrapper = render('/users/alice');
+        await settle(wrapper);
+        expect(wrapper.text()).not.toContain('Four');
+        expect(wrapper.find('button[aria-label="More profile actions"]')).toHaveLength(1);
+        expect(links(wrapper).some(href => href.includes('/account/profile'))).toBe(false);
+        wrapper.find('button').filterWhere(b => b.text() === 'Show more')
+            .simulate('click');
+        expect(wrapper.text()).toContain('Four');
+        wrapper.find('button').filterWhere(b => b.text() === 'Show less')
+            .simulate('click');
+        expect(wrapper.text()).not.toContain('Four');
+        wrapper.unmount();
+    });
+
+    test('bio previews preserve short paragraphs and whole Unicode characters', () => {
+        expect(bioPreview('Short\nbio')).toBe('Short\nbio');
+        const long = '𝄞'.repeat(220);
+        expect(bioPreview(`${long}last`)).toBe(long);
+        const prefix = 'x'.repeat(214);
+        for (const token of ['@another-user', 'https://example.test/a', '[my site](https://example.test)']) {
+            expect(bioPreview(`${prefix} ${token}`)).toBe(prefix);
+        }
     });
 
     test('the following page lists only your own following', async () => {

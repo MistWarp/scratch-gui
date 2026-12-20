@@ -14,6 +14,7 @@ import {
     getRememberedPlatformProjectState,
     rememberPlatformProject
 } from '../../src/lib/community/publish.js';
+import * as identity from '../../src/lib/rotur/identity.js';
 import rotur from '../../src/community/rotur.js';
 import api from '../../src/community/api';
 import {isMinorAccount, setMinorAccount} from '../../src/lib/minor-account.js';
@@ -417,6 +418,16 @@ test('MistWarp project identity keeps disabled remix permission', () => {
     expect(getRememberedPlatformProjectState().canRemix).toBe(false);
 });
 
+test('classroom names are never sent to Rotur profile services', async () => {
+    window.fetch = jest.fn();
+    const name = 'ada~k7p2q';
+    await expect(rotur.profile(name)).rejects.toMatchObject({status: 404});
+    await expect(rotur.status(name)).resolves.toBeNull();
+    expect(rotur.avatar(name)).toBe('');
+    expect(rotur.banner(name)).toBe('');
+    expect(window.fetch).not.toHaveBeenCalled();
+});
+
 test('follower leaderboard adds account index and status from profiles', async () => {
     window.fetch = jest.fn(url => Promise.resolve({
         ok: true,
@@ -434,7 +445,7 @@ test('follower leaderboard adds account index and status from profiles', async (
     expect(window.fetch).toHaveBeenCalledTimes(2);
     expect(window.fetch.mock.calls.map(call => call[0])).toEqual([
         'https://api.rotur.dev/stats/followers?max=1',
-        'https://api.rotur.dev/profile/Mist?include_posts=0'
+        'https://api.rotur.dev/profile/mist?include_posts=0&app=app_1938b6a87799f862'
     ]);
 });
 
@@ -452,6 +463,27 @@ test('Rotur profile caching evicts old entries instead of growing without bound'
     await rotur.profile('cache-user-0');
 
     expect(window.fetch).toHaveBeenCalledTimes(requestsBeforeRevisit + 1);
+});
+
+test('a profile request finishing after sign-out cannot seed the public leaderboard', async () => {
+    const token = jest.spyOn(identity, 'getRoturToken').mockReturnValue('viewer');
+    const username = 'LateProfile';
+    const privateView = {username, status: {presence: 'online'}};
+    window.fetch = jest.fn((url, {headers}) => Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve(url.includes('/stats/followers') ?
+            [{username}] : headers.Authorization ? privateView : {username})
+    }));
+    try {
+        const pending = rotur.profile(username, {includePosts: true});
+        token.mockReturnValue(null);
+        await expect(pending).resolves.toEqual(privateView);
+        const [row] = await rotur.followerLeaderboard(4);
+        expect(row.status).toBeNull();
+        expect(window.fetch).toHaveBeenCalledTimes(3);
+    } finally {
+        token.mockRestore();
+    }
 });
 
 test('a full Rotur profile response also satisfies a plain profile read', async () => {

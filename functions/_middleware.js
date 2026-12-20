@@ -7,7 +7,9 @@ import {
 
 const WARPTHEME_API_BASE = 'https://warptheme.mistium.com/api';
 const AVATARS = 'https://avatars.rotur.dev';
-const ROTUR_API_BASE = 'https://api.rotur.dev/v2';
+const profileImage = name => (name.includes('~') ?
+    null : `${AVATARS}/${encodeURIComponent(name.toLowerCase())}?app=mistwarp`);
+const ROTUR_API = 'https://api.rotur.dev';
 const POST_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const VIDEO_URL = /\.(?:mp4|webm|mov|m4v|ogv)(?:[?#]|$)/i;
 const STATIC_FILE_PATH = /^\/(?:assets|js|static\/assets)\//;
@@ -306,23 +308,28 @@ const orgMeta = async name => {
 
 const ownedByOrg = data => (data.projects || []).some(project => project && project.ownerType === 'org');
 
+const PROFILE_META = {
+    title: 'Profile - MistWarp',
+    description: 'View this MistWarp profile.'
+};
+
 const userMeta = async (name, suffix) => {
-    const data = await apiJson(`/users/${encodeURIComponent(name)}`);
+    if (name.includes('~')) return PROFILE_META;
+    const encoded = encodeURIComponent(name);
+    const [data, profile] = await Promise.all([
+        apiJson(`/users/${encoded}`),
+        fetchJson(ROTUR_API, `/profile/${encoded}?app=mistwarp&include_posts=0`)
+    ]);
     const org = (!data || data.exists !== true || ownedByOrg(data)) && !suffix ? await orgMeta(name) : null;
     if (org) return org;
-    if (!data || data.exists !== true) {
-        return {
-            title: 'Profile - MistWarp',
-            description: 'View this MistWarp profile.'
-        };
-    }
+    if (!data || data.exists !== true) return PROFILE_META;
     const username = data.username || name;
     const base = suffix ? `${username} · ${suffix}` : username;
     return {
         title: `${base} - MistWarp`,
-        description: flatten(data.bio) ||
+        description: flatten(profile && profile.bio) ||
             `${username} has shared ${(data.projects || []).length} projects on MistWarp.`,
-        image: `${AVATARS}/${encodeURIComponent(username.toLowerCase())}`,
+        image: profileImage(username),
         card: 'summary'
     };
 };
@@ -383,7 +390,7 @@ const postMeta = async id => {
         description: 'View this MistWarp community post.'
     };
     if (!POST_ID.test(id)) return fallback;
-    const post = await fetchJson(ROTUR_API_BASE, `/posts/${encodeURIComponent(id)}`);
+    const post = await fetchJson(ROTUR_API, `/v2/posts/${encodeURIComponent(id)}`);
     if (!post || typeof post !== 'object' || post.error || typeof post.user !== 'string' || !post.user) {
         return fallback;
     }
@@ -395,7 +402,7 @@ const postMeta = async id => {
         title: `Post by ${author} - MistWarp`,
         description: flatten(typeof post.content === 'string' ? post.content : '') ||
             `A post by ${author} on claw.`,
-        image: image || `${AVATARS}/${encodeURIComponent(author.toLowerCase())}`,
+        image: image || profileImage(author),
         card: image ? 'summary_large_image' : 'summary'
     };
 };

@@ -1,4 +1,5 @@
 import {Rotur} from 'rotur-sdk';
+import {avatarUrl} from '../../modules/rotur-profile';
 import {loadSession} from '../community/api.js';
 import {fetchCommunityNotifications, markCommunityNotificationsRead} from '../community/notifications.js';
 import {
@@ -147,9 +148,7 @@ const needsReconnect = () => !isSplitEditor() && webOrigin && !oauth.readSession
  * @param {string} username - Account username
  * @returns {string} Avatar URL
  */
-const getAvatarUrl = username => (
-    `https://avatars.rotur.dev/${encodeURIComponent(String(username).toLowerCase())}`
-);
+const getAvatarUrl = username => avatarUrl(String(username));
 
 /**
  * Normalize me.get() / profile payloads into a stable shape.
