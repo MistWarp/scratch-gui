@@ -14,7 +14,12 @@ jest.mock('../../src/community/api', () => ({
     default: {getUser: jest.fn(), userReviews: jest.fn(), themes: jest.fn()}
 }));
 jest.mock('../../src/community/rotur', () => ({
-    profile: jest.fn(), myFollowing: jest.fn(), friendState: jest.fn(() => Promise.resolve(null)), avatar: () => '', banner: () => ''
+    follow: jest.fn(),
+    profile: jest.fn(),
+    myFollowing: jest.fn(),
+    friendState: jest.fn(() => Promise.resolve(null)),
+    avatar: () => '',
+    banner: () => ''
 }));
 jest.mock('../../src/community/UserContext.jsx', () => {
     let user = null;
@@ -80,6 +85,27 @@ describe('follower and following counts', () => {
         expect(wrapper.text()).not.toMatch(/\d+(followers|following)/);
         wrapper.unmount();
         banner.mockRestore();
+    });
+
+    test('following a restricted profile and rolling back preserves hidden counts', async () => {
+        setMockUser({username: 'viewer'});
+        rotur.profile.mockResolvedValue({username: 'alice', restricted: true});
+        let reject;
+        rotur.follow.mockReturnValueOnce(new Promise((resolve, fail) => {
+            reject = fail;
+        }));
+        const wrapper = render('/users/alice');
+        await settle(wrapper);
+        wrapper.find('button').filterWhere(button => button.text() === 'Follow')
+            .simulate('click');
+        await settle(wrapper);
+        expect(rotur.follow).toHaveBeenCalledWith('alice');
+        expect(wrapper.text()).not.toMatch(/\d+followers/);
+        reject(new Error('Not allowed'));
+        await settle(wrapper);
+        expect(wrapper.text()).toContain('Not allowed');
+        expect(wrapper.text()).not.toMatch(/\d+followers/);
+        wrapper.unmount();
     });
 
     test('public accounts can still have zero followers and following', async () => {

@@ -323,7 +323,9 @@ const Profile = () => {
             setProfile(p => (Boolean(p.followed) === followed ? p : {
                 ...p,
                 followed,
-                followers: followed ? (p.followers || 0) + 1 : Math.max(0, (p.followers || 1) - 1)
+                ...(typeof p.followers === 'number' && {
+                    followers: Math.max(0, p.followers + (followed ? 1 : -1))
+                })
             }));
         };
         showFollow(!wasFollowed);
