@@ -781,6 +781,13 @@ describe('the oEmbed endpoint', () => {
 describe('user pages', () => {
     const alice = {exists: true, username: 'Alice', bio: 'Makes  games', projects: [1, 2, 3]};
 
+    test.each(['/users/ada~k7p2q', '/users/ada%7Ek7p2q/library'])('keeps classroom handles local for %s', async path => {
+        stubApi({});
+        const meta = await renderPath(path);
+        expect(meta.title).toBe('Profile - MistWarp');
+        expect(global.fetch).not.toHaveBeenCalled();
+    });
+
     test('profile with a bio and avatar', async () => {
         stubApi({
             [`${API}/users/alice`]: {...alice, bio: 'Old profile'},

@@ -417,6 +417,16 @@ test('MistWarp project identity keeps disabled remix permission', () => {
     expect(getRememberedPlatformProjectState().canRemix).toBe(false);
 });
 
+test('classroom names are never sent to Rotur profile services', async () => {
+    window.fetch = jest.fn();
+    const name = 'ada~k7p2q';
+    await expect(rotur.profile(name)).rejects.toMatchObject({status: 404});
+    await expect(rotur.status(name)).resolves.toBeNull();
+    expect(rotur.avatar(name)).toBe('');
+    expect(rotur.banner(name)).toBe('');
+    expect(window.fetch).not.toHaveBeenCalled();
+});
+
 test('follower leaderboard adds account index and status from profiles', async () => {
     window.fetch = jest.fn(url => Promise.resolve({
         ok: true,

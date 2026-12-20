@@ -9,15 +9,23 @@ import rotur from '../rotur';
 import Avatar from './Avatar.jsx';
 import ProfileBadges from './ProfileBadges.jsx';
 import ProfileConnections from './ProfileConnections.jsx';
-import RichText from './RichText.jsx';
+import RichText, {splitParts} from './RichText.jsx';
 import UserStatus from './UserStatus.jsx';
 import styles from './ProfileHeader.module.css';
 
 export const bioPreview = text => {
     const lines = text.split('\n');
     const first = Array.from(lines.slice(0, 3).join('\n'));
-    if (lines.length <= 3 && first.length <= 220) return text;
-    return `${first.slice(0, 220).join('').trimEnd()}…`;
+    if (first.length <= 220) return first.join('').trimEnd();
+    const limit = first.slice(0, 220).join('').length;
+    let offset = 0;
+    for (const [index, part] of splitParts(text).entries()) {
+        if (offset + part.length > limit) {
+            return text.slice(0, index % 2 ? offset : limit).trimEnd();
+        }
+        offset += part.length;
+    }
+    return text;
 };
 
 const ProfileHeader = ({profile, name, theme, isSelf, year, badges, onBadgesChange, children}) => {
@@ -30,8 +38,8 @@ const ProfileHeader = ({profile, name, theme, isSelf, year, badges, onBadgesChan
     const preview = bioPreview(bio);
     const connections = Array.isArray(profile.connections) ?
         profile.connections.filter(item => item && item.username) : [];
-    const banner = typeof profile.banner === 'string' && profile.banner ?
-        scopedMedia(profile.banner) : rotur.banner(name);
+    const banner = !profile.restricted && (typeof profile.banner === 'string' && profile.banner ?
+        scopedMedia(profile.banner) : rotur.banner(name));
     const picture = typeof profile.pfp === 'string' ? profile.pfp : '';
     const following = <><strong>{profile.following || 0}</strong><span>{text('following')}</span></>;
 
@@ -53,7 +61,9 @@ const ProfileHeader = ({profile, name, theme, isSelf, year, badges, onBadgesChan
                     className={styles.banner}
                     alt=""
                     src={banner}
-                    onLoad={event => setMissingBanner(event.currentTarget.naturalWidth <= 1)}
+                    onLoad={({currentTarget}) => {
+                        setMissingBanner(currentTarget.naturalWidth <= 3 && currentTarget.naturalHeight <= 1);
+                    }}
                     onError={() => setMissingBanner(true)}
                 />
             ) : null}
@@ -79,6 +89,7 @@ const ProfileHeader = ({profile, name, theme, isSelf, year, badges, onBadgesChan
                     {bio ? (
                         <div className={styles.bio}>
                             <RichText text={expanded ? bio : preview} />
+                            {!expanded && bio !== preview ? '…' : null}
                             {bio !== preview ? (
                                 <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
                                     {expanded ? text('Show less') : text('Show more')}

@@ -3198,27 +3198,27 @@
     "src/community/components/ProfileConnections.jsx:64"
   ],
   "following": [
-    "src/community/components/ProfileHeader.jsx:36"
+    "src/community/components/ProfileHeader.jsx:44"
   ],
   "Show less": [
-    "src/community/components/ProfileHeader.jsx:84"
+    "src/community/components/ProfileHeader.jsx:95"
   ],
   "Show more": [
-    "src/community/components/ProfileHeader.jsx:84"
+    "src/community/components/ProfileHeader.jsx:95"
   ],
   "followers": [
-    "src/community/components/ProfileHeader.jsx:90",
+    "src/community/components/ProfileHeader.jsx:101",
     "src/community/pages/Org.jsx:306"
   ],
   "Joined {value1}": [
-    "src/community/components/ProfileHeader.jsx:94"
+    "src/community/components/ProfileHeader.jsx:105"
   ],
   "Account #{value1}": [
-    "src/community/components/ProfileHeader.jsx:96",
+    "src/community/components/ProfileHeader.jsx:107",
     "src/community/pages/Leaderboard.jsx:162"
   ],
   "Connections": [
-    "src/community/components/ProfileHeader.jsx:103"
+    "src/community/components/ProfileHeader.jsx:114"
   ],
   "No posts yet": [
     "src/community/components/ProfilePosts.jsx:104"

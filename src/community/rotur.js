@@ -103,6 +103,7 @@ const cachedGet = (path, params = {}) => {
 
 const getProfile = (username, {includePosts = false} = {}) => {
     const canonicalUsername = String(username || '').trim().toLowerCase();
+    if (canonicalUsername.includes('~')) return Promise.reject(roturError({status: 404}, null));
     const path = `/profile/${encodeURIComponent(canonicalUsername)}`;
     const params = {include_posts: includePosts ? '1' : '0', app: ROTUR_APP_ID};
     return cachedGet(path, params).then(data => {
@@ -118,7 +119,8 @@ const avatar = (username, size = 128, radius = 0) => avatarUrl(username || '', s
 
 const banner = username => bannerUrl(username || '');
 
-const getStatus = username => cachedGet('/status/get', {name: username, app: ROTUR_APP_ID});
+const getStatus = username => (String(username).includes('~') ?
+    Promise.resolve(null) : cachedGet('/status/get', {name: username, app: ROTUR_APP_ID}));
 
 const followerLeaderboard = async (max = 15) => {
     const users = await cachedGet('/stats/followers', {max});

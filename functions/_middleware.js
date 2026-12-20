@@ -306,7 +306,13 @@ const orgMeta = async name => {
 
 const ownedByOrg = data => (data.projects || []).some(project => project && project.ownerType === 'org');
 
+const PROFILE_META = {
+    title: 'Profile - MistWarp',
+    description: 'View this MistWarp profile.'
+};
+
 const userMeta = async (name, suffix) => {
+    if (name.includes('~')) return PROFILE_META;
     const encoded = encodeURIComponent(name);
     const [data, profile] = await Promise.all([
         apiJson(`/users/${encoded}`),
@@ -314,12 +320,7 @@ const userMeta = async (name, suffix) => {
     ]);
     const org = (!data || data.exists !== true || ownedByOrg(data)) && !suffix ? await orgMeta(name) : null;
     if (org) return org;
-    if (!data || data.exists !== true) {
-        return {
-            title: 'Profile - MistWarp',
-            description: 'View this MistWarp profile.'
-        };
-    }
+    if (!data || data.exists !== true) return PROFILE_META;
     const username = data.username || name;
     const base = suffix ? `${username} · ${suffix}` : username;
     return {

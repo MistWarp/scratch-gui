@@ -4,6 +4,7 @@ export const PROFILE_EDITOR = 'https://rotur.dev/account/profile?app=mistwarp#ap
 const host = 'https://avatars.rotur.dev';
 
 const media = (prefix: string, username: string, size = 0, radius = 0) => {
+    if (username.includes('~')) return '';
     const query = new URLSearchParams({app: ROTUR_APP_ID});
     if (size) query.set('s', String(size));
     if (radius) query.set('radius', String(radius));

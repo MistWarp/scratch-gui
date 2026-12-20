@@ -71,6 +71,24 @@ describe('follower and following counts', () => {
         rotur.myFollowing.mockResolvedValue({following: ['bob', 'cat']});
     });
 
+    test('a hidden profile never requests a banner', async () => {
+        rotur.profile.mockResolvedValue({username: 'alice', restricted: true});
+        const banner = jest.spyOn(rotur, 'banner');
+        const wrapper = render('/users/alice');
+        await settle(wrapper);
+        expect(banner).not.toHaveBeenCalled();
+        wrapper.unmount();
+        banner.mockRestore();
+    });
+
+    test('the last link in a collapsed bio has its original target', async () => {
+        rotur.profile.mockResolvedValue({username: 'alice', bio: 'One\nTwo\nhttps://example.test/doc\nFour'});
+        const wrapper = render('/users/alice');
+        await settle(wrapper);
+        expect(links(wrapper)).toContain('https://example.test/doc');
+        wrapper.unmount();
+    });
+
     test("someone else's profile shows both counts and no lists", async () => {
         setMockUser({username: 'viewer'});
         const wrapper = render('/users/alice');
@@ -127,7 +145,11 @@ describe('follower and following counts', () => {
     test('bio previews preserve short paragraphs and whole Unicode characters', () => {
         expect(bioPreview('Short\nbio')).toBe('Short\nbio');
         const long = '𝄞'.repeat(220);
-        expect(bioPreview(`${long}last`)).toBe(`${long}…`);
+        expect(bioPreview(`${long}last`)).toBe(long);
+        const prefix = 'x'.repeat(214);
+        for (const token of ['@another-user', 'https://example.test/a', '[my site](https://example.test)']) {
+            expect(bioPreview(`${prefix} ${token}`)).toBe(prefix);
+        }
     });
 
     test('the following page lists only your own following', async () => {
