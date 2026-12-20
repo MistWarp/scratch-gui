@@ -10,6 +10,7 @@ import TurboMode from '../turbo-mode/turbo-mode.jsx';
 import FramerateIndicator from '../tw-framerate-indicator/framerate-indicator.jsx';
 import DebuggerStageControls from '../tw-debugger/stage-controls.jsx';
 import StageExtras from '../mw-stage-controls/stage-extras.jsx';
+import releasePointerFocus from '../../lib/utils/release-pointer-focus.js';
 
 import styles from './controls.css';
 
@@ -43,6 +44,8 @@ const Controls = function (props) {
     return (
         <div
             className={classNames(styles.controlsContainer, className)}
+            onClick={releasePointerFocus}
+            onContextMenu={releasePointerFocus}
             {...componentProps}
         >
             <GreenFlag
