@@ -14,6 +14,7 @@ import {
     getRememberedPlatformProjectState,
     rememberPlatformProject
 } from '../../src/lib/community/publish.js';
+import * as identity from '../../src/lib/rotur/identity.js';
 import rotur from '../../src/community/rotur.js';
 import api from '../../src/community/api';
 import {isMinorAccount, setMinorAccount} from '../../src/lib/minor-account.js';
@@ -462,6 +463,27 @@ test('Rotur profile caching evicts old entries instead of growing without bound'
     await rotur.profile('cache-user-0');
 
     expect(window.fetch).toHaveBeenCalledTimes(requestsBeforeRevisit + 1);
+});
+
+test('a profile request finishing after sign-out cannot seed the public leaderboard', async () => {
+    const token = jest.spyOn(identity, 'getRoturToken').mockReturnValue('viewer');
+    const username = 'LateProfile';
+    const privateView = {username, status: {presence: 'online'}};
+    window.fetch = jest.fn((url, {headers}) => Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve(url.includes('/stats/followers') ?
+            [{username}] : headers.Authorization ? privateView : {username})
+    }));
+    try {
+        const pending = rotur.profile(username, {includePosts: true});
+        token.mockReturnValue(null);
+        await expect(pending).resolves.toEqual(privateView);
+        const [row] = await rotur.followerLeaderboard(4);
+        expect(row.status).toBeNull();
+        expect(window.fetch).toHaveBeenCalledTimes(3);
+    } finally {
+        token.mockRestore();
+    }
 });
 
 test('a full Rotur profile response also satisfies a plain profile read', async () => {

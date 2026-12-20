@@ -12,8 +12,8 @@
     "src/community/api-errors.js:31",
     "src/community/components/ui/EmptyState.jsx:36",
     "src/community/rotur.js:54",
-    "src/community/rotur.js:140",
-    "src/community/rotur.js:147"
+    "src/community/rotur.js:141",
+    "src/community/rotur.js:148"
   ],
   "You don't have permission to do that.": [
     "src/community/api-errors.js:32"
@@ -3198,27 +3198,27 @@
     "src/community/components/ProfileConnections.jsx:64"
   ],
   "following": [
-    "src/community/components/ProfileHeader.jsx:44"
+    "src/community/components/ProfileHeader.jsx:45"
   ],
   "Show less": [
-    "src/community/components/ProfileHeader.jsx:95"
+    "src/community/components/ProfileHeader.jsx:96"
   ],
   "Show more": [
-    "src/community/components/ProfileHeader.jsx:95"
+    "src/community/components/ProfileHeader.jsx:96"
   ],
   "followers": [
-    "src/community/components/ProfileHeader.jsx:101",
+    "src/community/components/ProfileHeader.jsx:103",
     "src/community/pages/Org.jsx:306"
   ],
   "Joined {value1}": [
-    "src/community/components/ProfileHeader.jsx:105"
+    "src/community/components/ProfileHeader.jsx:109"
   ],
   "Account #{value1}": [
-    "src/community/components/ProfileHeader.jsx:107",
+    "src/community/components/ProfileHeader.jsx:111",
     "src/community/pages/Leaderboard.jsx:162"
   ],
   "Connections": [
-    "src/community/components/ProfileHeader.jsx:114"
+    "src/community/components/ProfileHeader.jsx:118"
   ],
   "No posts yet": [
     "src/community/components/ProfilePosts.jsx:104"
@@ -11725,7 +11725,7 @@
   ],
   "MistWarp needs your permission on Rotur to do this.": [
     "src/community/rotur.js:47",
-    "src/community/rotur.js:149"
+    "src/community/rotur.js:150"
   ],
   "This remix changed while it was syncing. Sync again to include the new changes.": [
     "src/community/use-remix-sync.js:47"

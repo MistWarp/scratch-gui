@@ -41,7 +41,8 @@ const ProfileHeader = ({profile, name, theme, isSelf, year, badges, onBadgesChan
     const banner = !profile.restricted && (typeof profile.banner === 'string' && profile.banner ?
         scopedMedia(profile.banner) : rotur.banner(name));
     const picture = typeof profile.pfp === 'string' ? profile.pfp : '';
-    const following = <><strong>{profile.following || 0}</strong><span>{text('following')}</span></>;
+    const following = typeof profile.following === 'number' ?
+        <><strong>{profile.following}</strong><span>{text('following')}</span></> : null;
 
     return (
         <header className={styles.profile} style={theme}>
@@ -98,10 +99,13 @@ const ProfileHeader = ({profile, name, theme, isSelf, year, badges, onBadgesChan
                         </div>
                     ) : null}
                     <div className={styles.facts}>
-                        <span><strong>{profile.followers || 0}</strong><span>{text('followers')}</span></span>
-                        {isSelf ? (
+                        {typeof profile.followers === 'number' ? (
+                            <span><strong>{profile.followers}</strong><span>{text('followers')}</span></span>
+                        ) : null}
+                        {following && isSelf ? (
                             <Link to={`/users/${encodeURIComponent(name)}/following`}>{following}</Link>
-                        ) : <span>{following}</span>}
+                        ) : null}
+                        {following && !isSelf ? <span>{following}</span> : null}
                         {year ? <span><Calendar size={14} />{text('Joined {value1}', {value1: year})}</span> : null}
                         {typeof profile.index === 'number' ? (
                             <span>{text('Account #{value1}', {value1: profile.index})}</span>

@@ -77,8 +77,18 @@ describe('follower and following counts', () => {
         const wrapper = render('/users/alice');
         await settle(wrapper);
         expect(banner).not.toHaveBeenCalled();
+        expect(wrapper.text()).not.toMatch(/\d+(followers|following)/);
         wrapper.unmount();
         banner.mockRestore();
+    });
+
+    test('public accounts can still have zero followers and following', async () => {
+        rotur.profile.mockResolvedValue({username: 'alice', followers: 0, following: 0});
+        const wrapper = render('/users/alice');
+        await settle(wrapper);
+        expect(wrapper.text()).toContain('0followers');
+        expect(wrapper.text()).toContain('0following');
+        wrapper.unmount();
     });
 
     test('the last link in a collapsed bio has its original target', async () => {

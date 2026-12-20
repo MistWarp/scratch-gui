@@ -7,6 +7,8 @@ import {
 
 const WARPTHEME_API_BASE = 'https://warptheme.mistium.com/api';
 const AVATARS = 'https://avatars.rotur.dev';
+const profileImage = name => (name.includes('~') ?
+    null : `${AVATARS}/${encodeURIComponent(name.toLowerCase())}?app=mistwarp`);
 const ROTUR_API = 'https://api.rotur.dev';
 const POST_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const VIDEO_URL = /\.(?:mp4|webm|mov|m4v|ogv)(?:[?#]|$)/i;
@@ -327,7 +329,7 @@ const userMeta = async (name, suffix) => {
         title: `${base} - MistWarp`,
         description: flatten(profile && profile.bio) ||
             `${username} has shared ${(data.projects || []).length} projects on MistWarp.`,
-        image: `${AVATARS}/${encodeURIComponent(username.toLowerCase())}?app=mistwarp`,
+        image: profileImage(username),
         card: 'summary'
     };
 };
@@ -400,7 +402,7 @@ const postMeta = async id => {
         title: `Post by ${author} - MistWarp`,
         description: flatten(typeof post.content === 'string' ? post.content : '') ||
             `A post by ${author} on claw.`,
-        image: image || `${AVATARS}/${encodeURIComponent(author.toLowerCase())}`,
+        image: image || profileImage(author),
         card: image ? 'summary_large_image' : 'summary'
     };
 };

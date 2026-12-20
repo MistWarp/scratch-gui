@@ -106,9 +106,10 @@ const getProfile = (username, {includePosts = false} = {}) => {
     if (canonicalUsername.includes('~')) return Promise.reject(roturError({status: 404}, null));
     const path = `/profile/${encodeURIComponent(canonicalUsername)}`;
     const params = {include_posts: includePosts ? '1' : '0', app: ROTUR_APP_ID};
+    const plainKey = includePosts && cacheKey(path, {...params, include_posts: '0'});
     return cachedGet(path, params).then(data => {
-        if (includePosts) {
-            cache.set(cacheKey(path, {...params, include_posts: '0'}), {time: Date.now(), data});
+        if (plainKey && data) {
+            cache.set(plainKey, {time: Date.now(), data});
             pruneCache();
         }
         return data;

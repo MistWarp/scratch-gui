@@ -1000,7 +1000,7 @@ describe('space, org, news and theme pages', () => {
         }});
         const meta = await renderPath('/posts/abcdef');
         expect(meta.description).toBe('A post by Bob on claw.');
-        expect(meta.ogImage).toBe('https://avatars.rotur.dev/bob');
+        expect(meta.ogImage).toBe('https://avatars.rotur.dev/bob?app=mistwarp');
         expect(meta.twitterCard).toBe('summary');
     });
 
