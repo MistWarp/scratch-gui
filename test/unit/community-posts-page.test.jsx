@@ -117,6 +117,32 @@ describe('explore posts', () => {
         wrapper.unmount();
     });
 
+    test('drops a page that arrives after the account changed', async () => {
+        let finish;
+        rotur.savedPosts
+            .mockResolvedValueOnce({items: [post('mine')], next_cursor: 'c1'})
+            .mockReturnValueOnce(new Promise(resolve => {
+                finish = resolve;
+            }))
+            .mockResolvedValueOnce({items: [post('theirs')], next_cursor: null});
+        const wrapper = render('/posts?feed=saved');
+        await settle(wrapper);
+        await act(async () => {
+            wrapper.find('button').filterWhere(node => node.text() === 'Show more posts')
+                .simulate('click');
+        });
+        useUser.mockReturnValue({user: {username: 'other'}, login: jest.fn()});
+        wrapper.setProps({});
+        wrapper.find('button[aria-label="Show posts"]').simulate('click');
+        await settle(wrapper);
+        await act(async () => {
+            finish({items: [post('late')], next_cursor: null});
+        });
+        await settle(wrapper);
+        expect(texts(wrapper)).toEqual(['Post theirs']);
+        wrapper.unmount();
+    });
+
     test('does not offer feeds that need an account when signed out', async () => {
         useUser.mockReturnValue({user: null, login: jest.fn()});
         rotur.forYou.mockResolvedValue({items: [post('a')], next_cursor: null});

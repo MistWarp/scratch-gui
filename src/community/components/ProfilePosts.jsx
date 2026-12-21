@@ -31,8 +31,9 @@ export const sortProfilePosts = posts => [...posts].sort((left, right) => {
 export const pouncePostUrl = postUrl;
 
 const VIRTUALIZATION_THRESHOLD = 20;
+const STATE_PAGE = 50;
 
-const VirtualPostList = ({posts, renderPost}) => {
+const VirtualPostList = ({posts, renderPost, onReach}) => {
     const cache = useMemo(() => new CellMeasurerCache({fixedWidth: true, defaultHeight: 150}), []);
     useEffect(() => {
         cache.clearAll();
@@ -48,6 +49,7 @@ const VirtualPostList = ({posts, renderPost}) => {
                             height={height}
                             isScrolling={isScrolling}
                             onScroll={onChildScroll}
+                            onRowsRendered={({stopIndex}) => onReach(stopIndex)}
                             rowCount={posts.length}
                             rowHeight={cache.rowHeight}
                             rowRenderer={({index, key, parent, style}) => (
@@ -77,7 +79,8 @@ const VirtualPostList = ({posts, renderPost}) => {
 
 VirtualPostList.propTypes = {
     posts: PropTypes.arrayOf(PropTypes.object).isRequired,
-    renderPost: PropTypes.func.isRequired
+    renderPost: PropTypes.func.isRequired,
+    onReach: PropTypes.func.isRequired
 };
 
 const appendNew = (current, items) => {
@@ -135,8 +138,10 @@ const ProfileReplies = ({username, editable}) => {
                     <SocialPost
                         key={post.id}
                         initialPost={post}
-                        onChange={next => setItems(current => current.map(item => (item.id === next.id ? next : item)))}
-                        onDelete={id => setItems(current => current.filter(item => item.id !== id))}
+                        onChange={next => setItems(current => (
+                            current && current.map(item => (item.id === next.id ? next : item))
+                        ))}
+                        onDelete={id => setItems(current => current && current.filter(item => item.id !== id))}
                     />
                 ))}
             </div>
@@ -161,23 +166,61 @@ const ProfilePosts = ({posts, username, viewer, editable, onChange}) => {
     const sorted = useMemo(() => sortProfilePosts(posts).map(post => (
         post.user ? post : {...post, user: username}
     )), [posts, username]);
-    const replacePost = next => onChange(posts.map(item => (item.id === next.id ? {...item, ...next} : item)));
-    const removePost = id => onChange(posts.filter(item => item.id !== id));
     const latestPosts = useRef(posts);
     latestPosts.current = posts;
+    const removed = useRef(new Set());
+    const paging = useRef(null);
+    const change = next => {
+        latestPosts.current = next;
+        onChange(next);
+    };
+    const replacePost = next => change(latestPosts.current.map(item => (
+        item.id === next.id ? {...item, ...next} : item
+    )));
+    const removePost = id => {
+        removed.current.add(id);
+        change(latestPosts.current.filter(item => item.id !== id));
+    };
+    const mergePage = items => {
+        const fresh = new Map(items.filter(item => !removed.current.has(item.id)).map(item => [item.id, item]));
+        const known = new Set(latestPosts.current.map(item => item.id));
+        change([
+            ...Array.from(fresh.values()).filter(item => !known.has(item.id)),
+            ...latestPosts.current.map(item => (fresh.has(item.id) ? {...item, ...fresh.get(item.id)} : item))
+        ]);
+    };
+    const loadPage = async state => {
+        if (state.loading || state.done) return;
+        state.loading = true;
+        try {
+            const page = await rotur.userPosts(username, {limit: STATE_PAGE, cursor: state.cursor});
+            if (paging.current !== state) return;
+            state.cursor = page.next_cursor;
+            state.done = !page.next_cursor;
+            page.items.forEach(item => state.loaded.add(item.id));
+            mergePage([...page.pinned, ...page.items]);
+        } catch (e) {
+            state.done = true;
+        } finally {
+            state.loading = false;
+        }
+        const waiting = sortProfilePosts(latestPosts.current)[state.reach];
+        if (paging.current === state && waiting && !waiting.pinned && !state.loaded.has(waiting.id)) loadPage(state);
+    };
+    const reach = index => {
+        const state = paging.current;
+        if (!state) return;
+        state.reach = index;
+        const post = sorted[index];
+        if (post && !post.pinned && !state.loaded.has(post.id)) loadPage(state);
+    };
     useEffect(() => {
-        let active = true;
-        rotur.userPosts(username).then(page => {
-            if (!active) return;
-            const fresh = new Map([...page.pinned, ...page.items].map(item => [item.id, item]));
-            const known = new Set(latestPosts.current.map(item => item.id));
-            onChange([
-                ...Array.from(fresh.values()).filter(item => !known.has(item.id)),
-                ...latestPosts.current.map(item => (fresh.has(item.id) ? {...item, ...fresh.get(item.id)} : item))
-            ]);
-        }).catch(() => {});
+        const state = {cursor: null, done: false, loading: false, loaded: new Set(), reach: 0};
+        paging.current = state;
+        removed.current = new Set();
+        loadPage(state);
         return () => {
-            active = false;
+            paging.current = null;
         };
     }, [username]);
     const renderPost = (post, measure) => (
@@ -195,7 +238,7 @@ const ProfilePosts = ({posts, username, viewer, editable, onChange}) => {
             {editable && viewer ? (
                 <PostComposer
                     user={viewer}
-                    onPosted={post => onChange([post, ...posts])}
+                    onPosted={post => change([post, ...latestPosts.current])}
                 />
             ) : null}
             <SelectMenu
@@ -221,7 +264,7 @@ const ProfilePosts = ({posts, username, viewer, editable, onChange}) => {
             {view === 'posts' ? (
                 <div className={styles.list}>
                     {sorted.length > VIRTUALIZATION_THRESHOLD ? (
-                        <VirtualPostList posts={sorted} renderPost={renderPost} />
+                        <VirtualPostList posts={sorted} renderPost={renderPost} onReach={reach} />
                     ) : sorted.map(post => renderPost(post))}
                 </div>
             ) : null}

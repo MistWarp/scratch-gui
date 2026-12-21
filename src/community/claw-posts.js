@@ -20,6 +20,7 @@ const normalizePost = post => {
     if (original) {
         const normalized = normalizePost(original);
         if (post.original_post !== normalized) next.original_post = normalized;
+        if (quoted) next.quote_of = null;
     }
     return Object.keys(next).length ? {...post, ...next} : post;
 };
@@ -67,8 +68,7 @@ const setLiked = (post, liked, username) => {
         next.likes = liked ? [...others, username] : others;
     }
     if (finite(post.like_count) !== null) next.like_count = Math.max(0, post.like_count + (liked ? 1 : -1));
-    if (viewerOf(post)) next.viewer = {...post.viewer, liked};
-    return next;
+    return viewerOf(post) || !next.likes ? withViewer(next, {liked}) : next;
 };
 
 const setDisliked = (post, disliked) => {
@@ -85,6 +85,10 @@ const withLike = (post, liked, username) => (
 
 const withDislike = (post, disliked, username) => (
     setDisliked(disliked ? setLiked(post, false, username) : post, disliked)
+);
+
+const withRatingState = (post, {liked, disliked}, username) => (
+    setLiked(setDisliked(post, disliked), liked, username)
 );
 
 const withRating = (post, result) => {
@@ -234,5 +238,6 @@ export {
     withLike,
     withPounce,
     withRating,
+    withRatingState,
     withRepost
 };

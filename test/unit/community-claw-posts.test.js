@@ -36,7 +36,7 @@ describe('claw post state', () => {
         const liked = withLike({likes: ['bob'], like_count: 1, viewer: {liked: false}}, true, 'alice');
         expect(liked).toEqual({likes: ['bob', 'alice'], like_count: 2, viewer: {liked: true}});
         expect(withLike(liked, false, 'alice')).toEqual({likes: ['bob'], like_count: 1, viewer: {liked: false}});
-        expect(withLike({like_count: 3}, true, 'alice')).toEqual({like_count: 4});
+        expect(withLike({like_count: 3}, true, 'alice')).toEqual({like_count: 4, viewer: {liked: true}});
         expect(withLike({likes: []}, true, 'alice')).toEqual({likes: ['alice']});
     });
 

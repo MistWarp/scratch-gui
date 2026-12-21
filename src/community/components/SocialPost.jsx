@@ -14,7 +14,7 @@ import {postUrl, timestampMs} from '../following-feed.js';
 import {madeWithProject} from '../claw-links.js';
 import {
     canPounce, isPlainRepost, mayPromote, normalizePost, postMedia, postStats, pouncePostLink, promotedBy,
-    replyContext, withBookmark, withDislike, withLike, withRating, withRepost
+    replyContext, withBookmark, withDislike, withLike, withRating, withRatingState, withRepost
 } from '../claw-posts.js';
 import {useImpression} from '../impressions.js';
 import {useUser} from '../UserContext.jsx';
@@ -111,9 +111,11 @@ const PostCard = ({
         .filter(name => typeof name === 'string' && name).slice(0, 3);
     const media = postMedia(post);
 
-    const update = next => {
-        setPost(next);
-        if (onChange) onChange(next);
+    const latest = useRef(post);
+    const update = change => {
+        latest.current = change(latest.current);
+        setPost(latest.current);
+        if (onChange) onChange(latest.current);
     };
     const run = async (name, action) => {
         if (!user) {
@@ -134,6 +136,7 @@ const PostCard = ({
     };
 
     useEffect(() => {
+        latest.current = initialPost;
         setPost(initialPost);
         setEditText(initialPost.content || '');
     }, [initialPost]);
@@ -174,21 +177,22 @@ const PostCard = ({
         };
     }, [detail, post.id, post.user, user && user.username]);
 
-    const rate = (next, send) => run('like', async () => {
-        update(next);
+    const rate = (change, send) => run('like', async () => {
+        update(change);
         try {
-            update(withRating(next, await send()));
+            const result = await send();
+            update(current => withRating(current, result));
         } catch (cause) {
-            update(post);
+            update(current => withRatingState(current, {liked, disliked}, user.username));
             throw cause;
         }
     });
-    const toggleLike = () => rate(withLike(post, !liked, user && user.username), async () => {
+    const toggleLike = () => rate(current => withLike(current, !liked, user.username), async () => {
         const result = liked ? await rotur.unlikePost(post.id) : await rotur.likePost(post.id);
         api.checkPostMilestones(post.id).catch(() => {});
         return result;
     });
-    const toggleDislike = () => rate(withDislike(post, !disliked, user && user.username), () => (
+    const toggleDislike = () => rate(current => withDislike(current, !disliked, user.username), () => (
         disliked ? rotur.undislikePost(post.id) : rotur.dislikePost(post.id)
     ));
     const toggleRepost = () => run('repost', async () => {
@@ -198,7 +202,7 @@ const PostCard = ({
             } catch (cause) {
                 if (cause.code !== 'repost_not_found') throw cause;
             }
-            update(withRepost(post, false));
+            update(current => withRepost(current, false));
             if (myRepost && onDelete) onDelete(repost.id);
             else setNotice(communityText('Repost removed.'));
             return;
@@ -208,7 +212,7 @@ const PostCard = ({
         } catch (cause) {
             if (cause.code !== 'already_reposted') throw cause;
         }
-        update(withRepost(post, true));
+        update(current => withRepost(current, true));
         setNotice(communityText('Reposted to your profile.'));
     });
     const hide = kind => run('hide', async () => {
@@ -227,11 +231,11 @@ const PostCard = ({
         if (!content) return;
         run('reply', async () => {
             const created = await rotur.replyToPost(post.id, content);
-            update({
-                ...post,
-                replies: [...replies, {...created, user: created.user || user.username}],
-                reply_count: stats.replyCount + 1
-            });
+            update(current => ({
+                ...current,
+                replies: [...(current.replies || []), {...created, user: created.user || user.username}],
+                reply_count: postStats(current).replyCount + 1
+            }));
             setReply('');
         });
     };
@@ -241,7 +245,7 @@ const PostCard = ({
         if (!content) return;
         run('edit', async () => {
             const result = await rotur.editPost(post.id, content);
-            update({...post, content, edited_at: result.edited_at || Date.now()});
+            update(current => ({...current, content, edited_at: result.edited_at || Date.now()}));
             setEditing(false);
         });
     };
@@ -249,7 +253,7 @@ const PostCard = ({
         if (saved) await rotur.unbookmarkPost(post.id);
         else await rotur.bookmarkPost(post.id);
         setSavedElsewhere(!saved);
-        update(withBookmark(post, !saved));
+        update(current => withBookmark(current, !saved));
         setNotice(saved ? communityText('Removed from saved posts.') : communityText('Post saved.'));
     });
     const copyLink = async () => {
@@ -278,7 +282,7 @@ const PostCard = ({
         if (pinTarget.pinned) await rotur.unpinPost(pinTarget.id);
         else await rotur.pinPost(pinTarget.id);
         if (myRepost) onRepostPin(!pinTarget.pinned);
-        else update({...post, pinned: !post.pinned});
+        else update(current => ({...current, pinned: !post.pinned}));
         setNotice(pinTarget.pinned ? communityText('Unpinned.') : communityText('Pinned to your profile.'));
     });
     const reportingReply = Boolean(reportTarget && reportTarget.type === 'reply');
@@ -317,7 +321,7 @@ const PostCard = ({
 
     return (
         <article className={detail ? styles.detail : styles.card} ref={articleRef}>
-            {quoting ? (
+            {quoting && user ? (
                 <Modal
                     icon={PenSquare}
                     title={communityText('Quote post')}
@@ -594,7 +598,7 @@ const PostCard = ({
                         poll={post.poll}
                         onVote={option => run('vote', async () => {
                             const result = await rotur.votePost(post.id, option);
-                            if (result && result.poll) update({...post, poll: result.poll});
+                            if (result && result.poll) update(current => ({...current, poll: result.poll}));
                         })}
                     />
                 ) : null}

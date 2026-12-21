@@ -63,9 +63,13 @@ const Posts = () => {
     const viewerName = user ? user.username : '';
     const visible = list => (Array.isArray(list) ? list.filter(post => post && post.id && post.user) : []);
 
+    const feedLoad = useRef(0);
+
     useEffect(() => setQuery(q), [q]);
     useEffect(() => {
         let active = true;
+        feedLoad.current += 1;
+        setLoadingMore(false);
         setPosts(null);
         setCursor(null);
         setError('');
@@ -95,28 +99,28 @@ const Posts = () => {
         };
     }, [mode, q, period, attempt, viewerName]);
 
-    const feedRef = useRef(mode);
-    feedRef.current = mode;
     const loadMore = async () => {
         if (!cursor || loadingMore) return;
+        const load = feedLoad.current;
+        const current = () => feedLoad.current === load;
         setLoadingMore(true);
         setMoreError('');
         try {
             const page = await FEEDS[mode]({cursor});
-            if (feedRef.current !== mode) return;
+            if (!current()) return;
             if (!page) {
                 setCursor(null);
                 return;
             }
-            setPosts(current => {
-                const seen = new Set((current || []).map(post => post.id));
-                return [...(current || []), ...visible(page.items).filter(post => !seen.has(post.id))];
+            setPosts(shown => {
+                const seen = new Set((shown || []).map(post => post.id));
+                return [...(shown || []), ...visible(page.items).filter(post => !seen.has(post.id))];
             });
             setCursor(page.next_cursor);
         } catch (cause) {
-            setMoreError(cause.message || communityText('Could not load posts.'));
+            if (current()) setMoreError(cause.message || communityText('Could not load posts.'));
         } finally {
-            setLoadingMore(false);
+            if (current()) setLoadingMore(false);
         }
     };
 
@@ -222,7 +226,7 @@ const Posts = () => {
                                 <SocialPost
                                     key={post.id}
                                     initialPost={post}
-                                    onDelete={id => setPosts(current => current.filter(item => item.id !== id))}
+                                    onDelete={id => setPosts(shown => shown && shown.filter(item => item.id !== id))}
                                 />
                             ))}
                         </div>

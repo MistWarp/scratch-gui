@@ -248,6 +248,45 @@ describe('social post list actions', () => {
         wrapper.unmount();
     });
 
+    test('keeps a like on a reposted post when the list renders again', async () => {
+        const List = () => {
+            const [post, setPost] = React.useState({
+                id: 'r', user: 'bob', is_repost: true, content: '', quote_of: {id: 'o', user: 'alice', like_count: 2}
+            });
+            return (<SocialPost
+                initialPost={post}
+                onChange={next => setPost(current => ({...current, ...next}))}
+            />);
+        };
+        const wrapper = mount(
+            <MemoryRouter future={{v7_startTransition: true, v7_relativeSplatPath: true}}><List /></MemoryRouter>
+        );
+        await settle(wrapper);
+        await press(wrapper, 'button[aria-label="Like post"]');
+        expect(wrapper.find('button[aria-label="Unlike post"]').text()).toBe('3');
+        wrapper.unmount();
+    });
+
+    test('keeps a pounce made while a like is still being sent', async () => {
+        let finish;
+        rotur.likePost.mockReturnValue(new Promise((resolve, reject) => {
+            finish = reject;
+        }));
+        rotur.pounce.mockResolvedValue({pounced: true, pounce_count: 1});
+        const wrapper = mountPost({id: 'b', user: 'alice', content: 'Hi', like_count: 0, pounce_count: 0});
+        await settle(wrapper);
+        await press(wrapper, 'button[aria-label="Like post"]');
+        await press(wrapper, 'button[aria-label="Pounce, 0 pounces"]');
+        await act(async () => {
+            finish(new Error('Slow down'));
+            await Promise.resolve();
+        });
+        await settle(wrapper);
+        expect(wrapper.find('button[aria-label="Like post"]').text()).toBe('');
+        expect(wrapper.find('button[aria-label="Undo pounce, 1 pounce"]').exists()).toBe(true);
+        wrapper.unmount();
+    });
+
     test('puts a quoted post inside the quote, or says it is gone', async () => {
         const quote = mountPost({id: 'q', user: 'bob', content: 'This', quote_of: {id: 'o', user: 'alice', content: 'Original'}});
         await settle(quote);

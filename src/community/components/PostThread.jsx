@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types';
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {MessageCircle} from 'lucide-react';
 import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
@@ -70,9 +70,11 @@ const ThreadReplies = ({post, replies, onReplied}) => {
     const [items, setItems] = useState(replies.items);
     const [cursor, setCursor] = useState(replies.next_cursor);
     const [busy, setBusy] = useState('');
+    const posted = useRef([]);
     const [error, setError] = useState('');
 
     useEffect(() => {
+        posted.current = [];
         setSort('relevant');
         setItems(replies.items);
         setCursor(replies.next_cursor);
@@ -85,7 +87,8 @@ const ThreadReplies = ({post, replies, onReplied}) => {
         setError('');
         try {
             const page = await rotur.threadReplies(post.id, {sort: next});
-            setItems(page.items);
+            const listed = new Set(page.items.map(item => item.id));
+            setItems([...posted.current.filter(item => !listed.has(item.id)), ...page.items]);
             setCursor(page.next_cursor);
         } catch (cause) {
             setSort(sort);
@@ -96,7 +99,10 @@ const ThreadReplies = ({post, replies, onReplied}) => {
     };
 
     const replace = next => setItems(current => current.map(item => (item.id === next.id ? next : item)));
-    const remove = id => setItems(current => current.filter(item => item.id !== id));
+    const remove = id => {
+        posted.current = posted.current.filter(item => item.id !== id);
+        setItems(current => current.filter(item => item.id !== id));
+    };
 
     const added = created => {
         const reply = {
@@ -105,6 +111,7 @@ const ThreadReplies = ({post, replies, onReplied}) => {
             timestamp: created.timestamp || Date.now(),
             reply_to: post.id
         };
+        posted.current = [reply, ...posted.current];
         setItems(current => [reply, ...current]);
         if (onReplied) onReplied(reply);
     };
@@ -115,8 +122,10 @@ const ThreadReplies = ({post, replies, onReplied}) => {
         setError('');
         try {
             const page = await rotur.threadReplies(post.id, {sort, cursor});
-            const seen = new Set(items.map(item => item.id));
-            setItems(current => [...current, ...page.items.filter(item => !seen.has(item.id))]);
+            setItems(current => {
+                const seen = new Set(current.map(item => item.id));
+                return [...current, ...page.items.filter(item => !seen.has(item.id))];
+            });
             setCursor(page.next_cursor);
         } catch (cause) {
             setError(cause.message || communityText('Could not load more replies.'));

@@ -239,11 +239,36 @@ describe('PostComposer', () => {
         expect(wrapper.text()).toContain('Slow down');
         expect(wrapper.find('textarea').prop('value')).toBe('Two');
 
-        await submit(wrapper);
+        wrapper.unmount();
+        const reopened = mount(<PostComposer
+            user={user}
+            onPosted={onPosted}
+        />);
+        expect(reopened.find('textarea').prop('value')).toBe('Two');
+        await submit(reopened);
         expect(rotur.createPost).toHaveBeenCalledTimes(1);
         expect(rotur.replyToPost).toHaveBeenLastCalledWith('t1', 'Two', {});
         expect(onPosted).toHaveBeenCalledWith({id: 't1', user: 'me'});
+        expect(sessionStorage).toHaveLength(0);
+        reopened.unmount();
+    });
+
+    test('keeps each part of an unsent thread apart', () => {
+        const wrapper = mount(<PostComposer
+            user={user}
+            onPosted={() => {}}
+        />);
+        write(wrapper, 'One');
+        addToThread(wrapper);
+        write(wrapper, 'Two');
         wrapper.unmount();
+        const reopened = mount(<PostComposer
+            user={user}
+            onPosted={() => {}}
+        />);
+        expect(reopened.find('textarea').prop('value')).toBe('One');
+        expect(reopened.find('li').map(node => node.text())).toEqual(['Two']);
+        reopened.unmount();
     });
 
     test('takes the post length limit from the account perks', async () => {

@@ -51,15 +51,14 @@ const PounceButton = ({post, mine, onChange, onNotice, onError}) => {
         }
         if (busy) return;
         const next = !pounced;
-        const before = post;
         const leftBefore = quota ? quota.left : null;
         setBusy(true);
-        onChange(withPounce(post, next));
+        onChange(current => withPounce(current, next));
         if (next && leftBefore !== null) setPouncesLeft(leftBefore - 1);
         try {
             const result = next ? await rotur.pounce(post.id) : await rotur.unpounce(post.id);
             if (result && typeof result.pounced === 'boolean') {
-                onChange(withPounce(before, result.pounced, result.pounce_count));
+                onChange(current => withPounce(current, result.pounced, result.pounce_count));
             }
             if (result && typeof result.pounces_left === 'number') setPouncesLeft(result.pounces_left);
             if (next) {
@@ -79,7 +78,7 @@ const PounceButton = ({post, mine, onChange, onNotice, onError}) => {
                 }
             }
         } catch (error) {
-            onChange(before);
+            onChange(current => withPounce(current, pounced, pounceCount));
             if (leftBefore !== null) setPouncesLeft(leftBefore);
             if (error.code === 'no_pounces_left') {
                 setPouncesLeft(0, error.data && error.data.resets_at);

@@ -8,7 +8,7 @@ import {attachmentLimit, postLimit, useClawPostLength} from '../claw-limits.js';
 import {madeWithProject} from '../claw-links.js';
 import {formatDateTime} from '../format';
 import {postAudienceUrl} from '../claw-posts.js';
-import {readSessionDraft, writeSessionDraft} from '../session-draft.js';
+import {readSessionDraft, readThreadDraft, writeSessionDraft, writeThreadDraft} from '../session-draft.js';
 import {ATTACHMENT_TYPES, uploadPostAttachment} from '../post-upload.js';
 import Button from './ui/Button.jsx';
 import Notice from './ui/Notice.jsx';
@@ -25,8 +25,27 @@ const localDateTimeValue = time => {
 };
 
 const THREAD_MAX = 25;
-const emptyPart = (content = '') => ({content, attachments: [], poll: null});
+const emptyPart = (content = '') => ({content: content || '', attachments: [], poll: null});
 const freshThread = content => ({parts: [emptyPart(content)], active: 0});
+const savedPart = part => ({
+    content: String((part && part.content) || ''),
+    attachments: part && Array.isArray(part.attachments) ? part.attachments.map(String) : [],
+    poll: part && Array.isArray(part.poll) ? part.poll.map(String) : null
+});
+const loadDraft = (key, initialContent) => {
+    const saved = readThreadDraft(key);
+    if (!saved) return {thread: freshThread(readSessionDraft(key) || initialContent), sent: null};
+    return {
+        thread: {parts: saved.parts.slice(0, THREAD_MAX).map(savedPart), active: 0},
+        sent: saved.sent && saved.sent.lastId ? saved.sent : null
+    };
+};
+const storeDraft = (key, parts, sent) => {
+    const [first] = parts;
+    const simple = parts.length === 1 && !sent && !first.attachments.length && !first.poll;
+    writeSessionDraft(key, simple ? first.content : '');
+    writeThreadDraft(key, simple ? null : {parts, sent});
+};
 const pollReady = poll => !poll || poll.filter(value => value.trim()).length >= 2;
 const partReady = (part, maxLength) => Boolean(part.content.trim() || part.attachments.length || part.poll) &&
     part.content.length <= maxLength && pollReady(part.poll);
@@ -76,13 +95,14 @@ const PostComposer = ({
     const {text: communityText} = useCommunityText();
     const fileInput = useRef(null);
     const submitInFlight = useRef(false);
-    const sent = useRef(null);
     let draftScope = profileOnly ? 'profile' : 'feed';
     if (madeWith) draftScope = `project:${madeWith.ref}`;
     else if (quote) draftScope = `quote:${quote.id}`;
     else if (replyTo) draftScope = `reply:${replyTo.id}`;
     const draftKey = `post:${user.username || ''}:${draftScope}`;
-    const [thread, setThread] = useState(() => freshThread(readSessionDraft(draftKey) || initialContent));
+    const [initial] = useState(() => loadDraft(draftKey, initialContent));
+    const sent = useRef(initial.sent);
+    const [thread, setThread] = useState(initial.thread);
     const {parts, active} = thread;
     const [opened, setOpened] = useState(!replyTo);
     const {content, attachments, poll} = parts[active];
@@ -100,8 +120,9 @@ const PostComposer = ({
     useEffect(() => {
         if (draftKeyRef.current === draftKey) return;
         draftKeyRef.current = draftKey;
-        sent.current = null;
-        setThread(freshThread(readSessionDraft(draftKey) || initialContent));
+        const draft = loadDraft(draftKey, initialContent);
+        sent.current = draft.sent;
+        setThread(draft.thread);
     }, [draftKey]);
     const setField = (field, value) => setThread(current => ({
         ...current,
@@ -111,8 +132,12 @@ const PostComposer = ({
     }));
     const setAttachments = value => setField('attachments', value);
     const setPoll = value => setField('poll', value);
-    const saveDraft = list => writeSessionDraft(draftKey, list.map(part => part.content).filter(Boolean)
-        .join('\n\n'));
+    const storedThread = useRef(thread);
+    useEffect(() => {
+        if (storedThread.current === thread) return;
+        storedThread.current = thread;
+        storeDraft(draftKey, thread.parts, sent.current);
+    }, [thread]);
     const releaseSubmit = () => {
         submitInFlight.current = false;
     };
@@ -143,7 +168,6 @@ const PostComposer = ({
     const removePart = index => {
         const next = parts.filter((_, item) => item !== index);
         setThread({parts: next, active: index < active ? active - 1 : Math.min(active, next.length - 1)});
-        saveDraft(next);
     };
     const attachmentLimitMessage = () => (maxAttachments === 1 ?
         communityText('Your account can add one attachment.') :
@@ -191,8 +215,8 @@ const PostComposer = ({
         return rotur.createPost(part.content.trim(), options);
     };
     const reset = () => {
-        writeSessionDraft(draftKey, '');
         sent.current = null;
+        storeDraft(draftKey, [emptyPart()], null);
         setThread(freshThread());
         setScheduledFor('');
         setGifPickerOpen(false);
@@ -218,6 +242,7 @@ const PostComposer = ({
                     sent.current = {first: sent.current ? sent.current.first : post, lastId: created.id};
                 }
                 left = left.slice(1);
+                if (left.length) storeDraft(draftKey, left, sent.current);
                 if (left.length && !created.id) throw new Error(communityText('Could not publish this post.'));
             }
             posted = sent.current && sent.current.first;
@@ -225,7 +250,6 @@ const PostComposer = ({
         } catch (cause) {
             if (left.length < parts.length) {
                 setThread({parts: left, active: 0});
-                saveDraft(left);
             }
             const reason = cause.message || communityText('Could not publish this post.');
             setError(sent.current ?
@@ -294,11 +318,7 @@ const PostComposer = ({
                 aria-label={replyTo ? communityText('Post your reply') : communityText('Post content')}
                 onPaste={handlePaste}
                 onChange={event => {
-                    const nextValue = event.target.value;
-                    setField('content', nextValue);
-                    saveDraft(parts.map((part, index) => (
-                        index === active ? {...part, content: nextValue} : part
-                    )));
+                    setField('content', event.target.value);
                 }}
             />
             <input

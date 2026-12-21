@@ -49,12 +49,30 @@ describe('profile post actions', () => {
             await Promise.resolve();
             await Promise.resolve();
         });
-        expect(rotur.userPosts).toHaveBeenCalledWith('Sophie');
+        expect(rotur.userPosts).toHaveBeenCalledWith('Sophie', {limit: 50, cursor: null});
         expect(onChange).toHaveBeenCalledWith([
             {id: 'new', content: 'New'},
             {id: 'old', content: 'Old', likes: ['bob'], pounce_count: 2},
             {id: 'older', content: 'Older'}
         ]);
+        wrapper.unmount();
+    });
+
+    test('does not bring back a post deleted while the page loads', async () => {
+        let finish;
+        rotur.userPosts.mockReturnValue(new Promise(resolve => {
+            finish = resolve;
+        }));
+        const onChange = jest.fn();
+        const wrapper = renderPosts([{id: 'a', content: 'A'}, {id: 'b', content: 'B'}], onChange);
+        act(() => wrapper.find('SocialPost').at(0)
+            .prop('onDelete')('a'));
+        await act(async () => {
+            finish({pinned: [], items: [{id: 'a', content: 'A'}, {id: 'b', content: 'B', like_count: 1}], next_cursor: null});
+            await Promise.resolve();
+            await Promise.resolve();
+        });
+        expect(onChange).toHaveBeenLastCalledWith([{id: 'b', content: 'B', like_count: 1}]);
         wrapper.unmount();
     });
 
