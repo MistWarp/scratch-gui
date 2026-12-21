@@ -48,16 +48,6 @@ export default function NativeFindBar ({vm, locale, activeTabIndex, isPlayerOnly
 
             const utils = new Utils(vm, ScratchBlocks);
 
-            const removeJumpToDefinition = ScratchBlocks.Gesture ?
-                installJumpToDefinition(ScratchBlocks, {
-                    findDefinition: procCode => {
-                        const target = vm.editingTarget;
-                        return target ? target.blocks.getProcedureDefinition(procCode) : null;
-                    },
-                    showDefinition: definitionId => utils.scrollBlockIntoView(definitionId)
-                }) :
-                () => {};
-
             const originalDoBlockClick = ScratchBlocks.Gesture &&
                 ScratchBlocks.Gesture.prototype &&
                 ScratchBlocks.Gesture.prototype.doBlockClick_;
@@ -163,6 +153,16 @@ export default function NativeFindBar ({vm, locale, activeTabIndex, isPlayerOnly
 
             const removeGesturePatch = installGesturePatch();
 
+            const removeJumpToDefinition = ScratchBlocks.Gesture ?
+                installJumpToDefinition(ScratchBlocks, {
+                    findDefinition: procCode => {
+                        const target = vm.editingTarget;
+                        return target ? target.blocks.getProcedureDefinition(procCode) : null;
+                    },
+                    showDefinition: definitionId => utils.scrollBlockIntoView(definitionId)
+                }) :
+                () => {};
+
             const observer = new MutationObserver(() => {
                 if (didUnmount || (injectedElement && injectedElement.isConnected)) return;
                 injectedElement = null;
@@ -174,14 +174,14 @@ export default function NativeFindBar ({vm, locale, activeTabIndex, isPlayerOnly
 
             if (didUnmount) {
                 observer.disconnect();
-                removeGesturePatch();
                 removeJumpToDefinition();
+                removeGesturePatch();
                 return;
             }
             state.cleanup = () => {
                 observer.disconnect();
-                removeGesturePatch();
                 removeJumpToDefinition();
+                removeGesturePatch();
                 findBar.destroy();
             };
         };
