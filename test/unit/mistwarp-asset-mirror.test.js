@@ -63,3 +63,77 @@ test('only caches md5-named assets as immutable', async () => {
 
     expect(cachedFetchBuffer).toHaveBeenCalledWith('https://api.test/blobs/assets/hand-made-id.png', {immutable: false});
 });
+
+test('falls through to official Scratch web stores when MistWarp does not have the asset', async () => {
+    storage.setAssetHost('https://assets.scratch.mit.edu');
+    storage.addOfficialScratchWebStores();
+    storage.addMistWarpAssetStore('https://api.test/blobs/assets', 'https://r2.test/assets');
+
+    const svgBytes = new Uint8Array([60, 115, 118, 103, 47, 62]);
+    const getSpy = jest.spyOn(storage.webHelper.assetTool, 'get').mockResolvedValue(svgBytes);
+    cachedFetchBuffer.mockRejectedValue(Object.assign(new Error('Request returned status 404'), {status: 404}));
+
+    try {
+        const asset = await storage.load(storage.AssetType.ImageVector, assetId, 'svg');
+
+        expect(asset).not.toBeNull();
+        expect(asset.assetId).toBe(assetId);
+        expect(asset.data).toEqual(svgBytes);
+        expect(cachedFetchBuffer.mock.calls.map(call => call[0])).toEqual([
+            `https://r2.test/assets/${assetId}.svg`,
+            `https://api.test/blobs/assets/${assetId}.svg`
+        ]);
+        expect(getSpy).toHaveBeenCalledTimes(1);
+        expect(getSpy).toHaveBeenCalledWith({
+            url: `https://assets.scratch.mit.edu/internalapi/asset/${assetId}.svg/get/`
+        });
+    } finally {
+        getSpy.mockRestore();
+        storage.webHelper.stores = [];
+    }
+});
+
+test('does not ask the MistWarp asset store for project JSON', async () => {
+    storage.setProjectHost('https://projects.scratch.mit.edu');
+    storage.addOfficialScratchWebStores();
+    storage.addMistWarpAssetStore('https://api.test/blobs/assets', 'https://r2.test/assets');
+
+    const projectBytes = new Uint8Array([123, 125]);
+    const getSpy = jest.spyOn(storage.webHelper.projectTool, 'get').mockResolvedValue(projectBytes);
+
+    try {
+        const asset = await storage.load(storage.AssetType.Project, '123456', storage.DataFormat.JSON);
+
+        expect(asset).not.toBeNull();
+        expect(cachedFetchBuffer).not.toHaveBeenCalled();
+        expect(getSpy).toHaveBeenCalledTimes(1);
+        expect(getSpy).toHaveBeenCalledWith({
+            url: 'https://projects.scratch.mit.edu/123456'
+        });
+    } finally {
+        getSpy.mockRestore();
+        storage.webHelper.stores = [];
+    }
+});
+
+test('returns null without retrying MistWarp through webHelper when neither store has the asset', async () => {
+    storage.setAssetHost('https://assets.scratch.mit.edu');
+    storage.addOfficialScratchWebStores();
+    storage.addMistWarpAssetStore('https://api.test/blobs/assets', 'https://r2.test/assets');
+
+    const getSpy = jest.spyOn(storage.webHelper.assetTool, 'get').mockResolvedValue(null);
+    cachedFetchBuffer.mockRejectedValue(Object.assign(new Error('Request returned status 404'), {status: 404}));
+
+    try {
+        const asset = await storage.load(storage.AssetType.ImageVector, assetId, 'svg');
+
+        expect(asset).toBeNull();
+        expect(getSpy).toHaveBeenCalledTimes(1);
+        expect(getSpy).toHaveBeenCalledWith({
+            url: `https://assets.scratch.mit.edu/internalapi/asset/${assetId}.svg/get/`
+        });
+    } finally {
+        getSpy.mockRestore();
+        storage.webHelper.stores = [];
+    }
+});

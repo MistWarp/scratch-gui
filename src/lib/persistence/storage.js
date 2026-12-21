@@ -52,6 +52,13 @@ class Storage extends ScratchStorage {
         }
         this.mistwarpAssetsBase = base;
         this.mistwarpAssetsMirror = mirror;
+        const supportedAssetTypes = new Set([
+            this.AssetType.ImageVector.name,
+            this.AssetType.ImageBitmap.name,
+            this.AssetType.Sound.name,
+            this.AssetType.Font.name,
+            this.AssetType.CustomAsset.name
+        ]);
         const fetchAsset = hasBridge() ?
             url => bridgeFetch(url) :
             (url, file) => cachedFetchBuffer(url, {immutable: isContentAddressedFile(file)});
@@ -60,23 +67,15 @@ class Storage extends ScratchStorage {
             if (!this.mistwarpAssetsMirror) return fetchAsset(primary, file);
             return fetchAsset(`${this.mistwarpAssetsMirror}/${file}`, file).catch(() => fetchAsset(primary, file));
         };
-        const loading = (assetType, assetId, dataFormat) => fetchFromStores(`${assetId}.${dataFormat}`)
-            .then(buffer => this.createAsset(assetType, dataFormat, new Uint8Array(buffer), assetId));
         this.addHelper({
-            load: hasBridge() ?
-                loading :
-                (assetType, assetId, dataFormat) => loading(assetType, assetId, dataFormat).catch(() => null)
+            load: (assetType, assetId, dataFormat) => {
+                if (!assetType || !supportedAssetTypes.has(assetType.name)) {
+                    return null;
+                }
+                return fetchFromStores(`${assetId}.${dataFormat}`)
+                    .then(buffer => this.createAsset(assetType, dataFormat, new Uint8Array(buffer), assetId));
+            }
         });
-        this.addWebStore(
-            [
-                this.AssetType.ImageVector,
-                this.AssetType.ImageBitmap,
-                this.AssetType.Sound,
-                this.AssetType.Font,
-                this.AssetType.CustomAsset
-            ],
-            asset => `${this.mistwarpAssetsBase}/${asset.assetId}.${asset.dataFormat}`
-        );
     }
     setProjectHost (projectHost) {
         this.projectHost = projectHost;
