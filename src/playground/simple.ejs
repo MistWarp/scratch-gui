@@ -32,14 +32,15 @@
       }
 
       html, body {
-        height: 100%;
         margin: 0;
         padding: 0;
       }
-
-      #app {
+      <% if (page.name === 'addon-settings') { %>
+      /* The addon settings page fills the window and scrolls its own list. */
+      html, body, #app {
         height: 100%;
       }
+      <% } %>
     </style>
   </head>
   <body>
