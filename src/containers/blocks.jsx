@@ -43,7 +43,8 @@ import {
     openSoundRecorder,
     openConnectionModal,
     openCustomExtensionModal,
-    openAssetsModal
+    openAssetsModal,
+    isAnyModalOpen
 } from '../reducers/modals';
 import {activateCustomProcedures, deactivateCustomProcedures} from '../reducers/custom-procedures';
 import {setConnectionModalExtensionId} from '../reducers/connection-modal';
@@ -1738,7 +1739,7 @@ const mapStateToProps = state => ({
     extensionRuntimeProblems: state.scratchGui.extensionDev.runtimeProblems,
     isCollaborating: isCollaborating(state),
     anyModalVisible: (
-        Object.keys(state.scratchGui.modals).some(key => state.scratchGui.modals[key]) ||
+        isAnyModalOpen(state.scratchGui.modals) ||
         state.scratchGui.mode.isFullScreen
     ),
     customStageSize: state.scratchGui.customStageSize,
