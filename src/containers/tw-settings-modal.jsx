@@ -13,6 +13,7 @@ import {applyTheme} from '../lib/themes/themePersistance';
 import {getHideOperatorArrows, setHideOperatorArrows} from '../lib/mw-operator-arrows';
 import {getVanillaPalette, setVanillaPalette} from '../lib/mw-vanilla-palette';
 import {getTwoColumnCategories, setTwoColumnCategories} from '../lib/mw-two-column-categories';
+import {getJumpToDefinition, setJumpToDefinition} from '../modules/jump-to-definition';
 import {
     getDisableCompiler, setDisableCompiler,
     getDisableCloudVariables, setDisableCloudVariables
@@ -37,6 +38,7 @@ class UsernameModal extends React.Component {
             hideExtensionButton: getAppearanceSetting('hide-extension-button'),
             unclipPalette: getAppearanceSetting('unclip-palette'),
             twoColumnCategories: getTwoColumnCategories(),
+            jumpToDefinition: getJumpToDefinition(),
             hideBackpack: getAppearanceSetting('hide-backpack')
         };
 
@@ -64,6 +66,7 @@ class UsernameModal extends React.Component {
             'handleHideExtensionButtonChange',
             'handleUnclipPaletteChange',
             'handleTwoColumnCategoriesChange',
+            'handleJumpToDefinitionChange',
             'handleHideBackpackChange',
             'handleTabStyleChange',
             'handleTabLooksChange',
@@ -233,6 +236,11 @@ class UsernameModal extends React.Component {
         setTwoColumnCategories(e.target.checked);
     }
 
+    handleJumpToDefinitionChange (e) {
+        this.setState({jumpToDefinition: e.target.checked});
+        setJumpToDefinition(e.target.checked);
+    }
+
     setStyle_ (id, value) {
         setStyleSetting(id, value);
         if (this.props.theme) {
@@ -300,6 +308,8 @@ class UsernameModal extends React.Component {
                 unclipPalette={this.state.unclipPalette}
                 onTwoColumnCategoriesChange={this.handleTwoColumnCategoriesChange}
                 twoColumnCategories={this.state.twoColumnCategories}
+                onJumpToDefinitionChange={this.handleJumpToDefinitionChange}
+                jumpToDefinition={this.state.jumpToDefinition}
                 onHideBackpackChange={this.handleHideBackpackChange}
                 hideBackpack={this.state.hideBackpack}
                 onTabStyleChange={this.handleTabStyleChange}

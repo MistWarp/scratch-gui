@@ -4,6 +4,7 @@ import PropTypes from 'prop-types';
 
 import LazyScratchBlocks from '../../lib/tw-lazy-scratch-blocks';
 import Utils from '../../lib/find-bar/Utils';
+import {getJumpToDefinition, installJumpToDefinition} from '../../modules/jump-to-definition';
 
 import {loadAddonMessagesForLocale, formatAddonMessage} from './addon-i18n';
 import {waitForElement} from './dom-utils';
@@ -47,6 +48,16 @@ export default function NativeFindBar ({vm, locale, activeTabIndex, isPlayerOnly
 
             const utils = new Utils(vm, ScratchBlocks);
 
+            const removeJumpToDefinition = ScratchBlocks.Gesture ?
+                installJumpToDefinition(ScratchBlocks, {
+                    findDefinition: procCode => {
+                        const target = vm.editingTarget;
+                        return target ? target.blocks.getProcedureDefinition(procCode) : null;
+                    },
+                    showDefinition: definitionId => utils.scrollBlockIntoView(definitionId)
+                }) :
+                () => {};
+
             const originalDoBlockClick = ScratchBlocks.Gesture &&
                 ScratchBlocks.Gesture.prototype &&
                 ScratchBlocks.Gesture.prototype.doBlockClick_;
@@ -77,7 +88,7 @@ export default function NativeFindBar ({vm, locale, activeTabIndex, isPlayerOnly
                             let block = this.startBlock_;
                             for (; block; block = block.getSurroundParent()) {
                                 if (block.type === 'procedures_definition' ||
-                                (!this.jumpToDef && block.type === 'procedures_call')) {
+                                (!getJumpToDefinition() && block.type === 'procedures_call')) {
                                     const id = block.id ? block.id : block.getId ? block.getId() : null;
                                     findBar.findInput.focus();
                                     findBar.showDropDown(id);
@@ -161,9 +172,16 @@ export default function NativeFindBar ({vm, locale, activeTabIndex, isPlayerOnly
 
             await ensureInjected();
 
+            if (didUnmount) {
+                observer.disconnect();
+                removeGesturePatch();
+                removeJumpToDefinition();
+                return;
+            }
             state.cleanup = () => {
                 observer.disconnect();
                 removeGesturePatch();
+                removeJumpToDefinition();
                 findBar.destroy();
             };
         };
@@ -199,6 +217,11 @@ NativeFindBar.propTypes = {
             getBlocksJSON: PropTypes.func,
             getTargetById: PropTypes.func
         }).isRequired,
+        editingTarget: PropTypes.shape({
+            blocks: PropTypes.shape({
+                getProcedureDefinition: PropTypes.func
+            })
+        }),
         setEditingTarget: PropTypes.func.isRequired
     }).isRequired,
     locale: PropTypes.string,

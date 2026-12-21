@@ -116,6 +116,11 @@ const messages = defineMessages({
         defaultMessage: 'Stage Screenshot',
         id: 'mw.settings.stageScreenshotHeader'
     },
+    headerCodeArea: {
+        defaultMessage: 'Code area',
+        description: 'Heading in the editor settings for how the code area responds to clicks and drags',
+        id: 'mw.settings.codeAreaHeader'
+    },
     headerBlockPalette: {
         defaultMessage: 'Block Palette',
         id: 'mw.settings.blockPaletteHeader'
@@ -338,6 +343,18 @@ const settingDefinitions = {
             id: 'mw.settingsModal.vanillaPaletteHelp'
         }
     },
+    jumpToDefinition: {
+        label: {
+            defaultMessage: 'Jump to custom block definition',
+            description: 'Label of the setting that makes Shift+Click on a custom block scroll to its definition',
+            id: 'mw.settingsModal.jumpToDefinition'
+        },
+        help: {
+            defaultMessage: 'Shift+Click or middle-click a custom block to scroll to its define block.',
+            description: 'Help text for the jump to custom block definition setting',
+            id: 'mw.settingsModal.jumpToDefinitionHelp'
+        }
+    },
     twoColumnCategories: {
         label: {
             defaultMessage: 'Two-Column Category Menu',
@@ -482,6 +499,7 @@ const HideOperatorArrows = createBooleanSetting('HideOperatorArrows', settingDef
 const DisableCompiler = createBooleanSetting('DisableCompiler', settingDefinitions.disableCompiler);
 const DisableCloudVariables = createBooleanSetting('DisableCloudVariables', settingDefinitions.disableCloudVariables);
 const UnclipPalette = createBooleanSetting('UnclipPalette', settingDefinitions.unclipPalette);
+const JumpToDefinition = createBooleanSetting('JumpToDefinition', settingDefinitions.jumpToDefinition);
 const TwoColumnCategories = createBooleanSetting('TwoColumnCategories', settingDefinitions.twoColumnCategories);
 const VanillaPalette = createBooleanSetting('VanillaPalette', settingDefinitions.vanillaPalette);
 
@@ -964,6 +982,18 @@ const pageConfigurations = {
                     {
                         component: ScreenshotSoundUrlSetting,
                         props: () => ({})
+                    }
+                ]
+            },
+            {
+                headerMessage: 'headerCodeArea',
+                settings: [
+                    {
+                        component: JumpToDefinition,
+                        props: props => ({
+                            value: props.jumpToDefinition,
+                            onChange: props.onJumpToDefinitionChange
+                        })
                     }
                 ]
             },
@@ -1505,6 +1535,8 @@ SettingsModalComponent.propTypes = {
     onHideExtensionButtonChange: PropTypes.func,
     unclipPalette: PropTypes.bool,
     onUnclipPaletteChange: PropTypes.func,
+    jumpToDefinition: PropTypes.bool,
+    onJumpToDefinitionChange: PropTypes.func,
     twoColumnCategories: PropTypes.bool,
     onTwoColumnCategoriesChange: PropTypes.func,
     hideBackpack: PropTypes.bool,
