@@ -24,6 +24,14 @@ const timeAgo = ms => {
     return `${Math.floor(days / 365)}y`;
 };
 
+const compactCount = value => {
+    const count = Number(value) || 0;
+    if (Math.abs(count) < 1000) return count.toLocaleString(getCommunityLocale());
+    return new Intl.NumberFormat(getCommunityLocale(), {notation: 'compact', maximumFractionDigits: 1}).format(count);
+};
+
+const collapseBlankLines = value => String(value || '').replace(/\n(?:[^\S\n]*\n){2,}/g, '\n\n');
+
 const timeAgoText = ms => {
     const relative = timeAgo(ms);
     if (!relative || relative === 'just now' || getCommunityLocale() !== 'en') return relative;
@@ -95,5 +103,6 @@ const formatCountdown = ms => {
 };
 
 export {
-    timeAgo, timeAgoText, sameUser, formatBytes, formatCountdown, formatDate, formatDateTime, formatPlaytime, safeDate
+    collapseBlankLines, compactCount, timeAgo, timeAgoText, sameUser, formatBytes,
+    formatCountdown, formatDate, formatDateTime, formatPlaytime, safeDate
 };

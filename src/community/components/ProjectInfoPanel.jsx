@@ -5,6 +5,7 @@ import {Link} from 'react-router-dom';
 import {Check, GitPullRequest, Import, Pencil, Plus, Users, X, GitFork} from 'lucide-react';
 import api, {projectUrl} from '../api';
 import Avatar from './Avatar.jsx';
+import ClampedText from './ClampedText.jsx';
 import RichText from './RichText.jsx';
 import UnderlineTabs from './UnderlineTabs.jsx';
 import {tabPanelProps} from './SectionTabs.jsx';
@@ -180,7 +181,7 @@ const ProjectInfoPanel = ({project, onSaved, embedded = false, facts = null}) =>
                                     onChange={e => setInstructions(e.target.value)}
                                 />
                             ) : project.instructions ? (
-                                <p className={styles.panelText}><RichText text={project.instructions} /></p>
+                                <ClampedText><p className={styles.panelText}><RichText text={project.instructions} /></p></ClampedText>
                             ) : (
                                 <EmptyState compact title={communityText('No instructions yet')}>
                                     {communityText('The creator has not added instructions.')}
@@ -199,7 +200,7 @@ const ProjectInfoPanel = ({project, onSaved, embedded = false, facts = null}) =>
                                         placeholder={communityText('Development notes, known issues, or anything else worth sharing')}
                                         onChange={e => setNotes(e.target.value)}
                                     />
-                                ) : <p className={styles.panelText}><RichText text={project.notes} /></p>}
+                                ) : <ClampedText><p className={styles.panelText}><RichText text={project.notes} /></p></ClampedText>}
                             </section>
                         ) : null}
                     </div>

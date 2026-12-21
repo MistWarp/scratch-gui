@@ -2452,8 +2452,8 @@ class MenuBar extends React.Component {
                                     <MenuItem onClick={this.handleClickGameItems}>
                                         <Backpack size={20} />
                                         <FormattedMessage
-                                            defaultMessage="Game Items"
-                                            description="Menu bar item to manage collectable game items"
+                                            defaultMessage="Project items"
+                                            description="Menu bar item to manage collectable project items"
                                             id="mw.menuBar.gameItems"
                                         />
                                     </MenuItem>

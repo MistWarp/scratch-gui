@@ -51,7 +51,7 @@ const STATIC_META = {
     },
     '/explore': {
         title: 'Explore - MistWarp',
-        description: 'Explore community projects, games, and creations shared on MistWarp.'
+        description: 'Explore community projects shared on MistWarp.'
     },
     '/bounties': {
         title: 'Project bounties - MistWarp',
@@ -560,7 +560,7 @@ const metaForPath = pathname => {
         if (name === null) return NOT_FOUND_META;
         const rest = match[2] || '';
         if (!rest) return userMeta(name);
-        if (rest === '/library') return userMeta(name, 'Game library');
+        if (rest === '/library') return userMeta(name, 'Library');
         if (rest === '/followers') return userMeta(name, 'Followers');
         if (rest === '/following') return userMeta(name, 'Following');
         return NOT_FOUND_META;

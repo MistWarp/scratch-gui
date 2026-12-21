@@ -4,17 +4,19 @@ import PropTypes from 'prop-types';
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
 import {
-    AppWindow, AtSign, Bell, ChartColumn, ChevronDown, Coins, ExternalLink, Eye, Flag, Gavel, GitFork, GitMerge,
-    GitPullRequest, Heart, Layers3, Lightbulb, Megaphone, MessageCircle, PawPrint, Repeat2, Settings, ShieldAlert,
-    Star, UserPlus, Users, GraduationCap
+    AppWindow, AtSign, Bell, ChartColumn, ChevronDown, Coins, Eye, Flag, Gavel, GitFork, GitMerge,
+    GitPullRequest, Heart, Layers3, Lightbulb, Megaphone, MessageCircle, PawPrint, Repeat2, RotateCcw, Settings,
+    ShieldAlert, Star, Trash2, UserPlus, Users, GraduationCap
 } from 'lucide-react';
 import {projectUrl} from '../api';
 import {
-    USERNAME_RE, commentAnchor, describeAction, describeGroup, describeNotification, describeStack,
+    USERNAME_RE, commentAnchor, describeAction, describeGroup, describeMilestones, describeNotification,
+    describeStack,
     groupVerbs, joinList, richTranslator, stripSender, targetFor
 } from '../notification-text.jsx';
 import {
-    clawPostId, excerptOf, groupActor, groupNotifications, isSystemNotification, matchesFilter, notificationTime
+    clawPostId, excerptOf, groupActor, isSystemNotification, matchesFilter, notificationTime, sectionNotifications,
+    targetKey
 } from '../notification-groups.js';
 import rotur from '../rotur.js';
 import Avatar from '../components/Avatar.jsx';
@@ -27,18 +29,14 @@ import ListSkeleton from '../components/ListSkeleton.jsx';
 import UnderlineTabs from '../components/UnderlineTabs.jsx';
 import {tabPanelProps} from '../components/SectionTabs.jsx';
 import RichText from '../components/RichText.jsx';
-import PostProjectCard from '../components/PostProjectCard.jsx';
-import {madeWithProject} from '../claw-links.js';
 import {useUser} from '../UserContext.jsx';
 import {
-    fetchFollowingFeed,
     fetchNotifications,
     markNotificationsRead,
     subscribeNotifications
 } from '../../lib/rotur/client.js';
 import {timeAgo} from '../format';
 import {fetchCommentPreview} from '../comment-preview.js';
-import {normalizeFollowingPosts, postUrl} from '../following-feed.js';
 import styles from './Notifications.module.css';
 import {getNotificationPreferences, categoryForNotification} from '../notification-preferences';
 
@@ -91,7 +89,22 @@ const TYPE_ICON = {
     classroom_co_teacher: GraduationCap,
     classroom_transferred: GraduationCap,
     classroom_returned: GraduationCap,
+    content_removed: Trash2,
+    content_restored: RotateCcw,
     notification: AppWindow
+};
+
+const BADGE_TONE = {
+    love: 'badgeLove',
+    like: 'badgeLove'
+};
+
+const SECTION_LABELS = {
+    new: 'New',
+    today: 'Today',
+    yesterday: 'Yesterday',
+    week: 'Last 7 days',
+    earlier: 'Older'
 };
 
 const iconFor = type => TYPE_ICON[type] || AppWindow;
@@ -129,6 +142,7 @@ const canPreview = n => {
 const inlinePreview = n => {
     if (typeof n.preview === 'string' && n.preview.trim()) return n.preview;
     if (n.post_id && typeof n.content === 'string' && n.content.trim()) return n.content;
+    if (typeof n.excerpt === 'string' && n.excerpt.trim()) return n.excerpt;
     return null;
 };
 
@@ -240,36 +254,40 @@ ActorLink.propTypes = {
     name: PropTypes.string.isRequired
 };
 
-const ActorAvatar = ({name}) => (
-    <Link to={`/users/${name}`} className={styles.raised} tabIndex={-1} aria-hidden="true">
-        <Avatar username={name} size={24} />
-    </Link>
+const TypeBadge = ({type}) => {
+    const Icon = iconFor(type);
+    return (
+        <span className={classNames(styles.badge, styles[BADGE_TONE[type]])} aria-hidden="true">
+            <Icon size={11} strokeWidth={2.6} fill={BADGE_TONE[type] ? 'currentColor' : 'none'} />
+        </span>
+    );
+};
+
+TypeBadge.propTypes = {
+    type: PropTypes.string
+};
+
+const ActorAvatar = ({name, type}) => (
+    <>
+        <Link to={`/users/${name}`} className={styles.raised} tabIndex={-1} aria-hidden="true">
+            <Avatar username={name} size={36} />
+        </Link>
+        {type ? <TypeBadge type={type} /> : null}
+    </>
 );
 
 ActorAvatar.propTypes = {
-    name: PropTypes.string.isRequired
+    name: PropTypes.string.isRequired,
+    type: PropTypes.string
 };
 
 const TypeIcon = ({type}) => {
     const Icon = iconFor(type);
-    return <span className={styles.typeIcon}><Icon size={14} aria-hidden="true" /></span>;
+    return <span className={styles.typeIcon}><Icon size={17} aria-hidden="true" /></span>;
 };
 
 TypeIcon.propTypes = {
     type: PropTypes.string
-};
-
-const ActionIcons = ({types}) => (
-    <span className={styles.icons} aria-hidden="true">
-        {types.map(type => {
-            const Icon = iconFor(type);
-            return <Icon key={type} size={14} />;
-        })}
-    </span>
-);
-
-ActionIcons.propTypes = {
-    types: PropTypes.arrayOf(PropTypes.string).isRequired
 };
 
 const Toggle = ({open, onToggle, stretch, label}) => (
@@ -291,39 +309,30 @@ Toggle.propTypes = {
     label: PropTypes.string.isRequired
 };
 
-const Row = ({unread, visual, sentence, excerpt, icons, time, toggle, details, cover, sentenceId}) => {
-    const {text: communityText} = useCommunityText();
-    return (
-        <li className={classNames(styles.row, {[styles.unread]: unread})} data-notification-row="">
-            <div className={styles.line}>
-                {cover}
-                {unread ? (
-                    <span className={styles.dot}><span className={styles.srOnly}>{communityText('New')}</span></span>
-                ) : null}
-                <span className={styles.visual}>{visual}</span>
-                <div className={styles.main}>
-                    <p className={styles.sentence} id={sentenceId}>{sentence}</p>
-                    {excerpt}
-                </div>
-                <span className={styles.meta}>
-                    {icons}
-                    <time className={styles.time} dateTime={time ? new Date(time).toISOString() : null}>
-                        {timeAgo(time)}
-                    </time>
-                    {toggle || <span className={styles.toggleSlot} aria-hidden="true" />}
-                </span>
+const Row = ({visual, sentence, excerpt, time, toggle, details, cover, sentenceId}) => (
+    <li className={styles.row} data-notification-row="">
+        <div className={styles.line}>
+            {cover}
+            <span className={styles.visual}>{visual}</span>
+            <div className={styles.main}>
+                <p className={styles.sentence} id={sentenceId}>{sentence}</p>
+                {excerpt}
             </div>
-            {details}
-        </li>
-    );
-};
+            <span className={styles.meta}>
+                {toggle}
+                <time className={styles.time} dateTime={time ? new Date(time).toISOString() : null}>
+                    {timeAgo(time)}
+                </time>
+            </span>
+        </div>
+        {details}
+    </li>
+);
 
 Row.propTypes = {
-    unread: PropTypes.bool,
     visual: PropTypes.node,
     sentence: PropTypes.node,
     excerpt: PropTypes.node,
-    icons: PropTypes.node,
     time: PropTypes.number,
     toggle: PropTypes.node,
     details: PropTypes.node,
@@ -331,7 +340,7 @@ Row.propTypes = {
     sentenceId: PropTypes.string
 };
 
-const GenericRow = ({n, unread}) => {
+const GenericRow = ({n}) => {
     const {text: communityText} = useCommunityText();
     const {sender, isUser} = genericSender(n);
     const raw = n.body || n.content || '';
@@ -349,7 +358,6 @@ const GenericRow = ({n, unread}) => {
     const cover = target ? linkWrap(target, styles.cover)(null) : null;
     return (
         <Row
-            unread={unread}
             time={notificationTime(n)}
             sentenceId={sentenceId}
             cover={cover ? React.cloneElement(cover, {'aria-labelledby': sentenceId}) : null}
@@ -367,13 +375,12 @@ const GenericRow = ({n, unread}) => {
 };
 
 GenericRow.propTypes = {
-    n: PropTypes.object.isRequired,
-    unread: PropTypes.bool
+    n: PropTypes.object.isRequired
 };
 
-const SingleRow = ({n, viewerName, unread}) => {
+const SingleRow = ({n, viewerName}) => {
     const {text: communityText} = useCommunityText();
-    if (n.type === 'notification') return <GenericRow n={n} unread={unread} />;
+    if (n.type === 'notification') return <GenericRow n={n} />;
     const system = isSystemNotification(n);
     if (!system && !groupActor(n)) return null;
     const actor = system ? null : groupActor(n);
@@ -382,23 +389,20 @@ const SingleRow = ({n, viewerName, unread}) => {
     const sentence = describeNotification(n, t, actor ? <ActorLink name={actor} /> : null);
     return (
         <Row
-            unread={unread}
             time={notificationTime(n)}
-            visual={actor ? <ActorAvatar name={actor} /> : <TypeIcon type={n.type} />}
+            visual={actor ? <ActorAvatar name={actor} type={n.type} /> : <TypeIcon type={n.type} />}
             sentence={sentence}
             excerpt={<CommentPreview n={n} />}
-            icons={actor ? <ActionIcons types={[n.type]} /> : null}
         />
     );
 };
 
 SingleRow.propTypes = {
     n: PropTypes.object.isRequired,
-    viewerName: PropTypes.string,
-    unread: PropTypes.bool
+    viewerName: PropTypes.string
 };
 
-const ClusterRow = ({row, viewerName, unread, open, onToggle}) => {
+const ClusterRow = ({row, viewerName, open, onToggle}) => {
     const {text: communityText, locale} = useCommunityText();
     const single = row.targets.length === 1;
     const target = single ? targetFor(row.items[0], viewerName) : null;
@@ -440,12 +444,10 @@ const ClusterRow = ({row, viewerName, unread, open, onToggle}) => {
     ) : (row.conversation ? <CommentPreview n={row.conversation} /> : null);
     return (
         <Row
-            unread={unread}
             time={row.time}
-            visual={<ActorAvatar name={row.actor} />}
+            visual={<ActorAvatar name={row.actor} type={row.conversation ? row.conversation.type : row.types[0]} />}
             sentence={sentence}
             excerpt={excerpt}
-            icons={<ActionIcons types={row.types} />}
             toggle={(
                 <Toggle
                     open={open}
@@ -464,37 +466,46 @@ const ClusterRow = ({row, viewerName, unread, open, onToggle}) => {
 ClusterRow.propTypes = {
     row: PropTypes.object.isRequired,
     viewerName: PropTypes.string,
-    unread: PropTypes.bool,
     open: PropTypes.bool,
     onToggle: PropTypes.func.isRequired
 };
 
-const StackRow = ({row, viewerName, unread, open, onToggle}) => {
+const StackRow = ({row, viewerName, open, onToggle}) => {
     const {text: communityText} = useCommunityText();
-    const target = targetFor(row.items[0], viewerName);
+    const many = row.targets.length > 1;
+    const target = many ? null : targetFor(row.items[0], viewerName);
     const t = richTranslator(communityText, linkWrap(target, target ? styles.stretch : null));
     const other = <strong className={styles.strong}>{row.actors[1]}</strong>;
     const sentence = describeStack(row, t, <ActorLink name={row.actors[0]} />, other);
     const seen = new Set();
-    const people = row.items.filter(item => {
-        const name = String(groupActor(item)).toLowerCase();
-        if (seen.has(name)) return false;
-        seen.add(name);
+    const entries = row.items.filter(item => {
+        const key = `${String(groupActor(item)).toLowerCase()}|${targetKey(item)}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
         return true;
     });
     const details = open ? (
         <ul className={styles.details}>
-            {people.map(item => {
+            {entries.map(item => {
                 const name = groupActor(item);
+                const itemTarget = many ? targetFor(item, viewerName) : null;
                 return (
-                    <li key={item.id || name}>
-                        <Link to={`/users/${name}`} className={styles.detail}>
-                            <Avatar username={name} size={20} />
-                            <span className={styles.detailText}>
-                                <span className={styles.detailName}>{name}</span>
-                            </span>
-                            <time className={styles.time}>{timeAgo(notificationTime(item))}</time>
-                        </Link>
+                    <li key={item.id || `${name}-${targetKey(item)}`}>
+                        {linkTo(itemTarget || {to: `/users/${name}`}, styles.detail, (
+                            <>
+                                <Avatar username={name} size={22} />
+                                <span className={styles.detailText}>
+                                    <span className={styles.detailName}>{name}</span>
+                                    {many && item.projectTitle ? (
+                                        <span className={styles.detailPost}>{item.projectTitle}</span>
+                                    ) : null}
+                                    {many && !item.projectTitle && clawPostId(item) ? (
+                                        <PostSnippet id={clawPostId(item)} />
+                                    ) : null}
+                                </span>
+                                <time className={styles.time}>{timeAgo(notificationTime(item))}</time>
+                            </>
+                        ))}
                     </li>
                 );
             })}
@@ -502,21 +513,17 @@ const StackRow = ({row, viewerName, unread, open, onToggle}) => {
     ) : null;
     return (
         <Row
-            unread={unread}
             time={row.time}
-            visual={(
-                <span className={styles.stack} aria-hidden="true">
-                    {row.actors.slice(0, 3).map(name => <Avatar key={name} username={name} size={24} />)}
-                </span>
-            )}
+            visual={<ActorAvatar name={row.actors[0]} type={row.type} />}
             sentence={sentence}
-            icons={<ActionIcons types={[row.type]} />}
             toggle={(
                 <Toggle
                     open={open}
                     onToggle={onToggle}
                     stretch={!target}
-                    label={open ? communityText('Hide people') : communityText('Show people')}
+                    label={open ?
+                        communityText('Hide details') :
+                        communityText('Show all {count}', {count: entries.length})}
                 />
             )}
             details={details}
@@ -527,41 +534,54 @@ const StackRow = ({row, viewerName, unread, open, onToggle}) => {
 StackRow.propTypes = {
     row: PropTypes.object.isRequired,
     viewerName: PropTypes.string,
-    unread: PropTypes.bool,
     open: PropTypes.bool,
     onToggle: PropTypes.func.isRequired
 };
 
-const FollowingPost = ({post}) => {
+const MilestonesRow = ({row, viewerName, open, onToggle}) => {
     const {text: communityText} = useCommunityText();
-    const likes = Array.isArray(post.likes) ? post.likes.length : Number(post.likes) || 0;
-    const replies = Array.isArray(post.replies) ? post.replies.length : Number(post.replies) || 0;
-    const project = madeWithProject(post);
+    const plain = richTranslator(communityText);
     return (
-        <li className={styles.followingPost}>
-            <span className={styles.postAvatar}>
-                <Link to={`/users/${post.user}`}><Avatar username={post.user} size={32} /></Link>
-            </span>
-            <div className={styles.main}>
-                <div className={styles.postHead}>
-                    <Link to={`/users/${post.user}`} className={styles.actor}>{post.user}</Link>
-                    <span>{communityText('posted')}</span>
-                    <time>{timeAgo(post.timestamp)}</time>
-                </div>
-                <div className={styles.postContent}><RichText text={String(post.content || '').trim()} /></div>
-                {project ? <PostProjectCard project={project} compact /> : null}
-                <div className={styles.postMeta}>
-                    {likes ? <span><Heart size={13} aria-hidden="true" /> {likes}</span> : null}
-                    {replies ? <span><MessageCircle size={13} aria-hidden="true" /> {replies}</span> : null}
-                    <Link to={postUrl(post.id)}>{communityText('Open post')}<ExternalLink size={12} /></Link>
-                </div>
-            </div>
-        </li>
+        <Row
+            time={row.time}
+            visual={<TypeIcon type="post_milestone" />}
+            sentence={describeMilestones(row, plain)}
+            toggle={(
+                <Toggle
+                    open={open}
+                    onToggle={onToggle}
+                    stretch
+                    label={open ?
+                        communityText('Hide details') :
+                        communityText('Show all {count}', {count: row.items.length})}
+                />
+            )}
+            details={open ? (
+                <ul className={styles.details}>
+                    {row.items.map(item => (
+                        <li key={item.id || notificationTime(item)}>
+                            {linkTo(targetFor(item, viewerName), styles.detail, (
+                                <>
+                                    <span className={styles.detailText}>
+                                        <span className={styles.detailLabel}>{describeAction(item, plain)}</span>
+                                        {clawPostId(item) ? <PostSnippet id={clawPostId(item)} /> : null}
+                                    </span>
+                                    <time className={styles.time}>{timeAgo(notificationTime(item))}</time>
+                                </>
+                            ))}
+                        </li>
+                    ))}
+                </ul>
+            ) : null}
+        />
     );
 };
 
-FollowingPost.propTypes = {
-    post: PropTypes.object.isRequired
+MilestonesRow.propTypes = {
+    row: PropTypes.object.isRequired,
+    viewerName: PropTypes.string,
+    open: PropTypes.bool,
+    onToggle: PropTypes.func.isRequired
 };
 
 const filterFrom = value => (FILTERS.some(filter => filter.key === value) ? value : 'all');
@@ -571,7 +591,6 @@ const Notifications = ({hideHeading}) => {
     const {user, loading, login} = useUser();
     const viewerName = (user && user.username) || '';
     const [items, setItems] = useState(null);
-    const [followingPosts, setFollowingPosts] = useState(null);
     const [preferences, setPreferences] = useState(getNotificationPreferences());
     const [searchParams, setSearchParams] = useSearchParams();
     const filter = filterFrom(searchParams.get('filter'));
@@ -614,36 +633,25 @@ const Notifications = ({hideHeading}) => {
 
     useEffect(() => {
         setItems(null);
-        setFollowingPosts(null);
         setFailed(false);
         if (!viewerName) {
             return () => {};
         }
         let cancelled = false;
-        Promise.allSettled([fetchNotifications(), fetchFollowingFeed()]).then(results => {
+        fetchNotifications().then(list => {
             if (cancelled) return;
-            const [notificationResult, feedResult] = results;
-            if (notificationResult.status === 'fulfilled') {
-                setItems(current => mergeNotifications(current || [], notificationResult.value));
-                const unread = (notificationResult.value || []).filter(item => item && item.id && !item.read);
-                if (unread.length) setNewIds(current => new Set([...current, ...unread.map(item => item.id)]));
-                markNotificationsRead()
-                    .then(marked => {
-                        if (!marked || cancelled) return;
-                        setItems(markItemsRead);
-                        window.dispatchEvent(new Event('mw:notifications-read'));
-                    })
-                    .catch(() => {});
-            } else {
-                setItems(current => current || []);
-                setFailed(true);
-            }
-            if (feedResult.status === 'fulfilled') {
-                setFollowingPosts(feedResult.value);
-            } else {
-                setFollowingPosts([]);
-                setFailed(true);
-            }
+            setItems(current => mergeNotifications(current || [], list));
+            const unread = (list || []).filter(item => item && item.id && !item.read);
+            if (unread.length) setNewIds(current => new Set([...current, ...unread.map(item => item.id)]));
+            markNotificationsRead()
+                .then(marked => {
+                    if (!marked || cancelled) return;
+                    setItems(markItemsRead);
+                    window.dispatchEvent(new Event('mw:notifications-read'));
+                })
+                .catch(() => {});
+        }, () => {
+            if (!cancelled) setFailed(true);
         });
         return () => {
             cancelled = true;
@@ -653,18 +661,10 @@ const Notifications = ({hideHeading}) => {
     const visibleItems = useMemo(() => (items || [])
         .filter(item => preferences[categoryForNotification(item.type)] !== false), [items, preferences]);
 
-    const timeline = useMemo(() => {
-        const rows = groupNotifications(visibleItems.filter(item => matchesFilter(item, filter)),
-            {cluster: filter !== 'mentions'});
-        const posts = filter === 'all' || filter === 'claw' ?
-            normalizeFollowingPosts(followingPosts || []).map(post => ({
-                kind: 'post', key: `post:${post.id}`, post, time: post.timestamp
-            })) : [];
-        return [...rows, ...posts]
-            .map((entry, index) => ({entry, index}))
-            .sort((a, b) => (b.entry.time - a.entry.time) || (a.index - b.index))
-            .map(({entry}) => entry);
-    }, [visibleItems, followingPosts, filter]);
+    const sections = useMemo(() => sectionNotifications(
+        visibleItems.filter(item => matchesFilter(item, filter)),
+        {isNew, cluster: filter !== 'mentions'}
+    ), [visibleItems, filter, isNew]);
 
     const toggle = useCallback(key => setExpanded(current => {
         const next = new Set(current);
@@ -692,44 +692,33 @@ const Notifications = ({hideHeading}) => {
             </main>
         );
     }
-    const timelineLoaded = items !== null && followingPosts !== null;
-
-    const renderEntry = entry => {
-        if (entry.kind === 'post') return <FollowingPost key={entry.key} post={entry.post} />;
-        const unread = entry.items.some(isNew);
-        if (entry.kind === 'actor') {
-            return (
-                <ClusterRow
-                    key={entry.key}
-                    row={entry}
-                    viewerName={viewerName}
-                    unread={unread}
-                    open={expanded.has(entry.key)}
-                    onToggle={() => toggle(entry.key)}
-                />
-            );
-        }
-        if (entry.kind === 'stack') {
-            return (
-                <StackRow
-                    key={entry.key}
-                    row={entry}
-                    viewerName={viewerName}
-                    unread={unread}
-                    open={expanded.has(entry.key)}
-                    onToggle={() => toggle(entry.key)}
-                />
-            );
-        }
-        return <SingleRow key={entry.key} n={entry.items[0]} viewerName={viewerName} unread={unread} />;
+    const renderRow = row => {
+        const shared = {
+            key: row.key,
+            row,
+            viewerName,
+            open: expanded.has(row.key),
+            onToggle: () => toggle(row.key)
+        };
+        if (row.kind === 'actor') return <ClusterRow {...shared} />;
+        if (row.kind === 'stack') return <StackRow {...shared} />;
+        if (row.kind === 'milestones') return <MilestonesRow {...shared} />;
+        return <SingleRow key={row.key} n={row.items[0]} viewerName={viewerName} />;
     };
 
     let body;
-    if (!timelineLoaded) {
+    if (items === null) {
         body = failed ? null : <ListSkeleton count={8} />;
-    } else if (timeline.length) {
-        body = <ol className={styles.list}>{timeline.map(renderEntry)}</ol>;
-    } else if (filter !== 'all' && (items.length || (followingPosts || []).length)) {
+    } else if (sections.length) {
+        body = sections.map(section => (
+            <section key={section.key} className={styles.section} aria-labelledby={`notifications-${section.key}`}>
+                <h2 className={styles.sectionTitle} id={`notifications-${section.key}`}>
+                    {communityText(SECTION_LABELS[section.key])}
+                </h2>
+                <ol className={styles.list}>{section.rows.map(renderRow)}</ol>
+            </section>
+        ));
+    } else if (filter !== 'all' && items.length) {
         body = <p className={styles.emptyFilter}>{communityText('Nothing here yet.')}</p>;
     } else if (items.length) {
         body = (
@@ -748,7 +737,7 @@ const Notifications = ({hideHeading}) => {
     } else {
         body = (
             <EmptyState icon={Bell} title={communityText('Nothing yet')}>
-                {communityText('Notifications and posts from people you follow show up here.')}
+                {communityText('Replies, comments, loves and new followers show up here.')}
             </EmptyState>
         );
     }
@@ -767,7 +756,7 @@ const Notifications = ({hideHeading}) => {
                 className={styles.tabs}
             />
             {failed ? (
-                !timelineLoaded ? (
+                items === null ? (
                     <StatusMessage error onRetry={() => setAttempt(a => a + 1)}>
                         {communityText("Couldn't load activity.")}
                     </StatusMessage>

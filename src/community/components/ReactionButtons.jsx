@@ -72,7 +72,7 @@ ReactionButtons.propTypes = {
     activeReaction: PropTypes.string,
     onReact: PropTypes.func,
     small: PropTypes.bool,
-    variant: PropTypes.oneOf(['plain', 'bordered', 'vertical']),
+    variant: PropTypes.oneOf(['plain', 'bordered', 'filled', 'vertical']),
     heartKey: PropTypes.string,
     downKey: PropTypes.string,
     disabled: PropTypes.bool,

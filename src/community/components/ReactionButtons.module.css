@@ -54,6 +54,29 @@
     border-color: var(--mw-accent);
 }
 
+.filled .button,
+.filled .buttonOn,
+.filled .buttonDownOn {
+    min-height: 38px;
+    padding: 0 12px;
+    background: var(--bg-raised);
+    font-weight: 700;
+}
+
+.filled .button:hover:enabled,
+.filled .buttonOn:hover:enabled,
+.filled .buttonDownOn:hover:enabled {
+    background: color-mix(in srgb, var(--mw-text) 10%, var(--bg-raised));
+}
+
+.filled .buttonOn {
+    background: color-mix(in srgb, var(--mw-accent) 16%, var(--bg-raised));
+}
+
+.filled .buttonDownOn {
+    background: color-mix(in srgb, var(--mw-danger) 14%, var(--bg-raised));
+}
+
 .vertical {
     align-self: flex-start;
     flex-direction: column;

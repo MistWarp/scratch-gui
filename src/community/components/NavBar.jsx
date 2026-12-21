@@ -1,9 +1,9 @@
 /* eslint-disable max-len */
-import React, {useState, useEffect, useLayoutEffect, useRef} from 'react';
+import React, {useState, useEffect, useRef} from 'react';
 import {Link, useLocation, useNavigate} from 'react-router-dom';
 import {
     Search, Compass, Plus, FolderOpen, Bell, LogIn,
-    Layers3, House, Crown, Shuffle, BookOpen, GraduationCap
+    Layers3, House, Crown, BookOpen, GraduationCap
 } from 'lucide-react';
 import {useUser} from '../UserContext.jsx';
 import api, {editorUrl, projectUrl} from '../api';
@@ -192,11 +192,9 @@ const SearchBox = ({className, containerRef, inputRef, query, onQuery, onFocus, 
     </form>);
 };
 
-const NAV_GAP = 18;
 const MOBILE_NAV_QUERY = '(max-width: 760px)';
 const HIDE_NAV_AFTER = 120;
 const SCROLL_SLOP = 6;
-const MIN_CENTRED_SEARCH = 280;
 
 const NavBar = () => {
     const {text: communityText} = useCommunityIntl();
@@ -221,9 +219,6 @@ const NavBar = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const exploreActive = ['/explore', '/spaces', '/themes', '/bounties'].some(path => location.pathname.startsWith(path));
-    const innerRef = useRef(null);
-    const linksRef = useRef(null);
-    const accountRef = useRef(null);
     const desktopSearchRef = useRef(null);
     const mobileSearchRef = useRef(null);
     const desktopSearchInputRef = useRef(null);
@@ -242,28 +237,6 @@ const NavBar = () => {
         label: isStudent ? communityText('My class') : communityText('Classroom'),
         path: '/classroom'
     }] : [];
-
-    // Centre the desktop search in the bar. It needs equal room on both sides, so reserve the wider of the
-    // left group (logo and links) and the account area, and fall back to sitting between them when too tight.
-    useLayoutEffect(() => {
-        const inner = innerRef.current;
-        const links = linksRef.current;
-        const account = accountRef.current;
-        if (!inner || !links || !account || typeof ResizeObserver === 'undefined') return;
-        const measure = () => {
-            const box = inner.getBoundingClientRect();
-            const side = Math.max(
-                links.getBoundingClientRect().right - box.left,
-                box.right - account.getBoundingClientRect().left
-            ) + NAV_GAP;
-            inner.style.setProperty('--nav-side', `${Math.ceil(side)}px`);
-            inner.dataset.centredSearch = box.width - (2 * side) >= MIN_CENTRED_SEARCH ? 'true' : 'false';
-        };
-        measure();
-        const observer = new ResizeObserver(measure);
-        [inner, links, account].forEach(element => observer.observe(element));
-        return () => observer.disconnect();
-    }, []);
 
     useEffect(() => {
         const seeded = location.pathname === '/search' ?
@@ -526,7 +499,7 @@ const NavBar = () => {
             data-scrolled-away={scrolledAway ? 'true' : null}
             ref={headerRef}
         >
-            <div className={styles.inner} ref={innerRef}>
+            <div className={styles.inner}>
                 <Link
                     to={isStudent ? '/classroom' : '/'}
                     className={styles.brand}
@@ -543,43 +516,34 @@ const NavBar = () => {
                     </span>
                 </Link>
 
-                <nav className={styles.links} ref={linksRef} aria-label={t('nav.main')}>
+                <nav className={styles.links} aria-label={t('nav.main')}>
                     {isStudent ? (
                         <React.Fragment>
-                            <a href={editorUrl()} className={styles.link} aria-label={communityText('New project')} title={communityText('New project')}>
-                                <Plus size={17} />
-                                <span className={styles.linkLabel}>{communityText('New project')}</span>
+                            <a href={editorUrl()} className={styles.link}>
+                                {communityText('New project')}
                             </a>
-                            <Link to="/classroom" className={styles.link} aria-label={communityText('My class')} title={communityText('My class')}>
-                                <BookOpen size={17} />
-                                <span className={styles.linkLabel}>{communityText('My class')}</span>
+                            <Link to="/classroom" className={styles.link}>
+                                {communityText('My class')}
                             </Link>
                         </React.Fragment>
                     ) : (
-                        <a href={editorUrl()} className={styles.link} aria-label={t('nav.create')} title={t('nav.create')}>
-                            <Plus size={17} />
-                            <span className={styles.linkLabel}>{t('nav.create')}</span>
+                        <a href={editorUrl()} className={styles.link}>
+                            {t('nav.create')}
                         </a>
                     )}
                     {isStudent ? null : <Link
                         to="/explore"
                         className={linkClass(exploreActive)}
                         aria-current={exploreActive ? 'page' : null}
-                        aria-label={t('nav.explore')}
-                        title={t('nav.explore')}
                     >
-                        <Compass size={17} />
-                        <span className={styles.linkLabel}>{t('nav.explore')}</span>
+                        {t('nav.explore')}
                     </Link>}
                     {isStudent ? null : <Link
                         to="/random"
                         className={linkClass(randomActive)}
                         aria-current={randomActive ? 'page' : null}
-                        aria-label={t('nav.random')}
-                        title={t('nav.random')}
                     >
-                        <Shuffle size={17} />
-                        <span className={styles.linkLabel}>{t('nav.random')}</span>
+                        {t('nav.random')}
                     </Link>}
                 </nav>
 
@@ -608,7 +572,7 @@ const NavBar = () => {
                     suggestionId="mw-search-suggestions-desktop"
                 />}
 
-                <div className={styles.account} ref={accountRef}>
+                <div className={styles.account}>
                     {isStudent ? null : (
                         <Link
                             to="/perks"
@@ -624,7 +588,7 @@ const NavBar = () => {
                             {isStudent ? null : (
                                 <Link
                                     to="/notifications"
-                                    className={`${styles.iconLink} ${styles.bellLink}`}
+                                    className={styles.iconLink}
                                     title={communityText('Notifications')}
                                     aria-label={unread > 0 ? communityText('Notifications ({value1} unread)', {value1: unread}) : communityText('Notifications')}
                                 >
@@ -669,8 +633,7 @@ const NavBar = () => {
                             busyLabel={communityText('Signing in…')}
                             title={signingIn ? communityText('Signing in') : communityText('Sign in')}
                         >
-                            <LogIn size={19} />
-                            <span className={styles.signInLabel}>{communityText('Sign in')}</span>
+                            {communityText('Sign in')}
                         </Button>
                     )}
                 </div>

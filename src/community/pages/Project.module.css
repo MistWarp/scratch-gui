@@ -189,7 +189,7 @@ a.remixDelta:hover {
 .statsBar {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 6px;
     margin-top: 12px;
 }
 
@@ -197,24 +197,25 @@ a.remixDelta:hover {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 7px 10px;
-    border: 1px solid var(--mw-border);
+    min-height: 38px;
+    padding: 0 12px;
+    border: 0;
     border-radius: var(--radius-xs);
-    background: var(--mw-panel);
+    background: var(--bg-raised);
     color: var(--mw-text-muted);
+    font: inherit;
     font-size: var(--fs-sm);
     font-weight: 700;
 }
 
 .statButton:hover:enabled {
-    border-color: var(--mw-accent);
+    background: color-mix(in srgb, var(--mw-text) 10%, var(--bg-raised));
     color: var(--mw-text);
 }
 
 .statButtonActive {
-    border-color: var(--mw-accent);
     color: var(--accent-strong);
-    background: color-mix(in srgb, var(--mw-accent) 10%, var(--mw-panel));
+    background: color-mix(in srgb, var(--mw-accent) 16%, var(--bg-raised));
 }
 
 .statButton:disabled {
@@ -226,8 +227,26 @@ a.remixDelta:hover {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    color: var(--text-faint);
-    font-size: var(--fs-md);
+    margin-inline-start: 8px;
+    color: var(--text-dim);
+    font-size: var(--fs-sm);
+    white-space: nowrap;
+}
+
+.phoneActions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.phoneActions > * {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.phoneActions > .menuWrap,
+.phoneActions > .ownerVisibility {
+    flex: none;
 }
 
 .menuWrap {
@@ -1089,7 +1108,7 @@ a.remixDelta:hover {
 
     .infoSlot {
         flex: none;
-        height: min(360px, 70vh);
+        min-height: 0;
     }
 
     .bottomGrid {
@@ -1105,30 +1124,38 @@ a.remixDelta:hover {
     }
 
     .page {
-        padding: 14px 12px 64px;
+        padding: 12px 12px 64px;
     }
 
     .topBar {
-        flex-wrap: wrap;
-        gap: 12px;
+        margin-bottom: 12px;
     }
 
-    .topActions {
-        width: 100%;
+    .titleBlock {
+        align-items: flex-start;
+        gap: 10px;
     }
 
-    .topActions > * {
-        flex: 1;
-        justify-content: center;
+    .titleText h1 {
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        font-size: var(--fs-xl);
+        white-space: normal;
+        overflow-wrap: anywhere;
     }
 
-    .topActions > .menuWrap {
-        flex: none;
+    .titleInput {
+        margin-inline-start: -6px;
+        font-size: var(--fs-xl);
     }
 
-    .statsBar {
-        flex-wrap: wrap;
-        row-gap: 8px;
+    .stageRow {
+        gap: 18px;
+    }
+
+    .bottomGrid {
+        margin-top: 26px;
     }
 }
 

@@ -10,7 +10,7 @@ import ProjectThumbnail from './ProjectThumbnail.jsx';
 import SectionHeading from './ui/SectionHeading.jsx';
 import styles from './RelatedProjects.module.css';
 
-const RELATED_COUNT = 3;
+const RELATED_COUNT = 6;
 
 export const rememberProject = id => rememberVisitProject(id);
 

@@ -119,6 +119,10 @@
     .item {
         height: 88px;
     }
+
+    .item:nth-child(n + 4) {
+        display: none;
+    }
 }
 
 @container related (max-height: 326.9px) {
@@ -135,12 +139,33 @@
 
 @media (max-width: 1100px) {
     .list {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        display: flex;
+        gap: 12px;
+        margin-inline: calc(var(--strip-bleed, 0px) * -1);
+        padding-inline: var(--strip-bleed, 0px);
+        overflow-x: auto;
+        scroll-padding-inline: var(--strip-bleed, 0px);
+        scroll-snap-type: x proximity;
+        scrollbar-width: none;
+    }
+
+    .list::-webkit-scrollbar {
+        display: none;
     }
 
     .item {
-        grid-template-columns: minmax(0, 1fr);
-        align-items: start;
+        display: flex;
+        flex: 0 0 200px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        padding: 0;
+        background: none;
+        scroll-snap-align: start;
+    }
+
+    .item:hover {
+        background: none;
     }
 
     .thumb,
@@ -149,18 +174,12 @@
     }
 }
 
-@media (max-width: 520px) {
-    .list {
-        grid-template-columns: minmax(0, 1fr);
+@media (max-width: 620px) {
+    .related {
+        --strip-bleed: 12px;
     }
 
     .item {
-        grid-template-columns: 96px minmax(0, 1fr);
-        align-items: center;
-    }
-
-    .thumb,
-    .thumbFallback {
-        width: 96px;
+        flex-basis: 156px;
     }
 }

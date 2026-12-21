@@ -821,7 +821,7 @@ describe('user pages', () => {
     });
 
     test.each([
-        ['/library', 'Game library'],
+        ['/library', 'Library'],
         ['/followers', 'Followers'],
         ['/following', 'Following']
     ])('sub-page %s', async (rest, suffix) => {

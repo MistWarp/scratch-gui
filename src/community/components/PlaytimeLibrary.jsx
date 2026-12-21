@@ -2,7 +2,7 @@ import {formatCommunityMessage, getCommunityLocale} from '../locale.js';
 import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 import PropTypes from 'prop-types';
 import React from 'react';
-import {Clock3, Gamepad2} from 'lucide-react';
+import {Clock3, Library} from 'lucide-react';
 import {Link} from 'react-router-dom';
 import {projectUrl} from '../api';
 import {formatPlaytime, timeAgoText} from '../format';
@@ -22,17 +22,17 @@ const PlaytimeLibrary = ({
     projects, total, visible, self, loading, error, moreBusy, hasMore, onRetry, onLoadMore
 }) => {
     const {text: communityText, rich: communityRich} = useCommunityText();
-    if (loading) return <StatusMessage compact>{communityText('Loading game library…')}</StatusMessage>;
+    if (loading) return <StatusMessage compact>{communityText('Loading library…')}</StatusMessage>;
     if (error) {
         return (
             <StatusMessage compact error onRetry={onRetry}>
-                {communityText('Could not load this game library.')}
+                {communityText('Could not load this library.')}
             </StatusMessage>
         );
     }
     if (!visible && !self) {
         return (
-            <EmptyState compact icon={Gamepad2} title={communityText('This game library is private')}>
+            <EmptyState compact icon={Library} title={communityText('This library is private')}>
                 {communityText('This user has chosen not to share what they play.')}
             </EmptyState>
         );
@@ -40,8 +40,8 @@ const PlaytimeLibrary = ({
     const libraryProjects = projects.filter(project => typeof project.libraryPublic === 'boolean');
     if (!libraryProjects.length) {
         return (
-            <EmptyState compact icon={Gamepad2} title={communityText('No library games with playtime yet')}>
-                {communityText('Games must be added to the library before their playtime appears here.')}
+            <EmptyState compact icon={Library} title={communityText('No library projects with playtime yet')}>
+                {communityText('Projects must be added to the library before their playtime appears here.')}
             </EmptyState>
         );
     }
@@ -50,8 +50,8 @@ const PlaytimeLibrary = ({
             <div className={styles.summary}>
                 <strong>
                     {total === 1 ?
-                        communityText('1 library game played') :
-                        communityText('{value1} library games played', {
+                        communityText('1 library project played') :
+                        communityText('{value1} library projects played', {
                             value1: total.toLocaleString(getCommunityLocale())
                         })}
                 </strong>
@@ -92,7 +92,7 @@ const PlaytimeLibrary = ({
                         busyLabel={communityText('Loading…')}
                         onClick={onLoadMore}
                     >
-                        {communityText('Load more games')}
+                        {communityText('Load more projects')}
                     </Button>
                 </div>
             ) : null}

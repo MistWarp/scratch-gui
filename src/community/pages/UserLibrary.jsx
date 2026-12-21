@@ -1,6 +1,6 @@
 import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
-import {Gamepad2} from 'lucide-react';
+import {Library} from 'lucide-react';
 import {useParams} from 'react-router-dom';
 import api from '../api';
 import PlaytimeLibrary from '../components/PlaytimeLibrary.jsx';
@@ -53,7 +53,7 @@ const UserLibrary = () => {
         load();
     }, [load]);
 
-    useEffect(() => setPageMeta({title: communityText("{name}'s game library", {name})}), [communityText, name]);
+    useEffect(() => setPageMeta({title: communityText("{name}'s library", {name})}), [communityText, name]);
 
     const loadMore = async () => {
         if (moreBusy || offset >= total) return;
@@ -75,13 +75,13 @@ const UserLibrary = () => {
     return (
         <main className={styles.page}>
             <PageHeader
-                icon={Gamepad2}
+                icon={Library}
                 backTo={`/users/${name}`}
                 backLabel={communityText('Back to profile')}
                 title={self ?
-                    communityText('Your game library') :
-                    communityText("{value1}'s game library", {value1: name})}
-                lead={communityText('Games ranked by total playtime.')}
+                    communityText('Your library') :
+                    communityText("{value1}'s library", {value1: name})}
+                lead={communityText('Projects ranked by total playtime.')}
             />
             <PlaytimeLibrary
                 projects={projects}

@@ -1,0 +1,26 @@
+.clamped {
+    overflow: hidden;
+}
+
+.toggle {
+    display: none;
+    margin-top: 6px;
+    padding: 6px 0;
+    border: 0;
+    background: none;
+    color: var(--accent-strong);
+    font: inherit;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+@media (max-width: 1100px) {
+    .clamped {
+        max-height: 186px;
+    }
+
+    .toggle {
+        display: block;
+    }
+}

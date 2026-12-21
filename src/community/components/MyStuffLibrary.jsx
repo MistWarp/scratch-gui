@@ -104,7 +104,7 @@ const MyStuffLibrary = ({
                             busyLabel={communityText('Loading…')}
                             onClick={onLoadMore}
                         >
-                            {communityText('Load more games')}
+                            {communityText('Load more projects')}
                         </Button>
                     </div>
                 ) : null}
@@ -115,7 +115,7 @@ const MyStuffLibrary = ({
             <EmptyState
                 icon={Library}
                 title={communityText('Your library is empty')}
-                action={<Button as={Link} to="/explore">{communityText('Find games on Explore')}</Button>}
+                action={<Button as={Link} to="/explore">{communityText('Find projects on Explore')}</Button>}
             >
                 {communityText('Use "Save to library" on a project to add it here.')}
             </EmptyState>
@@ -125,12 +125,12 @@ const MyStuffLibrary = ({
         <section className={styles.library}>
             <SectionHeading
                 title={communityText('Library')}
-                lead={communityText('Games you saved, with your playtime and public profile controls.')}
+                lead={communityText('Projects you saved, with your playtime and public profile controls.')}
                 actions={!loading && !error && total ? (
                     <span className={styles.count}>
                         {total === 1 ?
-                            communityText('1 game') :
-                            communityText('{value1} games', {value1: total.toLocaleString(getCommunityLocale())})}
+                            communityText('1 project') :
+                            communityText('{value1} projects', {value1: total.toLocaleString(getCommunityLocale())})}
                     </span>
                 ) : null}
             />

@@ -102,9 +102,9 @@ const Inventory = ({items, error, onRetry}) => {
             <EmptyState
                 icon={Package}
                 title={communityText('Your inventory is empty')}
-                action={<Button as={Link} to="/explore?tag=games">{communityText('Find games to play')}</Button>}
+                action={<Button as={Link} to="/explore">{communityText('Find projects to play')}</Button>}
             >
-                {communityText('Items you collect in MistWarp games will appear here.')}
+                {communityText('Items you collect in MistWarp projects will appear here.')}
             </EmptyState>
         );
     }
@@ -112,7 +112,7 @@ const Inventory = ({items, error, onRetry}) => {
         <section>
             <SectionHeading
                 title={communityText('Inventory')}
-                lead={communityText('Items collected across MistWarp games.')}
+                lead={communityText('Items collected across MistWarp projects.')}
                 actions={items && items.length ? (
                     <span className={styles.count}>
                         {items.length === 1 ? communityText('1 item type') : communityText('{value1} item types', {value1: items.length})}
@@ -766,7 +766,7 @@ const MyStuff = () => {
             setLibraryOffset(Number.isFinite(data.nextOffset) ? data.nextOffset : libraryOffset + 24);
         } catch (e) {
             if (accountContextRef.current === context) {
-                setLibraryVisibilityError(e.message || 'Could not load more library games.');
+                setLibraryVisibilityError(e.message || 'Could not load more library projects.');
             }
         } finally {
             if (accountContextRef.current === context) setLibraryBusy(false);
@@ -827,14 +827,14 @@ const MyStuff = () => {
                         })
                         .catch(e => {
                             if (accountContextRef.current === context) {
-                                setLibraryVisibilityError(e.message || 'Could not save this game to your library.');
+                                setLibraryVisibilityError(e.message || 'Could not save this project to your library.');
                             }
                         });
                 }
             });
         } catch (e) {
             if (accountContextRef.current === context) {
-                setLibraryVisibilityError(e.message || 'Could not remove this game from your library.');
+                setLibraryVisibilityError(e.message || 'Could not remove this project from your library.');
             }
         } finally {
             if (accountContextRef.current === context) setLibraryVisibilityBusy('');
