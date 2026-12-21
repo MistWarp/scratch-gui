@@ -78,7 +78,7 @@ const THEME_TABS = [
 ];
 const DATA_TABS = [
     {key: 'account', label: 'Account data'},
-    {key: 'games', label: 'Games'}
+    {key: 'games', label: 'Projects'}
 ];
 const CUSTOM_THEME_ACTIONS = new Set(['create', 'gradient']);
 const getProjectThemeMode = () => {
@@ -262,7 +262,7 @@ const Settings = () => {
                 setPortableItems((inventoryResult.inventory && inventoryResult.inventory.items) || []);
             })
             .catch(e => {
-                if (!cancelled) setGameDataError(e.message || 'Could not load game data.');
+                if (!cancelled) setGameDataError(e.message || 'Could not load project data.');
             })
             .finally(() => {
                 if (!cancelled) setDataBusy('');
@@ -440,8 +440,8 @@ const Settings = () => {
             if (dataContext.current === context) {
                 setShowRecentActivity(enabled);
                 setPrivacyStatus(enabled ?
-                    'Your game activity and library are visible on your profile.' :
-                    'Your game activity and library are hidden from other users.');
+                    'Your play activity and library are visible on your profile.' :
+                    'Your play activity and library are hidden from other users.');
             }
         } catch (e) {
             if (dataContext.current === context) setPrivacyStatus(e.message || 'Could not update your privacy setting.');
@@ -533,7 +533,7 @@ const Settings = () => {
             setGameSaves(current => current.filter(save => save.projectId !== projectId));
             setSaveToDelete(null);
         } catch (e) {
-            setGameDataError(e.message || 'Could not delete this game save.');
+            setGameDataError(e.message || 'Could not delete this save.');
         } finally {
             setDataBusy('');
         }
@@ -697,7 +697,7 @@ const Settings = () => {
                                     variant="info"
                                     className={styles.noticeBefore}
                                 >
-                                    {communityText('Your Rotur account is under 18, so MistWarp keeps your profile out of user search and creator leaderboards, and keeps your hearts and saves out of activity feeds. Game activity and profile comments start turned off.')}
+                                    {communityText('Your Rotur account is under 18, so MistWarp keeps your profile out of user search and creator leaderboards, and keeps your hearts and saves out of activity feeds. Play activity and profile comments start turned off.')}
                                 </Notice>
                             ) : null}
                             {!user ? <p className={styles.note}>{communityText('Sign in to manage profile privacy.')}</p> : (
@@ -705,8 +705,8 @@ const Settings = () => {
                                     <SwitchRow
                                         checked={showRecentActivity}
                                         disabled={privacyBusy}
-                                        label={communityText('Show game activity and library')}
-                                        description={communityText('Display playtime for games you have added to your public library.')}
+                                        label={communityText('Show play activity and library')}
+                                        description={communityText('Display playtime for projects you have added to your public library.')}
                                         onChange={changeRecentActivityPrivacy}
                                     />
                                     <SwitchRow
@@ -933,10 +933,10 @@ const Settings = () => {
                             {dataTab === 'games' ? <div {...tabPanelProps('settings-data', dataTab)}>
                                 {!user ? (
                                     <SignInPrompt compact onSignIn={login}>
-                                        {communityText('Sign in to manage your game saves and portable items.')}
+                                        {communityText('Sign in to manage your project saves and portable items.')}
                                     </SignInPrompt>
                                 ) : gameDataState === 'loading' ? (
-                                    <StatusMessage compact>{communityText('Loading game data…')}</StatusMessage>
+                                    <StatusMessage compact>{communityText('Loading project data…')}</StatusMessage>
                                 ) : gameDataState === 'error' ? (
                                     <StatusMessage compact error onRetry={() => setGameDataAttempt(value => value + 1)}>
                                         {gameDataError}
@@ -968,7 +968,7 @@ const Settings = () => {
                                             icon={Package}
                                             className={styles.subheading}
                                             title={communityText('Portable items')}
-                                            lead={communityText('Games see only items they define or explicitly allow from other projects.')}
+                                            lead={communityText('Projects see only items they define or explicitly allow from other projects.')}
                                         />
                                         {portableItems.length ? portableItems.map(item => (
                                             <div className={styles.dataAction} key={item.id}>
@@ -980,7 +980,7 @@ const Settings = () => {
                                             </div>
                                         )) : (
                                             <EmptyState compact title={communityText('No portable items')}>
-                                                {communityText('You do not own any portable game items yet.')}
+                                                {communityText('You do not own any portable items yet.')}
                                             </EmptyState>
                                         )}
                                     </React.Fragment>
@@ -1012,7 +1012,7 @@ const Settings = () => {
             {saveToDelete ? (
                 <ConfirmModal
                     icon={Trash2}
-                    title={communityText('Delete game save?')}
+                    title={communityText('Delete this save?')}
                     destructive
                     busy={dataBusy === `game-delete:${saveToDelete.projectId}`}
                     busyLabel={communityText('Deleting…')}

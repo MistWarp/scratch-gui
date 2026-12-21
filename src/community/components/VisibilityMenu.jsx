@@ -10,12 +10,13 @@ const OPTIONS = [
     {value: 'private', label: 'Unshared', icon: Lock}
 ];
 
-const VisibilityMenu = ({value, onChange, disabled = false}) => {
+const VisibilityMenu = ({value, onChange, disabled = false, className = ''}) => {
     const {text: communityText} = useCommunityText();
     const current = OPTIONS.find(option => option.value === value) || OPTIONS[0];
     const CurrentIcon = current.icon;
     return (
         <Dropdown
+            className={className}
             width={210}
             renderTrigger={({open, toggle}) => (
                 <button

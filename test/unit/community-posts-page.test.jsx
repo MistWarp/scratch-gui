@@ -18,6 +18,9 @@ jest.mock('../../src/community/api', () => ({
 jest.mock('../../src/community/UserContext.jsx', () => ({useUser: jest.fn()}));
 jest.mock('../../src/community/rotur.js', () => ({
     forYou: jest.fn(),
+    followingPosts: jest.fn(),
+    latestPosts: jest.fn(),
+    savedPosts: jest.fn(),
     topPosts: jest.fn(),
     searchPosts: jest.fn(),
     pounceAllowance: jest.fn(),
@@ -92,6 +95,65 @@ describe('explore posts', () => {
         expect(texts(wrapper)).toEqual(['Post top']);
         expect(wrapper.find('button[aria-label="Show posts"]').text()).toBe('Popular this month');
         expect(wrapper.find('aside').exists()).toBe(false);
+        wrapper.unmount();
+    });
+
+    test('shows the following feed and pages through it', async () => {
+        rotur.followingPosts
+            .mockResolvedValueOnce({items: [post('f1')], next_cursor: 'c1'})
+            .mockResolvedValueOnce({items: [post('f2')], next_cursor: null});
+        const wrapper = render('/posts?feed=following');
+        await settle(wrapper);
+        expect(rotur.followingPosts).toHaveBeenCalledWith({limit: 20});
+        expect(rotur.forYou).not.toHaveBeenCalled();
+        expect(wrapper.find('button[aria-label="Show posts"]').text()).toBe('Following');
+        await act(async () => {
+            wrapper.find('button').filterWhere(node => node.text() === 'Show more posts')
+                .simulate('click');
+        });
+        await settle(wrapper);
+        expect(rotur.followingPosts).toHaveBeenLastCalledWith({cursor: 'c1'});
+        expect(texts(wrapper)).toEqual(['Post f1', 'Post f2']);
+        wrapper.unmount();
+    });
+
+    test('drops a page that arrives after the account changed', async () => {
+        let finish;
+        rotur.savedPosts
+            .mockResolvedValueOnce({items: [post('mine')], next_cursor: 'c1'})
+            .mockReturnValueOnce(new Promise(resolve => {
+                finish = resolve;
+            }))
+            .mockResolvedValueOnce({items: [post('theirs')], next_cursor: null});
+        const wrapper = render('/posts?feed=saved');
+        await settle(wrapper);
+        await act(async () => {
+            wrapper.find('button').filterWhere(node => node.text() === 'Show more posts')
+                .simulate('click');
+        });
+        useUser.mockReturnValue({user: {username: 'other'}, login: jest.fn()});
+        wrapper.setProps({});
+        wrapper.find('button[aria-label="Show posts"]').simulate('click');
+        await settle(wrapper);
+        await act(async () => {
+            finish({items: [post('late')], next_cursor: null});
+        });
+        await settle(wrapper);
+        expect(texts(wrapper)).toEqual(['Post theirs']);
+        wrapper.unmount();
+    });
+
+    test('does not offer feeds that need an account when signed out', async () => {
+        useUser.mockReturnValue({user: null, login: jest.fn()});
+        rotur.forYou.mockResolvedValue({items: [post('a')], next_cursor: null});
+        const wrapper = render('/posts?feed=saved');
+        await settle(wrapper);
+        expect(rotur.savedPosts).not.toHaveBeenCalled();
+        wrapper.find('button[aria-label="Show posts"]').simulate('click');
+        const labels = wrapper.find('button[role="menuitemradio"]').map(node => node.text());
+        expect(labels).toContain('Latest');
+        expect(labels).not.toContain('Following');
+        expect(labels).not.toContain('Saved');
         wrapper.unmount();
     });
 

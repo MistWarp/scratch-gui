@@ -1,6 +1,20 @@
-import {formatDate, formatDateTime, formatPlaytime, safeDate, timeAgo} from '../../src/community/format';
+import {
+    collapseBlankLines, compactCount, formatDate, formatDateTime, formatPlaytime, safeDate, timeAgo
+} from '../../src/community/format';
 
 describe('community format helpers', () => {
+    test('shortens large counts', () => {
+        expect(compactCount(undefined)).toBe('0');
+        expect(compactCount(999)).toBe('999');
+        expect(compactCount(12345)).toBe('12.3K');
+        expect(compactCount(-3)).toBe('-3');
+    });
+
+    test('collapses runs of blank lines to one', () => {
+        expect(collapseBlankLines('a\n\n\n \nb\nc')).toBe('a\n\nb\nc');
+        expect(collapseBlankLines(null)).toBe('');
+    });
+
     describe('safeDate', () => {
         test('accepts numeric timestamp strings and rejects malformed dates', () => {
             expect(safeDate('1767225600000').getTime()).toBe(1767225600000);

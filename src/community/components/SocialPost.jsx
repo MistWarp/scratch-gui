@@ -1,19 +1,20 @@
 import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 import PropTypes from 'prop-types';
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {Link, useNavigate} from 'react-router-dom';
 import {
-    Bookmark, Check, Copy, CornerDownRight, Edit3, Flag, Heart, Megaphone, MessageCircle,
-    MoreHorizontal, PawPrint, Pin, Repeat2, ShieldOff, Trash2
+    Bookmark, Check, Copy, CornerDownRight, Edit3, Eye, EyeOff, Flag, Heart, Megaphone, MessageCircle,
+    MoreHorizontal, PawPrint, PenSquare, Pin, Repeat2, ShieldOff, ThumbsDown, Trash2, UserMinus
 } from 'lucide-react';
 import api from '../api';
 import rotur from '../rotur.js';
-import {formatDateTime, timeAgo} from '../format.js';
+import {compactCount, formatDateTime, sameUser, timeAgo} from '../format.js';
 import copyText from '../copy-text.js';
 import {postUrl, timestampMs} from '../following-feed.js';
 import {madeWithProject} from '../claw-links.js';
 import {
-    canPounce, mayPromote, postStats, pouncePostLink, promotedBy, replyContext, withLike
+    canPounce, isPlainRepost, mayPromote, normalizePost, postMedia, postStats, pouncePostLink, promotedBy,
+    replyContext, withBookmark, withDislike, withLike, withRating, withRatingState, withRepost
 } from '../claw-posts.js';
 import {useImpression} from '../impressions.js';
 import {useUser} from '../UserContext.jsx';
@@ -26,9 +27,11 @@ import IconButton from './ui/IconButton.jsx';
 import Modal from './ui/Modal.jsx';
 import Notice from './ui/Notice.jsx';
 import PostAttachment from './PostAttachment.jsx';
+import PostComposer from './PostComposer.jsx';
 import PostProjectCard from './PostProjectCard.jsx';
 import PostReasons from './PostReasons.jsx';
 import PounceButton from './PounceButton.jsx';
+import QuotedPost from './QuotedPost.jsx';
 import RichText from './RichText.jsx';
 import UserLink from './UserLink.jsx';
 import styles from './SocialPost.module.css';
@@ -73,9 +76,9 @@ Poll.propTypes = {
     onVote: PropTypes.func.isRequired
 };
 
-const SocialPost = ({
-    initialPost, detail = false, hideReplies = false, showReplyContext = true, onProfile = false, onChange, onDelete,
-    onLayoutChange
+const PostCard = ({
+    initialPost, repost, detail = false, hideReplies = false, showReplyContext = true, onProfile = false, onChange,
+    onDelete, onLayoutChange, onRepostPin
 }) => {
     const {text: communityText} = useCommunityText();
     const {user, login} = useUser();
@@ -87,26 +90,32 @@ const SocialPost = ({
     const [reply, setReply] = useState('');
     const [editing, setEditing] = useState(false);
     const [editText, setEditText] = useState(initialPost.content || '');
-    const [saved, setSaved] = useState(false);
+    const [savedElsewhere, setSavedElsewhere] = useState(false);
+    const [quoting, setQuoting] = useState(false);
+    const [dismissed, setDismissed] = useState('');
     const [blocked, setBlocked] = useState(false);
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [reportTarget, setReportTarget] = useState(null);
     const [reportReason, setReportReason] = useState('');
     const deleteInFlight = useRef(false);
     const articleRef = useRef(null);
-    const mine = Boolean(user && String(user.username).toLowerCase() === String(post.user).toLowerCase());
+    const mine = Boolean(user && sameUser(String(user.username), String(post.user)));
+    const myRepost = Boolean(repost && user && sameUser(String(user.username), String(repost.user)));
     const stats = postStats(post, user && user.username);
-    const {liked} = stats;
+    const {liked, disliked} = stats;
+    const reposted = stats.reposted || myRepost;
+    const saved = stats.bookmarked === null ? savedElsewhere : stats.bookmarked;
     const replies = Array.isArray(post.replies) ? post.replies : [];
     const context = showReplyContext ? replyContext(post) : null;
     const pouncedBy = (Array.isArray(post.pounced_by) ? post.pounced_by : [])
         .filter(name => typeof name === 'string' && name).slice(0, 3);
-    const media = post.attachments && post.attachments.length ? post.attachments :
-        (post.attachment ? [post.attachment] : []);
+    const media = postMedia(post);
 
-    const update = next => {
-        setPost(next);
-        if (onChange) onChange(next);
+    const latest = useRef(post);
+    const update = change => {
+        latest.current = change(latest.current);
+        setPost(latest.current);
+        if (onChange) onChange(latest.current);
     };
     const run = async (name, action) => {
         if (!user) {
@@ -127,6 +136,7 @@ const SocialPost = ({
     };
 
     useEffect(() => {
+        latest.current = initialPost;
         setPost(initialPost);
         setEditText(initialPost.content || '');
     }, [initialPost]);
@@ -138,17 +148,20 @@ const SocialPost = ({
             return;
         }
         if (onLayoutChange) onLayoutChange();
-    }, [editing, notice, error, post.content, post.poll, post.pinned, post.edited_at, pouncedBy.length]);
+    }, [editing, notice, error, post.content, post.poll, post.pinned, post.edited_at, pouncedBy.length, dismissed]);
 
     useImpression(articleRef, post.impression);
 
     useEffect(() => {
         if (!user || !detail) return;
         let active = true;
-        Promise.allSettled([rotur.bookmarks(), rotur.blockedUsers()]).then(([bookmarks, blocks]) => {
+        const savedKnown = postStats(post).bookmarked !== null;
+        Promise.allSettled([
+            savedKnown ? null : rotur.bookmarks(), rotur.blockedUsers()
+        ]).then(([bookmarks, blocks]) => {
             if (!active) return;
-            if (bookmarks.status === 'fulfilled') {
-                setSaved((bookmarks.value || []).some(item => item.id === post.id));
+            if (!savedKnown && bookmarks.status === 'fulfilled') {
+                setSavedElsewhere((bookmarks.value || []).some(item => item.id === post.id));
             }
             if (blocks.status === 'fulfilled') {
                 const blockedNames = Array.isArray(blocks.value) ?
@@ -164,16 +177,53 @@ const SocialPost = ({
         };
     }, [detail, post.id, post.user, user && user.username]);
 
-    const toggleLike = () => run('like', async () => {
-        update(withLike(post, !liked, user.username));
+    const rate = (change, send) => run('like', async () => {
+        update(change);
         try {
-            if (liked) await rotur.unlikePost(post.id);
-            else await rotur.likePost(post.id);
-            api.checkPostMilestones(post.id).catch(() => {});
+            const result = await send();
+            update(current => withRating(current, result));
         } catch (cause) {
-            update(post);
+            update(current => withRatingState(current, {liked, disliked}, user.username));
             throw cause;
         }
+    });
+    const toggleLike = () => rate(current => withLike(current, !liked, user.username), async () => {
+        const result = liked ? await rotur.unlikePost(post.id) : await rotur.likePost(post.id);
+        api.checkPostMilestones(post.id).catch(() => {});
+        return result;
+    });
+    const toggleDislike = () => rate(current => withDislike(current, !disliked, user.username), () => (
+        disliked ? rotur.undislikePost(post.id) : rotur.dislikePost(post.id)
+    ));
+    const toggleRepost = () => run('repost', async () => {
+        if (reposted) {
+            try {
+                await rotur.unrepost(post.id);
+            } catch (cause) {
+                if (cause.code !== 'repost_not_found') throw cause;
+            }
+            update(current => withRepost(current, false));
+            if (myRepost && onDelete) onDelete(repost.id);
+            else setNotice(communityText('Repost removed.'));
+            return;
+        }
+        try {
+            await rotur.repost(post.id);
+        } catch (cause) {
+            if (cause.code !== 'already_reposted') throw cause;
+        }
+        update(current => withRepost(current, true));
+        setNotice(communityText('Reposted to your profile.'));
+    });
+    const hide = kind => run('hide', async () => {
+        if (kind === 'post') await rotur.setNotInterested(post.id, true);
+        else await rotur.setShowFewer(post.user, true);
+        setDismissed(kind);
+    });
+    const undoHide = () => run('hide', async () => {
+        if (dismissed === 'post') await rotur.setNotInterested(post.id, false);
+        else await rotur.setShowFewer(post.user, false);
+        setDismissed('');
     });
     const sendReply = event => {
         event.preventDefault();
@@ -181,11 +231,11 @@ const SocialPost = ({
         if (!content) return;
         run('reply', async () => {
             const created = await rotur.replyToPost(post.id, content);
-            update({
-                ...post,
-                replies: [...replies, {...created, user: created.user || user.username}],
-                reply_count: stats.replyCount + 1
-            });
+            update(current => ({
+                ...current,
+                replies: [...(current.replies || []), {...created, user: created.user || user.username}],
+                reply_count: postStats(current).replyCount + 1
+            }));
             setReply('');
         });
     };
@@ -195,14 +245,15 @@ const SocialPost = ({
         if (!content) return;
         run('edit', async () => {
             const result = await rotur.editPost(post.id, content);
-            update({...post, content, edited_at: result.edited_at || Date.now()});
+            update(current => ({...current, content, edited_at: result.edited_at || Date.now()}));
             setEditing(false);
         });
     };
     const toggleSaved = () => run('save', async () => {
         if (saved) await rotur.unbookmarkPost(post.id);
         else await rotur.bookmarkPost(post.id);
-        setSaved(!saved);
+        setSavedElsewhere(!saved);
+        update(current => withBookmark(current, !saved));
         setNotice(saved ? communityText('Removed from saved posts.') : communityText('Post saved.'));
     });
     const copyLink = async () => {
@@ -220,15 +271,19 @@ const SocialPost = ({
             await rotur.deletePost(post.id);
             setConfirmDelete(false);
             if (onDelete) onDelete(post.id);
-            else navigate(`/users/${post.user}`);
+            else navigate(`/users/${encodeURIComponent(post.user)}`);
         }).finally(() => {
             deleteInFlight.current = false;
         });
     };
+    const pinTarget = myRepost ? repost : post;
+    const canPin = myRepost ? Boolean(onRepostPin) : mine;
     const togglePin = () => run('pin', async () => {
-        if (post.pinned) await rotur.unpinPost(post.id);
-        else await rotur.pinPost(post.id);
-        update({...post, pinned: !post.pinned});
+        if (pinTarget.pinned) await rotur.unpinPost(pinTarget.id);
+        else await rotur.pinPost(pinTarget.id);
+        if (myRepost) onRepostPin(!pinTarget.pinned);
+        else update(current => ({...current, pinned: !post.pinned}));
+        setNotice(pinTarget.pinned ? communityText('Unpinned.') : communityText('Pinned to your profile.'));
     });
     const reportingReply = Boolean(reportTarget && reportTarget.type === 'reply');
     const when = timestampMs(post.timestamp);
@@ -237,7 +292,9 @@ const SocialPost = ({
     const promotable = mayPromote(post, user && user.username);
     const viewsText = views === 1 ? communityText('1 view') : communityText('{value1} views', {value1: views});
     const promoter = detail ? null : promotedBy(post);
-    const pinnedHere = Boolean(onProfile && post.pinned && !detail);
+    const pinnedHere = Boolean(onProfile && !detail && (repost ? repost.pinned : post.pinned));
+    const forYouPost = Boolean(user && !mine && !detail && Array.isArray(post.reasons) && post.reasons.length);
+    const from = typeof post.from === 'string' ? post.from : '';
     const text = String(post.content || '').trim();
     const toggleBlock = () => run('block', async () => {
         if (blocked) await rotur.unblockUser(post.user);
@@ -248,8 +305,39 @@ const SocialPost = ({
             communityText('Blocked {value1}.', {value1: post.user}));
     });
 
+    if (dismissed) {
+        return (
+            <article className={styles.dismissed} ref={articleRef} role="status">
+                <span>
+                    {dismissed === 'post' ?
+                        communityText('You won\'t see this post in For You.') :
+                        communityText('You\'ll see fewer posts from {value1}.', {value1: `@${post.user}`})}
+                </span>
+                <Button autoFocus busy={busy === 'hide'} onClick={undoHide}>{communityText('Undo')}</Button>
+                {error ? <Notice variant="error" className={styles.message}>{error}</Notice> : null}
+            </article>
+        );
+    }
+
     return (
         <article className={detail ? styles.detail : styles.card} ref={articleRef}>
+            {quoting && user ? (
+                <Modal
+                    icon={PenSquare}
+                    title={communityText('Quote post')}
+                    onClose={() => setQuoting(false)}
+                >
+                    <PostComposer
+                        bare
+                        user={user}
+                        quote={post}
+                        onPosted={() => {
+                            setQuoting(false);
+                            setNotice(communityText('Quote posted.'));
+                        }}
+                    />
+                </Modal>
+            ) : null}
             {confirmDelete ? (
                 <ConfirmModal
                     destructive
@@ -313,6 +401,18 @@ const SocialPost = ({
                     <span>{communityText('Pinned')}</span>
                 </p>
             ) : null}
+            {repost ? (
+                <p className={styles.social}>
+                    <Repeat2 size={13} aria-hidden="true" />
+                    <span>
+                        <UserLink username={repost.user}>
+                            {myRepost ?
+                                communityText('You reposted') :
+                                communityText('{value1} reposted', {value1: repost.user})}
+                        </UserLink>
+                    </span>
+                </p>
+            ) : null}
             {pouncedBy.length ? (
                 <p className={styles.social}>
                     <PawPrint size={13} aria-hidden="true" />
@@ -361,7 +461,35 @@ const SocialPost = ({
                                         copyLink();
                                     }}
                                 ><Copy size={15} />{communityText('Copy link')}</DropdownItem>
-                                {mine && !post.is_repost ? (
+                                <DropdownItem
+                                    onClick={() => {
+                                        close();
+                                        toggleSaved();
+                                    }}
+                                >
+                                    <Bookmark size={15} fill={saved ? 'currentColor' : 'none'} />
+                                    {saved ? communityText('Remove from saved posts') : communityText('Save post')}
+                                </DropdownItem>
+                                {forYouPost ? (
+                                    <DropdownItem
+                                        onClick={() => {
+                                            close();
+                                            hide('post');
+                                        }}
+                                    ><EyeOff size={15} />{communityText('Not interested in this post')}</DropdownItem>
+                                ) : null}
+                                {forYouPost && promoter === null ? (
+                                    <DropdownItem
+                                        onClick={() => {
+                                            close();
+                                            hide('author');
+                                        }}
+                                    >
+                                        <UserMinus size={15} />
+                                        {communityText('Show fewer from {value1}', {value1: `@${post.user}`})}
+                                    </DropdownItem>
+                                ) : null}
+                                {mine ? (
                                     <DropdownItem
                                         onClick={() => {
                                             close();
@@ -369,7 +497,7 @@ const SocialPost = ({
                                         }}
                                     ><Edit3 size={15} />{communityText('Edit')}</DropdownItem>
                                 ) : null}
-                                {mine ? (
+                                {canPin ? (
                                     <DropdownItem
                                         onClick={() => {
                                             close();
@@ -377,7 +505,7 @@ const SocialPost = ({
                                         }}
                                     >
                                         <Pin size={15} />
-                                        {post.pinned ? communityText('Unpin') : communityText('Pin')}
+                                        {pinTarget.pinned ? communityText('Unpin') : communityText('Pin')}
                                     </DropdownItem>
                                 ) : null}
                                 {promotable ? (
@@ -424,6 +552,11 @@ const SocialPost = ({
                         )}
                     </Dropdown>
                 </header>
+                {from ? (
+                    <p className={styles.context}>
+                        <UserLink username={from}>{communityText('Posted by {value1}', {value1: `@${from}`})}</UserLink>
+                    </p>
+                ) : null}
                 {context ? (
                     <p className={styles.context}>
                         <CornerDownRight size={13} aria-hidden="true" />
@@ -465,13 +598,13 @@ const SocialPost = ({
                         poll={post.poll}
                         onVote={option => run('vote', async () => {
                             const result = await rotur.votePost(post.id, option);
-                            if (result && result.poll) update({...post, poll: result.poll});
+                            if (result && result.poll) update(current => ({...current, poll: result.poll}));
                         })}
                     />
                 ) : null}
                 {project ? <PostProjectCard project={project} onLayoutChange={onLayoutChange} /> : null}
-                {post.is_repost && post.original_post ? (
-                    <div className={styles.quoted}><SocialPost initialPost={post.original_post} /></div>
+                {post.is_repost ? (
+                    <QuotedPost post={post.original_post} onLayoutChange={onLayoutChange} />
                 ) : null}
                 {detail ? (
                     <p className={styles.stamp}>
@@ -489,30 +622,78 @@ const SocialPost = ({
                         title={communityText('Reply')}
                     >
                         <MessageCircle size={17} aria-hidden="true" />
-                        {stats.replyCount ? <span>{stats.replyCount}</span> : null}
+                        {stats.replyCount ? <span>{compactCount(stats.replyCount)}</span> : null}
                     </Button>
-                    {!post.is_repost && !post.profile_only ? (
+                    {post.profile_only ? null : (
+                        <Dropdown
+                            portal
+                            align="left"
+                            className={styles.repost}
+                            renderTrigger={({open, toggle}) => (
+                                <Button
+                                    disabled={Boolean(busy)}
+                                    aria-label={communityText(
+                                        'Repost or quote, {value1, plural, one {# repost} other {# reposts}}',
+                                        {value1: stats.repostCount}
+                                    )}
+                                    title={communityText('Repost or quote')}
+                                    aria-expanded={open}
+                                    aria-haspopup="menu"
+                                    data-active={reposted ? 'true' : null}
+                                    onClick={user ? toggle : login}
+                                >
+                                    <Repeat2 size={17} aria-hidden="true" />
+                                    {stats.repostCount ? <span>{compactCount(stats.repostCount)}</span> : null}
+                                </Button>
+                            )}
+                        >
+                            {({close}) => (
+                                <React.Fragment>
+                                    <DropdownItem
+                                        onClick={() => {
+                                            close();
+                                            toggleRepost();
+                                        }}
+                                    >
+                                        <Repeat2 size={15} />
+                                        {reposted ? communityText('Undo repost') : communityText('Repost')}
+                                    </DropdownItem>
+                                    <DropdownItem
+                                        onClick={() => {
+                                            close(false);
+                                            setQuoting(true);
+                                        }}
+                                    ><PenSquare size={15} />{communityText('Quote')}</DropdownItem>
+                                </React.Fragment>
+                            )}
+                        </Dropdown>
+                    )}
+                    <div className={styles.rating}>
                         <Button
+                            className={styles.like}
+                            onClick={toggleLike}
                             disabled={Boolean(busy)}
-                            aria-label={communityText('Repost')}
-                            title={communityText('Repost')}
-                            onClick={() => run('repost', async () => {
-                                await rotur.repost(post.id);
-                                setNotice(communityText('Reposted to your profile.'));
-                            })}
-                        ><Repeat2 size={17} aria-hidden="true" /></Button>
-                    ) : null}
-                    <Button
-                        className={styles.like}
-                        onClick={toggleLike}
-                        disabled={Boolean(busy)}
-                        aria-pressed={liked}
-                        aria-label={liked ? communityText('Unlike post') : communityText('Like post')}
-                        title={liked ? communityText('Unlike post') : communityText('Like post')}
-                    >
-                        <Heart size={17} fill={liked ? 'currentColor' : 'none'} aria-hidden="true" />
-                        {stats.likeCount ? <span>{stats.likeCount}</span> : null}
-                    </Button>
+                            aria-pressed={liked}
+                            aria-label={liked ? communityText('Unlike post') : communityText('Like post')}
+                            title={communityText(
+                                '{value1, plural, one {# like} other {# likes}}, ' +
+                                '{value2, plural, one {# dislike} other {# dislikes}}',
+                                {value1: stats.likeCount, value2: stats.dislikeCount}
+                            )}
+                        >
+                            <Heart size={17} fill={liked ? 'currentColor' : 'none'} aria-hidden="true" />
+                            {stats.likeCount || stats.dislikeCount ? <span>{compactCount(stats.score)}</span> : null}
+                        </Button>
+                        <Button
+                            onClick={toggleDislike}
+                            disabled={Boolean(busy)}
+                            aria-pressed={disliked}
+                            aria-label={disliked ? communityText('Undo dislike') : communityText('Dislike post')}
+                            title={disliked ? communityText('Undo dislike') : communityText('Dislike post')}
+                        >
+                            <ThumbsDown size={16} fill={disliked ? 'currentColor' : 'none'} aria-hidden="true" />
+                        </Button>
+                    </div>
                     {canPounce(post) ? (
                         <PounceButton
                             post={post}
@@ -528,15 +709,13 @@ const SocialPost = ({
                             }}
                         />
                     ) : null}
-                    <Button
-                        disabled={Boolean(busy)}
-                        aria-pressed={saved}
-                        aria-label={communityText('Save')}
-                        title={saved ? communityText('Saved') : communityText('Save')}
-                        onClick={toggleSaved}
-                    >
-                        <Bookmark size={17} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
-                    </Button>
+                    {views && !detail ? (
+                        <span className={styles.views} title={viewsText}>
+                            <Eye size={16} aria-hidden="true" />
+                            <span aria-hidden="true">{compactCount(views)}</span>
+                            <span className={styles.hidden}>{viewsText}</span>
+                        </span>
+                    ) : null}
                 </div>
                 {error ? <Notice variant="error" className={styles.message}>{error}</Notice> : null}
                 {notice ? <Notice variant="success" className={styles.message}>{notice}</Notice> : null}
@@ -594,15 +773,45 @@ const SocialPost = ({
     );
 };
 
-SocialPost.propTypes = {
+PostCard.propTypes = {
     initialPost: PropTypes.object.isRequired,
+    repost: PropTypes.object,
     detail: PropTypes.bool,
     hideReplies: PropTypes.bool,
     showReplyContext: PropTypes.bool,
     onProfile: PropTypes.bool,
     onChange: PropTypes.func,
     onDelete: PropTypes.func,
-    onLayoutChange: PropTypes.func
+    onLayoutChange: PropTypes.func,
+    onRepostPin: PropTypes.func
+};
+
+const SocialPost = ({initialPost, onChange, onDelete, ...props}) => {
+    const post = useMemo(() => normalizePost(initialPost), [initialPost]);
+    const original = isPlainRepost(post) && post.original_post && post.original_post.user ? post.original_post : null;
+    const shown = useMemo(() => (original && Array.isArray(post.reasons) ? {
+        ...original,
+        reasons: post.reasons,
+        placement: post.placement,
+        promoted_by: post.promoted_by
+    } : original), [original, post]);
+    if (!original) return <PostCard {...props} initialPost={post} onChange={onChange} onDelete={onDelete} />;
+    return (
+        <PostCard
+            {...props}
+            initialPost={shown}
+            repost={post}
+            onChange={onChange ? next => onChange({...post, original_post: next}) : null}
+            onDelete={onDelete ? () => onDelete(post.id) : null}
+            onRepostPin={onChange ? pinned => onChange({...post, pinned}) : null}
+        />
+    );
+};
+
+SocialPost.propTypes = {
+    initialPost: PropTypes.object.isRequired,
+    onChange: PropTypes.func,
+    onDelete: PropTypes.func
 };
 
 export default SocialPost;

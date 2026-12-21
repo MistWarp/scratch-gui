@@ -243,7 +243,7 @@ export const RailPlaying = ({username}) => {
         <RailCard
             id="home-playing-heading"
             title={text('Continue playing')}
-            action={username ? <QuietLink to={`/users/${username}/library`}>{text('Game library')}</QuietLink> : null}
+            action={username ? <QuietLink to={`/users/${username}/library`}>{text('Library')}</QuietLink> : null}
         >
             <ul className={styles.rows}>
                 {games.map(project => (
@@ -351,7 +351,7 @@ export const RailFollowing = ({onRetry, state, viewerName}) => {
         return (
             <RailCreators
                 viewerName={viewerName}
-                lead={text('Their new games and posts will show up here.')}
+                lead={text('Their new projects and posts will show up here.')}
             />
         );
     }
@@ -376,7 +376,7 @@ export const RailFollowing = ({onRetry, state, viewerName}) => {
                 <p className={styles.lead}>
                     {text('Nothing new from people you follow lately.')}
                     {' '}
-                    <QuietLink to="/explore?sort=recent">{text('See new games')}</QuietLink>
+                    <QuietLink to="/explore?sort=recent">{text('See new projects')}</QuietLink>
                 </p>
             ) : null}
             {updates.length ? (

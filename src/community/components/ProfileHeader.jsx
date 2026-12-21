@@ -6,6 +6,7 @@ import {Calendar, ChevronDown, Link2} from 'lucide-react';
 import {scopedMedia} from '../../modules/rotur-profile';
 import {useCommunityIntl} from '../i18n.jsx';
 import rotur from '../rotur';
+import {compactCount} from '../format.js';
 import Avatar from './Avatar.jsx';
 import ProfileBadges from './ProfileBadges.jsx';
 import ProfileConnections from './ProfileConnections.jsx';
@@ -106,6 +107,11 @@ const ProfileHeader = ({profile, name, theme, isSelf, year, badges, onBadgesChan
                             <Link to={`/users/${encodeURIComponent(name)}/following`}>{following}</Link>
                         ) : null}
                         {following && !isSelf ? <span>{following}</span> : null}
+                        {typeof profile.aura === 'number' ? (
+                            <span title={text('Likes minus dislikes on their Rotur posts')}>
+                                <strong>{compactCount(profile.aura)}</strong><span>{text('aura')}</span>
+                            </span>
+                        ) : null}
                         {year ? <span><Calendar size={14} />{text('Joined {value1}', {value1: year})}</span> : null}
                         {typeof profile.index === 'number' ? (
                             <span>{text('Account #{value1}', {value1: profile.index})}</span>

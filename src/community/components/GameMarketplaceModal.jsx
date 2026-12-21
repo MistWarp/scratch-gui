@@ -116,7 +116,7 @@ const GameMarketplaceModal = ({projectId, productId, isDraft, vm, username, onBl
                 ]);
             })
             .catch(e => {
-                if (!cancelled) setError(e.message || communityText('Could not load this game shop.'));
+                if (!cancelled) setError(e.message || communityText('Could not load this project shop.'));
             })
             .finally(() => {
                 if (!cancelled) setLoading(false);
@@ -171,7 +171,7 @@ const GameMarketplaceModal = ({projectId, productId, isDraft, vm, username, onBl
         <LayerScopeContext.Provider value={scopeStyles.scope}>
             <Modal
                 icon={ShoppingBag}
-                title={productId ? communityText('Purchase game content') : communityText('Game shop')}
+                title={productId ? communityText('Buy from this project') : communityText('Project shop')}
                 onClose={close}
                 dismissDisabled={Boolean(buying)}
                 actions={onBlockProject ? (

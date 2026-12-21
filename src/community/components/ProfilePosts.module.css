@@ -23,3 +23,11 @@
 .virtualRow {
     box-sizing: border-box;
 }
+
+.more {
+    justify-self: center;
+}
+
+.view {
+    justify-self: end;
+}

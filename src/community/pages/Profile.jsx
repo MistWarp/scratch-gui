@@ -4,7 +4,7 @@ import React, {useEffect, useState, useCallback, useMemo, useRef} from 'react';
 import {useLocation, useNavigate, useParams, Link} from 'react-router-dom';
 import {
     UserPlus, UserCheck, MoreHorizontal, ExternalLink, Activity, MessagesSquare, MessageSquare, MessageSquareOff, Pencil, Flag, Coins, Star, Ban,
-    VolumeX, FolderKanban, Palette, Gamepad2, UserX, EyeOff, ShieldCheck
+    VolumeX, FolderKanban, Palette, Gamepad2, Library, UserX, EyeOff, ShieldCheck
 } from 'lucide-react';
 import api, {projectUrl} from '../api';
 import rotur from '../rotur';
@@ -767,10 +767,10 @@ const Profile = () => {
                         {showRecentActivity ? (
                             <section className={styles.section}>
                                 <SectionHeading
-                                    icon={Gamepad2}
+                                    icon={Library}
                                     title={communityText('Recent activity')}
                                     link={`/users/${name}/library`}
-                                    linkLabel={communityText('View game library')}
+                                    linkLabel={communityText('View library')}
                                     actions={isSelf && mwUser.recentActivityVisible === false ? <span className={styles.privateActivity}>{communityText('Only visible to you')}</span> : null}
                                 />
                                 {recentActivity.length ? (
@@ -804,14 +804,14 @@ const Profile = () => {
                                     </div>
                                 ) : (
                                     <EmptyState
-                                        icon={Gamepad2}
+                                        icon={Library}
                                         title={mwUser.recentActivityVisible === false && !isSelf ?
                                             communityText('Activity is private') :
                                             communityText('No recent activity')}
                                     >
                                         {mwUser.recentActivityVisible === false && !isSelf ?
                                             communityText('This user has chosen not to share what they play.') :
-                                            communityText('Games added to the library will appear here after they are played.')}
+                                            communityText('Projects added to the library will appear here after they are played.')}
                                     </EmptyState>
                                 )}
                             </section>

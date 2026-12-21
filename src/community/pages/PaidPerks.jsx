@@ -40,8 +40,8 @@ const MISTWARP_ROWS = [
     ['Rotur storage, shared with your other Rotur apps', 'storageBytes', decimalSize, 'storage', 'rotur'],
     ['Total project assets', 'maxProjectAssetsBytes', binarySize, 'storage'],
     ['Largest project asset', 'maxProjectAssetBytes', binarySize, 'storage'],
-    ['Game save storage', 'gameSaveStorageBytes', decimalSize, 'games'],
-    ['Game inventory items', 'maxGameInventoryItems', count, 'games']
+    ['Project save storage', 'gameSaveStorageBytes', decimalSize, 'games'],
+    ['Project inventory items', 'maxGameInventoryItems', count, 'games']
 ];
 
 const Cell = ({value, format}) => {
@@ -243,7 +243,7 @@ const PaidPerks = () => {
             <section className={styles.section}>
                 <SectionHeading icon={Check} title={communityText('Compare the details')} lead={communityText('Check the tools and allowances included with each membership.')} />
                 <UnderlineTabs
-                    items={[{key: 'tools', label: communityText('Creator tools')}, {key: 'storage', label: communityText('Storage')}, {key: 'games', label: communityText('Games')}]}
+                    items={[{key: 'tools', label: communityText('Creator tools')}, {key: 'storage', label: communityText('Storage')}, {key: 'games', label: communityText('Projects')}]}
                     value={comparison}
                     onChange={setComparison}
                     ariaLabel={communityText('Membership comparison')}

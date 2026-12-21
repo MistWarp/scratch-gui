@@ -9,7 +9,7 @@ import {formatDate} from './format.js';
 
 export const SYSTEM_TYPES = [
     'standing', 'moderation', 'project_hidden', 'project_restored', 'news', 'report_update',
-    'post_milestone', 'claw_weekly_recap', 'claw_teen_lock',
+    'post_milestone', 'claw_weekly_recap', 'claw_teen_lock', 'content_removed', 'content_restored',
     'classroom_retention_warning', 'classroom_turned_in', 'classroom_released', 'classroom_co_teacher',
     'classroom_transferred', 'classroom_returned'
 ];
@@ -153,6 +153,22 @@ const count = value => {
     return Number.isFinite(number) && number > 0 ? number : 0;
 };
 
+const describeModeratedPost = (n, t) => {
+    const reason = typeof n.reason === 'string' ? n.reason.trim() : '';
+    const removed = n.type === 'content_removed';
+    if (n.content_type === 'reply') {
+        if (!removed) return t('Your reply is back');
+        return reason ? t('Your reply was removed: {reason}', {reason}) : t('Your reply was removed');
+    }
+    if (n.content_type === 'post') {
+        if (!removed) return t('Your post is back');
+        return reason ? t('Your post was removed: {reason}', {reason}) : t('Your post was removed');
+    }
+    const message = [n.body, n.title].find(value => typeof value === 'string' && value.trim());
+    if (message) return t.plain(message);
+    return removed ? t('Something you posted was removed') : t('Something you posted is back');
+};
+
 export const describeNotification = (n, t, actor) => {
     if (isMilestoneNotification(n)) return t.plain(milestoneText(n));
     if (n.type === 'post_milestone') {
@@ -174,6 +190,7 @@ export const describeNotification = (n, t, actor) => {
     if (n.type === 'claw_teen_lock') {
         return typeof n.body === 'string' && n.body.trim() ? t.plain(n.body) : t('Your claw settings changed');
     }
+    if (n.type === 'content_removed' || n.type === 'content_restored') return describeModeratedPost(n, t);
     const strong = value => <strong>{value}</strong>;
     const project = n.projectTitle ? strong(n.projectTitle) : null;
     const pull = n.pull ? String(n.pull) : '';
@@ -372,19 +389,44 @@ export const describeGroup = (row, t, actor, actions) => {
 export const describeStack = (row, t, actor, other) => {
     const others = row.actors.length - 1;
     const two = others === 1;
+    const many = row.targets.length > 1;
     const first = row.items[0];
     const project = first.projectTitle ? <strong>{first.projectTitle}</strong> : null;
     const space = <strong>{first.spaceTitle}</strong>;
     switch (row.type) {
-    case 'like': return two ?
-        t('{actor} and {other} liked your post', {actor, other}) :
-        t('{actor} and {count, plural, one {# other} other {# others}} liked your post', {actor, count: others});
-    case 'repost': return two ?
-        t('{actor} and {other} reposted your post', {actor, other}) :
-        t('{actor} and {count, plural, one {# other} other {# others}} reposted your post', {actor, count: others});
-    case 'pounce': return two ?
-        t('{actor} and {other} pounced your post', {actor, other}) :
-        t('{actor} and {count, plural, one {# other} other {# others}} pounced your post', {actor, count: others});
+    case 'like':
+        if (!others) return t('{actor} liked {count} of your posts', {actor, count: row.targets.length});
+        if (many) {
+            return two ?
+                t('{actor} and {other} liked your posts', {actor, other}) :
+                t('{actor} and {count, plural, one {# other} other {# others}} liked your posts',
+                    {actor, count: others});
+        }
+        return two ?
+            t('{actor} and {other} liked your post', {actor, other}) :
+            t('{actor} and {count, plural, one {# other} other {# others}} liked your post', {actor, count: others});
+    case 'repost':
+        if (!others) return t('{actor} reposted {count} of your posts', {actor, count: row.targets.length});
+        if (many) {
+            return two ?
+                t('{actor} and {other} reposted your posts', {actor, other}) :
+                t('{actor} and {count, plural, one {# other} other {# others}} reposted your posts',
+                    {actor, count: others});
+        }
+        return two ?
+            t('{actor} and {other} reposted your post', {actor, other}) :
+            t('{actor} and {count, plural, one {# other} other {# others}} reposted your post', {actor, count: others});
+    case 'pounce':
+        if (!others) return t('{actor} pounced {count} of your posts', {actor, count: row.targets.length});
+        if (many) {
+            return two ?
+                t('{actor} and {other} pounced your posts', {actor, other}) :
+                t('{actor} and {count, plural, one {# other} other {# others}} pounced your posts',
+                    {actor, count: others});
+        }
+        return two ?
+            t('{actor} and {other} pounced your post', {actor, other}) :
+            t('{actor} and {count, plural, one {# other} other {# others}} pounced your post', {actor, count: others});
     case 'follow': return two ?
         t('{actor} and {other} followed you', {actor, other}) :
         t('{actor} and {count, plural, one {# other} other {# others}} followed you', {actor, count: others});
@@ -392,6 +434,13 @@ export const describeStack = (row, t, actor, other) => {
         t('{actor} and {other} joined {space}', {actor, other, space}) :
         t('{actor} and {count, plural, one {# other} other {# others}} joined {space}', {actor, count: others, space});
     default:
+        if (!others) return t('{actor} loved {count} of your projects', {actor, count: row.targets.length});
+        if (many) {
+            return two ?
+                t('{actor} and {other} loved your projects', {actor, other}) :
+                t('{actor} and {count, plural, one {# other} other {# others}} loved your projects',
+                    {actor, count: others});
+        }
         if (project) {
             return two ?
                 t('{actor} and {other} loved {project}', {actor, other, project}) :
@@ -405,6 +454,9 @@ export const describeStack = (row, t, actor, other) => {
     }
 };
 
+export const describeMilestones = (row, t) =>
+    t('{count} of your posts passed new view counts', {count: row.items.length});
+
 export const describeAction = (n, t) => {
     const project = n.projectTitle ? <strong>{n.projectTitle}</strong> : null;
     switch (n.type) {
@@ -415,6 +467,8 @@ export const describeAction = (n, t) => {
     case 'love': return project ? t('Loved {project}', {project}) : t('Loved your project');
     case 'comment': return project ? t('Commented on {project}', {project}) : t('Commented on your project');
     case 'remix': return project ? t('Remixed {project}', {project}) : t('Remixed your project');
+    case 'post_milestone': return t('Passed {count, plural, one {# view} other {# views}}',
+        {count: count(n.milestone)});
     default: return null;
     }
 };

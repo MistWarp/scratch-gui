@@ -20,7 +20,7 @@ import styles from './game-items-modal.css';
 
 const messages = defineMessages({
     title: {
-        defaultMessage: 'Game Items',
+        defaultMessage: 'Project items',
         description: 'Title for game items window',
         id: 'mw.gameItemsModal.title'
     }
@@ -400,8 +400,8 @@ class GameItemsModalComponent extends React.Component {
                 <div className={styles.formRow}>
                     <label className={styles.formLabel}>
                         <FormattedMessage
-                            defaultMessage="Awardable by game code"
-                            description="Label for game awardable toggle"
+                            defaultMessage="Awardable by project code"
+                            description="Label for project awardable toggle"
                             id="mw.gameItemsModal.awardable"
                         />
                     </label>
@@ -531,7 +531,7 @@ class GameItemsModalComponent extends React.Component {
                                     'Items are cross-project collectables saved to each player. ' +
                                     'They are never sold directly. Award them with blocks and read them back anywhere.'
                                 }
-                                description="Help text explaining game items"
+                                description="Help text explaining project items"
                                 id="mw.gameItemsModal.itemsHelp"
                             />
                         </p>

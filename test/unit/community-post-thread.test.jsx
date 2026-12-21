@@ -118,7 +118,7 @@ describe('post page threads', () => {
                 .simulate('submit');
         });
         await settle(wrapper);
-        expect(rotur.replyToPost).toHaveBeenCalledWith('p1', 'Nice');
+        expect(rotur.replyToPost).toHaveBeenCalledWith('p1', 'Nice', {});
         expect(wrapper.find('article').map(node => node.find('RichText').first()
             .prop('text'))).toEqual(['Post p1', 'Nice']);
         wrapper.unmount();

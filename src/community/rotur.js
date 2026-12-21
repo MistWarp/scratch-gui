@@ -153,12 +153,14 @@ const clickAction = async (scopes, action) => {
 };
 
 const postBody = (content, options, madeWith) => {
-    const body = {content, os: 'MistWarp', made_with: madeWith};
+    const body = {content, os: 'MistWarp'};
+    if (madeWith) body.made_with = madeWith;
     if (options.attachment) body.attachment = options.attachment;
     if (options.attachments) body.attachments = options.attachments.join(',');
     if (options.profileOnly) body.profile_only = '1';
     if (options.poll) body.poll = options.poll;
     if (options.scheduledFor) body.scheduled_for = options.scheduledFor;
+    if (options.quoteOf) body.quote_of = options.quoteOf;
     return body;
 };
 
@@ -220,6 +222,29 @@ const thread = (id, {sort = 'relevant', limit = 20} = {}) => optionalEndpoint('t
 const threadReplies = (id, {sort = 'relevant', cursor, limit = 20} = {}) => get(postPath(id, '/replies'), {
     sort, cursor: cursor || '', limit
 }, {optionalAuth: true}).then(data => asPage(data) || {items: [], next_cursor: null});
+
+const FEED_PAGE = 20;
+const emptyPage = () => ({items: [], next_cursor: null});
+
+const feedPage = (path, {cursor, limit = FEED_PAGE} = {}, {optionalAuth = true} = {}) => get(path, {
+    shape: 'v2', limit, cursor: cursor || null
+}, {optionalAuth}).then(data => asPage(data) || emptyPage());
+
+const viewerFeed = async (path, {prompt = false, ...options} = {}) => {
+    if (!(await ensureScopes(['posts:view'], {prompt}))) {
+        throw new Error(formatCommunityMessage('MistWarp needs your permission on Rotur to do this.'));
+    }
+    return feedPage(path, options, {optionalAuth: false});
+};
+
+const userPath = (username, rest) => `/v2/users/${encodeURIComponent(username)}${rest}`;
+
+const userPosts = async (username, options) => {
+    const page = await feedPage(userPath(username, '/posts'), options);
+    return {...page, pinned: Array.isArray(page.pinned) ? page.pinned.filter(item => item && item.id) : []};
+};
+
+const forYouChoice = (path, on) => mutate(path, {method: on ? 'PUT' : 'DELETE', scopes: ['posts:like']});
 
 const pounceAllowance = () => (roturToken() ? optionalEndpoint('pounces', async () => {
     const data = await get('/v2/me/pounces');
@@ -300,11 +325,16 @@ const rotur = {
         ['posts:create'],
         client => client.posts.create(content, {profileOnly: true, os: 'MistWarp'})
     ),
-    createPost: (content, {madeWith, ...options} = {}) => (madeWith ?
+    createPost: (content, {madeWith, ...options} = {}) => (madeWith || options.quoteOf ?
         mutate('/v2/posts', {method: 'POST', body: postBody(content, options, madeWith), scopes: ['posts:create']}) :
         authenticatedAction(['posts:create'], client => client.posts.create(content, {...options, os: 'MistWarp'}))),
     post: id => get(postPath(id), {}, {optionalAuth: true}),
     forYou,
+    followingPosts: options => viewerFeed('/v2/feed/following', options),
+    latestPosts: options => feedPage('/v2/posts', options),
+    savedPosts: options => viewerFeed('/v2/me/bookmarks', options),
+    userPosts,
+    userReplies: (username, options) => feedPage(userPath(username, '/replies'), options),
     thread,
     threadReplies,
     pounceAllowance,
@@ -322,11 +352,16 @@ const rotur = {
         params: {rating: 0},
         scopes: ['posts:like']
     }),
-    replyToPost: (id, content) => authenticatedAction(
-        ['posts:reply'],
-        client => client.posts.reply(id, content)
-    ),
-    repost: id => authenticatedAction(['posts:repost'], client => client.posts.repost(id)),
+    dislikePost: id => mutate(postPath(id, '/dislike'), {method: 'PUT', scopes: ['posts:like']}),
+    undislikePost: id => mutate(postPath(id, '/dislike'), {method: 'DELETE', scopes: ['posts:like']}),
+    replyToPost: (id, content, {madeWith, ...options} = {}) => mutate(postPath(id, '/replies'), {
+        body: postBody(content, options, madeWith),
+        scopes: ['posts:reply']
+    }),
+    repost: id => mutate(postPath(id, '/repost'), {scopes: ['posts:repost']}),
+    unrepost: id => mutate(postPath(id, '/repost'), {method: 'DELETE', scopes: ['posts:repost']}),
+    setNotInterested: (id, on) => forYouChoice(`/v2/me/claw/not-interested/${encodeURIComponent(id)}`, on),
+    setShowFewer: (username, on) => forYouChoice(`/v2/me/claw/show-fewer/${encodeURIComponent(username)}`, on),
     editPost: (id, content) => authenticatedAction(
         ['posts:manage'],
         client => client.posts.edit(id, content)

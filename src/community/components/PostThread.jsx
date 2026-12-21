@@ -1,17 +1,16 @@
 import PropTypes from 'prop-types';
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {MessageCircle} from 'lucide-react';
 import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 import rotur from '../rotur.js';
 import {postUrl} from '../following-feed.js';
-import {useClawPostLength} from '../claw-limits.js';
 import {useUser} from '../UserContext.jsx';
-import Avatar from './Avatar.jsx';
 import Button from './ui/Button.jsx';
 import EmptyState from './ui/EmptyState.jsx';
 import Notice from './ui/Notice.jsx';
 import SelectMenu from './ui/SelectMenu.jsx';
+import PostComposer from './PostComposer.jsx';
 import SocialPost from './SocialPost.jsx';
 import styles from './PostThread.module.css';
 
@@ -67,15 +66,15 @@ const SORTS = ['relevant', 'latest'];
 const ThreadReplies = ({post, replies, onReplied}) => {
     const {text: communityText} = useCommunityText();
     const {user, login} = useUser();
-    const maxLength = useClawPostLength(user);
     const [sort, setSort] = useState('relevant');
     const [items, setItems] = useState(replies.items);
     const [cursor, setCursor] = useState(replies.next_cursor);
-    const [draft, setDraft] = useState('');
     const [busy, setBusy] = useState('');
+    const posted = useRef([]);
     const [error, setError] = useState('');
 
     useEffect(() => {
+        posted.current = [];
         setSort('relevant');
         setItems(replies.items);
         setCursor(replies.next_cursor);
@@ -88,7 +87,8 @@ const ThreadReplies = ({post, replies, onReplied}) => {
         setError('');
         try {
             const page = await rotur.threadReplies(post.id, {sort: next});
-            setItems(page.items);
+            const listed = new Set(page.items.map(item => item.id));
+            setItems([...posted.current.filter(item => !listed.has(item.id)), ...page.items]);
             setCursor(page.next_cursor);
         } catch (cause) {
             setSort(sort);
@@ -99,32 +99,21 @@ const ThreadReplies = ({post, replies, onReplied}) => {
     };
 
     const replace = next => setItems(current => current.map(item => (item.id === next.id ? next : item)));
-    const remove = id => setItems(current => current.filter(item => item.id !== id));
+    const remove = id => {
+        posted.current = posted.current.filter(item => item.id !== id);
+        setItems(current => current.filter(item => item.id !== id));
+    };
 
-    const send = async event => {
-        event.preventDefault();
-        const content = draft.trim();
-        if (!content || busy) return;
-        setBusy('reply');
-        setError('');
-        try {
-            const created = await rotur.replyToPost(post.id, content);
-            const reply = {
-                ...created,
-                id: created && created.id ? String(created.id) : `local-${Date.now()}`,
-                user: (created && created.user) || user.username,
-                content: (created && created.content) || content,
-                timestamp: (created && created.timestamp) || Date.now(),
-                reply_to: post.id
-            };
-            setItems(current => [reply, ...current]);
-            setDraft('');
-            if (onReplied) onReplied(reply);
-        } catch (cause) {
-            setError(cause.message || communityText('Could not post your reply.'));
-        } finally {
-            setBusy('');
-        }
+    const added = created => {
+        const reply = {
+            ...created,
+            id: created.id ? String(created.id) : `local-${Date.now()}`,
+            timestamp: created.timestamp || Date.now(),
+            reply_to: post.id
+        };
+        posted.current = [reply, ...posted.current];
+        setItems(current => [reply, ...current]);
+        if (onReplied) onReplied(reply);
     };
 
     const more = async () => {
@@ -133,8 +122,10 @@ const ThreadReplies = ({post, replies, onReplied}) => {
         setError('');
         try {
             const page = await rotur.threadReplies(post.id, {sort, cursor});
-            const seen = new Set(items.map(item => item.id));
-            setItems(current => [...current, ...page.items.filter(item => !seen.has(item.id))]);
+            setItems(current => {
+                const seen = new Set(current.map(item => item.id));
+                return [...current, ...page.items.filter(item => !seen.has(item.id))];
+            });
             setCursor(page.next_cursor);
         } catch (cause) {
             setError(cause.message || communityText('Could not load more replies.'));
@@ -146,20 +137,7 @@ const ThreadReplies = ({post, replies, onReplied}) => {
     return (
         <section className={styles.replies} aria-label={communityText('Replies')}>
             {user ? (
-                <form className={styles.composer} onSubmit={send}>
-                    <Avatar username={user.username} size={32} />
-                    <textarea
-                        aria-label={communityText('Post your reply')}
-                        value={draft}
-                        maxLength={maxLength}
-                        rows={2}
-                        placeholder={communityText('Post your reply')}
-                        onChange={event => setDraft(event.target.value)}
-                    />
-                    <Button type="submit" variant="primary" busy={busy === 'reply'} disabled={!draft.trim()}>
-                        {communityText('Reply')}
-                    </Button>
-                </form>
+                <PostComposer user={user} replyTo={post} onPosted={added} />
             ) : <Button onClick={login}>{communityText('Sign in to reply')}</Button>}
             {error ? <Notice variant="error">{error}</Notice> : null}
             {items.length > 1 || sort !== 'relevant' ? (

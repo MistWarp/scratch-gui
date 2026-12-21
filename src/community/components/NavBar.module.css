@@ -10,21 +10,21 @@
 
 .inner {
     position: relative;
-    max-width: none;
-    margin: 0;
+    box-sizing: border-box;
     width: 100%;
-    height: 48px;
+    max-width: var(--maxw);
+    height: 50px;
+    margin: 0 auto;
     display: flex;
-    align-items: center;
-    gap: 18px;
-    padding: 0 12px;
+    align-items: stretch;
+    padding: 0 var(--space-4);
 }
 
 .brand {
     display: flex;
     align-items: center;
-    height: 100%;
-    gap: 10px;
+    gap: 9px;
+    padding-inline-end: 14px;
 }
 
 .logo {
@@ -55,39 +55,39 @@
 
 .links {
     display: flex;
-    gap: 2px;
 }
 
 .link {
     display: flex;
     align-items: center;
-    height: 36px;
-    gap: 7px;
-    padding: 0 12px;
-    border-radius: var(--radius-xs);
+    padding: 0 15px;
     color: var(--menu-bar-foreground, #fff);
-    font-weight: 600;
+    font-weight: 700;
     font-size: var(--fs-md);
 }
 
-.link:hover {
-    background: var(--menu-bar-hover, color-mix(in srgb, var(--menu-bar-foreground, #fff) 12%, transparent));
+.link:hover,
+.iconLink:hover,
+.account > div:hover,
+.linkActive {
+    background: color-mix(in srgb, #000 16%, transparent);
 }
 
-.linkActive {
-    background: var(--menu-bar-pressed, color-mix(in srgb, var(--menu-bar-foreground, #fff) 16%, transparent));
-    font-weight: 600;
+.link:focus-visible,
+.iconLink:focus-visible {
+    outline-offset: -3px;
 }
 
 .search {
     position: relative;
     flex: 1 1 0;
     min-width: 0;
-    max-width: 440px;
-    margin-inline: auto;
     display: flex;
     align-items: center;
-    align-self: center;
+}
+
+.desktopSearch {
+    margin-inline: 12px;
 }
 
 .mobileSearch {
@@ -115,15 +115,15 @@
     border: 1px solid transparent;
     border-radius: var(--radius-xs);
     padding: 0 14px 0 38px;
-    background: var(--menu-bar-hover, color-mix(in srgb, var(--menu-bar-foreground, #fff) 12%, transparent));
+    background: color-mix(in srgb, #000 12%, transparent);
     color: var(--menu-bar-foreground, #fff);
     font-size: var(--fs-md);
     outline: none;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
+    transition: background-color 0.15s ease;
 }
 
 .searchInput:hover {
-    border-color: color-mix(in srgb, var(--menu-bar-foreground, #fff) 30%, transparent);
+    background: color-mix(in srgb, #000 18%, transparent);
 }
 
 .searchInput:focus {
@@ -273,33 +273,23 @@ a.suggestionMeta:hover {
 
 .account {
     display: flex;
-    align-items: center;
-    gap: 2px;
+    align-items: stretch;
     flex-shrink: 0;
 }
 
 .iconLink {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
-    border-radius: var(--radius-xs);
+    width: 46px;
     color: var(--menu-bar-foreground, #fff);
-}
-
-.iconLink:hover {
-    background: var(--menu-bar-hover, color-mix(in srgb, var(--menu-bar-foreground, #fff) 12%, transparent));
-}
-
-.bellLink {
-    position: relative;
 }
 
 .bellBadge {
     position: absolute;
-    top: 2px;
-    right: 0;
+    top: 8px;
+    left: calc(50% + 2px);
     min-width: 16px;
     height: 16px;
     padding: 0 4px;
@@ -316,15 +306,10 @@ a.suggestionMeta:hover {
     display: flex;
     align-items: center;
     gap: 8px;
-    height: 36px;
-    padding: 0 8px;
+    padding: 0 10px;
     cursor: pointer;
-    border-radius: var(--radius-xs);
     color: var(--menu-bar-foreground, #fff);
-}
-
-.account > div:hover {
-    background: var(--menu-bar-hover, color-mix(in srgb, var(--menu-bar-foreground, #fff) 12%, transparent));
+    font-weight: 700;
 }
 
 .account [class*="menuBarMenu"] {
@@ -333,26 +318,13 @@ a.suggestionMeta:hover {
 }
 
 .account > .signIn {
-    margin-inline-start: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    height: 36px;
-    min-height: 36px;
-    padding: 0 12px;
+    padding: 0 15px;
     border: 0;
-    border-radius: var(--radius-xs);
-    background: var(--menu-bar-hover, color-mix(in srgb, var(--menu-bar-foreground, #fff) 14%, transparent));
+    border-radius: 0;
+    background: none;
     color: var(--menu-bar-foreground, #fff);
     font-size: var(--fs-md);
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.signInLabel {
-    font-weight: 600;
-    white-space: nowrap;
+    font-weight: 700;
 }
 
 .account > .signIn:hover:not(:disabled) {
@@ -362,28 +334,6 @@ a.suggestionMeta:hover {
 .account > .signIn:disabled {
     opacity: 0.6;
     cursor: default;
-}
-
-.loginError {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 8px 16px;
-    font-size: var(--fs-md);
-    color: #fff;
-    background: var(--mw-danger);
-}
-
-.loginErrorClose {
-    margin-inline-start: auto;
-    border: none;
-    background: none;
-    color: inherit;
-    font-size: var(--fs-xl);
-    line-height: 1;
-    cursor: pointer;
 }
 
 @media (max-width: 760px) {
@@ -411,6 +361,7 @@ a.suggestionMeta:hover {
 
     .brand {
         min-width: 0;
+        padding-inline-end: 0;
     }
 
     .brandText {
@@ -429,6 +380,10 @@ a.suggestionMeta:hover {
         padding-inline-end: 0;
     }
 
+    .account > .signIn {
+        display: none;
+    }
+
     .desktopSearch {
         display: none;
     }
@@ -436,7 +391,7 @@ a.suggestionMeta:hover {
     .mobileSearch {
         position: absolute;
         top: 8px;
-        right: max(61px, calc(env(safe-area-inset-right) + 51px));
+        right: max(12px, env(safe-area-inset-right));
         left: max(58px, calc(env(safe-area-inset-left) + 48px));
         z-index: 55;
         display: flex;
@@ -576,40 +531,21 @@ a.suggestionMeta:hover {
     }
 }
 
-@media (min-width: 761px) and (max-width: 1120px) {
-    .linkLabel {
+@media (min-width: 761px) and (max-width: 900px) {
+    .brandText {
         display: none;
     }
-}
 
-@media (min-width: 761px) {
-    .inner[data-centred-search="true"] .desktopSearch {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        width: min(440px, calc(100% - 2 * var(--nav-side, 0px)));
-        max-width: none;
-        margin: 0;
-        transform: translate(-50%, -50%);
-    }
-
-    .inner[data-centred-search="true"] .account {
-        margin-inline-start: auto;
-    }
-}
-
-@media (max-width: 900px) {
-    .signInLabel {
-        display: none;
+    .link {
+        padding: 0 11px;
     }
 }
 
 @media (max-width: 360px) {
     .mobileSearch {
-        right: max(61px, calc(env(safe-area-inset-right) + 51px));
+        right: max(12px, env(safe-area-inset-right));
         left: max(52px, calc(env(safe-area-inset-left) + 42px));
     }
-
 
     .mobileSearchLoggedIn {
         right: max(88px, calc(env(safe-area-inset-right) + 78px));

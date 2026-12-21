@@ -72,7 +72,7 @@ describe('Settings privacy for under-18 accounts', () => {
         api.getUser.mockResolvedValue({recentActivityVisible: false, commentsOff: true});
         const wrapper = await renderSettings('privacy');
         expect(wrapper.text()).toContain('Your Rotur account is under 18');
-        expect(switchRow(wrapper, 'Show game activity and library').prop('checked')).toBe(false);
+        expect(switchRow(wrapper, 'Show play activity and library').prop('checked')).toBe(false);
         expect(switchRow(wrapper, 'Allow comments on your profile').prop('checked')).toBe(false);
         wrapper.unmount();
     });
@@ -82,7 +82,7 @@ describe('Settings privacy for under-18 accounts', () => {
         api.getUser.mockResolvedValue({recentActivityVisible: true, commentsOff: false});
         const wrapper = await renderSettings('privacy');
         expect(wrapper.text()).not.toContain('under 18');
-        expect(switchRow(wrapper, 'Show game activity and library').prop('checked')).toBe(true);
+        expect(switchRow(wrapper, 'Show play activity and library').prop('checked')).toBe(true);
         expect(switchRow(wrapper, 'Allow comments on your profile').prop('checked')).toBe(true);
         wrapper.unmount();
     });

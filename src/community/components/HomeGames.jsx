@@ -1,6 +1,6 @@
 import PropTypes from 'prop-types';
 import React, {useEffect, useState} from 'react';
-import {Gamepad2} from 'lucide-react';
+import {Blocks} from 'lucide-react';
 import api from '../api';
 import {useCommunityIntl} from '../i18n.jsx';
 import GameCard, {CardSkeleton} from './GameCard.jsx';
@@ -94,16 +94,18 @@ const HomeGames = ({followingGames}) => {
         >
             <SectionHeading
                 id="home-games-heading"
-                icon={Gamepad2}
-                title={text('Games')}
-                actions={LINKS[current] ? <QuietLink to={LINKS[current]}>{text('Browse all games')}</QuietLink> : null}
+                icon={Blocks}
+                title={text('Projects')}
+                actions={LINKS[current] ? (
+                    <QuietLink to={LINKS[current]}>{text('Browse all projects')}</QuietLink>
+                ) : null}
             />
             <UnderlineTabs
                 className={styles.tabs}
                 items={tabs}
                 value={current}
                 onChange={setTab}
-                ariaLabel="Games"
+                ariaLabel="Projects"
                 idPrefix="home-games"
             />
             <div
@@ -119,10 +121,10 @@ const HomeGames = ({followingGames}) => {
                             setLists(value => ({...value, [current]: null}));
                             setAttempt(value => value + 1);
                         }}
-                    >{text("Couldn't load games.")}</StatusMessage>
+                    >{text("Couldn't load projects.")}</StatusMessage>
                 ) : null}
                 {games && !games.length ? (
-                    <p className={styles.empty}>{text('No games have been shared yet.')}</p>
+                    <p className={styles.empty}>{text('No projects have been shared yet.')}</p>
                 ) : null}
                 {games === false || (games && !games.length) ? null : (
                     <div

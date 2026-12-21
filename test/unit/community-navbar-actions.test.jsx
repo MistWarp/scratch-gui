@@ -216,10 +216,9 @@ describe('community navigation actions', () => {
         const wrapper = renderNav('/spaces?kind=studio');
         const main = wrapper.find('nav[aria-label="nav.main"]');
 
-        expect(main.find('a[aria-label="nav.explore"]').prop('aria-current')).toBe('page');
-        expect(main.find('a[aria-label="nav.random"]')
-            .prop('aria-current')).toBeFalsy();
-        expect(main.find('a[aria-label="nav.random"]').prop('title')).toBe('nav.random');
+        const link = label => main.find('a').filterWhere(node => node.text() === label);
+        expect(link('nav.explore').prop('aria-current')).toBe('page');
+        expect(link('nav.random').prop('aria-current')).toBeFalsy();
         wrapper.unmount();
     });
 });

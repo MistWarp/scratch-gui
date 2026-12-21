@@ -16,6 +16,8 @@ jest.mock('../../src/community/rotur.js', () => ({
     deletePost: jest.fn(),
     likePost: jest.fn(),
     unlikePost: jest.fn(),
+    userPosts: jest.fn(),
+    userReplies: jest.fn(),
     profile: jest.fn(() => Promise.resolve({}))
 }));
 
@@ -32,7 +34,47 @@ const renderPosts = (posts, onChange = jest.fn()) => mount(
 );
 
 describe('profile post actions', () => {
-    beforeEach(() => jest.clearAllMocks());
+    beforeEach(() => {
+        jest.clearAllMocks();
+        rotur.userPosts.mockReturnValue(new Promise(() => {}));
+    });
+
+    test('fills in the counts and state of the newest posts', async () => {
+        rotur.userPosts.mockResolvedValue({
+            pinned: [], items: [{id: 'new', content: 'New'}, {id: 'old', content: 'Old', pounce_count: 2}], next_cursor: 'c'
+        });
+        const onChange = jest.fn();
+        const wrapper = renderPosts([{id: 'old', content: 'Old', likes: ['bob']}, {id: 'older', content: 'Older'}], onChange);
+        await act(async () => {
+            await Promise.resolve();
+            await Promise.resolve();
+        });
+        expect(rotur.userPosts).toHaveBeenCalledWith('Sophie', {limit: 50, cursor: null});
+        expect(onChange).toHaveBeenCalledWith([
+            {id: 'new', content: 'New'},
+            {id: 'old', content: 'Old', likes: ['bob'], pounce_count: 2},
+            {id: 'older', content: 'Older'}
+        ]);
+        wrapper.unmount();
+    });
+
+    test('does not bring back a post deleted while the page loads', async () => {
+        let finish;
+        rotur.userPosts.mockReturnValue(new Promise(resolve => {
+            finish = resolve;
+        }));
+        const onChange = jest.fn();
+        const wrapper = renderPosts([{id: 'a', content: 'A'}, {id: 'b', content: 'B'}], onChange);
+        act(() => wrapper.find('SocialPost').at(0)
+            .prop('onDelete')('a'));
+        await act(async () => {
+            finish({pinned: [], items: [{id: 'a', content: 'A'}, {id: 'b', content: 'B', like_count: 1}], next_cursor: null});
+            await Promise.resolve();
+            await Promise.resolve();
+        });
+        expect(onChange).toHaveBeenLastCalledWith([{id: 'b', content: 'B', like_count: 1}]);
+        wrapper.unmount();
+    });
 
     test('renders attachments on multiple non-virtualized posts', () => {
         const wrapper = renderPosts([

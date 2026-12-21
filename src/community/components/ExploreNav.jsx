@@ -7,7 +7,7 @@ import styles from './ExploreNav.module.css';
 // Games and the places that gather them first, then people, then the rest.
 const GROUPS = [
     [
-        {key: 'projects', label: 'Games', to: '/explore'},
+        {key: 'projects', label: 'Projects', to: '/explore'},
         {key: 'challenges', label: 'Challenges', to: '/spaces?kind=challenge'},
         {key: 'studios', label: 'Studios', to: '/spaces?kind=studio'},
         {key: 'collections', label: 'Collections', to: '/spaces?kind=collection'}

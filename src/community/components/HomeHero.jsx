@@ -21,15 +21,15 @@ const wallLayout = (width, height) => {
     const cos = Math.cos(WALL_ANGLE);
     const band = Math.ceil((height * cos) + (width * sin)) + WALL_GAP;
     const length = Math.ceil((width * cos) + (height * sin));
-    const target = width < 520 ? 112 : 150;
+    const target = width < 520 || height < 260 ? 96 : 130;
     const rows = Math.max(2, Math.round(band / (target + WALL_GAP)));
     const tile = Math.max(MIN_TILE, Math.floor((band - ((rows + 1) * WALL_GAP)) / rows));
     return {band, length, rows, tile};
 };
 
-const wallRows = (games, rows, perRow) => Array.from({length: rows}, (_, row) => {
-    const own = games.filter((game, index) => index % rows === row);
-    const source = own.length ? own : games;
+const wallRows = (projects, rows, perRow) => Array.from({length: rows}, (_, row) => {
+    const own = projects.filter((project, index) => index % rows === row);
+    const source = own.length ? own : projects;
     const filled = [];
     while (filled.length < perRow) filled.push(...source);
     return filled;
@@ -57,22 +57,22 @@ const useWallLayout = element => {
     return layout;
 };
 
-const WallRow = ({games, tile}) => {
-    const span = games.length * (Math.round(tile * TILE_RATIO) + WALL_GAP);
+const WallRow = ({projects, tile}) => {
+    const span = projects.length * (Math.round(tile * TILE_RATIO) + WALL_GAP);
     return (
         <div
             className={styles.wallRow}
             style={{animationDuration: `${Math.round(span / WALL_SPEED)}s`}}
         >
-            {[...games, ...games].map((game, index) => (
+            {[...projects, ...projects].map((project, index) => (
                 <Link
                     key={index}
-                    to={projectUrl(game)}
+                    to={projectUrl(project)}
                     className={styles.wallTile}
                     tabIndex={-1}
                 >
                     <img
-                        src={game.thumbUrl}
+                        src={project.thumbUrl}
                         alt=""
                         decoding="async"
                     />
@@ -83,44 +83,46 @@ const WallRow = ({games, tile}) => {
 };
 
 WallRow.propTypes = {
-    games: PropTypes.arrayOf(PropTypes.object).isRequired,
+    projects: PropTypes.arrayOf(PropTypes.object).isRequired,
     tile: PropTypes.number.isRequired
 };
 
-const wallGames = projects => {
+const wallProjects = projects => {
     const seen = new Set();
-    return projects.filter(game => {
-        if (!game.thumbUrl || game.projectShadowBanned || game.ownerShadowBanned || game.ownerBanned) return false;
-        if (seen.has(game.id)) return false;
-        seen.add(game.id);
+    return projects.filter(project => {
+        const {thumbUrl, projectShadowBanned, ownerShadowBanned, ownerBanned} = project;
+        if (!thumbUrl || projectShadowBanned || ownerShadowBanned || ownerBanned) return false;
+        if (seen.has(project.id)) return false;
+        seen.add(project.id);
         return true;
     });
 };
 
-const useWallGames = () => {
-    const [games, setGames] = useState(null);
+const useWallProjects = () => {
+    const [projects, setProjects] = useState(null);
     useEffect(() => {
         let active = true;
         api.explore({sort: 'loved', limit: 50})
-            .then(data => active && setGames(wallGames(data.projects || [])))
-            .catch(() => active && setGames([]));
+            .then(data => active && setProjects(wallProjects(data.projects || [])))
+            .catch(() => active && setProjects([]));
         return () => {
             active = false;
         };
     }, []);
-    return games;
+    return projects;
 };
 
-const SignedOutCard = ({login}) => {
+const SignedOutCopy = ({login}) => {
     const {text} = useCommunityIntl();
     return (
         <>
             <h1>{text('Scratch Supercharged')}</h1>
-            <p>{text('MistWarp is a free block-based editor for making games and sharing them with everyone.')}</p>
+            <p>{text('MistWarp is a free block-based editor for making projects and sharing them with everyone.')}</p>
             <div className={styles.actions}>
                 <Button
                     as="a"
                     variant="primary"
+                    className={styles.main}
                     href={editorUrl()}
                     onClick={() => track('start_creating', {variant: 'home'})}
                 >
@@ -130,18 +132,18 @@ const SignedOutCard = ({login}) => {
                     />
                     {text('Start creating')}
                 </Button>
-                <Button onClick={login}>{text('Sign in')}</Button>
+                <Button className={styles.other} onClick={login}>{text('Sign in')}</Button>
             </div>
             <DeviceBackup className={styles.backup} />
         </>
     );
 };
 
-SignedOutCard.propTypes = {
+SignedOutCopy.propTypes = {
     login: PropTypes.func
 };
 
-const SignedInCard = ({username}) => {
+const SignedInCopy = ({username}) => {
     const {text} = useCommunityIntl();
     const last = getLastEditedProject(username);
     return (
@@ -151,6 +153,7 @@ const SignedInCard = ({username}) => {
                 <Button
                     as="a"
                     variant="primary"
+                    className={styles.main}
                     href={editorUrl()}
                     onClick={() => track('start_creating', {variant: 'home'})}
                 >
@@ -163,6 +166,7 @@ const SignedInCard = ({username}) => {
                 {last ? (
                     <Button
                         as="a"
+                        className={styles.other}
                         href={editorUrl({platformProject: last.id})}
                     >
                         {text('Continue editing')}
@@ -170,6 +174,7 @@ const SignedInCard = ({username}) => {
                 ) : (
                     <Button
                         as={Link}
+                        className={styles.other}
                         to="/mystuff"
                     >
                         {text('My stuff')}
@@ -180,47 +185,51 @@ const SignedInCard = ({username}) => {
     );
 };
 
-SignedInCard.propTypes = {
+SignedInCopy.propTypes = {
     username: PropTypes.string.isRequired
 };
 
 const HomeHero = ({loading, login, username}) => {
-    const games = useWallGames();
-    const [hero, setHero] = useState(null);
-    const layout = useWallLayout(hero);
-    const empty = Array.isArray(games) && !games.length;
-    if (loading && !(games && games.length)) return null;
+    const projects = useWallProjects();
+    const [wall, setWall] = useState(null);
+    const layout = useWallLayout(wall);
+    const hasWall = Boolean(projects && projects.length);
+    if (loading && !hasWall) return null;
     const perRow = layout ? Math.ceil(layout.length / (Math.round(layout.tile * TILE_RATIO) + WALL_GAP)) + 1 : 0;
     return (
-        <section
-            ref={setHero}
-            className={empty ? `${styles.hero} ${styles.plain}` : styles.hero}
-        >
-            {games && games.length && layout ? (
+        <section className={username ? `${styles.hero} ${styles.compact}` : styles.hero}>
+            <div className={styles.inner}>
+                <div className={styles.copy}>
+                    {loading ? null : username ? <SignedInCopy username={username} /> : <SignedOutCopy login={login} />}
+                </div>
+            </div>
+            {hasWall ? (
                 <div
-                    className={styles.wall}
+                    ref={setWall}
+                    className={styles.wallArea}
                     aria-hidden="true"
-                    style={{
-                        '--wall-band': `${layout.band}px`,
-                        '--wall-length': `${layout.length}px`,
-                        '--wall-tile': `${layout.tile}px`,
-                        '--wall-gap': `${WALL_GAP}px`
-                    }}
                 >
-                    {wallRows(games, layout.rows, perRow).map((row, index) => (
-                        <WallRow
-                            key={index}
-                            games={row}
-                            tile={layout.tile}
-                        />
-                    ))}
+                    {layout ? (
+                        <div
+                            className={styles.wall}
+                            style={{
+                                '--wall-band': `${layout.band}px`,
+                                '--wall-length': `${layout.length}px`,
+                                '--wall-tile': `${layout.tile}px`,
+                                '--wall-gap': `${WALL_GAP}px`
+                            }}
+                        >
+                            {wallRows(projects, layout.rows, perRow).map((row, index) => (
+                                <WallRow
+                                    key={index}
+                                    projects={row}
+                                    tile={layout.tile}
+                                />
+                            ))}
+                        </div>
+                    ) : null}
                 </div>
             ) : null}
-            {loading ? null : (
-                <div className={styles.card}>
-                    {username ? <SignedInCard username={username} /> : <SignedOutCard login={login} />}
-                </div>
-            )}
         </section>
     );
 };

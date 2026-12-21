@@ -3,7 +3,7 @@ import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React, {useEffect, useState} from 'react';
 import {Link, useInRouterContext} from 'react-router-dom';
-import {Gamepad2, Heart, Play} from 'lucide-react';
+import {Blocks, Heart, Play} from 'lucide-react';
 import {projectUrl} from '../api';
 import {isPublicProject} from '../claw-links.js';
 import loadProjectPreview from '../project-preview.js';
@@ -48,7 +48,7 @@ const PostProjectCard = ({project: ref, compact, thumbOnly, onLayoutChange}) => 
                     lazy
                     onError={onLayoutChange}
                 />
-            ) : <Gamepad2 size={compact || thumbOnly ? 18 : 24} aria-hidden="true" />}
+            ) : <Blocks size={compact || thumbOnly ? 18 : 24} aria-hidden="true" />}
         </span>
     );
     if (loading) {
@@ -65,7 +65,7 @@ const PostProjectCard = ({project: ref, compact, thumbOnly, onLayoutChange}) => 
             <span className={styles.body}>
                 {compact ? null : (
                     <span className={styles.app}>
-                        <Gamepad2 size={12} aria-hidden="true" />
+                        <Blocks size={12} aria-hidden="true" />
                         {communityText('MistWarp project')}
                     </span>
                 )}

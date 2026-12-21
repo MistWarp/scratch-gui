@@ -784,6 +784,10 @@ a.rowMessage:hover {
 }
 
 @media (max-width: 620px) {
+    .page {
+        padding-top: 14px;
+    }
+
     .issueReply {
         margin-left: var(--space-4);
     }
@@ -802,8 +806,14 @@ a.rowMessage:hover {
     }
 
     .actions > * {
-        flex: 1 1 auto;
+        flex: 1 1 0;
         justify-content: center;
+        min-width: 0;
+        padding-inline: 8px;
+    }
+
+    .actions svg {
+        display: none;
     }
 
     .latest {

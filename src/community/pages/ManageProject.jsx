@@ -96,7 +96,7 @@ const SECTIONS = [
     {key: 'overview', label: 'Analytics', icon: BarChart3},
     {key: 'page', label: 'Project page', icon: SlidersHorizontal},
     {key: 'publishing', label: 'Publishing', icon: Eye},
-    {key: 'products', label: 'In-game products', icon: ShoppingBag},
+    {key: 'products', label: 'In-project products', icon: ShoppingBag},
     {key: 'collaboration', label: 'Collaboration', icon: Users},
     {key: 'activity', label: 'Activity', icon: MessageCircle},
     {key: 'ownership', label: 'Ownership', icon: UserCog}
@@ -717,7 +717,7 @@ const ManageProject = () => {
 
                     {activeSection === 'products' ? (
                         <div className={styles.stack}>
-                            <PageHeading icon={ShoppingBag} title={communityText('In-game products')} description={communityText('Products defined for this project that players can purchase during gameplay using credits.')} />
+                            <PageHeading icon={ShoppingBag} title={communityText('In-project products')} description={communityText('Products defined for this project that players can purchase while playing using credits.')} />
                             <div className={styles.card}>
                                 {(project.gameProducts && project.gameProducts.length) ? (
                                     <div className={styles.buyers}>
@@ -755,8 +755,8 @@ const ManageProject = () => {
                                         ))}
                                     </div>
                                 ) : (
-                                    <EmptyState compact icon={ShoppingBag} title={communityText('No in-game products yet')}>
-                                        {communityText('No in-game products are configured for this project yet.')}
+                                    <EmptyState compact icon={ShoppingBag} title={communityText('No in-project products yet')}>
+                                        {communityText('No in-project products are configured for this project yet.')}
                                     </EmptyState>
                                 )}
                                 <div className={styles.formActions}>
@@ -770,7 +770,7 @@ const ManageProject = () => {
                                         <label className={styles.field}>
                                             <span>{communityText('Share in percent')}</span>
                                             <input disabled={saving} type="number" min="0" max="50" step="1" value={form.remixShare} onChange={event => set('remixShare', event.target.value)} />
-                                            <small>{communityText('Percentage of each in-game product sale paid to the original project.')}</small>
+                                            <small>{communityText('Percentage of each in-project product sale paid to the original project.')}</small>
                                         </label>
                                         <div className={styles.formActions}>
                                             <span className={styles.formStatus} role="status" aria-live="polite">{status}</span>

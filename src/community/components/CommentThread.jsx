@@ -19,7 +19,7 @@ import StatusMessage from './ui/StatusMessage.jsx';
 import SelectMenu from './ui/SelectMenu.jsx';
 import RichText from './RichText.jsx';
 import Dropdown, {DropdownItem} from './ui/Dropdown.jsx';
-import {timeAgo, sameUser, formatPlaytime} from '../format';
+import {collapseBlankLines, timeAgo, sameUser, formatPlaytime} from '../format';
 import {payWithRotur} from '../../lib/rotur/payment-window.js';
 import useLatest from '../use-latest.js';
 import {readSessionDraft, writeSessionDraft} from '../session-draft.js';
@@ -276,7 +276,7 @@ const CommentRow = ({
                             </Button>
                         </div>
                     </div>
-                ) : <p className={styles.text}><RichText text={comment.content} /></p>}
+                ) : <p className={styles.text}><RichText text={collapseBlankLines(comment.content)} /></p>}
                 <div className={styles.reactions}>
                     <ReactionButtons
                         small

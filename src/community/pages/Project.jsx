@@ -14,6 +14,7 @@ import ProjectCompatibility from '../components/ProjectCompatibility.jsx';
 import CollectionSaveModal from '../components/CollectionSaveModal.jsx';
 import {useUser} from '../UserContext.jsx';
 import useAfterLogin from '../use-after-login.js';
+import useMediaQuery, {PHONE_QUERY} from '../use-media-query.js';
 import ReportModal from '../components/ReportModal.jsx';
 import Button from '../components/ui/Button.jsx';
 import ConfirmModal from '../components/ui/ConfirmModal.jsx';
@@ -47,6 +48,7 @@ import useProjectRealtime from './project/use-project-realtime.js';
 import useStageContent from './project/use-stage-content.js';
 import useProjectTheme from './project/use-project-theme.js';
 import usePlayerBridge from './project/use-player-bridge.js';
+import ProjectActions from './project/ProjectActions.jsx';
 import ProjectHeader from './project/ProjectHeader.jsx';
 import ForkSetupModal from './project/ForkSetupModal.jsx';
 import PlayerPrompts from './project/PlayerPrompts.jsx';
@@ -82,6 +84,7 @@ const Project = () => {
         project, setProject, projectLoadContext, setProjectLoadContext, versionHistory, setVersionHistory,
         error, setError, errorLoadContext, beginHistoryLoad, load, loadHistory, refreshProjectAndHistory
     } = useProjectData(id);
+    const phone = useMediaQuery(PHONE_QUERY);
     const [actionError, setActionError] = useState(null);
     const [tab, setTab] = useState(initialActivityTab);
     const [versionControlTab, setVersionControlTab] = useState(initialVersionControlTab);
@@ -666,6 +669,37 @@ const Project = () => {
         };
     }
 
+    const codeHref = withShareKey(`${baseProjectUrl}/code`, shareKey);
+    const actions = (
+        <ProjectActions
+            project={project}
+            user={user}
+            visibility={visibility}
+            changeVisibility={changeVisibility}
+            savingVisibility={savingVisibility}
+            remixHref={remixHref}
+            toggleLibrary={toggleLibrary}
+            savingLibrary={savingLibrary}
+            seeInsideHref={seeInsideHref}
+            codeHref={codeHref}
+            projectHref={withShareKey(baseProjectUrl, shareKey)}
+            copyLink={copyLink}
+            setCollectionOpen={setCollectionOpen}
+            thumbnailStatus={thumbnailStatus}
+            useStageThumbnail={useStageThumbnail}
+            chooseThumbnailUpload={chooseThumbnailUpload}
+            menuRemix={menuRemix}
+            toggleFeatured={toggleFeatured}
+            savingFeatured={savingFeatured}
+            featuredProject={featuredProject}
+            menuReport={menuReport}
+            setActionError={setActionError}
+            setDeleteConfirm={setDeleteConfirm}
+            openModeration={setModeration}
+            phone={phone}
+        />
+    );
+
     return (
         <main
             className={`${styles.page} ${project.branding?.accentColor ? styles.branded : ''}`}
@@ -673,33 +707,13 @@ const Project = () => {
         >
             <ProjectHeader
                 project={project}
-                user={user}
                 title={title}
                 setTitle={setTitle}
                 savingTitle={savingTitle}
                 saveTitle={saveTitle}
-                visibility={visibility}
-                changeVisibility={changeVisibility}
-                savingVisibility={savingVisibility}
-                remixHref={remixHref}
-                toggleLibrary={toggleLibrary}
-                savingLibrary={savingLibrary}
-                seeInsideHref={seeInsideHref}
-                codeHref={withShareKey(`${baseProjectUrl}/code`, shareKey)}
-                projectHref={withShareKey(baseProjectUrl, shareKey)}
-                copyLink={copyLink}
-                setCollectionOpen={setCollectionOpen}
-                thumbnailStatus={thumbnailStatus}
-                useStageThumbnail={useStageThumbnail}
-                chooseThumbnailUpload={chooseThumbnailUpload}
-                menuRemix={menuRemix}
-                toggleFeatured={toggleFeatured}
-                savingFeatured={savingFeatured}
-                featuredProject={featuredProject}
-                menuReport={menuReport}
-                setActionError={setActionError}
-                setDeleteConfirm={setDeleteConfirm}
-                openModeration={setModeration}
+                codeHref={codeHref}
+                phone={phone}
+                actions={phone ? null : actions}
             />
 
             {user && user.isAdmin ? (
@@ -803,6 +817,7 @@ const Project = () => {
                     saveAfterLogin={saveAfterLogin}
                     thumbInput={thumbInput}
                     pickThumbnail={pickThumbnail}
+                    actions={phone ? actions : null}
                 />
 
                 <div className={styles.sideCol}>

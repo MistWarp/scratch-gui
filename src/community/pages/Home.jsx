@@ -72,38 +72,40 @@ const Home = () => {
         track('home_view');
     }, []);
     return (
-        <main className={styles.page}>
+        <main>
             <HomeHero
                 loading={loading}
                 login={login}
                 username={signedIn ? viewerName : ''}
             />
-            <div className={styles.board}>
-                <HomeGames followingGames={signedIn && following ? following.games : null} />
-                <aside className={styles.rail}>
-                    {signedIn ? [
-                        <RailProjects
-                            key="projects"
-                            username={viewerName}
-                        />,
-                        <RailPlaying
-                            key="playing"
-                            username={viewerName}
-                        />,
-                        <RailFollowing
-                            key="following"
-                            state={following}
-                            viewerName={viewerName}
-                            onRetry={retryFollowing}
-                        />
-                    ] : null}
-                    {signedOut ? [
-                        <RailPlaying key="playing" />,
-                        <RailStarters key="starters" />,
-                        <RailCreators key="creators" />
-                    ] : null}
-                    <RailNews key="news" />
-                </aside>
+            <div className={styles.page}>
+                <div className={styles.board}>
+                    <HomeGames followingGames={signedIn && following ? following.games : null} />
+                    <aside className={styles.rail}>
+                        {signedIn ? [
+                            <RailProjects
+                                key="projects"
+                                username={viewerName}
+                            />,
+                            <RailPlaying
+                                key="playing"
+                                username={viewerName}
+                            />,
+                            <RailFollowing
+                                key="following"
+                                state={following}
+                                viewerName={viewerName}
+                                onRetry={retryFollowing}
+                            />
+                        ] : null}
+                        {signedOut ? [
+                            <RailPlaying key="playing" />,
+                            <RailStarters key="starters" />,
+                            <RailCreators key="creators" />
+                        ] : null}
+                        <RailNews key="news" />
+                    </aside>
+                </div>
             </div>
         </main>
     );
