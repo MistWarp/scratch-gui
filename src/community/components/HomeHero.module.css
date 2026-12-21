@@ -3,6 +3,8 @@
     overflow: hidden;
     background: var(--accent);
     color: var(--accent-contrast);
+    font-size: var(--fs-md);
+    font-weight: 600;
 }
 
 .inner {
