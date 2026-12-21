@@ -78,6 +78,72 @@
     font: inherit;
 }
 
+.parts {
+    display: grid;
+    gap: 2px;
+    margin: 0 0 8px;
+    padding-inline-start: 22px;
+    color: var(--text-faint);
+    font-size: var(--fs-sm);
+}
+
+.part > button {
+    border: 0;
+    background: transparent;
+    color: var(--text-faint);
+    font: inherit;
+}
+
+.part > button:last-child {
+    display: inline-grid;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    place-items: center;
+    border-radius: var(--radius-2xs);
+    vertical-align: middle;
+}
+
+.part > button:hover:not(:disabled) {
+    background: var(--bg-field);
+    color: var(--mw-text);
+}
+
+.part > .part-text {
+    display: inline-block;
+    max-width: calc(100% - 34px);
+    padding: 5px 8px;
+    overflow: hidden;
+    border-radius: var(--radius-2xs);
+    color: var(--text-dim);
+    text-align: start;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+.reply {
+    margin-bottom: 0;
+    border: 0;
+    box-shadow: none;
+}
+
+.composer.reply > textarea {
+    min-height: 44px;
+    padding: 10px 12px;
+    border-radius: var(--radius-xs);
+    background: var(--bg-field);
+}
+
+.composer.reply > textarea:focus {
+    box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.reply .foot {
+    margin-top: 2px;
+    border-top: 0;
+}
+
 .foot {
     display: flex;
     align-items: center;
@@ -109,8 +175,17 @@
     white-space: nowrap;
 }
 
+a.destination:hover {
+    color: var(--accent-strong);
+    text-decoration: underline;
+}
+
 .meta > .over {
     color: var(--mw-danger);
+}
+
+.foot[hidden] {
+    display: none;
 }
 
 .tools {
@@ -144,6 +219,10 @@
 .tools strong {
     font-size: var(--fs-2xs);
     letter-spacing: .2px;
+}
+
+.bare .tools span {
+    display: none;
 }
 
 .attachments {
@@ -269,6 +348,15 @@
 
     .foot > span {
         margin-inline-start: 0;
+    }
+
+    .reply .foot {
+        flex-flow: row wrap;
+        align-items: center;
+    }
+
+    .reply .foot > span {
+        margin-inline-start: auto;
     }
 
     .meta {

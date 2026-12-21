@@ -21,6 +21,13 @@ jest.mock('../../src/community/UserContext.jsx', () => ({useUser: jest.fn()}));
 jest.mock('../../src/community/rotur.js', () => ({
     likePost: jest.fn(),
     unlikePost: jest.fn(),
+    dislikePost: jest.fn(),
+    undislikePost: jest.fn(),
+    repost: jest.fn(),
+    unrepost: jest.fn(),
+    bookmarkPost: jest.fn(),
+    setNotInterested: jest.fn(),
+    setShowFewer: jest.fn(),
     pounce: jest.fn(),
     unpounce: jest.fn(),
     pounceAllowance: jest.fn(),
@@ -179,6 +186,106 @@ describe('social post list actions', () => {
         });
         wrapper.update();
     };
+
+    const press = async (wrapper, selector) => {
+        await act(async () => {
+            wrapper.find(selector).hostNodes()
+                .simulate('click');
+            await Promise.resolve();
+        });
+        await settle(wrapper);
+    };
+    const choose = async (wrapper, menu, label) => {
+        await press(wrapper, `button[aria-label^="${menu}"]`);
+        await act(async () => {
+            wrapper.find('button[role="menuitem"]').filterWhere(node => node.text() === label)
+                .simulate('click');
+            await Promise.resolve();
+        });
+        await settle(wrapper);
+    };
+
+    test('a dislike takes the like away and is undone when it fails', async () => {
+        rotur.dislikePost.mockRejectedValueOnce(new Error('Slow down'));
+        const wrapper = mountPost({
+            id: 'd', user: 'alice', content: 'Hi', like_count: 3, dislike_count: 0, viewer: {liked: true, disliked: false}
+        });
+        await settle(wrapper);
+        await press(wrapper, 'button[aria-label="Dislike post"]');
+        expect(wrapper.text()).toContain('Slow down');
+        expect(wrapper.find('button[aria-label="Unlike post"]').text()).toBe('3');
+
+        rotur.dislikePost.mockResolvedValueOnce({likes: ['a', 'b'], dislike_count: 1});
+        await press(wrapper, 'button[aria-label="Dislike post"]');
+        expect(wrapper.find('button[aria-label="Like post"]').text()).toBe('1');
+        expect(wrapper.find('button[aria-label="Undo dislike"]').prop('aria-pressed')).toBe(true);
+        wrapper.unmount();
+    });
+
+    test('reposts and takes the repost back', async () => {
+        rotur.repost.mockResolvedValue({id: 'mine'});
+        rotur.unrepost.mockResolvedValue({});
+        const wrapper = mountPost({id: 'o', user: 'alice', content: 'Hi', repost_count: 1, viewer: {reposted: false}});
+        await settle(wrapper);
+        await choose(wrapper, 'Repost or quote', 'Repost');
+        expect(rotur.repost).toHaveBeenCalledWith('o');
+        expect(wrapper.find('button[aria-label="Repost or quote, 2 reposts"]').exists()).toBe(true);
+        await choose(wrapper, 'Repost or quote', 'Undo repost');
+        expect(rotur.unrepost).toHaveBeenCalledWith('o');
+        expect(wrapper.find('button[aria-label="Repost or quote, 1 repost"]').exists()).toBe(true);
+        wrapper.unmount();
+    });
+
+    test('shows the original of a plain repost and who reposted it', async () => {
+        const wrapper = mountPost({
+            id: 'r', user: 'bob', is_repost: true, content: '', quote_of: {id: 'o', user: 'alice', content: 'Original', like_count: 2}
+        });
+        await settle(wrapper);
+        expect(wrapper.text()).toContain('bob reposted');
+        expect(wrapper.find('article')).toHaveLength(1);
+        await press(wrapper, 'button[aria-label="Like post"]');
+        expect(rotur.likePost).toHaveBeenCalledWith('o');
+        wrapper.unmount();
+    });
+
+    test('puts a quoted post inside the quote, or says it is gone', async () => {
+        const quote = mountPost({id: 'q', user: 'bob', content: 'This', quote_of: {id: 'o', user: 'alice', content: 'Original'}});
+        await settle(quote);
+        expect(quote.find('blockquote').text()).toContain('Original');
+        quote.unmount();
+        const gone = mountPost({id: 'q2', user: 'bob', content: 'This', is_repost: true, quote_unavailable: true});
+        await settle(gone);
+        expect(gone.text()).toContain('This post is not available.');
+        gone.unmount();
+    });
+
+    test('hides a For You post and brings it back', async () => {
+        rotur.setNotInterested.mockResolvedValue({});
+        const wrapper = mountPost({id: 'fy', user: 'alice', content: 'Hi', reasons: [{type: 'fresh'}]});
+        await settle(wrapper);
+        await choose(wrapper, 'Post actions', 'Not interested in this post');
+        expect(rotur.setNotInterested).toHaveBeenCalledWith('fy', true);
+        expect(wrapper.text()).toContain('You won\'t see this post in For You.');
+        await act(async () => {
+            wrapper.find('button').filterWhere(node => node.text() === 'Undo')
+                .simulate('click');
+            await Promise.resolve();
+        });
+        await settle(wrapper);
+        expect(rotur.setNotInterested).toHaveBeenLastCalledWith('fy', false);
+        expect(wrapper.text()).toContain('Hi');
+        wrapper.unmount();
+    });
+
+    test('saves a post from its menu', async () => {
+        rotur.bookmarkPost.mockResolvedValue({});
+        const wrapper = mountPost({id: 's', user: 'alice', content: 'Hi', viewer: {bookmarked: false}});
+        await settle(wrapper);
+        await choose(wrapper, 'Post actions', 'Save post');
+        expect(rotur.bookmarkPost).toHaveBeenCalledWith('s');
+        expect(wrapper.text()).toContain('Post saved.');
+        wrapper.unmount();
+    });
 
     test('uses v2 counts when the post has no legacy arrays', async () => {
         const wrapper = mountPost({

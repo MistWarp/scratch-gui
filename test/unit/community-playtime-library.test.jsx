@@ -37,7 +37,7 @@ describe('Playtime library', () => {
     test('does not expose projects when a library is private', () => {
         const wrapper = shallow(<PlaytimeLibrary visible={false} />);
 
-        expect(wrapper.find(EmptyState).prop('title')).toBe('This game library is private');
+        expect(wrapper.find(EmptyState).prop('title')).toBe('This library is private');
         expect(wrapper.find(EmptyState).children()
             .text()).toContain('chosen not to share what they play');
     });
@@ -66,6 +66,6 @@ describe('Playtime library', () => {
         />);
 
         expect(wrapper.text()).not.toContain('Played but not saved');
-        expect(wrapper.find(EmptyState).prop('title')).toBe('No library games with playtime yet');
+        expect(wrapper.find(EmptyState).prop('title')).toBe('No library projects with playtime yet');
     });
 });

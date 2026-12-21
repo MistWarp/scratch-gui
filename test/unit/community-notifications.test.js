@@ -99,16 +99,8 @@ describe('notification read state', () => {
         window.removeEventListener('mw:notifications-read', onRead);
     });
 
-    test('shows followed posts in the notification timeline', async () => {
+    test('leaves followed posts to the Following feed', async () => {
         markNotificationsRead.mockResolvedValue(false);
-        fetchFollowingFeed.mockResolvedValue([{
-            id: 'post-one',
-            user: 'alice',
-            content: 'A profile update',
-            timestamp: Date.now(),
-            likes: ['viewer'],
-            replies: []
-        }]);
         const wrapper = render();
 
         await act(async () => {
@@ -117,8 +109,8 @@ describe('notification read state', () => {
         });
         wrapper.update();
 
-        expect(wrapper.text()).toContain('A profile update');
-        expect(wrapper.find('a[href="/posts/post-one"]')).toHaveLength(1);
+        expect(fetchFollowingFeed).not.toHaveBeenCalled();
+        expect(wrapper.text()).toContain('alice followed you');
         wrapper.unmount();
     });
 
@@ -141,7 +133,6 @@ describe('notification read state', () => {
         });
 
         expect(fetchNotifications).toHaveBeenCalledTimes(1);
-        expect(fetchFollowingFeed).toHaveBeenCalledTimes(1);
         expect(subscribeNotifications).toHaveBeenCalledTimes(1);
         wrapper.unmount();
     });
@@ -226,15 +217,16 @@ describe('notification read state', () => {
         });
         wrapper.update();
 
-        const rows = wrapper.find('li[data-notification-row]').hostNodes();
+        const sections = wrapper.find('section').filterWhere(node => node.find('h2').exists())
+            .map(node => [
+                node.find('h2').text(),
+                node.find('li[data-notification-row]').hostNodes()
+                    .map(row => row.text())
+            ]);
         expect(markNotificationsRead).toHaveBeenCalledTimes(1);
-        expect(rows.filterWhere(node => node.hasClass('module-unread'))
-            .map(node => node.text())).toEqual([
-            expect.stringContaining('alice followed you')
-        ]);
-        expect(rows.filterWhere(node => !node.hasClass('module-unread'))
-            .map(node => node.text())).toEqual([
-            expect.stringContaining('bob liked your post')
+        expect(sections).toEqual([
+            ['New', [expect.stringContaining('alice followed you')]],
+            [expect.stringMatching(/^(Today|Yesterday)$/), [expect.stringContaining('bob liked your post')]]
         ]);
         wrapper.unmount();
     });

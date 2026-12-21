@@ -4,7 +4,7 @@ import {PawPrint} from 'lucide-react';
 import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 import rotur from '../rotur.js';
 import {postStats, withPounce} from '../claw-posts.js';
-import {setPouncesLeft, usePounceQuota} from '../pounce-quota.js';
+import {pouncesLeftText, setPouncesLeft, usePounceQuota} from '../pounce-quota.js';
 import {useUser} from '../UserContext.jsx';
 import Button from './ui/Button.jsx';
 
@@ -24,6 +24,7 @@ const PounceButton = ({post, mine, onChange, onNotice, onError}) => {
     const [busy, setBusy] = useState(false);
     const {pounceCount, pounced} = postStats(post, user && user.username);
     const noneLeft = Boolean(quota) && quota.left <= 0 && !pounced;
+    const bought = Boolean(quota && quota.bought);
     const usedUp = () => {
         const time = resetTime(quota && quota.resetsAt);
         return time ?
@@ -36,10 +37,7 @@ const PounceButton = ({post, mine, onChange, onNotice, onError}) => {
     else if (noneLeft) hint = usedUp();
     else if (pounced) hint = communityText('Undo pounce');
     else if (quota) {
-        hint = communityText(
-            '{value1, plural, one {You have # pounce left today.} other {You have # pounces left today.}}',
-            {value1: quota.left}
-        );
+        hint = pouncesLeftText(quota, communityText);
     }
 
     const toggle = async () => {
@@ -68,7 +66,12 @@ const PounceButton = ({post, mine, onChange, onNotice, onError}) => {
                 const left = result && typeof result.pounces_left === 'number' ? result.pounces_left : null;
                 if (left === 0) onNotice(communityText('Pounced. That was your last pounce today.'));
                 else if (left === null) onNotice(communityText('Pounced.'));
-                else {
+                else if (bought) {
+                    onNotice(communityText(
+                        '{value1, plural, one {Pounced. # pounce left.} other {Pounced. # pounces left.}}',
+                        {value1: left}
+                    ));
+                } else {
                     onNotice(communityText(
                         '{value1, plural, one {Pounced. # pounce left today.} other {Pounced. # pounces left today.}}',
                         {value1: left}

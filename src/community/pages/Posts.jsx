@@ -1,5 +1,5 @@
 import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {useNavigate, useSearchParams} from 'react-router-dom';
 import {MessageSquare, PenSquare} from 'lucide-react';
 import rotur from '../rotur.js';
@@ -25,8 +25,15 @@ const PERIODS = [
 ];
 const DEFAULT_PERIOD = '720';
 const FOR_YOU = 'for-you';
+const FEEDS = {
+    [FOR_YOU]: options => rotur.forYou(options),
+    following: options => rotur.followingPosts(options),
+    latest: options => rotur.latestPosts(options),
+    saved: options => rotur.savedPosts(options)
+};
+const VIEWER_FEEDS = ['following', 'saved'];
 const PAGE_SIZE = 40;
-const FOR_YOU_PAGE = 20;
+const FEED_PAGE = 20;
 let forYouKnown = null;
 
 const Posts = () => {
@@ -39,7 +46,12 @@ const Posts = () => {
     const hasPeriod = PERIODS.some(option => option.key === requestedPeriod);
     const period = hasPeriod ? requestedPeriod : DEFAULT_PERIOD;
     const [forYou, setForYou] = useState(forYouKnown);
-    const mode = q ? 'search' : (hasPeriod || forYou === false ? 'top' : FOR_YOU);
+    const requestedFeed = params.get('feed');
+    const feed = Object.hasOwn(FEEDS, requestedFeed) && (user || !VIEWER_FEEDS.includes(requestedFeed)) ?
+        requestedFeed : FOR_YOU;
+    let mode = feed;
+    if (q) mode = 'search';
+    else if (hasPeriod || (feed === FOR_YOU && forYou === false)) mode = 'top';
     const [query, setQuery] = useState(q);
     const [posts, setPosts] = useState(null);
     const [cursor, setCursor] = useState(null);
@@ -58,15 +70,18 @@ const Posts = () => {
         setCursor(null);
         setError('');
         setMoreError('');
-        const request = mode === 'search' ? rotur.searchPosts(q, PAGE_SIZE) :
-            mode === 'top' ? rotur.topPosts(PAGE_SIZE, Number(period)) :
-                rotur.forYou({limit: FOR_YOU_PAGE});
+        let request;
+        if (mode === 'search') request = rotur.searchPosts(q, PAGE_SIZE);
+        else if (mode === 'top') request = rotur.topPosts(PAGE_SIZE, Number(period));
+        else request = FEEDS[mode]({limit: FEED_PAGE, ...(attempt ? {prompt: true} : {})});
         Promise.resolve(request).then(data => {
             if (!active) return;
             if (mode === FOR_YOU) {
                 forYouKnown = Boolean(data);
                 setForYou(forYouKnown);
                 if (!data) return;
+            }
+            if (FEEDS[mode]) {
                 setPosts(visible(data.items));
                 setCursor(data.next_cursor);
                 return;
@@ -80,12 +95,15 @@ const Posts = () => {
         };
     }, [mode, q, period, attempt, viewerName]);
 
+    const feedRef = useRef(mode);
+    feedRef.current = mode;
     const loadMore = async () => {
         if (!cursor || loadingMore) return;
         setLoadingMore(true);
         setMoreError('');
         try {
-            const page = await rotur.forYou({cursor});
+            const page = await FEEDS[mode]({cursor});
+            if (feedRef.current !== mode) return;
             if (!page) {
                 setCursor(null);
                 return;
@@ -106,8 +124,21 @@ const Posts = () => {
     if (mode === 'search') emptyText = communityText('Try a different search term.');
     else if (mode === FOR_YOU) emptyText = communityText('Nothing new from the last week. Try Popular this month.');
 
+    if (mode === 'following') emptyText = communityText('Follow people to see their posts here.');
+    else if (mode === 'saved') emptyText = communityText('Save a post from its menu to find it here later.');
+
+    let lead = communityText('Popular posts from claw, the Rotur social network.');
+    if (mode === FOR_YOU) lead = communityText('Posts from claw, the Rotur social network, picked for you.');
+    else if (mode === 'following') {
+        lead = communityText('Posts from people you follow on claw, the Rotur social network.');
+    } else if (mode === 'latest') lead = communityText('The newest posts from claw, the Rotur social network.');
+    else if (mode === 'saved') lead = communityText('Posts you saved on claw, the Rotur social network.');
+
     const feedOptions = [
         ...(forYou === false ? [] : [{value: FOR_YOU, label: communityText('For you')}]),
+        ...(user ? [{value: 'following', label: communityText('Following')}] : []),
+        {value: 'latest', label: communityText('Latest')},
+        ...(user ? [{value: 'saved', label: communityText('Saved')}] : []),
         ...PERIODS.map(option => ({value: option.key, label: communityText(option.label)}))
     ];
 
@@ -115,6 +146,15 @@ const Posts = () => {
         const next = new URLSearchParams(params);
         if (value) next.set(key, value);
         else next.delete(key);
+        setParams(next);
+    };
+
+    const chooseFeed = value => {
+        const next = new URLSearchParams(params);
+        next.delete('feed');
+        next.delete('period');
+        if (PERIODS.some(option => option.key === value)) next.set('period', value);
+        else if (value !== FOR_YOU) next.set('feed', value);
         setParams(next);
     };
 
@@ -134,9 +174,7 @@ const Posts = () => {
             ) : null}
             <ExploreHeader
                 active="posts"
-                lead={mode === FOR_YOU ?
-                    communityText('Posts from claw, the Rotur social network, picked for you.') :
-                    communityText('Popular posts from claw, the Rotur social network.')}
+                lead={lead}
                 actions={(
                     <Button variant="primary" onClick={() => (user ? setComposing(true) : login())}>
                         <PenSquare size={16} />
@@ -155,8 +193,8 @@ const Posts = () => {
                         align="right"
                         ariaLabel={communityText('Show posts')}
                         className={styles.period}
-                        value={mode === FOR_YOU ? FOR_YOU : period}
-                        onChange={value => setParam('period', value === FOR_YOU ? '' : value)}
+                        value={mode === 'top' ? period : mode}
+                        onChange={chooseFeed}
                         options={feedOptions}
                     />
                 )}
@@ -190,7 +228,7 @@ const Posts = () => {
                         </div>
                     ) : null}
                     {moreError ? <StatusMessage error onRetry={loadMore}>{moreError}</StatusMessage> : null}
-                    {posts && cursor && mode === FOR_YOU ? (
+                    {posts && cursor && FEEDS[mode] ? (
                         <Button className={styles.more} busy={loadingMore} onClick={loadMore}>
                             {communityText('Show more posts')}
                         </Button>

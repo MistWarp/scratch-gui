@@ -34,6 +34,15 @@
     white-space: nowrap;
 }
 
+.social a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.social a:hover {
+    text-decoration: underline;
+}
+
 .avatar {
     align-self: start;
     line-height: 0;
@@ -151,23 +160,34 @@
 .media {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
+    gap: 4px;
     margin-top: 12px;
     overflow: hidden;
     border-radius: var(--radius-sm);
-}
-
-.media[data-count="1"] {
-    grid-template-columns: minmax(0, 1fr);
 }
 
 .media img,
 .media video {
     display: block;
     width: 100%;
+    height: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+}
+
+.media[data-count="1"] {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+}
+
+.media[data-count="1"] img,
+.media[data-count="1"] video {
+    width: auto;
+    max-width: 100%;
+    height: auto;
     max-height: 520px;
-    object-fit: contain;
-    background: var(--bg-inset);
+    aspect-ratio: auto;
 }
 
 .poll {
@@ -216,15 +236,6 @@
     color: var(--text-faint);
 }
 
-.quoted {
-    margin-top: 10px;
-}
-
-.quoted article {
-    border-radius: var(--radius-xs);
-    background: var(--bg-raised);
-}
-
 .stamp {
     display: flex;
     flex-wrap: wrap;
@@ -242,10 +253,11 @@
 }
 
 .actions {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.6fr 1fr auto;
     align-items: center;
-    justify-content: space-between;
-    max-width: 420px;
+    justify-items: start;
+    max-width: 460px;
     margin: 6px 0 -6px -8px;
 }
 
@@ -254,7 +266,7 @@
     margin: 4px 0 -8px -8px;
 }
 
-.actions > button {
+:is(.actions, .rating, .repost) > button {
     gap: 5px;
     min-width: 0;
     min-height: 32px;
@@ -268,22 +280,58 @@
     font-weight: 500;
 }
 
-.actions > button:hover:not(:disabled) {
+:is(.actions, .rating, .repost) > button:hover:not(:disabled) {
     background: var(--bg-field);
     color: var(--mw-text);
 }
 
-.actions > button[aria-pressed="true"] {
+:is(.actions, .rating, .repost) > button[aria-pressed="true"],
+:is(.actions, .rating, .repost) > button[data-active="true"] {
     color: var(--accent-strong);
 }
 
-.actions > .like:hover:not(:disabled),
-.actions > .like[aria-pressed="true"] {
+.rating > .like:hover:not(:disabled),
+.rating > .like[aria-pressed="true"] {
     color: var(--mw-danger);
 }
 
-.actions > button[aria-disabled="true"] {
+:is(.actions, .rating, .repost) > button[aria-disabled="true"] {
     opacity: 0.6;
+}
+
+.rating {
+    display: inline-flex;
+    align-items: center;
+}
+
+.views {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0 8px;
+    color: var(--text-faint);
+    font-size: var(--fs-sm);
+    font-weight: 500;
+}
+
+.hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.dismissed {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    padding: 10px 16px;
+    color: var(--text-dim);
+    font-size: var(--fs-sm);
 }
 
 .edited::before {

@@ -71,7 +71,7 @@ test('shows actual plan entitlements and keeps checkout on Rotur without marking
         wrapper.unmount();
     });
 
-test('shows the one Rotur storage allowance and game allowances in the comparison without project sales', async () => {
+test('shows the one Rotur storage allowance and project allowances in the comparison without project sales', async () => {
     const wrapper = await renderPage();
     wrapper.find('button[role="tab"]').at(1)
         .simulate('click');
@@ -81,7 +81,7 @@ test('shows the one Rotur storage allowance and game allowances in the compariso
     expect(wrapper.find('a[href="/mystuff?section=uploads"]')).toHaveLength(1);
     wrapper.find('button[role="tab"]').at(2)
         .simulate('click');
-    expect(wrapper.find('table').text()).toContain('Game save storage');
+    expect(wrapper.find('table').text()).toContain('Project save storage');
     expect(wrapper.find('table').text()).toContain('5 MB25 MB100 MB1 GB');
     expect(wrapper.find('button[role="tab"]')).toHaveLength(3);
     expect(wrapper.text()).not.toContain('Project sales');

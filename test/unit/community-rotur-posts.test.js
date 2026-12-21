@@ -145,4 +145,48 @@ describe('claw v2 features', () => {
         await expect(client.reportImpressions([{token: 't2', visible_ms: 1200}])).resolves.toBeNull();
         expect(global.fetch).toHaveBeenCalledTimes(1);
     });
+
+    test('ratings, reposts and For You choices use their v2 routes', async () => {
+        const client = freshRotur();
+        global.fetch = jest.fn(() => respond(200, {}));
+        await client.dislikePost('p1');
+        await client.undislikePost('p1');
+        await client.repost('p1');
+        await client.unrepost('p1');
+        await client.setNotInterested('p1', true);
+        await client.setShowFewer('al ice', false);
+        expect(global.fetch.mock.calls.map(([url, init]) => [init.method, url.replace('https://api.rotur.dev', '')]))
+            .toEqual([
+                ['PUT', '/v2/posts/p1/dislike'],
+                ['DELETE', '/v2/posts/p1/dislike'],
+                ['POST', '/v2/posts/p1/repost'],
+                ['DELETE', '/v2/posts/p1/repost'],
+                ['PUT', '/v2/me/claw/not-interested/p1'],
+                ['DELETE', '/v2/me/claw/show-fewer/al%20ice']
+            ]);
+    });
+
+    test('quotes and replies send what they answer', async () => {
+        const client = freshRotur();
+        global.fetch = jest.fn(() => respond(200, {id: 'n'}));
+        await client.createPost('look', {profileOnly: false, quoteOf: 'p1'});
+        await client.replyToPost('p1', 'hi', {attachment: 'a'});
+        expect(global.fetch.mock.calls[0][0]).toBe('https://api.rotur.dev/v2/posts');
+        expect(JSON.parse(global.fetch.mock.calls[0][1].body)).toEqual({content: 'look', os: 'MistWarp', quote_of: 'p1'});
+        expect(global.fetch.mock.calls[1][0]).toBe('https://api.rotur.dev/v2/posts/p1/replies');
+        expect(JSON.parse(global.fetch.mock.calls[1][1].body)).toEqual({content: 'hi', os: 'MistWarp', attachment: 'a'});
+    });
+
+    test('feeds come back as pages, and user posts keep their pinned ones', async () => {
+        const client = freshRotur();
+        global.fetch = jest.fn(() => respond(200, {items: [{id: 'a'}, null], pinned: [{id: 'p'}], next_cursor: 'c'}));
+        await expect(client.userPosts('mist')).resolves.toMatchObject({
+            items: [{id: 'a'}], pinned: [{id: 'p'}], next_cursor: 'c'
+        });
+        await client.followingPosts({cursor: 'c'});
+        expect(global.fetch.mock.calls.map(call => call[0])).toEqual([
+            'https://api.rotur.dev/v2/users/mist/posts?shape=v2&limit=20',
+            'https://api.rotur.dev/v2/feed/following?shape=v2&limit=20&cursor=c'
+        ]);
+    });
 });

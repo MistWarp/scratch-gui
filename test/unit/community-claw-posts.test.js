@@ -1,5 +1,6 @@
 import {
-    canPounce, mayPromote, postStats, promotedBy, reasonLines, replyContext, showsWhy, withLike, withPounce
+    canPounce, isPlainRepost, mayPromote, normalizePost, postStats, promotedBy, reasonLines, replyContext, showsWhy,
+    withDislike, withLike, withPounce, withRating, withRepost
 } from '../../src/community/claw-posts.js';
 
 const text = (message, values = {}) => message.replace(/\{(\w+)(?:, plural, one \{([^}]*)\} other \{([^}]*)\})?\}/g,
@@ -11,7 +12,9 @@ const text = (message, values = {}) => message.replace(/\{(\w+)(?:, plural, one 
 describe('claw post state', () => {
     test('reads legacy arrays when there are no v2 counts', () => {
         const stats = postStats({likes: ['Alice', 'bob'], replies: [{id: 'r'}], views: 4}, 'alice');
-        expect(stats).toEqual({likeCount: 2, liked: true, replyCount: 1, pounceCount: null, pounced: false, views: 4});
+        expect(stats).toMatchObject({
+            likeCount: 2, liked: true, replyCount: 1, pounceCount: null, pounced: false, views: 4
+        });
     });
 
     test('prefers v2 counts and viewer state', () => {
@@ -24,7 +27,9 @@ describe('claw post state', () => {
             viewer: {liked: false, pounced: true},
             likes: ['alice']
         }, 'alice');
-        expect(stats).toEqual({likeCount: 7, liked: false, replyCount: 3, pounceCount: 2, pounced: true, views: 40});
+        expect(stats).toMatchObject({
+            likeCount: 7, liked: false, replyCount: 3, pounceCount: 2, pounced: true, views: 40
+        });
     });
 
     test('likes update both the legacy list and the v2 count', () => {
@@ -48,6 +53,45 @@ describe('claw post state', () => {
         expect(canPounce({id: 'a', pounce_count: 0})).toBe(true);
         expect(canPounce({id: 'a'})).toBe(false);
         expect(canPounce({id: 'a', pounce_count: 0, is_repost: true})).toBe(false);
+    });
+});
+
+describe('dislikes, reposts and quotes', () => {
+    test('a like and a dislike take each other away', () => {
+        const post = {like_count: 3, dislike_count: 1, viewer: {liked: true, disliked: false}};
+        const disliked = withDislike(post, true, 'alice');
+        expect(postStats(disliked)).toMatchObject({
+            likeCount: 2, dislikeCount: 2, score: 0, liked: false, disliked: true
+        });
+        expect(postStats(withLike(disliked, true, 'alice'))).toMatchObject({
+            likeCount: 3, dislikeCount: 1, liked: true, disliked: false
+        });
+    });
+
+    test('counts come from the API answer when it gives them', () => {
+        expect(withRating({like_count: 1}, {likes: ['a', 'b', 'c'], dislike_count: 2}))
+            .toEqual({like_count: 3, dislike_count: 2});
+        expect(withRating({like_count: 1}, null)).toEqual({like_count: 1});
+    });
+
+    test('reposting twice counts once', () => {
+        const once = withRepost({repost_count: 1}, true);
+        expect(postStats(once)).toMatchObject({repostCount: 2, reposted: true});
+        expect(withRepost(once, true)).toBe(once);
+    });
+
+    test('tells a plain repost from a quote', () => {
+        const repost = normalizePost({id: 'r', author: {username: 'bob'}, quote_of: {id: 'o', author: {username: 'al'}}});
+        expect(repost).toMatchObject({user: 'bob', is_repost: true, original_post: {id: 'o', user: 'al'}});
+        expect(isPlainRepost(repost)).toBe(true);
+        expect(isPlainRepost({...repost, content: 'This'})).toBe(false);
+        expect(isPlainRepost({id: 'x', content: ''})).toBe(false);
+        expect(canPounce({...repost, content: 'This', pounce_count: 0})).toBe(true);
+    });
+
+    test('leaves ordinary posts untouched', () => {
+        const post = {id: 'a', user: 'bob', content: 'Hi'};
+        expect(normalizePost(post)).toBe(post);
     });
 });
 

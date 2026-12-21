@@ -6,7 +6,7 @@ import PostComposer, {localDateTimeValue} from '../../src/community/components/P
 import rotur from '../../src/community/rotur.js';
 import api from '../../src/community/api';
 
-jest.mock('../../src/community/rotur.js', () => ({createPost: jest.fn()}));
+jest.mock('../../src/community/rotur.js', () => ({createPost: jest.fn(), replyToPost: jest.fn()}));
 jest.mock('../../src/community/components/GifPicker.jsx', () => () => null);
 jest.mock('../../src/community/api', () => {
     const actual = jest.requireActual('../../src/community/api');
@@ -24,6 +24,7 @@ describe('PostComposer', () => {
     beforeEach(() => {
         sessionStorage.clear();
         rotur.createPost.mockReset();
+        rotur.replyToPost.mockReset();
     });
 
     test('keeps the draft for the tab and clears it once posted', async () => {
@@ -138,7 +139,8 @@ describe('PostComposer', () => {
         wrapper.update();
         expect(wrapper.find('textarea').prop('value')).toBe('https://mistwarp.org/project/p1');
         expect(wrapper.find('PostProjectCard').prop('project')).toEqual({id: 'p1'});
-        expect(wrapper.text()).toContain('Posts to everyone');
+        expect(wrapper.find('a[href="https://rotur.dev/account/profile/privacy#visibility"]').text())
+            .toBe('Who can see my posts?');
         await act(async () => {
             wrapper.find('form').simulate('submit');
             await Promise.resolve();
@@ -152,6 +154,95 @@ describe('PostComposer', () => {
             await Promise.resolve();
         });
         expect(rotur.createPost).toHaveBeenLastCalledWith('Again', {profileOnly: false});
+        wrapper.unmount();
+    });
+
+    const write = (wrapper, value) => wrapper.find('textarea').simulate('change', {target: {value}});
+    const addToThread = wrapper => wrapper.find('button[title="Add to thread"]').simulate('click');
+    const submit = async wrapper => {
+        await act(async () => {
+            wrapper.find('form').simulate('submit');
+            for (let i = 0; i < 6; i++) await Promise.resolve();
+        });
+        wrapper.update();
+    };
+
+    test('quotes a post', async () => {
+        rotur.createPost.mockResolvedValue({id: 'q1'});
+        const onPosted = jest.fn();
+        const wrapper = mount(<PostComposer
+            user={user}
+            quote={{id: 'p1', user: 'alice', content: 'The original'}}
+            onPosted={onPosted}
+        />);
+        expect(wrapper.find('blockquote').text()).toContain('The original');
+        write(wrapper, 'Look at this');
+        await submit(wrapper);
+        expect(rotur.createPost).toHaveBeenCalledWith('Look at this', {profileOnly: false, quoteOf: 'p1'});
+        expect(onPosted).toHaveBeenCalledWith({id: 'q1', user: 'me'});
+        wrapper.unmount();
+    });
+
+    test('replies without the options a reply cannot have', async () => {
+        rotur.replyToPost.mockResolvedValue({id: 'r1'});
+        const wrapper = mount(<PostComposer
+            user={user}
+            replyTo={{id: 'p1'}}
+            onPosted={() => {}}
+        />);
+        expect(wrapper.find('button[title="Schedule post"]').exists()).toBe(false);
+        expect(wrapper.find('button[title="Only show this post on your profile"]').exists()).toBe(false);
+        write(wrapper, 'Nice');
+        await submit(wrapper);
+        expect(rotur.replyToPost).toHaveBeenCalledWith('p1', 'Nice', {});
+        expect(rotur.createPost).not.toHaveBeenCalled();
+        wrapper.unmount();
+    });
+
+    test('posts a thread in order, each part answering the one before', async () => {
+        rotur.createPost.mockResolvedValue({id: 't1'});
+        rotur.replyToPost.mockResolvedValueOnce({id: 't2'}).mockResolvedValueOnce({id: 't3'});
+        const onPosted = jest.fn();
+        const wrapper = mount(<PostComposer
+            user={user}
+            onPosted={onPosted}
+        />);
+        expect(wrapper.find('button[title="Add to thread"]').prop('disabled')).toBe(true);
+        write(wrapper, 'One');
+        addToThread(wrapper);
+        write(wrapper, 'Two');
+        addToThread(wrapper);
+        write(wrapper, 'Three');
+        expect(wrapper.find('li').map(node => node.text())).toEqual(['One', 'Two']);
+        await submit(wrapper);
+        expect(rotur.createPost).toHaveBeenCalledWith('One', {profileOnly: false});
+        expect(rotur.replyToPost.mock.calls).toEqual([['t1', 'Two', {}], ['t2', 'Three', {}]]);
+        expect(onPosted).toHaveBeenCalledTimes(1);
+        expect(onPosted).toHaveBeenCalledWith({id: 't1', user: 'me'});
+        wrapper.unmount();
+    });
+
+    test('keeps the unsent part of a thread and carries on from where it stopped', async () => {
+        rotur.createPost.mockResolvedValue({id: 't1'});
+        rotur.replyToPost.mockRejectedValueOnce(new Error('Slow down')).mockResolvedValueOnce({id: 't2'});
+        const onPosted = jest.fn();
+        const wrapper = mount(<PostComposer
+            user={user}
+            onPosted={onPosted}
+        />);
+        write(wrapper, 'One');
+        addToThread(wrapper);
+        write(wrapper, 'Two');
+        await submit(wrapper);
+        expect(onPosted).not.toHaveBeenCalled();
+        expect(wrapper.text()).toContain('Part of the thread is up.');
+        expect(wrapper.text()).toContain('Slow down');
+        expect(wrapper.find('textarea').prop('value')).toBe('Two');
+
+        await submit(wrapper);
+        expect(rotur.createPost).toHaveBeenCalledTimes(1);
+        expect(rotur.replyToPost).toHaveBeenLastCalledWith('t1', 'Two', {});
+        expect(onPosted).toHaveBeenCalledWith({id: 't1', user: 'me'});
         wrapper.unmount();
     });
 

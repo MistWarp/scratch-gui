@@ -2,6 +2,7 @@ import {
     GROUP_WINDOW,
     groupNotifications,
     matchesFilter,
+    sectionNotifications,
     surfaceOf
 } from '../../src/community/notification-groups.js';
 
@@ -107,16 +108,18 @@ describe('grouping the same action across people', () => {
         expect(kinds(rows)).toEqual(['stack']);
         expect(rows[0].type).toBe('like');
         expect(rows[0].actors).toEqual(['flufi', 'darkdot', 'mist']);
-        expect(rows[0].target).toBe('post:p1');
+        expect(rows[0].targets).toEqual(['post:p1']);
     });
 
-    test('keeps different posts and different actions apart', () => {
+    test('combines likes across posts but keeps different actions apart', () => {
         const rows = groupNotifications([
             claw('like', 'flufi', 0, 'p1'),
             claw('like', 'darkdot', 5 * MIN, 'p2'),
             claw('pounce', 'mist', 10 * MIN, 'p1')
         ]);
-        expect(kinds(rows)).toEqual(['single', 'single', 'single']);
+        expect(kinds(rows)).toEqual(['stack', 'single']);
+        expect(rows[0].targets).toEqual(['post:p1', 'post:p2']);
+        expect(rows[1].items[0].type).toBe('pounce');
     });
 
     test('combines follows and project loves', () => {
@@ -206,5 +209,41 @@ describe('reply text', () => {
             claw('reply', 'Andrew', MIN, 'p1', {content: 'a'})
         ], {cluster: false});
         expect(rows.map(row => row.items[0].content)).toEqual(['a', 'b']);
+    });
+});
+
+describe('sections', () => {
+    const DAY = 24 * HOUR;
+    const noon = new Date(2026, 5, 15, 12).getTime();
+    const at = (type, actor, time, post = 'p1', extra = {}) => ({
+        ...claw(type, actor, 0, post, extra), timestamp: time
+    });
+
+    test('sorts notifications into new, today, yesterday, this week and older', () => {
+        const items = [
+            at('reply', 'a', noon - MIN, 'p1', {read: false, content: 'hi'}),
+            at('like', 'b', noon - HOUR),
+            at('like', 'c', noon - DAY),
+            at('like', 'd', noon - (3 * DAY)),
+            at('like', 'e', noon - (30 * DAY))
+        ];
+        const sections = sectionNotifications(items, {isNew: n => !n.read, now: noon});
+        expect(sections.map(section => section.key)).toEqual(['new', 'today', 'yesterday', 'week', 'earlier']);
+        expect(sections.map(section => section.rows.length)).toEqual([1, 1, 1, 1, 1]);
+    });
+
+    test('folds view milestones into one row with the highest count for each post', () => {
+        const milestone = (post, views, ago) => ({
+            id: `m-${post}-${views}`, type: 'post_milestone', post_id: post, milestone: views, timestamp: noon - ago
+        });
+        const [today] = sectionNotifications([
+            milestone('p1', 250, MIN), milestone('p1', 100, 2 * MIN), milestone('p2', 50, 3 * MIN)
+        ], {now: noon});
+        expect(kinds(today.rows)).toEqual(['milestones']);
+        expect(today.rows[0].items.map(n => [n.post_id, n.milestone])).toEqual([['p1', 250], ['p2', 50]]);
+    });
+
+    test('leaves out empty sections', () => {
+        expect(sectionNotifications([], {now: noon})).toEqual([]);
     });
 });

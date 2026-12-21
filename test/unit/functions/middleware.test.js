@@ -278,7 +278,7 @@ describe('rewritten pages', () => {
         const meta = await renderPath('/explore');
         expect(meta.title).toBe('Explore - MistWarp');
         expect(meta.ogTitle).toBe('Explore - MistWarp');
-        expect(meta.description).toBe('Explore community projects, games, and creations shared on MistWarp.');
+        expect(meta.description).toBe('Explore community projects shared on MistWarp.');
         expect(meta.ogDescription).toBe(meta.description);
         expect(meta.ogImage).toBe(DEFAULT_IMAGE);
         expect(meta.ogUrl).toBe('https://mistwarp.org/explore');

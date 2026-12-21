@@ -12,7 +12,9 @@ const setQuota = next => {
     quota = next && typeof next.left === 'number' ? {
         left: Math.max(0, Math.floor(next.left)),
         daily: typeof next.daily === 'number' ? next.daily : 3,
-        resetsAt: Number(next.resets_at || next.resetsAt) || 0
+        resetsAt: Number(next.resets_at || next.resetsAt) || 0,
+        bought: Math.max(0, Math.floor(Number(next.bought) || 0)),
+        price: Math.max(0, Number(next.price) || 0)
     } : null;
     emit();
 };
@@ -46,8 +48,22 @@ const loadPounceQuota = (username, {force = false} = {}) => {
 
 const setPouncesLeft = (left, resetsAt) => {
     if (typeof left !== 'number' || !Number.isFinite(left)) return;
-    setQuota({left, daily: quota ? quota.daily : 3, resets_at: resetsAt || (quota && quota.resetsAt)});
+    setQuota({
+        left,
+        daily: quota ? quota.daily : 3,
+        resets_at: resetsAt || (quota && quota.resetsAt),
+        bought: Math.min(quota ? quota.bought : 0, Math.max(0, left)),
+        price: quota ? quota.price : 0
+    });
 };
+
+const pouncesLeftText = (value, communityText) => (value.bought ?
+    communityText('{value1, plural, one {You have # pounce left.} other {You have # pounces left.}}', {
+        value1: value.left
+    }) :
+    communityText('{value1, plural, one {You have # pounce left today.} other {You have # pounces left today.}}', {
+        value1: value.left
+    }));
 
 const usePounceQuota = username => {
     const [value, setValue] = useState(quota);
@@ -69,4 +85,4 @@ const resetPounceQuota = () => {
     emit();
 };
 
-export {loadPounceQuota, resetPounceQuota, setPouncesLeft, usePounceQuota};
+export {loadPounceQuota, pouncesLeftText, resetPounceQuota, setPouncesLeft, usePounceQuota};

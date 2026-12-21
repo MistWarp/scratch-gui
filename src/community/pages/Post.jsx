@@ -3,6 +3,8 @@ import React, {useEffect, useState} from 'react';
 import {ArrowLeft} from 'lucide-react';
 import {useNavigate, useParams} from 'react-router-dom';
 import rotur from '../rotur.js';
+import {isPlainRepost, normalizePost} from '../claw-posts.js';
+import {postUrl} from '../following-feed.js';
 import setPageMeta from '../page-meta.js';
 import {useUser} from '../UserContext.jsx';
 import IconButton from '../components/ui/IconButton.jsx';
@@ -43,7 +45,12 @@ const Post = () => {
         }).then(data => {
             if (!active) return;
             if (!data || !data.id) throw new Error(communityText('Post not found.'));
-            setPost(data);
+            const found = normalizePost(data);
+            if (isPlainRepost(found) && found.original_post) {
+                navigate(postUrl(found.original_post.id), {replace: true});
+                return;
+            }
+            setPost(found);
             if (user && !isPlaceholder(data)) {
                 rotur.viewPost(id).then(result => {
                     if (active && result && Number.isFinite(result.views)) {

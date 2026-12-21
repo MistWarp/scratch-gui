@@ -4,7 +4,7 @@ import {MemoryRouter, Link} from 'react-router-dom';
 
 import {createTranslator} from '../../src/community/i18n.jsx';
 import {
-    actorFor, describeNotification, richTranslator, stripSender, targetFor
+    actorFor, describeMilestones, describeNotification, describeStack, richTranslator, stripSender, targetFor
 } from '../../src/community/notification-text.jsx';
 
 jest.mock('../../src/lib/themes/custom-themes.js', () => ({
@@ -117,5 +117,22 @@ describe('notification sentences', () => {
         [{type: 'unknown'}, 'alice sent you a notification']
     ])('describes %o', (notification, text) => {
         expect(describeText(notification)).toBe(text);
+    });
+});
+
+describe('grouped sentences', () => {
+    const stack = (type, actors, targets) => render(describeStack(
+        {type, actors, targets, items: [{type}]},
+        richTranslator(english),
+        <b>{actors[0]}</b>,
+        <b>{actors[1]}</b>
+    )).text();
+
+    test('say how many people and posts are in a row', () => {
+        expect(stack('like', ['alice', 'bob'], ['p1'])).toBe('alice and bob liked your post');
+        expect(stack('like', ['alice', 'bob', 'cat'], ['p1', 'p2'])).toBe('alice and 2 others liked your posts');
+        expect(stack('pounce', ['alice'], ['p1', 'p2', 'p3'])).toBe('alice pounced 3 of your posts');
+        expect(render(describeMilestones({items: [{}, {}]}, richTranslator(english))).text())
+            .toBe('2 of your posts passed new view counts');
     });
 });
