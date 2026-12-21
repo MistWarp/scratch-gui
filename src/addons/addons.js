@@ -2,7 +2,6 @@
 
 const addons = [
     'editor-devtools',
-    'jump-to-def',
     'reorder-custom-inputs',
     'editor-searchable-dropdowns',
     'data-category-tweaks-v2',
