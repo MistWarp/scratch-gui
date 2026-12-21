@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import PropTypes from 'prop-types';
 import {Link} from 'react-router-dom';
 import {Calendar, ChevronDown, Link2} from 'lucide-react';
@@ -33,6 +33,7 @@ const ProfileHeader = ({profile, name, theme, isSelf, year, badges, onBadgesChan
     const {text} = useCommunityIntl();
     const [expanded, setExpanded] = useState(false);
     const [missingBanner, setMissingBanner] = useState(false);
+    const [missingOverlay, setMissingOverlay] = useState(false);
     const username = profile.username || name;
     const title = profile.display_name || username;
     const bio = typeof profile.bio === 'string' ? profile.bio.trim() : '';
@@ -41,6 +42,20 @@ const ProfileHeader = ({profile, name, theme, isSelf, year, badges, onBadgesChan
         profile.connections.filter(item => item && item.username) : [];
     const banner = !profile.restricted && (typeof profile.banner === 'string' && profile.banner ?
         scopedMedia(profile.banner) : rotur.banner(name));
+    const reducedMotion = typeof window !== 'undefined' &&
+        Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const rawOverlay = reducedMotion && typeof profile.profile_overlay_thumb === 'string' &&
+        profile.profile_overlay_thumb ?
+        profile.profile_overlay_thumb :
+        (typeof profile.profile_overlay === 'string' && profile.profile_overlay ?
+            profile.profile_overlay :
+            (typeof profile.profile_overlay_thumb === 'string' ? profile.profile_overlay_thumb : ''));
+    const profileOverlay = !profile.restricted && /^https?:\/\//i.test(rawOverlay) ?
+        scopedMedia(rawOverlay) : '';
+
+    useEffect(() => {
+        setMissingOverlay(false);
+    }, [profileOverlay]);
     const picture = typeof profile.pfp === 'string' ? profile.pfp : '';
     const following = typeof profile.following === 'number' ?
         <><strong>{profile.following}</strong><span>{text('following')}</span></> : null;
@@ -129,6 +144,16 @@ const ProfileHeader = ({profile, name, theme, isSelf, year, badges, onBadgesChan
                     ) : null}
                 </div>
             </div>
+            {profileOverlay && !missingOverlay ? (
+                <img
+                    className={styles.overlay}
+                    src={profileOverlay}
+                    alt=""
+                    aria-hidden="true"
+                    decoding="async"
+                    onError={() => setMissingOverlay(true)}
+                />
+            ) : null}
         </header>
     );
 };
