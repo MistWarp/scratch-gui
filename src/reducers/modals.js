@@ -279,9 +279,11 @@ const closeGitModal = function () {
 const closeShortcutManagerModal = function () {
     return closeModal(MODAL_SHORTCUT_MANAGER);
 };
+const isAnyModalOpen = modalsState => Object.keys(modalsState).some(key => modalsState[key] === true);
 export {
     reducer as default,
     initialState as modalsInitialState,
+    isAnyModalOpen,
     closeModal,
     openBackdropLibrary,
     openCostumeLibrary,
