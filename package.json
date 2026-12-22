@@ -199,6 +199,6 @@
   "module": "./dist/scratch-gui.mjs",
   "style": "./dist/scratch-gui.css",
   "engines": {
-    "node": ">=20.19.0"
+    "node": ">=22.18.0"
   }
 }

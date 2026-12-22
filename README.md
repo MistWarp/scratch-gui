@@ -6,7 +6,7 @@ Contributor docs, including the code style rules and how the other MistWarp pack
 
 ## Requirements
 
-- Node.js 22, as pinned in `.nvmrc` (20.19 is the minimum)
+- Node.js 22, as pinned in `.nvmrc` (22.18 is the minimum)
 - pnpm 10, as pinned in `package.json`. Run `corepack enable` once and Node picks the right version.
 - Git, and an internet connection for the first install and first start
 
