@@ -1,21 +1,27 @@
 /* eslint-disable max-len */
 import PropTypes from 'prop-types';
 import React, {useEffect, useState} from 'react';
-import {Link} from 'react-router-dom';
-import {Plus} from 'lucide-react';
+import {Link, useNavigate} from 'react-router-dom';
+import {Film, Heart, MessageCircle, PenSquare, Pin, Plus} from 'lucide-react';
 import api, {editorUrl, projectUrl} from '../api';
 import {timeAgo} from '../format';
 import {useCommunityIntl} from '../i18n.jsx';
-import {postUrl} from '../following-feed.js';
+import {postUrl, timestampMs} from '../following-feed.js';
+import {postMedia, postStats} from '../claw-posts.js';
+import {MISTWARP_ACCOUNT, postSummary, railPosts} from '../mistwarp-posts.js';
+import rotur from '../rotur.js';
 import {forgetPlays, recentPlays, updatedSincePlayed} from '../recent-plays.js';
 import {richTranslator} from '../notification-text.jsx';
 import {STARTERS} from '../../lib/starter-projects';
 import fog from '../../lib/default-project/fog.svg';
 import Avatar from './Avatar.jsx';
+import PostComposer from './PostComposer.jsx';
 import ProjectThumbnail from './ProjectThumbnail.jsx';
 import ScratchImport from './ScratchImport.jsx';
 import {SuggestedCreators} from './HomeDiscovery.jsx';
 import {DeviceBackup, useRecentProjects} from './HomeWorkspace.jsx';
+import Button from './ui/Button.jsx';
+import Modal from './ui/Modal.jsx';
 import QuietLink from './ui/QuietLink.jsx';
 import StatusMessage from './ui/StatusMessage.jsx';
 import styles from './HomeRail.module.css';
@@ -428,46 +434,214 @@ export const RailStarters = () => {
     );
 };
 
-export const RailNews = () => {
+const PostPollPreview = ({poll}) => {
     const {text} = useCommunityIntl();
-    const [items, setItems] = useState(null);
-    const [attempt, setAttempt] = useState(0);
+    const options = Array.isArray(poll.options) ? poll.options : [];
+    const total = Number(poll.total) || 0;
+    const voted = Number.isInteger(poll.voted);
+    return (
+        <span className={styles.postPoll}>
+            {options.map((option, index) => (
+                <span
+                    key={index}
+                    className={styles.postPollOption}
+                >
+                    {voted && total ? <span
+                        className={styles.postPollBar}
+                        style={{width: `${Math.round((Number(option.count) || 0) / total * 100)}%`}}
+                    /> : null}
+                    <span>{String((option && option.text) || option || '')}</span>
+                </span>
+            ))}
+            <span className={styles.postPollTotal}>
+                {total === 1 ? text('1 vote') : text('{value1} votes', {value1: total})}
+            </span>
+        </span>
+    );
+};
+
+PostPollPreview.propTypes = {
+    poll: PropTypes.shape({
+        options: PropTypes.array,
+        total: PropTypes.number,
+        voted: PropTypes.number
+    }).isRequired
+};
+
+const isVideo = url => /\.(?:mp4|webm)(?:[?#].*)?$/i.test(url);
+
+const MistWarpPostRow = ({post}) => {
+    const {text} = useCommunityIntl();
+    const summary = postSummary(post);
+    const stats = postStats(post);
+    const media = postMedia(post);
+    const [imageFailed, setImageFailed] = useState(false);
+    const image = imageFailed ? null : media.find(url => !isVideo(url));
+    const name = (post.author && post.author.display_name) || MISTWARP_ACCOUNT;
+    return (
+        <li className={styles.postItem}>
+            <Link
+                className={styles.post}
+                to={postUrl(post.id)}
+                aria-label={text('Post from {value1}: {value2}', {
+                    value1: `@${MISTWARP_ACCOUNT}`,
+                    value2: summary.text || (summary.poll ? text('Poll') : text('Media'))
+                })}
+            >
+                <span className={styles.postHead}>
+                    <Avatar
+                        username={MISTWARP_ACCOUNT}
+                        size={32}
+                    />
+                    <span className={styles.postWho}>
+                        <strong>{name}</strong>
+                        <span>{`@${MISTWARP_ACCOUNT}`}{' \u00B7 '}{timeAgo(timestampMs(post.timestamp))}</span>
+                    </span>
+                    {post.pinned ? <span className={styles.postPinned}><Pin
+                        size={12}
+                        aria-hidden="true"
+                    />{text('Pinned')}</span> : null}
+                </span>
+                {summary.text ? <span className={styles.postText}>{summary.text}</span> : null}
+                {image ? <img
+                    className={styles.postImage}
+                    src={image}
+                    alt=""
+                    loading="lazy"
+                    onError={() => setImageFailed(true)}
+                /> : null}
+                {!image && media.some(isVideo) ? <span className={styles.postMediaNote}><Film
+                    size={14}
+                    aria-hidden="true"
+                />{text('Video')}</span> : null}
+                {post.poll ? <PostPollPreview poll={post.poll} /> : null}
+                <span className={styles.postStats}>
+                    <span><MessageCircle
+                        size={14}
+                        aria-hidden="true"
+                    />{stats.replyCount}</span>
+                    <span><Heart
+                        size={14}
+                        aria-hidden="true"
+                    />{stats.likeCount}</span>
+                    <span className={styles.postOpen}>
+                        {post.poll ? text('Vote on Claw') : text('Reply on Claw')}
+                    </span>
+                </span>
+            </Link>
+        </li>
+    );
+};
+
+MistWarpPostRow.propTypes = {
+    post: PropTypes.shape({
+        author: PropTypes.shape({display_name: PropTypes.string}),
+        id: PropTypes.string.isRequired,
+        pinned: PropTypes.bool,
+        poll: PropTypes.object,
+        timestamp: PropTypes.oneOfType([PropTypes.number, PropTypes.string])
+    }).isRequired
+};
+
+const NO_POSTER = {canPost: false, tier: ''};
+
+const useMistWarpPoster = viewerName => {
+    const [poster, setPoster] = useState(NO_POSTER);
     useEffect(() => {
         let active = true;
-        setItems(null);
-        api.news()
-            .then(data => active && setItems((data.news || []).filter(item => !item.archived).slice(0, 3)))
-            .catch(() => active && setItems(false));
+        setPoster(NO_POSTER);
+        if (viewerName) {
+            api.mistwarpClawAccess()
+                .then(data => active && setPoster({
+                    canPost: Boolean(data && data.canPost),
+                    tier: String((data && data.tier) || '')
+                }))
+                .catch(() => active && setPoster(NO_POSTER));
+        }
+        return () => {
+            active = false;
+        };
+    }, [viewerName]);
+    return poster;
+};
+
+export const RailMistWarp = ({viewer}) => {
+    const {text} = useCommunityIntl();
+    const navigate = useNavigate();
+    const [posts, setPosts] = useState(null);
+    const [attempt, setAttempt] = useState(0);
+    const [composing, setComposing] = useState(false);
+    const poster = useMistWarpPoster(viewer ? viewer.username : '');
+    useEffect(() => {
+        let active = true;
+        setPosts(null);
+        rotur.userPosts(MISTWARP_ACCOUNT, {limit: 6})
+            .then(page => active && setPosts(railPosts(page)))
+            .catch(() => active && setPosts(false));
         return () => {
             active = false;
         };
     }, [attempt]);
     return (
         <RailCard
-            id="home-news-heading"
-            title={text('News')}
-            action={<QuietLink to="/news">{text('All news')}</QuietLink>}
+            id="home-mistwarp-heading"
+            title={text('From MistWarp')}
+            action={poster.canPost ? (
+                <Button
+                    size="small"
+                    onClick={() => setComposing(true)}
+                >
+                    <PenSquare
+                        size={14}
+                        aria-hidden="true"
+                    />
+                    {text('Post')}
+                </Button>
+            ) : null}
         >
-            {items === null ? <RowsSkeleton count={3} /> : null}
-            {items === false ? (
+            {composing && viewer ? (
+                <Modal
+                    icon={PenSquare}
+                    title={text('Post as {value1}', {value1: `@${MISTWARP_ACCOUNT}`})}
+                    onClose={() => setComposing(false)}
+                >
+                    <PostComposer
+                        bare
+                        user={viewer}
+                        postAs={MISTWARP_ACCOUNT}
+                        postAsTier={poster.tier}
+                        onPosted={post => {
+                            setComposing(false);
+                            if (post && post.id) navigate(postUrl(post.id));
+                            else setAttempt(value => value + 1);
+                        }}
+                    />
+                </Modal>
+            ) : null}
+            {posts === null ? <RowsSkeleton count={3} /> : null}
+            {posts === false ? (
                 <StatusMessage
                     className={styles.status}
                     compact
                     error
                     onRetry={() => setAttempt(value => value + 1)}
-                >{text("Couldn't load news.")}</StatusMessage>
+                >{text("Couldn't load posts from MistWarp.")}</StatusMessage>
             ) : null}
-            {items && !items.length ? <p className={styles.lead}>{text('News from MistWarp will show up here.')}</p> : null}
-            {items && items.length ? (
-                <ul className={styles.news}>
-                    {items.map(item => (
-                        <li key={item.id}>
-                            <Link to={`/news/${item.id}`}>{item.title}</Link>
-                            <span className={styles.rowMeta}>{timeAgo(item.created)}</span>
-                        </li>
+            {posts && !posts.length ? <p className={styles.lead}>{text('Announcements from MistWarp will show up here.')}</p> : null}
+            {posts && posts.length ? (
+                <ul className={styles.posts}>
+                    {posts.map(post => (
+                        <MistWarpPostRow
+                            key={post.id}
+                            post={post}
+                        />
                     ))}
                 </ul>
             ) : null}
         </RailCard>
     );
+};
+
+RailMistWarp.propTypes = {
+    viewer: PropTypes.shape({username: PropTypes.string})
 };

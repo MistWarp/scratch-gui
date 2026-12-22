@@ -2,13 +2,16 @@ import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React, {useEffect, useRef, useState} from 'react';
-import {Clock, Image, ListChecks, ListPlus, Plus, Send, UserRound, X} from 'lucide-react';
+import {Clock, Image, ListChecks, ListPlus, Megaphone, Plus, Send, UserRound, X} from 'lucide-react';
+import api from '../api';
 import rotur from '../rotur.js';
 import {attachmentLimit, postLimit, useClawPostLength} from '../claw-limits.js';
 import {madeWithProject} from '../claw-links.js';
 import {formatDateTime} from '../format';
 import {postAudienceUrl} from '../claw-posts.js';
-import {readSessionDraft, readThreadDraft, writeSessionDraft, writeThreadDraft} from '../session-draft.js';
+import {
+    clearDraftNonce, draftNonce, readSessionDraft, readThreadDraft, writeSessionDraft, writeThreadDraft
+} from '../session-draft.js';
 import {ATTACHMENT_TYPES, uploadPostAttachment} from '../post-upload.js';
 import Button from './ui/Button.jsx';
 import Notice from './ui/Notice.jsx';
@@ -57,6 +60,15 @@ const partOptions = part => {
     return options;
 };
 
+const partFingerprint = part => {
+    let hash = 2166136261;
+    for (const character of JSON.stringify([part.content.trim(), part.attachments, part.poll])) {
+        hash ^= character.charCodeAt(0);
+        hash = Math.imul(hash, 16777619);
+    }
+    return (hash >>> 0).toString(36);
+};
+
 const ThreadPart = ({part, index, disabled, onEdit, onRemove}) => {
     const {text: communityText} = useCommunityText();
     const text = part.content.trim();
@@ -90,13 +102,14 @@ ThreadPart.propTypes = {
 
 const PostComposer = ({
     user, onPosted, profileOnly = false, allowProfileOnly = true, initialContent = '', madeWith = null, bare = false,
-    quote = null, replyTo = null
+    quote = null, replyTo = null, postAs = '', postAsTier = ''
 }) => {
     const {text: communityText} = useCommunityText();
     const fileInput = useRef(null);
     const submitInFlight = useRef(false);
     let draftScope = profileOnly ? 'profile' : 'feed';
-    if (madeWith) draftScope = `project:${madeWith.ref}`;
+    if (postAs) draftScope = `as:${postAs.toLowerCase()}`;
+    else if (madeWith) draftScope = `project:${madeWith.ref}`;
     else if (quote) draftScope = `quote:${quote.id}`;
     else if (replyTo) draftScope = `reply:${replyTo.id}`;
     const draftKey = `post:${user.username || ''}:${draftScope}`;
@@ -142,12 +155,13 @@ const PostComposer = ({
         submitInFlight.current = false;
     };
     const tier = user.subscription || user.tier || '';
-    const maxLength = useClawPostLength(user);
-    const maxAttachments = attachmentLimit(tier);
+    const memberLength = useClawPostLength(user);
+    const maxLength = postAs ? postLimit(postAsTier) : memberLength;
+    const maxAttachments = attachmentLimit(postAs ? postAsTier : tier);
     const pollValid = pollReady(poll);
     const threaded = parts.length > 1;
     const canPost = !busy && !uploading && parts.every(part => partReady(part, maxLength));
-    const canAddPart = canPost && !scheduledFor && !onProfile && parts.length < THREAD_MAX;
+    const canAddPart = canPost && !postAs && !scheduledFor && !onProfile && parts.length < THREAD_MAX;
     const addPart = () => {
         setThread({
             parts: [...parts.slice(0, active + 1), emptyPart(), ...parts.slice(active + 1)],
@@ -205,6 +219,15 @@ const PostComposer = ({
         setGifPickerOpen(false);
     };
     const send = (part, first) => {
+        if (postAs) {
+            return api.postAsMistWarp({
+                content: part.content.trim(),
+                attachments: part.attachments,
+                poll: part.poll ? part.poll.map(value => value.trim()).filter(Boolean) : null
+            }, {
+                idempotencyKey: `${draftNonce(draftKey)}-${partFingerprint(part)}`
+            }).then(data => ({...(data && data.post), user: postAs}));
+        }
         const options = partOptions(part);
         const parent = sent.current ? sent.current.lastId : replyTo && replyTo.id;
         if (first && project) options.madeWith = project;
@@ -217,6 +240,7 @@ const PostComposer = ({
     const reset = () => {
         sent.current = null;
         storeDraft(draftKey, [emptyPart()], null);
+        clearDraftNonce(draftKey);
         setThread(freshThread());
         setScheduledFor('');
         setGifPickerOpen(false);
@@ -272,6 +296,7 @@ const PostComposer = ({
         addFiles(files);
     };
     let placeholder = onProfile ? communityText('Post something to your profile') : communityText('Post something');
+    if (postAs) placeholder = communityText('Post something as {value1}', {value1: `@${postAs}`});
     if (replyTo) placeholder = communityText('Post your reply');
     else if (quote) placeholder = communityText('Add a comment');
     if (active > 0 || sent.current) placeholder = communityText('Add another post');
@@ -436,7 +461,7 @@ const PostComposer = ({
                         onClick={() => setPoll(current => (current ? null : ['', '']))}
                         title={communityText('Add a poll')}
                     ><ListChecks size={16} /><span>{communityText('Poll')}</span></button>
-                    {replyTo ? null : (
+                    {replyTo || postAs ? null : (
                         <button
                             type="button"
                             className={scheduledFor ? styles.active : ''}
@@ -445,13 +470,15 @@ const PostComposer = ({
                             title={communityText('Schedule post')}
                         ><Clock size={16} /><span>{communityText('Schedule')}</span></button>
                     )}
-                    <button
-                        type="button"
-                        disabled={!canAddPart}
-                        onClick={addPart}
-                        title={communityText('Add to thread')}
-                    ><ListPlus size={16} /><span>{communityText('Thread')}</span></button>
-                    {allowProfileOnly && !replyTo ? (
+                    {postAs ? null : (
+                        <button
+                            type="button"
+                            disabled={!canAddPart}
+                            onClick={addPart}
+                            title={communityText('Add to thread')}
+                        ><ListPlus size={16} /><span>{communityText('Thread')}</span></button>
+                    )}
+                    {allowProfileOnly && !replyTo && !postAs ? (
                         <button
                             type="button"
                             className={onProfile ? styles.active : ''}
@@ -469,7 +496,13 @@ const PostComposer = ({
                             {communityText('Posts to your profile only')}
                         </span>
                     ) : null}
-                    {onProfile || replyTo ? null : (
+                    {postAs ? (
+                        <span className={styles.destination}>
+                            <Megaphone size={13} aria-hidden="true" />
+                            {communityText('Posts as {value1}', {value1: `@${postAs}`})}
+                        </span>
+                    ) : null}
+                    {onProfile || replyTo || postAs ? null : (
                         <a
                             className={styles.destination}
                             href={postAudienceUrl}
@@ -510,7 +543,9 @@ PostComposer.propTypes = {
     }),
     bare: PropTypes.bool,
     quote: PropTypes.object,
-    replyTo: PropTypes.shape({id: PropTypes.string.isRequired})
+    replyTo: PropTypes.shape({id: PropTypes.string.isRequired}),
+    postAs: PropTypes.string,
+    postAsTier: PropTypes.string
 };
 
 export {attachmentLimit, localDateTimeValue, postLimit};

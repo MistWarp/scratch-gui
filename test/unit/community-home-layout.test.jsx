@@ -33,7 +33,7 @@ jest.mock('../../src/community/components/HomeRail.jsx', () => ({
     RailFollowing: () => <div data-section="following" />,
     RailStarters: () => <div data-section="starters" />,
     RailCreators: () => <div data-section="creators" />,
-    RailNews: () => <div data-section="news" />
+    RailMistWarp: () => <div data-section="mistwarp" />
 }));
 jest.mock('../../src/community/components/HomeShop.jsx', () => () => <div data-section="shop" />);
 jest.mock('../../src/community/components/HomeWorkspace.jsx', () => ({
@@ -63,7 +63,7 @@ describe('home layout', () => {
         global.gamesMounts = 0;
     });
 
-    test('tells signed-out visitors what MistWarp is, then games beside their recent plays, the shop, starters, creators and news', () => {
+    test('tells signed-out visitors what MistWarp is, then games beside their recent plays, the shop, starters, creators and MistWarp posts', () => {
         const login = jest.fn();
         useUser.mockReturnValue({user: null, login, loading: false});
         const wrapper = render();
@@ -71,7 +71,7 @@ describe('home layout', () => {
         expect(wrapper.find('h1').text()).toBe('Scratch Supercharged');
         expect(wrapper.find('a[href="/editor"]').first()
             .text()).toBe('Start creating');
-        expect(sectionOrder(wrapper)).toEqual(['games', 'playing', 'shop', 'starters', 'creators', 'news']);
+        expect(sectionOrder(wrapper)).toEqual(['games', 'playing', 'shop', 'starters', 'creators', 'mistwarp']);
         expect(wrapper.text()).not.toMatch(/membership|jam/i);
 
         wrapper.find('button')
@@ -86,7 +86,7 @@ describe('home layout', () => {
         const wrapper = render();
 
         expect(wrapper.find('h1').exists()).toBe(false);
-        expect(sectionOrder(wrapper)).toEqual(['games', 'news']);
+        expect(sectionOrder(wrapper)).toEqual(['games', 'mistwarp']);
         wrapper.unmount();
     });
 
@@ -97,7 +97,7 @@ describe('home layout', () => {
         expect(wrapper.find('h1').text()).toBe('Welcome back, alice');
         expect(wrapper.find('a[href="/editor"]').first()
             .text()).toBe('New project');
-        expect(sectionOrder(wrapper)).toEqual(['games', 'projects', 'shop', 'playing', 'following', 'news']);
+        expect(sectionOrder(wrapper)).toEqual(['games', 'projects', 'shop', 'playing', 'following', 'mistwarp']);
         expect(wrapper.text()).not.toMatch(/membership|jam|notifications/i);
         wrapper.unmount();
     });
@@ -112,7 +112,7 @@ describe('home layout', () => {
         wrapper.setProps({session: 1});
         wrapper.update();
 
-        expect(sectionOrder(wrapper)).toEqual(['games', 'projects', 'shop', 'playing', 'following', 'news']);
+        expect(sectionOrder(wrapper)).toEqual(['games', 'projects', 'shop', 'playing', 'following', 'mistwarp']);
         expect(global.gamesMounts).toBe(1);
         wrapper.unmount();
     });

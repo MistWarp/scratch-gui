@@ -209,28 +209,132 @@
     font-weight: 600;
 }
 
-.news {
+.posts {
     display: grid;
-    gap: var(--space-3);
-    margin: 0;
+    margin: 0 calc(-1 * var(--space-2));
     padding: 0;
     list-style: none;
 }
 
-.news li {
+.postItem + .postItem {
+    border-top: 1px solid var(--border);
+}
+
+.post {
     display: grid;
-    gap: 2px;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: var(--space-3) var(--space-2);
+    border-radius: var(--radius-sm);
+    color: inherit;
+    transition: background .15s;
+}
+
+.post:hover {
+    background: var(--bg-raised);
+}
+
+.postHead {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
     min-width: 0;
 }
 
-.news a {
-    font-size: var(--fs-md);
-    font-weight: 600;
-    line-height: 1.35;
+.postWho {
+    display: grid;
+    flex: 1 1 auto;
+    min-width: 0;
+    line-height: 1.25;
 }
 
-.news a:hover {
-    text-decoration: underline;
+.postWho strong {
+    overflow: hidden;
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.postWho span,
+.postPinned,
+.postPollTotal,
+.postMediaNote {
+    color: var(--text-faint);
+    font-size: var(--fs-xs);
+}
+
+.postPinned,
+.postMediaNote {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+}
+
+.postText {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: var(--fs-sm);
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+}
+
+.postImage {
+    display: block;
+    width: 100%;
+    max-height: 160px;
+    border-radius: var(--radius-sm);
+    object-fit: cover;
+    background: var(--bg-raised);
+}
+
+.postPoll {
+    display: grid;
+    gap: var(--space-1);
+}
+
+.postPollOption {
+    position: relative;
+    overflow: hidden;
+    padding: 6px var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--bg-field);
+    font-size: var(--fs-sm);
+    font-weight: 500;
+}
+
+.postPollOption > span:last-child {
+    position: relative;
+}
+
+.postPollBar {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: var(--accent-soft, var(--bg-field));
+}
+
+.postStats {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    color: var(--text-faint);
+    font-size: var(--fs-xs);
+}
+
+.postStats > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.postStats .postOpen {
+    margin-left: auto;
+    color: var(--accent-strong);
+    font-weight: 600;
 }
 
 .import {
