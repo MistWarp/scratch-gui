@@ -1,5 +1,5 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {useSearchParams} from 'react-router-dom';
+import {useLocation, useNavigate, useSearchParams} from 'react-router-dom';
 import {
     CircleUser, Clock, ExternalLink, IdCard, Image, MessageSquareText, Shirt, ShoppingBag, Star, Wallpaper
 } from 'lucide-react';
@@ -224,10 +224,13 @@ const Shop = () => {
     const username = (user && user.username) || '';
     const displayName = username || text('Someone');
     const [searchParams, setSearchParams] = useSearchParams();
+    const location = useLocation();
+    const navigate = useNavigate();
     const [storefront, setStorefront] = useState(null);
     const [failed, setFailed] = useState(false);
     const [attempt, setAttempt] = useState(0);
     const [wardrobe, setWardrobe] = useState(null);
+    const [recent, setRecent] = useState(() => ({bought: new Set(), worn: new Map()}));
     const [canSeeOwned, setCanSeeOwned] = useState(null);
     const [allowing, setAllowing] = useState(false);
     const [opening, setOpening] = useState(false);
@@ -266,13 +269,16 @@ const Shop = () => {
         }
         try {
             const next = await fetchWardrobe(token);
-            if (viewer.current === context) setWardrobe(next);
+            if (viewer.current !== context) return;
+            setWardrobe(next);
+            setRecent(current => ({bought: current.bought, worn: new Map()}));
         } catch (e) {
             if (viewer.current === context) setWardrobe(null);
         }
     }, []);
 
     useEffect(() => {
+        setRecent({bought: new Set(), worn: new Map()});
         loadWardrobe();
     }, [username, loadWardrobe]);
 
@@ -291,14 +297,27 @@ const Shop = () => {
         return byId;
     }, [storefront]);
 
+    const known = useMemo(() => {
+        const owned = new Set(recent.bought);
+        if (storefront) for (const id of storefront.owned) owned.add(id);
+        if (wardrobe) for (const id of wardrobe.owned) owned.add(id);
+        const wearing = new Map(wardrobe ? wardrobe.wearing : []);
+        for (const [type, id] of recent.worn) wearing.set(type, id);
+        return username ? {owned, wearing} : null;
+    }, [recent, storefront, wardrobe, username]);
+
     const openId = searchParams.get('item') || '';
     const openItem = items.get(openId) || null;
     const setOpenId = id => {
+        setBlocked(false);
+        if (!id && location.state && location.state.shopItem) {
+            navigate(-1);
+            return;
+        }
         const params = new URLSearchParams(searchParams);
         if (id) params.set('item', id);
         else params.delete('item');
-        setSearchParams(params, {replace: !id});
-        setBlocked(false);
+        setSearchParams(params, id ? {state: {shopItem: true}} : {replace: true});
     };
 
     const allow = async () => {
@@ -315,14 +334,17 @@ const Shop = () => {
         setBlocked(false);
         const opened = openCheckout(item.id, {
             onResult: result => {
+                const target = items.get(result.id) || item;
                 if (result.status === 'bought') {
-                    setWardrobe(current => (current ?
-                        {...current, owned: new Set([...current.owned, result.id])} :
-                        {owned: new Set([result.id]), wearing: new Map()}));
-                    setToast(text('{value1} is yours.', {value1: (items.get(result.id) || item).name}));
+                    setRecent(current => ({bought: new Set([...current.bought, result.id]), worn: current.worn}));
+                    setToast(text('{value1} is yours.', {value1: target.name}));
                     setSpent(value => value + 1);
                 } else {
-                    setToast(text('You are now wearing {value1}.', {value1: (items.get(result.id) || item).name}));
+                    setRecent(current => ({
+                        bought: new Set([...current.bought, result.id]),
+                        worn: new Map([...current.worn, [target.type, result.id]])
+                    }));
+                    setToast(text('You are now wearing {value1}.', {value1: target.name}));
                 }
                 loadWardrobe();
             },
@@ -340,7 +362,7 @@ const Shop = () => {
         setOpening(true);
     };
 
-    const gridProps = {wardrobe, onOpen: setOpenId, username, displayName};
+    const gridProps = {wardrobe: known, onOpen: setOpenId, username, displayName};
 
     let body;
     if (failed) {
@@ -418,8 +440,8 @@ const Shop = () => {
             {openItem ? (
                 <ItemDialog
                     item={openItem}
-                    owned={Boolean(wardrobe && wardrobe.owned.has(openItem.id))}
-                    wearing={isWearing(wardrobe, openItem.id)}
+                    owned={Boolean(known && known.owned.has(openItem.id))}
+                    wearing={isWearing(known, openItem.id)}
                     onClose={() => setOpenId('')}
                     onCheckout={() => startCheckout(openItem)}
                     opening={opening}
