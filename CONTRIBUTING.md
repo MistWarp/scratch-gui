@@ -14,7 +14,7 @@ To change the engine (`scratch-vm`, `scratch-blocks`, `scratch-render`, `scratch
 pnpm check
 ```
 
-runs ESLint, the translation checks, the community CSS check and the unit tests, without the network. `pnpm run check:full` also checks the fork pins and runs the production build, as CI does. See [Check your changes](README.md#check-your-changes).
+runs Oxlint, the translation checks, the community CSS check and the unit tests, without the network. `pnpm run check:full` also checks the fork pins and runs the production build, as CI does. See [Check your changes](README.md#check-your-changes).
 
 Optionally, `pnpm run hooks:install` adds a pre-commit hook that lints staged files and runs the translation checks.
 

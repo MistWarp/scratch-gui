@@ -2,17 +2,17 @@ const fs = require('fs');
 const path = require('path');
 const {createRequire} = require('module');
 
-const generated = path.resolve(__dirname, '../src/generated');
+const generated = path.resolve(__dirname, '../../src/generated');
 
 module.exports = {
     interfaceVersion: 2,
     resolve (request, importer) {
         const source = request.replace(/\?.*$/, '');
         if (source === 'scratch-paint') {
-            return {found: true, path: path.resolve(__dirname, '../node_modules/scratch-paint/src/index.js')};
+            return {found: true, path: path.resolve(__dirname, '../../node_modules/scratch-paint/src/index.js')};
         }
         if (source === 'scratch-render-fonts') {
-            return {found: true, path: path.resolve(__dirname, '../src/lib/tw-scratch-render-fonts/index.js')};
+            return {found: true, path: path.resolve(__dirname, '../../src/lib/tw-scratch-render-fonts/index.js')};
         }
         const resolve = createRequire(importer).resolve;
         for (const extension of ['', '.js', '.jsx', '.mjs', '.json', '.ts', '.tsx', '/index.ts', '/index.tsx']) {

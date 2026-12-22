@@ -13,7 +13,7 @@ scratch-gui is the MistWarp editor and community site: one Vite build with React
 | `src/reducers/`, `src/playground/` | Editor state, and the page entry points. |
 | `src/addons/` | The addon runtime. `src/addons/addons` is vendored from Scratch Addons. |
 
-Never edit `src/generated/`, `src/addons/addons/` or `src/addons/generated/` by hand. `src/packager/` is the imported TurboWarp Packager and is where packaging changes go: edit it directly, and `scripts/vite-packager.mjs` rebuilds its player scripts. It keeps its upstream style and ESLint skips it, so lint does not check changes there.
+Never edit `src/generated/`, `src/addons/addons/` or `src/addons/generated/` by hand. `src/packager/` is the imported TurboWarp Packager and is where packaging changes go: edit it directly, and `scripts/vite-packager.mjs` rebuilds its player scripts. It keeps its upstream style and Oxlint skips it, so lint does not check changes there.
 
 ## Rules the tooling enforces
 
@@ -22,7 +22,7 @@ Never edit `src/generated/`, `src/addons/addons/` or `src/addons/generated/` by 
 - **Lint and types:** `pnpm run lint`, `pnpm run typecheck`. TypeScript is strict, including `noUncheckedIndexedAccess`, and uses the typescript-eslint strict and stylistic rules.
 - **Module boundaries:** modules may not import components, containers, community, playground, reducers or addons. Every module is imported through its index.
 - **No code comments and no em dashes** in anything you add: `pnpm run check:conventions`. Only tool directives (`eslint-disable`, `@ts-expect-error`) are allowed. Name things so the code explains itself.
-- **Web storage:** use `local` and `session` from `src/modules/storage`. Files still on raw `localStorage` are listed in `scripts/eslint-legacy-storage-files.cjs`. Remove a file from that list when you migrate it, and never add one.
+- **Web storage:** use `local` and `session` from `src/modules/storage`.
 - **Strings:** editor text goes through react-intl, community text through `text()` from `useCommunityIntl()`. Run `pnpm run i18n:editor:extract` or `pnpm run i18n:community:extract` and commit the result.
 - **Community CSS:** `pnpm run check:community-css`.
 
