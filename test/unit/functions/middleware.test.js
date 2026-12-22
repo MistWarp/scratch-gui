@@ -334,6 +334,12 @@ describe('rewritten pages', () => {
         expect(meta.head[0].content).toContain('<link rel="canonical" href="https://mistwarp.org/themes">');
     });
 
+    test('the shop is a known page', async () => {
+        const {result} = await run('/shop?item=moon');
+        expect(result.status).toBe(200);
+        expect(result.rewriter.render().title).toBe('Shop - MistWarp');
+    });
+
     test('the title replaces every text chunk', async () => {
         const {result} = await run('/news');
         const meta = result.rewriter.render(['Mi', 'st', 'Warp']);
