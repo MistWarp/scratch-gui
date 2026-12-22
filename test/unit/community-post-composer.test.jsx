@@ -13,7 +13,13 @@ jest.mock('../../src/community/api', () => {
     return {
         ...actual,
         __esModule: true,
-        default: {...actual.default, getProject: jest.fn(), loadSession: jest.fn(), perks: jest.fn()}
+        default: {
+            ...actual.default,
+            getProject: jest.fn(),
+            loadSession: jest.fn(),
+            perks: jest.fn(),
+            postAsMistWarp: jest.fn()
+        }
     };
 });
 
@@ -196,6 +202,31 @@ describe('PostComposer', () => {
         await submit(wrapper);
         expect(rotur.replyToPost).toHaveBeenCalledWith('p1', 'Nice', {});
         expect(rotur.createPost).not.toHaveBeenCalled();
+        wrapper.unmount();
+    });
+
+    test('posts as MistWarp through MistWarp, with a poll but none of the personal options', async () => {
+        api.postAsMistWarp.mockResolvedValue({ok: true, post: {id: 'm1'}});
+        const onPosted = jest.fn();
+        const wrapper = mount(<PostComposer
+            user={user}
+            postAs="MistWarp"
+            onPosted={onPosted}
+        />);
+        expect(wrapper.find('textarea').prop('placeholder')).toBe('Post something as @MistWarp');
+        expect(wrapper.text()).toContain('Posts as @MistWarp');
+        expect(wrapper.find('button[title="Schedule post"]').exists()).toBe(false);
+        expect(wrapper.find('button[title="Add to thread"]').exists()).toBe(false);
+        expect(wrapper.find('button[title="Only show this post on your profile"]').exists()).toBe(false);
+        write(wrapper, ' Vote now ');
+        wrapper.find('button[title="Add a poll"]').simulate('click');
+        wrapper.find('input[aria-label="Option 1"]').simulate('change', {target: {value: 'Yes '}});
+        wrapper.find('input[aria-label="Option 2"]').simulate('change', {target: {value: 'No'}});
+        await submit(wrapper);
+        expect(api.postAsMistWarp).toHaveBeenCalledWith({content: 'Vote now', attachments: [], poll: ['Yes', 'No']});
+        expect(rotur.createPost).not.toHaveBeenCalled();
+        expect(onPosted).toHaveBeenCalledWith({id: 'm1', user: 'MistWarp'});
+        expect(sessionStorage.getItem('mw-community-draft:post:me:as:mistwarp')).toBeNull();
         wrapper.unmount();
     });
 

@@ -4034,5 +4034,12 @@
   "Background": "Background",
   "Wallpaper": "Wallpaper",
   "Typing indicator": "Typing indicator",
-  "Behind your whole profile page, on MistWarp and rotur.dev.": "Behind your whole profile page, on MistWarp and rotur.dev."
+  "Behind your whole profile page, on MistWarp and rotur.dev.": "Behind your whole profile page, on MistWarp and rotur.dev.",
+  "{value1, plural, one {# reply} other {# replies}}": "{value1, plural, one {# reply} other {# replies}}",
+  "From MistWarp": "From MistWarp",
+  "Post as {value1}": "Post as {value1}",
+  "Couldn't load posts from MistWarp.": "Couldn't load posts from MistWarp.",
+  "Announcements from MistWarp will show up here.": "Announcements from MistWarp will show up here.",
+  "Post something as {value1}": "Post something as {value1}",
+  "Posts as {value1}": "Posts as {value1}"
 }

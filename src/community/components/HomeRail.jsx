@@ -1,21 +1,27 @@
 /* eslint-disable max-len */
 import PropTypes from 'prop-types';
 import React, {useEffect, useState} from 'react';
-import {Link} from 'react-router-dom';
-import {Plus} from 'lucide-react';
+import {Link, useNavigate} from 'react-router-dom';
+import {ListChecks, MessageCircle, PenSquare, Pin, Plus} from 'lucide-react';
 import api, {editorUrl, projectUrl} from '../api';
 import {timeAgo} from '../format';
 import {useCommunityIntl} from '../i18n.jsx';
-import {postUrl} from '../following-feed.js';
+import {postUrl, timestampMs} from '../following-feed.js';
+import {postStats} from '../claw-posts.js';
+import {MISTWARP_ACCOUNT, postSummary, railPosts} from '../mistwarp-posts.js';
+import rotur from '../rotur.js';
 import {forgetPlays, recentPlays, updatedSincePlayed} from '../recent-plays.js';
 import {richTranslator} from '../notification-text.jsx';
 import {STARTERS} from '../../lib/starter-projects';
 import fog from '../../lib/default-project/fog.svg';
 import Avatar from './Avatar.jsx';
+import PostComposer from './PostComposer.jsx';
 import ProjectThumbnail from './ProjectThumbnail.jsx';
 import ScratchImport from './ScratchImport.jsx';
 import {SuggestedCreators} from './HomeDiscovery.jsx';
 import {DeviceBackup, useRecentProjects} from './HomeWorkspace.jsx';
+import Button from './ui/Button.jsx';
+import Modal from './ui/Modal.jsx';
 import QuietLink from './ui/QuietLink.jsx';
 import StatusMessage from './ui/StatusMessage.jsx';
 import styles from './HomeRail.module.css';
@@ -428,46 +434,141 @@ export const RailStarters = () => {
     );
 };
 
-export const RailNews = () => {
+const MistWarpPostRow = ({post}) => {
     const {text} = useCommunityIntl();
-    const [items, setItems] = useState(null);
-    const [attempt, setAttempt] = useState(0);
+    const summary = postSummary(post);
+    let fallback = text('View post');
+    if (summary.poll) fallback = text('Poll');
+    else if (summary.media) fallback = text('Media');
+    const replies = postStats(post).replyCount;
+    return (
+        <li>
+            <Link
+                className={styles.post}
+                to={postUrl(post.id)}
+            >
+                <span className={styles.postText}>{summary.text || fallback}</span>
+                <span className={styles.postMeta}>
+                    {post.pinned ? <span><Pin
+                        size={12}
+                        aria-hidden="true"
+                    />{text('Pinned')}</span> : null}
+                    <span>{timeAgo(timestampMs(post.timestamp))}</span>
+                    {summary.poll ? <span><ListChecks
+                        size={12}
+                        aria-hidden="true"
+                    />{text('Poll')}</span> : null}
+                    {replies ? <span><MessageCircle
+                        size={12}
+                        aria-hidden="true"
+                    />{text('{value1, plural, one {# reply} other {# replies}}', {value1: replies})}</span> : null}
+                </span>
+            </Link>
+        </li>
+    );
+};
+
+MistWarpPostRow.propTypes = {
+    post: PropTypes.shape({
+        id: PropTypes.string.isRequired,
+        pinned: PropTypes.bool,
+        timestamp: PropTypes.oneOfType([PropTypes.number, PropTypes.string])
+    }).isRequired
+};
+
+const useMistWarpPoster = viewerName => {
+    const [canPost, setCanPost] = useState(false);
     useEffect(() => {
         let active = true;
-        setItems(null);
-        api.news()
-            .then(data => active && setItems((data.news || []).filter(item => !item.archived).slice(0, 3)))
-            .catch(() => active && setItems(false));
+        setCanPost(false);
+        if (viewerName) {
+            api.mistwarpClawAccess()
+                .then(data => active && setCanPost(Boolean(data && data.canPost)))
+                .catch(() => active && setCanPost(false));
+        }
+        return () => {
+            active = false;
+        };
+    }, [viewerName]);
+    return canPost;
+};
+
+export const RailMistWarp = ({viewer}) => {
+    const {text} = useCommunityIntl();
+    const navigate = useNavigate();
+    const [posts, setPosts] = useState(null);
+    const [attempt, setAttempt] = useState(0);
+    const [composing, setComposing] = useState(false);
+    const canPost = useMistWarpPoster(viewer ? viewer.username : '');
+    useEffect(() => {
+        let active = true;
+        setPosts(null);
+        rotur.userPosts(MISTWARP_ACCOUNT, {limit: 6})
+            .then(page => active && setPosts(railPosts(page)))
+            .catch(() => active && setPosts(false));
         return () => {
             active = false;
         };
     }, [attempt]);
     return (
         <RailCard
-            id="home-news-heading"
-            title={text('News')}
-            action={<QuietLink to="/news">{text('All news')}</QuietLink>}
+            id="home-mistwarp-heading"
+            title={text('From MistWarp')}
+            action={canPost ? (
+                <Button
+                    size="small"
+                    onClick={() => setComposing(true)}
+                >
+                    <PenSquare
+                        size={14}
+                        aria-hidden="true"
+                    />
+                    {text('Post')}
+                </Button>
+            ) : null}
         >
-            {items === null ? <RowsSkeleton count={3} /> : null}
-            {items === false ? (
+            {composing && viewer ? (
+                <Modal
+                    icon={PenSquare}
+                    title={text('Post as {value1}', {value1: `@${MISTWARP_ACCOUNT}`})}
+                    onClose={() => setComposing(false)}
+                >
+                    <PostComposer
+                        bare
+                        user={viewer}
+                        postAs={MISTWARP_ACCOUNT}
+                        onPosted={post => {
+                            setComposing(false);
+                            if (post && post.id) navigate(postUrl(post.id));
+                            else setAttempt(value => value + 1);
+                        }}
+                    />
+                </Modal>
+            ) : null}
+            {posts === null ? <RowsSkeleton count={3} /> : null}
+            {posts === false ? (
                 <StatusMessage
                     className={styles.status}
                     compact
                     error
                     onRetry={() => setAttempt(value => value + 1)}
-                >{text("Couldn't load news.")}</StatusMessage>
+                >{text("Couldn't load posts from MistWarp.")}</StatusMessage>
             ) : null}
-            {items && !items.length ? <p className={styles.lead}>{text('News from MistWarp will show up here.')}</p> : null}
-            {items && items.length ? (
-                <ul className={styles.news}>
-                    {items.map(item => (
-                        <li key={item.id}>
-                            <Link to={`/news/${item.id}`}>{item.title}</Link>
-                            <span className={styles.rowMeta}>{timeAgo(item.created)}</span>
-                        </li>
+            {posts && !posts.length ? <p className={styles.lead}>{text('Announcements from MistWarp will show up here.')}</p> : null}
+            {posts && posts.length ? (
+                <ul className={styles.posts}>
+                    {posts.map(post => (
+                        <MistWarpPostRow
+                            key={post.id}
+                            post={post}
+                        />
                     ))}
                 </ul>
             ) : null}
         </RailCard>
     );
+};
+
+RailMistWarp.propTypes = {
+    viewer: PropTypes.shape({username: PropTypes.string})
 };

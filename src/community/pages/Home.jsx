@@ -7,7 +7,7 @@ import {useUser} from '../UserContext.jsx';
 import HomeHero from '../components/HomeHero.jsx';
 import HomeGames from '../components/HomeGames.jsx';
 import HomeShop from '../components/HomeShop.jsx';
-import {RailCreators, RailFollowing, RailNews, RailPlaying, RailProjects, RailStarters} from '../components/HomeRail.jsx';
+import {RailCreators, RailFollowing, RailMistWarp, RailPlaying, RailProjects, RailStarters} from '../components/HomeRail.jsx';
 import loadProjectPreview from '../project-preview.js';
 import {track} from '../analytics.js';
 import {normalizeFollowingPosts, timestampMs} from '../following-feed.js';
@@ -109,7 +109,10 @@ const Home = () => {
                             <RailStarters key="starters" />,
                             <RailCreators key="creators" />
                         ] : null}
-                        <RailNews key="news" />
+                        <RailMistWarp
+                            key="mistwarp"
+                            viewer={signedIn ? user : null}
+                        />
                     </aside>
                 </div>
             </div>
