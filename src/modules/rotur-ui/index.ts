@@ -40,6 +40,7 @@ const PreviewVideo = ({src, className, style}: LoopingVideoProps) => {
         else element.play().catch(() => null);
     }, [paused, src]);
 
+    const pausedPreload = poster ? 'none' : 'metadata';
     return h('video', {
         'ref': video,
         src,
@@ -50,7 +51,7 @@ const PreviewVideo = ({src, className, style}: LoopingVideoProps) => {
         'muted': true,
         'loop': true,
         'playsInline': true,
-        'preload': paused && poster ? 'none' : 'auto',
+        'preload': paused ? pausedPreload : 'auto',
         'aria-hidden': 'true'
     });
 };
@@ -88,7 +89,7 @@ const Preview = ({
                 profile: worn,
                 bannerSrc: worn.banner || null,
                 profileOverlay: overlay || null,
-                profileOverlayThumb: profileOverlayStill || null,
+                profileOverlayThumb: overlay || null,
                 sections: SECTIONS
             })
         }));

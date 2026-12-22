@@ -84,6 +84,7 @@ describe('shop previews', () => {
         expect(mockMount.mock.calls[0][1]).toMatchObject({
             background: 'https://cdn.test/live', poster: 'https://cdn.test/poster.jpg', paused: false, sample: false
         });
+        expect(mockMount.mock.calls[0][1].profile.banner).toContain('/.banners/kit');
         wrapper.find('button').simulate('click');
         await flush(wrapper);
         expect(mockCard.update).toHaveBeenLastCalledWith(expect.objectContaining({paused: true}));

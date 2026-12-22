@@ -2,7 +2,7 @@ import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 
-import {avatarUrl, scopedMedia} from '../../modules/rotur-profile';
+import {avatarUrl, bannerUrl, scopedMedia} from '../../modules/rotur-profile';
 import {useCommunityIntl} from '../i18n.jsx';
 import StatusMessage from './ui/StatusMessage.jsx';
 import styles from './ShopProfileCard.module.css';
@@ -31,7 +31,7 @@ const ShopProfileCard = ({item, paused, viewer}) => {
                 created: profile ? profile.created : 0,
                 theme: profile ? profile.theme : null,
                 badges: profile && Array.isArray(profile.badges) ? profile.badges : [],
-                banner: banner ? scopedMedia(banner) : ''
+                banner: banner ? scopedMedia(banner) : bannerUrl(username)
             } : {username: displayName, bio: sampleBio},
             background: background ? imageUrl : '',
             poster: background ? posterUrl : '',

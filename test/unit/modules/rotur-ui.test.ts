@@ -1,6 +1,7 @@
 import {afterEach, beforeEach, describe, expect, jest, test} from '@jest/globals';
+import {act} from 'preact/test-utils';
 
-import {mountCardPreview} from '../../../src/modules/rotur-ui';
+import {mountCardPreview, type CardPreview, type MountedCard} from '../../../src/modules/rotur-ui';
 
 const profile = {
     username: 'kit',
@@ -10,9 +11,15 @@ const profile = {
     profile_overlay: 'https://cdn.test/worn.webp'
 };
 
-const settle = () => new Promise(resolve => {
-    setTimeout(resolve, 20);
-});
+const mountCard = async (element: Element, preview: CardPreview): Promise<MountedCard> => {
+    const cards: MountedCard[] = [];
+    await act(() => {
+        cards.push(mountCardPreview(element, preview));
+    });
+    const [card] = cards;
+    if (!card) throw new Error('The card did not mount');
+    return card;
+};
 
 describe('rotur-ui card preview', () => {
     let element: HTMLElement;
@@ -31,16 +38,17 @@ describe('rotur-ui card preview', () => {
     });
 
     test('draws the previewed background instead of what the account wears', async () => {
-        const card = mountCardPreview(element, {profile, background: 'https://cdn.test/moon.mp4'});
-        await settle();
+        const card = await mountCard(element, {profile, background: 'https://cdn.test/moon.mp4'});
         expect(element.textContent).toContain('Kit');
         expect(element.textContent).toContain('hello there');
         expect(element.querySelector('video')?.getAttribute('src')).toBe('https://cdn.test/moon.mp4');
         expect(element.innerHTML).not.toContain('worn');
         expect(play).toHaveBeenCalled();
-        card.update({profile, background: 'https://cdn.test/moon.mp4', paused: true});
-        await settle();
+        await act(() => {
+            card.update({profile, background: 'https://cdn.test/moon.mp4', paused: true});
+        });
         expect(pause).toHaveBeenCalled();
+        expect(element.querySelector('video')?.getAttribute('preload')).toBe('metadata');
         card.unmount();
         expect(element.childElementCount).toBe(0);
     });
@@ -51,13 +59,28 @@ describe('rotur-ui card preview', () => {
             profileOverlay: 'https://cdn.test/snow.webp',
             profileOverlayStill: 'https://cdn.test/snow.png'
         };
-        const card = mountCardPreview(element, overlay);
-        await settle();
+        const card = await mountCard(element, overlay);
         const source = () => element.querySelector('[data-profile-overlay] img')?.getAttribute('src');
         expect(source()).toBe('https://cdn.test/snow.webp');
-        card.update({...overlay, paused: true});
-        await settle();
+        await act(() => {
+            card.update({...overlay, paused: true});
+        });
         expect(source()).toBe('https://cdn.test/snow.png');
         card.unmount();
+    });
+
+    test('plays a profile overlay on request under reduced motion', async () => {
+        const original = Object.getOwnPropertyDescriptor(window, 'matchMedia');
+        Object.defineProperty(window, 'matchMedia', {configurable: true, value: () => ({matches: true})});
+        const card = await mountCard(element, {
+            profile,
+            profileOverlay: 'https://cdn.test/snow.webp',
+            profileOverlayStill: 'https://cdn.test/snow.png'
+        });
+        expect(element.querySelector('[data-profile-overlay] img')?.getAttribute('src'))
+            .toBe('https://cdn.test/snow.webp');
+        card.unmount();
+        if (original) Object.defineProperty(window, 'matchMedia', original);
+        else Reflect.deleteProperty(window, 'matchMedia');
     });
 });
