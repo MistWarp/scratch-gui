@@ -75,6 +75,9 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
+}
+
+.recentActivity {
     align-items: start;
 }
 
@@ -93,6 +96,7 @@
 .featured {
     grid-column: span 2;
     grid-row: span 2;
+    align-self: start;
 }
 
 .featured:only-child {
