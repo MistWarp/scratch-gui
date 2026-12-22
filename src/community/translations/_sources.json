@@ -452,7 +452,7 @@
   ],
   "Video": [
     "src/community/components/ChangesView.jsx:51",
-    "src/community/components/HomeRail.jsx:516"
+    "src/community/components/HomeSections.jsx:521"
   ],
   "Video transparency": [
     "src/community/components/ChangesView.jsx:52"
@@ -881,7 +881,7 @@
   ],
   "Pinned": [
     "src/community/components/CommentThread.jsx:169",
-    "src/community/components/HomeRail.jsx:503",
+    "src/community/components/HomeSections.jsx:508",
     "src/community/components/SocialPost.jsx:401"
   ],
   "Reply": [
@@ -965,7 +965,7 @@
   ],
   "Post": [
     "src/community/components/CommentThread.jsx:303",
-    "src/community/components/HomeRail.jsx:598",
+    "src/community/components/HomeSections.jsx:603",
     "src/community/components/PostComposer.jsx:303",
     "src/community/pages/News.jsx:325",
     "src/community/pages/Post.jsx:80"
@@ -1239,7 +1239,7 @@
   ],
   "Projects": [
     "src/community/components/ExploreNav.jsx:10",
-    "src/community/components/HomeGames.jsx:98",
+    "src/community/components/HomeGames.jsx:95",
     "src/community/components/MyStuffOverview.jsx:58",
     "src/community/components/NavBar.jsx:39",
     "src/community/components/classroom/ClassStudents.jsx:225",
@@ -1694,7 +1694,7 @@
   ],
   "Following": [
     "src/community/components/HomeDiscovery.jsx:91",
-    "src/community/components/HomeGames.jsx:88",
+    "src/community/components/HomeGames.jsx:86",
     "src/community/pages/Collection.jsx:76",
     "src/community/pages/Org.jsx:318",
     "src/community/pages/Posts.jsx:143",
@@ -1711,25 +1711,25 @@
     "src/community/pages/Space.jsx:247"
   ],
   "Featured": [
-    "src/community/components/HomeGames.jsx:85"
+    "src/community/components/HomeGames.jsx:83"
   ],
   "Trending": [
-    "src/community/components/HomeGames.jsx:86",
+    "src/community/components/HomeGames.jsx:84",
     "src/community/pages/Explore.jsx:18",
     "src/community/pages/Search.jsx:26"
   ],
   "New": [
-    "src/community/components/HomeGames.jsx:87",
+    "src/community/components/HomeGames.jsx:85",
     "src/community/pages/Explore.jsx:19"
   ],
   "Browse all projects": [
-    "src/community/components/HomeGames.jsx:100"
+    "src/community/components/HomeGames.jsx:97"
   ],
   "Couldn't load projects.": [
-    "src/community/components/HomeGames.jsx:124"
+    "src/community/components/HomeGames.jsx:121"
   ],
   "No projects have been shared yet.": [
-    "src/community/components/HomeGames.jsx:127"
+    "src/community/components/HomeGames.jsx:124"
   ],
   "Scratch Supercharged": [
     "src/community/components/HomeHero.jsx:119"
@@ -1754,7 +1754,7 @@
   ],
   "New project": [
     "src/community/components/HomeHero.jsx:164",
-    "src/community/components/HomeRail.jsx:116",
+    "src/community/components/HomeSections.jsx:121",
     "src/community/components/HomeWorkspace.jsx:61",
     "src/community/components/MyStuffProjects.jsx:206",
     "src/community/components/NavBar.jsx:522",
@@ -1767,124 +1767,124 @@
     "src/community/components/HomeWorkspace.jsx:169"
   ],
   "Start from an empty stage": [
-    "src/community/components/HomeRail.jsx:117",
+    "src/community/components/HomeSections.jsx:122",
     "src/community/components/HomeWorkspace.jsx:62"
   ],
   "Your projects": [
-    "src/community/components/HomeRail.jsx:153",
+    "src/community/components/HomeSections.jsx:158",
     "src/community/components/HomeWorkspace.jsx:170",
     "src/community/components/SpaceProjectPicker.jsx:186"
   ],
   "Start a project": [
-    "src/community/components/HomeRail.jsx:153",
+    "src/community/components/HomeSections.jsx:158",
     "src/community/components/HomeWorkspace.jsx:170"
   ],
   "All your projects": [
-    "src/community/components/HomeRail.jsx:154",
+    "src/community/components/HomeSections.jsx:159",
     "src/community/components/HomeWorkspace.jsx:172"
   ],
   "Could not load your projects.": [
-    "src/community/components/HomeRail.jsx:163",
+    "src/community/components/HomeSections.jsx:168",
     "src/community/components/HomeWorkspace.jsx:182",
     "src/community/components/MyStuffProjects.jsx:193",
     "src/community/components/SpaceProjectPicker.jsx:81"
   ],
   "Shared, saved {value1}": [
-    "src/community/components/HomeRail.jsx:175",
+    "src/community/components/HomeSections.jsx:180",
     "src/community/components/HomeWorkspace.jsx:101"
   ],
   "Draft, saved {value1}": [
-    "src/community/components/HomeRail.jsx:176",
+    "src/community/components/HomeSections.jsx:181",
     "src/community/components/HomeWorkspace.jsx:102"
   ],
   "Continue playing": [
-    "src/community/components/HomeRail.jsx:251"
+    "src/community/components/HomeSections.jsx:256"
   ],
   "Library": [
-    "src/community/components/HomeRail.jsx:252",
+    "src/community/components/HomeSections.jsx:257",
     "src/community/components/MyStuffLibrary.jsx:127",
     "src/community/pages/MyStuff.jsx:223"
   ],
   "Updated since you played": [
-    "src/community/components/HomeRail.jsx:263"
+    "src/community/components/HomeSections.jsx:268"
   ],
   "{actor} loved {project}": [
-    "src/community/components/HomeRail.jsx:285",
+    "src/community/components/HomeSections.jsx:290",
     "src/community/notification-text.jsx:204"
   ],
   "{actor} favorited {project}": [
-    "src/community/components/HomeRail.jsx:286"
+    "src/community/components/HomeSections.jsx:291"
   ],
   "{actor} shared {project}": [
-    "src/community/components/HomeRail.jsx:287"
+    "src/community/components/HomeSections.jsx:292"
   ],
   "{actor} remixed {project}": [
-    "src/community/components/HomeRail.jsx:288",
+    "src/community/components/HomeSections.jsx:293",
     "src/community/notification-text.jsx:241"
   ],
   "{actor} rated {project} {rating} out of 5": [
-    "src/community/components/HomeRail.jsx:289",
+    "src/community/components/HomeSections.jsx:294",
     "src/community/notification-text.jsx:314"
   ],
   "{actor} posted an update": [
-    "src/community/components/HomeRail.jsx:290"
+    "src/community/components/HomeSections.jsx:295"
   ],
   "{actor} posted: {post}": [
-    "src/community/components/HomeRail.jsx:319"
+    "src/community/components/HomeSections.jsx:324"
   ],
   "View post": [
-    "src/community/components/HomeRail.jsx:319",
+    "src/community/components/HomeSections.jsx:324",
     "src/community/components/PostToClawModal.jsx:42"
   ],
   "Creators to follow": [
-    "src/community/components/HomeRail.jsx:337"
+    "src/community/components/HomeSections.jsx:342"
   ],
   "See all": [
-    "src/community/components/HomeRail.jsx:338",
-    "src/community/components/HomeShop.jsx:74",
+    "src/community/components/HomeSections.jsx:344",
+    "src/community/components/HomeShop.jsx:78",
     "src/community/components/ui/SectionHeading.jsx:21"
   ],
   "Their new projects and posts will show up here.": [
-    "src/community/components/HomeRail.jsx:360"
+    "src/community/components/HomeSections.jsx:365"
   ],
   "From people you follow": [
-    "src/community/components/HomeRail.jsx:369"
+    "src/community/components/HomeSections.jsx:374"
   ],
   "See all posts": [
-    "src/community/components/HomeRail.jsx:370"
+    "src/community/components/HomeSections.jsx:375"
   ],
   "Couldn't load activity.": [
-    "src/community/components/HomeRail.jsx:379",
+    "src/community/components/HomeSections.jsx:384",
     "src/community/pages/Notifications.jsx:761"
   ],
   "Nothing new from people you follow lately.": [
-    "src/community/components/HomeRail.jsx:383"
+    "src/community/components/HomeSections.jsx:388"
   ],
   "See new projects": [
-    "src/community/components/HomeRail.jsx:385"
+    "src/community/components/HomeSections.jsx:390"
   ],
   "Starter projects": [
-    "src/community/components/HomeRail.jsx:417"
+    "src/community/components/HomeSections.jsx:422"
   ],
   "Change one thing and save your own version. No sign-in needed.": [
-    "src/community/components/HomeRail.jsx:419"
+    "src/community/components/HomeSections.jsx:423"
   ],
   "Coming from Scratch or TurboWarp? See what is different": [
-    "src/community/components/HomeRail.jsx:431"
+    "src/community/components/HomeSections.jsx:436"
   ],
   "1 vote": [
-    "src/community/components/HomeRail.jsx:457",
+    "src/community/components/HomeSections.jsx:462",
     "src/community/components/SocialPost.jsx:69"
   ],
   "{value1} votes": [
-    "src/community/components/HomeRail.jsx:457",
+    "src/community/components/HomeSections.jsx:462",
     "src/community/components/SocialPost.jsx:69"
   ],
   "Post from {value1}: {value2}": [
-    "src/community/components/HomeRail.jsx:486"
+    "src/community/components/HomeSections.jsx:491"
   ],
   "Poll": [
-    "src/community/components/HomeRail.jsx:488",
+    "src/community/components/HomeSections.jsx:493",
     "src/community/components/NewsItem.jsx:111",
     "src/community/components/NewsParts.jsx:19",
     "src/community/components/PostComposer.jsx:78",
@@ -1892,27 +1892,27 @@
     "src/community/pages/News.jsx:235"
   ],
   "Media": [
-    "src/community/components/HomeRail.jsx:488",
+    "src/community/components/HomeSections.jsx:493",
     "src/community/components/PostComposer.jsx:78",
     "src/community/components/PostComposer.jsx:450"
   ],
   "Vote on Claw": [
-    "src/community/components/HomeRail.jsx:528"
+    "src/community/components/HomeSections.jsx:533"
   ],
   "Reply on Claw": [
-    "src/community/components/HomeRail.jsx:528"
+    "src/community/components/HomeSections.jsx:533"
   ],
   "From MistWarp": [
-    "src/community/components/HomeRail.jsx:588"
+    "src/community/components/HomeSections.jsx:593"
   ],
   "Post as {value1}": [
-    "src/community/components/HomeRail.jsx:605"
+    "src/community/components/HomeSections.jsx:610"
   ],
   "Couldn't load posts from MistWarp.": [
-    "src/community/components/HomeRail.jsx:628"
+    "src/community/components/HomeSections.jsx:633"
   ],
   "Announcements from MistWarp will show up here.": [
-    "src/community/components/HomeRail.jsx:630"
+    "src/community/components/HomeSections.jsx:635"
   ],
   "Free": [
     "src/community/components/HomeShop.jsx:34",
@@ -1921,11 +1921,11 @@
     "src/community/pages/Shop.jsx:145",
     "src/community/pages/admin/UserDetailCard.jsx:416"
   ],
-  "Until {value1}": [
+  "{value1}, until {value2}": [
     "src/community/components/HomeShop.jsx:67"
   ],
   "In the shop": [
-    "src/community/components/HomeShop.jsx:73"
+    "src/community/components/HomeShop.jsx:76"
   ],
   "{value1}, {value2}, on this browser only": [
     "src/community/components/HomeWorkspace.jsx:45"

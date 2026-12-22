@@ -7,7 +7,7 @@ import {useUser} from '../UserContext.jsx';
 import HomeHero from '../components/HomeHero.jsx';
 import HomeGames from '../components/HomeGames.jsx';
 import HomeShop from '../components/HomeShop.jsx';
-import {RailCreators, RailFollowing, RailMistWarp, RailPlaying, RailProjects, RailStarters} from '../components/HomeRail.jsx';
+import {CreatorsSection, FollowingSection, MistWarpSection, PlayingSection, ProjectsSection, StartersSection} from '../components/HomeSections.jsx';
 import loadProjectPreview from '../project-preview.js';
 import {track} from '../analytics.js';
 import {normalizeFollowingPosts, timestampMs} from '../following-feed.js';
@@ -80,41 +80,35 @@ const Home = () => {
                 username={signedIn ? viewerName : ''}
             />
             <div className={styles.page}>
-                <div className={styles.board}>
-                    <HomeGames followingGames={signedIn && following ? following.games : null} />
-                    <aside className={styles.rail}>
-                        {signedIn ? [
-                            <RailProjects
-                                key="projects"
-                                username={viewerName}
-                            />,
-                            <HomeShop
-                                key="shop"
-                                username={viewerName}
-                            />,
-                            <RailPlaying
-                                key="playing"
-                                username={viewerName}
-                            />,
-                            <RailFollowing
-                                key="following"
-                                state={following}
-                                viewerName={viewerName}
-                                onRetry={retryFollowing}
-                            />
-                        ] : null}
-                        {signedOut ? [
-                            <RailPlaying key="playing" />,
-                            <HomeShop key="shop" />,
-                            <RailStarters key="starters" />,
-                            <RailCreators key="creators" />
-                        ] : null}
-                        <RailMistWarp
-                            key="mistwarp"
-                            viewer={signedIn ? user : null}
+                <HomeGames followingGames={signedIn && following ? following.games : null} />
+                {signedIn ? (
+                    <div className={styles.pair}>
+                        <ProjectsSection username={viewerName} />
+                        <PlayingSection username={viewerName} />
+                    </div>
+                ) : null}
+                {signedOut ? <PlayingSection /> : null}
+            </div>
+            <div className={styles.band}>
+                <div className={styles.bandInner}>
+                    <MistWarpSection
+                        key="mistwarp"
+                        viewer={signedIn ? user : null}
+                    />
+                    {signedIn ? (
+                        <FollowingSection
+                            key="following"
+                            state={following}
+                            viewerName={viewerName}
+                            onRetry={retryFollowing}
                         />
-                    </aside>
+                    ) : null}
                 </div>
+            </div>
+            <div className={styles.page}>
+                {signedOut ? <StartersSection /> : null}
+                {signedOut ? <CreatorsSection /> : null}
+                {loading ? null : <HomeShop username={signedIn ? viewerName : null} />}
             </div>
         </main>
     );

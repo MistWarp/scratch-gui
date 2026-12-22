@@ -8,7 +8,7 @@ import rotur from '../../src/community/rotur';
 import loadProjectPreview from '../../src/community/project-preview.js';
 import {fetchFollowingFeed} from '../../src/lib/rotur/client.js';
 import {useFollowing} from '../../src/community/pages/Home.jsx';
-import {RailFollowing} from '../../src/community/components/HomeRail.jsx';
+import {FollowingSection} from '../../src/community/components/HomeSections.jsx';
 
 jest.mock('../../src/lib/rotur/client.js', () => ({fetchFollowingFeed: jest.fn()}));
 jest.mock('../../src/community/rotur', () => ({__esModule: true, default: {myFollowing: jest.fn()}}));
@@ -42,12 +42,12 @@ const flush = async wrapper => {
     wrapper.update();
 };
 
-const FollowingSection = ({viewerName}) => {
+const FollowingHome = ({viewerName}) => {
     const [state, retry] = useFollowing(viewerName);
     return (
         <>
             <ul>{(state ? state.games : []).map(game => <li key={game.id}><h3>{game.title}</h3></li>)}</ul>
-            <RailFollowing
+            <FollowingSection
                 state={state}
                 viewerName={viewerName}
                 onRetry={retry}
@@ -58,7 +58,7 @@ const FollowingSection = ({viewerName}) => {
 
 const render = (viewerName = 'viewer') => mount(
     <MemoryRouter future={{v7_startTransition: true, v7_relativeSplatPath: true}}>
-        <FollowingSection viewerName={viewerName} />
+        <FollowingHome viewerName={viewerName} />
     </MemoryRouter>
 );
 
@@ -125,7 +125,7 @@ describe('home following section', () => {
         fetchFollowingFeed.mockResolvedValueOnce([{id: 'p', user: 'alice', content: 'secret', timestamp: now}]);
         const Harness = ({viewerName}) => (
             <MemoryRouter future={{v7_startTransition: true, v7_relativeSplatPath: true}}>
-                <FollowingSection viewerName={viewerName} />
+                <FollowingHome viewerName={viewerName} />
             </MemoryRouter>
         );
         const wrapper = mount(<Harness viewerName="first" />);

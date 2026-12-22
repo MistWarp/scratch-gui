@@ -7,13 +7,13 @@ import {getRoturToken} from '../../lib/rotur/identity.js';
 import {formatDate} from '../format';
 import {useCommunityIntl} from '../i18n.jsx';
 import {getCommunityLocale} from '../locale.js';
-import {RailCard} from './HomeRail.jsx';
+import {HomeSection} from './HomeSections.jsx';
 import useShopViewer from '../use-shop-viewer.js';
 import ShopPreview, {useLivePreview} from './ShopPreview.jsx';
 import QuietLink from './ui/QuietLink.jsx';
 import styles from './HomeShop.module.css';
 
-const SHOWN = 4;
+const SHOWN = 6;
 
 const pick = layout => {
     if (layout.lead && layout.lead.items.length) return {collection: layout.lead, items: layout.lead.items};
@@ -63,24 +63,24 @@ const HomeShop = ({username}) => {
 
     if (!featured) return null;
     const {collection, items} = featured;
-    const until = collection.status === 'available' && collection.availableUntil ?
-        text('Until {value1}', {value1: formatDate(collection.availableUntil)}) :
-        '';
+    const lead = collection.status === 'available' && collection.availableUntil ?
+        text('{value1}, until {value2}', {
+            value1: collection.name,
+            value2: formatDate(collection.availableUntil)
+        }) :
+        collection.name;
 
     return (
-        <RailCard
+        <HomeSection
             id="home-shop-heading"
             title={text('In the shop')}
+            lead={lead}
             action={<QuietLink to="/shop">{text('See all')}</QuietLink>}
         >
-            <p className={styles.collection}>
-                <strong>{collection.name}</strong>
-                {until ? <span>{until}</span> : null}
-            </p>
             <ul className={styles.grid}>
                 {items.slice(0, SHOWN).map(item => <ShopTile key={item.id} item={item} viewer={viewer} />)}
             </ul>
-        </RailCard>
+        </HomeSection>
     );
 };
 

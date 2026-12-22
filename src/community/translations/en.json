@@ -4008,7 +4008,6 @@
   "Open on rotur.dev": "Open on rotur.dev",
   "Show what I own": "Show what I own",
   "Let MistWarp see which cosmetics you own and wear, so the shop can mark them.": "Let MistWarp see which cosmetics you own and wear, so the shop can mark them.",
-  "Until {value1}": "Until {value1}",
   "Someone": "Someone",
   "In the shop": "In the shop",
   "Could not reach Rotur. Try again.": "Could not reach Rotur. Try again.",
@@ -4044,5 +4043,6 @@
   "Posts as {value1}": "Posts as {value1}",
   "Post from {value1}: {value2}": "Post from {value1}: {value2}",
   "Vote on Claw": "Vote on Claw",
-  "Reply on Claw": "Reply on Claw"
+  "Reply on Claw": "Reply on Claw",
+  "{value1}, until {value2}": "{value1}, until {value2}"
 }

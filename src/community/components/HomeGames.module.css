@@ -8,7 +8,7 @@
 
 .bento {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     grid-auto-flow: dense;
     gap: var(--space-5) var(--space-4);
 }
@@ -33,7 +33,7 @@
 }
 
 .lead h3 {
-    font-size: var(--fs-lg);
+    font-size: var(--fs-xl);
 }
 
 .card {
@@ -57,6 +57,16 @@
     }
 }
 
+@media (max-width: 1000px) {
+    .bento {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .small > :nth-child(n + 4) {
+        display: none;
+    }
+}
+
 @media (max-width: 640px) {
     .bento {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -67,8 +77,8 @@
         grid-row: auto;
     }
 
-    .even > :last-child {
-        display: none;
+    .small > :nth-child(n + 4) {
+        display: flex;
     }
 
     .lead > a:first-child {

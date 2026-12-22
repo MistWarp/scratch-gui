@@ -27,13 +27,13 @@ jest.mock('../../src/community/components/HomeGames.jsx', () => {
         return <div data-section="games" />;
     };
 });
-jest.mock('../../src/community/components/HomeRail.jsx', () => ({
-    RailProjects: () => <div data-section="projects" />,
-    RailPlaying: () => <div data-section="playing" />,
-    RailFollowing: () => <div data-section="following" />,
-    RailStarters: () => <div data-section="starters" />,
-    RailCreators: () => <div data-section="creators" />,
-    RailMistWarp: () => <div data-section="mistwarp" />
+jest.mock('../../src/community/components/HomeSections.jsx', () => ({
+    ProjectsSection: () => <div data-section="projects" />,
+    PlayingSection: () => <div data-section="playing" />,
+    FollowingSection: () => <div data-section="following" />,
+    StartersSection: () => <div data-section="starters" />,
+    CreatorsSection: () => <div data-section="creators" />,
+    MistWarpSection: () => <div data-section="mistwarp" />
 }));
 jest.mock('../../src/community/components/HomeShop.jsx', () => () => <div data-section="shop" />);
 jest.mock('../../src/community/components/HomeWorkspace.jsx', () => ({
@@ -63,7 +63,7 @@ describe('home layout', () => {
         global.gamesMounts = 0;
     });
 
-    test('tells signed-out visitors what MistWarp is, then games beside their recent plays, the shop, starters, creators and MistWarp posts', () => {
+    test('tells signed-out visitors what MistWarp is, then games, their recent plays, MistWarp posts, starters, creators and the shop', () => {
         const login = jest.fn();
         useUser.mockReturnValue({user: null, login, loading: false});
         const wrapper = render();
@@ -71,7 +71,7 @@ describe('home layout', () => {
         expect(wrapper.find('h1').text()).toBe('Scratch Supercharged');
         expect(wrapper.find('a[href="/editor"]').first()
             .text()).toBe('Start creating');
-        expect(sectionOrder(wrapper)).toEqual(['games', 'playing', 'shop', 'starters', 'creators', 'mistwarp']);
+        expect(sectionOrder(wrapper)).toEqual(['games', 'playing', 'mistwarp', 'starters', 'creators', 'shop']);
         expect(wrapper.text()).not.toMatch(/membership|jam/i);
 
         wrapper.find('button')
@@ -90,14 +90,14 @@ describe('home layout', () => {
         wrapper.unmount();
     });
 
-    test('welcomes signed-in visitors back, then games beside their projects, the shop, play history and people they follow', () => {
+    test('welcomes signed-in visitors back, then games, their projects, play history, MistWarp posts, people they follow and the shop', () => {
         useUser.mockReturnValue({user: {username: 'alice'}, login: jest.fn(), loading: false});
         const wrapper = render();
 
         expect(wrapper.find('h1').text()).toBe('Welcome back, alice');
         expect(wrapper.find('a[href="/editor"]').first()
             .text()).toBe('New project');
-        expect(sectionOrder(wrapper)).toEqual(['games', 'projects', 'shop', 'playing', 'following', 'mistwarp']);
+        expect(sectionOrder(wrapper)).toEqual(['games', 'projects', 'playing', 'mistwarp', 'following', 'shop']);
         expect(wrapper.text()).not.toMatch(/membership|jam|notifications/i);
         wrapper.unmount();
     });
@@ -112,7 +112,7 @@ describe('home layout', () => {
         wrapper.setProps({session: 1});
         wrapper.update();
 
-        expect(sectionOrder(wrapper)).toEqual(['games', 'projects', 'shop', 'playing', 'following', 'mistwarp']);
+        expect(sectionOrder(wrapper)).toEqual(['games', 'projects', 'playing', 'mistwarp', 'following', 'shop']);
         expect(global.gamesMounts).toBe(1);
         wrapper.unmount();
     });

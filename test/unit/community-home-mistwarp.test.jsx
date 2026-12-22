@@ -5,8 +5,8 @@ import {MemoryRouter} from 'react-router-dom';
 
 import api from '../../src/community/api';
 import rotur from '../../src/community/rotur';
-import {RailMistWarp} from '../../src/community/components/HomeRail.jsx';
-import {postSummary, railPosts} from '../../src/community/mistwarp-posts.js';
+import {MistWarpSection} from '../../src/community/components/HomeSections.jsx';
+import {postSummary, homePosts} from '../../src/community/mistwarp-posts.js';
 
 jest.mock('../../src/community/rotur', () => ({__esModule: true, default: {userPosts: jest.fn()}}));
 jest.mock('../../src/community/api', () => ({
@@ -45,7 +45,7 @@ const flush = async wrapper => {
 
 const render = viewer => mount(
     <MemoryRouter future={{v7_startTransition: true, v7_relativeSplatPath: true}}>
-        <RailMistWarp viewer={viewer} />
+        <MistWarpSection viewer={viewer} />
     </MemoryRouter>
 );
 
@@ -67,9 +67,9 @@ describe('MistWarp posts on Home', () => {
                 {id: 'new', content: 'New', timestamp: now - 1000}
             ]
         };
-        expect(railPosts(page).map(post => post.id)).toEqual(['pin', 'new', 'old']);
-        expect(railPosts(page)[0].pinned).toBe(true);
-        expect(railPosts(null)).toEqual([]);
+        expect(homePosts(page).map(post => post.id)).toEqual(['pin', 'new', 'old']);
+        expect(homePosts(page)[0].pinned).toBe(true);
+        expect(homePosts(null)).toEqual([]);
         expect(postSummary({content: 'Two\n\nlines ', poll: {options: []}})).toEqual({text: 'Two lines', poll: true, media: false});
     });
 
