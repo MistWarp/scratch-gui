@@ -11,5 +11,10 @@ export default {
     org: name => request(`/orgs/${encodeURIComponent(name)}`),
     myOrgs: () => request('/me/orgs', {cache: false}),
     mistwarpClawAccess: () => request('/claw/mistwarp', {cache: false}),
-    postAsMistWarp: post => request('/claw/mistwarp/posts', {method: 'POST', body: post})
+    postAsMistWarp: (post, {idempotencyKey} = {}) => request('/claw/mistwarp/posts', {
+        method: 'POST',
+        body: post,
+        headers: idempotencyKey ? {'Idempotency-Key': idempotencyKey} : {},
+        timeoutMs: 90000
+    })
 };

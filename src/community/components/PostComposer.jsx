@@ -9,7 +9,9 @@ import {attachmentLimit, postLimit, useClawPostLength} from '../claw-limits.js';
 import {madeWithProject} from '../claw-links.js';
 import {formatDateTime} from '../format';
 import {postAudienceUrl} from '../claw-posts.js';
-import {readSessionDraft, readThreadDraft, writeSessionDraft, writeThreadDraft} from '../session-draft.js';
+import {
+    clearDraftNonce, draftNonce, readSessionDraft, readThreadDraft, writeSessionDraft, writeThreadDraft
+} from '../session-draft.js';
 import {ATTACHMENT_TYPES, uploadPostAttachment} from '../post-upload.js';
 import Button from './ui/Button.jsx';
 import Notice from './ui/Notice.jsx';
@@ -58,6 +60,15 @@ const partOptions = part => {
     return options;
 };
 
+const partFingerprint = part => {
+    let hash = 2166136261;
+    for (const character of JSON.stringify([part.content.trim(), part.attachments, part.poll])) {
+        hash ^= character.charCodeAt(0);
+        hash = Math.imul(hash, 16777619);
+    }
+    return (hash >>> 0).toString(36);
+};
+
 const ThreadPart = ({part, index, disabled, onEdit, onRemove}) => {
     const {text: communityText} = useCommunityText();
     const text = part.content.trim();
@@ -91,7 +102,7 @@ ThreadPart.propTypes = {
 
 const PostComposer = ({
     user, onPosted, profileOnly = false, allowProfileOnly = true, initialContent = '', madeWith = null, bare = false,
-    quote = null, replyTo = null, postAs = ''
+    quote = null, replyTo = null, postAs = '', postAsTier = ''
 }) => {
     const {text: communityText} = useCommunityText();
     const fileInput = useRef(null);
@@ -144,8 +155,9 @@ const PostComposer = ({
         submitInFlight.current = false;
     };
     const tier = user.subscription || user.tier || '';
-    const maxLength = useClawPostLength(user);
-    const maxAttachments = attachmentLimit(tier);
+    const memberLength = useClawPostLength(user);
+    const maxLength = postAs ? postLimit(postAsTier) : memberLength;
+    const maxAttachments = attachmentLimit(postAs ? postAsTier : tier);
     const pollValid = pollReady(poll);
     const threaded = parts.length > 1;
     const canPost = !busy && !uploading && parts.every(part => partReady(part, maxLength));
@@ -212,6 +224,8 @@ const PostComposer = ({
                 content: part.content.trim(),
                 attachments: part.attachments,
                 poll: part.poll ? part.poll.map(value => value.trim()).filter(Boolean) : null
+            }, {
+                idempotencyKey: `${draftNonce(draftKey)}-${partFingerprint(part)}`
             }).then(data => ({...(data && data.post), user: postAs}));
         }
         const options = partOptions(part);
@@ -226,6 +240,7 @@ const PostComposer = ({
     const reset = () => {
         sent.current = null;
         storeDraft(draftKey, [emptyPart()], null);
+        clearDraftNonce(draftKey);
         setThread(freshThread());
         setScheduledFor('');
         setGifPickerOpen(false);
@@ -529,7 +544,8 @@ PostComposer.propTypes = {
     bare: PropTypes.bool,
     quote: PropTypes.object,
     replyTo: PropTypes.shape({id: PropTypes.string.isRequired}),
-    postAs: PropTypes.string
+    postAs: PropTypes.string,
+    postAsTier: PropTypes.string
 };
 
 export {attachmentLimit, localDateTimeValue, postLimit};

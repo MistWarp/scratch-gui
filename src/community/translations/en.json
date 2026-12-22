@@ -4041,5 +4041,8 @@
   "Couldn't load posts from MistWarp.": "Couldn't load posts from MistWarp.",
   "Announcements from MistWarp will show up here.": "Announcements from MistWarp will show up here.",
   "Post something as {value1}": "Post something as {value1}",
-  "Posts as {value1}": "Posts as {value1}"
+  "Posts as {value1}": "Posts as {value1}",
+  "Post from {value1}: {value2}": "Post from {value1}: {value2}",
+  "Vote on Claw": "Vote on Claw",
+  "Reply on Claw": "Reply on Claw"
 }

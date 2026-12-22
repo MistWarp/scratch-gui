@@ -451,7 +451,8 @@
     "src/community/components/ChangesView.jsx:50"
   ],
   "Video": [
-    "src/community/components/ChangesView.jsx:51"
+    "src/community/components/ChangesView.jsx:51",
+    "src/community/components/HomeRail.jsx:516"
   ],
   "Video transparency": [
     "src/community/components/ChangesView.jsx:52"
@@ -880,14 +881,14 @@
   ],
   "Pinned": [
     "src/community/components/CommentThread.jsx:169",
-    "src/community/components/HomeRail.jsx:455",
+    "src/community/components/HomeRail.jsx:503",
     "src/community/components/SocialPost.jsx:401"
   ],
   "Reply": [
     "src/community/components/CommentThread.jsx:177",
     "src/community/components/CommentThread.jsx:178",
     "src/community/components/CommentThread.jsx:303",
-    "src/community/components/PostComposer.jsx:288",
+    "src/community/components/PostComposer.jsx:303",
     "src/community/components/SocialPost.jsx:622",
     "src/community/components/SocialPost.jsx:738",
     "src/community/pages/project/IssueThread.jsx:277"
@@ -964,8 +965,8 @@
   ],
   "Post": [
     "src/community/components/CommentThread.jsx:303",
-    "src/community/components/HomeRail.jsx:526",
-    "src/community/components/PostComposer.jsx:288",
+    "src/community/components/HomeRail.jsx:598",
+    "src/community/components/PostComposer.jsx:303",
     "src/community/pages/News.jsx:325",
     "src/community/pages/Post.jsx:80"
   ],
@@ -1019,7 +1020,7 @@
   "Add a comment": [
     "src/community/components/CommentThread.jsx:920",
     "src/community/components/CommentThread.jsx:921",
-    "src/community/components/PostComposer.jsx:286"
+    "src/community/components/PostComposer.jsx:301"
   ],
   "Search comments": [
     "src/community/components/CommentThread.jsx:941",
@@ -1653,7 +1654,7 @@
   "GIF": [
     "src/community/components/GifPicker.jsx:78",
     "src/community/components/GifPicker.jsx:81",
-    "src/community/components/PostComposer.jsx:442"
+    "src/community/components/PostComposer.jsx:457"
   ],
   "GIFs from originChats": [
     "src/community/components/GifPicker.jsx:87"
@@ -1833,7 +1834,6 @@
   ],
   "View post": [
     "src/community/components/HomeRail.jsx:319",
-    "src/community/components/HomeRail.jsx:440",
     "src/community/components/PostToClawModal.jsx:42"
   ],
   "Creators to follow": [
@@ -1872,34 +1872,47 @@
   "Coming from Scratch or TurboWarp? See what is different": [
     "src/community/components/HomeRail.jsx:431"
   ],
+  "1 vote": [
+    "src/community/components/HomeRail.jsx:457",
+    "src/community/components/SocialPost.jsx:69"
+  ],
+  "{value1} votes": [
+    "src/community/components/HomeRail.jsx:457",
+    "src/community/components/SocialPost.jsx:69"
+  ],
+  "Post from {value1}: {value2}": [
+    "src/community/components/HomeRail.jsx:486"
+  ],
   "Poll": [
-    "src/community/components/HomeRail.jsx:441",
-    "src/community/components/HomeRail.jsx:460",
+    "src/community/components/HomeRail.jsx:488",
     "src/community/components/NewsItem.jsx:111",
     "src/community/components/NewsParts.jsx:19",
-    "src/community/components/PostComposer.jsx:67",
-    "src/community/components/PostComposer.jsx:448",
+    "src/community/components/PostComposer.jsx:78",
+    "src/community/components/PostComposer.jsx:463",
     "src/community/pages/News.jsx:235"
   ],
   "Media": [
-    "src/community/components/HomeRail.jsx:442",
-    "src/community/components/PostComposer.jsx:67",
-    "src/community/components/PostComposer.jsx:435"
+    "src/community/components/HomeRail.jsx:488",
+    "src/community/components/PostComposer.jsx:78",
+    "src/community/components/PostComposer.jsx:450"
   ],
-  "{value1, plural, one {# reply} other {# replies}}": [
-    "src/community/components/HomeRail.jsx:464"
+  "Vote on Claw": [
+    "src/community/components/HomeRail.jsx:528"
+  ],
+  "Reply on Claw": [
+    "src/community/components/HomeRail.jsx:528"
   ],
   "From MistWarp": [
-    "src/community/components/HomeRail.jsx:516"
+    "src/community/components/HomeRail.jsx:588"
   ],
   "Post as {value1}": [
-    "src/community/components/HomeRail.jsx:533"
+    "src/community/components/HomeRail.jsx:605"
   ],
   "Couldn't load posts from MistWarp.": [
-    "src/community/components/HomeRail.jsx:555"
+    "src/community/components/HomeRail.jsx:628"
   ],
   "Announcements from MistWarp will show up here.": [
-    "src/community/components/HomeRail.jsx:557"
+    "src/community/components/HomeRail.jsx:630"
   ],
   "Free": [
     "src/community/components/HomeShop.jsx:34",
@@ -2960,113 +2973,113 @@
     "src/community/components/PostAttachment.jsx:40"
   ],
   "Remove post {value1} from the thread": [
-    "src/community/components/PostComposer.jsx:73",
-    "src/community/components/PostComposer.jsx:74"
+    "src/community/components/PostComposer.jsx:84",
+    "src/community/components/PostComposer.jsx:85"
   ],
   "Your account can add one attachment.": [
-    "src/community/components/PostComposer.jsx:175"
+    "src/community/components/PostComposer.jsx:187"
   ],
   "Your account can add up to {value1} attachments.": [
-    "src/community/components/PostComposer.jsx:176"
+    "src/community/components/PostComposer.jsx:188"
   ],
   "Could not upload this attachment.": [
-    "src/community/components/PostComposer.jsx:192"
+    "src/community/components/PostComposer.jsx:204"
   ],
   "Scheduled for {value1}": [
-    "src/community/components/PostComposer.jsx:246"
+    "src/community/components/PostComposer.jsx:261"
   ],
   "Could not publish this post.": [
-    "src/community/components/PostComposer.jsx:255",
-    "src/community/components/PostComposer.jsx:263"
+    "src/community/components/PostComposer.jsx:270",
+    "src/community/components/PostComposer.jsx:278"
   ],
   "Part of the thread is up. The rest is still here to try again. {value1}": [
-    "src/community/components/PostComposer.jsx:265"
+    "src/community/components/PostComposer.jsx:280"
   ],
   "Post something to your profile": [
-    "src/community/components/PostComposer.jsx:283"
+    "src/community/components/PostComposer.jsx:298"
   ],
   "Post something": [
-    "src/community/components/PostComposer.jsx:283"
+    "src/community/components/PostComposer.jsx:298"
   ],
   "Post something as {value1}": [
-    "src/community/components/PostComposer.jsx:284"
+    "src/community/components/PostComposer.jsx:299"
   ],
   "Post your reply": [
-    "src/community/components/PostComposer.jsx:285",
-    "src/community/components/PostComposer.jsx:328",
+    "src/community/components/PostComposer.jsx:300",
+    "src/community/components/PostComposer.jsx:343",
     "src/community/components/SocialPost.jsx:730"
   ],
   "Add another post": [
-    "src/community/components/PostComposer.jsx:287"
+    "src/community/components/PostComposer.jsx:302"
   ],
   "Post all {value1}": [
-    "src/community/components/PostComposer.jsx:289"
+    "src/community/components/PostComposer.jsx:304"
   ],
   "Post content": [
-    "src/community/components/PostComposer.jsx:328"
+    "src/community/components/PostComposer.jsx:343"
   ],
   "Remove the project card": [
-    "src/community/components/PostComposer.jsx:348",
-    "src/community/components/PostComposer.jsx:349"
+    "src/community/components/PostComposer.jsx:363",
+    "src/community/components/PostComposer.jsx:364"
   ],
   "Uploading… {value1}%": [
-    "src/community/components/PostComposer.jsx:356"
+    "src/community/components/PostComposer.jsx:371"
   ],
   "Remove attachment": [
-    "src/community/components/PostComposer.jsx:367"
+    "src/community/components/PostComposer.jsx:382"
   ],
   "Option {value1}": [
-    "src/community/components/PostComposer.jsx:380",
-    "src/community/components/PostComposer.jsx:381",
+    "src/community/components/PostComposer.jsx:395",
+    "src/community/components/PostComposer.jsx:396",
     "src/community/pages/News.jsx:268"
   ],
   "Remove option {value1}": [
-    "src/community/components/PostComposer.jsx:393"
+    "src/community/components/PostComposer.jsx:408"
   ],
   "Add at least 2 options": [
-    "src/community/components/PostComposer.jsx:399"
+    "src/community/components/PostComposer.jsx:414"
   ],
   "Add option": [
-    "src/community/components/PostComposer.jsx:404",
+    "src/community/components/PostComposer.jsx:419",
     "src/community/pages/News.jsx:287"
   ],
   "Publish at": [
-    "src/community/components/PostComposer.jsx:412"
+    "src/community/components/PostComposer.jsx:427"
   ],
   "Attach images or video": [
-    "src/community/components/PostComposer.jsx:434"
+    "src/community/components/PostComposer.jsx:449"
   ],
   "Add a poll": [
-    "src/community/components/PostComposer.jsx:447"
+    "src/community/components/PostComposer.jsx:462"
   ],
   "Schedule post": [
-    "src/community/components/PostComposer.jsx:455"
+    "src/community/components/PostComposer.jsx:470"
   ],
   "Schedule": [
-    "src/community/components/PostComposer.jsx:456",
+    "src/community/components/PostComposer.jsx:471",
     "src/community/pages/ManageSpace.jsx:42",
     "src/community/pages/ManageSpace.jsx:698"
   ],
   "Add to thread": [
-    "src/community/components/PostComposer.jsx:463"
+    "src/community/components/PostComposer.jsx:478"
   ],
   "Thread": [
-    "src/community/components/PostComposer.jsx:464"
+    "src/community/components/PostComposer.jsx:479"
   ],
   "Only show this post on your profile": [
-    "src/community/components/PostComposer.jsx:473"
+    "src/community/components/PostComposer.jsx:488"
   ],
   "Profile only": [
-    "src/community/components/PostComposer.jsx:474"
+    "src/community/components/PostComposer.jsx:489"
   ],
   "Posts to your profile only": [
-    "src/community/components/PostComposer.jsx:481"
+    "src/community/components/PostComposer.jsx:496"
   ],
   "Posts as {value1}": [
-    "src/community/components/PostComposer.jsx:487"
+    "src/community/components/PostComposer.jsx:502"
   ],
   "Who can see my posts?": [
-    "src/community/components/PostComposer.jsx:496"
+    "src/community/components/PostComposer.jsx:511"
   ],
   "MistWarp project": [
     "src/community/components/PostProjectCard.jsx:69",
@@ -4050,12 +4063,6 @@
   ],
   "This is where your bio goes.": [
     "src/community/components/ShopProfileCard.jsx:17"
-  ],
-  "1 vote": [
-    "src/community/components/SocialPost.jsx:69"
-  ],
-  "{value1} votes": [
-    "src/community/components/SocialPost.jsx:69"
   ],
   "Repost removed.": [
     "src/community/components/SocialPost.jsx:207"

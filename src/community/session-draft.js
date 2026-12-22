@@ -14,6 +14,25 @@ export const writeSessionDraft = (key, value) => {
     else session.remove(PREFIX + key);
 };
 
+const randomNonce = () => {
+    const bytes = new Uint8Array(8);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+};
+
+export const draftNonce = key => {
+    const name = `${PREFIX}${key}:nonce`;
+    const known = session.readString(name);
+    if (known) return known;
+    const nonce = randomNonce();
+    session.writeString(name, nonce);
+    return nonce;
+};
+
+export const clearDraftNonce = key => {
+    if (key) session.remove(`${PREFIX}${key}:nonce`);
+};
+
 export const readThreadDraft = key => {
     if (!key) return null;
     try {

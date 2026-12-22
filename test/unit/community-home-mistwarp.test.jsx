@@ -19,6 +19,7 @@ jest.mock('../../src/community/components/PostComposer.jsx', () => props => (
     <div
         data-composer={props.postAs}
         data-user={props.user.username}
+        data-tier={props.postAsTier}
     />
 ));
 jest.mock('../../src/community/components/HomeDiscovery.jsx', () => ({SuggestedCreators: () => null}));
@@ -89,12 +90,16 @@ describe('MistWarp posts on Home', () => {
         expect(links).toEqual(['/posts/p1', '/posts/p2']);
         expect(wrapper.find('a').at(0)
             .text()).toContain('Which feature next?');
-        expect(wrapper.find('a').at(0)
-            .text()).toContain('Poll');
-        expect(wrapper.find('a').at(0)
-            .text()).toContain('3 replies');
-        expect(wrapper.find('a').at(1)
-            .text()).toContain('Media');
+        const first = wrapper.find('a').at(0);
+        expect(first.text()).toContain('MistWarp');
+        expect(first.text()).toContain('@MistWarp');
+        expect(first.find('[className*="postPollOption"]').map(option => option.text())).toEqual(['A', 'B']);
+        expect(first.text()).toContain('Vote on Claw');
+        expect(first.text()).toContain('3');
+        const second = wrapper.find('a').at(1);
+        expect(second.find('img').filterWhere(img => img.prop('src') === 'https://example.com/a.png')).toHaveLength(1);
+        expect(second.text()).toContain('Reply on Claw');
+        expect(wrapper.find('a a')).toHaveLength(0);
         expect(api.mistwarpClawAccess).not.toHaveBeenCalled();
         expect(wrapper.find('button').exists()).toBe(false);
         wrapper.unmount();
@@ -102,7 +107,7 @@ describe('MistWarp posts on Home', () => {
 
     test('lets members who can post as MistWarp open a composer for it', async () => {
         rotur.userPosts.mockResolvedValue({pinned: [], items: []});
-        api.mistwarpClawAccess.mockResolvedValue({ok: true, canPost: true});
+        api.mistwarpClawAccess.mockResolvedValue({ok: true, canPost: true, tier: 'Plus'});
         const wrapper = render({username: 'pia'});
         await flush(wrapper);
 
@@ -112,6 +117,7 @@ describe('MistWarp posts on Home', () => {
         post.simulate('click');
         wrapper.update();
         expect(wrapper.find('[data-composer="MistWarp"]').prop('data-user')).toBe('pia');
+        expect(wrapper.find('[data-composer="MistWarp"]').prop('data-tier')).toBe('Plus');
         wrapper.unmount();
     });
 
