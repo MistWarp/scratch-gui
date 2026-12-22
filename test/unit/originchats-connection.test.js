@@ -128,6 +128,15 @@ describe('originchats reducer', () => {
         expect(onlineUsers(state).map(user => user.username)).toEqual(['Ann']);
     });
 
+    test('users_get marks people who left while disconnected as offline', () => {
+        const ann = {username: 'Ann', nickname: 'Annie', status: {status: 'online'}};
+        const bob = {username: 'bob', status: {status: 'online'}};
+        let state = applyFrame(initialState(), {cmd: 'users_get', val: [ann, bob]});
+        state = applyFrame(state, {cmd: 'users_get', val: [bob]});
+        expect(onlineUsers(state).map(user => user.username)).toEqual(['bob']);
+        expect(state.users.ann.nickname).toBe('Annie');
+    });
+
     test('user_join records a member without marking them online, user_connect does', () => {
         let state = applyFrame(initialState(), {cmd: 'users_get', val: [{username: 'Ann', status: {status: 'online'}}]});
         state = applyFrame(state, {cmd: 'user_join', val: {username: 'bob', status: {status: 'offline'}}});
@@ -170,6 +179,9 @@ describe('originchats reducer', () => {
         expect(state.notice).toEqual({kind: 'rate_limit', length: 4200, cooldown: 10});
         state = applyFrame(state, {cmd: 'error', src: 'message_new', val: 'Nope'});
         expect(state.notice).toEqual({kind: 'error', text: 'Nope'});
+        state = {...state, history: {general: {loading: true}}};
+        state = applyFrame(state, {cmd: 'rate_limit', src: 'messages_get', channel: 'general', val: {length: 1000}});
+        expect(state.history.general.loading).toBe(false);
     });
 
     test('typing ignores the current user and clears when they send', () => {

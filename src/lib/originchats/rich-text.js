@@ -10,6 +10,10 @@ const EMOJI_URL = new RegExp(
     'gi'
 );
 const EMOJI_TOKEN = /originChats:(?:<emoji>)?\/\/([^/\s]+)\/(?:emojis\/)?(\d+)/g;
+const MENTION_TOKEN = /<@([^&>\s][^>\s]*)>/g;
+const ROLE_TOKEN = /<@&([^>\s]+)>/g;
+const ASSET_TOKEN = /<(emoji|sticker):(?:https?:\/\/)?([^/\s>]+)\/(\d+)>/g;
+const WHOLE_USERNAME = new RegExp(`^(?:${PROVIDER_USERNAME}|${STANDARD_USERNAME})$`);
 const STICKER_TOKEN = /originChats:<sticker>\/\/([^/\s]+)\/(\d+)/g;
 const BRACKET_LINK = /<(https?:\/\/[^\s"'<>]+)>/g;
 const URL = new RegExp(`https?://[^\\s"'<>${PH}]+`, 'g');
@@ -37,6 +41,25 @@ const trimUrl = url => {
     }
     return clean;
 };
+
+const userIndexes = new WeakMap();
+
+const userById = (users, id) => {
+    let index = userIndexes.get(users);
+    if (!index) {
+        index = new Map();
+        Object.values(users).forEach(user => {
+            if (user && user.id) index.set(String(user.id).toLowerCase(), user);
+        });
+        userIndexes.set(users, index);
+    }
+    return index.get(String(id).toLowerCase());
+};
+
+const editableText = (content, users) => String(content || '').replace(MENTION_TOKEN, (source, id) => {
+    const user = userById(users, id);
+    return user && WHOLE_USERNAME.test(user.username) ? `@${user.username}` : source;
+});
 
 const visible = text => /\S/.test(text);
 
@@ -78,6 +101,20 @@ const parse = (input, context = {}) => {
     ));
     s = s.replace(/`([^`\n]+)`/g, (source, code) => (visible(code) ? add({type: 'inlineCode', code}) : source));
     s = s.replace(/\\([\\`*_~|#@<>[\]()-])/g, (source, char) => add({type: 'text', text: char}));
+    s = s.replace(ASSET_TOKEN, (source, kind, host, id) => `originChats:<${kind}>//${host}/${id}`);
+    s = s.replace(ROLE_TOKEN, (source, id) => {
+        const role = roleFor(id);
+        return add(role ? {type: 'roleMention', id, name: role.name, color: role.color} : {type: 'text', text: source});
+    });
+    s = s.replace(MENTION_TOKEN, (source, id) => {
+        const user = userById(ctx.users, id);
+        return add(user ? {
+            type: 'mention',
+            username: user.username,
+            display: user.nickname || formatUsername(user.username),
+            known: true
+        } : {type: 'text', text: source});
+    });
     s = s.replace(EMOJI_URL, (source, host, id) => `originChats:<emoji>//${host}/${id}`);
     s = s.replace(EMOJI_TOKEN, (source, host, id) => {
         const known = ctx.emojis[id];
@@ -143,4 +180,4 @@ const onlyEmoji = tokens => tokens.length > 0 && tokens.every(token => (
     token.type === 'emoji' || (token.type === 'text' && !visible(token.text))
 ));
 
-export {emojiImage, firstLine, hostUrl, onlyEmoji, parse};
+export {editableText, emojiImage, firstLine, hostUrl, onlyEmoji, parse};

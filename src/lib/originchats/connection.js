@@ -257,6 +257,12 @@ const frameText = frame => (typeof frame.val === 'string' ? frame.val : frameDet
 
 const isPinChange = details => typeof details.pinned === 'boolean' && !('content' in details);
 
+const withHistoryStopped = (state, frame) => {
+    if (frame.src !== 'messages_get') return state;
+    const channel = frameChannel(frame) || state.active;
+    return {...state, history: {...state.history, [channel]: {...state.history[channel], loading: false}}};
+};
+
 const withKnownUser = (state, user, patch) => {
     const key = userKey(user && user.username);
     if (!key || !state.users[key]) return state;
@@ -433,7 +439,12 @@ const applyFrame = (state, frame) => {
     }
     case 'users_get': {
         const list = Array.isArray(frame.val) ? frame.val : [];
-        return {...state, users: list.reduce((users, user) => withUser(users, user), state.users)};
+        const listed = new Set(list.map(user => userKey(user && user.username)));
+        const known = {};
+        Object.entries(state.users).forEach(([key, user]) => {
+            known[key] = listed.has(key) ? user : {...user, status: {status: 'offline'}};
+        });
+        return {...state, users: list.reduce((users, user) => withUser(users, user), known)};
     }
     case 'user_join':
         return {...state, users: withUser(state.users, details)};
@@ -466,17 +477,12 @@ const applyFrame = (state, frame) => {
     }
     case 'rate_limit':
         return {
-            ...state,
+            ...withHistoryStopped(state, frame),
             notice: {kind: 'rate_limit', length: details.length || 0, cooldown: details.cooldown || 0}
         };
     case 'error':
         if (frame.src === 'messages_get') {
-            const channel = frameChannel(frame) || state.active;
-            return {
-                ...state,
-                history: {...state.history, [channel]: {...state.history[channel], loading: false}},
-                notice: {kind: 'error', text: frameText(frame)}
-            };
+            return {...withHistoryStopped(state, frame), notice: {kind: 'error', text: frameText(frame)}};
         }
         if (QUIET_ERRORS.includes(frame.src)) return state;
         return frame.src && frame.src !== 'typing' ?
@@ -885,6 +891,7 @@ class ChatConnection {
             });
             break;
         case 'error':
+        case 'rate_limit':
             if (frame.src === 'message_edit') this.revertEdits(frame.listener);
             if (frame.src === 'channel_new') {
                 this.pendingDirect = null;
