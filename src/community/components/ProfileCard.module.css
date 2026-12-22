@@ -1,0 +1,133 @@
+.card {
+    --color-surface: var(--profile-card-background, var(--bg-card));
+    --color-surface-light: var(--bg-raised);
+    --color-surface-hover: var(--bg-raised);
+    --color-input: var(--bg-raised);
+    --color-hover: var(--bg-raised);
+    --color-selected: var(--bg-raised);
+    --color-border: var(--border);
+    --color-text: var(--mw-text);
+    --color-dim: var(--text-dim);
+    --color-primary: var(--mw-text);
+    --color-link: var(--accent-strong);
+    --color-mention: var(--mw-text);
+    --ui-font-sans: var(--sans);
+    --ui-radius-xs: 0.375rem;
+    --ui-radius-sm: 0.625rem;
+    --ui-radius-md: 0.75rem;
+    --ui-radius-lg: 1rem;
+
+    min-width: 0;
+    color: var(--mw-text);
+}
+
+.decorated {
+    --profile-card-background: #0a0a0a;
+    --bg-card: #141416;
+    --bg-raised: #2a2a2e;
+    --bg-field: rgb(255 255 255 / 0.1);
+    --border: rgb(255 255 255 / 0.14);
+    --border-soft: rgb(255 255 255 / 0.08);
+    --mw-text: #eeeeef;
+    --text-dim: #d2d2d8;
+    --text-faint: #b4b4bd;
+}
+
+.body {
+    display: grid;
+    gap: var(--space-4);
+    min-width: 0;
+    font-size: var(--fs-md);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.body section {
+    min-width: 0;
+}
+
+.body section:empty {
+    display: none;
+}
+
+.body h2 {
+    margin: 0 0 4px;
+    color: var(--text-dim);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.actions > a,
+.actions > button {
+    flex: 1 1 auto;
+}
+
+.actions > button:last-child:not(:first-child) {
+    flex-grow: 0;
+}
+
+.restricted {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    color: var(--text-dim);
+    font-size: var(--fs-sm);
+}
+
+.restricted svg {
+    flex-shrink: 0;
+}
+
+.bio {
+    white-space: pre-wrap;
+}
+
+.bio button {
+    padding: 0 6px;
+    border: none;
+    background: none;
+    color: var(--accent-strong);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    color: var(--text-dim);
+    font-size: var(--fs-sm);
+}
+
+.facts > span,
+.facts > a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.facts strong {
+    color: var(--mw-text);
+    font-size: var(--fs-md);
+}
+
+.facts a {
+    color: inherit;
+}
+
+.facts a:hover,
+.bio button:hover {
+    text-decoration: underline;
+}
+
+.details {
+    margin-top: -8px;
+}

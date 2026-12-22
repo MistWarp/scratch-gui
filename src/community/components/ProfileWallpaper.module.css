@@ -1,0 +1,47 @@
+.wallpaper {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: #0b0b0d;
+    pointer-events: none;
+}
+
+.frame {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    max-height: 100%;
+    overflow: hidden;
+}
+
+.frame img,
+.frame video {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.frame video {
+    opacity: 0;
+    transition: opacity .6s ease;
+}
+
+.frame .ready {
+    opacity: 1;
+}
+
+.frame::after {
+    position: absolute;
+    inset: 0;
+    background: rgb(4 4 5 / 0.3);
+    content: "";
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .frame video {
+        transition: none;
+    }
+}

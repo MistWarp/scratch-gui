@@ -1,8 +1,9 @@
-import {createContext, h, render} from 'preact';
-import {useContext, useEffect, useMemo, useRef} from 'preact/hooks';
+import {createContext, Fragment, h, render} from 'preact';
+import {useContext, useEffect, useLayoutEffect, useMemo, useRef} from 'preact/hooks';
+import type {Presence} from '@rotur/ui/status';
 import {RoturUIProvider, type RoturUIConfig} from '@rotur/ui';
 import {
-    Avatar, ProfileCard, type AvatarProps, type LoopingVideoProps, type ProfileData
+    Avatar, LoopingVideo, ProfileCard, type AvatarProps, type LoopingVideoProps, type ProfileData
 } from '@rotur/ui/profile';
 import '@rotur/ui/ui.css?global';
 
@@ -100,6 +101,78 @@ export const mountCardPreview = (element: Element, preview: CardPreview): Mounte
         render(h(Preview, next), element);
     };
     update(preview);
+    return {
+        update,
+        unmount: () => {
+            render(null, element);
+        }
+    };
+};
+
+export interface ProfileCardOptions {
+    profile: ProfileData;
+    poster?: string;
+    presence?: Presence;
+    statusText?: string;
+    avatarOverlay?: string;
+    body: HTMLElement;
+}
+
+export interface MountedProfile {
+    update: (options: ProfileCardOptions) => void;
+    unmount: () => void;
+}
+
+const PosterContext = createContext('');
+const VIDEO = {opacity: 1, brightness: 0.62};
+const BODY = ['body'];
+
+const CardVideo = (props: LoopingVideoProps) => {
+    const poster = useContext(PosterContext);
+    return h(Fragment, null,
+        poster ? h('img', {src: poster, alt: '', className: props.className, style: props.style}) : null,
+        h(LoopingVideo, props));
+};
+
+const PROFILE_CONFIG: Partial<RoturUIConfig> = {components: {Video: CardVideo}};
+
+const Body = ({element}: {element: HTMLElement}) => {
+    const host = useRef<HTMLDivElement>(null);
+    useLayoutEffect(() => {
+        host.current?.appendChild(element);
+    }, [element]);
+    return h('div', {ref: host});
+};
+
+const Profile = ({
+    body, profile, poster = '', presence, statusText = '', avatarOverlay = ''
+}: ProfileCardOptions) => h(PosterContext.Provider, {value: poster},
+    h(RoturUIProvider, {
+        config: PROFILE_CONFIG,
+        children: h(ProfileCard, {
+            username: profile.username,
+            profile,
+            width: '100%',
+            bannerSrc: profile.banner || null,
+            overlay: avatarOverlay || undefined,
+            presence,
+            statusText,
+            sections: BODY,
+            extraSections: {body: h(Body, {element: body})},
+            renderName: (variant, className) => (variant === 'display' ?
+                h('h1', {
+                    className, style: {margin: 0, color: 'var(--color-text)'}
+                }, profile.display_name || profile.username) :
+                h('span', {className}, `@${profile.username}`)),
+            video: VIDEO
+        })
+    }));
+
+export const mountProfileCard = (element: Element, options: ProfileCardOptions): MountedProfile => {
+    const update = (next: ProfileCardOptions): void => {
+        render(h(Profile, next), element);
+    };
+    update(options);
     return {
         update,
         unmount: () => {

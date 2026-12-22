@@ -4,8 +4,51 @@
     padding: var(--page-pad);
 }
 
+.outer {
+    position: relative;
+    isolation: isolate;
+}
+
+.papered {
+    margin-bottom: -60px;
+    padding-bottom: 60px;
+}
+
+.columns {
+    display: grid;
+    grid-template-columns: 336px minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-5);
+}
+
+.aside {
+    position: sticky;
+    top: min(calc(var(--nav-h) + 16px), calc(100vh - var(--aside-height) - 16px));
+    display: grid;
+    gap: var(--space-5);
+    min-width: 0;
+}
+
+.content {
+    min-width: 0;
+}
+
+.papered .content,
+.papered .wearing {
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--bg) 93%, transparent);
+}
+
+.papered .content {
+    padding: var(--space-3) var(--space-5) var(--space-5);
+}
+
+.papered .wearing {
+    padding: var(--space-4) var(--space-5);
+}
+
 .pageNotice {
-    margin-top: 16px;
+    margin-bottom: 16px;
 }
 
 .status {
@@ -17,7 +60,7 @@
 }
 
 .tabs {
-    margin: 16px 0 22px;
+    margin: 0 0 22px;
 }
 
 .section + .section,
@@ -30,7 +73,7 @@
 .recentActivity,
 .activityList {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
     align-items: start;
 }
@@ -59,6 +102,10 @@
     width: 100%;
     max-width: var(--maxw-narrow);
     margin: 0 auto;
+}
+
+.feed > * {
+    margin-inline: auto;
 }
 
 .recentActivityItem {
@@ -223,7 +270,19 @@
     color: var(--text-faint);
 }
 
-@media (max-width: 1060px) {
+@media (max-width: 960px) {
+    .columns {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .aside {
+        display: contents;
+    }
+
+    .wearing {
+        order: 1;
+    }
+
     .grid,
     .recentActivity {
         grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -257,8 +316,12 @@
     }
 
     .page .tabs {
-        margin: 12px 0 16px;
+        margin: 0 0 16px;
         gap: 16px;
+    }
+
+    .papered .content {
+        padding: var(--space-2) var(--space-4) var(--space-4);
     }
 
     .tabs button {
@@ -267,17 +330,6 @@
 
     .tabs button svg,
     .tabs button b {
-        display: none;
-    }
-}
-
-@media (max-width: 620px) {
-    .page .donate {
-        flex: 0 0 40px;
-        padding-inline: 0;
-    }
-
-    .donate span:last-child {
         display: none;
     }
 }

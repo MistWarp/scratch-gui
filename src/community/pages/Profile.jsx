@@ -13,8 +13,11 @@ import {useUser} from '../UserContext.jsx';
 import ProjectCard from '../components/ProjectCard.jsx';
 import CommentThread from '../components/CommentThread.jsx';
 import ReportModal from '../components/ReportModal.jsx';
-import ProfileHeader from '../components/ProfileHeader.jsx';
+import ProfileCard from '../components/ProfileCard.jsx';
+import ProfileWallpaper from '../components/ProfileWallpaper.jsx';
+import ProfileWearing from '../components/ProfileWearing.jsx';
 import {PROFILE_EDITOR} from '../../modules/rotur-profile';
+import {fetchWorn} from '../../modules/rotur-shop';
 import {Dropdown, DropdownItem} from '../components/ui/Dropdown.jsx';
 import IconButton from '../components/ui/IconButton.jsx';
 import RichText from '../components/RichText.jsx';
@@ -107,6 +110,8 @@ export const profileThemeStyle = theme => {
     };
 };
 
+const httpsMedia = value => (typeof value === 'string' && /^https:\/\//i.test(value) ? value : '');
+
 const joinYear = ms => {
     const date = safeDate(ms);
     return date ? date.getFullYear() : null;
@@ -151,6 +156,9 @@ const Profile = () => {
     const requestedTab = profileTabFromHash(location.hash);
     const [profileBadges, setProfileBadges] = useState([]);
     const [profilePosts, setProfilePosts] = useState([]);
+    const [worn, setWorn] = useState([]);
+    const [aside, setAside] = useState(null);
+    const [asideHeight, setAsideHeight] = useState(0);
     const [profileThemes, setProfileThemes] = useState(null);
     const [profileThemesError, setProfileThemesError] = useState(false);
     const [projectsBusy, setProjectsBusy] = useState(false);
@@ -233,6 +241,26 @@ const Profile = () => {
         setProjectsError('');
         load();
     }, [name, viewerName, load]);
+
+    const showWorn = Boolean(profile && profileLoadContext === loadContext && !profile.restricted);
+    useEffect(() => {
+        setWorn([]);
+        if (!showWorn) return () => {};
+        let stale = false;
+        fetchWorn(name)
+            .then(items => !stale && setWorn(items))
+            .catch(() => null);
+        return () => {
+            stale = true;
+        };
+    }, [name, showWorn]);
+
+    useEffect(() => {
+        if (!aside || typeof ResizeObserver === 'undefined') return () => {};
+        const observer = new ResizeObserver(() => setAsideHeight(aside.offsetHeight));
+        observer.observe(aside);
+        return () => observer.disconnect();
+    }, [aside]);
 
     useEffect(() => {
         setAdminProjects([]);
@@ -493,461 +521,477 @@ const Profile = () => {
         navigate({pathname: location.pathname, search: location.search, hash: `#${tab}`});
     };
 
+    const wallpaper = profile.restricted ? '' : httpsMedia(profile.profile_wallpaper);
+    const wallpaperPoster = profile.restricted ? '' : httpsMedia(profile.profile_wallpaper_poster);
+    const papered = Boolean(wallpaper || wallpaperPoster);
+    const wornBackground = worn.find(item => item.type === 'background');
+    const displayName = profile.display_name || profile.username || name;
+
     return (
-        <main className={styles.page}>
-            {blockConfirmOpen ? (
-                <ConfirmModal
-                    icon={Ban}
-                    destructive
-                    title={communityText('Block {value1}?', {value1: profile.username || name})}
-                    confirmLabel={communityText('Block user')}
-                    busy={safetyBusy}
-                    busyLabel={communityText('Blocking…')}
-                    error={actionError}
-                    onConfirm={() => toggleSafety('block', true)}
-                    onCancel={() => setBlockConfirmOpen(false)}
-                >{communityText('You will stop receiving MistWarp comments and notifications from each other.')}</ConfirmModal>
-            ) : null}
-            {reporting ? (
-                <ReportModal
-                    type="user"
-                    target={name}
-                    onClose={() => setReporting(false)}
-                />
-            ) : null}
-            <ProfileHeader
-                key={loadContext}
-                name={name}
-                profile={profile}
-                theme={profileTheme}
-                isSelf={isSelf}
-                year={year}
-                badges={profileBadges}
-                onBadgesChange={setProfileBadges}
-            >
-                {user && !isSelf ? (
-                    <>
-                        <Button
-                            variant={profile.followed ? 'secondary' : 'primary'}
-                            busy={followBusy}
-                            busyLabel={profile.followed ? communityText('Following…') : communityText('Unfollowing…')}
-                            onClick={toggleFollow}
+        <main className={papered ? `${styles.outer} ${styles.papered}` : styles.outer}>
+            {papered ? <ProfileWallpaper src={wallpaper} poster={wallpaperPoster} /> : null}
+            <div className={styles.page}>
+                {blockConfirmOpen ? (
+                    <ConfirmModal
+                        icon={Ban}
+                        destructive
+                        title={communityText('Block {value1}?', {value1: profile.username || name})}
+                        confirmLabel={communityText('Block user')}
+                        busy={safetyBusy}
+                        busyLabel={communityText('Blocking…')}
+                        error={actionError}
+                        onConfirm={() => toggleSafety('block', true)}
+                        onCancel={() => setBlockConfirmOpen(false)}
+                    >{communityText('You will stop receiving MistWarp comments and notifications from each other.')}</ConfirmModal>
+                ) : null}
+                {reporting ? (
+                    <ReportModal
+                        type="user"
+                        target={name}
+                        onClose={() => setReporting(false)}
+                    />
+                ) : null}
+                <div className={styles.columns}>
+                    <aside ref={setAside} className={styles.aside} style={{'--aside-height': `${asideHeight}px`}}>
+                        <ProfileCard
+                            key={loadContext}
+                            poster={wornBackground ? wornBackground.posterUrl : ''}
+                            name={name}
+                            profile={profile}
+                            theme={profileTheme}
+                            isSelf={isSelf}
+                            year={year}
+                            badges={profileBadges}
+                            onBadgesChange={setProfileBadges}
                         >
-                            {profile.followed ? <UserCheck size={16} /> : <UserPlus size={16} />}
-                            {profile.followed ? communityText('Following') : communityText('Follow')}
-                        </Button>
-                        <FriendButton
-                            username={profile.username || name}
-                            onError={setActionError}
-                        />
-                        <Button
-                            as="a"
-                            variant="secondary"
-                            className={styles.donate}
-                            aria-label={communityText('Donate')}
-                            href={payLink(profile.username || name, {note: 'Sent from MistWarp'})}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            title={communityText('Send {value1} credits on Rotur', {value1: profile.username || name})}
-                        >
-                            <Coins size={15} /><span>{communityText('Donate')}</span>
-                        </Button>
-                        <Dropdown
-                            portal
-                            renderTrigger={({open, toggle}) => (
-                                <IconButton
-                                    label={communityText('More profile actions')}
-                                    aria-haspopup="menu"
-                                    aria-expanded={open}
-                                    onClick={toggle}
-                                >
-                                    <MoreHorizontal size={18} />
-                                </IconButton>
-                            )}
-                        >
-                            {({close}) => (
+                            {user && !isSelf ? (
                                 <>
-                                    {mwUser && onMistWarp ? (
-                                        <>
-                                            <DropdownItem
-                                                disabled={safetyBusy} onClick={() => {
-                                                    close();
-                                                    toggleSafety('mute');
-                                                }}
-                                            >
-                                                <VolumeX size={16} />
-                                                {mwUser.viewerMuted ? communityText('Unmute') : communityText('Mute')}
-                                            </DropdownItem>
-                                            <DropdownItem
-                                                disabled={safetyBusy} onClick={() => {
-                                                    close();
-                                                    toggleSafety('block');
-                                                }}
-                                            >
-                                                <Ban size={16} />
-                                                {mwUser.viewerBlocked ? communityText('Unblock') : communityText('Block')}
-                                            </DropdownItem>
-                                        </>
-                                    ) : null}
-                                    <DropdownItem
-                                        danger onClick={() => {
-                                            close();
-                                            setReporting(true);
-                                        }}
+                                    <Button
+                                        variant={profile.followed ? 'secondary' : 'primary'}
+                                        busy={followBusy}
+                                        busyLabel={profile.followed ? communityText('Following…') : communityText('Unfollowing…')}
+                                        onClick={toggleFollow}
                                     >
-                                        <Flag size={16} />{communityText('Report')}
-                                    </DropdownItem>
+                                        {profile.followed ? <UserCheck size={16} /> : <UserPlus size={16} />}
+                                        {profile.followed ? communityText('Following') : communityText('Follow')}
+                                    </Button>
+                                    <FriendButton
+                                        username={profile.username || name}
+                                        onError={setActionError}
+                                    />
+                                    <Button
+                                        as="a"
+                                        variant="secondary"
+                                        aria-label={communityText('Donate')}
+                                        href={payLink(profile.username || name, {note: 'Sent from MistWarp'})}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        title={communityText('Send {value1} credits on Rotur', {value1: profile.username || name})}
+                                    >
+                                        <Coins size={15} /><span>{communityText('Donate')}</span>
+                                    </Button>
+                                    <Dropdown
+                                        portal
+                                        renderTrigger={({open, toggle}) => (
+                                            <IconButton
+                                                label={communityText('More profile actions')}
+                                                aria-haspopup="menu"
+                                                aria-expanded={open}
+                                                onClick={toggle}
+                                            >
+                                                <MoreHorizontal size={18} />
+                                            </IconButton>
+                                        )}
+                                    >
+                                        {({close}) => (
+                                            <>
+                                                {mwUser && onMistWarp ? (
+                                                    <>
+                                                        <DropdownItem
+                                                            disabled={safetyBusy} onClick={() => {
+                                                                close();
+                                                                toggleSafety('mute');
+                                                            }}
+                                                        >
+                                                            <VolumeX size={16} />
+                                                            {mwUser.viewerMuted ? communityText('Unmute') : communityText('Mute')}
+                                                        </DropdownItem>
+                                                        <DropdownItem
+                                                            disabled={safetyBusy} onClick={() => {
+                                                                close();
+                                                                toggleSafety('block');
+                                                            }}
+                                                        >
+                                                            <Ban size={16} />
+                                                            {mwUser.viewerBlocked ? communityText('Unblock') : communityText('Block')}
+                                                        </DropdownItem>
+                                                    </>
+                                                ) : null}
+                                                <DropdownItem
+                                                    danger onClick={() => {
+                                                        close();
+                                                        setReporting(true);
+                                                    }}
+                                                >
+                                                    <Flag size={16} />{communityText('Report')}
+                                                </DropdownItem>
+                                            </>
+                                        )}
+                                    </Dropdown>
                                 </>
-                            )}
-                        </Dropdown>
-                    </>
-                ) : !user && !userLoading ? (
-                    <Button variant="primary" onClick={login}>
-                        <UserPlus size={16} />{communityText('Sign in to follow')}
-                    </Button>
-                ) : null}
-                {isSelf ? (
-                    <>
-                        <Button as="a" variant="primary" href={PROFILE_EDITOR} target="_blank" rel="noreferrer">
-                            <Pencil size={15} />{communityText('Edit MistWarp profile')}
-                        </Button>
-                        <Button as={Link} to="/shop">
-                            <Shirt size={15} />{communityText('Customise')}
-                        </Button>
-                        <Button as="a" href="https://rotur.dev/account/profile" target="_blank" rel="noreferrer">
-                            <ExternalLink size={15} />{communityText('Default profile')}
-                        </Button>
-                    </>
-                ) : null}
-            </ProfileHeader>
-
-            {actionError ? (
-                <Notice variant="error" className={styles.pageNotice} onDismiss={() => setActionError(null)}>{actionError}</Notice>
-            ) : null}
-
-            {!onMistWarp ? (
-                <Notice variant="info" className={styles.pageNotice}>
-                    {communityText("Not on MistWarp yet. This is {value1}'s Rotur profile.", {value1: profile.username || name})}
-                </Notice>
-            ) : null}
-
-            <UnderlineTabs
-                className={styles.tabs}
-                ariaLabel="Profile content"
-                idPrefix="profile"
-                value={activeTab}
-                onChange={selectTab}
-                items={[
-                    {key: 'projects', label: <><FolderKanban size={16} />{communityText('Projects')}<b>{projectTotal}</b></>},
-                    ...(onMistWarp ? [{key: 'comments', label: <><MessagesSquare size={16} />{communityText('Comments')}</>}] : []),
-                    {key: 'posts', label: <><MessageSquare size={16} />{communityText('Posts')}<b>{profilePosts.length}</b></>},
-                    {key: 'themes', label: <><Palette size={16} />{communityText('Themes')}<b>{profileThemes?.length || 0}</b></>},
-                    ...(onMistWarp || activities.length ? [{key: 'activity', label: <><Gamepad2 size={16} />{communityText('Activity')}</>}] : [])
-                ]}
-            />
-
-            <div {...tabPanelProps('profile', activeTab)}>
-                {activeTab === 'projects' ? (
-                    <>
-                        {projects.length ? (
-                            <div className={styles.grid}>
-                                {featuredProject ? (
-                                    <section className={styles.featured} aria-label={communityText('Featured project')}>
-                                        <FeaturedProject project={featuredProject} />
-                                    </section>
-                                ) : null}
-                                {otherProjects.map(project => <ProjectCard key={project.id} project={project} />)}
-                            </div>
-                        ) : !mwUser ? (
-                            <StatusMessage error onRetry={load}>{communityText('Could not load projects.')}</StatusMessage>
-                        ) : (
-                            <EmptyState icon={FolderKanban} title={communityText('No shared projects yet')} />
-                        )}
-                        {projectOffset < projectTotal && !projectsError ? (
-                            <div className={styles.loadMore}>
-                                <Button
-                                    variant="secondary"
-                                    busy={projectsBusy}
-                                    busyLabel={communityText('Loading…')}
-                                    onClick={loadMoreProjects}
-                                >{communityText('Load more projects')}</Button>
-                            </div>
-                        ) : null}
-                        {projectsError ? (
-                            <StatusMessage error compact onRetry={loadMoreProjects}>{communityText('Could not load more projects.')}</StatusMessage>
-                        ) : null}
-                        {user && user.isAdmin && unsharedProjects.length ? (
-                            <section className={styles.section}>
-                                <SectionHeading
-                                    icon={EyeOff}
-                                    title={communityText('Unshared projects')}
-                                    lead={communityText('Only admins can see these projects.')}
-                                />
-                                <div className={styles.grid}>
-                                    {unsharedProjects.map(project => (
-                                        <ProjectCard
-                                            key={project.id}
-                                            project={project}
-                                        />
-                                    ))}
-                                </div>
-                            </section>
-                        ) : null}
-                    </>
-                ) : null}
-
-                {activeTab === 'comments' ? (
-                    <section className={styles.feed} id="comments">
-                        <SectionHeading
-                            icon={MessageSquare}
-                            title={communityText('Comments')}
-                            actions={isSelf ? (
-                                <Button
-                                    variant="secondary"
-                                    onClick={toggleComments}
-                                    busy={commentsBusy}
-                                    busyLabel={commentsOff ? communityText('Turning on…') : communityText('Turning off…')}
-                                >
-                                    {commentsOff ? <MessageSquare size={14} /> : <MessageSquareOff size={14} />}
-                                    {commentsOff ? communityText('Turn on comments') : communityText('Turn off comments')}
+                            ) : !user && !userLoading ? (
+                                <Button variant="primary" onClick={login}>
+                                    <UserPlus size={16} />{communityText('Sign in to follow')}
                                 </Button>
                             ) : null}
-                        />
-                        <CommentThread
-                            source={commentSource}
-                            canModerate={isSelf}
-                            canPin={isSelf}
-                            disabled={commentsOff}
-                            reportContext={`profile ${name}`}
-                            draftKey={`profile:${String(name).toLowerCase()}`}
-                        />
-                    </section>
-                ) : null}
+                            {isSelf ? (
+                                <>
+                                    <Button as="a" variant="primary" href={PROFILE_EDITOR} target="_blank" rel="noreferrer">
+                                        <Pencil size={15} />{communityText('Edit MistWarp profile')}
+                                    </Button>
+                                    <Button as={Link} to="/shop">
+                                        <Shirt size={15} />{communityText('Customise')}
+                                    </Button>
+                                    <Button as="a" href="https://rotur.dev/account/profile" target="_blank" rel="noreferrer">
+                                        <ExternalLink size={15} />{communityText('Default profile')}
+                                    </Button>
+                                </>
+                            ) : null}
+                        </ProfileCard>
+                        <ProfileWearing className={styles.wearing} displayName={displayName} items={worn} />
+                    </aside>
+                    <div className={styles.content}>
 
-                {activeTab === 'posts' ? (
-                    <section className={styles.feed}>
-                        <ProfilePosts
-                            posts={profilePosts}
-                            username={profile.username || name}
-                            viewer={user}
-                            editable={isSelf}
-                            onChange={setProfilePosts}
-                        />
-                    </section>
-                ) : null}
-
-                {activeTab === 'themes' ? (
-                    <section className={styles.section}>
-                        <SectionHeading icon={Palette} title={communityText('Published themes')} />
-                        {profileThemes === null ? (
-                            <StatusMessage compact>{communityText('Loading themes…')}</StatusMessage>
-                        ) : profileThemesError ? (
-                            <StatusMessage error onRetry={loadThemes}>{communityText('Could not load published themes.')}</StatusMessage>
-                        ) : profileThemes.length ? (
-                            <CardGrid>
-                                {profileThemes.map(item => <ThemeCard key={item.id} theme={item} />)}
-                            </CardGrid>
-                        ) : (
-                            <EmptyState icon={Palette} title={communityText('No published themes yet')}>
-                                {communityText('Themes this user publishes will appear here.')}
-                            </EmptyState>
-                        )}
-                    </section>
-                ) : null}
-
-                {activeTab === 'activity' ? (
-                    <>
-                        {activities.length ? (
-                            <section className={styles.section}>
-                                <SectionHeading icon={Activity} title={communityText('Active now')} />
-                                <div className={styles.activityList}>
-                                    {activities.slice(0, 3).map((activity, index) => (
-                                        <ActivityCard key={activity.id || index} activity={activity} />
-                                    ))}
-                                </div>
-                            </section>
+                        {actionError ? (
+                            <Notice variant="error" className={styles.pageNotice} onDismiss={() => setActionError(null)}>{actionError}</Notice>
                         ) : null}
-                        {showRecentActivity ? (
-                            <section className={styles.section}>
-                                <SectionHeading
-                                    icon={Library}
-                                    title={communityText('Recent activity')}
-                                    link={`/users/${name}/library`}
-                                    linkLabel={communityText('View library')}
-                                    actions={isSelf && mwUser.recentActivityVisible === false ? <span className={styles.privateActivity}>{communityText('Only visible to you')}</span> : null}
-                                />
-                                {recentActivity.length ? (
-                                    <div className={styles.recentActivity}>
-                                        {recentActivity.map(item => {
-                                            const projectId = item.projectId || item.id || item._id;
-                                            return (
-                                                <article className={styles.recentActivityItem} key={projectId}>
-                                                    <Link className={styles.recentActivityLink} to={projectUrl(projectId)} aria-label={communityText('Open {value1}', {value1: item.title})} />
-                                                    <div className={styles.recentActivityThumb}>
-                                                        <img src={item.thumbUrl} alt="" loading="lazy" />
-                                                    </div>
-                                                    <div className={styles.recentActivityBody}>
-                                                        <div
-                                                            className={styles.recentActivityTitle}
-                                                            title={item.title}
-                                                        >{item.title}</div>
-                                                        <div className={styles.recentActivityOwner}><span>{communityRich('by {user}', {
-                                                            user: <UserLink username={item.owner}>{item.owner}</UserLink>
-                                                        })}</span></div>
-                                                        <div className={styles.recentActivityStats}>
-                                                            {item.duration > 0 ?
-                                                                <span>{formatPlaytime(item.duration, false)}</span> : null}
-                                                            {Number(item.lastPlayed) > 0 ?
-                                                                <span>{lastPlayedLabel(item.lastPlayed)}</span> : null}
-                                                        </div>
-                                                    </div>
-                                                </article>
-                                            );
-                                        })}
-                                    </div>
-                                ) : (
-                                    <EmptyState
-                                        icon={Library}
-                                        title={mwUser.recentActivityVisible === false && !isSelf ?
-                                            communityText('Activity is private') :
-                                            communityText('No recent activity')}
-                                    >
-                                        {mwUser.recentActivityVisible === false && !isSelf ?
-                                            communityText('This user has chosen not to share what they play.') :
-                                            communityText('Projects added to the library will appear here after they are played.')}
-                                    </EmptyState>
-                                )}
-                            </section>
+
+                        {!onMistWarp ? (
+                            <Notice variant="info" className={styles.pageNotice}>
+                                {communityText("Not on MistWarp yet. This is {value1}'s Rotur profile.", {value1: profile.username || name})}
+                            </Notice>
                         ) : null}
-                        {onMistWarp ? (
-                            <section className={styles.section}>
-                                <SectionHeading icon={Star} title={communityText('Recent reviews')} />
-                                {reviews === null ? <StatusMessage compact>{communityText('Loading reviews…')}</StatusMessage> : null}
-                                {reviews && !reviews.length ? (
-                                    <EmptyState icon={Star} title={communityText('No reviews yet')}>
-                                        {communityText('Reviews this user writes on projects will appear here.')}
-                                    </EmptyState>
-                                ) : null}
-                                {reviews && reviews.length ? (
-                                    <div className={styles.reviewGrid}>
-                                        {reviews.slice(0, 6).map(review => (
-                                            <Link
-                                                key={review._id}
-                                                to={projectUrl(review.projectId)}
-                                                className={styles.reviewCard}
+
+                        <UnderlineTabs
+                            className={styles.tabs}
+                            ariaLabel="Profile content"
+                            idPrefix="profile"
+                            value={activeTab}
+                            onChange={selectTab}
+                            items={[
+                                {key: 'projects', label: <><FolderKanban size={16} />{communityText('Projects')}<b>{projectTotal}</b></>},
+                                ...(onMistWarp ? [{key: 'comments', label: <><MessagesSquare size={16} />{communityText('Comments')}</>}] : []),
+                                {key: 'posts', label: <><MessageSquare size={16} />{communityText('Posts')}<b>{profilePosts.length}</b></>},
+                                {key: 'themes', label: <><Palette size={16} />{communityText('Themes')}<b>{profileThemes?.length || 0}</b></>},
+                                ...(onMistWarp || activities.length ? [{key: 'activity', label: <><Gamepad2 size={16} />{communityText('Activity')}</>}] : [])
+                            ]}
+                        />
+
+                        <div {...tabPanelProps('profile', activeTab)}>
+                            {activeTab === 'projects' ? (
+                                <>
+                                    {projects.length ? (
+                                        <div className={styles.grid}>
+                                            {featuredProject ? (
+                                                <section className={styles.featured} aria-label={communityText('Featured project')}>
+                                                    <FeaturedProject project={featuredProject} />
+                                                </section>
+                                            ) : null}
+                                            {otherProjects.map(project => <ProjectCard key={project.id} project={project} />)}
+                                        </div>
+                                    ) : !mwUser ? (
+                                        <StatusMessage error onRetry={load}>{communityText('Could not load projects.')}</StatusMessage>
+                                    ) : (
+                                        <EmptyState icon={FolderKanban} title={communityText('No shared projects yet')} />
+                                    )}
+                                    {projectOffset < projectTotal && !projectsError ? (
+                                        <div className={styles.loadMore}>
+                                            <Button
+                                                variant="secondary"
+                                                busy={projectsBusy}
+                                                busyLabel={communityText('Loading…')}
+                                                onClick={loadMoreProjects}
+                                            >{communityText('Load more projects')}</Button>
+                                        </div>
+                                    ) : null}
+                                    {projectsError ? (
+                                        <StatusMessage error compact onRetry={loadMoreProjects}>{communityText('Could not load more projects.')}</StatusMessage>
+                                    ) : null}
+                                    {user && user.isAdmin && unsharedProjects.length ? (
+                                        <section className={styles.section}>
+                                            <SectionHeading
+                                                icon={EyeOff}
+                                                title={communityText('Unshared projects')}
+                                                lead={communityText('Only admins can see these projects.')}
+                                            />
+                                            <div className={styles.grid}>
+                                                {unsharedProjects.map(project => (
+                                                    <ProjectCard
+                                                        key={project.id}
+                                                        project={project}
+                                                    />
+                                                ))}
+                                            </div>
+                                        </section>
+                                    ) : null}
+                                </>
+                            ) : null}
+
+                            {activeTab === 'comments' ? (
+                                <section className={styles.feed} id="comments">
+                                    <SectionHeading
+                                        icon={MessageSquare}
+                                        title={communityText('Comments')}
+                                        actions={isSelf ? (
+                                            <Button
+                                                variant="secondary"
+                                                onClick={toggleComments}
+                                                busy={commentsBusy}
+                                                busyLabel={commentsOff ? communityText('Turning on…') : communityText('Turning off…')}
                                             >
-                                                <div className={styles.reviewHead}>
-                                                    <strong>{review.projectTitle}</strong>
-                                                    <span>{timeAgo(review.edited || review.created)}</span>
+                                                {commentsOff ? <MessageSquare size={14} /> : <MessageSquareOff size={14} />}
+                                                {commentsOff ? communityText('Turn on comments') : communityText('Turn off comments')}
+                                            </Button>
+                                        ) : null}
+                                    />
+                                    <CommentThread
+                                        source={commentSource}
+                                        canModerate={isSelf}
+                                        canPin={isSelf}
+                                        disabled={commentsOff}
+                                        reportContext={`profile ${name}`}
+                                        draftKey={`profile:${String(name).toLowerCase()}`}
+                                    />
+                                </section>
+                            ) : null}
+
+                            {activeTab === 'posts' ? (
+                                <section className={styles.feed}>
+                                    <ProfilePosts
+                                        posts={profilePosts}
+                                        username={profile.username || name}
+                                        viewer={user}
+                                        editable={isSelf}
+                                        onChange={setProfilePosts}
+                                    />
+                                </section>
+                            ) : null}
+
+                            {activeTab === 'themes' ? (
+                                <section className={styles.section}>
+                                    <SectionHeading icon={Palette} title={communityText('Published themes')} />
+                                    {profileThemes === null ? (
+                                        <StatusMessage compact>{communityText('Loading themes…')}</StatusMessage>
+                                    ) : profileThemesError ? (
+                                        <StatusMessage error onRetry={loadThemes}>{communityText('Could not load published themes.')}</StatusMessage>
+                                    ) : profileThemes.length ? (
+                                        <CardGrid>
+                                            {profileThemes.map(item => <ThemeCard key={item.id} theme={item} />)}
+                                        </CardGrid>
+                                    ) : (
+                                        <EmptyState icon={Palette} title={communityText('No published themes yet')}>
+                                            {communityText('Themes this user publishes will appear here.')}
+                                        </EmptyState>
+                                    )}
+                                </section>
+                            ) : null}
+
+                            {activeTab === 'activity' ? (
+                                <>
+                                    {activities.length ? (
+                                        <section className={styles.section}>
+                                            <SectionHeading icon={Activity} title={communityText('Active now')} />
+                                            <div className={styles.activityList}>
+                                                {activities.slice(0, 3).map((activity, index) => (
+                                                    <ActivityCard key={activity.id || index} activity={activity} />
+                                                ))}
+                                            </div>
+                                        </section>
+                                    ) : null}
+                                    {showRecentActivity ? (
+                                        <section className={styles.section}>
+                                            <SectionHeading
+                                                icon={Library}
+                                                title={communityText('Recent activity')}
+                                                link={`/users/${name}/library`}
+                                                linkLabel={communityText('View library')}
+                                                actions={isSelf && mwUser.recentActivityVisible === false ? <span className={styles.privateActivity}>{communityText('Only visible to you')}</span> : null}
+                                            />
+                                            {recentActivity.length ? (
+                                                <div className={styles.recentActivity}>
+                                                    {recentActivity.map(item => {
+                                                        const projectId = item.projectId || item.id || item._id;
+                                                        return (
+                                                            <article className={styles.recentActivityItem} key={projectId}>
+                                                                <Link className={styles.recentActivityLink} to={projectUrl(projectId)} aria-label={communityText('Open {value1}', {value1: item.title})} />
+                                                                <div className={styles.recentActivityThumb}>
+                                                                    <img src={item.thumbUrl} alt="" loading="lazy" />
+                                                                </div>
+                                                                <div className={styles.recentActivityBody}>
+                                                                    <div
+                                                                        className={styles.recentActivityTitle}
+                                                                        title={item.title}
+                                                                    >{item.title}</div>
+                                                                    <div className={styles.recentActivityOwner}><span>{communityRich('by {user}', {
+                                                                        user: <UserLink username={item.owner}>{item.owner}</UserLink>
+                                                                    })}</span></div>
+                                                                    <div className={styles.recentActivityStats}>
+                                                                        {item.duration > 0 ?
+                                                                            <span>{formatPlaytime(item.duration, false)}</span> : null}
+                                                                        {Number(item.lastPlayed) > 0 ?
+                                                                            <span>{lastPlayedLabel(item.lastPlayed)}</span> : null}
+                                                                    </div>
+                                                                </div>
+                                                            </article>
+                                                        );
+                                                    })}
                                                 </div>
-                                                <div
-                                                    className={styles.reviewStars}
-                                                    aria-label={communityText('{value1} out of 5 stars', {value1: review.rating})}
+                                            ) : (
+                                                <EmptyState
+                                                    icon={Library}
+                                                    title={mwUser.recentActivityVisible === false && !isSelf ?
+                                                        communityText('Activity is private') :
+                                                        communityText('No recent activity')}
                                                 >
-                                                    {[1, 2, 3, 4, 5].map(value => (
-                                                        <Star
-                                                            key={value}
-                                                            size={14}
-                                                            fill={value <= review.rating ? 'currentColor' : 'none'}
-                                                        />
+                                                    {mwUser.recentActivityVisible === false && !isSelf ?
+                                                        communityText('This user has chosen not to share what they play.') :
+                                                        communityText('Projects added to the library will appear here after they are played.')}
+                                                </EmptyState>
+                                            )}
+                                        </section>
+                                    ) : null}
+                                    {onMistWarp ? (
+                                        <section className={styles.section}>
+                                            <SectionHeading icon={Star} title={communityText('Recent reviews')} />
+                                            {reviews === null ? <StatusMessage compact>{communityText('Loading reviews…')}</StatusMessage> : null}
+                                            {reviews && !reviews.length ? (
+                                                <EmptyState icon={Star} title={communityText('No reviews yet')}>
+                                                    {communityText('Reviews this user writes on projects will appear here.')}
+                                                </EmptyState>
+                                            ) : null}
+                                            {reviews && reviews.length ? (
+                                                <div className={styles.reviewGrid}>
+                                                    {reviews.slice(0, 6).map(review => (
+                                                        <Link
+                                                            key={review._id}
+                                                            to={projectUrl(review.projectId)}
+                                                            className={styles.reviewCard}
+                                                        >
+                                                            <div className={styles.reviewHead}>
+                                                                <strong>{review.projectTitle}</strong>
+                                                                <span>{timeAgo(review.edited || review.created)}</span>
+                                                            </div>
+                                                            <div
+                                                                className={styles.reviewStars}
+                                                                aria-label={communityText('{value1} out of 5 stars', {value1: review.rating})}
+                                                            >
+                                                                {[1, 2, 3, 4, 5].map(value => (
+                                                                    <Star
+                                                                        key={value}
+                                                                        size={14}
+                                                                        fill={value <= review.rating ? 'currentColor' : 'none'}
+                                                                    />
+                                                                ))}
+                                                            </div>
+                                                            {review.message ? (
+                                                                <p><RichText text={review.message} /></p>
+                                                            ) : (
+                                                                <p className={styles.reviewNoText}>{communityText('No written review.')}</p>
+                                                            )}
+                                                        </Link>
                                                     ))}
                                                 </div>
-                                                {review.message ? (
-                                                    <p><RichText text={review.message} /></p>
-                                                ) : (
-                                                    <p className={styles.reviewNoText}>{communityText('No written review.')}</p>
-                                                )}
-                                            </Link>
-                                        ))}
-                                    </div>
+                                            ) : null}
+                                        </section>
+                                    ) : null}
+                                </>
+                            ) : null}
+                        </div>
+                        {user && user.isAdmin && adminUser ? (
+                            <section className={styles.adminPanel} aria-labelledby="profile-admin-heading">
+                                <SectionHeading
+                                    id="profile-admin-heading"
+                                    icon={ShieldCheck}
+                                    title={communityText('Moderate @{value1}', {value1: adminUser.username})}
+                                    lead={communityText('Only admins can see these tools.')}
+                                    actions={(
+                                        <strong className={styles.adminStanding}>
+                                            {adminUser.banned ? communityText('Banned') : (adminUser.standing?.level || communityText('Good standing'))}
+                                        </strong>
+                                    )}
+                                />
+                                <div className={styles.adminFields}>
+                                    <label>
+                                        <span>{communityText('Account standing')}</span>
+                                        <select value={adminLevel} onChange={event => setAdminLevel(event.target.value)}>
+                                            {['good', 'warning', 'suspended', 'banned'].map(level => (
+                                                <option key={level} value={level}>{level}</option>
+                                            ))}
+                                        </select>
+                                    </label>
+                                    <label className={styles.adminReason}>
+                                        <span>{communityText('Reason shown to the user')}</span>
+                                        <input value={adminReason} onChange={event => setAdminReason(event.target.value)} />
+                                    </label>
+                                    <Button
+                                        variant="secondary"
+                                        busy={adminBusy === 'standing'}
+                                        onClick={() => runAdminAction(
+                                            'standing',
+                                            () => api.admin.setStanding(adminUser.username, adminLevel, adminReason.trim()),
+                                            communityText('Standing updated.')
+                                        )}
+                                    >{communityText('Apply')}</Button>
+                                </div>
+                                <div className={styles.adminFields}>
+                                    <label className={styles.adminReason}>
+                                        <span>{communityText('Private moderation message')}</span>
+                                        <input value={adminMessage} onChange={event => setAdminMessage(event.target.value)} />
+                                    </label>
+                                    <Button
+                                        variant="secondary"
+                                        disabled={!adminMessage.trim()}
+                                        busy={adminBusy === 'message'}
+                                        onClick={() => runAdminAction(
+                                            'message',
+                                            () => api.admin.messageUser(adminUser.username, adminMessage.trim()).then(() => setAdminMessage('')),
+                                            communityText('Message sent.')
+                                        )}
+                                    >{communityText('Send message')}</Button>
+                                </div>
+                                <div className={styles.adminActions}>
+                                    <Button
+                                        variant="secondary"
+                                        busy={adminBusy === 'comments'}
+                                        onClick={() => runAdminAction(
+                                            'comments',
+                                            () => api.admin.updateUserProfile(adminUser.username, {commentsOff: !adminUser.commentsOff}),
+                                            adminUser.commentsOff ? communityText('Profile comments enabled.') : communityText('Profile comments disabled.')
+                                        )}
+                                    >{adminUser.commentsOff ? communityText('Enable comments') : communityText('Disable comments')}</Button>
+                                    <Button
+                                        variant={adminUser.banned ? 'secondary' : 'danger'}
+                                        busy={adminBusy === 'ban'}
+                                        onClick={() => runAdminAction(
+                                            'ban',
+                                            () => (adminUser.banned ? api.admin.unban(adminUser.username) :
+                                                api.admin.ban(adminUser.username, adminReason.trim())),
+                                            adminUser.banned ? communityText('User unbanned.') : communityText('User banned.')
+                                        )}
+                                    >{adminUser.banned ? communityText('Unban user') : communityText('Ban user')}</Button>
+                                </div>
+                                {adminNote ? (
+                                    <Notice
+                                        variant={adminNote.error ? 'error' : 'success'}
+                                        className={styles.adminNote}
+                                        onDismiss={() => setAdminNote(null)}
+                                    >{adminNote.text}</Notice>
                                 ) : null}
                             </section>
                         ) : null}
-                    </>
-                ) : null}
+                    </div>
+                </div>
             </div>
-            {user && user.isAdmin && adminUser ? (
-                <section className={styles.adminPanel} aria-labelledby="profile-admin-heading">
-                    <SectionHeading
-                        id="profile-admin-heading"
-                        icon={ShieldCheck}
-                        title={communityText('Moderate @{value1}', {value1: adminUser.username})}
-                        lead={communityText('Only admins can see these tools.')}
-                        actions={(
-                            <strong className={styles.adminStanding}>
-                                {adminUser.banned ? communityText('Banned') : (adminUser.standing?.level || communityText('Good standing'))}
-                            </strong>
-                        )}
-                    />
-                    <div className={styles.adminFields}>
-                        <label>
-                            <span>{communityText('Account standing')}</span>
-                            <select value={adminLevel} onChange={event => setAdminLevel(event.target.value)}>
-                                {['good', 'warning', 'suspended', 'banned'].map(level => (
-                                    <option key={level} value={level}>{level}</option>
-                                ))}
-                            </select>
-                        </label>
-                        <label className={styles.adminReason}>
-                            <span>{communityText('Reason shown to the user')}</span>
-                            <input value={adminReason} onChange={event => setAdminReason(event.target.value)} />
-                        </label>
-                        <Button
-                            variant="secondary"
-                            busy={adminBusy === 'standing'}
-                            onClick={() => runAdminAction(
-                                'standing',
-                                () => api.admin.setStanding(adminUser.username, adminLevel, adminReason.trim()),
-                                communityText('Standing updated.')
-                            )}
-                        >{communityText('Apply')}</Button>
-                    </div>
-                    <div className={styles.adminFields}>
-                        <label className={styles.adminReason}>
-                            <span>{communityText('Private moderation message')}</span>
-                            <input value={adminMessage} onChange={event => setAdminMessage(event.target.value)} />
-                        </label>
-                        <Button
-                            variant="secondary"
-                            disabled={!adminMessage.trim()}
-                            busy={adminBusy === 'message'}
-                            onClick={() => runAdminAction(
-                                'message',
-                                () => api.admin.messageUser(adminUser.username, adminMessage.trim()).then(() => setAdminMessage('')),
-                                communityText('Message sent.')
-                            )}
-                        >{communityText('Send message')}</Button>
-                    </div>
-                    <div className={styles.adminActions}>
-                        <Button
-                            variant="secondary"
-                            busy={adminBusy === 'comments'}
-                            onClick={() => runAdminAction(
-                                'comments',
-                                () => api.admin.updateUserProfile(adminUser.username, {commentsOff: !adminUser.commentsOff}),
-                                adminUser.commentsOff ? communityText('Profile comments enabled.') : communityText('Profile comments disabled.')
-                            )}
-                        >{adminUser.commentsOff ? communityText('Enable comments') : communityText('Disable comments')}</Button>
-                        <Button
-                            variant={adminUser.banned ? 'secondary' : 'danger'}
-                            busy={adminBusy === 'ban'}
-                            onClick={() => runAdminAction(
-                                'ban',
-                                () => (adminUser.banned ? api.admin.unban(adminUser.username) :
-                                    api.admin.ban(adminUser.username, adminReason.trim())),
-                                adminUser.banned ? communityText('User unbanned.') : communityText('User banned.')
-                            )}
-                        >{adminUser.banned ? communityText('Unban user') : communityText('Ban user')}</Button>
-                    </div>
-                    {adminNote ? (
-                        <Notice
-                            variant={adminNote.error ? 'error' : 'success'}
-                            className={styles.adminNote}
-                            onDismiss={() => setAdminNote(null)}
-                        >{adminNote.text}</Notice>
-                    ) : null}
-                </section>
-            ) : null}
         </main>
     );
 };
