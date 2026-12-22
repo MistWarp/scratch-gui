@@ -1195,7 +1195,7 @@ const MessageList = ({
         const mine = isMine(state, message);
         const person = Boolean(message.user) && !message.webhook && !message.alias;
         const canSend = canInChannel(state, channel, 'send');
-        const canPin = hasCapability(state, 'message_pin') && canInChannel(state, channel, 'pin');
+        const canPin = hasCapability(state, 'message_pinning') && canInChannel(state, channel, 'pin');
         const items = [];
         if (canSend) {
             items.push({

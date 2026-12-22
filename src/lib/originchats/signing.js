@@ -9,6 +9,7 @@ const SIGNING_SCOPE = 'signing:keys';
 const SIGNING_CAPABILITY = 'message_signatures_v1';
 const MESSAGE_CONTEXT = 'originchats.message.v1';
 const SKEW_SECONDS = 300;
+const VERIFIABLE_KEY_PREFIX = 'rotur_sk_';
 
 let nativeSupport = null;
 const verifications = new Map();
@@ -95,6 +96,7 @@ const signMessage = async ({content, attachments, timestamp, signingUrl}) => {
 
 const verifyMessage = (message, signingUrl) => {
     if (!message || !message.signature || !message.key_id || !message.author_id) return Promise.resolve('unsigned');
+    if (!String(message.key_id).startsWith(VERIFIABLE_KEY_PREFIX)) return Promise.resolve('unavailable');
     const signedAt = Number(message.signed_at);
     const sentAt = Number(message.edited_at || message.timestamp);
     if (!Number.isFinite(signedAt) || (Number.isFinite(sentAt) && Math.abs(sentAt - signedAt) > SKEW_SECONDS)) {
