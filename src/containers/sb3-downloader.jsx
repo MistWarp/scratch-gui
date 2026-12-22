@@ -12,6 +12,8 @@ import log from '../lib/utils/log';
 import {projectFilename} from '../lib/utils/safe-filename.js';
 import {trackDaily} from '../community/analytics.js';
 import {guardSavedCallback} from '../lib/mw/smart-save.js';
+import {convertSoundsToWav} from '../lib/saved-sounds.js';
+import {hasOpusSounds} from '../modules/sound-compression';
 
 // from sb-file-uploader-hoc.jsx
 const getProjectTitleFromFilename = fileInputFilename => {
@@ -97,14 +99,28 @@ class SB3Downloader extends React.Component {
             this.props.onSaveFinished();
         }
     }
+    hasOpusSounds () {
+        return hasOpusSounds(this.props.vm?.assets || []);
+    }
+    async readPlayableProject () {
+        const project = await this.props.saveProjectSb3();
+        if (!this.hasOpusSounds()) return {content: project, converted: true};
+        try {
+            return {content: await convertSoundsToWav(project), converted: true};
+        } catch (e) {
+            log.error('Could not convert the project sounds for Scratch', e);
+            return {content: project, converted: false};
+        }
+    }
     downloadProject () {
         return this.runSave(async () => {
             this.startedSaving();
             const onSavedIfCurrent = guardSavedCallback(this.props.vm, this.props.onProjectUnchanged);
             try {
-                const content = await this.props.saveProjectSb3();
+                const {content, converted} = await this.readPlayableProject();
                 downloadBlob(this.props.projectFilename, content);
                 this.finishedSaving(onSavedIfCurrent);
+                if (!converted) this.props.onShowSoundsNotConvertedAlert();
                 return true;
             } catch (e) {
                 this.handleSaveError(e);
@@ -181,6 +197,15 @@ class SB3Downloader extends React.Component {
         };
 
         try {
+            if (this.hasOpusSounds()) {
+                const {content, converted} = await this.readPlayableProject();
+                await writable.write(content);
+                await writable.close();
+                finishedWritables.add(writable);
+                this.finishedSaving(onSavedIfCurrent);
+                if (!converted) this.props.onShowSoundsNotConvertedAlert();
+                return true;
+            }
             await new Promise((resolve, reject) => {
                 // Projects can be very large, so we'll utilize JSZip's stream API to avoid having the
                 // entire sb3 in memory at the same time.
@@ -332,9 +357,11 @@ SB3Downloader.propTypes = {
     onShowSavingAlert: PropTypes.func,
     onShowSaveSuccessAlert: PropTypes.func,
     onShowSaveErrorAlert: PropTypes.func,
+    onShowSoundsNotConvertedAlert: PropTypes.func,
     onProjectUnchanged: PropTypes.func,
     showSaveFilePicker: PropTypes.func,
     vm: PropTypes.shape({
+        assets: PropTypes.arrayOf(PropTypes.object),
         on: PropTypes.func
     })
 };
@@ -360,6 +387,7 @@ const mapDispatchToProps = dispatch => ({
     onShowSavingAlert: () => showAlertWithTimeout(dispatch, 'saving'),
     onShowSaveSuccessAlert: () => showAlertWithTimeout(dispatch, 'twSaveToDiskSuccess'),
     onShowSaveErrorAlert: () => dispatch(showStandardAlert('savingError')),
+    onShowSoundsNotConvertedAlert: () => dispatch(showStandardAlert('soundsNotConverted')),
     onProjectUnchanged: () => dispatch(setProjectUnchanged())
 });
 

@@ -2118,6 +2118,7 @@
   "gui.alerts.creatingRemix": "Remixing project…",
   "gui.alerts.creatingError": "Could not create the project. Please try again!",
   "mw.alerts.savingError": "Your project could not be saved. Choose Download to keep a copy on your computer, or look for a recent copy in File > Device backups.",
+  "mw.alerts.soundsNotConverted": "The project was saved, but some sounds could not be converted for Scratch. It opens in MistWarp, but may not open in Scratch.",
   "gui.alerts.assetExportError": "The asset could not be exported. Please try again.",
   "gui.alerts.assetRestoreError": "The deleted item could not be restored. Please try again.",
   "gui.alerts.assetDeleteError": "The item could not be deleted.",

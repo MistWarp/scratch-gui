@@ -1,8 +1,10 @@
+import JSZip from '@turbowarp/jszip';
 const mockCreateProject = jest.fn();
 const mockUploadProject = jest.fn();
 const mockCheckProjectAssets = jest.fn();
 const mockCollectExtensionSources = jest.fn();
 const mockCreateMwp = jest.fn();
+const mockCompressProjectSounds = jest.fn((vm, files) => Promise.resolve(files));
 const mockGetProject = jest.fn();
 const mockGetProjectCommits = jest.fn();
 const mockRemixProject = jest.fn();
@@ -20,6 +22,9 @@ jest.mock('../../src/lib/community/api.js', () => ({
     deleteProject: jest.fn(),
     bootstrapProjectHistory: jest.fn(),
     collectExtensionSources: (...args) => mockCollectExtensionSources(...args)
+}));
+jest.mock('../../src/lib/saved-sounds.js', () => ({
+    compressProjectSounds: (...args) => mockCompressProjectSounds(...args)
 }));
 jest.mock('../../src/lib/git/mwp.js', () => ({
     createMwp: (...args) => mockCreateMwp(...args)
@@ -102,6 +107,23 @@ describe('MistWarp project upload packaging', () => {
         await publishToMistWarp({vm});
         const {getRememberedPlatformProjectState} = require('../../src/lib/community/publish.js');
         expect(getRememberedPlatformProjectState().saveBase).toEqual({head: 'abc', edited: 20});
+    });
+
+    test('the upload and the new history hold the same compressed sounds', async () => {
+        const project = {id: 'project-1', isOwner: true, gitHead: 'opened', edited: 10};
+        rememberPlatformProject(project);
+        mockGetProject.mockResolvedValue({project});
+        mockUploadProject.mockResolvedValue({ok: true, project: {gitHead: 'abc', edited: 20}});
+        const openFiles = {'project.json': '{"targets":[]}', 'song.wav': 'wav'};
+        const savedFiles = {'project.json': '{"targets":[]}', 'song.ogg': 'opus'};
+        mockCompressProjectSounds.mockResolvedValueOnce(savedFiles);
+        mockCheckProjectAssets.mockResolvedValue({missing: ['song.ogg']});
+        const vm = {saveProjectSb3DontZip: () => openFiles};
+        await publishToMistWarp({vm});
+        expect(mockCompressProjectSounds).toHaveBeenCalledWith(vm, openFiles, expect.any(Function));
+        expect(mockCreateMwp).toHaveBeenCalledWith(expect.objectContaining({sb3Files: savedFiles}));
+        const zip = await JSZip.loadAsync(mockUploadProject.mock.calls[0][1]);
+        expect(Object.keys(zip.files).sort()).toEqual(['project.json', 'song.ogg']);
     });
 
     test('uploads imported history in full without restoring the old remote graph', async () => {

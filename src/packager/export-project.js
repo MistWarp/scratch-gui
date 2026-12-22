@@ -1,9 +1,17 @@
 import Packager from './packager/web/export';
 import {downloadProject} from './packager/download-project';
 import {getRememberedPlatformProjectState} from '../lib/community/publish';
+import {convertSoundsToWav} from '../lib/saved-sounds.js';
+import {hasOpusSounds} from '../modules/sound-compression';
 
 const assertActive = signal => {
     if (signal.aborted) throw new DOMException('Packaging cancelled', 'AbortError');
+};
+
+const readProject = async vm => {
+    const buffer = await vm.saveProjectSb3('arraybuffer');
+    if (!hasOpusSounds(vm.assets || [])) return buffer;
+    return (await convertSoundsToWav(new Blob([buffer]))).arrayBuffer();
 };
 
 // Both UI and exported runtime resolve the GUI's installed VM and renderer.
@@ -14,7 +22,7 @@ export const exportProject = async ({vm, options, signal, onProgress}) => {
     signal.addEventListener('abort', abort);
     try {
         onProgress({text: 'Preparing project', value: 0});
-        const buffer = await vm.saveProjectSb3('arraybuffer');
+        const buffer = await readProject(vm);
         assertActive(signal);
         packager.project = await downloadProject(buffer, () => {}, signal);
         assertActive(signal);

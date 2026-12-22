@@ -16,6 +16,7 @@ import {
 import log from '../utils/log';
 import {withProjectOperation} from '../project-operation.js';
 import {takeLoadHandoff} from '../../modules/project-session';
+import {addOpusSupport} from '../../modules/sound-compression';
 
 /**
  * List of fonts that could be used by security prompts.
@@ -49,6 +50,7 @@ const vmManagerHOC = function (WrappedComponent) {
 
                 try {
                     this.audioEngine = new AudioEngine();
+                    addOpusSupport(this.audioEngine.audioContext);
                     this.props.vm.attachAudioEngine(this.audioEngine);
                 } catch (e) {
                     log.error('could not create scratch-audio', e);
