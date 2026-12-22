@@ -236,8 +236,8 @@ importers:
         specifier: https://codeload.github.com/MistWarp/scratch-audio/tar.gz/ea64e571175aae4ef91527b4756991c18291a25a
         version: https://codeload.github.com/MistWarp/scratch-audio/tar.gz/ea64e571175aae4ef91527b4756991c18291a25a
       scratch-blocks:
-        specifier: https://codeload.github.com/MistWarp/scratch-blocks/tar.gz/acc3d253d7af7b9e4826104498898528dd623100
-        version: https://codeload.github.com/MistWarp/scratch-blocks/tar.gz/acc3d253d7af7b9e4826104498898528dd623100
+        specifier: https://codeload.github.com/MistWarp/scratch-blocks/tar.gz/7e2b2041439fe9d6176c542a3b071212238a773c
+        version: https://codeload.github.com/MistWarp/scratch-blocks/tar.gz/7e2b2041439fe9d6176c542a3b071212238a773c
       scratch-paint:
         specifier: https://codeload.github.com/MistWarp/scratch-paint/tar.gz/aa3d33428617b4ee10b8a7ad95b3f448619d49d5
         version: https://codeload.github.com/MistWarp/scratch-paint/tar.gz/aa3d33428617b4ee10b8a7ad95b3f448619d49d5(react-dom@16.14.0(react@16.14.0))(react-intl-redux@0.7.0(react-intl@2.9.0(prop-types@15.8.1)(react@16.14.0))(react-redux@5.0.7(react@16.14.0)(redux@3.7.2)))(react-intl@2.9.0(prop-types@15.8.1)(react@16.14.0))(react-popover@0.5.10)(react-redux@5.0.7(react@16.14.0)(redux@3.7.2))(react-responsive@5.0.0(react@16.14.0))(react-style-proptype@3.2.2)(react-tooltip@5.30.1(react-dom@16.14.0(react@16.14.0))(react@16.14.0))(react@16.14.0)(redux@3.7.2)(scratch-render-fonts@https://codeload.github.com/PenguinMod/penguinmod-render-fonts/tar.gz/4dda62c707f64505266aa62f7a6cc84f0e5812fd)
@@ -5725,9 +5725,9 @@ packages:
     resolution: {tarball: https://codeload.github.com/MistWarp/scratch-audio/tar.gz/ea64e571175aae4ef91527b4756991c18291a25a}
     version: 0.1.0
 
-  scratch-blocks@https://codeload.github.com/MistWarp/scratch-blocks/tar.gz/acc3d253d7af7b9e4826104498898528dd623100:
-    resolution: {tarball: https://codeload.github.com/MistWarp/scratch-blocks/tar.gz/acc3d253d7af7b9e4826104498898528dd623100}
-    version: 0.1.1
+  scratch-blocks@https://codeload.github.com/MistWarp/scratch-blocks/tar.gz/7e2b2041439fe9d6176c542a3b071212238a773c:
+    resolution: {tarball: https://codeload.github.com/MistWarp/scratch-blocks/tar.gz/7e2b2041439fe9d6176c542a3b071212238a773c}
+    version: 0.1.2
 
   scratch-paint@https://codeload.github.com/MistWarp/scratch-paint/tar.gz/aa3d33428617b4ee10b8a7ad95b3f448619d49d5:
     resolution: {tarball: https://codeload.github.com/MistWarp/scratch-paint/tar.gz/aa3d33428617b4ee10b8a7ad95b3f448619d49d5}
@@ -13035,7 +13035,7 @@ snapshots:
       '@turbowarp/nanolog': 0.2.0
       '@turbowarp/startaudiocontext': 1.0.0
 
-  scratch-blocks@https://codeload.github.com/MistWarp/scratch-blocks/tar.gz/acc3d253d7af7b9e4826104498898528dd623100:
+  scratch-blocks@https://codeload.github.com/MistWarp/scratch-blocks/tar.gz/7e2b2041439fe9d6176c542a3b071212238a773c:
     dependencies:
       exports-loader: 0.7.0
       imports-loader: 0.8.0

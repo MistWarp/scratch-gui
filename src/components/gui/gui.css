@@ -42,11 +42,11 @@
     overflow: hidden;
 }
 
-.body-wrapper:has(:global(.blocklyBlockDragSurface .blocklyDragging)) {
+.body-wrapper[data-holds-block-drag] {
     overflow: clip;
 }
 
-.flex-wrapper:has(:global(.blocklyBlockDragSurface .blocklyDragging)) {
+.flex-wrapper[data-holds-block-drag] {
     overflow: visible;
 }
 

@@ -84,8 +84,12 @@ const applyThemeFonts = async fonts => {
     const newFontStyleElement = document.createElement('style');
     newFontStyleElement.id = 'theme-fonts';
     newFontStyleElement.textContent = `
-        /* Theme Fonts - High Priority Overrides */
-        *${fontExclusions} {
+        @namespace html url(http://www.w3.org/1999/xhtml);
+        @namespace svg url(http://www.w3.org/2000/svg);
+        html|*${fontExclusions},
+        svg|text:not(.blocklyText)${fontExclusions},
+        svg|tspan${fontExclusions},
+        .blocklyText {
             font-family: var(--theme-font, ${fontFamily}) !important;
         }
 
