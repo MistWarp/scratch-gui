@@ -5,6 +5,7 @@ import log from '../lib/utils/log.js';
 import {reportSiteError} from '../lib/error-reporter.js';
 import downloadBlob from '../lib/utils/download-blob.js';
 import {projectFilename} from '../lib/utils/safe-filename.js';
+import {makePortable} from '../lib/saved-sounds.js';
 
 // The VM usually survives a rendering crash, so the project can still be saved.
 const getRecoverableVm = () => {
@@ -116,6 +117,7 @@ class ErrorBoundary extends React.Component {
         this.setState({downloadState: 'saving'});
         Promise.resolve()
             .then(() => vm.saveProjectSb3())
+            .then(makePortable)
             .then(blob => {
                 // .sb3 rather than .mwp: building a .mwp needs the project history code,
                 // which may be what crashed, and every Scratch editor can open an .sb3.

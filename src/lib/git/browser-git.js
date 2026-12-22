@@ -25,7 +25,8 @@ import {
 } from '../../modules/project-history';
 import {GIT_DATABASE} from '../../modules/project-data';
 import {projectSession} from '../../modules/project-session';
-import {getSavedProjectFiles} from '../saved-sounds.js';
+import {getSavedProjectFiles, recallSounds} from '../saved-sounds.js';
+import {createHistorySounds} from './history-sounds.js';
 import {local, session} from '../../modules/storage';
 
 const FS_NAME = GIT_DATABASE;
@@ -327,6 +328,12 @@ const repoExists = (dir = REPO_DIR) => {
     return exists(pfs, pathJoin(dir, '.git'));
 };
 
+const findHistorySound = createHistorySounds({getFs, dir: REPO_DIR});
+
+const recallHistorySounds = vm => recallSounds(vm, findHistorySound).catch(error => {
+    console.warn('Could not look up the sounds in the project history', error);
+});
+
 const clearWorkdirExceptGit = async pfs => {
     let entries;
     try {
@@ -513,6 +520,7 @@ const getRepoChanges = vm => withHistoryWorkspace(async () => {
     const fs = getFs();
     const pfs = fs.promises;
     const dir = REPO_DIR;
+    await recallHistorySounds(vm);
     const written = await writeProjectToFractchTree({vm, fs: pfs, dir});
     const status = await projectStatusMatrix(fs, dir, written?.files);
     return status.map(row => {
@@ -880,6 +888,7 @@ const commitProject = async ({
 
     try {
         if (!projectFiles && typeof vm.saveProjectSb3DontZip === 'function') {
+            await recallHistorySounds(vm);
             projectFiles = getSavedProjectFiles(vm);
         } else if (!projectFiles) {
             sb3ArrayBuffer = await vm.saveProjectSb3('arraybuffer');
@@ -2092,6 +2101,7 @@ export {
     restoreProjectFromCurrentRef,
     resolveEditorMergeBinary,
     readSnapshotAtCommit,
+    recallHistorySounds,
     getBranchLogs,
     computeCommitGraph,
     deleteRepo,

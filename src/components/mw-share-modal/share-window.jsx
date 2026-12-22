@@ -9,6 +9,7 @@ import {historyProblem, withHistoryWorkspace} from '../../modules/project-histor
 import {embedRepoIntoSb3Blob} from '../../lib/git/browser-git.js';
 import {withProjectOperation} from '../../lib/project-operation.js';
 import downloadBlob from '../../lib/utils/download-blob.js';
+import {makePortable} from '../../lib/saved-sounds.js';
 import {projectFilename} from '../../lib/utils/safe-filename.js';
 import {getProjectHistoryState} from '../../lib/git/project-history.js';
 import {
@@ -625,7 +626,7 @@ class ShareWindow extends React.Component {
         const {vm, intl} = this.props;
         await withProjectOperation(vm, () => withHistoryWorkspace(async () => {
             const local = projectSession(vm).historyHydration;
-            let blob = await vm.saveProjectSb3();
+            let blob = await makePortable(await vm.saveProjectSb3());
             if (local?.ready && local.projectId === this.initialDestination) {
                 try {
                     blob = await embedRepoIntoSb3Blob(blob, {strict: true});

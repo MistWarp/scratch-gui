@@ -22,6 +22,7 @@ import {highlightTarget} from '../reducers/targets';
 import {fetchSprite, fetchCode} from '../lib/api/backpack';
 import randomizeSpritePosition from '../lib/utils/randomize-sprite-position';
 import downloadBlob from '../lib/utils/download-blob';
+import {makePortable} from '../lib/saved-sounds.js';
 import {projectFilename} from '../lib/utils/safe-filename.js';
 import log from '../lib/utils/log';
 import {placeInViewport} from '../lib/backpack/code-payload.js';
@@ -131,7 +132,7 @@ class TargetPane extends React.Component {
         try {
             const target = this.props.vm.runtime.getTargetById(id);
             if (!target) throw new Error('Sprite not found');
-            const content = await this.props.vm.exportSprite(id);
+            const content = await makePortable(await this.props.vm.exportSprite(id));
             downloadBlob(projectFilename(target.getName(), 'Sprite', 'sprite3'), content);
         } catch (error) {
             log.error(error);

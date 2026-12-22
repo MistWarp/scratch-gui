@@ -1,6 +1,14 @@
 import JSZip from '@turbowarp/jszip';
-import {compressProjectSounds, compressSb3Sounds, getSavedProjectFiles} from '../../src/lib/saved-sounds.js';
-import {encodeWav} from '../../src/modules/sound-compression';
+import {
+    compressProjectSounds, compressSb3Sounds, getSavedProjectFiles, makePortable, makeSoundPortable, recallSounds
+} from '../../src/lib/saved-sounds.js';
+import {createHistorySounds} from '../../src/lib/git/history-sounds.js';
+import {encodeOggOpus} from '../../src/modules/sound-compression';
+import {encodeWav} from '../helpers/wav';
+import git from 'isomorphic-git';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
 
 const mockCompressWav = jest.fn();
 
@@ -58,4 +66,82 @@ test('an uploaded sb3 has its new large sounds compressed', async () => {
     expect(JSON.parse(new TextDecoder().decode(saved['project.json'])).targets[0].sounds[0]).toMatchObject({
         name: 'song', dataFormat: 'ogg', md5ext: OPUS_FILE
     });
+});
+
+const loadLibrary = () => Promise.resolve({
+    createEncoder: () => Promise.resolve({
+        getLookahead: () => 312,
+        encodeFloat: () => Uint8Array.of(1, 2, 3),
+        free: () => null
+    })
+});
+const makeOpus = sourceId => encodeOggOpus({channels: 1, frames: 960, read: () => null}, sourceId, loadLibrary);
+
+describe('sounds that the project history already holds', () => {
+    let dir;
+    const commit = async files => {
+        for (const [name, data] of Object.entries(files)) {
+            fs.mkdirSync(path.dirname(path.join(dir, name)), {recursive: true});
+            fs.writeFileSync(path.join(dir, name), data);
+            await git.add({fs, dir, filepath: name});
+        }
+        return git.commit({fs, dir, message: 'save', author: {name: 'cat', email: 'cat@example.com'}});
+    };
+    const openVm = () => {
+        const vm = makeVm();
+        vm.assets = [{assetId: 'a'.repeat(32), dataFormat: 'wav', data: makeFiles()[song]}];
+        return vm;
+    };
+
+    beforeEach(async () => {
+        dir = fs.mkdtempSync(path.join(os.tmpdir(), 'history-sounds-'));
+        await git.init({fs, dir, defaultBranch: 'main'});
+    });
+    afterEach(() => fs.rmSync(dir, {recursive: true, force: true}));
+
+    test('a WAV in the history stays a WAV on the first upload', async () => {
+        const vm = openVm();
+        const find = createHistorySounds({getFs: () => fs, dir});
+        await recallSounds(vm, find);
+        await commit({'sprites/Cat/sounds/song.wav': vm.assets[0].data});
+        await recallSounds(vm, find);
+        const files = vm.saveProjectSb3DontZip();
+        await expect(compressProjectSounds(vm, files, askServer)).resolves.toBe(files);
+        expect(mockCompressWav).not.toHaveBeenCalled();
+    });
+
+    test('a WAV whose Opus file is in the history gives that same file again', async () => {
+        const opus = await makeOpus('a'.repeat(32));
+        await commit({'sprites/Cat/sounds/song.ogg': opus, 'sprites/Cat/sounds/other.ogg': Buffer.from('OggS')});
+        const vm = openVm();
+        await recallSounds(vm, createHistorySounds({getFs: () => fs, dir}));
+        const saved = getSavedProjectFiles(vm);
+        const name = Object.keys(saved).find(file => file.endsWith('.ogg'));
+        expect(Array.from(saved[name])).toEqual(Array.from(opus));
+        expect(saved[song]).toBeUndefined();
+    });
+
+    test('a sound the history does not know is still compressed', async () => {
+        await commit({'sprites/Cat/sounds/other.wav': 'something else'});
+        const vm = openVm();
+        await recallSounds(vm, createHistorySounds({getFs: () => fs, dir}));
+        await compressProjectSounds(vm, vm.saveProjectSb3DontZip(), askServer);
+        expect(mockCompressWav).toHaveBeenCalledTimes(1);
+    });
+});
+
+test('a download goes on with the original file when a sound cannot be converted', async () => {
+    const zip = new JSZip();
+    zip.file('project.json', JSON.stringify({targets: [{sounds: [{name: 'x', assetId: 'aa', dataFormat: 'ogg'}]}]}));
+    zip.file('aa.ogg', new Uint8Array([
+        ...new TextEncoder().encode('OggS'), ...new Uint8Array(23), ...new TextEncoder().encode('OpusHead'), 1, 9
+    ]));
+    const download = await zip.generateAsync({type: 'blob'});
+    await expect(makePortable(download)).resolves.toBe(download);
+});
+
+test('a single sound that is not Opus is downloaded as it is', async () => {
+    const data = Uint8Array.of(1, 2, 3);
+    const {blob, dataFormat} = await makeSoundPortable({assetType: {contentType: 'audio/mp3'}, data, dataFormat: 'mp3'});
+    expect({size: blob.size, type: blob.type, dataFormat}).toEqual({size: 3, type: 'audio/mp3', dataFormat: 'mp3'});
 });

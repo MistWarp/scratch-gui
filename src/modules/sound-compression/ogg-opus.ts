@@ -7,6 +7,8 @@ const PACKETS_PER_PAGE = 50;
 const STREAM_SERIAL = 0x4d570001;
 const FIRST_PAGE = 2;
 const LAST_PAGE = 4;
+const SOURCE_TAG = 'MISTWARP_SOURCE';
+const HEADERS_BYTES = 300;
 
 const CRC_TABLE = Uint32Array.from({length: 256}, (_, index) => {
     let value = index << 24;
@@ -16,7 +18,7 @@ const CRC_TABLE = Uint32Array.from({length: 256}, (_, index) => {
     return value >>> 0;
 });
 
-const checksum = (bytes: Uint8Array): number => {
+export const checksum = (bytes: Uint8Array): number => {
     let value = 0;
     for (const byte of bytes) {
         value = ((value << 8) ^ (CRC_TABLE[((value >>> 24) ^ byte) & 0xff] ?? 0)) >>> 0;
@@ -65,18 +67,29 @@ const identificationHeader = (channels: number, preSkip: number): Uint8Array => 
     return header;
 };
 
-const commentHeader = (): Uint8Array => {
-    const text = new TextEncoder();
-    const vendor = text.encode('MistWarp');
-    const lengths = new Uint8Array(4);
-    new DataView(lengths.buffer).setUint32(0, vendor.byteLength, true);
-    return concatenate([text.encode('OpusTags'), lengths, vendor, new Uint8Array(4)]);
+const littleEndian = (value: number): Uint8Array => {
+    const bytes = new Uint8Array(4);
+    new DataView(bytes.buffer).setUint32(0, value, true);
+    return bytes;
 };
 
-export const wrapOpusPackets = (packets: readonly Uint8Array[], channels: number, preSkip: number): Uint8Array => {
+const commentHeader = (sourceId: string): Uint8Array => {
+    const text = new TextEncoder();
+    const vendor = text.encode('MistWarp');
+    const source = text.encode(`${SOURCE_TAG}=${sourceId}`);
+    return concatenate([
+        text.encode('OpusTags'),
+        littleEndian(vendor.byteLength), vendor,
+        littleEndian(1), littleEndian(source.byteLength), source
+    ]);
+};
+
+export const wrapOpusPackets = (
+    packets: readonly Uint8Array[], channels: number, preSkip: number, sourceId: string
+): Uint8Array => {
     const pages = [
         makePage([identificationHeader(channels, preSkip)], 0, FIRST_PAGE, 0),
-        makePage([commentHeader()], 0, 0, 1)
+        makePage([commentHeader(sourceId)], 0, 0, 1)
     ];
     let pending: Uint8Array[] = [];
     let pendingSegments = 0;
@@ -109,6 +122,12 @@ const startsWith = (bytes: Uint8Array, offset: number, text: string): boolean =>
 export const isOggOpus = (bytes: Uint8Array): boolean => (
     startsWith(bytes, 0, 'OggS') && startsWith(bytes, PAGE_HEADER_BYTES + (bytes[26] ?? 0), 'OpusHead')
 );
+
+export const readSourceId = (bytes: Uint8Array): string | null => {
+    if (!isOggOpus(bytes)) return null;
+    const headers = String.fromCharCode(...bytes.subarray(0, HEADERS_BYTES));
+    return new RegExp(`${SOURCE_TAG}=([0-9a-f]{32})`).exec(headers)?.[1] ?? null;
+};
 
 export const readOggOpus = (bytes: Uint8Array): OpusFile => {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);

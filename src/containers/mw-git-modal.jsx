@@ -17,6 +17,7 @@ import GitModalComponent from '../components/mw-git-modal/git-modal.jsx';
 import {closeGitModal, openSimpleDialog} from '../reducers/modals.js';
 
 import downloadBlob from '../lib/utils/download-blob.js';
+import {makePortable} from '../lib/saved-sounds.js';
 import log from '../lib/utils/log.js';
 import RestorePointAPI from '../lib/api/restore-points.js';
 
@@ -915,7 +916,8 @@ export class TWGitModal extends React.Component {
             }
 
             const short = oid.slice(0, 7);
-            downloadBlob(`commit-${short}.sb3`, new Blob([sb3ArrayBuffer], {type: 'application/x.scratch.sb3'}));
+            const project = new Blob([sb3ArrayBuffer], {type: 'application/x.scratch.sb3'});
+            downloadBlob(`commit-${short}.sb3`, await makePortable(project));
         } catch (err) {
             this.setStateIfMounted({error: err && err.message ? err.message : String(err)});
         } finally {

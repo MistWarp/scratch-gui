@@ -24,14 +24,16 @@ jest.mock('../../src/lib/community/api.js', () => ({
     collectExtensionSources: (...args) => mockCollectExtensionSources(...args)
 }));
 jest.mock('../../src/lib/saved-sounds.js', () => ({
-    compressProjectSounds: (...args) => mockCompressProjectSounds(...args)
+    compressProjectSounds: (...args) => mockCompressProjectSounds(...args),
+    makePortable: project => Promise.resolve(project)
 }));
 jest.mock('../../src/lib/git/mwp.js', () => ({
     createMwp: (...args) => mockCreateMwp(...args)
 }));
 jest.mock('../../src/lib/git/browser-git.js', () => ({
     embedRepoIntoSb3Blob: jest.fn(blob => Promise.resolve(blob)),
-    deleteRepo: (...args) => mockDeleteRepo(...args)
+    deleteRepo: (...args) => mockDeleteRepo(...args),
+    recallHistorySounds: () => Promise.resolve()
 }));
 jest.mock('../../src/lib/git/sync-remotes.js', () => ({
     syncConfiguredRemotes: jest.fn(() => Promise.resolve([]))

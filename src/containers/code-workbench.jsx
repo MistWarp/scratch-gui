@@ -259,6 +259,7 @@ import {getShortcutKey} from '../lib/shortcuts/registry.js';
 import formatShortcutDisplay from '../lib/shortcuts/display.js';
 import getCostumeUrl from '../lib/utils/get-costume-url.js';
 import downloadBlob from '../lib/utils/download-blob.js';
+import {makePortable, makeSoundPortable} from '../lib/saved-sounds.js';
 import {projectFilename} from '../lib/utils/safe-filename.js';
 import {emptyCostume, emptySprite} from '../lib/utils/empty-assets.js';
 import sharedMessages from '../lib/constants/shared-messages.js';
@@ -2205,16 +2206,23 @@ class CodeWorkbench extends React.Component {
             const target = vm.runtime.getTargetById(row.targetId);
             if (!target) return;
             vm.exportSprite(row.targetId)
+                .then(makePortable)
                 .then(content => downloadBlob(projectFilename(target.getName(), 'Sprite', 'sprite3'), content))
                 .catch(fail);
         } else if (row.type === 'costume' || row.type === 'sound') {
             const target = vm.runtime.getTargetById(row.targetId);
             const item = target && itemsOf(target, row.type).find(entry => itemIdFor(entry) === row.itemId);
             if (!item) return;
+            if (row.type === 'sound') {
+                makeSoundPortable(item.asset)
+                    .then(({blob, dataFormat}) => downloadBlob(projectFilename(item.name, 'Sound', dataFormat), blob))
+                    .catch(fail);
+                return;
+            }
             try {
-                const data = row.type === 'costume' ? vm.getExportedCostume(item) : item.asset.data;
+                const data = vm.getExportedCostume(item);
                 downloadBlob(
-                    projectFilename(item.name, row.type === 'costume' ? 'Costume' : 'Sound', item.asset.dataFormat),
+                    projectFilename(item.name, 'Costume', item.asset.dataFormat),
                     new Blob([data], {type: item.asset.assetType.contentType})
                 );
             } catch (error) {

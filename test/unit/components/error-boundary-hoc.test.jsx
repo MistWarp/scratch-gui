@@ -9,6 +9,12 @@ import ErrorBoundary from '../../../src/containers/error-boundary.jsx';
 
 const ChildComponent = () => <div>hello</div>;
 
+const waitForDownload = async () => {
+    for (let tries = 0; tries < 200 && !window.URL.createObjectURL.mock.calls.length; tries++) {
+        await new Promise(resolve => setTimeout(resolve, 5));
+    }
+};
+
 describe('ErrorBoundary', () => {
     const mockStore = configureStore();
     let store;
@@ -76,7 +82,7 @@ describe('ErrorBoundary', () => {
             const button = wrapper.find('button').filterWhere(node => /Download project/.test(node.text()));
             expect(button).toHaveLength(1);
             button.simulate('click');
-            await new Promise(resolve => setTimeout(resolve, 0));
+            await waitForDownload();
             expect(window.vm.saveProjectSb3).toHaveBeenCalledTimes(1);
             expect(window.URL.createObjectURL).toHaveBeenCalledWith(blob);
         } finally {
@@ -113,7 +119,7 @@ describe('ErrorBoundary', () => {
             wrapper.update();
             wrapper.find('button').filterWhere(node => /Download project/.test(node.text()))
                 .simulate('click');
-            await new Promise(resolve => setTimeout(resolve, 0));
+            await waitForDownload();
             expect(click.mock.instances[0].download).toBe('My_ Game.sb3');
         } finally {
             click.mockRestore();

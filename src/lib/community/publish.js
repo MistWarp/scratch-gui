@@ -6,7 +6,7 @@ import {
     remixProject, deleteProject, collectExtensionSources, bootstrapProjectHistory, fetchWorkspace
 } from './api';
 import {createMwp} from '../git/mwp.js';
-import {embedRepoIntoSb3Blob} from '../git/browser-git.js';
+import {embedRepoIntoSb3Blob, recallHistorySounds} from '../git/browser-git.js';
 import {saveBaseFor, saveBaseMatches, withHistoryWorkspace} from '../../modules/project-history';
 import {syncConfiguredRemotes} from '../git/sync-remotes.js';
 import {enableAfterCloudSave} from '../mw/autosave-settings.js';
@@ -23,7 +23,7 @@ import {fileSizes, uploadLimitError} from '../../modules/project-upload';
 import {projectSession} from '../../modules/project-session';
 import {session} from '../../modules/storage';
 import {reportActionableError} from '../error-reporter.js';
-import {compressProjectSounds} from '../saved-sounds.js';
+import {compressProjectSounds, makePortable} from '../saved-sounds.js';
 
 const ZIP_COMPRESSABLE = ['.json', '.svg', '.wav', '.ttf', '.otf'];
 
@@ -343,6 +343,7 @@ const publishWorkspace = async ({
         const thumbnailPromise = updateOnly ? Promise.resolve(null) :
             Promise.resolve(thumbnailBlob || captureThumbnail(vm));
         await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+        await recallHistorySounds(vm);
         const openFiles = vm.saveProjectSb3DontZip();
         const sb3Files = await compressProjectSounds(vm, openFiles, missingAssetsFinder(platformId));
         onProgress({phase: 'package', message: 'Preparing pushed history and extensions'});
@@ -386,7 +387,7 @@ const publishWorkspace = async ({
         };
         const mwpPromise = withHistoryWorkspace(async () => {
             if (useSavedHistory) {
-                const backup = await zipProjectFiles(openFiles, () => true);
+                const backup = await makePortable(await zipProjectFiles(openFiles, () => true));
                 const hasLocalHistory = importedHistory?.ready &&
                     importedHistory.projectId === String(mwpOptions.projectId);
                 await onHistoryBackup(hasLocalHistory ?

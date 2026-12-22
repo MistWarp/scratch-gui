@@ -6,21 +6,27 @@ import {
     compressWav,
     decodeOggOpus,
     encodeOggOpus,
-    encodeWav,
     hasOpusSounds,
     isOggOpus,
     isWorthCompressing,
     readOggOpus,
-    readUncompressedWav,
+    openWav,
+    opusToWav,
+    readKeptOpus,
+    readSourceId,
+    rememberOpus,
+    toOpusRate,
     turnOpusIntoWav,
     withCompressedSounds,
     type CompressedSounds,
-    type DecodedSound,
-    type ProjectFiles
+    type ProjectFiles,
+    type SampleSource
 } from '../../../src/modules/sound-compression';
+import {encodeWav} from '../../helpers/wav';
 
 const LOOKAHEAD = 312;
 const FRAME = 960;
+const SOURCE = 'd'.repeat(32);
 
 const makeLibrary = (packetBytes = 100) => {
     const frames: Float32Array[] = [];
@@ -82,34 +88,96 @@ const readPages = (bytes: Uint8Array): Page[] => {
 
 const ramp = (length: number) => Float32Array.from({length}, (_, index) => (index + 1) / (length + 1));
 
+const from = (...channels: Float32Array[]): SampleSource => ({
+    channels: channels.length,
+    frames: channels[0]?.length ?? 0,
+    read: (channel, start, output) => {
+        for (let i = 0; i < output.length; i++) output[i] = channels[channel]?.[start + i] ?? 0;
+    }
+});
+
+const readAll = (source: SampleSource, channel = 0, step = FRAME) => {
+    const samples = new Float32Array(source.frames);
+    for (let start = 0; start < source.frames; start += step) {
+        source.read(channel, start, samples.subarray(start, start + step));
+    }
+    return samples;
+};
+
+const tone = (frequency: number, sampleRate: number, length: number) => Float32Array.from(
+    {length}, (_, index) => 0.5 * Math.sin(2 * Math.PI * frequency * index / sampleRate)
+);
+
 const makeWav = (seconds: number, channels = 1) => encodeWav(
     Array.from({length: channels}, () => new Float32Array(Math.round(seconds * 48000))), 48000
 );
 
 describe('WAV files', () => {
-    test('a written file reads back with its format and length', () => {
-        const wav = encodeWav([ramp(24000), ramp(24000)], 48000);
-        expect(readUncompressedWav(wav)).toEqual({channels: 2, sampleRate: 48000, seconds: 0.5});
+    test.each([
+        {bits: 8, float: false, tolerance: 1 / 128},
+        {bits: 16, float: false, tolerance: 1 / 32768},
+        {bits: 24, float: false, tolerance: 1e-6},
+        {bits: 32, float: false, tolerance: 1e-7},
+        {bits: 32, float: true, tolerance: 0},
+        {bits: 64, float: true, tolerance: 0}
+    ] as const)('$bits bit samples are read (float: $float)', ({bits, float, tolerance}) => {
+        const left = tone(440, 48000, 500);
+        const right = left.map(sample => -sample);
+        const wav = openWav(encodeWav([left, right], 48000, {bits, float}));
+        expect(wav).toMatchObject({channels: 2, sampleRate: 48000, frames: 500});
+        if (!wav) return;
+        [left, right].forEach((expected, channel) => {
+            const errors = readAll(wav, channel).map((sample, index) => Math.abs(sample - (expected[index] ?? 0)));
+            expect(Math.max(...errors)).toBeLessThanOrEqual(tolerance);
+        });
     });
 
-    test('samples are clamped and interleaved', () => {
-        const wav = encodeWav([Float32Array.of(2, 0), Float32Array.of(-2, 0.5)], 48000);
-        const view = new DataView(wav.buffer);
-        expect([44, 46, 48, 50].map(offset => view.getInt16(offset, true))).toEqual([32767, -32768, 0, 16384]);
+    test('reading outside the sound gives silence', () => {
+        const output = new Float32Array(4).fill(9);
+        openWav(encodeWav([Float32Array.of(0.5, 0.25)], 48000))?.read(0, -1, output);
+        expect(Array.from(output)).toEqual([0, 0.5, 0.25, 0]);
     });
 
     test('ADPCM and other files are not uncompressed WAV', () => {
         const adpcm = makeWav(0.1);
         new DataView(adpcm.buffer).setUint16(20, 17, true);
-        expect(readUncompressedWav(adpcm)).toBeNull();
-        expect(readUncompressedWav(new Uint8Array(200))).toBeNull();
-        expect(readUncompressedWav(new Uint8Array(4))).toBeNull();
+        expect(openWav(adpcm)).toBeNull();
+        expect(openWav(new Uint8Array(200))).toBeNull();
+        expect(openWav(new Uint8Array(4))).toBeNull();
     });
 
     test('a data chunk that claims more than the file holds uses what is there', () => {
         const wav = makeWav(0.5);
         new DataView(wav.buffer).setUint32(40, 0xffffffff, true);
-        expect(readUncompressedWav(wav)?.seconds).toBe(0.5);
+        expect(openWav(wav)?.frames).toBe(24000);
+    });
+});
+
+describe('resampling to the rate of Opus', () => {
+    const resample = (samples: Float32Array, sampleRate: number) => {
+        const wav = openWav(encodeWav([samples], sampleRate, {bits: 32, float: true}));
+        if (!wav) throw new Error('unreadable');
+        return toOpusRate(wav);
+    };
+
+    const rates = [8000, 11025, 16000, 22050, 32000, 44100, 88200, 96000];
+    test.each(rates)('a %i Hz tone keeps its pitch, level and length', rate => {
+        const source = resample(tone(1000, rate, rate / 5), rate);
+        const samples = readAll(source);
+        const expected = tone(1000, 48000, 9600);
+        expect(source.frames).toBe(9600);
+        const errors = Array.from(samples, (sample, index) => Math.abs(sample - (expected[index] ?? 0)));
+        expect(Math.max(...errors.slice(480, -480))).toBeLessThan(0.0005);
+    });
+
+    test('sounds too high for the new rate are removed instead of folded back', () => {
+        const samples = readAll(resample(tone(30000, 96000, 19200), 96000)).subarray(480, -480);
+        expect(Math.max(...samples.map(Math.abs))).toBeLessThan(0.0005);
+    });
+
+    test('the result does not depend on how it is read', () => {
+        const source = resample(ramp(4410), 44100);
+        expect(readAll(source, 0, 7)).toEqual(readAll(source, 0, FRAME));
     });
 });
 
@@ -117,7 +185,7 @@ describe('Ogg Opus files', () => {
     test.each([1, 648, 649, 960, 48000, 100001])('%i samples need no trimming at the end', async length => {
         const {frames, free, loadLibrary} = makeLibrary();
         const samples = ramp(length);
-        const [head, , ...audio] = readPages(await encodeOggOpus([samples], loadLibrary));
+        const [head, , ...audio] = readPages(await encodeOggOpus(from(samples), SOURCE, loadLibrary));
         const header = head?.body ?? new Uint8Array();
         const preSkip = new DataView(header.buffer, header.byteOffset).getUint16(10, true);
         const packets = audio.reduce((total, page) => total + page.packets.length, 0);
@@ -138,7 +206,7 @@ describe('Ogg Opus files', () => {
     test('packets longer than one segment keep their length', async () => {
         for (const packetBytes of [254, 255, 256, 510, 1275]) {
             const {frames, loadLibrary} = makeLibrary(packetBytes);
-            const [, , ...audio] = readPages(await encodeOggOpus([ramp(200000)], loadLibrary));
+            const [, , ...audio] = readPages(await encodeOggOpus(from(ramp(200000)), SOURCE, loadLibrary));
             const packets = audio.flatMap(page => page.packets);
             expect(packets).toEqual(frames.map(() => packetBytes));
         }
@@ -148,7 +216,7 @@ describe('Ogg Opus files', () => {
         const {frames, loadLibrary} = makeLibrary();
         const left = ramp(648);
         const right = left.map(sample => -sample);
-        await encodeOggOpus([left, right], loadLibrary);
+        await encodeOggOpus(from(left, right), SOURCE, loadLibrary);
         expect(Array.from(frames[0]?.subarray(0, 4) ?? [])).toEqual([left[0], right[0], left[1], right[1]]);
     });
 
@@ -166,26 +234,29 @@ describe('Ogg Opus files', () => {
                 free
             })
         });
-        await expect(encodeOggOpus([ramp(960)], failing)).rejects.toThrow('broken');
+        await expect(encodeOggOpus(from(ramp(960)), SOURCE, failing)).rejects.toThrow('broken');
         expect(free).toHaveBeenCalledTimes(1);
     });
 
     test('a written file reads back with its packets and length', async () => {
         for (const packetBytes of [100, 255, 1275]) {
             const {frames, loadLibrary} = makeLibrary(packetBytes);
-            const file = await encodeOggOpus([ramp(100001), ramp(100001)], loadLibrary);
+            const file = await encodeOggOpus(from(ramp(100001), ramp(100001)), SOURCE, loadLibrary);
             const {channels, packets, samples} = readOggOpus(file);
             expect(isOggOpus(file)).toBe(true);
             expect({channels, samples}).toEqual({channels: 2, samples: 100001});
             expect(packets.map(packet => packet.byteLength)).toEqual(frames.map(() => packetBytes));
         }
+        const tagged = await encodeOggOpus(from(ramp(10)), SOURCE, makeLibrary().loadLibrary);
+        expect(readSourceId(tagged)).toBe(SOURCE);
+        expect(readSourceId(makeWav(0.1))).toBeNull();
         expect(isOggOpus(makeWav(0.1))).toBe(false);
         expect(isOggOpus(new Uint8Array(3))).toBe(false);
     });
 
     test('decoding without the browser skips the padding at the start', async () => {
         const {free, loadLibrary} = makeLibrary();
-        const file = await encodeOggOpus([ramp(1500)], loadLibrary);
+        const file = await encodeOggOpus(from(ramp(1500)), SOURCE, loadLibrary);
         const {channels, sampleRate} = await decodeOggOpus(file, loadLibrary);
         const [samples = new Float32Array()] = channels;
         expect({length: samples.length, sampleRate}).toEqual({length: 1500, sampleRate: 48000});
@@ -203,7 +274,10 @@ describe('playing Opus where the browser cannot', () => {
         }
     }) as unknown as BaseAudioContext;
     const decode = () => Promise.resolve({channels: [Float32Array.of(0.25, 0.5)], sampleRate: 48000});
-    const opusFile = async () => (await encodeOggOpus([ramp(960)], makeLibrary().loadLibrary)).slice().buffer;
+    const opusFile = async () => {
+        const file = await encodeOggOpus(from(ramp(960)), SOURCE, makeLibrary().loadLibrary);
+        return file.slice().buffer;
+    };
 
     test('decodes Opus itself when the browser refuses', async () => {
         const context = makeContext(() => Promise.reject(new Error('unsupported')));
@@ -223,35 +297,35 @@ describe('playing Opus where the browser cannot', () => {
         addOpusSupport(unable, decode);
         await expect(unable.decodeAudioData(makeWav(0.1).slice().buffer)).rejects.toThrow('unsupported');
     });
+
+    test('callers that pass callbacks are told too', async () => {
+        const context = makeContext(() => Promise.reject(new Error('unsupported')));
+        addOpusSupport(context, decode);
+        const decoded = jest.fn();
+        const failed = jest.fn();
+        const buffer = await context.decodeAudioData(await opusFile(), decoded, failed);
+        expect(decoded).toHaveBeenCalledWith(buffer);
+        await expect(context.decodeAudioData(new ArrayBuffer(8), decoded, failed)).rejects.toThrow('unsupported');
+        expect(failed).toHaveBeenCalledTimes(1);
+        expect(decoded).toHaveBeenCalledTimes(1);
+    });
 });
 
 describe('compressing', () => {
-    const decodeAs = (lengths: number[]) => {
-        const remaining = lengths.slice();
-        return (): Promise<DecodedSound> => Promise.resolve({
-            channels: [new Float32Array(remaining.shift() ?? 0)],
-            sampleRate: 48000
-        });
-    };
-
-    test('returns a smaller file that plays for the same time', async () => {
+    test('returns a smaller file that plays for the same time and names its source', async () => {
         const {loadLibrary} = makeLibrary();
-        const wav = makeWav(1);
-        const {data, rate, sampleCount} = await compressWav(wav, {loadLibrary, decode: decodeAs([48000, 48000])});
+        const wav = encodeWav([new Float32Array(44100)], 44100);
+        const {data, rate, sampleCount} = await compressWav(wav, SOURCE, loadLibrary);
         expect(data.byteLength).toBeLessThan(wav.byteLength);
         expect({rate, sampleCount}).toEqual({rate: 48000, sampleCount: 48000});
+        expect(readOggOpus(data).samples).toBe(48000);
+        expect(readSourceId(data)).toBe(SOURCE);
     });
 
-    test('refuses a file this browser decodes to another length', async () => {
-        const {loadLibrary} = makeLibrary();
-        await expect(compressWav(makeWav(1), {loadLibrary, decode: decodeAs([48000, 47000])}))
-            .rejects.toThrow('does not decode');
-    });
-
-    test('refuses a file that is not smaller', async () => {
+    test('refuses a file that is not smaller, and one that is not WAV', async () => {
         const {loadLibrary} = makeLibrary(1900);
-        await expect(compressWav(makeWav(0.5), {loadLibrary, decode: decodeAs([24000, 24000])}))
-            .rejects.toThrow('not smaller');
+        await expect(compressWav(makeWav(0.5), SOURCE, loadLibrary)).rejects.toThrow('not smaller');
+        await expect(compressWav(new Uint8Array(500), SOURCE, loadLibrary)).rejects.toThrow('not an uncompressed WAV');
     });
 
     test('only large PCM sounds that shrink a lot are worth it', () => {
@@ -260,7 +334,33 @@ describe('compressing', () => {
         expect(isWorthCompressing(makeWav(1))).toBe(false);
         expect(isWorthCompressing(makeWav(2, 3))).toBe(false);
         expect(isWorthCompressing(encodeWav([new Float32Array(80000)], 8000))).toBe(false);
+        expect(isWorthCompressing(encodeWav([new Float32Array(96000)], 47999))).toBe(false);
         expect(isWorthCompressing(new Uint8Array(200000))).toBe(false);
+    });
+});
+
+describe('turning Opus back into WAV', () => {
+    const convert = async (samples: Float32Array[]) => {
+        const {loadLibrary} = makeLibrary();
+        const opus = await encodeOggOpus(from(...samples), SOURCE, loadLibrary);
+        const {data} = await opusToWav(opus, loadLibrary);
+        return {opus, wav: data};
+    };
+
+    test('the WAV has the same length and brings the Opus file back unchanged', async () => {
+        for (const length of [1500, 1501]) {
+            const {opus, wav} = await convert([ramp(length)]);
+            expect(openWav(wav)).toMatchObject({channels: 1, sampleRate: 48000, frames: length});
+            expect(new DataView(wav.buffer).getUint32(4, true)).toBe(wav.byteLength - 8);
+            expect(readKeptOpus(wav)).toEqual(opus);
+        }
+    });
+
+    test('an edited WAV no longer counts as the Opus file', async () => {
+        const {wav} = await convert([ramp(1500)]);
+        wav[50] = (wav[50] ?? 0) ^ 1;
+        expect(readKeptOpus(wav)).toBeNull();
+        expect(readKeptOpus(makeWav(0.1))).toBeNull();
     });
 });
 
@@ -328,6 +428,34 @@ describe('compressing the files of a saved project', () => {
         expect(options.compress).not.toHaveBeenCalled();
     });
 
+    test('a failed check keeps the sounds that are already compressed', async () => {
+        const options = setup([song]);
+        const first = await compressSounds(makeFiles(), options);
+        const other = `${'e'.repeat(32)}.wav`;
+        options.findMissing.mockRejectedValue(new Error('offline'));
+        const files = makeFiles();
+        files['project.json'] = new TextEncoder().encode(JSON.stringify({
+            targets: [{sounds: [soundEntry('song', song), soundEntry('other', other)]}]
+        }));
+        const second = await compressSounds({...files, [other]: makeWav(2)}, options);
+        expect(Object.keys(second)).toEqual(expect.arrayContaining([other, `${opusId}.ogg`]));
+        expect(second[song]).toBeUndefined();
+        expect(second[`${opusId}.ogg`]).toBe(first[`${opusId}.ogg`]);
+        expect(options.onError).toHaveBeenCalledTimes(1);
+        expect(options.compressed.has(other)).toBe(false);
+    });
+
+    test('an Opus file from before is used without asking or compressing', async () => {
+        const options = setup([song]);
+        const known = await encodeOggOpus(from(ramp(1500)), SOURCE, makeLibrary().loadLibrary);
+        rememberOpus(options.compressed, song, known, () => opusId);
+        const saved = await compressSounds(makeFiles(), options);
+        expect(saved[`${opusId}.ogg`]).toBe(known);
+        expect(projectIn(saved).targets[0]?.sounds[0]).toMatchObject({rate: 48000, sampleCount: 1500});
+        expect(options.compress).not.toHaveBeenCalled();
+        expect(options.findMissing).not.toHaveBeenCalled();
+    });
+
     test('a sound that cannot be compressed is saved as WAV and not tried again', async () => {
         const options = setup([song]);
         options.compress.mockRejectedValue(new Error('broken'));
@@ -361,27 +489,39 @@ describe('exporting a project file', () => {
         return zip.generateAsync({type: 'blob', mimeType: 'application/x.scratch.sb3'});
     };
 
-    const opusFile = () => encodeOggOpus([ramp(100)], makeLibrary().loadLibrary);
+    const opusFile = () => encodeOggOpus(from(ramp(100)), SOURCE, makeLibrary().loadLibrary);
 
     test('turns Opus sounds into WAV and keeps everything else', async () => {
         const project = await makeProject([
             {name: 'music', assetId: 'aa', dataFormat: 'ogg', md5ext: 'aa.ogg', rate: 44100, sampleCount: 1},
             {name: 'pop', assetId: 'bb', dataFormat: 'mp3', md5ext: 'bb.mp3', rate: 48000, sampleCount: 5}
         ], {'aa.ogg': await opusFile(), 'bb.mp3': Uint8Array.of(2)});
-        const decode = jest.fn(() => Promise.resolve({channels: [new Float32Array(100)], sampleRate: 48000}));
-        const zip = await JSZip.loadAsync(await turnOpusIntoWav(project, {hash, decode}));
+        const convert = jest.fn(() => Promise.resolve({data: new Uint8Array(244), rate: 48000, sampleCount: 100}));
+        const zip = await JSZip.loadAsync(await turnOpusIntoWav(project, {hash, convert}));
         const id = hash(new Uint8Array(244));
         const saved = JSON.parse(await zip.file('project.json')?.async('string') ?? '') as {
             targets: {sounds?: object[]}[];
         };
 
-        expect(decode).toHaveBeenCalledTimes(1);
+        expect(convert).toHaveBeenCalledTimes(1);
         expect(Object.keys(zip.files).sort()).toEqual([`${id}.wav`, 'bb.mp3', 'project.json']);
         expect(saved.targets[1]?.sounds).toEqual([
             {name: 'music', assetId: id, dataFormat: 'wav', md5ext: `${id}.wav`, rate: 48000, sampleCount: 100},
             {name: 'pop', assetId: 'bb', dataFormat: 'mp3', md5ext: 'bb.mp3', rate: 48000, sampleCount: 5}
         ]);
         expect(saved.targets[2]).toEqual(saved.targets[1]);
+    });
+
+    test('a sprite file is converted as well', async () => {
+        const zip = new JSZip();
+        zip.file('sprite.json', JSON.stringify({name: 'Cat', sounds: [{name: 'm', assetId: 'aa', dataFormat: 'ogg'}]}));
+        zip.file('aa.ogg', await opusFile());
+        const sprite = await zip.generateAsync({type: 'blob', mimeType: 'application/x.scratch.sprite3'});
+        const convert = () => Promise.resolve({data: new Uint8Array(244), rate: 48000, sampleCount: 100});
+        const portable = await turnOpusIntoWav(sprite, {hash, convert});
+        const saved = await JSZip.loadAsync(portable);
+        expect(portable.type).toBe('application/x.scratch.sprite3');
+        expect(Object.keys(saved.files).sort()).toEqual([`${hash(new Uint8Array(244))}.wav`, 'sprite.json']);
     });
 
     test('leaves Ogg Vorbis sounds alone', async () => {

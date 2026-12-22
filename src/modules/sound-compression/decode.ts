@@ -1,5 +1,6 @@
 import {loadOpusLibrary, type LoadOpusLibrary} from './library';
-import {isOggOpus, OPUS_SAMPLE_RATE, readOggOpus} from './ogg-opus';
+import {isOggOpus, OPUS_SAMPLE_RATE, readOggOpus, type OpusFile} from './ogg-opus';
+import {createWav} from './wav';
 import {createYielder} from './yielder';
 
 export interface DecodedSound {
@@ -9,57 +10,62 @@ export interface DecodedSound {
 
 export type DecodeSound = (bytes: Uint8Array) => Promise<DecodedSound>;
 
-export const decodeNatively: DecodeSound = async bytes => {
-    const context = new OfflineAudioContext(1, 1, OPUS_SAMPLE_RATE);
-    const buffer = await context.decodeAudioData(bytes.slice().buffer);
-    return {
-        channels: Array.from({length: buffer.numberOfChannels}, (_, channel) => buffer.getChannelData(channel)),
-        sampleRate: buffer.sampleRate
-    };
-};
-
-const copyFrames = (decoded: Float32Array, channels: readonly Float32Array[], position: number): void => {
-    const count = channels.length;
-    channels.forEach((channel, index) => {
-        const end = Math.min(decoded.length / count, channel.length - position);
-        for (let i = Math.max(0, -position); i < end; i++) {
-            channel[position + i] = decoded[(i * count) + index] ?? 0;
-        }
-    });
-};
-
-export const decodeOggOpus = async (
-    bytes: Uint8Array, loadLibrary: LoadOpusLibrary = loadOpusLibrary
-): Promise<DecodedSound> => {
-    const {channels: count, packets, preSkip, samples} = readOggOpus(bytes);
+const decodeSamples = async (
+    {channels, packets, preSkip, samples}: OpusFile,
+    loadLibrary: LoadOpusLibrary,
+    write: (frame: number, channel: number, sample: number) => void
+): Promise<void> => {
     const library = await loadLibrary();
-    const decoder = await library.createDecoder({channels: count, sampleRate: OPUS_SAMPLE_RATE});
+    const decoder = await library.createDecoder({channels, sampleRate: OPUS_SAMPLE_RATE});
     const pause = createYielder();
-    const channels = Array.from({length: count}, () => new Float32Array(samples));
     try {
         let position = -preSkip;
         for (const packet of packets) {
             const decoded = decoder.decodeFloat(packet);
-            copyFrames(decoded, channels, position);
-            position += decoded.length / count;
+            const frames = decoded.length / channels;
+            const end = Math.min(frames, samples - position);
+            for (let frame = Math.max(0, -position); frame < end; frame++) {
+                for (let channel = 0; channel < channels; channel++) {
+                    write(position + frame, channel, decoded[(frame * channels) + channel] ?? 0);
+                }
+            }
+            position += frames;
             await pause();
         }
     } finally {
         decoder.free();
     }
+};
+
+export const decodeOggOpus = async (
+    bytes: Uint8Array, loadLibrary: LoadOpusLibrary = loadOpusLibrary
+): Promise<DecodedSound> => {
+    const file = readOggOpus(bytes);
+    const channels = Array.from({length: file.channels}, () => new Float32Array(file.samples));
+    await decodeSamples(file, loadLibrary, (frame, channel, sample) => {
+        const output = channels[channel];
+        if (output) output[frame] = sample;
+    });
     return {channels, sampleRate: OPUS_SAMPLE_RATE};
 };
 
-export const decodeSound: DecodeSound = bytes => decodeNatively(bytes).catch((error: unknown) => {
-    if (isOggOpus(bytes)) return decodeOggOpus(bytes);
-    throw error;
-});
+export const opusToWav = async (
+    bytes: Uint8Array, loadLibrary: LoadOpusLibrary = loadOpusLibrary
+): Promise<{data: Uint8Array; rate: number; sampleCount: number}> => {
+    const file = readOggOpus(bytes);
+    const wav = createWav(file.channels, OPUS_SAMPLE_RATE, file.samples, bytes);
+    await decodeSamples(file, loadLibrary, wav.write);
+    return {data: wav.finish(), rate: OPUS_SAMPLE_RATE, sampleCount: file.samples};
+};
+
+type Decoded = ((buffer: AudioBuffer) => void) | null | undefined;
+type Failed = ((error: DOMException) => void) | null | undefined;
 
 export const addOpusSupport = (
     context: BaseAudioContext, decode: DecodeSound = decodeOggOpus
 ): void => {
     const native = context.decodeAudioData.bind(context);
-    context.decodeAudioData = async (data: ArrayBuffer) => {
+    const decodeEither = async (data: ArrayBuffer): Promise<AudioBuffer> => {
         const opus = isOggOpus(new Uint8Array(data)) ? new Uint8Array(data.slice(0)) : null;
         try {
             return await new Promise<AudioBuffer>((resolve, reject) => {
@@ -75,5 +81,11 @@ export const addOpusSupport = (
             });
             return buffer;
         }
+    };
+    context.decodeAudioData = (data: ArrayBuffer, ...callbacks: [Decoded?, Failed?]) => {
+        const [decoded, failed] = callbacks;
+        const decoding = decodeEither(data);
+        if (decoded || failed) void decoding.then(decoded, failed ?? (() => undefined));
+        return decoding;
     };
 };
