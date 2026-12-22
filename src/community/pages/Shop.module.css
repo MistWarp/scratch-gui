@@ -120,12 +120,26 @@
     color: var(--accent-strong);
 }
 
-.dialog {
-    width: min(560px, 100%);
+div.dialog {
+    max-width: 840px;
+}
+
+.dialogLayout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-5);
+}
+
+.dialogDetails {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+    min-width: 0;
 }
 
 .dialogDescription {
-    margin: var(--space-4) 0 0;
+    margin: 0;
     font-size: var(--fs-md);
     line-height: 1.5;
     color: var(--text-dim);
@@ -135,7 +149,8 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
     gap: var(--space-3);
-    margin: var(--space-4) 0 0;
+    width: 100%;
+    margin: 0;
 }
 
 .facts div {
@@ -157,6 +172,14 @@
     font-weight: 600;
 }
 
+.facts .place {
+    grid-column: 1 / -1;
+}
+
+.facts .place dd {
+    font-weight: 400;
+}
+
 .memberPrice {
     font-size: var(--fs-xs);
     font-weight: 400;
@@ -164,7 +187,7 @@
 }
 
 .dialogNote {
-    margin: var(--space-4) 0 0;
+    margin: 0;
     font-size: var(--fs-sm);
     color: var(--text-dim);
 }
@@ -173,13 +196,17 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    margin-top: var(--space-3);
     font-size: var(--fs-sm);
     font-weight: 600;
     color: var(--accent-strong);
 }
 
 @media (max-width: 620px) {
+    .dialogLayout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-4);
+    }
+
     .leadArt {
         height: 160px;
     }

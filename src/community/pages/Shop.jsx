@@ -12,6 +12,7 @@ import {getRoturToken} from '../../lib/rotur/identity.js';
 import {useCommunityIntl} from '../i18n.jsx';
 import {getCommunityLocale} from '../locale.js';
 import {formatDate} from '../format';
+import useShopViewer from '../use-shop-viewer.js';
 import {useUser} from '../UserContext.jsx';
 import Button from '../components/ui/Button.jsx';
 import CardGrid from '../components/ui/CardGrid.jsx';
@@ -22,7 +23,7 @@ import SectionHeading from '../components/ui/SectionHeading.jsx';
 import StatusMessage from '../components/ui/StatusMessage.jsx';
 import Toast from '../components/ui/Toast.jsx';
 import ShopBalance from '../components/ShopBalance.jsx';
-import ShopPreview from '../components/ShopPreview.jsx';
+import ShopPreview, {ShopItemStage, useLivePreview} from '../components/ShopPreview.jsx';
 import styles from './Shop.module.css';
 
 const ROTUR_STORE = 'https://rotur.dev/store';
@@ -56,8 +57,20 @@ const useTypeLabels = () => {
     };
 };
 
-const ItemCard = ({item, owned, wearing, onOpen, username, displayName}) => {
+const usePlaces = () => {
     const {text} = useCommunityIntl();
+    return {
+        overlay: text('Around your avatar, on MistWarp and across Rotur.'),
+        profile_overlay: text('Over your profile, on MistWarp and across Rotur.'),
+        background: text('Behind your profile, on MistWarp and across Rotur.'),
+        wallpaper: text('Behind your whole profile page on rotur.dev.'),
+        typing_indicator: text('Beside your name while you type in Rotur chat apps like originChats.')
+    };
+};
+
+const ItemCard = ({item, owned, wearing, onOpen, viewer, wide}) => {
+    const {text} = useCommunityIntl();
+    const {live, handlers} = useLivePreview();
     const price = item.viewerPrice === 0 ?
         text('Free') :
         text('{value1} credits', {value1: item.viewerPrice.toLocaleString(getCommunityLocale())});
@@ -68,8 +81,8 @@ const ItemCard = ({item, owned, wearing, onOpen, username, displayName}) => {
     else if (item.status === 'upcoming') state = text('Coming soon');
     return (
         <li>
-            <button type="button" className={styles.card} onClick={() => onOpen(item.id)}>
-                <ShopPreview item={item} username={username} displayName={displayName} hidden />
+            <button type="button" className={styles.card} onClick={() => onOpen(item.id)} {...handlers}>
+                <ShopPreview item={item} live={live} viewer={viewer} wide={wide} />
                 <span className={styles.cardName}>{item.name}</span>
                 <span className={owned || wearing ? styles.cardOwned : styles.cardMeta}>{state}</span>
             </button>
@@ -77,7 +90,7 @@ const ItemCard = ({item, owned, wearing, onOpen, username, displayName}) => {
     );
 };
 
-const ItemGrid = ({items, wardrobe, onOpen, username, displayName}) => (
+const ItemGrid = ({items, wardrobe, onOpen, viewer}) => (
     <CardGrid as="ul" min={150} className={styles.grid}>
         {items.map(item => (
             <ItemCard
@@ -86,8 +99,8 @@ const ItemGrid = ({items, wardrobe, onOpen, username, displayName}) => (
                 owned={Boolean(wardrobe && wardrobe.owned.has(item.id))}
                 wearing={isWearing(wardrobe, item.id)}
                 onOpen={onOpen}
-                username={username}
-                displayName={displayName}
+                viewer={viewer}
+                wide={items.every(other => other.type === 'typing_indicator')}
             />
         ))}
     </CardGrid>
@@ -123,19 +136,29 @@ const Lead = ({collection, children}) => {
     );
 };
 
-const ItemDialog = ({item, owned, wearing, onClose, onCheckout, opening, blocked, username, displayName}) => {
+const ItemDialog = ({item, owned, wearing, onClose, onCheckout, opening, blocked, viewer}) => {
     const {text} = useCommunityIntl();
     const typeLabels = useTypeLabels();
+    const places = usePlaces();
     const locale = getCommunityLocale();
     const credits = value => (value === 0 ?
         text('Free') :
         text('{value1} credits', {value1: value.toLocaleString(locale)}));
     const memberPrices = item.viewerPrice === item.price && item.price > 0 &&
         typeof item.memberPrice === 'number' && item.memberPrice < item.price;
+    let plans = '';
+    if (memberPrices) {
+        plans = typeof item.proPrice === 'number' && item.proPrice < item.memberPrice ?
+            text('{value1} with Plus, {value2} with Pro', {
+                value1: item.memberPrice.toLocaleString(locale),
+                value2: item.proPrice.toLocaleString(locale)
+            }) :
+            text('{value1} with Plus', {value1: item.memberPrice.toLocaleString(locale)});
+    }
     const available = item.status === 'available';
     let note = text('This item is not on sale any more.');
     if (available || owned) {
-        note = text('You confirm on rotur.dev in its own window. It is yours across Rotur, not just on MistWarp.');
+        note = text('You confirm on rotur.dev in its own window. It stays on your Rotur account.');
     } else if (item.status === 'upcoming') {
         note = text('This item is not on sale yet.');
     }
@@ -168,51 +191,56 @@ const ItemDialog = ({item, owned, wearing, onClose, onCheckout, opening, blocked
                 </>
             )}
         >
-            <ShopPreview item={item} large username={username} displayName={displayName} />
-            {item.description ? <p className={styles.dialogDescription}>{item.description}</p> : null}
-            <dl className={styles.facts}>
-                <div>
-                    <dt>{text('Price')}</dt>
-                    <dd>
-                        {credits(item.viewerPrice)}
-                        {memberPrices ? (
-                            <span className={styles.memberPrice}>
-                                {typeof item.proPrice === 'number' && item.proPrice < item.memberPrice ?
-                                    text('{value1} with Plus, {value2} with Pro', {
-                                        value1: item.memberPrice.toLocaleString(locale),
-                                        value2: item.proPrice.toLocaleString(locale)
-                                    }) :
-                                    text('{value1} with Plus', {value1: item.memberPrice.toLocaleString(locale)})}
-                            </span>
+            <div className={styles.dialogLayout}>
+                <ShopItemStage item={item} viewer={viewer} />
+                <div className={styles.dialogDetails}>
+                    {item.description ? <p className={styles.dialogDescription}>{item.description}</p> : null}
+                    <dl className={styles.facts}>
+                        <div>
+                            <dt>{text('Price')}</dt>
+                            <dd>
+                                {credits(item.viewerPrice)}
+                                {plans ? <span className={styles.memberPrice}>{plans}</span> : null}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>{text('Kind')}</dt>
+                            <dd>{typeLabels[item.type]}</dd>
+                        </div>
+                        {item.creator ? (
+                            <div>
+                                <dt>{text('Made by')}</dt>
+                                <dd>{item.creator}</dd>
+                            </div>
                         ) : null}
-                    </dd>
+                        {item.stock > 0 && typeof item.remaining === 'number' ? (
+                            <div>
+                                <dt>{text('Left')}</dt>
+                                <dd>{item.remaining.toLocaleString(locale)}</dd>
+                            </div>
+                        ) : null}
+                        <div className={styles.place}>
+                            <dt>{text('Where it shows')}</dt>
+                            <dd>{places[item.type]}</dd>
+                        </div>
+                    </dl>
+                    <p className={styles.dialogNote}>{note}</p>
+                    {blocked ? (
+                        <Notice variant="error">
+                            {/* eslint-disable-next-line max-len */}
+                            {text('Your browser blocked the rotur.dev window. Allow pop-ups for MistWarp and try again.')}
+                        </Notice>
+                    ) : null}
+                    <a
+                        className={styles.dialogLink}
+                        href={itemPageUrl(item.id)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        {text('See it on rotur.dev')}<ExternalLink size={14} aria-hidden="true" />
+                    </a>
                 </div>
-                <div>
-                    <dt>{text('Kind')}</dt>
-                    <dd>{typeLabels[item.type]}</dd>
-                </div>
-                {item.creator ? (
-                    <div>
-                        <dt>{text('Made by')}</dt>
-                        <dd>{item.creator}</dd>
-                    </div>
-                ) : null}
-                {item.stock > 0 && typeof item.remaining === 'number' ? (
-                    <div>
-                        <dt>{text('Left')}</dt>
-                        <dd>{item.remaining.toLocaleString(locale)}</dd>
-                    </div>
-                ) : null}
-            </dl>
-            <p className={styles.dialogNote}>{note}</p>
-            {blocked ? (
-                <Notice variant="error">
-                    {text('Your browser blocked the rotur.dev window. Allow pop-ups for MistWarp and try again.')}
-                </Notice>
-            ) : null}
-            <a className={styles.dialogLink} href={itemPageUrl(item.id)} target="_blank" rel="noopener noreferrer">
-                {text('See it on rotur.dev')}<ExternalLink size={14} aria-hidden="true" />
-            </a>
+            </div>
         </Modal>
     );
 };
@@ -222,7 +250,7 @@ const Shop = () => {
     const typeLabels = useTypeLabels();
     const {user} = useUser();
     const username = (user && user.username) || '';
-    const displayName = username || text('Someone');
+    const viewer = useShopViewer(username);
     const [searchParams, setSearchParams] = useSearchParams();
     const location = useLocation();
     const navigate = useNavigate();
@@ -238,8 +266,8 @@ const Shop = () => {
     const [toast, setToast] = useState('');
     const [spent, setSpent] = useState(0);
     const checkout = useRef(null);
-    const viewer = useRef(username);
-    viewer.current = username;
+    const currentName = useRef(username);
+    currentName.current = username;
 
     useEffect(() => {
         let stale = false;
@@ -253,14 +281,14 @@ const Shop = () => {
     }, [attempt, username]);
 
     const loadWardrobe = useCallback(async () => {
-        const context = viewer.current;
+        const context = currentName.current;
         if (!context) {
             setWardrobe(null);
             setCanSeeOwned(null);
             return;
         }
         const allowed = await ensureScopes([VIEW_SCOPE]);
-        if (viewer.current !== context) return;
+        if (currentName.current !== context) return;
         setCanSeeOwned(allowed);
         const token = getRoturToken();
         if (!allowed || !token) {
@@ -269,11 +297,11 @@ const Shop = () => {
         }
         try {
             const next = await fetchWardrobe(token);
-            if (viewer.current !== context) return;
+            if (currentName.current !== context) return;
             setWardrobe(next);
             setRecent(current => ({bought: current.bought, worn: new Map()}));
         } catch (e) {
-            if (viewer.current === context) setWardrobe(null);
+            if (currentName.current === context) setWardrobe(null);
         }
     }, []);
 
@@ -362,7 +390,7 @@ const Shop = () => {
         setOpening(true);
     };
 
-    const gridProps = {wardrobe: known, onOpen: setOpenId, username, displayName};
+    const gridProps = {wardrobe: known, onOpen: setOpenId, viewer};
 
     let body;
     if (failed) {
@@ -416,7 +444,7 @@ const Shop = () => {
                 icon={ShoppingBag}
                 title={text('Shop')}
                 // eslint-disable-next-line max-len
-                lead={text('Overlays, backgrounds and more for your Rotur profile. You buy on rotur.dev, and wear them on MistWarp and everywhere else on Rotur.')}
+                lead={text('Overlays, backgrounds and more for your Rotur profile. You buy on rotur.dev, and what you wear follows you across Rotur.')}
                 actions={(
                     <Button as="a" href={ROTUR_STORE} target="_blank" rel="noopener noreferrer">
                         <ExternalLink size={16} />{text('Open on rotur.dev')}
@@ -446,8 +474,7 @@ const Shop = () => {
                     onCheckout={() => startCheckout(openItem)}
                     opening={opening}
                     blocked={blocked}
-                    username={username}
-                    displayName={displayName}
+                    viewer={viewer}
                 />
             ) : null}
             {toast ? <Toast onDismiss={() => setToast('')}>{toast}</Toast> : null}

@@ -8,7 +8,8 @@ import {formatDate} from '../format';
 import {useCommunityIntl} from '../i18n.jsx';
 import {getCommunityLocale} from '../locale.js';
 import {RailCard} from './HomeRail.jsx';
-import ShopPreview from './ShopPreview.jsx';
+import useShopViewer from '../use-shop-viewer.js';
+import ShopPreview, {useLivePreview} from './ShopPreview.jsx';
 import QuietLink from './ui/QuietLink.jsx';
 import styles from './HomeShop.module.css';
 
@@ -20,8 +21,34 @@ const pick = layout => {
     return shelf ? {collection: shelf, items: shelf.items} : null;
 };
 
+const ShopTile = ({item, viewer}) => {
+    const {text} = useCommunityIntl();
+    const {live, handlers} = useLivePreview();
+    return (
+        <li>
+            <Link className={styles.item} to={`/shop?item=${encodeURIComponent(item.id)}`} {...handlers}>
+                <ShopPreview className={styles.preview} item={item} live={live} viewer={viewer} />
+                <span className={styles.name}>{item.name}</span>
+                <span className={styles.price}>
+                    {item.viewerPrice === 0 ?
+                        text('Free') :
+                        text('{value1} credits', {
+                            value1: item.viewerPrice.toLocaleString(getCommunityLocale())
+                        })}
+                </span>
+            </Link>
+        </li>
+    );
+};
+
+ShopTile.propTypes = {
+    item: PropTypes.object.isRequired,
+    viewer: PropTypes.object.isRequired
+};
+
 const HomeShop = ({username}) => {
     const {text} = useCommunityIntl();
+    const viewer = useShopViewer(username);
     const [featured, setFeatured] = useState(null);
 
     useEffect(() => {
@@ -39,7 +66,6 @@ const HomeShop = ({username}) => {
     const until = collection.status === 'available' && collection.availableUntil ?
         text('Until {value1}', {value1: formatDate(collection.availableUntil)}) :
         '';
-    const displayName = username || text('Someone');
 
     return (
         <RailCard
@@ -52,27 +78,7 @@ const HomeShop = ({username}) => {
                 {until ? <span>{until}</span> : null}
             </p>
             <ul className={styles.grid}>
-                {items.slice(0, SHOWN).map(item => (
-                    <li key={item.id}>
-                        <Link className={styles.item} to={`/shop?item=${encodeURIComponent(item.id)}`}>
-                            <ShopPreview
-                                className={styles.preview}
-                                item={item}
-                                username={username}
-                                displayName={displayName}
-                                hidden
-                            />
-                            <span className={styles.name}>{item.name}</span>
-                            <span className={styles.price}>
-                                {item.viewerPrice === 0 ?
-                                    text('Free') :
-                                    text('{value1} credits', {
-                                        value1: item.viewerPrice.toLocaleString(getCommunityLocale())
-                                    })}
-                            </span>
-                        </Link>
-                    </li>
-                ))}
+                {items.slice(0, SHOWN).map(item => <ShopTile key={item.id} item={item} viewer={viewer} />)}
             </ul>
         </RailCard>
     );

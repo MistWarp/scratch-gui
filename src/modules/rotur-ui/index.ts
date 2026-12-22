@@ -1,0 +1,108 @@
+import {createContext, h, render} from 'preact';
+import {useContext, useEffect, useMemo, useRef} from 'preact/hooks';
+import {RoturUIProvider, type RoturUIConfig} from '@rotur/ui';
+import {
+    Avatar, ProfileCard, type AvatarProps, type LoopingVideoProps, type ProfileData
+} from '@rotur/ui/profile';
+import '@rotur/ui/ui.css?global';
+
+export interface CardPreview {
+    profile: ProfileData;
+    background?: string;
+    poster?: string;
+    profileOverlay?: string;
+    profileOverlayStill?: string;
+    paused?: boolean;
+    sample?: boolean;
+}
+
+export interface MountedCard {
+    update: (preview: CardPreview) => void;
+    unmount: () => void;
+}
+
+interface Playback {
+    paused: boolean;
+    poster: string;
+    sample: boolean;
+}
+
+const PlaybackContext = createContext<Playback>({paused: false, poster: '', sample: false});
+
+const PreviewVideo = ({src, className, style}: LoopingVideoProps) => {
+    const {paused, poster} = useContext(PlaybackContext);
+    const video = useRef<HTMLVideoElement>(null);
+
+    useEffect(() => {
+        const element = video.current;
+        if (!element) return;
+        if (paused) element.pause();
+        else element.play().catch(() => null);
+    }, [paused, src]);
+
+    return h('video', {
+        'ref': video,
+        src,
+        'poster': poster || undefined,
+        className,
+        style,
+        'autoPlay': !paused,
+        'muted': true,
+        'loop': true,
+        'playsInline': true,
+        'preload': paused && poster ? 'none' : 'auto',
+        'aria-hidden': 'true'
+    });
+};
+
+const PreviewAvatar = (props: AvatarProps) => {
+    const {sample} = useContext(PlaybackContext);
+    return sample ?
+        h('span', {
+            className: props.className,
+            style: {display: 'block', borderRadius: '50%', background: 'var(--color-surface-hover)'}
+        }) :
+        h(Avatar, props);
+};
+
+const CONFIG: Partial<RoturUIConfig> = {components: {Avatar: PreviewAvatar, Video: PreviewVideo}};
+const SECTIONS = ['bio', 'joinedDate'];
+
+const Preview = ({
+    profile, background = '', poster = '', profileOverlay = '', profileOverlayStill = '', paused = false, sample = false
+}: CardPreview) => {
+    const worn = useMemo<ProfileData>(() => ({
+        ...profile,
+        background,
+        profile_video: '',
+        profile_overlay: '',
+        profile_overlay_thumb: ''
+    }), [profile, background]);
+    const playback = useMemo<Playback>(() => ({paused, poster, sample}), [paused, poster, sample]);
+    const overlay = (paused && profileOverlayStill) || profileOverlay || profileOverlayStill;
+    return h(PlaybackContext.Provider, {value: playback},
+        h(RoturUIProvider, {
+            config: CONFIG,
+            children: h(ProfileCard, {
+                username: worn.username,
+                profile: worn,
+                bannerSrc: worn.banner || null,
+                profileOverlay: overlay || null,
+                profileOverlayThumb: profileOverlayStill || null,
+                sections: SECTIONS
+            })
+        }));
+};
+
+export const mountCardPreview = (element: Element, preview: CardPreview): MountedCard => {
+    const update = (next: CardPreview): void => {
+        render(h(Preview, next), element);
+    };
+    update(preview);
+    return {
+        update,
+        unmount: () => {
+            render(null, element);
+        }
+    };
+};

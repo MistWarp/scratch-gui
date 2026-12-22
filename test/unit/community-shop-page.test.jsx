@@ -14,7 +14,13 @@ jest.mock('../../src/community/UserContext.jsx', () => {
 jest.mock('../../src/lib/rotur/client.js', () => ({ensureScopes: jest.fn()}));
 jest.mock('../../src/lib/rotur/identity.js', () => ({getRoturToken: () => 'token'}));
 jest.mock('../../src/community/components/ShopBalance.jsx', () => () => null);
-jest.mock('../../src/community/components/ShopPreview.jsx', () => () => <span />);
+jest.mock('../../src/community/components/ShopPreview.jsx', () => ({
+    __esModule: true,
+    default: () => <span />,
+    ShopItemStage: () => <span />,
+    useLivePreview: () => ({live: false, handlers: {}})
+}));
+jest.mock('../../src/community/rotur.js', () => ({profile: () => Promise.resolve({display_name: 'Kit'})}));
 jest.mock('../../src/modules/rotur-shop', () => {
     const actual = jest.requireActual('../../src/modules/rotur-shop');
     return {...actual, fetchStorefront: jest.fn(), fetchWardrobe: jest.fn(), openCheckout: jest.fn()};
