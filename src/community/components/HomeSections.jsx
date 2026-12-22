@@ -8,7 +8,7 @@ import {timeAgo} from '../format';
 import {useCommunityIntl} from '../i18n.jsx';
 import {postUrl, timestampMs} from '../following-feed.js';
 import {postMedia, postStats} from '../claw-posts.js';
-import {MISTWARP_ACCOUNT, postSummary, railPosts} from '../mistwarp-posts.js';
+import {MISTWARP_ACCOUNT, postSummary, homePosts} from '../mistwarp-posts.js';
 import rotur from '../rotur.js';
 import {forgetPlays, recentPlays, updatedSincePlayed} from '../recent-plays.js';
 import {richTranslator} from '../notification-text.jsx';
@@ -23,26 +23,31 @@ import {DeviceBackup, useRecentProjects} from './HomeWorkspace.jsx';
 import Button from './ui/Button.jsx';
 import Modal from './ui/Modal.jsx';
 import QuietLink from './ui/QuietLink.jsx';
+import SectionHeading from './ui/SectionHeading.jsx';
 import StatusMessage from './ui/StatusMessage.jsx';
-import styles from './HomeRail.module.css';
+import styles from './HomeSections.module.css';
 
-export const RailCard = ({action, children, id, title}) => (
+export const HomeSection = ({action, children, id, lead, title}) => (
     <section
-        className={styles.card}
+        className={styles.section}
         aria-labelledby={id}
     >
-        <div className={styles.head}>
-            <h2 id={id}>{title}</h2>
-            {action}
-        </div>
+        <SectionHeading
+            className={styles.heading}
+            id={id}
+            title={title}
+            lead={lead}
+            actions={action}
+        />
         {children}
     </section>
 );
 
-RailCard.propTypes = {
+HomeSection.propTypes = {
     action: PropTypes.node,
     children: PropTypes.node,
     id: PropTypes.string.isRequired,
+    lead: PropTypes.node,
     title: PropTypes.node.isRequired
 };
 
@@ -62,7 +67,7 @@ RowLink.propTypes = {
     to: PropTypes.string
 };
 
-const RailRow = ({href, media, meta, title, to}) => (
+const ProjectRow = ({href, media, meta, title, to}) => (
     <li className={styles.row}>
         <RowLink
             className={styles.thumb}
@@ -82,7 +87,7 @@ const RailRow = ({href, media, meta, title, to}) => (
     </li>
 );
 
-RailRow.propTypes = {
+ProjectRow.propTypes = {
     href: PropTypes.string,
     media: PropTypes.node,
     meta: PropTypes.node,
@@ -111,7 +116,7 @@ RowsSkeleton.propTypes = {
 const NewProjectRow = () => {
     const {text} = useCommunityIntl();
     return (
-        <RailRow
+        <ProjectRow
             href={editorUrl()}
             title={text('New project')}
             meta={text('Start from an empty stage')}
@@ -124,7 +129,7 @@ const NewProjectRow = () => {
 };
 
 const StarterRow = ({starter}) => (
-    <RailRow
+    <ProjectRow
         href={editorUrl({starter: starter.id})}
         title={starter.title}
         meta={starter.kind}
@@ -143,12 +148,12 @@ StarterRow.propTypes = {
     }).isRequired
 };
 
-export const RailProjects = ({username}) => {
+export const ProjectsSection = ({username}) => {
     const {text} = useCommunityIntl();
     const [current, retry] = useRecentProjects(username);
     const projects = current.projects || [];
     return (
-        <RailCard
+        <HomeSection
             id="home-projects-heading"
             title={projects.length || current.failed ? text('Your projects') : text('Start a project')}
             action={projects.length ? <QuietLink to="/mystuff?section=projects">{text('All your projects')}</QuietLink> : null}
@@ -167,7 +172,7 @@ export const RailProjects = ({username}) => {
                     {projects.map(project => {
                         const saved = timeAgo(project.edited || project.created);
                         return (
-                            <RailRow
+                            <ProjectRow
                                 key={project.id}
                                 href={editorUrl({platformProject: project.id})}
                                 title={project.title}
@@ -191,11 +196,11 @@ export const RailProjects = ({username}) => {
                 </ul>
             ) : null}
             <DeviceBackup className={styles.backup} />
-        </RailCard>
+        </HomeSection>
     );
 };
 
-RailProjects.propTypes = {
+ProjectsSection.propTypes = {
     username: PropTypes.string.isRequired
 };
 
@@ -229,7 +234,7 @@ const devicePlays = async () => {
 const accountPlays = username => api.getUser(username)
     .then(data => (data.recentActivity || []).filter(project => Number(project.lastPlayed) > 0));
 
-export const RailPlaying = ({username}) => {
+export const PlayingSection = ({username}) => {
     const {text} = useCommunityIntl();
     const [games, setGames] = useState(null);
     useEffect(() => {
@@ -244,38 +249,40 @@ export const RailPlaying = ({username}) => {
             active = false;
         };
     }, [username]);
-    if (!games || !games.length) return null;
+    if (games ? !games.length : !username) return null;
     return (
-        <RailCard
+        <HomeSection
             id="home-playing-heading"
             title={text('Continue playing')}
             action={username ? <QuietLink to={`/users/${username}/library`}>{text('Library')}</QuietLink> : null}
         >
-            <ul className={styles.rows}>
-                {games.map(project => (
-                    <RailRow
-                        key={project.id}
-                        to={projectUrl(project)}
-                        title={project.title}
-                        meta={updatedSincePlayed(project) ? (
-                            <span className={styles.metaSplit}>
-                                <span className={styles.metaOwner}>{project.owner}</span>
-                                <span className={styles.updated}>{text('Updated since you played')}</span>
-                            </span>
-                        ) : project.owner}
-                        media={<ProjectThumbnail
-                            project={project}
-                            fallbackClassName={styles.fallback}
-                            lazy
-                        />}
-                    />
-                ))}
-            </ul>
-        </RailCard>
+            {games ? (
+                <ul className={styles.rows}>
+                    {games.map(project => (
+                        <ProjectRow
+                            key={project.id}
+                            to={projectUrl(project)}
+                            title={project.title}
+                            meta={updatedSincePlayed(project) ? (
+                                <span className={styles.metaSplit}>
+                                    <span className={styles.metaOwner}>{project.owner}</span>
+                                    <span className={styles.updated}>{text('Updated since you played')}</span>
+                                </span>
+                            ) : project.owner}
+                            media={<ProjectThumbnail
+                                project={project}
+                                fallbackClassName={styles.fallback}
+                                lazy
+                            />}
+                        />
+                    ))}
+                </ul>
+            ) : <RowsSkeleton count={3} />}
+        </HomeSection>
     );
 };
 
-RailPlaying.propTypes = {
+PlayingSection.propTypes = {
     username: PropTypes.string
 };
 
@@ -329,33 +336,33 @@ UpdateRow.propTypes = {
     item: PropTypes.object.isRequired
 };
 
-export const RailCreators = ({viewerName, lead}) => {
+export const CreatorsSection = ({viewerName, lead}) => {
     const {text} = useCommunityIntl();
     return (
-        <RailCard
+        <HomeSection
             id="home-creators-heading"
             title={text('Creators to follow')}
+            lead={lead}
             action={<QuietLink to="/leaderboard">{text('See all')}</QuietLink>}
         >
-            {lead ? <p className={styles.lead}>{lead}</p> : null}
             <SuggestedCreators
                 viewerName={viewerName}
                 limit={4}
             />
-        </RailCard>
+        </HomeSection>
     );
 };
 
-RailCreators.propTypes = {
+CreatorsSection.propTypes = {
     lead: PropTypes.node,
     viewerName: PropTypes.string
 };
 
-export const RailFollowing = ({onRetry, state, viewerName}) => {
+export const FollowingSection = ({onRetry, state, viewerName}) => {
     const {text} = useCommunityIntl();
     if (state && !state.failed && !state.following.length) {
         return (
-            <RailCreators
+            <CreatorsSection
                 viewerName={viewerName}
                 lead={text('Their new projects and posts will show up here.')}
             />
@@ -364,7 +371,7 @@ export const RailFollowing = ({onRetry, state, viewerName}) => {
     const updates = state ? state.updates : [];
     const quiet = state && !state.failed && !updates.length;
     return (
-        <RailCard
+        <HomeSection
             id="home-following-heading"
             title={text('From people you follow')}
             action={<QuietLink to="/posts">{text('See all posts')}</QuietLink>}
@@ -386,7 +393,7 @@ export const RailFollowing = ({onRetry, state, viewerName}) => {
                 </p>
             ) : null}
             {updates.length ? (
-                <ul className={styles.rows}>
+                <ul className={`${styles.rows} ${styles.updates}`}>
                     {updates.map((item, index) => (
                         <UpdateRow
                             key={item.timelineType === 'following-post' ? `post:${item.id}` : `${item.actor}-${item.created}-${index}`}
@@ -395,11 +402,11 @@ export const RailFollowing = ({onRetry, state, viewerName}) => {
                     ))}
                 </ul>
             ) : null}
-        </RailCard>
+        </HomeSection>
     );
 };
 
-RailFollowing.propTypes = {
+FollowingSection.propTypes = {
     onRetry: PropTypes.func,
     state: PropTypes.shape({
         failed: PropTypes.bool,
@@ -409,15 +416,15 @@ RailFollowing.propTypes = {
     viewerName: PropTypes.string
 };
 
-export const RailStarters = () => {
+export const StartersSection = () => {
     const {text} = useCommunityIntl();
     return (
-        <RailCard
+        <HomeSection
             id="starter-heading"
             title={text('Starter projects')}
+            lead={text('Change one thing and save your own version. No sign-in needed.')}
         >
-            <p className={styles.lead}>{text('Change one thing and save your own version. No sign-in needed.')}</p>
-            <ul className={styles.rows}>
+            <ul className={`${styles.rows} ${styles.strip}`}>
                 <NewProjectRow />
                 {STARTERS.map(starter => (
                     <StarterRow
@@ -430,7 +437,7 @@ export const RailStarters = () => {
                 <ScratchImport source="home" />
                 <QuietLink to="/compare">{text('Coming from Scratch or TurboWarp? See what is different')}</QuietLink>
             </div>
-        </RailCard>
+        </HomeSection>
     );
 };
 
@@ -565,7 +572,7 @@ const useMistWarpPoster = viewerName => {
     return poster;
 };
 
-export const RailMistWarp = ({viewer}) => {
+export const MistWarpSection = ({viewer}) => {
     const {text} = useCommunityIntl();
     const navigate = useNavigate();
     const [posts, setPosts] = useState(null);
@@ -576,14 +583,14 @@ export const RailMistWarp = ({viewer}) => {
         let active = true;
         setPosts(null);
         rotur.userPosts(MISTWARP_ACCOUNT, {limit: 6})
-            .then(page => active && setPosts(railPosts(page)))
+            .then(page => active && setPosts(homePosts(page)))
             .catch(() => active && setPosts(false));
         return () => {
             active = false;
         };
     }, [attempt]);
     return (
-        <RailCard
+        <HomeSection
             id="home-mistwarp-heading"
             title={text('From MistWarp')}
             action={poster.canPost ? (
@@ -638,10 +645,10 @@ export const RailMistWarp = ({viewer}) => {
                     ))}
                 </ul>
             ) : null}
-        </RailCard>
+        </HomeSection>
     );
 };
 
-RailMistWarp.propTypes = {
+MistWarpSection.propTypes = {
     viewer: PropTypes.shape({username: PropTypes.string})
 };

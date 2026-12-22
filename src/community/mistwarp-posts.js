@@ -2,12 +2,12 @@ import {isPlainRepost, postMedia} from './claw-posts.js';
 import {timestampMs} from './following-feed.js';
 
 const MISTWARP_ACCOUNT = 'MistWarp';
-const RAIL_POSTS = 3;
+const HOME_POSTS = 3;
 
 const showable = post => Boolean(post && post.id) && !post.deleted && !post.unavailable && !post.reply_to &&
     !isPlainRepost(post);
 
-const railPosts = (page, limit = RAIL_POSTS) => {
+const homePosts = (page, limit = HOME_POSTS) => {
     const seen = new Set();
     const pinned = (page && Array.isArray(page.pinned) ? page.pinned : []).map(post => ({...post, pinned: true}));
     const latest = (page && Array.isArray(page.items) ? page.items : [])
@@ -25,4 +25,4 @@ const postSummary = post => ({
     media: postMedia(post).length > 0
 });
 
-export {MISTWARP_ACCOUNT, postSummary, railPosts};
+export {MISTWARP_ACCOUNT, postSummary, homePosts};

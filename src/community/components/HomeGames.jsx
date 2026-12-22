@@ -1,6 +1,6 @@
+import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React, {useEffect, useState} from 'react';
-import {Blocks} from 'lucide-react';
 import api from '../api';
 import {useCommunityIntl} from '../i18n.jsx';
 import GameCard, {CardSkeleton} from './GameCard.jsx';
@@ -12,6 +12,7 @@ import StatusMessage from './ui/StatusMessage.jsx';
 import styles from './HomeGames.module.css';
 
 const COUNT = 9;
+const SMALL_COUNT = 5;
 
 const LOADERS = {
     featured: () => Promise.all([
@@ -32,12 +33,9 @@ const LINKS = {
     recent: '/explore?sort=recent'
 };
 
-const evenGrid = games => Boolean(games && games.length >= 3 && !(games.length % 2));
-
 const fitGrid = games => {
     if (games.length >= COUNT) return games.slice(0, COUNT);
-    if (games.length >= 6) return games.slice(0, 6);
-    if (games.length >= 3) return games.slice(0, 3);
+    if (games.length >= SMALL_COUNT) return games.slice(0, SMALL_COUNT);
     return games;
 };
 
@@ -46,7 +44,7 @@ const Bento = ({games}) => (
         {games.map((game, index) => (
             <GameCard
                 key={game.id}
-                className={index === 0 && games.length >= 3 ? `${styles.card} ${styles.lead}` : styles.card}
+                className={index === 0 && games.length >= SMALL_COUNT ? `${styles.card} ${styles.lead}` : styles.card}
                 style={{'--delay': `${index * 30}ms`}}
                 project={game}
             />
@@ -94,7 +92,6 @@ const HomeGames = ({followingGames}) => {
         >
             <SectionHeading
                 id="home-games-heading"
-                icon={Blocks}
                 title={text('Projects')}
                 actions={LINKS[current] ? (
                     <QuietLink to={LINKS[current]}>{text('Browse all projects')}</QuietLink>
@@ -129,7 +126,7 @@ const HomeGames = ({followingGames}) => {
                 {games === false || (games && !games.length) ? null : (
                     <div
                         key={current}
-                        className={evenGrid(games) ? `${styles.bento} ${styles.even}` : styles.bento}
+                        className={classNames(styles.bento, games && games.length === SMALL_COUNT && styles.small)}
                     >
                         {games ? <Bento games={games} /> : Array.from({length: COUNT}, (_, index) => (
                             <div

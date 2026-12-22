@@ -34,7 +34,6 @@ jest.mock('../../src/community/rotur', () => ({
 jest.mock('../../src/lib/rotur/client', () => ({fetchFollowingFeed: () => Promise.resolve([]), fetchNotifications: () => Promise.resolve([])}));
 jest.mock('../../src/lib/api/restore-points', () => ({getAllRestorePoints: () => Promise.resolve({restorePoints: []})}));
 jest.mock('../../src/lib/themes/custom-themes', () => ({customThemeManager: {themes: {clear: jest.fn()}, loadCustomThemes: jest.fn()}}));
-jest.mock('../../src/community/components/HomeShop.jsx', () => () => null);
 
 const flush = async wrapper => {
     await act(async () => {
@@ -126,5 +125,20 @@ test('offers a retry when your projects fail to load', async () => {
         .simulate('click');
     await flush(wrapper);
     expect(wrapper.find('a[href="/editor#mw-a"]').length).toBeGreaterThan(0);
+    await act(async () => wrapper.unmount());
+});
+
+test('holds the Continue playing column while play history loads, then drops it when there is none', async () => {
+    let resolvePlays;
+    api.myProjectPage.mockResolvedValue({projects: [], total: 0});
+    api.getUser.mockImplementationOnce(() => new Promise(resolve => {
+        resolvePlays = resolve;
+    }));
+    const wrapper = render(<Home />);
+    await flush(wrapper);
+    expect(wrapper.find('h2#home-playing-heading')).toHaveLength(1);
+    resolvePlays({recentActivity: []});
+    await flush(wrapper);
+    expect(wrapper.find('h2#home-playing-heading')).toHaveLength(0);
     await act(async () => wrapper.unmount());
 });
