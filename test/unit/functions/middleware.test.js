@@ -6,6 +6,9 @@
 // no HTMLRewriter, so FakeHTMLRewriter records what the middleware registers and replays it
 // against fake elements, the way the real one would for the community index.html.
 
+import fs from 'node:fs';
+import {join, resolve} from 'node:path';
+
 import {onRequest} from '../../../functions/_middleware.js';
 
 const API = 'https://api.mistwarp.org/v1';
@@ -217,6 +220,16 @@ describe('requests the middleware passes through', () => {
 });
 
 describe('static file paths', () => {
+    test('a folder that skips the middleware has its own page for missing files', () => {
+        const root = resolve(__dirname, '../../../static');
+        const {exclude} = JSON.parse(fs.readFileSync(join(root, '_routes.json'), 'utf8'));
+        const folders = exclude.filter(pattern => pattern.endsWith('/*'));
+        expect(folders).toEqual(['/assets/*']);
+        folders.forEach(folder => {
+            expect(fs.existsSync(join(root, folder.slice(1, -1), '404.html'))).toBe(true);
+        });
+    });
+
     test.each([
         '/assets/missing.js',
         '/js/missing.js',
