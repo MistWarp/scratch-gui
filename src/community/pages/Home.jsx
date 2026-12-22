@@ -6,7 +6,6 @@ import {fetchFollowingFeed} from '../../lib/rotur/client.js';
 import {useUser} from '../UserContext.jsx';
 import HomeHero from '../components/HomeHero.jsx';
 import HomeGames from '../components/HomeGames.jsx';
-import HomeShop from '../components/HomeShop.jsx';
 import {CreatorsSection, FollowingSection, MistWarpSection, PlayingSection, ProjectsSection, StartersSection} from '../components/HomeSections.jsx';
 import loadProjectPreview from '../project-preview.js';
 import {track} from '../analytics.js';
@@ -105,11 +104,12 @@ const Home = () => {
                     ) : null}
                 </div>
             </div>
-            <div className={styles.page}>
-                {signedOut ? <StartersSection /> : null}
-                {signedOut ? <CreatorsSection /> : null}
-                {loading ? null : <HomeShop username={signedIn ? viewerName : null} />}
-            </div>
+            {signedOut ? (
+                <div className={styles.page}>
+                    <StartersSection />
+                    <CreatorsSection />
+                </div>
+            ) : null}
         </main>
     );
 };

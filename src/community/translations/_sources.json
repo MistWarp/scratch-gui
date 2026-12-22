@@ -862,7 +862,6 @@
   ],
   "{value1} credits": [
     "src/community/components/CommentThread.jsx:149",
-    "src/community/components/HomeShop.jsx:35",
     "src/community/components/ProjectDonationAnalytics.jsx:34",
     "src/community/components/ProjectDonationAnalytics.jsx:49",
     "src/community/components/ProjectDonationAnalytics.jsx:70",
@@ -1841,7 +1840,6 @@
   ],
   "See all": [
     "src/community/components/HomeSections.jsx:344",
-    "src/community/components/HomeShop.jsx:78",
     "src/community/components/ui/SectionHeading.jsx:21"
   ],
   "Their new projects and posts will show up here.": [
@@ -1913,19 +1911,6 @@
   ],
   "Announcements from MistWarp will show up here.": [
     "src/community/components/HomeSections.jsx:635"
-  ],
-  "Free": [
-    "src/community/components/HomeShop.jsx:34",
-    "src/community/pages/ClassroomAbout.jsx:61",
-    "src/community/pages/Shop.jsx:75",
-    "src/community/pages/Shop.jsx:145",
-    "src/community/pages/admin/UserDetailCard.jsx:416"
-  ],
-  "{value1}, until {value2}": [
-    "src/community/components/HomeShop.jsx:67"
-  ],
-  "In the shop": [
-    "src/community/components/HomeShop.jsx:76"
   ],
   "{value1}, {value2}, on this browser only": [
     "src/community/components/HomeWorkspace.jsx:45"
@@ -6534,6 +6519,12 @@
   ],
   "Delete a student and their projects go with them. When a student leaves, you can move their projects to a personal account instead.": [
     "src/community/pages/ClassroomAbout.jsx:54"
+  ],
+  "Free": [
+    "src/community/pages/ClassroomAbout.jsx:61",
+    "src/community/pages/Shop.jsx:75",
+    "src/community/pages/Shop.jsx:145",
+    "src/community/pages/admin/UserDetailCard.jsx:416"
   ],
   "Free for one class": [
     "src/community/pages/ClassroomAbout.jsx:62"
