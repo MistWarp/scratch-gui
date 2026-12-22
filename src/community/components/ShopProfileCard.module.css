@@ -1,0 +1,30 @@
+.frame {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+}
+
+.card {
+    --color-surface: #0a0a0a;
+    --color-surface-light: #101010;
+    --color-surface-hover: #191919;
+    --color-input: #101010;
+    --color-hover: #101010;
+    --color-selected: #191919;
+    --color-border: #222222;
+    --color-text: #eeeeef;
+    --color-dim: #a6a6af;
+    --color-primary: #eeeeef;
+    --color-on-primary: #000000;
+    --color-link: #eeeeef;
+    --color-mention: #eeeeef;
+    --ui-font-sans: var(--sans);
+    --ui-radius-xs: 0.375rem;
+    --ui-radius-sm: 0.625rem;
+    --ui-radius-md: 0.75rem;
+    --ui-radius-lg: 1rem;
+
+    max-width: 100%;
+    color: var(--color-text);
+}

@@ -27,6 +27,8 @@ const SIGN_IN_SCOPES = [
     'status:update', // Show what you're editing in your Rotur status.
     'signing:keys', // Register this device's public key to sign chat messages.
     'credits:view',
+    'credits:daily',
+    'cosmetics:view',
     'notifications:view', // Notifications, live and on the notifications page.
     'posts:view', // Posts from people you follow, on Home.
     'posts:create', // The composer on your profile's Posts tab.

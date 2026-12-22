@@ -42,7 +42,7 @@ module.exports = {
     },
     transformIgnorePatterns: [
         '/node_modules/(?!(scratch-audio|scratch-paint|fractch|scratchblocks|pify|isomorphic-git|rotur-sdk|' +
-            '@turbowarp/scratch-l10n|' +
+            '@turbowarp/scratch-l10n|@rotur/ui|@twemoji|' +
             '@vernier/godirect|@chenglou/pretext)/)'
     ],
     transform: {

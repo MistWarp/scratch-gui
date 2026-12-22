@@ -40,6 +40,7 @@ const Settings = lazy(() => import('./pages/Settings.jsx'));
 const MyStuff = lazy(() => import('./pages/MyStuff.jsx'));
 const ManageProject = lazy(() => import('./pages/ManageProject.jsx'));
 const Wallet = lazy(() => import('./pages/Wallet.jsx'));
+const Shop = lazy(() => import('./pages/Shop.jsx'));
 const Notifications = lazy(() => import('./pages/Notifications.jsx'));
 const Post = lazy(() => import('./pages/Post.jsx'));
 const Posts = lazy(() => import('./pages/Posts.jsx'));
@@ -92,6 +93,7 @@ const ROUTE_TITLES = [
     ['/mystuff/project/', 'Manage project'],
     ['/mystuff', 'My Stuff'],
     ['/wallet', 'Wallet'],
+    ['/shop', 'Shop'],
     ['/notifications', 'Notifications'],
     ['/posts/', 'Post'],
     ['/posts', 'Posts'],
@@ -288,6 +290,7 @@ const App = () => {
                             <Route path="/mystuff" element={<MyStuff />} />
                             <Route path="/mystuff/project/:id" element={<ManageProject />} />
                             <Route path="/wallet" element={<Wallet />} />
+                            <Route path="/shop" element={<Shop />} />
                             <Route path="/purchases" element={<Navigate to="/wallet?tab=purchases" replace />} />
                             <Route path="/notifications" element={<Notifications />} />
                             <Route path="/posts" element={<Posts />} />

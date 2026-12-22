@@ -35,7 +35,7 @@ const SITE_ERROR_PATH_WORDS = new Set([
     'editor', 'editor.html', 'embed', 'embed.html', 'entry', 'explore', 'followers', 'following', 'fullscreen',
     'fullscreen.html', 'groups', 'index.html', 'join', 'leaderboard', 'library', 'manage', 'mystuff', 'news',
     'notifications', 'p', 'perks', 'player', 'player.html', 'posts', 'privacy', 'project', 'pulls', 'purchases',
-    'random', 'remixes', 'roadmap', 'school', 'search', 'settings', 'simple.html', 'spaces', 'stats', 'status',
+    'random', 'remixes', 'roadmap', 'school', 'search', 'settings', 'shop', 'simple.html', 'spaces', 'stats', 'status',
     'students', 'subprocessors', 'support', 'terms', 'themes', 'trust', 'users', 'wallet'
 ]);
 

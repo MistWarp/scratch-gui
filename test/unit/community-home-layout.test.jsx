@@ -35,6 +35,7 @@ jest.mock('../../src/community/components/HomeRail.jsx', () => ({
     RailCreators: () => <div data-section="creators" />,
     RailNews: () => <div data-section="news" />
 }));
+jest.mock('../../src/community/components/HomeShop.jsx', () => () => <div data-section="shop" />);
 jest.mock('../../src/community/components/HomeWorkspace.jsx', () => ({
     DeviceBackup: () => null
 }));
@@ -62,7 +63,7 @@ describe('home layout', () => {
         global.gamesMounts = 0;
     });
 
-    test('tells signed-out visitors what MistWarp is, then games beside their recent plays, starters, creators and news', () => {
+    test('tells signed-out visitors what MistWarp is, then games beside their recent plays, the shop, starters, creators and news', () => {
         const login = jest.fn();
         useUser.mockReturnValue({user: null, login, loading: false});
         const wrapper = render();
@@ -70,7 +71,7 @@ describe('home layout', () => {
         expect(wrapper.find('h1').text()).toBe('Scratch Supercharged');
         expect(wrapper.find('a[href="/editor"]').first()
             .text()).toBe('Start creating');
-        expect(sectionOrder(wrapper)).toEqual(['games', 'playing', 'starters', 'creators', 'news']);
+        expect(sectionOrder(wrapper)).toEqual(['games', 'playing', 'shop', 'starters', 'creators', 'news']);
         expect(wrapper.text()).not.toMatch(/membership|jam/i);
 
         wrapper.find('button')
@@ -89,14 +90,14 @@ describe('home layout', () => {
         wrapper.unmount();
     });
 
-    test('welcomes signed-in visitors back, then games beside their projects, play history and people they follow', () => {
+    test('welcomes signed-in visitors back, then games beside their projects, the shop, play history and people they follow', () => {
         useUser.mockReturnValue({user: {username: 'alice'}, login: jest.fn(), loading: false});
         const wrapper = render();
 
         expect(wrapper.find('h1').text()).toBe('Welcome back, alice');
         expect(wrapper.find('a[href="/editor"]').first()
             .text()).toBe('New project');
-        expect(sectionOrder(wrapper)).toEqual(['games', 'projects', 'playing', 'following', 'news']);
+        expect(sectionOrder(wrapper)).toEqual(['games', 'projects', 'shop', 'playing', 'following', 'news']);
         expect(wrapper.text()).not.toMatch(/membership|jam|notifications/i);
         wrapper.unmount();
     });
@@ -111,7 +112,7 @@ describe('home layout', () => {
         wrapper.setProps({session: 1});
         wrapper.update();
 
-        expect(sectionOrder(wrapper)).toEqual(['games', 'projects', 'playing', 'following', 'news']);
+        expect(sectionOrder(wrapper)).toEqual(['games', 'projects', 'shop', 'playing', 'following', 'news']);
         expect(global.gamesMounts).toBe(1);
         wrapper.unmount();
     });

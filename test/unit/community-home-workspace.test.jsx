@@ -30,6 +30,7 @@ jest.mock('../../src/community/rotur', () => ({myFollowing: () => Promise.resolv
 jest.mock('../../src/lib/rotur/client', () => ({fetchFollowingFeed: () => Promise.resolve([]), fetchNotifications: () => Promise.resolve([])}));
 jest.mock('../../src/lib/api/restore-points', () => ({getAllRestorePoints: () => Promise.resolve({restorePoints: []})}));
 jest.mock('../../src/lib/themes/custom-themes', () => ({customThemeManager: {themes: {clear: jest.fn()}, loadCustomThemes: jest.fn()}}));
+jest.mock('../../src/community/components/HomeShop.jsx', () => () => null);
 
 const flush = async wrapper => {
     await act(async () => {

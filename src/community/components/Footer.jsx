@@ -87,6 +87,7 @@ const Footer = () => {
                 <div className={styles.column}>
                     <span className={styles.columnTitle}>{communityText('More')}</span>
                     <Link to="/perks">{communityText('Memberships')}</Link>
+                    <Link to="/shop">{communityText('Shop')}</Link>
                     {classroomAvailable ? (
                         <Link to="/classroom/about">{communityText('Classroom for schools')}</Link>
                     ) : null}

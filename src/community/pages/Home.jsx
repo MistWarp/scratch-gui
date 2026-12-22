@@ -6,6 +6,7 @@ import {fetchFollowingFeed} from '../../lib/rotur/client.js';
 import {useUser} from '../UserContext.jsx';
 import HomeHero from '../components/HomeHero.jsx';
 import HomeGames from '../components/HomeGames.jsx';
+import HomeShop from '../components/HomeShop.jsx';
 import {RailCreators, RailFollowing, RailNews, RailPlaying, RailProjects, RailStarters} from '../components/HomeRail.jsx';
 import loadProjectPreview from '../project-preview.js';
 import {track} from '../analytics.js';
@@ -87,6 +88,10 @@ const Home = () => {
                                 key="projects"
                                 username={viewerName}
                             />,
+                            <HomeShop
+                                key="shop"
+                                username={viewerName}
+                            />,
                             <RailPlaying
                                 key="playing"
                                 username={viewerName}
@@ -100,6 +105,7 @@ const Home = () => {
                         ] : null}
                         {signedOut ? [
                             <RailPlaying key="playing" />,
+                            <HomeShop key="shop" />,
                             <RailStarters key="starters" />,
                             <RailCreators key="creators" />
                         ] : null}

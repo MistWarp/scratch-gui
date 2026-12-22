@@ -106,6 +106,10 @@ const STATIC_META = {
         title: 'Membership perks - MistWarp',
         description: 'MistWarp membership plans and perks.'
     },
+    '/shop': {
+        title: 'Shop - MistWarp',
+        description: 'Avatar overlays, backgrounds and more for your Rotur profile, from the Rotur shop.'
+    },
     '/search': {
         title: 'Search - MistWarp',
         description: 'Search projects, people, and spaces on MistWarp.'
