@@ -64,6 +64,10 @@
     gap: 8px;
 }
 
+.actions:first-child {
+    margin-top: 8px;
+}
+
 .actions > a,
 .actions > button {
     flex: 1 1 auto;
