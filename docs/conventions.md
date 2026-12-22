@@ -6,7 +6,7 @@ The repository holds two React apps that grew up separately: the editor (inherit
 
 - **File names are kebab-case**: `menu-bar.jsx`, `menu-bar.css`. Presentational components live in `src/components`, and components connected to Redux or the VM live in `src/containers`.
 - **Plain `.css` files are CSS modules.** `vite.config.mjs` resolves `import styles from './menu-bar.css'` as a CSS module even though the name has no `.module`. Class names are camelCased on import (`.menu-bar-item` becomes `styles.menuBarItem`). Only `@fontsource` and `jsoneditor` CSS is global.
-- **Text goes through react-intl.** Use `<FormattedMessage>` or `defineMessages` + `intl.formatMessage` with an `id`, `defaultMessage` and `description`. ESLint's `react/jsx-no-literals` rejects bare strings in JSX. After adding or changing a message, run `pnpm run i18n:editor:extract` and commit `src/lib/tw-translations/default-messages.json`. Other languages come from `@turbowarp/scratch-l10n` and `src/lib/tw-translations`.
+- **Text goes through react-intl.** Use `<FormattedMessage>` or `defineMessages` + `intl.formatMessage` with an `id`, `defaultMessage` and `description`. The `react/jsx-no-literals` lint rule rejects bare strings in JSX. After adding or changing a message, run `pnpm run i18n:editor:extract` and commit `src/lib/tw-translations/default-messages.json`. Other languages come from `@turbowarp/scratch-l10n` and `src/lib/tw-translations`.
 - Get Scratch Blocks through `src/lib/tw-lazy-scratch-blocks.js`, which loads it on demand, rather than importing `scratch-blocks` directly.
 
 ## Community site (`src/community`)
@@ -14,7 +14,7 @@ The repository holds two React apps that grew up separately: the editor (inherit
 - **File names are PascalCase** for components and pages: `src/community/components/CommentThread.jsx` with `CommentThread.module.css` next to it. Helpers and hooks are kebab-case `.js` files (`use-escape.js`, `search-rank.js`).
 - **Styles use explicit `.module.css` files.** Shared design tokens are in `src/community/styles/`. `pnpm run check:community-css` enforces the community CSS rules.
 - **Text goes through the community catalog**: `const {text} = useCommunityIntl()` from `src/community/i18n.jsx`, then `text('English text')`. The English text is the key. Run `pnpm run i18n:community:extract` after adding strings. Catalogs are in `src/community/translations/`.
-- The community ESLint override turns off `jsx-no-literals`, `jsx-no-bind` and `prop-types`, so those are not required here.
+- The community override in `oxlint.config.mts` turns off `jsx-no-literals`, `jsx-no-bind` and `prop-types`, so those are not required here.
 - API calls go through `src/community/api` (one file per resource, composed in `index.js`), which wraps `src/lib/community/api.js`.
 
 ## Modules and TypeScript (`src/modules`)
@@ -24,6 +24,8 @@ New shared code goes in `src/modules/<name>/`, written in TypeScript. A module i
 - **Import a module through its index.** Write `import {local} from '../modules/storage'`, never `'../modules/storage/store'`. Lint rejects deep imports between modules.
 - **Modules sit below both apps.** A module may not import from `components`, `containers`, `community`, `playground`, `reducers` or `addons`. If it needs something from the UI, take it as an argument.
 - **TypeScript is strict.** `pnpm run typecheck` runs `tsc` over the repository. JavaScript files are not type checked, but TypeScript files get `strict`, `noUncheckedIndexedAccess`, and the typescript-eslint strict and stylistic rule sets. Export types alongside the functions that use them.
+- **Only Jest reads `babel.config.cjs`.** Vite compiles the site with esbuild, and `@vitejs/plugin-react` runs Babel with config files turned off.
+- **Oxlint runs the lint rules.** `oxlint.config.mts` says which rules apply where, and `scripts/oxlint/rules.mjs` lists them. Oxlint has no version of some ESLint, React and import rules, or one that catches less, so `scripts/oxlint/eslint-*.mjs` runs the originals inside it under the `eslint-core/`, `eslint-react/` and `eslint-import/` prefixes. Disable comments use the original names, such as `max-len` or `react/prop-types`. Set a rule for one file or folder in the config, because Oxlint ignores `/* eslint rule: */` and `/* global */` comments.
 - **Tests for a module** go in `test/unit/modules/<name>.test.ts` and import from `@jest/globals`.
 
 Current modules:
@@ -56,8 +58,8 @@ Code outside `src/modules/storage` must not touch `localStorage` or `sessionStor
 - Reuse the shared helpers in `src/lib/utils` instead of writing local copies: `bytes.js` (`formatBytes`, binary units such as "1.5 MB"; pass `{decimal: true}` for limits sold in decimal units), `async.js` (`sleep`), `copy-text.js` (clipboard copy with a fallback for when the Clipboard API is missing or refused; pass `{document}` for content shown in another window) and `safe-url.js` (`safeUrl`, which keeps only absolute http(s) links). `src/community/format.js` and `src/community/copy-text.js` re-export them for community code.
 - Code under `src/community` may import from `src/lib`. Some editor code imports community modules (`src/community/api`, `Markdown.jsx`, `ui/SelectMenu.jsx`); for new code that both apps need, prefer a module in `src/lib`.
 - Configuration that differs between environments comes from `process.env.*` values that `vite.config.mjs` defines (see `.env.example`). Always give a fallback, as in `process.env.MW_API_BASE || 'https://api.mistwarp.org/v1'`, because Jest does not run the Vite `define` step.
-- `src/addons/addons` and `src/generated` are vendored or generated. ESLint skips them; keep changes to them minimal.
-- `src/packager` is the imported TurboWarp Packager and owns packaging behaviour, so change it there (see `src/packager/README.md`); `scripts/vite-packager.mjs` rebuilds the player scripts. ESLint skips it and it keeps its upstream style, so lint does not check those changes; cover them with unit tests instead.
+- `src/addons/addons` and `src/generated` are vendored or generated. Oxlint skips them; keep changes to them minimal.
+- `src/packager` is the imported TurboWarp Packager and owns packaging behaviour, so change it there (see `src/packager/README.md`); `scripts/vite-packager.mjs` rebuilds the player scripts. Oxlint skips it and it keeps its upstream style, so lint does not check those changes; cover them with unit tests instead.
 
 ## Components and state
 
@@ -72,4 +74,4 @@ Code outside `src/modules/storage` must not touch `localStorage` or `sessionStor
 
 ## Planned tooling changes
 
-These need new packages, so they are follow-ups rather than current practice: React Testing Library in place of Enzyme, ESLint 9 with a flat config, Playwright in place of Selenium for the browser tests, a component workshop (Storybook or Ladle), and Mock Service Worker for API mocks in tests.
+These need new packages, so they are follow-ups rather than current practice: React Testing Library in place of Enzyme, Playwright in place of Selenium for the browser tests, a component workshop (Storybook or Ladle), and Mock Service Worker for API mocks in tests.

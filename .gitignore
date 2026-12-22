@@ -29,3 +29,6 @@ npm-*
 /session-ses_*.md
 
 .wrangler
+
+# Agent worktrees, which Oxlint would otherwise lint and fix
+/.claude

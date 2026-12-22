@@ -17,7 +17,6 @@
 /* eslint-disable import/no-commonjs */
 /* eslint-disable import/no-nodejs-modules */
 /* eslint-disable no-console */
-/* global __dirname */
 
 const fs = require('fs');
 const childProcess = require('child_process');

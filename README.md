@@ -6,7 +6,7 @@ Contributor docs, including the code style rules and how the other MistWarp pack
 
 ## Requirements
 
-- Node.js 22, as pinned in `.nvmrc` (20.19 is the minimum)
+- Node.js 22, as pinned in `.nvmrc` (22.18 is the minimum)
 - pnpm 10, as pinned in `package.json`. Run `corepack enable` once and Node picks the right version.
 - Git, and an internet connection for the first install and first start
 
@@ -58,7 +58,7 @@ pnpm check
 
 `pnpm check` (also `pnpm test`) works offline and runs, in order:
 
-- `pnpm run lint`: ESLint on every `.js`, `.jsx`, `.mjs` and `.cjs` file. `pnpm run fmt` fixes what it can, and `npx eslint <files>` checks just the files you changed.
+- `pnpm run lint`: Oxlint on every script file, including TypeScript. `pnpm run fmt` fixes what it can, and `npx oxlint <files>` checks just the files you changed.
 - `pnpm run i18n:editor:check` and `pnpm run i18n:community:check`: every message is extracted and every catalog is valid.
 - `pnpm run check:community-css`: the community CSS rules.
 - `pnpm run test:unit:ci`: the Jest tests in `test/unit`.
@@ -74,7 +74,7 @@ Also run these when they apply:
 
 ### Pre-commit hook (optional)
 
-`pnpm run hooks:install` points Git at `.githooks/`. Its pre-commit hook runs ESLint on the staged script files and, when `src/` changed, the i18n checks. It takes a few seconds and needs no extra packages. `git commit --no-verify` skips it once, and `git config --unset core.hooksPath` turns it off.
+`pnpm run hooks:install` points Git at `.githooks/`. Its pre-commit hook runs Oxlint on the staged script files and, when `src/` changed, the i18n checks. It takes a few seconds and needs no extra packages. `git commit --no-verify` skips it once, and `git config --unset core.hooksPath` turns it off.
 
 ## Work on the engine packages
 

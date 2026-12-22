@@ -1,5 +1,3 @@
-/* global HTMLRewriter */
-
 import {
     API_BASE, CARD_HEIGHT, CARD_WIDTH, DEFAULT_IMAGE, FETCH_TIMEOUT_MS, apiJson, cardUrl, escapeAttribute,
     fetchJson, flatten, projectDetails, projectPath

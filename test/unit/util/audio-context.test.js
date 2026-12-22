@@ -1,4 +1,3 @@
-/* global WebAudioTestAPI */
 import 'web-audio-test-api';
 WebAudioTestAPI.setState({
     'AudioContext#resume': 'enabled'
