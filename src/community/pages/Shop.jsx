@@ -184,12 +184,6 @@ const ItemDialog = ({item, owned, wearing, onClose, onCheckout, opening, blocked
             icon={TYPE_ICONS[item.type]}
             onClose={onClose}
             className={styles.dialog}
-            actions={(
-                <>
-                    <Button onClick={onClose}>{text('Close')}</Button>
-                    {action}
-                </>
-            )}
         >
             <div className={styles.dialogLayout}>
                 <ShopItemStage item={item} viewer={viewer} />
@@ -224,6 +218,7 @@ const ItemDialog = ({item, owned, wearing, onClose, onCheckout, opening, blocked
                             <dd>{places[item.type]}</dd>
                         </div>
                     </dl>
+                    {action ? <div className={styles.dialogAction}>{action}</div> : null}
                     <p className={styles.dialogNote}>{note}</p>
                     {blocked ? (
                         <Notice variant="error">

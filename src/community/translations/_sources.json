@@ -1452,7 +1452,7 @@
     "src/community/components/Footer.jsx:90",
     "src/community/components/NavBar.jsx:589",
     "src/community/components/NavBar.jsx:590",
-    "src/community/pages/Shop.jsx:445"
+    "src/community/pages/Shop.jsx:440"
   ],
   "Classroom for schools": [
     "src/community/components/Footer.jsx:92"
@@ -3114,8 +3114,7 @@
   "Close": [
     "src/community/components/PostToClawModal.jsx:38",
     "src/community/components/UpgradeCelebration.jsx:55",
-    "src/community/components/ui/Modal.jsx:101",
-    "src/community/pages/Shop.jsx:189"
+    "src/community/components/ui/Modal.jsx:101"
   ],
   "Your post about {value1} is on claw.": [
     "src/community/components/PostToClawModal.jsx:51"
@@ -9745,50 +9744,50 @@
     "src/community/pages/Shop.jsx:177"
   ],
   "Price": [
-    "src/community/pages/Shop.jsx:200"
+    "src/community/pages/Shop.jsx:194"
   ],
   "Kind": [
-    "src/community/pages/Shop.jsx:207"
+    "src/community/pages/Shop.jsx:201"
   ],
   "Made by": [
-    "src/community/pages/Shop.jsx:212"
+    "src/community/pages/Shop.jsx:206"
   ],
   "Left": [
-    "src/community/pages/Shop.jsx:218"
+    "src/community/pages/Shop.jsx:212"
   ],
   "Where it shows": [
-    "src/community/pages/Shop.jsx:223"
+    "src/community/pages/Shop.jsx:217"
   ],
   "Your browser blocked the rotur.dev window. Allow pop-ups for MistWarp and try again.": [
-    "src/community/pages/Shop.jsx:231"
+    "src/community/pages/Shop.jsx:226"
   ],
   "See it on rotur.dev": [
-    "src/community/pages/Shop.jsx:240"
+    "src/community/pages/Shop.jsx:235"
   ],
   "{value1} is yours.": [
-    "src/community/pages/Shop.jsx:368"
+    "src/community/pages/Shop.jsx:363"
   ],
   "You are now wearing {value1}.": [
-    "src/community/pages/Shop.jsx:375"
+    "src/community/pages/Shop.jsx:370"
   ],
   "Could not load the shop from Rotur.": [
-    "src/community/pages/Shop.jsx:399"
+    "src/community/pages/Shop.jsx:394"
   ],
   "Overlays, backgrounds and more for your Rotur profile. You buy on rotur.dev, and what you wear follows you across Rotur.": [
-    "src/community/pages/Shop.jsx:447"
+    "src/community/pages/Shop.jsx:442"
   ],
   "Open on rotur.dev": [
-    "src/community/pages/Shop.jsx:450"
+    "src/community/pages/Shop.jsx:445"
   ],
   "Waiting for Rotur…": [
-    "src/community/pages/Shop.jsx:459",
+    "src/community/pages/Shop.jsx:454",
     "src/community/pages/Wallet.jsx:197"
   ],
   "Show what I own": [
-    "src/community/pages/Shop.jsx:460"
+    "src/community/pages/Shop.jsx:455"
   ],
   "Let MistWarp see which cosmetics you own and wear, so the shop can mark them.": [
-    "src/community/pages/Shop.jsx:464"
+    "src/community/pages/Shop.jsx:459"
   ],
   "Could not rate this space.": [
     "src/community/pages/Space.jsx:208"

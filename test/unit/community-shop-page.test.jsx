@@ -138,7 +138,7 @@ describe('Shop page', () => {
         await flush(wrapper);
         expect(probe.search).toBe('?item=moon');
         expect(probe.type).toBe('PUSH');
-        button(wrapper, 'Close').simulate('click');
+        wrapper.find('button[aria-label="Close"]').simulate('click');
         await flush(wrapper);
         expect(probe.search).toBe('');
         expect(probe.type).toBe('POP');

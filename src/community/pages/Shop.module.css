@@ -186,6 +186,11 @@ div.dialog {
     color: var(--text-dim);
 }
 
+.dialogAction {
+    display: grid;
+    width: 100%;
+}
+
 .dialogNote {
     margin: 0;
     font-size: var(--fs-sm);
