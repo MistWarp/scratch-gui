@@ -80,12 +80,6 @@ const Home = () => {
             />
             <div className={styles.page}>
                 <HomeGames followingGames={signedIn && following ? following.games : null} />
-                {signedIn ? (
-                    <div className={styles.pair}>
-                        <ProjectsSection username={viewerName} />
-                        <PlayingSection username={viewerName} />
-                    </div>
-                ) : null}
                 {signedOut ? <PlayingSection /> : null}
             </div>
             <div className={styles.band}>
@@ -104,6 +98,14 @@ const Home = () => {
                     ) : null}
                 </div>
             </div>
+            {signedIn ? (
+                <div className={styles.page}>
+                    <div className={styles.pair}>
+                        <ProjectsSection username={viewerName} />
+                        <PlayingSection username={viewerName} />
+                    </div>
+                </div>
+            ) : null}
             {signedOut ? (
                 <div className={styles.page}>
                     <StartersSection />

@@ -19,10 +19,6 @@
     align-items: start;
 }
 
-.pair:empty {
-    display: none;
-}
-
 .band {
     background: var(--bg-card);
 }

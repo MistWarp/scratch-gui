@@ -89,14 +89,14 @@ describe('home layout', () => {
         wrapper.unmount();
     });
 
-    test('welcomes signed-in visitors back, then games, their projects, play history, MistWarp posts and people they follow', () => {
+    test('welcomes signed-in visitors back, then games, MistWarp posts, people they follow, their projects and play history', () => {
         useUser.mockReturnValue({user: {username: 'alice'}, login: jest.fn(), loading: false});
         const wrapper = render();
 
         expect(wrapper.find('h1').text()).toBe('Welcome back, alice');
         expect(wrapper.find('a[href="/editor"]').first()
             .text()).toBe('New project');
-        expect(sectionOrder(wrapper)).toEqual(['games', 'projects', 'playing', 'mistwarp', 'following']);
+        expect(sectionOrder(wrapper)).toEqual(['games', 'mistwarp', 'following', 'projects', 'playing']);
         expect(wrapper.text()).not.toMatch(/membership|jam|notifications/i);
         wrapper.unmount();
     });
@@ -111,7 +111,7 @@ describe('home layout', () => {
         wrapper.setProps({session: 1});
         wrapper.update();
 
-        expect(sectionOrder(wrapper)).toEqual(['games', 'projects', 'playing', 'mistwarp', 'following']);
+        expect(sectionOrder(wrapper)).toEqual(['games', 'mistwarp', 'following', 'projects', 'playing']);
         expect(global.gamesMounts).toBe(1);
         wrapper.unmount();
     });
