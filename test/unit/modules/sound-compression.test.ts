@@ -146,6 +146,15 @@ describe('WAV files', () => {
         expect(openWav(new Uint8Array(4))).toBeNull();
     });
 
+    test('a header that claims no sound, or far less than the file holds, is not trusted', () => {
+        for (const length of [0, 1000]) {
+            const wav = makeWav(2);
+            new DataView(wav.buffer).setUint32(40, length, true);
+            expect(isWorthCompressing(wav)).toBe(false);
+        }
+        expect(openWav(encodeWav([new Float32Array(0)], 48000))).toBeNull();
+    });
+
     test('a data chunk that claims more than the file holds uses what is there', () => {
         const wav = makeWav(0.5);
         new DataView(wav.buffer).setUint32(40, 0xffffffff, true);

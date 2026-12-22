@@ -3,7 +3,7 @@ import {
     compressProjectSounds, compressSb3Sounds, getSavedProjectFiles, makePortable, makeSoundPortable, recallSounds
 } from '../../src/lib/saved-sounds.js';
 import {createHistorySounds} from '../../src/lib/git/history-sounds.js';
-import {encodeOggOpus} from '../../src/modules/sound-compression';
+import {encodeOggOpus, opusToWav} from '../../src/modules/sound-compression';
 import {encodeWav} from '../helpers/wav';
 import git from 'isomorphic-git';
 import fs from 'fs';
@@ -73,7 +73,8 @@ const loadLibrary = () => Promise.resolve({
         getLookahead: () => 312,
         encodeFloat: () => Uint8Array.of(1, 2, 3),
         free: () => null
-    })
+    }),
+    createDecoder: () => Promise.resolve({decodeFloat: () => new Float32Array(960), free: () => null})
 });
 const makeOpus = sourceId => encodeOggOpus({channels: 1, frames: 960, read: () => null}, sourceId, loadLibrary);
 
@@ -118,6 +119,16 @@ describe('sounds that the project history already holds', () => {
         const saved = getSavedProjectFiles(vm);
         const name = Object.keys(saved).find(file => file.endsWith('.ogg'));
         expect(Array.from(saved[name])).toEqual(Array.from(opus));
+        expect(saved[song]).toBeUndefined();
+    });
+
+    test('a short WAV made from an Opus file goes back to that file', async () => {
+        const opus = await makeOpus('b'.repeat(32));
+        const vm = openVm();
+        vm.assets[0].data = (await opusToWav(opus, loadLibrary)).data;
+        await recallSounds(vm, () => Promise.resolve(null));
+        const saved = getSavedProjectFiles(vm);
+        expect(Object.values(saved)).toContainEqual(opus);
         expect(saved[song]).toBeUndefined();
     });
 

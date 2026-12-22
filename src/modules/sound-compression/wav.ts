@@ -8,6 +8,7 @@ export interface SampleSource {
 
 export interface WavFile extends SampleSource {
     sampleRate: number;
+    byteLength: number;
 }
 
 interface Chunk {
@@ -75,10 +76,12 @@ export const openWav = (bytes: Uint8Array): WavFile | null => {
     const frameBytes = sampleBytes * channels;
     if (!sample || !channels || !sampleRate || view.getUint16(format.start + 12, true) !== frameBytes) return null;
     const frames = Math.floor(data.length / frameBytes);
+    if (!frames) return null;
     return {
         channels,
         sampleRate,
         frames,
+        byteLength: frames * frameBytes,
         read: (channel, start, output) => {
             const first = data.start + (channel * sampleBytes);
             for (let i = 0; i < output.length; i++) {

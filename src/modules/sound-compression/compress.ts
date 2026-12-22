@@ -6,6 +6,7 @@ import {openWav} from './wav';
 
 const SMALLEST_WAV_BYTES = 100 * 1024;
 const LARGEST_SHARE_OF_WAV = 0.6;
+const SMALLEST_SHARE_OF_FILE = 0.5;
 
 export interface CompressedWav {
     data: Uint8Array;
@@ -17,6 +18,7 @@ export const isWorthCompressing = (data: Uint8Array): boolean => {
     if (data.byteLength < SMALLEST_WAV_BYTES) return false;
     const wav = openWav(data);
     if (!wav || wav.channels > 2 || !canResample(wav.sampleRate)) return false;
+    if (wav.byteLength < data.byteLength * SMALLEST_SHARE_OF_FILE) return false;
     const seconds = wav.frames / wav.sampleRate;
     return seconds * bitsPerSecond(wav.channels) / 8 < data.byteLength * LARGEST_SHARE_OF_WAV;
 };

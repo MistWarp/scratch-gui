@@ -17,11 +17,13 @@ const compressedSoundsOf = vm => {
 const recallSounds = async (vm, findInHistory) => {
     const compressed = compressedSoundsOf(vm);
     for (const asset of vm.assets || []) {
-        if (asset?.dataFormat !== 'wav' || !asset.data || !isWorthCompressing(asset.data)) continue;
+        if (asset?.dataFormat !== 'wav' || !asset.data) continue;
         const name = `${asset.assetId}.wav`;
         if (compressed.has(name)) continue;
+        const kept = readKeptOpus(asset.data);
+        if (!kept && !isWorthCompressing(asset.data)) continue;
         const {stored = false, opus = null} = await findInHistory(asset) || {};
-        const known = stored ? null : opus || readKeptOpus(asset.data);
+        const known = stored ? null : opus || kept;
         if (known) rememberOpus(compressed, name, known, md5);
         else if (stored) compressed.set(name, null);
     }
