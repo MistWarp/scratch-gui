@@ -3,7 +3,7 @@ import PropTypes from 'prop-types';
 import React from 'react';
 import {connect} from 'react-redux';
 import {FormattedMessage} from 'react-intl';
-import {LogOut, Settings, ShieldCheck, User, UserCog, Users, Wallet} from 'lucide-react';
+import {LogOut, Settings, ShieldCheck, ShoppingBag, User, UserCog, Users, Wallet} from 'lucide-react';
 
 import MenuLabel from './tw-menu-label.jsx';
 import MenuBarMenu from './menu-bar-menu.jsx';
@@ -154,6 +154,14 @@ const RoturAccount = props => {
                                 defaultMessage="Wallet"
                                 description="Link to your wallet, in the Rotur account navigation menu"
                                 id="mw.rotur.accountMenu.wallet"
+                            />
+                        </MenuItemContainer>
+                        <MenuItemContainer onClick={go('/shop')}>
+                            <ShoppingBag />
+                            <FormattedMessage
+                                defaultMessage="Shop"
+                                description="Link to the cosmetics shop, in the Rotur account navigation menu"
+                                id="mw.rotur.accountMenu.shop"
                             />
                         </MenuItemContainer>
                         {props.isAdmin ? (

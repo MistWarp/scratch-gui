@@ -217,6 +217,8 @@ const Wallet = () => {
                         disabled={waitHours > 0}
                     >
                         <CalendarCheck size={16} />{communityText('Claim daily credits')}</Button>
+                    <Button as={Link} to="/shop">
+                        <ShoppingBag size={16} />{communityText('Spend in the shop')}</Button>
                     <Button as="a" href={ROTUR_ACCOUNT} target="_blank" rel="noopener noreferrer">
                         <ExternalLink size={16} />{communityText('Open Rotur')}</Button>
                 </div>

@@ -47,12 +47,6 @@
     letter-spacing: -0.02em;
 }
 
-.beta {
-    color: var(--menu-bar-foreground, #fff);
-    font-size: var(--fs-md);
-    font-weight: 700;
-}
-
 .links {
     display: flex;
 }

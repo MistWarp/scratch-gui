@@ -1,0 +1,176 @@
+import {expect, jest, test} from '@jest/globals';
+import {
+    byTypeFirst,
+    checkoutUrl,
+    fetchStorefront,
+    isWearing,
+    normalizeStorefront,
+    normalizeWardrobe,
+    openCheckout,
+    readCheckoutResult,
+    shopLayout,
+    type CheckoutHost
+} from '../../../src/modules/rotur-shop';
+
+const item = (id: string, type: string, extra: Record<string, unknown> = {}) => ({
+    id, cosmetic_type: type, name: id, price: 10, status: 'available', ...extra
+});
+
+const raw = {
+    now: 1000,
+    owned: ['halo', 7],
+    collections: [
+        {id: 'moods',
+            name: 'Moods',
+            featured: false,
+            status: 'available',
+            created_at: 1,
+            items: [item('pwease', 'typing_indicator'), item('sigh', 'typing_indicator')]},
+        {id: 'winter',
+            name: 'Winter',
+            featured: true,
+            status: 'available',
+            created_at: 5,
+            cover_id: 'snow',
+            items: [item('snowed_in', 'typing_indicator'), item('snow', 'background'), item('scarf', 'overlay')]},
+        {id: 'atmospheres',
+            name: 'Atmospheres',
+            featured: false,
+            status: 'available',
+            created_at: 2,
+            items: [item('moon', 'background'), item('rain', 'background')]},
+        {id: 'ears',
+            name: 'Ears',
+            featured: true,
+            status: 'available',
+            created_at: 3,
+            items: [item('cat_ears', 'overlay')]},
+        {id: 'soon', name: 'Soon', featured: false, status: 'upcoming', created_at: 9, items: []}
+    ],
+    individuals: [
+        item('camp', 'wallpaper'),
+        item('typing', 'typing_indicator'),
+        item('glow', 'background'),
+        item('halo', 'overlay'),
+        item('frame', 'profile_overlay'),
+        item('bad', 'hat'),
+        {name: 'no id'}
+    ]
+};
+
+test('the storefront keeps only items it can show', () => {
+    const storefront = normalizeStorefront(raw);
+    expect(storefront.owned).toEqual(['halo']);
+    expect(storefront.individuals.map(entry => entry.id)).toEqual(['camp', 'typing', 'glow', 'halo', 'frame']);
+    const halo = storefront.individuals[3];
+    expect(halo?.viewerPrice).toBe(10);
+    expect(normalizeStorefront({individuals: [item('x', 'overlay', {image_url: 'javascript:alert(1)'})]})
+        .individuals[0]?.imageUrl).toBe('');
+    expect(normalizeStorefront(null)).toEqual(expect.objectContaining({collections: [], individuals: [], owned: []}));
+});
+
+test('the shop mirrors the storefront with overlays and backgrounds first', () => {
+    const layout = shopLayout(normalizeStorefront(raw));
+    expect(layout.lead?.id).toBe('winter');
+    expect(layout.lead?.items.map(entry => entry.id)).toEqual(['scarf', 'snow', 'snowed_in']);
+    expect(layout.shelves.map(collection => collection.id)).toEqual(['ears', 'atmospheres', 'moods']);
+    expect(layout.groups.map(group => group.type))
+        .toEqual(['overlay', 'profile_overlay', 'background', 'wallpaper', 'typing_indicator']);
+});
+
+test('ordering by type keeps the storefront order within a type', () => {
+    const items = normalizeStorefront({
+        individuals: [item('b1', 'background'), item('o1', 'overlay'), item('b2', 'background'), item('o2', 'overlay')]
+    }).individuals;
+    expect(byTypeFirst(items).map(entry => entry.id)).toEqual(['o1', 'o2', 'b1', 'b2']);
+});
+
+test('the wardrobe says what is owned and worn', () => {
+    const wardrobe = normalizeWardrobe({
+        owned_cosmetics: [{id: 'halo'}, {id: 'moon'}, null, {name: 'x'}],
+        active_cosmetics: {overlay: {id: 'halo'}, background: null}
+    });
+    expect([...wardrobe.owned]).toEqual(['halo', 'moon']);
+    expect(isWearing(wardrobe, 'halo')).toBe(true);
+    expect(isWearing(wardrobe, 'moon')).toBe(false);
+    expect(isWearing(null, 'halo')).toBe(false);
+});
+
+test('a storefront request with a refused token falls back to signed out', async () => {
+    const calls: (string | undefined)[] = [];
+    const fetchImpl = (_url: string, init?: RequestInit) => {
+        const headers = (init?.headers ?? {}) as Record<string, string>;
+        calls.push(headers.Authorization);
+        const ok = !headers.Authorization;
+        const body = ok ? raw : {error: 'no'};
+        return Promise.resolve({ok, status: ok ? 200 : 401, json: () => Promise.resolve(body)} as unknown as Response);
+    };
+    const storefront = await fetchStorefront('token', fetchImpl);
+    expect(calls).toEqual(['Bearer token', undefined]);
+    expect(storefront.collections).toHaveLength(5);
+});
+
+test('checkout opens rotur.dev for the MistWarp app at the page origin', () => {
+    expect(checkoutUrl('snow day', 'https://mistwarp.org'))
+        .toBe('https://rotur.dev/store/checkout/snow%20day?app=mistwarp&origin=https%3A%2F%2Fmistwarp.org');
+});
+
+test('only well formed checkout results are read', () => {
+    expect(readCheckoutResult({type: 'rotur:cosmetic', id: 'halo', status: 'bought', who: 'x'}))
+        .toEqual({id: 'halo', status: 'bought'});
+    for (const message of [null, 'x', {type: 'rotur:cosmetic', id: 'a/b', status: 'bought'},
+        {type: 'rotur:cosmetic', id: 'halo', status: 'gifted'}, {type: 'rotur:payment', id: 'halo', status: 'bought'}]) {
+        expect(readCheckoutResult(message)).toBeNull();
+    }
+});
+
+const fakeHost = () => {
+    const listeners = new Set<(event: MessageEvent) => void>();
+    let tick: (() => void) | null = null;
+    const popup = {closed: false} as unknown as Window & {closed: boolean};
+    const host: CheckoutHost = {
+        origin: 'https://mistwarp.org',
+        open: jest.fn(() => popup),
+        addEventListener: (_type, listener) => listeners.add(listener),
+        removeEventListener: (_type, listener) => listeners.delete(listener),
+        setInterval: handler => {
+            tick = handler;
+            return 1;
+        },
+        clearInterval: () => {
+            tick = null;
+        }
+    };
+    const send = (origin: string, source: unknown, data: unknown) => {
+        for (const listener of [...listeners]) listener({origin, source, data} as MessageEvent);
+    };
+    return {host, popup, listeners, send, tick: () => tick?.()};
+};
+
+test('checkout results count only from the rotur.dev window it opened', () => {
+    const fake = fakeHost();
+    const onResult = jest.fn();
+    const onClosed = jest.fn();
+    const opened = openCheckout('halo', {onResult, onClosed}, fake.host);
+    expect(opened?.window).toBe(fake.popup);
+    const message = {type: 'rotur:cosmetic', id: 'halo', status: 'bought'};
+    fake.send('https://evil.example', fake.popup, message);
+    fake.send('https://rotur.dev', {}, message);
+    expect(onResult).not.toHaveBeenCalled();
+    fake.send('https://rotur.dev', fake.popup, message);
+    expect(onResult).toHaveBeenCalledWith({id: 'halo', status: 'bought'});
+
+    fake.tick();
+    expect(onClosed).not.toHaveBeenCalled();
+    fake.popup.closed = true;
+    fake.tick();
+    expect(onClosed).toHaveBeenCalledTimes(1);
+    expect(fake.listeners.size).toBe(0);
+});
+
+test('a blocked popup opens nothing', () => {
+    const fake = fakeHost();
+    fake.host.open = () => null;
+    expect(openCheckout('halo', {onResult: jest.fn(), onClosed: jest.fn()}, fake.host)).toBeNull();
+    expect(fake.listeners.size).toBe(0);
+});

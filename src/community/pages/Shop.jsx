@@ -1,0 +1,436 @@
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {useSearchParams} from 'react-router-dom';
+import {
+    CircleUser, Clock, ExternalLink, IdCard, Image, MessageSquareText, Shirt, ShoppingBag, Star, Wallpaper
+} from 'lucide-react';
+
+import {
+    coverItem, fetchStorefront, fetchWardrobe, isWearing, itemPageUrl, mainType, openCheckout, shopLayout, stillOf
+} from '../../modules/rotur-shop';
+import {ensureScopes} from '../../lib/rotur/client.js';
+import {getRoturToken} from '../../lib/rotur/identity.js';
+import {useCommunityIntl} from '../i18n.jsx';
+import {getCommunityLocale} from '../locale.js';
+import {formatDate} from '../format';
+import {useUser} from '../UserContext.jsx';
+import Button from '../components/ui/Button.jsx';
+import CardGrid from '../components/ui/CardGrid.jsx';
+import Modal from '../components/ui/Modal.jsx';
+import Notice from '../components/ui/Notice.jsx';
+import PageHeader from '../components/ui/PageHeader.jsx';
+import SectionHeading from '../components/ui/SectionHeading.jsx';
+import StatusMessage from '../components/ui/StatusMessage.jsx';
+import Toast from '../components/ui/Toast.jsx';
+import ShopBalance from '../components/ShopBalance.jsx';
+import ShopPreview from '../components/ShopPreview.jsx';
+import styles from './Shop.module.css';
+
+const ROTUR_STORE = 'https://rotur.dev/store';
+const VIEW_SCOPE = 'cosmetics:view';
+
+const TYPE_ICONS = {
+    overlay: CircleUser,
+    profile_overlay: IdCard,
+    background: Image,
+    wallpaper: Wallpaper,
+    typing_indicator: MessageSquareText
+};
+
+const checkoutHost = () => ({
+    origin: window.location.origin,
+    open: (url, name, features) => window.open(url, name, features),
+    addEventListener: (type, listener) => window.addEventListener(type, listener),
+    removeEventListener: (type, listener) => window.removeEventListener(type, listener),
+    setInterval: (handler, ms) => window.setInterval(handler, ms),
+    clearInterval: handle => window.clearInterval(handle)
+});
+
+const useTypeLabels = () => {
+    const {text} = useCommunityIntl();
+    return {
+        overlay: text('Avatar overlays'),
+        profile_overlay: text('Profile overlays'),
+        background: text('Backgrounds'),
+        wallpaper: text('Wallpapers'),
+        typing_indicator: text('Typing indicators')
+    };
+};
+
+const ItemCard = ({item, owned, wearing, onOpen, username, displayName}) => {
+    const {text} = useCommunityIntl();
+    const price = item.viewerPrice === 0 ?
+        text('Free') :
+        text('{value1} credits', {value1: item.viewerPrice.toLocaleString(getCommunityLocale())});
+    let state = price;
+    if (wearing) state = text('Wearing');
+    else if (owned) state = text('Owned');
+    else if (item.status === 'sold_out') state = text('Sold out');
+    else if (item.status === 'upcoming') state = text('Coming soon');
+    return (
+        <li>
+            <button type="button" className={styles.card} onClick={() => onOpen(item.id)}>
+                <ShopPreview item={item} username={username} displayName={displayName} hidden />
+                <span className={styles.cardName}>{item.name}</span>
+                <span className={owned || wearing ? styles.cardOwned : styles.cardMeta}>{state}</span>
+            </button>
+        </li>
+    );
+};
+
+const ItemGrid = ({items, wardrobe, onOpen, username, displayName}) => (
+    <CardGrid as="ul" min={150} className={styles.grid}>
+        {items.map(item => (
+            <ItemCard
+                key={item.id}
+                item={item}
+                owned={Boolean(wardrobe && wardrobe.owned.has(item.id))}
+                wearing={isWearing(wardrobe, item.id)}
+                onOpen={onOpen}
+                username={username}
+                displayName={displayName}
+            />
+        ))}
+    </CardGrid>
+);
+
+const Lead = ({collection, children}) => {
+    const {text} = useCommunityIntl();
+    const cover = coverItem(collection);
+    const still = cover ? stillOf(cover) : '';
+    let when = '';
+    if (collection.status === 'upcoming' && collection.availableFrom) {
+        when = text('Opens {value1}', {value1: formatDate(collection.availableFrom)});
+    } else if (collection.availableUntil) {
+        when = text('Available until {value1}', {value1: formatDate(collection.availableUntil)});
+    }
+    return (
+        <section className={styles.lead} aria-labelledby="shop-lead">
+            <div className={styles.leadBanner}>
+                {still ? <img className={styles.leadArt} src={still} alt="" /> : null}
+                <div className={styles.leadText}>
+                    <h2 id="shop-lead" className={styles.leadTitle}>
+                        <Star size={20} aria-hidden="true" />
+                        <span>{collection.name}</span>
+                    </h2>
+                    {collection.description ? <p className={styles.leadDescription}>{collection.description}</p> : null}
+                    {when ? (
+                        <p className={styles.leadWhen}><Clock size={14} aria-hidden="true" />{when}</p>
+                    ) : null}
+                </div>
+            </div>
+            {children}
+        </section>
+    );
+};
+
+const ItemDialog = ({item, owned, wearing, onClose, onCheckout, opening, blocked, username, displayName}) => {
+    const {text} = useCommunityIntl();
+    const typeLabels = useTypeLabels();
+    const locale = getCommunityLocale();
+    const credits = value => (value === 0 ?
+        text('Free') :
+        text('{value1} credits', {value1: value.toLocaleString(locale)}));
+    const memberPrices = item.viewerPrice === item.price && item.price > 0 &&
+        typeof item.memberPrice === 'number' && item.memberPrice < item.price;
+    const available = item.status === 'available';
+    let note = text('This item is not on sale any more.');
+    if (available || owned) {
+        note = text('You confirm on rotur.dev in its own window. It is yours across Rotur, not just on MistWarp.');
+    } else if (item.status === 'upcoming') {
+        note = text('This item is not on sale yet.');
+    }
+    let action = null;
+    if (wearing) {
+        action = <Button variant="primary" disabled><Shirt size={16} />{text('You are wearing this')}</Button>;
+    } else if (owned) {
+        action = (
+            <Button variant="primary" onClick={onCheckout} busy={opening} busyLabel={text('Waiting for rotur.dev…')}>
+                <Shirt size={16} />{text('Wear it on rotur.dev')}
+            </Button>
+        );
+    } else if (available) {
+        action = (
+            <Button variant="primary" onClick={onCheckout} busy={opening} busyLabel={text('Waiting for rotur.dev…')}>
+                <ShoppingBag size={16} />{text('Buy on rotur.dev')}
+            </Button>
+        );
+    }
+    return (
+        <Modal
+            title={item.name}
+            icon={TYPE_ICONS[item.type]}
+            onClose={onClose}
+            className={styles.dialog}
+            actions={(
+                <>
+                    <Button onClick={onClose}>{text('Close')}</Button>
+                    {action}
+                </>
+            )}
+        >
+            <ShopPreview item={item} large username={username} displayName={displayName} />
+            {item.description ? <p className={styles.dialogDescription}>{item.description}</p> : null}
+            <dl className={styles.facts}>
+                <div>
+                    <dt>{text('Price')}</dt>
+                    <dd>
+                        {credits(item.viewerPrice)}
+                        {memberPrices ? (
+                            <span className={styles.memberPrice}>
+                                {typeof item.proPrice === 'number' && item.proPrice < item.memberPrice ?
+                                    text('{value1} with Plus, {value2} with Pro', {
+                                        value1: item.memberPrice.toLocaleString(locale),
+                                        value2: item.proPrice.toLocaleString(locale)
+                                    }) :
+                                    text('{value1} with Plus', {value1: item.memberPrice.toLocaleString(locale)})}
+                            </span>
+                        ) : null}
+                    </dd>
+                </div>
+                <div>
+                    <dt>{text('Kind')}</dt>
+                    <dd>{typeLabels[item.type]}</dd>
+                </div>
+                {item.creator ? (
+                    <div>
+                        <dt>{text('Made by')}</dt>
+                        <dd>{item.creator}</dd>
+                    </div>
+                ) : null}
+                {item.stock > 0 && typeof item.remaining === 'number' ? (
+                    <div>
+                        <dt>{text('Left')}</dt>
+                        <dd>{item.remaining.toLocaleString(locale)}</dd>
+                    </div>
+                ) : null}
+            </dl>
+            <p className={styles.dialogNote}>{note}</p>
+            {blocked ? (
+                <Notice variant="error">
+                    {text('Your browser blocked the rotur.dev window. Allow pop-ups for MistWarp and try again.')}
+                </Notice>
+            ) : null}
+            <a className={styles.dialogLink} href={itemPageUrl(item.id)} target="_blank" rel="noopener noreferrer">
+                {text('See it on rotur.dev')}<ExternalLink size={14} aria-hidden="true" />
+            </a>
+        </Modal>
+    );
+};
+
+const Shop = () => {
+    const {text} = useCommunityIntl();
+    const typeLabels = useTypeLabels();
+    const {user} = useUser();
+    const username = (user && user.username) || '';
+    const displayName = username || text('Someone');
+    const [searchParams, setSearchParams] = useSearchParams();
+    const [storefront, setStorefront] = useState(null);
+    const [failed, setFailed] = useState(false);
+    const [attempt, setAttempt] = useState(0);
+    const [wardrobe, setWardrobe] = useState(null);
+    const [canSeeOwned, setCanSeeOwned] = useState(null);
+    const [allowing, setAllowing] = useState(false);
+    const [opening, setOpening] = useState(false);
+    const [blocked, setBlocked] = useState(false);
+    const [toast, setToast] = useState('');
+    const [spent, setSpent] = useState(0);
+    const checkout = useRef(null);
+    const viewer = useRef(username);
+    viewer.current = username;
+
+    useEffect(() => {
+        let stale = false;
+        setFailed(false);
+        fetchStorefront(getRoturToken() || null)
+            .then(data => !stale && setStorefront(data))
+            .catch(() => !stale && setFailed(true));
+        return () => {
+            stale = true;
+        };
+    }, [attempt, username]);
+
+    const loadWardrobe = useCallback(async () => {
+        const context = viewer.current;
+        if (!context) {
+            setWardrobe(null);
+            setCanSeeOwned(null);
+            return;
+        }
+        const allowed = await ensureScopes([VIEW_SCOPE]);
+        if (viewer.current !== context) return;
+        setCanSeeOwned(allowed);
+        const token = getRoturToken();
+        if (!allowed || !token) {
+            setWardrobe(null);
+            return;
+        }
+        try {
+            const next = await fetchWardrobe(token);
+            if (viewer.current === context) setWardrobe(next);
+        } catch (e) {
+            if (viewer.current === context) setWardrobe(null);
+        }
+    }, []);
+
+    useEffect(() => {
+        loadWardrobe();
+    }, [username, loadWardrobe]);
+
+    useEffect(() => () => {
+        if (checkout.current) checkout.current.stop();
+    }, []);
+
+    const layout = useMemo(() => (storefront ? shopLayout(storefront) : null), [storefront]);
+    const items = useMemo(() => {
+        const byId = new Map();
+        if (!storefront) return byId;
+        for (const collection of storefront.collections) {
+            for (const item of collection.items) byId.set(item.id, item);
+        }
+        for (const item of storefront.individuals) byId.set(item.id, item);
+        return byId;
+    }, [storefront]);
+
+    const openId = searchParams.get('item') || '';
+    const openItem = items.get(openId) || null;
+    const setOpenId = id => {
+        const params = new URLSearchParams(searchParams);
+        if (id) params.set('item', id);
+        else params.delete('item');
+        setSearchParams(params, {replace: !id});
+        setBlocked(false);
+    };
+
+    const allow = async () => {
+        setAllowing(true);
+        try {
+            if (await ensureScopes([VIEW_SCOPE], {prompt: true})) await loadWardrobe();
+        } finally {
+            setAllowing(false);
+        }
+    };
+
+    const startCheckout = item => {
+        if (checkout.current) checkout.current.stop();
+        setBlocked(false);
+        const opened = openCheckout(item.id, {
+            onResult: result => {
+                if (result.status === 'bought') {
+                    setWardrobe(current => (current ?
+                        {...current, owned: new Set([...current.owned, result.id])} :
+                        {owned: new Set([result.id]), wearing: new Map()}));
+                    setToast(text('{value1} is yours.', {value1: (items.get(result.id) || item).name}));
+                    setSpent(value => value + 1);
+                } else {
+                    setToast(text('You are now wearing {value1}.', {value1: (items.get(result.id) || item).name}));
+                }
+                loadWardrobe();
+            },
+            onClosed: () => {
+                checkout.current = null;
+                setOpening(false);
+                loadWardrobe();
+            }
+        }, checkoutHost());
+        if (!opened) {
+            setBlocked(true);
+            return;
+        }
+        checkout.current = opened;
+        setOpening(true);
+    };
+
+    const gridProps = {wardrobe, onOpen: setOpenId, username, displayName};
+
+    let body;
+    if (failed) {
+        body = (
+            <StatusMessage error onRetry={() => setAttempt(value => value + 1)}>
+                {text('Could not load the shop from Rotur.')}
+            </StatusMessage>
+        );
+    } else if (!layout) {
+        body = <StatusMessage />;
+    } else {
+        body = (
+            <div className={styles.sections}>
+                {layout.lead ? (
+                    <Lead collection={layout.lead}>
+                        {layout.lead.items.length ? <ItemGrid items={layout.lead.items} {...gridProps} /> : null}
+                    </Lead>
+                ) : null}
+                {layout.shelves.map(collection => (
+                    <section key={collection.id} aria-labelledby={`shop-${collection.id}`}>
+                        <SectionHeading
+                            id={`shop-${collection.id}`}
+                            as="h2"
+                            icon={TYPE_ICONS[mainType(collection)] || Shirt}
+                            title={collection.name}
+                            lead={collection.description || null}
+                            count={collection.items.length}
+                        />
+                        <ItemGrid items={collection.items} {...gridProps} />
+                    </section>
+                ))}
+                {layout.groups.map(group => (
+                    <section key={group.type} aria-labelledby={`shop-type-${group.type}`}>
+                        <SectionHeading
+                            id={`shop-type-${group.type}`}
+                            as="h2"
+                            icon={TYPE_ICONS[group.type]}
+                            title={typeLabels[group.type]}
+                            count={group.items.length}
+                        />
+                        <ItemGrid items={group.items} {...gridProps} />
+                    </section>
+                ))}
+            </div>
+        );
+    }
+
+    return (
+        <main className={styles.page}>
+            <PageHeader
+                icon={ShoppingBag}
+                title={text('Shop')}
+                // eslint-disable-next-line max-len
+                lead={text('Overlays, backgrounds and more for your Rotur profile. You buy on rotur.dev, and wear them on MistWarp and everywhere else on Rotur.')}
+                actions={(
+                    <Button as="a" href={ROTUR_STORE} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink size={16} />{text('Open on rotur.dev')}
+                    </Button>
+                )}
+            />
+            <ShopBalance username={username} refresh={spent} />
+            {user && canSeeOwned === false ? (
+                <Notice
+                    className={styles.notice}
+                    action={(
+                        <Button size="small" onClick={allow} busy={allowing} busyLabel={text('Waiting for Rotur…')}>
+                            <Shirt size={15} />{text('Show what I own')}
+                        </Button>
+                    )}
+                >
+                    {text('Let MistWarp see which cosmetics you own and wear, so the shop can mark them.')}
+                </Notice>
+            ) : null}
+            {body}
+            {openItem ? (
+                <ItemDialog
+                    item={openItem}
+                    owned={Boolean(wardrobe && wardrobe.owned.has(openItem.id))}
+                    wearing={isWearing(wardrobe, openItem.id)}
+                    onClose={() => setOpenId('')}
+                    onCheckout={() => startCheckout(openItem)}
+                    opening={opening}
+                    blocked={blocked}
+                    username={username}
+                    displayName={displayName}
+                />
+            ) : null}
+            {toast ? <Toast onDismiss={() => setToast('')}>{toast}</Toast> : null}
+        </main>
+    );
+};
+
+export default Shop;

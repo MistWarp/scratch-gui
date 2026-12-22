@@ -3,7 +3,7 @@ import React, {useState, useEffect, useRef} from 'react';
 import {Link, useLocation, useNavigate} from 'react-router-dom';
 import {
     Search, Compass, Plus, FolderOpen, Bell, LogIn,
-    Layers3, House, Crown, BookOpen, GraduationCap
+    Layers3, House, Crown, BookOpen, GraduationCap, ShoppingBag
 } from 'lucide-react';
 import {useUser} from '../UserContext.jsx';
 import api, {editorUrl, projectUrl} from '../api';
@@ -512,7 +512,6 @@ const NavBar = () => {
                     />
                     <span className={styles.brandText}>
                         <span className={styles.wordmark}>{communityText('MistWarp')}</span>
-                        <span className={styles.beta}>{communityText('Beta')}</span>
                     </span>
                 </Link>
 
@@ -581,6 +580,17 @@ const NavBar = () => {
                             aria-label={communityText('Memberships')}
                         >
                             <Crown size={19} />
+                        </Link>
+                    )}
+                    {isStudent ? null : (
+                        <Link
+                            to="/shop"
+                            className={styles.iconLink}
+                            title={communityText('Shop')}
+                            aria-label={communityText('Shop')}
+                            aria-current={location.pathname === '/shop' ? 'page' : null}
+                        >
+                            <ShoppingBag size={19} />
                         </Link>
                     )}
                     {user ? (

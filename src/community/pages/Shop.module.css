@@ -1,0 +1,194 @@
+.page {
+    max-width: var(--maxw);
+    margin: 0 auto;
+    padding: var(--page-pad);
+}
+
+.notice {
+    margin-bottom: var(--space-5);
+}
+
+.sections {
+    display: flex;
+    flex-direction: column;
+    gap: var(--section-gap);
+}
+
+.lead {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.leadBanner {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: var(--bg-card);
+}
+
+.leadArt {
+    display: block;
+    width: 100%;
+    height: 240px;
+    object-fit: cover;
+}
+
+.leadText {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-5);
+}
+
+.leadTitle {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    font-size: var(--fs-3xl);
+    font-weight: 700;
+}
+
+.leadDescription {
+    max-width: 640px;
+    margin: 0;
+    font-size: var(--fs-md);
+    line-height: 1.5;
+    color: var(--text-dim);
+}
+
+.leadWhen {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    color: var(--text-faint);
+}
+
+.grid {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.card:hover > span:first-child {
+    background: var(--bg-raised);
+}
+
+.card:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.cardName {
+    padding: 4px 2px 0;
+    overflow: hidden;
+    font-size: var(--fs-md);
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cardMeta,
+.cardOwned {
+    padding: 0 2px;
+    font-size: var(--fs-sm);
+    color: var(--text-dim);
+}
+
+.cardOwned {
+    font-weight: 600;
+    color: var(--accent-strong);
+}
+
+.dialog {
+    width: min(560px, 100%);
+}
+
+.dialogDescription {
+    margin: var(--space-4) 0 0;
+    font-size: var(--fs-md);
+    line-height: 1.5;
+    color: var(--text-dim);
+}
+
+.facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: var(--space-3);
+    margin: var(--space-4) 0 0;
+}
+
+.facts div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.facts dt {
+    font-size: var(--fs-xs);
+    color: var(--text-faint);
+}
+
+.facts dd {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    font-size: var(--fs-md);
+    font-weight: 600;
+}
+
+.memberPrice {
+    font-size: var(--fs-xs);
+    font-weight: 400;
+    color: var(--text-dim);
+}
+
+.dialogNote {
+    margin: var(--space-4) 0 0;
+    font-size: var(--fs-sm);
+    color: var(--text-dim);
+}
+
+.dialogLink {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: var(--space-3);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--accent-strong);
+}
+
+@media (max-width: 620px) {
+    .leadArt {
+        height: 160px;
+    }
+
+    .leadText {
+        padding: var(--space-4);
+    }
+
+    .leadTitle {
+        font-size: var(--fs-2xl);
+    }
+}

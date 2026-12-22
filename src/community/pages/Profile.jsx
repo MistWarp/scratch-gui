@@ -4,7 +4,7 @@ import React, {useEffect, useState, useCallback, useMemo, useRef} from 'react';
 import {useLocation, useNavigate, useParams, Link} from 'react-router-dom';
 import {
     UserPlus, UserCheck, MoreHorizontal, ExternalLink, Activity, MessagesSquare, MessageSquare, MessageSquareOff, Pencil, Flag, Coins, Star, Ban,
-    VolumeX, FolderKanban, Palette, Gamepad2, Library, UserX, EyeOff, ShieldCheck
+    VolumeX, FolderKanban, Palette, Gamepad2, Library, UserX, EyeOff, ShieldCheck, Shirt
 } from 'lucide-react';
 import api, {projectUrl} from '../api';
 import rotur from '../rotur';
@@ -610,6 +610,9 @@ const Profile = () => {
                     <>
                         <Button as="a" variant="primary" href={PROFILE_EDITOR} target="_blank" rel="noreferrer">
                             <Pencil size={15} />{communityText('Edit MistWarp profile')}
+                        </Button>
+                        <Button as={Link} to="/shop">
+                            <Shirt size={15} />{communityText('Customise')}
                         </Button>
                         <Button as="a" href="https://rotur.dev/account/profile" target="_blank" rel="noreferrer">
                             <ExternalLink size={15} />{communityText('Default profile')}
