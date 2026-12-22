@@ -197,7 +197,7 @@ const HomeHero = ({loading, login, username}) => {
     if (loading && !hasWall) return null;
     const perRow = layout ? Math.ceil(layout.length / (Math.round(layout.tile * TILE_RATIO) + WALL_GAP)) + 1 : 0;
     return (
-        <section className={username ? `${styles.hero} ${styles.compact}` : styles.hero}>
+        <section className={styles.hero}>
             <div className={styles.inner}>
                 <div className={styles.copy}>
                     {loading ? null : username ? <SignedInCopy username={username} /> : <SignedOutCopy login={login} />}
