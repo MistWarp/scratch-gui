@@ -124,6 +124,7 @@ describe('follower and following counts', () => {
     test('every cosmetic someone wears shows on their profile', async () => {
         rotur.profile.mockResolvedValue({
             username: 'alice',
+            status: {presence: 'dnd', status: 'making a game'},
             background: 'https://cdn.test/card.mp4',
             profile_overlay: 'https://cdn.test/snow.webp',
             profile_wallpaper: 'https://cdn.test/stars.mp4',
@@ -143,6 +144,8 @@ describe('follower and following counts', () => {
         expect(card.querySelector('[data-profile-overlay] img').getAttribute('src')).toBe('https://cdn.test/snow.webp');
         expect(wrapper.find('ProfileWallpaper').find('video')
             .prop('src')).toBe('https://cdn.test/stars.mp4');
+        expect(card.textContent).toContain('making a game');
+        expect(card.textContent).toContain('Do not disturb');
         expect(wrapper.find('ProfileWearing').text()).toContain('alice is hacking');
         expect(links(wrapper)).toContain('/shop?item=moon');
         expect(links(wrapper)).not.toContain('/shop?item=old');

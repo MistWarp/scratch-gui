@@ -31,6 +31,7 @@
     --mw-text: #eeeeef;
     --text-dim: #d2d2d8;
     --text-faint: #b4b4bd;
+    --accent-strong: color-mix(in srgb, var(--accent) 45%, #ffffff);
 }
 
 .body {

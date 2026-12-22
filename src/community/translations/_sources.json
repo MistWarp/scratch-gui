@@ -3259,14 +3259,14 @@
     "src/community/components/ProfileCard.jsx:146"
   ],
   "Joined {value1}": [
-    "src/community/components/ProfileCard.jsx:155"
+    "src/community/components/ProfileCard.jsx:156"
   ],
   "Account #{value1}": [
-    "src/community/components/ProfileCard.jsx:161",
+    "src/community/components/ProfileCard.jsx:162",
     "src/community/pages/Leaderboard.jsx:162"
   ],
   "Connections": [
-    "src/community/components/ProfileCard.jsx:167"
+    "src/community/components/ProfileCard.jsx:168"
   ],
   "Scratch": [
     "src/community/components/ProfileConnections.jsx:31"

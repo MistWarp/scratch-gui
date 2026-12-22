@@ -14,7 +14,7 @@ import ActivityCard from './ActivityCard.jsx';
 import ProfileBadges from './ProfileBadges.jsx';
 import ProfileConnections from './ProfileConnections.jsx';
 import RichText, {splitParts} from './RichText.jsx';
-import {userPresence} from './UserStatus.jsx';
+import UserStatus, {userPresence} from './UserStatus.jsx';
 import styles from './ProfileCard.module.css';
 
 export const bioPreview = text => {
@@ -60,7 +60,7 @@ export const cardOptions = (profile, name, poster = '') => {
 };
 
 const accentOnly = theme => Object.fromEntries(
-    Object.entries(theme).filter(([token]) => token.startsWith('--accent'))
+    Object.entries(theme).filter(([token]) => token.startsWith('--accent') && token !== '--accent-strong')
 );
 
 const ProfileCard = ({profile, name, theme, poster, isSelf, year, badges, onBadgesChange, children}) => {
@@ -148,6 +148,7 @@ const ProfileCard = ({profile, name, theme, poster, isSelf, year, badges, onBadg
                         ) : null}
                     </section>
                     <section className={classNames(styles.facts, styles.details)}>
+                        {profile.status ? <UserStatus status={{presence: profile.status.presence}} /> : null}
                         {location ? <span><MapPin size={14} aria-hidden="true" />{location}</span> : null}
                         {year ? (
                             <span>
