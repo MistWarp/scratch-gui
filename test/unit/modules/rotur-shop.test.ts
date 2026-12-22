@@ -3,6 +3,8 @@ import {
     byTypeFirst,
     checkoutUrl,
     fetchStorefront,
+    fetchWorn,
+    inShop,
     isWearing,
     normalizeStorefront,
     normalizeWardrobe,
@@ -173,4 +175,19 @@ test('a blocked popup opens nothing', () => {
     fake.host.open = () => null;
     expect(openCheckout('halo', {onResult: jest.fn(), onClosed: jest.fn()}, fake.host)).toBeNull();
     expect(fake.listeners.size).toBe(0);
+});
+
+test('reads what an account wears, one item for each slot', async () => {
+    const body = {active_cosmetics: {
+        wallpaper: {id: 'stars', cosmetic_type: 'wallpaper', tier: 'rare'},
+        overlay: {id: 'halo', cosmetic_type: 'overlay', tier: 'rare', status: 'retired'},
+        background: {id: 'stars', cosmetic_type: 'wallpaper'},
+        typing_indicator: null
+    }};
+    const fetchImpl = jest.fn(() => Promise.resolve({
+        ok: true, json: () => Promise.resolve(body)
+    } as unknown as Response));
+    const worn = await fetchWorn('a b', fetchImpl);
+    expect(fetchImpl).toHaveBeenCalledWith('https://api.rotur.dev/v2/users/a%20b/cosmetics', expect.anything());
+    expect(worn.map(entry => [entry.id, inShop(entry)])).toEqual([['halo', false], ['stars', true]]);
 });

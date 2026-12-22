@@ -4027,5 +4027,12 @@
   "You confirm on rotur.dev in its own window. It stays on your Rotur account.": "You confirm on rotur.dev in its own window. It stays on your Rotur account.",
   "Where it shows": "Where it shows",
   "Overlays, backgrounds and more for your Rotur profile. You buy on rotur.dev, and what you wear follows you across Rotur.": "Overlays, backgrounds and more for your Rotur profile. You buy on rotur.dev, and what you wear follows you across Rotur.",
-  "Your name": "Your name"
+  "Your name": "Your name",
+  "This profile is private. Only their friends can see it.": "This profile is private. Only their friends can see it.",
+  "Avatar overlay": "Avatar overlay",
+  "Profile overlay": "Profile overlay",
+  "Background": "Background",
+  "Wallpaper": "Wallpaper",
+  "Typing indicator": "Typing indicator",
+  "Behind your whole profile page, on MistWarp and rotur.dev.": "Behind your whole profile page, on MistWarp and rotur.dev."
 }

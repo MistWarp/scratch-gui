@@ -3,10 +3,11 @@ import {act} from 'react-dom/test-utils';
 import {mount} from 'enzyme';
 import {MemoryRouter, Route, Routes} from 'react-router-dom';
 import Profile from '../../src/community/pages/Profile.jsx';
-import {bioPreview} from '../../src/community/components/ProfileHeader.jsx';
+import {bioPreview} from '../../src/community/components/ProfileCard.jsx';
 import Following from '../../src/community/pages/Following.jsx';
 import api from '../../src/community/api';
 import rotur from '../../src/community/rotur';
+import {fetchWorn, normalizeWorn} from '../../src/modules/rotur-shop';
 import {setMockUser} from '../../src/community/UserContext.jsx';
 
 jest.mock('../../src/community/api', () => ({
@@ -65,11 +66,21 @@ const settle = async wrapper => {
 
 const links = wrapper => wrapper.find('a').map(link => link.prop('href'));
 
+jest.mock('../../src/modules/rotur-shop', () => ({
+    ...jest.requireActual('../../src/modules/rotur-shop'),
+    fetchWorn: jest.fn()
+}));
+
 describe('follower and following counts', () => {
+    beforeAll(() => {
+        Object.defineProperty(HTMLMediaElement.prototype, 'muted', {configurable: true, value: true, writable: true});
+    });
+
     beforeEach(() => {
         jest.clearAllMocks();
         setMockUser(null);
         api.getUser.mockResolvedValue({banned: false, projects: []});
+        fetchWorn.mockResolvedValue([]);
         api.userReviews.mockResolvedValue({reviews: []});
         api.themes.mockResolvedValue({themes: []});
         rotur.profile.mockResolvedValue({username: 'alice', followers: 97, following: 31});
@@ -82,6 +93,8 @@ describe('follower and following counts', () => {
         const wrapper = render('/users/alice');
         await settle(wrapper);
         expect(banner).not.toHaveBeenCalled();
+        expect(fetchWorn).not.toHaveBeenCalled();
+        expect(wrapper.text()).toContain('This profile is private.');
         expect(wrapper.text()).not.toMatch(/\d+(followers|following)/);
         wrapper.unmount();
         banner.mockRestore();
@@ -105,6 +118,37 @@ describe('follower and following counts', () => {
         await settle(wrapper);
         expect(wrapper.text()).toContain('Not allowed');
         expect(wrapper.text()).not.toMatch(/\d+followers/);
+        wrapper.unmount();
+    });
+
+    test('every cosmetic someone wears shows on their profile', async () => {
+        rotur.profile.mockResolvedValue({
+            username: 'alice',
+            status: {presence: 'dnd', status: 'making a game'},
+            background: 'https://cdn.test/card.mp4',
+            profile_overlay: 'https://cdn.test/snow.webp',
+            profile_wallpaper: 'https://cdn.test/stars.mp4',
+            profile_wallpaper_poster: 'https://cdn.test/stars.jpg'
+        });
+        fetchWorn.mockResolvedValue(normalizeWorn({active_cosmetics: {
+            background: {
+                id: 'moon', cosmetic_type: 'background', name: 'Moon', tier: 'epic', poster_url: 'https://cdn.test/moon.jpg'
+            },
+            typing_indicator: {id: 'old', cosmetic_type: 'typing_indicator', typing_text: 'is hacking'}
+        }}));
+        const wrapper = render('/users/alice');
+        await settle(wrapper);
+        const card = wrapper.getDOMNode().querySelector('.rotur-ui');
+        expect(card.querySelector('h1').textContent).toBe('alice');
+        expect(card.querySelector('[data-profile-cover] img').getAttribute('src')).toBe('https://cdn.test/moon.jpg');
+        expect(card.querySelector('[data-profile-overlay] img').getAttribute('src')).toBe('https://cdn.test/snow.webp');
+        expect(wrapper.find('ProfileWallpaper').find('video')
+            .prop('src')).toBe('https://cdn.test/stars.mp4');
+        expect(card.textContent).toContain('making a game');
+        expect(card.textContent).toContain('Do not disturb');
+        expect(wrapper.find('ProfileWearing').text()).toContain('alice is hacking');
+        expect(links(wrapper)).toContain('/shop?item=moon');
+        expect(links(wrapper)).not.toContain('/shop?item=old');
         wrapper.unmount();
     });
 

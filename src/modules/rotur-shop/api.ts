@@ -1,4 +1,6 @@
-import {normalizeStorefront, type CosmeticType, type Storefront} from './storefront';
+import {
+    COSMETIC_TYPES, normalizeItem, normalizeStorefront, type CosmeticType, type ShopItem, type Storefront
+} from './storefront';
 
 export const ROTUR_API = 'https://api.rotur.dev';
 
@@ -75,3 +77,24 @@ export const isWearing = (wardrobe: Wardrobe | null, id: string): boolean => {
     }
     return false;
 };
+
+export const normalizeWorn = (raw: unknown): ShopItem[] => {
+    const body = typeof raw === 'object' && raw !== null ? raw as Record<string, unknown> : {};
+    const active = body.active_cosmetics;
+    if (typeof active !== 'object' || active === null) return [];
+    const slots = active as Record<string, unknown>;
+    const worn: ShopItem[] = [];
+    for (const type of COSMETIC_TYPES) {
+        const item = normalizeItem(slots[type]);
+        if (item?.type === type) worn.push(item);
+    }
+    return worn;
+};
+
+export const fetchWorn = async (username: string, fetchImpl: Fetch = fetch): Promise<ShopItem[]> => (
+    normalizeWorn(await getJson(`/v2/users/${encodeURIComponent(username)}/cosmetics`, null, fetchImpl))
+);
+
+export const inShop = (item: ShopItem): boolean => (
+    item.tier !== '' && item.status !== 'retired' && item.status !== 'vaulted' && !item.id.startsWith('custom')
+);

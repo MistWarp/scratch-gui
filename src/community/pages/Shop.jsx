@@ -63,7 +63,7 @@ const usePlaces = () => {
         overlay: text('Around your avatar, on MistWarp and across Rotur.'),
         profile_overlay: text('Over your profile, on MistWarp and across Rotur.'),
         background: text('Behind your profile, on MistWarp and across Rotur.'),
-        wallpaper: text('Behind your whole profile page on rotur.dev.'),
+        wallpaper: text('Behind your whole profile page, on MistWarp and rotur.dev.'),
         typing_indicator: text('Beside your name while you type in Rotur chat apps like originChats.')
     };
 };
