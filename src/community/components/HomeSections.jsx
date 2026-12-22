@@ -249,33 +249,35 @@ export const PlayingSection = ({username}) => {
             active = false;
         };
     }, [username]);
-    if (!games || !games.length) return null;
+    if (games ? !games.length : !username) return null;
     return (
         <HomeSection
             id="home-playing-heading"
             title={text('Continue playing')}
             action={username ? <QuietLink to={`/users/${username}/library`}>{text('Library')}</QuietLink> : null}
         >
-            <ul className={styles.rows}>
-                {games.map(project => (
-                    <ProjectRow
-                        key={project.id}
-                        to={projectUrl(project)}
-                        title={project.title}
-                        meta={updatedSincePlayed(project) ? (
-                            <span className={styles.metaSplit}>
-                                <span className={styles.metaOwner}>{project.owner}</span>
-                                <span className={styles.updated}>{text('Updated since you played')}</span>
-                            </span>
-                        ) : project.owner}
-                        media={<ProjectThumbnail
-                            project={project}
-                            fallbackClassName={styles.fallback}
-                            lazy
-                        />}
-                    />
-                ))}
-            </ul>
+            {games ? (
+                <ul className={styles.rows}>
+                    {games.map(project => (
+                        <ProjectRow
+                            key={project.id}
+                            to={projectUrl(project)}
+                            title={project.title}
+                            meta={updatedSincePlayed(project) ? (
+                                <span className={styles.metaSplit}>
+                                    <span className={styles.metaOwner}>{project.owner}</span>
+                                    <span className={styles.updated}>{text('Updated since you played')}</span>
+                                </span>
+                            ) : project.owner}
+                            media={<ProjectThumbnail
+                                project={project}
+                                fallbackClassName={styles.fallback}
+                                lazy
+                            />}
+                        />
+                    ))}
+                </ul>
+            ) : <RowsSkeleton count={3} />}
         </HomeSection>
     );
 };

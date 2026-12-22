@@ -127,3 +127,18 @@ test('offers a retry when your projects fail to load', async () => {
     expect(wrapper.find('a[href="/editor#mw-a"]').length).toBeGreaterThan(0);
     await act(async () => wrapper.unmount());
 });
+
+test('holds the Continue playing column while play history loads, then drops it when there is none', async () => {
+    let resolvePlays;
+    api.myProjectPage.mockResolvedValue({projects: [], total: 0});
+    api.getUser.mockImplementationOnce(() => new Promise(resolve => {
+        resolvePlays = resolve;
+    }));
+    const wrapper = render(<Home />);
+    await flush(wrapper);
+    expect(wrapper.find('h2#home-playing-heading')).toHaveLength(1);
+    resolvePlays({recentActivity: []});
+    await flush(wrapper);
+    expect(wrapper.find('h2#home-playing-heading')).toHaveLength(0);
+    await act(async () => wrapper.unmount());
+});
