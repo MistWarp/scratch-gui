@@ -72,23 +72,25 @@ describe('originchats reducer', () => {
     });
 
     test('messages_get, message_new, edit and delete update the channel', () => {
-        let state = applyFrame(initialState(), {cmd: 'messages_get', channel: 'general', val: [message('a', 1)], at_start: true});
+        let state = applyFrame(initialState(), {cmd: 'messages_get', channel: 'general', val: {messages: [message('a', 1)], at_start: true}});
         expect(state.history.general).toEqual({loaded: true, loading: false, atStart: true});
-        state = applyFrame(state, {cmd: 'message_new', channel: 'general', message: message('b', 2)});
-        state = applyFrame(state, {cmd: 'message_edit', channel: 'general', id: 'a', message: {...message('a', 1), content: 'hi', edited: true}});
+        state = applyFrame(state, {cmd: 'message_new', channel: 'general', val: message('b', 2)});
+        state = applyFrame(state, {cmd: 'message_edit', channel: 'general', val: {...message('a', 1), content: 'hi', edited: true}});
         expect(state.messages.general.map(item => item.content)).toEqual(['hi', 'b']);
-        state = applyFrame(state, {cmd: 'message_delete', channel: 'general', id: 'b'});
+        state = applyFrame(state, {cmd: 'message_delete', channel: 'general', val: 'b'});
         expect(state.messages.general.map(item => item.id)).toEqual(['a']);
     });
 
-    test('history pages from the DM server arrive under messages instead of val', () => {
+    test('a history page says whether older messages remain', () => {
         const state = applyFrame(initialState(true), {
             cmd: 'messages_get',
             channel: 'HoAqvHXhuM',
-            at_start: false,
-            at_end: true,
-            messages: [message('b', 2), message('a', 1)],
-            range: {start: 0, end: 50, limit: 50}
+            val: {
+                messages: [message('b', 2), message('a', 1)],
+                range: {start: 0, end: 50, limit: 50},
+                at_start: false,
+                at_end: true
+            }
         });
         expect(state.messages.HoAqvHXhuM.map(item => item.id)).toEqual(['a', 'b']);
         expect(state.history.HoAqvHXhuM).toEqual({loaded: true, loading: false, atStart: false});
@@ -101,49 +103,93 @@ describe('originchats reducer', () => {
     });
 
     test('presence events track who is online', () => {
-        let state = applyFrame(initialState(), {cmd: 'users_list',
-            users: [
+        let state = applyFrame(initialState(), {cmd: 'users_get',
+            val: [
                 {username: 'Ann', status: {status: 'online'}},
-                {username: 'bob', status: {status: 'offline'}}
+                {username: 'bob', status: {status: 'offline'}},
+                {username: 'cat', status: {status: 'invisible'}}
             ]});
-        state = applyFrame(state, {cmd: 'user_connect', user: {username: 'bob'}});
+        expect(onlineUsers(state).map(user => user.username)).toEqual(['Ann']);
+        state = applyFrame(state, {cmd: 'user_connect', val: {username: 'bob'}});
         expect(onlineUsers(state).map(user => user.username)).toEqual(['Ann', 'bob']);
-        state = applyFrame(state, {cmd: 'user_disconnect', username: 'Ann'});
+        state = applyFrame(state, {cmd: 'user_disconnect', val: {username: 'Ann'}});
         expect(onlineUsers(state).map(user => user.username)).toEqual(['bob']);
+        state = applyFrame(state, {cmd: 'status_get', val: {user: {id: '2', username: 'bob'}, status: {status: 'dnd', text: 'busy'}}});
+        expect(state.users.bob.status).toEqual({status: 'dnd', text: 'busy'});
     });
 
-    test('users_list merges into known users instead of dropping people learned from user_join', () => {
+    test('users_get merges into known users instead of dropping people learned from user_join', () => {
         let state = applyFrame(initialState(), {cmd: 'user_join',
-            user: {
+            val: {
                 username: 'USR:discord_42', nickname: 'Pixel', cracked: true, status: {status: 'offline'}
             }});
-        state = applyFrame(state, {cmd: 'users_list', users: [{username: 'Ann', status: {status: 'online'}}]});
+        state = applyFrame(state, {cmd: 'users_get', val: [{username: 'Ann', status: {status: 'online'}}]});
         expect(state.users['usr:discord_42'].nickname).toBe('Pixel');
-        expect(state.users.ann.status.status).toBe('online');
-        state = applyFrame(state, {cmd: 'users_online', users: [{username: 'Ann'}]});
         expect(onlineUsers(state).map(user => user.username)).toEqual(['Ann']);
+    });
+
+    test('users_get marks people who left while disconnected as offline', () => {
+        const ann = {username: 'Ann', nickname: 'Annie', status: {status: 'online'}};
+        const bob = {username: 'bob', status: {status: 'online'}};
+        let state = applyFrame(initialState(), {cmd: 'users_get', val: [ann, bob]});
+        state = applyFrame(state, {cmd: 'users_get', val: [bob]});
+        expect(onlineUsers(state).map(user => user.username)).toEqual(['bob']);
+        expect(state.users.ann.nickname).toBe('Annie');
     });
 
     test('user_join records a member without marking them online, user_connect does', () => {
-        let state = applyFrame(initialState(), {cmd: 'users_online', users: [{username: 'Ann'}]});
-        state = applyFrame(state, {cmd: 'user_join', user: {username: 'bob', status: {status: 'offline'}}});
+        let state = applyFrame(initialState(), {cmd: 'users_get', val: [{username: 'Ann', status: {status: 'online'}}]});
+        state = applyFrame(state, {cmd: 'user_join', val: {username: 'bob', status: {status: 'offline'}}});
         expect(onlineUsers(state).map(user => user.username)).toEqual(['Ann']);
-        state = applyFrame(state, {cmd: 'user_connect', user: {username: 'bob', nickname: 'Bobby'}});
+        state = applyFrame(state, {cmd: 'user_connect', val: {username: 'bob', nickname: 'Bobby'}});
         expect(onlineUsers(state).map(user => user.username)).toEqual(['Ann', 'bob']);
         expect(state.users.bob.nickname).toBe('Bobby');
-        state = applyFrame(state, {cmd: 'user_clients', username: 'bob', clients: ['web'], devices: ['computer']});
+        state = applyFrame(state, {cmd: 'user_clients', val: {user: {id: '2', username: 'bob'}, clients: ['web'], devices: ['computer']}});
         expect(state.users.bob.clients).toEqual(['web']);
-        state = applyFrame(state, {cmd: 'user_leave', username: 'bob'});
+        state = applyFrame(state, {cmd: 'user_leave', val: {id: '2', username: 'bob'}});
         expect(state.users.bob).toBeUndefined();
         expect(onlineUsers(state).map(user => user.username)).toEqual(['Ann']);
     });
 
+    test('profile events change only the fields they carry', () => {
+        const user = {id: '1', username: 'Ann'};
+        let state = applyFrame(initialState(), {cmd: 'users_get', val: [{...user, nickname: 'Annie', roles: ['user']}]});
+        state = applyFrame(state, {cmd: 'user_update', val: {user, roles: ['user', 'admin'], color: '#f00'}});
+        expect(state.users.ann).toMatchObject({nickname: 'Annie', roles: ['user', 'admin'], color: '#f00'});
+        state = applyFrame(state, {cmd: 'nickname_update', val: {user, nickname: 'Anna'}});
+        expect(state.users.ann).toMatchObject({nickname: 'Anna', roles: ['user', 'admin']});
+        state = applyFrame(state, {cmd: 'nickname_remove', val: user});
+        expect(state.users.ann.nickname).toBe(null);
+        expect(applyFrame(state, {cmd: 'user_update', val: {user: {username: 'stranger'}, nickname: 'x'}})).toBe(state);
+    });
+
+    test('roles, emoji and referenced messages are read from val', () => {
+        let state = applyFrame(initialState(), {cmd: 'roles_get', val: {roles: {admin: {id: 'r1'}}, payee: ''}});
+        state = applyFrame(state, {cmd: 'assets_get', val: {type: 'emoji', emojis: {7: {name: 'wave', fileName: 'wave.png'}}}});
+        state = applyFrame(state, {cmd: 'assets_get', val: {type: 'sticker', stickers: {8: {name: 'nope'}}}});
+        state = applyFrame(state, {cmd: 'message_get', channel: 'general', val: message('old', 1)});
+        expect(state.roles).toEqual({admin: {id: 'r1'}});
+        expect(Object.keys(state.emojis)).toEqual(['7']);
+        expect(state.emojis[7]).toMatchObject({name: 'wave', fileName: 'wave.png'});
+        expect(state.referenced.general.old.content).toBe('old');
+    });
+
+    test('rate limits and errors reach the composer', () => {
+        let state = applyFrame(initialState(), {cmd: 'rate_limit', src: 'message_new', val: {reason: 'Slow', length: 4200, cooldown: 10}});
+        expect(state.notice).toEqual({kind: 'rate_limit', length: 4200, cooldown: 10});
+        state = applyFrame(state, {cmd: 'error', src: 'message_new', val: 'Nope'});
+        expect(state.notice).toEqual({kind: 'error', text: 'Nope'});
+        state = {...state, history: {general: {loading: true}}};
+        state = applyFrame(state, {cmd: 'rate_limit', src: 'messages_get', channel: 'general', val: {length: 1000}});
+        expect(state.history.general.loading).toBe(false);
+    });
+
     test('typing ignores the current user and clears when they send', () => {
-        let state = applyFrame(initialState(), {cmd: 'ready', user: {username: 'me'}});
-        state = applyFrame(state, {cmd: 'typing', channel: 'general', user: 'me', duration: 6000});
-        state = applyFrame(state, {cmd: 'typing', channel: 'general', user: 'ann', duration: 6000});
+        let state = applyFrame(initialState(), {cmd: 'ready', val: {user: {username: 'me'}}});
+        state = applyFrame(state, {cmd: 'typing', channel: 'general', val: {user: {username: 'me'}, duration: 6000}});
+        state = applyFrame(state, {cmd: 'typing', channel: 'general', val: {user: {username: 'ann'}, duration: 6000}});
         expect(activeTyping(state, 'general').map(entry => entry.name)).toEqual(['ann']);
-        state = applyFrame(state, {cmd: 'message_new', channel: 'general', message: message('a', 1, 'ann')});
+        state = applyFrame(state, {cmd: 'message_new', channel: 'general', val: message('a', 1, 'ann')});
         expect(activeTyping(state, 'general')).toEqual([]);
     });
 });
@@ -163,10 +209,10 @@ describe('ChatConnection', () => {
         expect(getValidator).toHaveBeenCalledWith('originChats-https://chats.mistwarp.org-key');
         expect(socket.sent[0]).toEqual({cmd: 'auth', validator: 'validator-1', client: 'mistwarp'});
 
-        socket.receive({cmd: 'auth_success'});
-        socket.receive({cmd: 'ready', user: {username: 'me'}});
+        socket.receive({cmd: 'auth_success', val: true});
+        socket.receive({cmd: 'ready', val: {user: {username: 'me'}}});
         expect(chat.getState().status).toBe('ready');
-        expect(socket.sent.map(frame => frame.cmd)).toEqual(['auth', 'capabilities', 'channels_get', 'users_list']);
+        expect(socket.sent.map(frame => frame.cmd)).toEqual(['auth', 'capabilities', 'channels_get', 'users_get']);
         expect(socket.sent[1].val).toEqual(['server_side_embeds', 'message_signatures_v1']);
 
         socket.receive({cmd: 'channels_get', val: [{name: 'general', type: 'text'}]});
@@ -188,13 +234,13 @@ describe('ChatConnection', () => {
         const chat = new ChatConnection({WebSocketImpl: FakeSocket, getValidator: () => Promise.resolve('v')});
         chat.connect();
         const socket = FakeSocket.last;
-        socket.receive({cmd: 'ready', user: {username: 'me'}});
-        socket.receive({cmd: 'message_new', channel: 'general', message: message('a', 1, 'ann')});
-        socket.receive({cmd: 'message_new', channel: 'general', message: message('b', 2, 'me')});
+        socket.receive({cmd: 'ready', val: {user: {username: 'me'}}});
+        socket.receive({cmd: 'message_new', channel: 'general', val: message('a', 1, 'ann')});
+        socket.receive({cmd: 'message_new', channel: 'general', val: message('b', 2, 'me')});
         expect(chat.getState().unread).toBe(1);
         chat.setViewing(true);
         expect(chat.getState().unread).toBe(0);
-        socket.receive({cmd: 'message_new', channel: 'general', message: message('c', 3, 'ann')});
+        socket.receive({cmd: 'message_new', channel: 'general', val: message('c', 3, 'ann')});
         expect(chat.getState().unread).toBe(0);
         chat.disconnect();
     });
@@ -204,7 +250,7 @@ describe('ChatConnection', () => {
         chat.connect();
         const old = FakeSocket.last;
         chat.reconnect();
-        old.onmessage({data: JSON.stringify({cmd: 'ready', user: {username: 'ghost'}})});
+        old.onmessage({data: JSON.stringify({cmd: 'ready', val: {user: {username: 'ghost'}}})});
         expect(chat.getState().me).toBe(null);
         chat.disconnect();
     });
@@ -236,15 +282,15 @@ describe('ChatConnection', () => {
         await flush();
         expect(socket.sent[0]).toMatchObject({cmd: 'auth', invite_code: 'ABC123DEF456'});
 
-        socket.receive({cmd: 'auth_error', val: 'Invite expired', reason: 'invite_expired', mode: 'invite'});
-        expect(chat.getState()).toMatchObject({status: 'denied', denied: {reason: 'invite_expired'}});
+        socket.receive({cmd: 'auth_error', val: {message: 'Invite expired', reason: 'invite_expired', mode: 'invite'}});
+        expect(chat.getState()).toMatchObject({status: 'denied', denied: {reason: 'invite_expired', text: 'Invite expired', mode: 'invite'}});
         expect(socket.readyState).toBe(3);
         expect(FakeSocket.last).toBe(socket);
     });
 
     test('every sent message gets its own random listener and carries attachments', async () => {
         const {chat, socket} = readyChat();
-        socket.receive({cmd: 'ready', user: {username: 'me'}});
+        socket.receive({cmd: 'ready', val: {user: {username: 'me'}}});
         const attachment = {id: 'file-1', name: 'a.png', mime_type: 'image/png', size: 3, url: 'https://x/a.png'};
         chat.sendMessage('general', 'one');
         chat.sendMessage('general', '', {attachments: [attachment], replyTo: 'm1'});
@@ -265,7 +311,7 @@ describe('ChatConnection', () => {
         const signer = {status: () => Promise.resolve('on'), sign, request: jest.fn()};
         const {chat, socket} = readyChat({signer});
         socket.receive({cmd: 'handshake', val: {validator_key: 'originChats-https://chats.mistwarp.org-key', signing_url: 'https://chats.mistwarp.org', server_time: 1000}});
-        socket.receive({cmd: 'ready', user: {username: 'me'}});
+        socket.receive({cmd: 'ready', val: {user: {username: 'me'}}});
         await flush();
         expect(chat.getState().signing).toBe('on');
         chat.sendMessage('general', 'first');
@@ -281,10 +327,10 @@ describe('ChatConnection', () => {
     test('signed edits are newer than the signature they replace', async () => {
         const sign = jest.fn(({timestamp}) => Promise.resolve({timestamp, author_id: 'u1', key_id: 'rotur_sk_1', signature: 's'}));
         const {chat, socket} = readyChat({signer: {status: () => Promise.resolve('on'), sign, request: jest.fn()}});
-        socket.receive({cmd: 'ready', user: {username: 'me'}});
+        socket.receive({cmd: 'ready', val: {user: {username: 'me'}}});
         await flush();
         const future = (Date.now() / 1000) + 100;
-        socket.receive({cmd: 'messages_get', channel: 'general', val: [{...message('a', 1, 'me'), signed_at: future}]});
+        socket.receive({cmd: 'messages_get', channel: 'general', val: {messages: [{...message('a', 1, 'me'), signed_at: future}]}});
         expect(chat.editMessage('general', 'a', 'fixed')).toBe(true);
         await flush();
         const edit = socket.sent.find(frame => frame.cmd === 'message_edit');
@@ -295,7 +341,7 @@ describe('ChatConnection', () => {
     test('sends unsigned and stops signing after device key registration is refused', async () => {
         const sign = jest.fn(() => Promise.reject(Object.assign(new Error('Refused'), {signingUnavailable: true})));
         const {chat, socket} = readyChat({signer: {status: () => Promise.resolve('on'), sign, request: jest.fn()}});
-        socket.receive({cmd: 'ready', user: {username: 'me'}});
+        socket.receive({cmd: 'ready', val: {user: {username: 'me'}}});
         await flush();
         await chat.sendMessage('general', 'first');
         await flush();
@@ -309,7 +355,7 @@ describe('ChatConnection', () => {
 
     test('replies can opt out of pinging the original author', async () => {
         const {chat, socket} = readyChat();
-        socket.receive({cmd: 'ready', user: {username: 'me'}});
+        socket.receive({cmd: 'ready', val: {user: {username: 'me'}}});
         chat.sendMessage('general', 'quiet', {replyTo: 'm1', ping: false});
         chat.sendMessage('general', 'loud', {replyTo: 'm1'});
         chat.sendMessage('general', 'plain', {ping: false});
@@ -323,13 +369,15 @@ describe('ChatConnection', () => {
 
     test('edits show at once, settle on the server copy and roll back when refused', async () => {
         const {chat, socket} = readyChat();
-        socket.receive({cmd: 'ready', user: {username: 'me'}});
+        socket.receive({cmd: 'ready', val: {user: {username: 'me'}}});
         socket.receive({cmd: 'messages_get',
             channel: 'general',
-            val: [
-                {...message('a', 1, 'me', 'old'), signature: 'sig'},
-                message('b', 2, 'me', 'second')
-            ]});
+            val: {
+                messages: [
+                    {...message('a', 1, 'me', 'old'), signature: 'sig'},
+                    message('b', 2, 'me', 'second')
+                ]
+            }});
         const find = id => chat.getState().messages.general.find(item => item.id === id);
         expect(chat.editMessage('general', 'a', ' old ')).toBe(true);
         await flush();
@@ -341,9 +389,8 @@ describe('ChatConnection', () => {
         const edit = socket.sent.find(frame => frame.cmd === 'message_edit');
         socket.receive({cmd: 'message_edit',
             channel: 'general',
-            id: 'a',
             listener: edit.listener,
-            message: {...message('a', 1, 'me', 'new'), edited: true, edited_at: 5}});
+            val: {...message('a', 1, 'me', 'new'), edited: true, edited_at: 5}});
         expect(find('a')).toMatchObject({content: 'new', pendingEdit: false, edited_at: 5});
         expect(chat.pendingEdits.size).toBe(0);
 
@@ -357,36 +404,47 @@ describe('ChatConnection', () => {
         expect(chat.editMessage('general', 'b', '   ')).toBe(false);
     });
 
-    test('pin frames mark messages even without a channel', () => {
+    test('pins go through message_edit and leave the message and pending edits alone', async () => {
         const {chat, socket} = readyChat();
-        socket.receive({cmd: 'ready', user: {username: 'me'}});
-        socket.receive({cmd: 'messages_get', channel: 'general', val: [message('a', 1)]});
+        socket.receive({cmd: 'ready', val: {user: {username: 'me'}}});
+        socket.receive({cmd: 'messages_get', channel: 'general', val: {messages: [message('a', 1, 'me')]}});
+        const first = () => chat.getState().messages.general[0];
+        chat.editMessage('general', 'a', 'editing');
+        await flush();
         chat.pinMessage('general', 'a', true);
-        expect(socket.sent.pop()).toEqual({cmd: 'message_pin', channel: 'general', id: 'a'});
-        socket.receive({cmd: 'message_pin', id: 'a', pinned: true});
-        expect(chat.getState().messages.general[0].pinned).toBe(true);
-        socket.receive({cmd: 'message_unpin', channel: 'general', id: 'a', pinned: false});
-        expect(chat.getState().messages.general[0].pinned).toBe(false);
+        const pin = socket.sent[socket.sent.length - 1];
+        expect(pin).toMatchObject({cmd: 'message_edit', channel: 'general', id: 'a', pinned: true});
+        expect(pin).not.toHaveProperty('content');
+        socket.receive({cmd: 'message_edit', channel: 'general', listener: pin.listener, val: {id: 'a', pinned: true}});
+        expect(first()).toMatchObject({pinned: true, content: 'editing', pendingEdit: true});
+        expect(chat.pendingEdits.size).toBe(1);
+        socket.receive({cmd: 'error', src: 'message_edit', val: 'Cannot pin messages', listener: pin.listener});
+        expect(first()).toMatchObject({content: 'editing', pendingEdit: true});
+        socket.receive({cmd: 'message_unpin', channel: 'general', val: {id: 'a', pinned: false}});
+        expect(first().pinned).toBe(false);
     });
 
     test('reactions toggle for the current user and follow server frames', () => {
         const {chat, socket} = readyChat();
-        socket.receive({cmd: 'ready', user: {username: 'me'}});
-        socket.receive({cmd: 'messages_get', channel: 'general', val: [message('a', 1, 'ann')]});
+        socket.receive({cmd: 'ready', val: {user: {username: 'me'}}});
+        socket.receive({cmd: 'messages_get', channel: 'general', val: {messages: [message('a', 1, 'ann')]}});
         chat.patch({active: 'general'});
         chat.toggleReaction('general', 'a', '👍');
-        expect(socket.sent.pop()).toEqual({cmd: 'message_react_add', channel: 'general', id: 'a', emoji: '👍'});
+        expect(socket.sent.pop()).toEqual({cmd: 'reaction_new', channel: 'general', id: 'a', emoji: '👍'});
         expect(chat.getState().messages.general[0].reactions).toEqual({'👍': ['me']});
-        socket.receive({cmd: 'message_react_add', channel: 'general', id: 'a', emoji: '👍', from: 'ann'});
+        const reaction = {id: 'a', emoji: '👍', user: {id: '1', username: 'ann'}, total: 2};
+        socket.receive({cmd: 'reaction_new', channel: 'general', val: reaction});
         expect(chat.getState().messages.general[0].reactions['👍']).toEqual(['me', 'ann']);
         chat.toggleReaction('general', 'a', '👍');
-        expect(socket.sent.pop().cmd).toBe('message_react_remove');
+        expect(socket.sent.pop().cmd).toBe('reaction_delete');
         expect(chat.getState().messages.general[0].reactions['👍']).toEqual(['ann']);
+        socket.receive({cmd: 'reaction_delete', channel: 'general', val: {...reaction, total: 0, reactions: {}}});
+        expect(chat.getState().messages.general[0].reactions).toEqual({});
     });
 
-    test('direct messages list chat channels, open a DM and fall back to the cmds channel', () => {
+    test('direct messages list chat channels, open a DM and report a refused one', () => {
         const {chat, socket} = readyChat({direct: true, signingUrls: DMS_SIGNING_URLS});
-        socket.receive({cmd: 'ready', user: {username: 'me'}});
+        socket.receive({cmd: 'ready', val: {user: {username: 'me'}}});
         const channels = [
             {name: 'cmds', type: 'chat'},
             {name: 'sep', type: 'separator'},
@@ -401,53 +459,58 @@ describe('ChatConnection', () => {
 
         chat.selectChannel(null);
         chat.openDirect('@bob');
-        expect(socket.sent.pop()).toMatchObject({cmd: 'channel_create', user: 'bob'});
-        socket.receive({cmd: 'error', src: 'channel_create', val: 'Unknown command'});
-        expect(socket.sent.pop()).toEqual({cmd: 'message_new', channel: 'cmds', content: 'dm add bob'});
-        socket.receive({cmd: 'channels_get', val: [...channels, {name: '401', type: 'chat', display_name: 'bob', description: 'Direct message with bob'}]});
+        expect(socket.sent.pop()).toMatchObject({cmd: 'channel_new', user: 'bob'});
+        socket.receive({cmd: 'error', src: 'channel_new', val: 'Unknown or invalid member: bob'});
+        expect(chat.getState().notice).toEqual({kind: 'error', text: 'Unknown or invalid member: bob'});
+        const opened = {name: '401', type: 'chat', display_name: 'bob', description: 'Direct message with bob'};
+        socket.receive({cmd: 'channels_get', val: [...channels, opened]});
+        expect(chat.getState().active).toBe(null);
+        socket.receive({cmd: 'channels_get', val: channels});
+        chat.openDirect('bob');
+        socket.receive({cmd: 'channel_new', val: opened});
         expect(chat.getState().active).toBe('401');
     });
 
     test('group conversations can be created, edited, left and deleted', () => {
         const {chat, socket} = readyChat({direct: true, signingUrls: DMS_SIGNING_URLS});
-        socket.receive({cmd: 'ready', user: {username: 'me'}});
+        socket.receive({cmd: 'ready', val: {user: {username: 'me'}}});
         const group = {name: '500', type: 'chat', display_name: 'crew', description: 'Group chat', owner: 'me', members: ['me', 'ann']};
         socket.receive({cmd: 'channels_get', val: [group]});
         expect(isGroupChannel(chat.getState().channels[0])).toBe(true);
         expect(directPeer(group)).toBe(null);
 
         expect(chat.createGroup('  team ', ['@ann', 'bob', 'ann', ''])).toBe(true);
-        expect(socket.sent.pop()).toEqual({cmd: 'channel_create', type: 'group', name: 'team', members: ['ann', 'bob']});
-        socket.receive({cmd: 'channel_create', val: true, channel: {...group, name: '501', display_name: 'team'}});
+        expect(socket.sent.pop()).toEqual({cmd: 'channel_new', type: 'group', name: 'team', members: ['ann', 'bob']});
+        socket.receive({cmd: 'channel_new', val: {...group, name: '501', display_name: 'team'}});
         expect(chat.getState().active).toBe('501');
 
         chat.addGroupMember('500', '@bob');
-        expect(socket.sent.pop()).toEqual({cmd: 'channel_update', channel: '500', updates: {members: ['ann', 'bob']}});
+        expect(socket.sent.pop()).toEqual({cmd: 'channel_edit', channel: '500', updates: {members: ['ann', 'bob']}});
         expect(chat.addGroupMember('500', 'ann')).toBe(false);
         chat.renameGroup('500', 'renamed');
-        expect(socket.sent.pop()).toEqual({cmd: 'channel_update', channel: '500', updates: {name: 'renamed'}});
-        socket.receive({cmd: 'channel_update', val: true, channel: {...group, display_name: 'renamed'}});
+        expect(socket.sent.pop()).toEqual({cmd: 'channel_edit', channel: '500', updates: {name: 'renamed'}});
+        socket.receive({cmd: 'channel_edit', val: {...group, display_name: 'renamed'}});
         expect(chat.getState().channels.find(item => item.name === '500').display_name).toBe('renamed');
         chat.removeGroupMember('500', 'ann');
         expect(socket.sent.pop()).toEqual({cmd: 'channel_kick', channel: '500', user: 'ann'});
 
         chat.leaveConversation('501');
         expect(socket.sent.pop()).toEqual({cmd: 'user_leave', channel: '501'});
-        socket.receive({cmd: 'user_leave', channel: '501', left: true});
+        socket.receive({cmd: 'user_leave', channel: '501', val: {left: true}});
         expect(chat.getState().active).toBe(null);
         expect(chat.getState().channels.map(item => item.name)).toEqual(['500']);
         chat.deleteGroup('500');
-        socket.receive({cmd: 'channel_delete', val: true, channel: '500', deleted: true});
+        socket.receive({cmd: 'channel_delete', val: {name: '500', deleted: true}});
         expect(chat.getState().channels).toEqual([]);
     });
 
     test('unread counts are tracked per channel', () => {
         const {chat, socket} = readyChat();
-        socket.receive({cmd: 'ready', user: {username: 'me'}});
+        socket.receive({cmd: 'ready', val: {user: {username: 'me'}}});
         socket.receive({cmd: 'channels_get', val: [{name: 'general', type: 'text'}, {name: 'help', type: 'text'}]});
         chat.setViewing(true);
-        socket.receive({cmd: 'message_new', channel: 'help', message: message('h', 1, 'ann')});
-        socket.receive({cmd: 'message_new', channel: 'general', message: message('g', 2, 'ann')});
+        socket.receive({cmd: 'message_new', channel: 'help', val: message('h', 1, 'ann')});
+        socket.receive({cmd: 'message_new', channel: 'general', val: message('g', 2, 'ann')});
         expect(chat.getState().channelUnread).toEqual({help: 1});
         chat.selectChannel('help');
         expect(chat.getState().channelUnread).toEqual({});
@@ -483,7 +546,7 @@ describe('ChatConnection', () => {
         };
         try {
             const {chat, socket} = readyChat();
-            socket.receive({cmd: 'ready', user: {username: 'me'}});
+            socket.receive({cmd: 'ready', val: {user: {username: 'me'}}});
             chat.patch({status: 'ready'});
             const attachment = await chat.upload(new File(['x'], 'a.txt', {type: 'text/plain'}), {channel: 'start-here'});
             expect(attachment).toEqual({id: 'a1'});
@@ -541,11 +604,11 @@ describe('originchats channel permissions', () => {
 
 describe('originchats typing names', () => {
     test('bridged users without a known name are not shown by their raw id', () => {
-        let state = applyFrame(initialState(), {cmd: 'typing', channel: 'general', user: 'USR:discord_1430198173090975960'});
+        let state = applyFrame(initialState(), {cmd: 'typing', channel: 'general', val: {user: {username: 'USR:discord_1430198173090975960'}}});
         expect(activeTyping(state, 'general')).toEqual([
             {user: 'USR:discord_1430198173090975960', name: null, provider: 'discord'}
         ]);
-        state = applyFrame(state, {cmd: 'users_list', users: [{username: 'USR:discord_1430198173090975960', nickname: 'Pixel'}]});
+        state = applyFrame(state, {cmd: 'users_get', val: [{username: 'USR:discord_1430198173090975960', nickname: 'Pixel'}]});
         expect(activeTyping(state, 'general')[0].name).toBe('Pixel');
     });
 

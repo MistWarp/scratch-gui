@@ -48,7 +48,7 @@ import {
     userKey
 } from '../../lib/originchats/connection.js';
 import {messageEmbeds, serverEmbeds} from '../../lib/originchats/embeds.js';
-import {firstLine, onlyEmoji, parse} from '../../lib/originchats/rich-text.js';
+import {editableText, firstLine, onlyEmoji, parse} from '../../lib/originchats/rich-text.js';
 import {verifyMessage} from '../../lib/originchats/signing.js';
 import copyText from '../../lib/utils/copy-text.js';
 import {Attachment, ClientEmbed, LinkEmbed} from './chat-embeds.jsx';
@@ -622,7 +622,8 @@ MessageActions.propTypes = {
 };
 
 const InlineEditor = ({connection, intl, message, onDelete, onDone, state}) => {
-    const [draft, setDraft] = useState(message.content || '');
+    const [original] = useState(() => editableText(message.content, state.users));
+    const [draft, setDraft] = useState(original);
     const inputRef = useRef(null);
 
     useLayoutEffect(() => {
@@ -649,7 +650,7 @@ const InlineEditor = ({connection, intl, message, onDelete, onDone, state}) => {
             onDelete(message, false);
             return;
         }
-        if (connection.editMessage(state.active, message.id, text)) onDone();
+        if (text === original.trim() || connection.editMessage(state.active, message.id, text)) onDone();
     };
 
     const textButton = (label, onClick) => (
@@ -1195,7 +1196,7 @@ const MessageList = ({
         const mine = isMine(state, message);
         const person = Boolean(message.user) && !message.webhook && !message.alias;
         const canSend = canInChannel(state, channel, 'send');
-        const canPin = hasCapability(state, 'message_pin') && canInChannel(state, channel, 'pin');
+        const canPin = hasCapability(state, 'message_pinning') && canInChannel(state, channel, 'pin');
         const items = [];
         if (canSend) {
             items.push({

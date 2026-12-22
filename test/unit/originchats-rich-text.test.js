@@ -1,9 +1,9 @@
-import {firstLine, onlyEmoji, parse} from '../../src/lib/originchats/rich-text.js';
+import {editableText, firstLine, onlyEmoji, parse} from '../../src/lib/originchats/rich-text.js';
 
 const context = {
     users: {
-        'kai': {username: 'kai', nickname: 'Kai'},
-        'usr:discord_1': {username: 'USR:discord_1', nickname: 'Doody', cracked: true}
+        'kai': {id: 'abc-1', username: 'kai', nickname: 'Kai'},
+        'usr:discord_1': {id: 'discord:1', username: 'USR:discord_1', nickname: 'Doody', cracked: true}
     },
     roles: {everyone: {id: '1552656206236090490', color: '#5865f2'}},
     emojis: {8: {id: '8', name: 'wave', fileName: 'wave.png'}},
@@ -21,6 +21,24 @@ describe('originchats rich text', () => {
             {type: 'mention', username: 'nobody', display: 'nobody', known: false}
         ]);
         expect(tokens.some(token => token.type === 'text' && token.text.includes('me@example.com'))).toBe(true);
+    });
+
+    test('reads the bracketed id form of mentions, stickers and emoji', () => {
+        const tokens = parse('<@abc-1> <@discord:1> <@&1552656206236090490> <emoji:a.b/8> <sticker:a.b/9>', context);
+        expect(tokens.filter(token => token.type !== 'text')).toEqual([
+            {type: 'mention', username: 'kai', display: 'Kai', known: true},
+            {type: 'mention', username: 'USR:discord_1', display: 'Doody', known: true},
+            {type: 'roleMention', id: '1552656206236090490', name: 'everyone', color: '#5865f2'},
+            {type: 'emoji', host: 'a.b', id: '8', name: 'wave', src: 'https://a.b/emojis/8'},
+            {type: 'sticker', host: 'a.b', id: '9', src: 'https://a.b/stickers/9'}
+        ]);
+        expect(parse('<@discord:404> <@&404>', context).every(token => token.type === 'text')).toBe(true);
+        expect(parse('`<@abc-1>`', context)).toEqual([{type: 'inlineCode', code: '<@abc-1>'}]);
+    });
+
+    test('shows names instead of ids while a message is edited', () => {
+        expect(editableText('hi <@abc-1>, <@discord:1> and <@404>', context.users))
+            .toBe('hi @kai, @USR:discord_1 and <@404>');
     });
 
     test('resolves role mentions through the role list and channel mentions through the channel list', () => {

@@ -50,7 +50,6 @@ const initialState = (direct = false) => ({
     messages: {},
     history: {},
     users: {},
-    online: null,
     roles: {},
     emojis: {},
     referenced: {},
@@ -101,10 +100,9 @@ const userDisplayName = (state, name) => {
     return (user && user.nickname) || formatUsername(name);
 };
 
-const knownDisplayName = (state, name, fallback) => {
+const knownDisplayName = (state, name) => {
     const user = findUser(state, name);
     if (user && user.nickname) return user.nickname;
-    if (fallback && fallback !== name) return fallback;
     return isProviderAccount(name) ? null : formatUsername(name);
 };
 
@@ -253,8 +251,26 @@ const withUser = (users, user, patch = {}) => {
 
 const frameChannel = frame => frame.thread_id || frame.channel || '';
 
-const QUIET_ERRORS = ['roles_list', 'emoji_list', 'users_online', 'message_get'];
-const OPTIONAL_LOADS = ['roles_list', 'emoji_list', 'users_online'];
+const frameDetails = frame => (frame.val && typeof frame.val === 'object' ? frame.val : {});
+
+const frameText = frame => (typeof frame.val === 'string' ? frame.val : frameDetails(frame).message || '');
+
+const isPinChange = details => typeof details.pinned === 'boolean' && !('content' in details);
+
+const withHistoryStopped = (state, frame) => {
+    if (frame.src !== 'messages_get') return state;
+    const channel = frameChannel(frame) || state.active;
+    return {...state, history: {...state.history, [channel]: {...state.history[channel], loading: false}}};
+};
+
+const withKnownUser = (state, user, patch) => {
+    const key = userKey(user && user.username);
+    if (!key || !state.users[key]) return state;
+    return {...state, users: withUser(state.users, {username: user.username}, patch)};
+};
+
+const QUIET_ERRORS = ['roles_get', 'assets_get', 'message_get'];
+const OPTIONAL_LOADS = [{cmd: 'roles_get'}, {cmd: 'assets_get', type: 'emoji'}];
 const REFERENCE_TTL_MS = 15000;
 
 const pickActive = (channels, preferred, direct) => {
@@ -295,67 +311,62 @@ const touchChannel = (channels, name, message) => {
 
 const applyFrame = (state, frame) => {
     if (!frame || typeof frame !== 'object') return state;
+    const details = frameDetails(frame);
     switch (frame.cmd) {
     case 'handshake': {
-        const val = frame.val || {};
-        const capabilities = Array.isArray(val.capabilities) ? val.capabilities : [];
+        const capabilities = Array.isArray(details.capabilities) ? details.capabilities : [];
+        const serverTime = Number(details.server_time);
         return {
             ...state,
-            server: val.server || null,
-            limits: val.limits || {},
-            attachments: val.attachments || null,
-            signingUrl: val.signing_url || null,
-            clockOffset: Number.isFinite(Number(val.server_time)) ? Number(val.server_time) - (Date.now() / 1000) : 0,
+            server: details.server || null,
+            limits: details.limits || {},
+            attachments: details.attachments || null,
+            signingUrl: details.signing_url || null,
+            clockOffset: Number.isFinite(serverTime) ? serverTime - (Date.now() / 1000) : 0,
             capabilities
         };
     }
-    case 'roles_list':
-        return {...state, roles: frame.roles || frame.val || {}};
-    case 'emoji_list':
-        return {...state, emojis: parseEmojiList(frame.emojis || frame.val)};
+    case 'roles_get':
+        return {...state, roles: details.roles || {}};
+    case 'assets_get':
+        return details.type === 'emoji' ? {...state, emojis: parseEmojiList(details.emojis)} : state;
     case 'message_get': {
-        if (!frame.message || !frame.message.id) return state;
+        if (!details.id) return state;
         const channel = frameChannel(frame);
-        const current = state.referenced[channel] || {};
-        const referenced = {...current, [frame.message.id]: frame.message};
+        const referenced = {...state.referenced[channel], [details.id]: details};
         return {...state, referenced: {...state.referenced, [channel]: referenced}};
     }
-    case 'nickname_update':
     case 'nickname_remove':
+        return withKnownUser(state, details, {nickname: null});
+    case 'nickname_update':
     case 'user_update': {
-        const name = frame.username || frame.user;
-        if (!name || !state.users[userKey(name)]) return state;
-        const patch = {nickname: frame.cmd === 'nickname_remove' ? null : (frame.nickname || null)};
-        if (frame.pfp) patch.pfp = frame.pfp;
-        return {...state, users: withUser(state.users, {username: name}, patch)};
+        const patch = {};
+        if ('nickname' in details) patch.nickname = details.nickname || null;
+        if (details.pfp) patch.pfp = details.pfp;
+        if (Array.isArray(details.roles)) patch.roles = details.roles;
+        if ('color' in details) patch.color = details.color;
+        return withKnownUser(state, details.user, patch);
     }
-    case 'users_online': {
-        const list = Array.isArray(frame.users) ? frame.users : [];
-        let users = state.users;
-        list.forEach(user => {
-            if (!user || !user.username) return;
-            const status = user.status || {};
-            users = withUser(users, user, {status: {...status, status: status.status || 'online'}});
-        });
-        return {...state, users, online: list.map(user => userKey(user && user.username)).filter(Boolean)};
-    }
+    case 'status_get':
+        return details.status ? withKnownUser(state, details.user, {status: details.status}) : state;
     case 'ready':
-        return frame.user ? {...state, me: frame.user, users: withUser(state.users, frame.user)} : state;
+        return details.user ?
+            {...state, me: details.user, users: withUser(state.users, details.user)} :
+            state;
     case 'channels_get': {
         const channels = Array.isArray(frame.val) ? frame.val : [];
         return {...state, channels, active: pickActive(channels, state.active, state.direct)};
     }
     case 'channel_delete':
     case 'user_leave': {
-        if (frame.cmd === 'user_leave' && !frame.left) {
-            const key = userKey(frame.username);
+        if (frame.cmd === 'user_leave' && !details.left) {
+            const key = userKey(details.username);
             if (!key) return state;
             const users = {...state.users};
             delete users[key];
-            const online = state.online ? state.online.filter(name => name !== key) : state.online;
-            return {...state, users, online};
+            return {...state, users};
         }
-        const gone = typeof frame.channel === 'string' ? frame.channel : null;
+        const gone = frame.cmd === 'channel_delete' ? details.name : frame.channel;
         if (!gone) return state;
         return {
             ...state,
@@ -363,34 +374,30 @@ const applyFrame = (state, frame) => {
             active: state.active === gone ? null : state.active
         };
     }
-    case 'channel_create':
-    case 'channel_update':
-    case 'channel_kick': {
-        const channel = frame.channel;
-        if (!channel || typeof channel !== 'object' || !channel.name) return state;
-        const channels = state.channels.some(item => item.name === channel.name) ?
-            state.channels.map(item => (item.name === channel.name ? {...item, ...channel} : item)) :
-            [...state.channels, channel];
+    case 'channel_new':
+    case 'channel_edit': {
+        if (!details.name) return state;
+        const channels = state.channels.some(item => item.name === details.name) ?
+            state.channels.map(item => (item.name === details.name ? {...item, ...details} : item)) :
+            [...state.channels, details];
         return {...state, channels};
     }
     case 'messages_get': {
         const channel = frameChannel(frame);
-        let incoming = [];
-        if (Array.isArray(frame.val)) incoming = frame.val;
-        else if (Array.isArray(frame.messages)) incoming = frame.messages;
+        const incoming = Array.isArray(details.messages) ? details.messages : [];
         return {
             ...state,
             messages: {...state.messages, [channel]: mergeMessages(state.messages[channel], incoming)},
             history: {
                 ...state.history,
-                [channel]: {loaded: true, loading: false, atStart: Boolean(frame.at_start) || !incoming.length}
+                [channel]: {loaded: true, loading: false, atStart: Boolean(details.at_start) || !incoming.length}
             }
         };
     }
     case 'message_new': {
         const channel = frameChannel(frame);
-        if (!frame.message) return state;
-        const author = userKey(frame.message.user);
+        if (!details.id) return state;
+        const author = userKey(details.user);
         const typing = state.typing[channel];
         let nextTyping = state.typing;
         if (typing && typing[author]) {
@@ -401,102 +408,86 @@ const applyFrame = (state, frame) => {
         return {
             ...state,
             typing: nextTyping,
-            channels: touchChannel(state.channels, channel, frame.message),
-            messages: {...state.messages, [channel]: mergeMessages(state.messages[channel], [frame.message])}
+            channels: touchChannel(state.channels, channel, details),
+            messages: {...state.messages, [channel]: mergeMessages(state.messages[channel], [details])}
         };
     }
-    case 'message_edit': {
-        const id = frame.id || (frame.message && frame.message.id);
-        const patch = frame.message || (typeof frame.content === 'string' ? {content: frame.content} : null);
-        if (!patch) return state;
-        return updateMessage(state, frameChannel(frame), id, message => ({...message, ...patch, pendingEdit: false}));
-    }
+    case 'message_edit':
     case 'message_pin':
     case 'message_unpin': {
-        const pinned = typeof frame.pinned === 'boolean' ? frame.pinned : frame.cmd === 'message_pin';
-        const channel = frameChannel(frame) || Object.keys(state.messages)
-            .find(name => state.messages[name].some(message => message.id === frame.id));
-        return updateMessage(state, channel, frame.id, message => ({...message, pinned}));
+        const patch = isPinChange(details) ? {pinned: details.pinned} : {...details, pendingEdit: false};
+        return updateMessage(state, frameChannel(frame), details.id, message => ({...message, ...patch}));
     }
+    case 'reaction_new':
     case 'reaction_add':
     case 'message_react_add':
+    case 'reaction_delete':
     case 'reaction_remove':
     case 'message_react_remove': {
-        if (!frame.emoji || !frame.from) return state;
-        const add = frame.cmd === 'reaction_add' || frame.cmd === 'message_react_add';
-        return updateMessage(state, frameChannel(frame), frame.id,
-            message => withReaction(message, frame.emoji, frame.from, add));
+        const from = details.user && details.user.username;
+        if (!details.emoji || !from) return state;
+        const add = !/_(delete|remove)$/.test(frame.cmd);
+        return updateMessage(state, frameChannel(frame), details.id,
+            message => withReaction(message, details.emoji, from, add));
     }
     case 'message_delete': {
         const channel = frameChannel(frame);
         const list = state.messages[channel];
         if (!list) return state;
-        const remaining = list.filter(message => message.id !== frame.id);
+        const remaining = list.filter(message => message.id !== frame.val);
         return {...state, messages: {...state.messages, [channel]: remaining}};
     }
-    case 'users_list': {
-        const list = Array.isArray(frame.users) ? frame.users : [];
-        let users = state.users;
-        list.forEach(user => {
-            if (user && user.username) users = withUser(users, user);
+    case 'users_get': {
+        const list = Array.isArray(frame.val) ? frame.val : [];
+        const listed = new Set(list.map(user => userKey(user && user.username)));
+        const known = {};
+        Object.entries(state.users).forEach(([key, user]) => {
+            known[key] = listed.has(key) ? user : {...user, status: {status: 'offline'}};
         });
-        return {...state, users};
+        return {...state, users: list.reduce((users, user) => withUser(users, user), known)};
     }
-    case 'user_join': {
-        if (!frame.user || !frame.user.username) return state;
-        return {...state, users: withUser(state.users, frame.user)};
-    }
+    case 'user_join':
+        return {...state, users: withUser(state.users, details)};
     case 'user_connect': {
-        if (!frame.user || !frame.user.username) return state;
-        const status = frame.user.status || {};
-        const users = withUser(state.users, frame.user, {status: {...status, status: status.status || 'online'}});
-        const key = userKey(frame.user.username);
-        const online = state.online && !state.online.includes(key) ? [...state.online, key] : state.online;
-        return {...state, users, online};
-    }
-    case 'user_clients': {
-        const key = userKey(frame.username);
-        if (!key || !state.users[key] || !Array.isArray(frame.clients)) return state;
+        const status = details.status || {};
         return {
             ...state,
-            users: withUser(state.users, {username: frame.username}, {clients: frame.clients, devices: frame.devices})
+            users: withUser(state.users, details, {status: {...status, status: status.status || 'online'}})
         };
     }
+    case 'user_clients':
+        if (!Array.isArray(details.clients)) return state;
+        return withKnownUser(state, details.user, {clients: details.clients, devices: details.devices});
     case 'user_disconnect': {
-        let user = frame.user && frame.user.username ? frame.user : null;
-        if (!user && frame.username) user = {username: frame.username};
-        if (!user) return state;
-        const key = userKey(user.username);
-        const online = state.online ? state.online.filter(name => name !== key) : null;
-        const text = (user.status && user.status.text) || '';
-        return {...state, online, users: withUser(state.users, user, {status: {status: 'offline', text}})};
+        const text = (details.status && details.status.text) || '';
+        return {...state, users: withUser(state.users, details, {status: {status: 'offline', text}})};
     }
     case 'typing': {
         const channel = frameChannel(frame);
-        const key = userKey(frame.user);
+        const user = details.user && details.user.username;
+        const key = userKey(user);
         if (!key || (state.me && userKey(state.me.username) === key)) return state;
         const current = {...state.typing[channel]};
-        if (frame.duration === 0) {
+        if (details.duration === 0) {
             delete current[key];
         } else {
-            const until = Date.now() + (frame.duration || TYPING_MS);
-            current[key] = {user: frame.user, name: frame.nickname || null, until};
+            current[key] = {user, until: Date.now() + (details.duration || TYPING_MS)};
         }
         return {...state, typing: {...state.typing, [channel]: current}};
     }
     case 'rate_limit':
-        return {...state, notice: {kind: 'rate_limit', length: frame.length || 0, cooldown: frame.cooldown || 0}};
+        return {
+            ...withHistoryStopped(state, frame),
+            notice: {kind: 'rate_limit', length: details.length || 0, cooldown: details.cooldown || 0}
+        };
     case 'error':
         if (frame.src === 'messages_get') {
-            const channel = frameChannel(frame) || state.active;
-            return {
-                ...state,
-                history: {...state.history, [channel]: {...state.history[channel], loading: false}},
-                notice: {kind: 'error', text: frame.val}
-            };
+            return {...withHistoryStopped(state, frame), notice: {kind: 'error', text: frameText(frame)}};
         }
         if (QUIET_ERRORS.includes(frame.src)) return state;
-        return frame.src && frame.src !== 'typing' ? {...state, notice: {kind: 'error', text: frame.val}} : state;
+        return frame.src && frame.src !== 'typing' ?
+            {...state, notice: {kind: 'error', text: frameText(frame)}} :
+            state;
     default:
         return state;
     }
@@ -506,16 +497,12 @@ const activeTyping = (state, channel, now = Date.now()) => Object.values(state.t
     .filter(entry => entry.until > now)
     .map(entry => ({
         user: entry.user,
-        name: knownDisplayName(state, entry.user, entry.name),
+        name: knownDisplayName(state, entry.user),
         provider: providerName(entry.user)
     }));
 
 const onlineUsers = state => Object.values(state.users)
-    .filter(user => {
-        if (state.online) return state.online.includes(userKey(user.username));
-        return user.status && user.status.status && user.status.status !== 'offline';
-    })
-    .filter(user => !user.status || !['offline', 'invisible'].includes(user.status.status))
+    .filter(user => user.status && user.status.status && !['offline', 'invisible'].includes(user.status.status))
     .sort((a, b) => userKey(a.username).localeCompare(userKey(b.username)));
 
 const readStoredChannel = key => {
@@ -837,8 +824,9 @@ class ChatConnection {
 
     handleFrame (frame, generation) {
         const next = applyFrame(this.state, frame);
-        const fromOther = frame.cmd === 'message_new' && !frame.listener && frame.message &&
-            !(next.me && userKey(next.me.username) === userKey(frame.message.user));
+        const details = frameDetails(frame);
+        const fromOther = frame.cmd === 'message_new' && !frame.listener && details.id &&
+            !(next.me && userKey(next.me.username) === userKey(details.user));
         let counted = next;
         if (fromOther) {
             const channel = frameChannel(frame);
@@ -855,18 +843,18 @@ class ChatConnection {
         this.setState(counted);
         switch (frame.cmd) {
         case 'handshake':
-            this.authenticate(frame.val && frame.val.validator_key, generation);
+            this.authenticate(details.validator_key, generation);
             break;
         case 'auth_error':
-            if (ACCESS_REASONS.includes(frame.reason)) {
+            if (ACCESS_REASONS.includes(details.reason)) {
                 this.patch({
                     status: 'denied',
-                    denied: {reason: frame.reason, text: frame.val || '', mode: frame.mode || null}
+                    denied: {reason: details.reason, text: frameText(frame), mode: details.mode || null}
                 });
                 if (this.socket) this.socket.close();
                 break;
             }
-            this.fail(frame.val || 'Chat sign in failed.');
+            this.fail(frameText(frame) || 'Chat sign in failed.');
             break;
         case 'ready':
             this.retries = 0;
@@ -875,8 +863,9 @@ class ChatConnection {
             this.send({cmd: 'capabilities', val: ['server_side_embeds', SIGNING_CAPABILITY]});
             this.refreshSigning(generation);
             this.send({cmd: 'channels_get'});
-            this.send({cmd: 'users_list'});
-            OPTIONAL_LOADS.filter(cmd => this.state.capabilities.includes(cmd)).forEach(cmd => this.send({cmd}));
+            this.send({cmd: 'users_get'});
+            OPTIONAL_LOADS.filter(({cmd}) => this.state.capabilities.includes(cmd))
+                .forEach(request => this.send(request));
             break;
         case 'channels_get': {
             const opened = this.pendingDirect && findDirectChannel(this.state.channels, this.pendingDirect);
@@ -888,25 +877,25 @@ class ChatConnection {
             }
             break;
         }
-        case 'channel_create':
-            if (frame.channel && frame.channel.name && (this.pendingDirect || this.pendingGroup)) {
+        case 'channel_new':
+            if (details.name && (this.pendingDirect || this.pendingGroup)) {
                 this.pendingDirect = null;
                 this.pendingGroup = false;
-                this.selectChannel(frame.channel.name);
+                this.selectChannel(details.name);
             }
             break;
         case 'message_edit':
+            if (isPinChange(details)) break;
             this.pendingEdits.forEach((edit, listener) => {
-                const id = frame.id || (frame.message && frame.message.id);
-                if (listener === frame.listener || edit.id === id) this.pendingEdits.delete(listener);
+                if (listener === frame.listener || edit.id === details.id) this.pendingEdits.delete(listener);
             });
             break;
         case 'error':
+        case 'rate_limit':
             if (frame.src === 'message_edit') this.revertEdits(frame.listener);
-            if (frame.src === 'channel_create' && this.pendingDirect) {
-                this.send({cmd: 'message_new', channel: 'cmds', content: `dm add ${this.pendingDirect}`});
-            } else if (frame.src === 'message_new' && this.pendingDirect) {
+            if (frame.src === 'channel_new') {
                 this.pendingDirect = null;
+                this.pendingGroup = false;
             }
             break;
         default:
@@ -965,7 +954,7 @@ class ChatConnection {
             return true;
         }
         this.pendingDirect = name;
-        return this.send({cmd: 'channel_create', user: name, listener: makeListener()});
+        return this.send({cmd: 'channel_new', user: name, listener: makeListener()});
     }
 
     async refreshSigning (generation = this.generation) {
@@ -1031,13 +1020,13 @@ class ChatConnection {
             .filter(Boolean))];
         if (!title || !list.length) return false;
         this.pendingGroup = true;
-        return this.send({cmd: 'channel_create', type: 'group', name: title, members: list});
+        return this.send({cmd: 'channel_new', type: 'group', name: title, members: list});
     }
 
     renameGroup (channel, name) {
         const title = String(name || '').trim();
         if (!title) return false;
-        return this.send({cmd: 'channel_update', channel, updates: {name: title}});
+        return this.send({cmd: 'channel_edit', channel, updates: {name: title}});
     }
 
     addGroupMember (channel, username) {
@@ -1048,7 +1037,7 @@ class ChatConnection {
         const me = userKey(this.state.me && this.state.me.username);
         const others = groupMembers(current).filter(member => userKey(member) !== me);
         if (others.some(member => userKey(member) === userKey(name))) return false;
-        return this.send({cmd: 'channel_update', channel, updates: {members: [...others, name]}});
+        return this.send({cmd: 'channel_edit', channel, updates: {members: [...others, name]}});
     }
 
     removeGroupMember (channel, username) {
@@ -1109,7 +1098,7 @@ class ChatConnection {
     }
 
     revertEdits (listener) {
-        const keys = this.pendingEdits.has(listener) ? [listener] : Array.from(this.pendingEdits.keys());
+        const keys = Array.from(this.pendingEdits.keys()).filter(key => !listener || key === listener);
         let state = this.state;
         keys.forEach(key => {
             const edit = this.pendingEdits.get(key);
@@ -1121,7 +1110,7 @@ class ChatConnection {
 
     pinMessage (channel, id, pinned) {
         if (!id) return false;
-        return this.send({cmd: pinned ? 'message_pin' : 'message_unpin', channel, id});
+        return this.send({cmd: 'message_edit', channel, id, pinned: Boolean(pinned), listener: makeListener()});
     }
 
     deleteMessage (channel, id) {
@@ -1134,7 +1123,7 @@ class ChatConnection {
         const me = this.state.me && this.state.me.username;
         if (!message || !me || !emoji) return false;
         const mine = ((message.reactions || {})[emoji] || []).some(name => userKey(name) === userKey(me));
-        const sent = this.send({cmd: mine ? 'message_react_remove' : 'message_react_add', channel, id, emoji});
+        const sent = this.send({cmd: mine ? 'reaction_delete' : 'reaction_new', channel, id, emoji});
         if (sent) this.setState(updateMessage(this.state, channel, id, item => withReaction(item, emoji, me, !mine)));
         return sent;
     }

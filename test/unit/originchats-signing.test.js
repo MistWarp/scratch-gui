@@ -157,3 +157,15 @@ test('closing the Rotur sign-in window leaves signing off without an error', asy
     ));
     await expect(requestSigningPermission()).rejects.toThrow('Rotur sign-in failed (500)');
 });
+
+test('does not call a signature invalid when its key type cannot be checked here', async () => {
+    const {verifyMessage} = loadSigning();
+    const signed = {
+        id: 'm1', user: 'alice', author_id: 'alice-id', signature: 's', content: 'hi', timestamp: 1234, signed_at: 1234
+    };
+    mockClient.signing.verify = jest.fn(() => Promise.resolve(false));
+    await expect(verifyMessage({...signed, key_id: 'rotur_ak_1', certificate: 'rc_1'}, message.signingUrl))
+        .resolves.toBe('unavailable');
+    expect(mockClient.signing.verify).not.toHaveBeenCalled();
+    await expect(verifyMessage({...signed, key_id: 'rotur_sk_1'}, message.signingUrl)).resolves.toBe('invalid');
+});
