@@ -6,8 +6,8 @@ const REVEAL_IN_CODE = 'scratch-gui/navigation/REVEAL_IN_CODE';
 const CONSUME_REVEAL = 'scratch-gui/navigation/CONSUME_REVEAL';
 const ASSET_EDITOR_ACTIVATED = 'scratch-gui/navigation/ASSET_EDITOR_ACTIVATED';
 const REQUEST_SOUND = 'scratch-gui/navigation/REQUEST_SOUND';
-const SHOW_BLOCKS_BESIDE_CODE = 'scratch-gui/navigation/SHOW_BLOCKS_BESIDE_CODE';
 const SHOW_PALETTE_BESIDE_CODE = 'scratch-gui/navigation/SHOW_PALETTE_BESIDE_CODE';
+const SHOW_SCENE = 'scratch-gui/navigation/SHOW_SCENE';
 const CONSUME_SOUND_REQUEST = 'scratch-gui/navigation/CONSUME_SOUND_REQUEST';
 
 // Constants use numbers to make it easier to work with react-tabs
@@ -19,7 +19,6 @@ const EXTENSIONS_TAB_INDEX = 3;
 const BLOCKS_MODE = 'blocks';
 const CODE_MODE = 'code';
 const EDITOR_MODE_KEY = 'mw:editor-mode';
-const BESIDE_CODE_KEY = 'mw:code-mode:blocks-beside-code';
 const PALETTE_BESIDE_CODE_KEY = 'mw:code-mode:palette-open';
 
 const readStoredMode = () => (local.readString(EDITOR_MODE_KEY) === CODE_MODE ? CODE_MODE : BLOCKS_MODE);
@@ -56,8 +55,8 @@ const initialState = {
     reveal: null,
     requestedSound: null,
     activeAssetEditor: null,
-    blocksBesideCode: local.readJSON(BESIDE_CODE_KEY, false) === true,
-    paletteBesideCode: local.readJSON(PALETTE_BESIDE_CODE_KEY, false) === true
+    paletteBesideCode: local.readJSON(PALETTE_BESIDE_CODE_KEY, false) === true,
+    sceneOpen: false
 };
 
 const reducer = function (state, action) {
@@ -96,10 +95,11 @@ const reducer = function (state, action) {
         return Object.assign({}, state, {reveal: null});
     case ASSET_EDITOR_ACTIVATED:
         return Object.assign({}, state, {activeAssetEditor: action.editor || null});
-    case SHOW_BLOCKS_BESIDE_CODE:
-        return Object.assign({}, state, {blocksBesideCode: action.visible});
     case SHOW_PALETTE_BESIDE_CODE:
         return Object.assign({}, state, {paletteBesideCode: action.visible});
+    case SHOW_SCENE:
+        if (state.sceneOpen === action.open) return state;
+        return Object.assign({}, state, {sceneOpen: action.open});
     case REQUEST_SOUND:
         if (state.editorMode === CODE_MODE) {
             return Object.assign({}, state, {
@@ -156,15 +156,12 @@ const assetEditorActivated = editor => ({
     editor: editor || null
 });
 
-const showBlocksBesideCode = visible => {
-    local.writeJSON(BESIDE_CODE_KEY, visible);
-    return {type: SHOW_BLOCKS_BESIDE_CODE, visible};
-};
-
 const showPaletteBesideCode = visible => {
     local.writeJSON(PALETTE_BESIDE_CODE_KEY, visible);
     return {type: SHOW_PALETTE_BESIDE_CODE, visible};
 };
+
+const showScene = open => ({type: SHOW_SCENE, open});
 
 export {
     reducer as default,
@@ -176,8 +173,8 @@ export {
     requestSound,
     consumeSoundRequest,
     assetEditorActivated,
-    showBlocksBesideCode,
     showPaletteBesideCode,
+    showScene,
     storeEditorMode,
     ACTIVATE_TAB,
     SHOW_BLOCKS_TAB,

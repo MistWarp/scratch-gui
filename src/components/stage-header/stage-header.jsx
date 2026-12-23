@@ -85,6 +85,7 @@ const StageHeaderComponent = function (props) {
         canUseParentFullScreen,
         customStageSize,
         hideFullscreenButton,
+        hideSizeControls,
         showFixedLargeSize,
         isFullScreen,
         isPlayerOnly,
@@ -183,7 +184,7 @@ const StageHeaderComponent = function (props) {
         );
     } else {
         const stageControls =
-            isPlayerOnly ? (
+            isPlayerOnly || hideSizeControls ? (
                 []
             ) : (
                 <div className={styles.stageSizeToggleGroup}>
@@ -292,6 +293,7 @@ const mapStateToProps = state => ({
 StageHeaderComponent.propTypes = {
     canUseParentFullScreen: PropTypes.bool,
     hideFullscreenButton: PropTypes.bool,
+    hideSizeControls: PropTypes.bool,
     intl: intlShape,
     customStageSize: PropTypes.shape({
         width: PropTypes.number,

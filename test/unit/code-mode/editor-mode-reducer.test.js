@@ -8,11 +8,12 @@ import reducer, {
 } from '../../../src/reducers/editor-tab.js';
 import {
     getActiveAssetEditor,
-    besideCodeOf,
     isBlocksEditorVisible,
     isCodeMode,
     isCostumesTabVisible,
     isPaintEditorActive,
+    isPaletteBesideCode,
+    isSceneOpen,
     isSoundEditorActive,
     isSoundsTabVisible
 } from '../../../src/lib/editor-visibility.js';
@@ -92,20 +93,15 @@ describe('editor visibility selectors', () => {
         expect(isCodeMode(wrap(code))).toBe(true);
     });
 
-    test('the palette and the blocks can sit beside code, except while an asset is open', () => {
-        const beside = state => besideCodeOf(wrap({...code, ...state}));
-        expect(beside({})).toBeNull();
-        expect(beside({paletteBesideCode: true})).toBe('palette');
-        expect(beside({blocksBesideCode: true})).toBe('blocks');
-        expect(beside({blocksBesideCode: true, paletteBesideCode: true})).toBe('both');
-        expect(beside({
-            activeAssetEditor: {kind: 'sound', targetId: 'x', index: 0},
-            blocksBesideCode: true,
-            paletteBesideCode: true
-        })).toBeNull();
-        expect(besideCodeOf(wrap({...blocks, blocksBesideCode: true, paletteBesideCode: true}))).toBeNull();
-        expect(isBlocksEditorVisible(wrap({...code, paletteBesideCode: true}))).toBe(false);
-        expect(isBlocksEditorVisible(wrap({...code, blocksBesideCode: true}))).toBe(true);
+    test('the palette and the Scene tab only exist in Code mode', () => {
+        const open = {paletteBesideCode: true, sceneOpen: true};
+        expect(isPaletteBesideCode(wrap({...code, ...open}))).toBe(true);
+        expect(isSceneOpen(wrap({...code, ...open}))).toBe(true);
+        expect(isPaletteBesideCode(wrap(code))).toBe(false);
+        expect(isSceneOpen(wrap(code))).toBe(false);
+        expect(isPaletteBesideCode(wrap({...blocks, ...open}))).toBe(false);
+        expect(isSceneOpen(wrap({...blocks, ...open}))).toBe(false);
+        expect(isBlocksEditorVisible(wrap({...code, ...open}))).toBe(false);
     });
 
     test('getActiveAssetEditor reads the tab in Blocks mode', () => {

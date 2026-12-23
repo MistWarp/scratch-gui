@@ -26,14 +26,44 @@ export default defineMessages({
         defaultMessage: 'Switch to Code',
         description: 'Edit menu item that switches the editor to Code mode, a text editor workbench'
     },
-    explorer: {
-        id: 'mw.codeMode.explorer',
-        defaultMessage: 'Explorer',
-        description: 'Heading of the file tree in Code mode'
+    sprites: {
+        id: 'mw.codeMode.sprites',
+        defaultMessage: 'Sprites',
+        description: 'Dock tab and heading of the list of sprites and their files in Code mode'
+    },
+    scene: {
+        id: 'mw.codeMode.scene',
+        defaultMessage: 'Scene',
+        description: 'Tab that shows the stage at a large size, to arrange sprites on it'
+    },
+    sceneTooltip: {
+        id: 'mw.codeMode.sceneTooltip',
+        defaultMessage: 'Arrange sprites on the stage',
+        description: 'Tooltip of the Scene tab in Code mode'
+    },
+    sceneHint: {
+        id: 'mw.codeMode.sceneHint',
+        defaultMessage: 'Scene. Click a sprite to select it, then drag it or use the arrow keys to move it.',
+        description: 'Accessible name of the stage in the Scene tab'
+    },
+    addCostume: {
+        id: 'mw.codeMode.addCostume',
+        defaultMessage: 'Add costume',
+        description: 'Button that opens the menu for adding a costume'
+    },
+    addBackdrop: {
+        id: 'mw.codeMode.addBackdrop',
+        defaultMessage: 'Add backdrop',
+        description: 'Button that opens the menu for adding a backdrop'
+    },
+    addSound: {
+        id: 'mw.codeMode.addSound',
+        defaultMessage: 'Add sound',
+        description: 'Button that opens the menu for adding a sound'
     },
     toggleExplorer: {
-        id: 'mw.codeMode.toggleExplorer',
-        defaultMessage: 'Toggle explorer',
+        id: 'mw.codeMode.toggleDock',
+        defaultMessage: 'Show or hide the side panel',
         description: 'Tooltip for the button that shows or hides the Code mode file tree'
     },
     stage: {
@@ -180,11 +210,6 @@ export default defineMessages({
         id: 'mw.codeMode.export',
         defaultMessage: 'Export',
         description: 'Explorer menu item that saves a sprite or file to the computer'
-    },
-    revealInSpritePane: {
-        id: 'mw.codeMode.revealInSpritePane',
-        defaultMessage: 'Reveal in sprite pane',
-        description: 'Explorer menu item that selects a sprite in the sprite pane'
     },
     close: {
         id: 'mw.codeMode.close',
@@ -861,26 +886,6 @@ export default defineMessages({
         id: 'mw.codeMode.codeFileDeleted',
         defaultMessage: 'Deleted {name}',
         description: 'Message shown after a fractch file is deleted from the sprite text'
-    },
-    palette: {
-        id: 'mw.codeMode.palette',
-        defaultMessage: 'Block palette',
-        description: 'Toggle button that shows the block palette next to the code, to drag blocks into it'
-    },
-    paletteShort: {
-        id: 'mw.codeMode.paletteShort',
-        defaultMessage: 'Palette',
-        description: 'Short text on the button that shows the block palette next to the code'
-    },
-    blocksShort: {
-        id: 'mw.codeMode.blocksShort',
-        defaultMessage: 'Blocks',
-        description: 'Short text on the button that shows the block editor next to the code'
-    },
-    blocksBeside: {
-        id: 'mw.codeMode.blocksBeside',
-        defaultMessage: 'Show blocks',
-        description: 'Toggle button that shows the block editor next to the code'
     },
     chooseSprite: {
         id: 'mw.codeMode.chooseSprite',

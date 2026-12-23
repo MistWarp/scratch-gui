@@ -26,11 +26,11 @@ const focusBlock = (vm, blockId) => {
     return Boolean(block);
 };
 
-const showBlock = ({besideCode = false, dispatch, vm, targetId, blockId}) => {
+const showBlock = ({dispatch, vm, targetId, blockId}) => {
     const target = targetId ? vm.runtime.getTargetById(targetId) : vm.editingTarget;
     if (!target) return Promise.resolve(false);
     if (vm.editingTarget !== target) vm.setEditingTarget(target.id);
-    if (!besideCode) dispatch(showBlocksTab(BLOCKS_TAB_INDEX));
+    dispatch(showBlocksTab(BLOCKS_TAB_INDEX));
     return whenWorkspaceReady(target.id).then(ready => {
         if (ready && blockId) focusBlock(vm, blockId);
         return ready;

@@ -78,3 +78,4 @@ export const resetBlocksRegistryForTests = (): void => {
     libraryWaiters.length = 0;
     workspaceListeners.clear();
 };
+export {limitBlockKeys, type KeyboardBlocks} from './block-keys';

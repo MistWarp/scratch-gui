@@ -21,11 +21,9 @@ import {getGuiComponents} from './gui-components';
 const EditorTabs = ({
     activeTabIndex,
     children,
-    codeShare,
     costumesTabVisible,
     intl,
     isHidden,
-    isPaletteFolded,
     isPaletteOnly,
     isTabListHidden,
     soundsTabVisible,
@@ -40,12 +38,9 @@ const EditorTabs = ({
             forceRenderTabPanel
             className={classNames(styles.tabs, {
                 [styles.mobileEditorContentHidden]: isHidden,
-                [styles.tabsBesideCode]: codeShare,
-                [styles.tabsPaletteFolded]: isPaletteFolded,
                 [styles.tabsPaletteOnly]: isPaletteOnly
             })}
-            data-mw-region={codeShare ? 'blocks' : (isPaletteOnly ? 'palette' : null)}
-            style={codeShare ? {flexBasis: `${codeShare * 100}%`} : null}
+            data-mw-region={isPaletteOnly ? 'palette' : null}
             selectedIndex={activeTabIndex}
             selectedTabClassName={styles.tabSelected}
             selectedTabPanelClassName={styles.tabPanelSelected}
@@ -107,11 +102,9 @@ const EditorTabs = ({
 EditorTabs.propTypes = {
     activeTabIndex: PropTypes.number,
     children: PropTypes.node,
-    codeShare: PropTypes.number,
     costumesTabVisible: PropTypes.bool,
     intl: intlShape.isRequired,
     isHidden: PropTypes.bool,
-    isPaletteFolded: PropTypes.bool,
     isPaletteOnly: PropTypes.bool,
     isTabListHidden: PropTypes.bool,
     soundsTabVisible: PropTypes.bool,

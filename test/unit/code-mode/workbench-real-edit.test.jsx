@@ -145,10 +145,9 @@ describe('code workbench editing several files with the real text controller', (
         typeInto(instance, instance.activeTab(), () => ({from: 0, insert: 'when flag { nope'}));
         await instance.controller.apply(sprite.id);
         const broken = getText(sprite.id);
-        const problem = tab => instance.textMessages(sprite.id, broken, tab)
-            .find(item => item.key === 'problems').text;
-        expect(problem(main)).toContain('Another file');
-        expect(problem(instance.activeTab())).not.toContain('Another file');
+        const problem = tab => instance.textMessages(sprite.id, broken, tab).find(item => item.key === 'problems');
+        expect(problem(main).text).toContain('Another file');
+        expect(problem(instance.activeTab())).toBeUndefined();
     });
 
     test('a typed region becomes a file when the cursor leaves it and undo or redo never touch it', async () => {

@@ -58,7 +58,6 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
 .icon-button:focus-visible,
 .primary-button:focus-visible,
 .secondary-button:focus-visible,
-.strip-button:focus-visible,
 .panel-tab:focus-visible,
 .editor-tab:focus-visible {
     outline: 2px solid $accent;
@@ -66,8 +65,7 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
 }
 
 .primary-button,
-.secondary-button,
-.strip-button {
+.secondary-button {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
@@ -92,13 +90,12 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
 }
 
 .primary-button:disabled,
-.secondary-button:disabled,
-.strip-button:disabled {
+.secondary-button:disabled {
     opacity: 0.5;
     cursor: default;
 }
 
-.explorer {
+.dock {
     display: flex;
     flex-direction: column;
     flex-shrink: 0;
@@ -106,18 +103,84 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
     background: $sidebar;
 }
 
-.explorer-header {
+.explorer {
     display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    height: 2.5rem;
-    flex-shrink: 0;
-    padding: 0 0.4rem 0 0.75rem;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
 }
 
-.header-icon {
-    flex-shrink: 0;
+.assets-dock {
+    display: flex;
+    flex-direction: column;
+    height: 38%;
+    min-height: 10rem;
+    border-top: 1px solid color-mix(in srgb, $text-primary 10%, transparent);
+}
+
+.asset-tiles {
+    display: grid;
+    flex: 1;
+    grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr));
+    align-content: start;
+    gap: 0.25rem;
+    min-height: 0;
+    overflow: auto;
+    padding: 0 0.5rem 0.5rem;
+}
+
+.asset-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+    min-width: 0;
+    padding: 0.4rem 0.3rem;
+    border-radius: 6px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.asset-tile:hover {
+    background: $hover;
+}
+
+.asset-tile-active,
+.asset-tile-active:hover {
+    background: $selected;
+}
+
+.asset-tile:focus-visible {
+    outline: 2px solid $accent;
+    outline-offset: -2px;
+}
+
+.asset-picture {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 3.25rem;
+    box-sizing: border-box;
+    padding: 0.2rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: 6px;
+    background: $ui-white;
+    object-fit: contain;
     color: $muted;
+}
+
+.asset-name {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 0.75rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.asset-tile .rename-input {
+    flex: none;
+    width: 100%;
 }
 
 .explorer-heading {
@@ -451,11 +514,6 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
     background: $hover;
 }
 
-.linked-block {
-    border-radius: 3px;
-    background: color-mix(in srgb, $accent 18%, transparent);
-}
-
 .drop-below {
     box-shadow: inset 0 -2px $accent;
 }
@@ -472,10 +530,6 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
 .drop-caret {
     border-inline-start: 2px solid $accent;
     margin-inline: -1px;
-}
-
-.strip-button[aria-pressed="true"] {
-    background: $selected;
 }
 
 .tab-strip {
@@ -512,6 +566,14 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
     color: $muted;
     cursor: pointer;
     user-select: none;
+}
+
+.scene-tab {
+    align-self: flex-end;
+    padding: 0 0.75rem 0 0.65rem;
+    border: none;
+    background: transparent;
+    font: inherit;
 }
 
 .editor-tab:hover {
@@ -630,9 +692,6 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
 }
 
 @container (max-width: 24rem) {
-    .button-group .strip-button span {
-        display: none;
-    }
 }
 
 .message-row {
@@ -662,24 +721,6 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-}
-
-.button-group {
-    display: flex;
-    flex-shrink: 0;
-    gap: 0.25rem;
-}
-
-.strip-button {
-    height: 1.625rem;
-    padding: 0 0.55rem;
-    background: transparent;
-    color: $text-primary;
-    font-weight: 500;
-}
-
-.strip-button:hover:not(:disabled) {
-    background: $hover;
 }
 
 .slot-action,

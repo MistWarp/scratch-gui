@@ -6,12 +6,12 @@ import {injectIntl, intlShape} from 'react-intl';
 import {
     AudioWaveform,
     ChevronDown,
+    Clapperboard,
     Blocks as BlocksIcon,
     FileCode2,
     FileText,
     Image as ImageIcon,
     PanelLeft,
-    Shapes,
     X
 } from 'lucide-react';
 
@@ -44,22 +44,6 @@ const EditorTabs = props => {
     const {activeKey, intl, previewKey, tabs} = props;
     const [dropAt, setDropAt] = useState(null);
     const explorerLabel = intl.formatMessage(messages.toggleExplorer);
-    const besideCode = [
-        {
-            Icon: Shapes,
-            label: messages.palette,
-            name: messages.paletteShort,
-            pressed: props.paletteOpen,
-            onToggle: props.onTogglePalette
-        },
-        {
-            Icon: BlocksIcon,
-            label: messages.blocksBeside,
-            name: messages.blocksShort,
-            pressed: props.blocksOpen,
-            onToggle: props.onToggleBlocks
-        }
-    ].filter(item => item.onToggle);
     return (
         <div className={classNames(styles.tabStrip, {[styles.tabStripUnfocused]: !props.focused})}>
             {props.onToggleExplorer ? (
@@ -93,6 +77,20 @@ const EditorTabs = props => {
                     ) : null}
                     <span className={styles.spritePickerName}>{props.sprite.name}</span>
                     <ChevronDown size={13} />
+                </button>
+            ) : null}
+            {props.onShowScene ? (
+                <button
+                    aria-pressed={Boolean(props.sceneOpen)}
+                    className={classNames(styles.editorTab, styles.sceneTab, {
+                        [styles.editorTabActive]: props.sceneOpen
+                    })}
+                    title={intl.formatMessage(messages.sceneTooltip)}
+                    type="button"
+                    onClick={props.onShowScene}
+                >
+                    <Clapperboard size={13} />
+                    {intl.formatMessage(messages.scene)}
                 </button>
             ) : null}
             <div
@@ -185,31 +183,12 @@ const EditorTabs = props => {
                     );
                 })}
             </div>
-            {besideCode.length ? (
-                <div className={styles.buttonGroup}>
-                    {besideCode.map(({Icon, label, name, pressed, onToggle}) => (
-                        <button
-                            aria-label={intl.formatMessage(label)}
-                            aria-pressed={pressed}
-                            className={styles.stripButton}
-                            key={label.id}
-                            title={intl.formatMessage(label)}
-                            type="button"
-                            onClick={onToggle}
-                        >
-                            <Icon size={14} />
-                            <span>{intl.formatMessage(name)}</span>
-                        </button>
-                    ))}
-                </div>
-            ) : null}
         </div>
     );
 };
 
 EditorTabs.propTypes = {
     activeKey: PropTypes.string,
-    blocksOpen: PropTypes.bool,
     explorerHint: PropTypes.string,
     explorerOpen: PropTypes.bool,
     focused: PropTypes.bool,
@@ -232,13 +211,12 @@ EditorTabs.propTypes = {
     onClose: PropTypes.func.isRequired,
     onContextMenu: PropTypes.func.isRequired,
     onPin: PropTypes.func.isRequired,
+    onShowScene: PropTypes.func,
     onTabDragEnd: PropTypes.func,
     onTabDragStart: PropTypes.func,
     onTabDrop: PropTypes.func,
-    onToggleBlocks: PropTypes.func,
     onToggleExplorer: PropTypes.func,
-    onTogglePalette: PropTypes.func,
-    paletteOpen: PropTypes.bool
+    sceneOpen: PropTypes.bool
 };
 
 EditorTabs.defaultProps = {

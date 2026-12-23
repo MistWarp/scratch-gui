@@ -24,6 +24,7 @@ import {
 import {
     isBlocksEditorVisible,
     isPaletteBesideCode,
+    isSceneOpen,
     isCostumesTabVisible,
     isSoundsTabVisible,
     getActiveAssetEditor
@@ -415,6 +416,7 @@ const mapStateToProps = state => {
         costumeLibraryVisible: state.scratchGui.modals.costumeLibrary,
         costumesTabVisible: isCostumesTabVisible(state),
         paletteBesideCode: isPaletteBesideCode(state),
+        sceneOpen: isSceneOpen(state),
         editorMode: state.scratchGui.editorTab.editorMode,
         error: state.scratchGui.projectState.error,
         extensionLibraryVisible: state.scratchGui.modals.extensionLibrary,

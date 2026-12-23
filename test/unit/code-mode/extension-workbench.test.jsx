@@ -9,7 +9,9 @@ import {CodeWorkbench} from '../../../src/containers/code-workbench.jsx';
 import {projectSession} from '../../../src/modules/project-session';
 import {ExtensionDevListener} from '../../../src/containers/extension-dev-listener.jsx';
 import modalsReducer, {openExtensionManagerModal} from '../../../src/reducers/modals.js';
-import {REVEAL_IN_CODE, showPaletteBesideCode} from '../../../src/reducers/editor-tab.js';
+import EditorTabs from '../../../src/components/code-mode/editor-tabs.jsx';
+import DockTabs from '../../../src/components/code-mode/dock-tabs.jsx';
+import {REVEAL_IN_CODE, showScene} from '../../../src/reducers/editor-tab.js';
 import extensionDev, {
     addExtensionOutput,
     addRuntimeProblems,
@@ -46,6 +48,9 @@ jest.mock('../../../src/lib/code-mode/text-controller.js', () => {
     };
     return {getTextController: () => controller};
 });
+
+jest.mock('../../../src/components/code-mode/dock-tabs.jsx', () => () => null);
+jest.mock('../../../src/components/code-mode/scene-view.jsx', () => () => <div data-mw-region="scene" />);
 
 jest.mock('../../../src/lib/extension-dev/lint-client.js', () => ({
     createLinter: () => ({lint: () => Promise.resolve([]), dispose: () => {}})
@@ -433,20 +438,29 @@ describe('running script markers', () => {
         view.destroy();
     });
 
-    test('the block palette button is only there when blocks can be shown', async () => {
-        const dispatch = jest.fn();
-        const wrapper = render({canShowBlocks: true, dispatch, paletteBeside: false});
+    test('the sprites and blocks tabs are only there when the palette can be shown', async () => {
+        const wrapper = render({canShowBlocks: true});
         await flush();
         wrapper.update();
-        const button = wrapper.find('button[aria-label="Block palette"]');
-        expect(button.prop('aria-pressed')).toBe(false);
-        button.simulate('click');
-        expect(dispatch).toHaveBeenCalledWith(showPaletteBesideCode(true));
+        expect(wrapper.find(DockTabs)).toHaveLength(1);
         wrapper.unmount();
         const phone = render();
         await flush();
         phone.update();
-        expect(phone.find('button[aria-label="Block palette"]')).toHaveLength(0);
+        expect(phone.find(DockTabs)).toHaveLength(0);
         phone.unmount();
+    });
+
+    test('the Scene tab replaces the editors and a file tab brings them back', async () => {
+        const dispatch = jest.fn();
+        const wrapper = render({canShowBlocks: true, dispatch, sceneOpen: true});
+        await flush();
+        wrapper.update();
+        expect(wrapper.find('[data-mw-region="scene"]')).toHaveLength(1);
+        expect(wrapper.find('[data-mw-text-tab="true"]')).toHaveLength(0);
+        const fileTab = wrapper.find(EditorTabs).find('[role="tab"]');
+        fileTab.first().simulate('click');
+        expect(dispatch).toHaveBeenCalledWith(showScene(false));
+        wrapper.unmount();
     });
 });

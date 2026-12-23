@@ -1,5 +1,6 @@
 import React from 'react';
 import {mountWithIntl} from '../../helpers/intl-helpers.jsx';
+import EditorTabs from '../../../src/components/code-mode/editor-tabs.jsx';
 import {CodeWorkbench} from '../../../src/containers/code-workbench.jsx';
 import {extensionDevInitialState} from '../../../src/reducers/extension-dev.js';
 import {clearTexts, getText, hasUnappliedCode, updateText} from '../../../src/lib/code-mode/text-store.js';
@@ -105,7 +106,7 @@ describe('code workbench', () => {
         wrapper.update();
         const rows = wrapper.find('[role="treeitem"]').map(node => node.text());
         expect(rows).toEqual(expect.arrayContaining(['Stage', 'Sprite1', 'scripts.fractch', 'Extensions']));
-        expect(wrapper.find('[role="tablist"]').first()
+        expect(wrapper.find(EditorTabs)
             .find('[role="tab"]')
             .map(node => node.text())).toEqual([
             expect.stringContaining('scripts.fractch')

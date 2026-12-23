@@ -164,7 +164,7 @@ class SpriteInfo extends React.Component {
         }
 
         return (
-            <Box className={styles.spriteInfo}>
+            <Box className={classNames(styles.spriteInfo, {[styles.wrap]: this.props.wrap})}>
                 <div className={classNames(styles.row, styles.rowPrimary)}>
                     <div className={styles.group}>
                         <Label
@@ -261,6 +261,7 @@ SpriteInfo.propTypes = {
     ]),
     stageSize: PropTypes.oneOf(Object.keys(STAGE_DISPLAY_SIZES)).isRequired,
     visible: PropTypes.bool,
+    wrap: PropTypes.bool,
     x: PropTypes.oneOfType([
         PropTypes.string,
         PropTypes.number

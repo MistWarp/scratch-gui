@@ -75,6 +75,7 @@ const GUIComponent = props => {
     } = useStagePanelLayout({
         customStageSize: props.customStageSize,
         isFullScreen: props.isFullScreen,
+        isStageElsewhere: props.sceneOpen && !props.isFullScreen,
         onSetStageSize: props.onSetStageSize,
         stageSizeMode: props.stageSizeMode,
         stageSizeRequestId: props.stageSizeRequestId
@@ -102,6 +103,7 @@ const GUIComponent = props => {
         blocksId,
         blocksTabVisible,
         paletteBesideCode,
+        sceneOpen,
         canChangeLanguage,
         canChangeTheme,
         canEditTitle,
@@ -350,7 +352,6 @@ const GUIComponent = props => {
                                 isMobileEditor={isMobileEditor}
                                 isPlayerOnly={isPlayerOnly}
                                 isRtl={isRtl}
-                                isStageHidden={isStageHidden}
                                 locale={locale}
                                 mobileEditorView={mobileEditorView}
                                 paletteBesideCode={paletteBesideCode}
@@ -365,14 +366,18 @@ const GUIComponent = props => {
                             />
                             {isMobileEditor ? null : (
                                 <React.Fragment>
-                                    <StagePanelResizer
-                                        onDoubleClick={handleStagePanelResizeDoubleClick}
-                                        onKeyDown={handleStagePanelResizeKeyDown}
-                                        onPointerDown={handleStagePanelResizePointerDown}
-                                    />
+                                    {sceneOpen && !isFullScreen ? null : (
+                                        <StagePanelResizer
+                                            onDoubleClick={handleStagePanelResizeDoubleClick}
+                                            onKeyDown={handleStagePanelResizeKeyDown}
+                                            onPointerDown={handleStagePanelResizePointerDown}
+                                        />
+                                    )}
                                     <StagePanel
+                                        isCodeMode={codeMode}
                                         isFullScreen={isFullScreen}
                                         isRtl={isRtl}
+                                        isSceneOpen={sceneOpen && !isFullScreen}
                                         isStageHidden={isStageHidden}
                                         panelRef={stageAndTargetWrapperRef}
                                         panelStyle={stagePanelStyle}
@@ -440,6 +445,7 @@ GUIComponent.propTypes = {
     basePath: PropTypes.string,
     blocksTabVisible: PropTypes.bool,
     paletteBesideCode: PropTypes.bool,
+    sceneOpen: PropTypes.bool,
     blocksId: PropTypes.string,
     canChangeLanguage: PropTypes.bool,
     canChangeTheme: PropTypes.bool,

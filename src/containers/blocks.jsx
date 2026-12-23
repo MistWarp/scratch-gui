@@ -77,10 +77,13 @@ import {gentlyRequestPersistentStorage} from '../lib/utils/storage-request.js';
 import CollaborationService from '../lib/collaboration/index.js';
 import {trackWorkspaceUndo, untrackWorkspaceUndo} from '../lib/undo-history.js';
 import {installBlockDragOverflow} from '../modules/block-drawing';
-import {limitBlockKeys, setPaletteFolded} from '../modules/block-link';
-import {getKeyRegion} from '../lib/code-mode/key-scope.js';
-import {getActiveWorkspace, setActiveWorkspace, setScratchBlocks} from '../modules/blocks-registry';
-import {besideCodeOf} from '../lib/editor-visibility.js';
+import {
+    getActiveWorkspace,
+    limitBlockKeys,
+    setActiveWorkspace,
+    setScratchBlocks
+} from '../modules/blocks-registry';
+import {isPaletteBesideCode} from '../lib/editor-visibility.js';
 
 // TW: Strings we add to scratch-blocks are localized here
 const messages = defineMessages({
@@ -257,7 +260,7 @@ class Blocks extends React.Component {
             Blocks.defaultOptions
         );
         
-        limitBlockKeys(this.ScratchBlocks, () => this.props.editorMode !== CODE_MODE || getKeyRegion() === 'blocks');
+        limitBlockKeys(this.ScratchBlocks, () => this.props.editorMode !== CODE_MODE);
         this.workspace = this.ScratchBlocks.inject(this.blocks, workspaceConfig);
         this.uninstallCategoryDrag = installCategoryDrag(this.workspace, {
             vm: this.props.vm,
@@ -290,7 +293,6 @@ class Blocks extends React.Component {
         } catch (e) {
             // Ignore; resizing will be unavailable if flyout/toolbox APIs differ.
         }
-        if (this.isPaletteFolded()) setPaletteFolded(this.workspace, true);
 
         const varListButtonCallback = type =>
             (() => this.ScratchBlocks.Variables.createVariable(this.workspace, null, type));
@@ -370,7 +372,7 @@ class Blocks extends React.Component {
             this.state.flyoutWidth !== nextState.flyoutWidth ||
             this.state.paletteResizeEnabled !== nextState.paletteResizeEnabled ||
             this.props.isVisible !== nextProps.isVisible ||
-            this.props.besideCode !== nextProps.besideCode ||
+            this.props.paletteBesideCode !== nextProps.paletteBesideCode ||
             this.props.editorMode !== nextProps.editorMode ||
             this._renderedToolboxXML !== nextProps.toolboxXML ||
             this.props.extensionLibraryVisible !== nextProps.extensionLibraryVisible ||
@@ -401,7 +403,7 @@ class Blocks extends React.Component {
             this.updateBlockColors(currentTheme, blocksThemeChanged);
         }
 
-        if (this.isPaletteAlone() && this.state.flyoutWidth !== prevState.flyoutWidth) {
+        if (this.props.paletteBesideCode && this.state.flyoutWidth !== prevState.flyoutWidth) {
             this.ScratchBlocks.svgResize(this.workspace);
         }
 
@@ -423,9 +425,6 @@ class Blocks extends React.Component {
         }
 
         if (this.props.isVisible === prevProps.isVisible) {
-            if (this.props.isVisible && this.props.besideCode !== prevProps.besideCode) {
-                setPaletteFolded(this.workspace, this.isPaletteFolded());
-            }
             if (
                 this.props.stageSize !== prevProps.stageSize ||
                 this.props.customStageSize !== prevProps.customStageSize
@@ -442,7 +441,6 @@ class Blocks extends React.Component {
             // Set workspace visibility with performance optimization
             if (this.workspace) {
                 this.workspace.setVisible(true);
-                setPaletteFolded(this.workspace, this.isPaletteFolded());
             }
             const localeChanged = prevProps.locale !== this.props.locale ||
                 this.props.locale !== this.props.vm.getLocale();
@@ -517,18 +515,12 @@ class Blocks extends React.Component {
         const collaborationService = CollaborationService.getInstance();
         collaborationService.detachFromWorkspace();
     }
-    isSuspended ({besideCode, editorMode}) {
-        return editorMode === CODE_MODE && !besideCode;
-    }
-    isPaletteFolded () {
-        return this.props.besideCode === 'blocks';
+    isSuspended ({editorMode, paletteBesideCode}) {
+        return editorMode === CODE_MODE && !paletteBesideCode;
     }
     paletteWidth () {
         const {flyoutWidth} = this.state;
         return 60 + (typeof flyoutWidth === 'number' ? flyoutWidth : 250);
-    }
-    isPaletteAlone () {
-        return this.props.besideCode === 'palette';
     }
     applyEditorModeChange (prevProps) {
         if (this.isSuspended(this.props) === this.isSuspended(prevProps)) return;
@@ -601,8 +593,7 @@ class Blocks extends React.Component {
             this.setState({flyoutWidth});
         }
         // Recompute Blockly layout.
-        if (this.isPaletteFolded()) setPaletteFolded(this.workspace, true);
-        else this.workspace.resize();
+        this.workspace.resize();
     }
 
     handlePaletteResizePointerDown (e) {
@@ -673,7 +664,7 @@ class Blocks extends React.Component {
         const CATEGORY_MENU_WIDTH = 60;
         const MIN_WORKSPACE_WIDTH = 200;
         const MIN_FLYOUT_WIDTH = 160;
-        const available = this.isPaletteAlone() ? window.innerWidth / 2 : containerWidth;
+        const available = this.props.paletteBesideCode ? window.innerWidth / 2 : containerWidth;
         const maxFlyoutWidth = Math.max(
             MIN_FLYOUT_WIDTH,
             Math.floor(available - CATEGORY_MENU_WIDTH - MIN_WORKSPACE_WIDTH)
@@ -1608,7 +1599,7 @@ class Blocks extends React.Component {
         /* eslint-disable no-unused-vars */
         const {
             anyModalVisible,
-            besideCode,
+            paletteBesideCode,
             canUseCloud,
             customStageSize,
             customProceduresVisible,
@@ -1653,10 +1644,10 @@ class Blocks extends React.Component {
                 <DroppableBlocks
                     componentRef={this.setBlocks}
                     onDrop={this.handleDrop}
-                    style={this.isPaletteAlone() ? {width: this.paletteWidth()} : null}
+                    style={this.props.paletteBesideCode ? {width: this.paletteWidth()} : null}
                     gridVisible={this.props.theme.wallpaper.gridVisible !== false}
                     paletteWidth={this.paletteWidth()}
-                    paletteResizingEnabled={this.state.paletteResizeEnabled && !isFullScreen && besideCode !== 'blocks'}
+                    paletteResizingEnabled={this.state.paletteResizeEnabled && !isFullScreen}
                     onPaletteResizePointerDown={this.handlePaletteResizePointerDown}
                     paletteResizerRef={this.setPaletteResizer}
                     {...props}
@@ -1704,10 +1695,10 @@ Blocks.propTypes = {
         height: PropTypes.number
     }),
     customProceduresVisible: PropTypes.bool,
-    besideCode: PropTypes.oneOf(['blocks', 'palette', 'both']),
     editorMode: PropTypes.string,
     extensionLibraryVisible: PropTypes.bool,
     isRtl: PropTypes.bool,
+    paletteBesideCode: PropTypes.bool,
     isVisible: PropTypes.bool,
     locale: PropTypes.string.isRequired,
     messages: PropTypes.objectOf(PropTypes.string),
@@ -1776,7 +1767,7 @@ const mapStateToProps = state => ({
         state.scratchGui.mode.isFullScreen
     ),
     customStageSize: state.scratchGui.customStageSize,
-    besideCode: besideCodeOf(state),
+    paletteBesideCode: isPaletteBesideCode(state),
     editorMode: state.scratchGui.editorTab.editorMode,
     extensionLibraryVisible: state.scratchGui.modals.extensionLibrary,
     isFullScreen: state.scratchGui.mode.isFullScreen,

@@ -2,7 +2,13 @@ import {afterEach, describe, expect, jest, test} from '@jest/globals';
 import {EditorState} from '@codemirror/state';
 import {EditorView} from '@codemirror/view';
 import {
-    dropMarkerExtension, droppedCode, insertionFor, setDropMarker, shapeOf, watchBlockDrag, type BlockShape
+    dropMarkerExtension,
+    droppedCode,
+    insertionFor,
+    setDropMarker,
+    shapeOf,
+    watchBlockDrag,
+    type BlockShape
 } from '../../../src/modules/block-drop';
 
 const place = (marked: string, code: string, shape: BlockShape) => {

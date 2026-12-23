@@ -1,0 +1,76 @@
+@import "../../css/units.css";
+@import "../../css/colors.css";
+
+.scene {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: color-mix(in srgb, $text-primary 5%, $ui-modal-background);
+}
+
+.header {
+    position: relative;
+    flex-shrink: 0;
+    align-self: center;
+    height: $stage-menu-height;
+}
+
+.host {
+    display: flex;
+    flex: 1;
+    align-items: flex-start;
+    justify-content: center;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    padding-bottom: 1rem;
+}
+
+.frame {
+    position: relative;
+    outline: none;
+    touch-action: none;
+}
+
+.frame:focus-visible {
+    border-radius: $space;
+    outline: 2px solid $looks-secondary;
+    outline-offset: 3px;
+}
+
+.selection {
+    position: absolute;
+    inset: 1px;
+    width: calc(100% - 2px);
+    height: calc(100% - 2px);
+    overflow: visible;
+    pointer-events: none;
+}
+
+.outline,
+.handle,
+.turn-handle {
+    stroke: $looks-secondary;
+    stroke-width: 1.5px;
+    vector-effect: non-scaling-stroke;
+}
+
+.outline {
+    fill: none;
+}
+
+.handle,
+.turn-handle {
+    fill: $ui-white;
+    pointer-events: all;
+}
+
+.turn-handle {
+    cursor: grab;
+}
+
+.turn-handle:active {
+    cursor: grabbing;
+}
