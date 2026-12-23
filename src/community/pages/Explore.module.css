@@ -58,7 +58,7 @@ button.filterActive {
     background: var(--bg-card);
 }
 
-.clearAi {
+.clearFilters {
     padding: 0;
     border: 0;
     background: none;

@@ -332,7 +332,7 @@
   "Art": [
     "src/community/components/AiDisclosureFields.jsx:14",
     "src/community/components/TagSuggestions.jsx:14",
-    "src/community/pages/Explore.jsx:32"
+    "src/community/pages/Explore.jsx:34"
   ],
   "Sound and music": [
     "src/community/components/AiDisclosureFields.jsx:15"
@@ -403,7 +403,7 @@
     "src/community/components/ForkStatus.jsx:78",
     "src/community/components/GameMarketplaceModal.jsx:227",
     "src/community/components/ProjectBranches.jsx:377",
-    "src/community/components/ProjectInfoPanel.jsx:350",
+    "src/community/components/ProjectInfoPanel.jsx:359",
     "src/community/components/ReportModal.jsx:116",
     "src/community/components/RoturConsentModal.jsx:70",
     "src/community/components/SocialPost.jsx:360",
@@ -438,7 +438,7 @@
     "src/community/components/FriendButton.jsx:112",
     "src/community/components/NewsItem.jsx:281",
     "src/community/components/ProfileBadges.jsx:204",
-    "src/community/components/ProjectInfoPanel.jsx:356",
+    "src/community/components/ProjectInfoPanel.jsx:365",
     "src/community/components/classroom/AssignmentModal.jsx:129",
     "src/community/components/classroom/ClassSettings.jsx:206",
     "src/community/pages/Challenge.jsx:466",
@@ -480,8 +480,8 @@
   ],
   "AI use": [
     "src/community/components/AiFilterMenu.jsx:21",
-    "src/community/components/ProjectInfoPanel.jsx:269",
-    "src/community/pages/Explore.jsx:220",
+    "src/community/components/ProjectInfoPanel.jsx:271",
+    "src/community/pages/Explore.jsx:253",
     "src/community/pages/manage/SharingTab.jsx:142"
   ],
   "AI: show all": [
@@ -547,6 +547,35 @@
   ],
   "Block changes": [
     "src/community/components/BlocksCompare.jsx:94"
+  ],
+  "Anything": [
+    "src/community/components/BuildFilterMenu.jsx:9"
+  ],
+  "Blocks": [
+    "src/community/components/BuildFilterMenu.jsx:10"
+  ],
+  "Code tools": [
+    "src/community/components/BuildFilterMenu.jsx:11"
+  ],
+  "JavaScript": [
+    "src/community/components/BuildFilterMenu.jsx:12"
+  ],
+  "Built with": [
+    "src/community/components/BuildFilterMenu.jsx:21",
+    "src/community/components/ProjectInfoPanel.jsx:277",
+    "src/community/pages/Explore.jsx:254"
+  ],
+  "Built with anything": [
+    "src/community/components/BuildFilterMenu.jsx:25"
+  ],
+  "Made mostly with a code tool or script instead of the block editor.": [
+    "src/community/components/BuildSummary.jsx:12"
+  ],
+  "Runs mostly on JavaScript instead of blocks.": [
+    "src/community/components/BuildSummary.jsx:13"
+  ],
+  "MistWarp works this out from the project file. It doesn't mean AI was used.": [
+    "src/community/components/BuildSummary.jsx:14"
   ],
   "Loading projects…": [
     "src/community/components/CardGridSkeleton.jsx:25"
@@ -963,7 +992,7 @@
   "Save": [
     "src/community/components/CollectionSaveModal.jsx:166",
     "src/community/components/CommentThread.jsx:275",
-    "src/community/components/ProjectInfoPanel.jsx:358",
+    "src/community/components/ProjectInfoPanel.jsx:367",
     "src/community/components/SocialPost.jsx:583",
     "src/community/components/classroom/ClassSettings.jsx:208",
     "src/community/pages/Challenge.jsx:465",
@@ -1211,13 +1240,13 @@
     "src/community/components/PlaytimeLibrary.jsx:92",
     "src/community/components/SpaceProjectPicker.jsx:252",
     "src/community/components/ui/StatusMessage.jsx:24",
-    "src/community/pages/Explore.jsx:304",
+    "src/community/pages/Explore.jsx:326",
     "src/community/pages/Following.jsx:67",
     "src/community/pages/Profile.jsx:494",
     "src/community/pages/Profile.jsx:722",
     "src/community/pages/Project.jsx:643",
     "src/community/pages/RemixTree.jsx:248",
-    "src/community/pages/Search.jsx:214",
+    "src/community/pages/Search.jsx:217",
     "src/community/pages/Spaces.jsx:393",
     "src/community/pages/Themes.jsx:185",
     "src/community/pages/admin/ExtensionManager.jsx:146"
@@ -1373,7 +1402,7 @@
   ],
   "Projects": [
     "src/community/components/ExploreNav.jsx:10",
-    "src/community/components/HomeGames.jsx:103",
+    "src/community/components/HomeGames.jsx:105",
     "src/community/components/MyStuffOverview.jsx:58",
     "src/community/components/NavBar.jsx:39",
     "src/community/components/classroom/ClassStudents.jsx:225",
@@ -1386,7 +1415,7 @@
     "src/community/pages/Notifications.jsx:118",
     "src/community/pages/Org.jsx:200",
     "src/community/pages/PaidPerks.jsx:246",
-    "src/community/pages/Search.jsx:225",
+    "src/community/pages/Search.jsx:228",
     "src/community/pages/Settings.jsx:76",
     "src/community/pages/Settings.jsx:81",
     "src/community/pages/Space.jsx:310",
@@ -1604,7 +1633,7 @@
   ],
   "Credits": [
     "src/community/components/Footer.jsx:108",
-    "src/community/components/ProjectInfoPanel.jsx:235",
+    "src/community/components/ProjectInfoPanel.jsx:237",
     "src/community/pages/manage/DetailsTab.jsx:149"
   ],
   "Support": [
@@ -1824,7 +1853,7 @@
   ],
   "Following": [
     "src/community/components/HomeDiscovery.jsx:91",
-    "src/community/components/HomeGames.jsx:94",
+    "src/community/components/HomeGames.jsx:96",
     "src/community/pages/Collection.jsx:76",
     "src/community/pages/Org.jsx:318",
     "src/community/pages/Posts.jsx:143",
@@ -1841,25 +1870,25 @@
     "src/community/pages/Space.jsx:247"
   ],
   "Featured": [
-    "src/community/components/HomeGames.jsx:91"
+    "src/community/components/HomeGames.jsx:93"
   ],
   "Trending": [
-    "src/community/components/HomeGames.jsx:92",
-    "src/community/pages/Explore.jsx:20",
-    "src/community/pages/Search.jsx:28"
+    "src/community/components/HomeGames.jsx:94",
+    "src/community/pages/Explore.jsx:22",
+    "src/community/pages/Search.jsx:30"
   ],
   "New": [
-    "src/community/components/HomeGames.jsx:93",
-    "src/community/pages/Explore.jsx:21"
+    "src/community/components/HomeGames.jsx:95",
+    "src/community/pages/Explore.jsx:23"
   ],
   "Browse all projects": [
-    "src/community/components/HomeGames.jsx:105"
+    "src/community/components/HomeGames.jsx:107"
   ],
   "Couldn't load projects.": [
-    "src/community/components/HomeGames.jsx:129"
+    "src/community/components/HomeGames.jsx:131"
   ],
   "No projects have been shared yet.": [
-    "src/community/components/HomeGames.jsx:132"
+    "src/community/components/HomeGames.jsx:134"
   ],
   "Scratch Supercharged": [
     "src/community/components/HomeHero.jsx:121"
@@ -2366,8 +2395,8 @@
   ],
   "Most loved": [
     "src/community/components/MyStuffProjects.jsx:38",
-    "src/community/pages/Explore.jsx:22",
-    "src/community/pages/Search.jsx:30"
+    "src/community/pages/Explore.jsx:24",
+    "src/community/pages/Search.jsx:32"
   ],
   "Largest": [
     "src/community/components/MyStuffProjects.jsx:39"
@@ -2464,7 +2493,7 @@
   ],
   "Sort projects": [
     "src/community/components/MyStuffProjects.jsx:251",
-    "src/community/pages/Explore.jsx:239"
+    "src/community/pages/Explore.jsx:260"
   ],
   "Select": [
     "src/community/components/MyStuffProjects.jsx:256"
@@ -2534,9 +2563,9 @@
   ],
   "Could not load more projects.": [
     "src/community/components/MyStuffProjects.jsx:402",
-    "src/community/pages/Explore.jsx:187",
+    "src/community/pages/Explore.jsx:203",
     "src/community/pages/Profile.jsx:728",
-    "src/community/pages/Search.jsx:127"
+    "src/community/pages/Search.jsx:130"
   ],
   "Your project collections.": [
     "src/community/components/MyStuffSpaces.jsx:42"
@@ -2548,7 +2577,7 @@
     "src/community/components/MyStuffSpaces.jsx:54",
     "src/community/components/NavBar.jsx:71",
     "src/community/pages/MyStuff.jsx:226",
-    "src/community/pages/Search.jsx:227",
+    "src/community/pages/Search.jsx:230",
     "src/community/pages/admin/UserDetailCard.jsx:476"
   ],
   "Studios you curate or follow, and challenges you host, join, judge, or follow.": [
@@ -2785,7 +2814,7 @@
   ],
   "People": [
     "src/community/components/NavBar.jsx:55",
-    "src/community/pages/Search.jsx:226"
+    "src/community/pages/Search.jsx:229"
   ],
   " followers, ": [
     "src/community/components/NavBar.jsx:64"
@@ -2804,8 +2833,8 @@
     "src/community/components/SpaceProjectPicker.jsx:205",
     "src/community/pages/ManageSpace.jsx:762",
     "src/community/pages/ManageSpace.jsx:783",
-    "src/community/pages/Search.jsx:204",
-    "src/community/pages/Search.jsx:286"
+    "src/community/pages/Search.jsx:207",
+    "src/community/pages/Search.jsx:299"
   ],
   "Could not load quick results. Press Enter to search.": [
     "src/community/components/NavBar.jsx:172"
@@ -3646,12 +3675,12 @@
   "1 accepted contribution": [
     "src/community/components/ProjectCard.jsx:84",
     "src/community/components/ProjectCard.jsx:91",
-    "src/community/components/ProjectInfoPanel.jsx:226"
+    "src/community/components/ProjectInfoPanel.jsx:228"
   ],
   "{value1} accepted contributions": [
     "src/community/components/ProjectCard.jsx:85",
     "src/community/components/ProjectCard.jsx:92",
-    "src/community/components/ProjectInfoPanel.jsx:227"
+    "src/community/components/ProjectInfoPanel.jsx:229"
   ],
   "Remixed from another MistWarp project": [
     "src/community/components/ProjectCard.jsx:97"
@@ -3785,67 +3814,67 @@
     "src/community/components/ProjectFiles.jsx:472"
   ],
   "Add a question to Creator notes so people know what feedback would help.": [
-    "src/community/components/ProjectInfoPanel.jsx:90",
+    "src/community/components/ProjectInfoPanel.jsx:92",
     "src/community/pages/ManageProject.jsx:162"
   ],
   "Could not save your changes.": [
-    "src/community/components/ProjectInfoPanel.jsx:111"
+    "src/community/components/ProjectInfoPanel.jsx:113"
   ],
   "About": [
-    "src/community/components/ProjectInfoPanel.jsx:124",
+    "src/community/components/ProjectInfoPanel.jsx:126",
     "src/community/pages/Org.jsx:205"
   ],
   "Details": [
-    "src/community/components/ProjectInfoPanel.jsx:125",
+    "src/community/components/ProjectInfoPanel.jsx:127",
     "src/community/pages/ManageSpace.jsx:41",
     "src/community/pages/ProjectCode.jsx:106",
     "src/community/pages/manage/manage-navigation.js:5"
   ],
   "Project information": [
-    "src/community/components/ProjectInfoPanel.jsx:130"
+    "src/community/components/ProjectInfoPanel.jsx:132"
   ],
   "Remove a tag in Details to make room for the feedback tag.": [
-    "src/community/components/ProjectInfoPanel.jsx:146"
+    "src/community/components/ProjectInfoPanel.jsx:148"
   ],
   "Looking for feedback": [
-    "src/community/components/ProjectInfoPanel.jsx:152",
-    "src/community/components/ProjectInfoPanel.jsx:155",
-    "src/community/pages/Explore.jsx:36",
+    "src/community/components/ProjectInfoPanel.jsx:154",
+    "src/community/components/ProjectInfoPanel.jsx:157",
+    "src/community/pages/Explore.jsx:38",
     "src/community/pages/manage/DetailsTab.jsx:119"
   ],
   "Shared projects with this option appear in Looking for feedback. Add a specific question to Creator notes, such as \"Is the first level too difficult?\"": [
-    "src/community/components/ProjectInfoPanel.jsx:153"
+    "src/community/components/ProjectInfoPanel.jsx:155"
   ],
   "Try the project and answer the creator's question in the comments.": [
-    "src/community/components/ProjectInfoPanel.jsx:156"
+    "src/community/components/ProjectInfoPanel.jsx:158"
   ],
   "Instructions": [
-    "src/community/components/ProjectInfoPanel.jsx:159",
+    "src/community/components/ProjectInfoPanel.jsx:161",
     "src/community/components/classroom/AssignmentModal.jsx:95",
     "src/community/pages/ProjectCode.jsx:78",
     "src/community/pages/manage/DetailsTab.jsx:96"
   ],
   "How do you play or use this project?": [
-    "src/community/components/ProjectInfoPanel.jsx:166",
+    "src/community/components/ProjectInfoPanel.jsx:168",
     "src/community/pages/manage/DetailsTab.jsx:101"
   ],
   "No instructions yet": [
-    "src/community/components/ProjectInfoPanel.jsx:172"
+    "src/community/components/ProjectInfoPanel.jsx:174"
   ],
   "The creator has not added instructions.": [
-    "src/community/components/ProjectInfoPanel.jsx:173"
+    "src/community/components/ProjectInfoPanel.jsx:175"
   ],
   "Creator notes": [
-    "src/community/components/ProjectInfoPanel.jsx:179",
+    "src/community/components/ProjectInfoPanel.jsx:181",
     "src/community/pages/ProjectCode.jsx:84",
     "src/community/pages/manage/DetailsTab.jsx:106"
   ],
   "Development notes, known issues, or anything else worth sharing": [
-    "src/community/components/ProjectInfoPanel.jsx:186",
+    "src/community/components/ProjectInfoPanel.jsx:188",
     "src/community/pages/manage/DetailsTab.jsx:111"
   ],
   "Project": [
-    "src/community/components/ProjectInfoPanel.jsx:199",
+    "src/community/components/ProjectInfoPanel.jsx:201",
     "src/community/components/classroom/PresentControls.jsx:94",
     "src/community/components/classroom/PresentControls.jsx:98",
     "src/community/pages/PullRequest.jsx:732",
@@ -3855,17 +3884,17 @@
     "src/community/pages/admin/labels.js:9"
   ],
   "Team": [
-    "src/community/components/ProjectInfoPanel.jsx:204",
+    "src/community/components/ProjectInfoPanel.jsx:206",
     "src/community/pages/manage/manage-navigation.js:8"
   ],
   "person": [
-    "src/community/components/ProjectInfoPanel.jsx:209"
+    "src/community/components/ProjectInfoPanel.jsx:211"
   ],
   "people": [
-    "src/community/components/ProjectInfoPanel.jsx:209"
+    "src/community/components/ProjectInfoPanel.jsx:211"
   ],
   "Owner": [
-    "src/community/components/ProjectInfoPanel.jsx:213",
+    "src/community/components/ProjectInfoPanel.jsx:215",
     "src/community/components/classroom/ClassSettings.jsx:254",
     "src/community/pages/ClassroomSchool.jsx:272",
     "src/community/pages/ManageSpace.jsx:795",
@@ -3873,44 +3902,44 @@
     "src/community/pages/Studio.jsx:159"
   ],
   "Contributor": [
-    "src/community/components/ProjectInfoPanel.jsx:217",
+    "src/community/components/ProjectInfoPanel.jsx:219",
     "src/community/components/SharedProjects.jsx:20",
     "src/community/pages/manage/TeamTab.jsx:22"
   ],
   "Tags": [
-    "src/community/components/ProjectInfoPanel.jsx:274",
+    "src/community/components/ProjectInfoPanel.jsx:283",
     "src/community/pages/manage/DetailsTab.jsx:127",
     "src/community/pages/manage/DetailsTab.jsx:132"
   ],
   "platformer game pixel-art": [
-    "src/community/components/ProjectInfoPanel.jsx:281",
+    "src/community/components/ProjectInfoPanel.jsx:290",
     "src/community/pages/manage/DetailsTab.jsx:133"
   ],
   "Up to 10 tags.": [
-    "src/community/components/ProjectInfoPanel.jsx:289",
+    "src/community/components/ProjectInfoPanel.jsx:298",
     "src/community/pages/manage/DetailsTab.jsx:127"
   ],
   "Controls": [
-    "src/community/components/ProjectInfoPanel.jsx:303",
+    "src/community/components/ProjectInfoPanel.jsx:312",
     "src/community/pages/manage/DetailsTab.jsx:142"
   ],
   "No controls listed": [
-    "src/community/components/ProjectInfoPanel.jsx:309"
+    "src/community/components/ProjectInfoPanel.jsx:318"
   ],
   "The creator has not listed supported controls.": [
-    "src/community/components/ProjectInfoPanel.jsx:310"
+    "src/community/components/ProjectInfoPanel.jsx:319"
   ],
   "Remix of {value1} by {value2}": [
-    "src/community/components/ProjectInfoPanel.jsx:324"
+    "src/community/components/ProjectInfoPanel.jsx:333"
   ],
   "Based on another project": [
-    "src/community/components/ProjectInfoPanel.jsx:328"
+    "src/community/components/ProjectInfoPanel.jsx:337"
   ],
   "Imported from Scratch": [
-    "src/community/components/ProjectInfoPanel.jsx:338"
+    "src/community/components/ProjectInfoPanel.jsx:347"
   ],
   "Edit details": [
-    "src/community/components/ProjectInfoPanel.jsx:362",
+    "src/community/components/ProjectInfoPanel.jsx:371",
     "src/community/pages/Theme.jsx:227"
   ],
   "Open post": [
@@ -4404,14 +4433,14 @@
   "{count, plural, one {# project} other {# projects}}": [
     "src/community/components/SpaceCard.jsx:32",
     "src/community/pages/RemixTree.jsx:246",
-    "src/community/pages/Search.jsx:177"
+    "src/community/pages/Search.jsx:180"
   ],
   "{value1} joined": [
     "src/community/components/SpaceCard.jsx:37"
   ],
   "{count, plural, one {# follower} other {# followers}}": [
     "src/community/components/SpaceCard.jsx:41",
-    "src/community/pages/Search.jsx:175"
+    "src/community/pages/Search.jsx:178"
   ],
   "Ends {value1}": [
     "src/community/components/SpaceCard.jsx:57"
@@ -4502,31 +4531,31 @@
   ],
   "Games": [
     "src/community/components/TagSuggestions.jsx:10",
-    "src/community/pages/Explore.jsx:28"
+    "src/community/pages/Explore.jsx:30"
   ],
   "Multiplayer": [
     "src/community/components/TagSuggestions.jsx:11",
-    "src/community/pages/Explore.jsx:29"
+    "src/community/pages/Explore.jsx:31"
   ],
   "Plays on phones": [
     "src/community/components/TagSuggestions.jsx:12",
-    "src/community/pages/Explore.jsx:30"
+    "src/community/pages/Explore.jsx:32"
   ],
   "Animation": [
     "src/community/components/TagSuggestions.jsx:13",
-    "src/community/pages/Explore.jsx:31"
+    "src/community/pages/Explore.jsx:33"
   ],
   "Music": [
     "src/community/components/TagSuggestions.jsx:15",
-    "src/community/pages/Explore.jsx:33"
+    "src/community/pages/Explore.jsx:35"
   ],
   "Tools": [
     "src/community/components/TagSuggestions.jsx:16",
-    "src/community/pages/Explore.jsx:34"
+    "src/community/pages/Explore.jsx:36"
   ],
   "Tutorials": [
     "src/community/components/TagSuggestions.jsx:17",
-    "src/community/pages/Explore.jsx:35"
+    "src/community/pages/Explore.jsx:37"
   ],
   "Suggested tags": [
     "src/community/components/TagSuggestions.jsx:23"
@@ -6041,10 +6070,10 @@
     "src/community/pages/Bounties.jsx:126",
     "src/community/pages/Posts.jsx:128",
     "src/community/pages/PullRequests.jsx:91",
-    "src/community/pages/Search.jsx:306",
-    "src/community/pages/Search.jsx:312",
-    "src/community/pages/Search.jsx:317",
-    "src/community/pages/Search.jsx:322",
+    "src/community/pages/Search.jsx:319",
+    "src/community/pages/Search.jsx:325",
+    "src/community/pages/Search.jsx:330",
+    "src/community/pages/Search.jsx:335",
     "src/community/pages/Spaces.jsx:373"
   ],
   "Bounties on public projects will show up here when someone funds one.": [
@@ -7318,38 +7347,38 @@
     "src/community/pages/Compare.jsx:94"
   ],
   "Hidden gems": [
-    "src/community/pages/Explore.jsx:23"
+    "src/community/pages/Explore.jsx:25"
   ],
   "Everything": [
-    "src/community/pages/Explore.jsx:27"
+    "src/community/pages/Explore.jsx:29"
   ],
   "Sort": [
-    "src/community/pages/Explore.jsx:218"
+    "src/community/pages/Explore.jsx:252"
   ],
   "Show": [
-    "src/community/pages/Explore.jsx:234"
+    "src/community/pages/Explore.jsx:255"
   ],
   "Filter by category": [
-    "src/community/pages/Explore.jsx:246"
+    "src/community/pages/Explore.jsx:267"
   ],
   "Could not load projects.": [
-    "src/community/pages/Explore.jsx:266",
+    "src/community/pages/Explore.jsx:288",
     "src/community/pages/Profile.jsx:711",
-    "src/community/pages/Search.jsx:199"
+    "src/community/pages/Search.jsx:202"
   ],
   "Nothing here yet.": [
-    "src/community/pages/Explore.jsx:285",
+    "src/community/pages/Explore.jsx:307",
     "src/community/pages/Notifications.jsx:724"
   ],
   "See everything": [
-    "src/community/pages/Explore.jsx:288"
+    "src/community/pages/Explore.jsx:310"
   ],
-  "Turn off the AI filter": [
-    "src/community/pages/Explore.jsx:294"
+  "Show every kind of project": [
+    "src/community/pages/Explore.jsx:316"
   ],
   "Load more ({value1} left)": [
-    "src/community/pages/Explore.jsx:307",
-    "src/community/pages/Search.jsx:215",
+    "src/community/pages/Explore.jsx:329",
+    "src/community/pages/Search.jsx:218",
     "src/community/pages/Spaces.jsx:395"
   ],
   "Users {name} follows": [
@@ -8038,7 +8067,7 @@
   ],
   "All": [
     "src/community/pages/Notifications.jsx:115",
-    "src/community/pages/Search.jsx:224",
+    "src/community/pages/Search.jsx:227",
     "src/community/pages/admin/ErrorManager.jsx:214"
   ],
   "Mentions": [
@@ -9219,48 +9248,48 @@
     "src/community/pages/Roadmap.jsx:569"
   ],
   "Best match": [
-    "src/community/pages/Search.jsx:27"
-  ],
-  "Recent": [
     "src/community/pages/Search.jsx:29"
   ],
+  "Recent": [
+    "src/community/pages/Search.jsx:31"
+  ],
   "Could not load more people.": [
-    "src/community/pages/Search.jsx:128"
+    "src/community/pages/Search.jsx:131"
   ],
   "Could not load more spaces.": [
-    "src/community/pages/Search.jsx:129",
+    "src/community/pages/Search.jsx:132",
     "src/community/pages/Spaces.jsx:172"
   ],
   "Could not load people.": [
-    "src/community/pages/Search.jsx:200"
+    "src/community/pages/Search.jsx:203"
   ],
   "Could not load spaces.": [
-    "src/community/pages/Search.jsx:201",
+    "src/community/pages/Search.jsx:204",
     "src/community/pages/Spaces.jsx:365"
   ],
   "Results for \"{value1}\"": [
-    "src/community/pages/Search.jsx:262"
+    "src/community/pages/Search.jsx:275"
   ],
   "Search MistWarp": [
-    "src/community/pages/Search.jsx:265"
+    "src/community/pages/Search.jsx:278"
   ],
   "Could not load these results.": [
-    "src/community/pages/Search.jsx:287"
+    "src/community/pages/Search.jsx:300"
   ],
   "See all {value1}": [
-    "src/community/pages/Search.jsx:297"
+    "src/community/pages/Search.jsx:310"
   ],
   "Nothing matched that search": [
-    "src/community/pages/Search.jsx:306"
+    "src/community/pages/Search.jsx:319"
   ],
   "No projects matched that search": [
-    "src/community/pages/Search.jsx:312"
+    "src/community/pages/Search.jsx:325"
   ],
   "No people matched that search": [
-    "src/community/pages/Search.jsx:317"
+    "src/community/pages/Search.jsx:330"
   ],
   "No spaces matched that search": [
-    "src/community/pages/Search.jsx:322"
+    "src/community/pages/Search.jsx:335"
   ],
   "Ask each project": [
     "src/community/pages/Settings.jsx:57"

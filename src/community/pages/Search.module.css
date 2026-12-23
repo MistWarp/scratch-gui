@@ -31,6 +31,12 @@
     margin-bottom: 18px;
 }
 
+.filterMenus {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
 .sorts {
     display: flex;
     gap: 2px;

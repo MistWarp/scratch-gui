@@ -4,7 +4,9 @@ import React, {useEffect, useRef, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {Check, GitPullRequest, Import, Pencil, Users, X, GitFork} from 'lucide-react';
 import api, {projectUrl} from '../api';
+import {buildKindOf} from '../../modules/build-kind';
 import AiUseSummary from './AiUseSummary.jsx';
+import BuildSummary from './BuildSummary.jsx';
 import Avatar from './Avatar.jsx';
 import ClampedText from './ClampedText.jsx';
 import RichText from './RichText.jsx';
@@ -269,6 +271,13 @@ const ProjectInfoPanel = ({project, onSaved, facts = null}) => {
                             <h3>{communityText('AI use')}</h3>
                             <AiUseSummary project={project} onSaved={editing ? null : onSaved} />
                         </section>
+
+                        {buildKindOf(project) ? (
+                            <section>
+                                <h3>{communityText('Built with')}</h3>
+                                <BuildSummary project={project} />
+                            </section>
+                        ) : null}
 
                         {(editing || (project.tags && project.tags.length)) ? <section>
                             <h3>{communityText('Tags')}</h3>

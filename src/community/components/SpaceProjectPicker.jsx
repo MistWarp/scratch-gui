@@ -128,7 +128,7 @@ const SpaceProjectPicker = ({space, onAdded}) => {
         setSearching(true);
         setError('');
         try {
-            const data = await api.explore({q: value, sort: 'recent', limit: 18, ai: ''});
+            const data = await api.explore({q: value, sort: 'recent', limit: 18, ai: '', built: ''});
             fresh(setResults)(data.projects || []);
         } catch (e) {
             fresh(setError)(e.message || communityText('Could not search projects.'));

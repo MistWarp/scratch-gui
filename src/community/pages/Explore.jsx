@@ -3,8 +3,10 @@ import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 import React, {useEffect, useRef, useState} from 'react';
 import {Link, Navigate, useSearchParams} from 'react-router-dom';
 import {readAiFilter, writeAiFilter} from '../../modules/ai-disclosure';
+import {readBuildFilter, writeBuildFilter} from '../../modules/build-kind';
 import api from '../api';
 import AiFilterMenu, {useAiFilterOptions} from '../components/AiFilterMenu.jsx';
+import BuildFilterMenu, {useBuildFilterOptions} from '../components/BuildFilterMenu.jsx';
 import useLatest from '../use-latest.js';
 import GameCard, {CardSkeleton} from '../components/GameCard.jsx';
 import Button from '../components/ui/Button.jsx';
@@ -87,7 +89,9 @@ const Explore = () => {
     const tag = params.get('tag') || '';
     const pageDepth = getPageDepth(params.get('page'));
     const [ai, setAi] = useState(readAiFilter);
+    const [built, setBuilt] = useState(readBuildFilter);
     const aiOptions = useAiFilterOptions();
+    const buildOptions = useBuildFilterOptions();
     const [projects, setProjects] = useState([]);
     const [loading, setLoading] = useState(true);
     // Once a page has loaded, later sorts and filters keep it on screen
@@ -126,19 +130,19 @@ const Explore = () => {
         setLoading(true);
         setFailed(false);
         const pageRequests = Array.from({length: pageDepth}, (_, pageIndex) => (
-            api.explore({sort, q, tag, ai, offset: pageIndex * PAGE_SIZE, limit: PAGE_SIZE})
+            api.explore({sort, q, tag, ai, built, offset: pageIndex * PAGE_SIZE, limit: PAGE_SIZE})
         ));
         Promise.all(pageRequests)
             .then(fresh(pages => {
                 setProjects(mergeProjects(pages.map(page => page.projects)));
                 setTotal(pages.length ? pages[0].total || 0 : 0);
-                setShownKey(`${sort}:${tag}:${ai}:${attempt}`);
+                setShownKey(`${sort}:${tag}:${ai}:${built}:${attempt}`);
                 setShownSort(sort);
                 setLoaded(true);
             }))
             .catch(fresh(() => setFailed(true)))
             .finally(fresh(() => setLoading(false)));
-    }, [sort, q, tag, ai, pageDepth, paramsKey, beginLoad, attempt, viewerName]);
+    }, [sort, q, tag, ai, built, pageDepth, paramsKey, beginLoad, attempt, viewerName]);
 
     const browseLink = changes => {
         const next = new URLSearchParams(params);
@@ -158,6 +162,17 @@ const Explore = () => {
         if (pageDepth > 1) go({});
     };
 
+    const chooseBuilt = value => {
+        writeBuildFilter(value);
+        setBuilt(value);
+        if (pageDepth > 1) go({});
+    };
+
+    const clearFilters = () => {
+        chooseAi('');
+        chooseBuilt('');
+    };
+
     const loadMore = async () => {
         const version = loadMoreVersion.current;
         if (loadMoreLocks.current.has(version)) return;
@@ -170,6 +185,7 @@ const Explore = () => {
                 q,
                 tag,
                 ai,
+                built,
                 offset: pageDepth * PAGE_SIZE,
                 limit: PAGE_SIZE
             });
@@ -210,27 +226,32 @@ const Explore = () => {
         </div>
     );
 
+    const choiceList = (title, options, key, current, choose) => (
+        <div className={styles.filterGroup}>
+            <h2 id={`explore-${key}`}>{title}</h2>
+            <ul aria-labelledby={`explore-${key}`}>
+                {options.map(option => (
+                    <li key={option.value}>
+                        <button
+                            type="button"
+                            aria-pressed={current === option.value}
+                            className={current === option.value ? styles.filterActive : styles.filter}
+                            onClick={() => choose(option.value)}
+                        >{option.label}</button>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+
     return (
         <main className={styles.page}>
             <ExploreHeader active="projects" />
             <div className={styles.browse}>
                 <aside className={styles.filters}>
                     {filterList(communityText('Sort'), SORTS, 'sort', sort)}
-                    <div className={styles.filterGroup}>
-                        <h2 id="explore-ai">{communityText('AI use')}</h2>
-                        <ul aria-labelledby="explore-ai">
-                            {aiOptions.map(option => (
-                                <li key={option.value}>
-                                    <button
-                                        type="button"
-                                        aria-pressed={ai === option.value}
-                                        className={ai === option.value ? styles.filterActive : styles.filter}
-                                        onClick={() => chooseAi(option.value)}
-                                    >{option.label}</button>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
+                    {choiceList(communityText('AI use'), aiOptions, 'ai', ai, chooseAi)}
+                    {choiceList(communityText('Built with'), buildOptions, 'built', built, chooseBuilt)}
                     {filterList(communityText('Show'), FILTERS, 'tag', tag)}
                 </aside>
                 <div className={styles.results}>
@@ -249,6 +270,7 @@ const Explore = () => {
                             options={FILTERS.map(option => ({value: option.key, label: communityText(option.label)}))}
                         />
                         <AiFilterMenu value={ai} onChange={chooseAi} />
+                        <BuildFilterMenu align="right" value={built} onChange={chooseBuilt} />
                     </div>
                     {loading && (!loaded || !projects.length) ? (
                         <div
@@ -287,11 +309,11 @@ const Explore = () => {
                             {tag || sort !== 'trending' ? (
                                 <QuietLink to="/explore">{communityText('See everything')}</QuietLink>
                             ) : null}
-                            {ai ? (
+                            {ai || built ? (
                                 <>
                                     {' '}
-                                    <button type="button" className={styles.clearAi} onClick={() => chooseAi('')}>
-                                        {communityText('Turn off the AI filter')}
+                                    <button type="button" className={styles.clearFilters} onClick={clearFilters}>
+                                        {communityText('Show every kind of project')}
                                     </button>
                                 </>
                             ) : null}
