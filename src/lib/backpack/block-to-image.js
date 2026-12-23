@@ -1,5 +1,11 @@
 import computedStyleToInlineStyle from 'computed-style-to-inline-style';
 import LazyScratchBlocks from '../tw-lazy-scratch-blocks';
+import {drawOffscreenBlocks} from '../../modules/block-drawing';
+
+const cloneBlockSvg = block => {
+    drawOffscreenBlocks(block);
+    return block.getSvgRoot().cloneNode(true /* deep */);
+};
 
 const captureBlockSvg = blockId => {
     // Not sure any better way to access the scratch-blocks workspace than this...
@@ -8,7 +14,7 @@ const captureBlockSvg = blockId => {
     const block = workspace.getBlockById(blockId);
     const frame = block ? null : workspace.getFrameById(blockId);
     if (!block && !frame) return null;
-    const blockSvg = (block || frame).getSvgRoot().cloneNode(true /* deep */);
+    const blockSvg = block ? cloneBlockSvg(block) : frame.getSvgRoot().cloneNode(true /* deep */);
 
     // The scripts inside a frame are siblings of it on the workspace
     // canvas, not children, so they have to be cloned in separately and
@@ -16,7 +22,7 @@ const captureBlockSvg = blockId => {
     if (frame) {
         const origin = frame.getXY();
         for (const member of frame.getMembers()) {
-            const memberSvg = member.getSvgRoot().cloneNode(true /* deep */);
+            const memberSvg = cloneBlockSvg(member);
             const xy = member.getRelativeToSurfaceXY();
             memberSvg.style.display = '';
             memberSvg.setAttribute(

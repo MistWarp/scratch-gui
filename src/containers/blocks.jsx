@@ -76,6 +76,7 @@ import {isStudentSession} from '../lib/rotur/student-flag.js';
 import {gentlyRequestPersistentStorage} from '../lib/utils/storage-request.js';
 import CollaborationService from '../lib/collaboration/index.js';
 import {trackWorkspaceUndo, untrackWorkspaceUndo} from '../lib/undo-history.js';
+import {installBlockDragOverflow} from '../modules/block-drawing';
 import {getActiveWorkspace, setActiveWorkspace, setScratchBlocks} from '../modules/blocks-registry';
 
 // TW: Strings we add to scratch-blocks are localized here
@@ -263,6 +264,7 @@ class Blocks extends React.Component {
         });
         installBlockMenu(this.ScratchBlocks, () => this.getExtensionDevContext());
         installWorkspacePaneGuards(this.workspace, this.blocks.ownerDocument);
+        installBlockDragOverflow(this.workspace);
         this.blocks.addEventListener('dragover', this.handleScriptDragOver);
         this.blocks.addEventListener('drop', this.handleScriptDrop);
         AddonHooks.blocklyWorkspace = this.workspace;

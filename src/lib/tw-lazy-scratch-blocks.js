@@ -114,7 +114,6 @@ const set = ScratchBlocks => {
             }, null);
 
             rect.tooltip = block;
-            _ScratchBlocks.Tooltip.bindMouseEvents(rect);
 
             const blockSvgRoot = block.getSvgRoot();
             const canvas = this.workspace_.getCanvas();
