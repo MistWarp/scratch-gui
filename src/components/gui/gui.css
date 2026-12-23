@@ -355,9 +355,15 @@
     flex-basis: 0;
 }
 
-.stage-and-target-wrapper.beside-scene {
-    flex: 0 0 19rem;
-    width: 19rem;
+.stage-and-target-wrapper.inspector-dock {
+    flex: 0 0 auto;
+    width: max-content;
+    min-width: 19rem;
+}
+
+.inspector-dock .target-wrapper {
+    contain: inline-size;
+    padding-top: 0;
 }
 
 .stage-and-target-wrapper.stage-hidden {

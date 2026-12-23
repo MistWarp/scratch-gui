@@ -110,6 +110,7 @@ const EditorTabs = props => {
                             aria-selected={active}
                             className={classNames(styles.editorTab, {
                                 [styles.editorTabActive]: active,
+                                [styles.editorTabPinned]: tab.kind === 'scene',
                                 [styles.editorTabPreview]: tab.key === previewKey,
                                 [styles.editorTabDropBefore]: dropAt === index,
                                 [styles.editorTabDropAfter]: dropAt === tabs.length && index === tabs.length - 1
@@ -154,34 +155,25 @@ const EditorTabs = props => {
                             <span className={styles.editorTabTitle}>{tab.title}</span>
                             {tab.detail ? <span className={styles.editorTabDetail}>{tab.detail}</span> : null}
                             {tab.dirty ? <span className={styles.dirtyDot} /> : null}
-                            <button
-                                aria-label={intl.formatMessage(messages.close)}
-                                className={styles.tabClose}
-                                tabIndex={-1}
-                                title={intl.formatMessage(messages.close)}
-                                type="button"
-                                onClick={event => {
-                                    event.stopPropagation();
-                                    props.onClose(tab.key);
-                                }}
-                            >
-                                <X size={12} />
-                            </button>
+                            {tab.kind === 'scene' ? null : (
+                                <button
+                                    aria-label={intl.formatMessage(messages.close)}
+                                    className={styles.tabClose}
+                                    tabIndex={-1}
+                                    title={intl.formatMessage(messages.close)}
+                                    type="button"
+                                    onClick={event => {
+                                        event.stopPropagation();
+                                        props.onClose(tab.key);
+                                    }}
+                                >
+                                    <X size={12} />
+                                </button>
+                            )}
                         </div>
                     );
                 })}
             </div>
-            {props.onShowScene ? (
-                <button
-                    className={styles.sceneButton}
-                    title={intl.formatMessage(messages.sceneTooltip)}
-                    type="button"
-                    onClick={props.onShowScene}
-                >
-                    <Clapperboard size={14} />
-                    {intl.formatMessage(messages.scene)}
-                </button>
-            ) : null}
             {props.onArrange ? (
                 <button
                     aria-haspopup="menu"
@@ -223,7 +215,6 @@ EditorTabs.propTypes = {
     onClose: PropTypes.func.isRequired,
     onContextMenu: PropTypes.func.isRequired,
     onPin: PropTypes.func.isRequired,
-    onShowScene: PropTypes.func,
     onTabDragEnd: PropTypes.func,
     onTabDragStart: PropTypes.func,
     onTabDrop: PropTypes.func,

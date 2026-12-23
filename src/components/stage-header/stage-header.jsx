@@ -85,7 +85,7 @@ const StageHeaderComponent = function (props) {
         canUseParentFullScreen,
         customStageSize,
         hideFullscreenButton,
-        hideSizeControls,
+        isDocked,
         showFixedLargeSize,
         isFullScreen,
         isPlayerOnly,
@@ -184,7 +184,7 @@ const StageHeaderComponent = function (props) {
         );
     } else {
         const stageControls =
-            isPlayerOnly || hideSizeControls ? (
+            isPlayerOnly || isDocked ? (
                 []
             ) : (
                 <div className={styles.stageSizeToggleGroup}>
@@ -226,12 +226,12 @@ const StageHeaderComponent = function (props) {
             );
         header = (
             <Box
-                className={styles.stageHeaderWrapper}
+                className={classNames(styles.stageHeaderWrapper, {[styles.docked]: isDocked})}
                 onClick={releasePointerFocus}
                 onContextMenu={releasePointerFocus}
                 // + 2 px because the stage will have 2 pixels of border around it
                 style={{
-                    minWidth: stageSizeMode === STAGE_SIZE_MODES.hidden ?
+                    minWidth: isDocked || stageSizeMode === STAGE_SIZE_MODES.hidden ?
                         'auto' :
                         `${(useContainerWidth ? stageContainerWidth : stageDimensions.width) + 2}px`
                 }}
@@ -239,7 +239,7 @@ const StageHeaderComponent = function (props) {
                 <Box className={styles.stageMenuWrapper}>
                     <Controls
                         vm={vm}
-                        isSmall={stageSizeMode === STAGE_SIZE_MODES.small}
+                        isSmall={!isDocked && stageSizeMode === STAGE_SIZE_MODES.small}
                     />
                     <div
                         className={styles.stageSizeRow}
@@ -293,7 +293,7 @@ const mapStateToProps = state => ({
 StageHeaderComponent.propTypes = {
     canUseParentFullScreen: PropTypes.bool,
     hideFullscreenButton: PropTypes.bool,
-    hideSizeControls: PropTypes.bool,
+    isDocked: PropTypes.bool,
     intl: intlShape,
     customStageSize: PropTypes.shape({
         width: PropTypes.number,

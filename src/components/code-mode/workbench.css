@@ -573,29 +573,8 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
     user-select: none;
 }
 
-.scene-button {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    flex-shrink: 0;
-    height: 1.75rem;
-    padding: 0 0.5rem;
-    border: none;
-    border-radius: 6px;
-    background: transparent;
-    color: $muted;
-    font: inherit;
-    cursor: pointer;
-}
-
-.scene-button:hover {
-    background: $hover;
-    color: $text-primary;
-}
-
-.scene-button:focus-visible {
-    outline: 2px solid $accent;
-    outline-offset: -2px;
+.editor-tab-pinned {
+    padding-inline-end: 0.75rem;
 }
 
 .editor-tab:hover {

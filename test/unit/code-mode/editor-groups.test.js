@@ -6,19 +6,19 @@ import {
     closeInGroup,
     focusGroup,
     focusedGroup,
-    hasScene,
     keepScene,
     mountsAssetEditor,
     moveTab,
     openInLayout,
-    openScene,
     openToSide,
     placeTab,
     resizeGroups,
+    revealScene,
     singleLayout,
-    splitTab
+    splitTab,
+    withScene
 } from '../../../src/lib/code-mode/editor-groups.js';
-import {SCENE_KEY, assetTab, scriptTab} from '../../../src/lib/code-mode/tabs.js';
+import {SCENE_KEY, assetTab, closeOtherTabs, scriptTab} from '../../../src/lib/code-mode/tabs.js';
 import {tileIds} from '../../../src/modules/tile-layout';
 
 const a = scriptTab('a');
@@ -72,54 +72,52 @@ describe('editor groups', () => {
         expect(tileIds(moved.tree)).toEqual([moved.focused, 'g0', three.focused]);
     });
 
-    test('opening a file never covers the scene', () => {
-        const scene = openScene(withTabs(a));
-        expect(keys(focusedGroup(scene))).toEqual([SCENE_KEY]);
-        const beside = openInLayout(scene, b, {preview: true});
-        expect(keys(beside.groups[0])).toEqual([a.key, b.key]);
-        const alone = closeEverywhere(scene, a.key);
-        expect(alone.groups).toHaveLength(1);
-        const opened = openInLayout(alone, b, {preview: true});
-        expect(opened.groups).toHaveLength(2);
-        expect(tileIds(opened.tree)[0]).toBe(opened.focused);
-        expect(focusedGroup(opened).previewKey).toBe(b.key);
-        expect(opened.groups.some(group => group.activeKey === SCENE_KEY)).toBe(true);
+    test('the scene is the first tab and leaves the open file in front', () => {
+        const layout = withScene(withTabs(a, b));
+        expect(layout.groups.map(keys)).toEqual([[SCENE_KEY, a.key, b.key]]);
+        expect(layout.groups[0].activeKey).toBe(b.key);
+        expect(withScene(layout)).toBe(layout);
+        expect(withScene(singleLayout()).groups[0].activeKey).toBe(SCENE_KEY);
     });
 
-    test('a file kept behind the scene opens in a tile of its own', () => {
-        const scene = openScene(withTabs(a, b));
-        const stacked = moveTab(scene, scene.focused, SCENE_KEY, 'g0');
-        expect(stacked.groups.map(keys)).toEqual([[a.key, b.key, SCENE_KEY]]);
-        const opened = openInLayout(stacked, a, {preview: true});
-        expect(opened.groups.map(keys)).toEqual([[b.key, SCENE_KEY], [a.key]]);
-        expect(opened.groups[0].activeKey).toBe(SCENE_KEY);
-        const both = openInLayout(focusGroup(opened, 'g0'), b);
-        expect(both.groups.map(keys)).toEqual([[SCENE_KEY], [a.key, b.key]]);
+    test('a file opens as a tab next to the scene', () => {
+        const scene = revealScene(withScene(withTabs(a)));
+        expect(scene.groups[0].activeKey).toBe(SCENE_KEY);
+        const opened = openInLayout(scene, b, {preview: true});
+        expect(opened.groups).toHaveLength(1);
+        expect(opened.groups[0].activeKey).toBe(b.key);
+        expect(opened.groups[0].previewKey).toBe(b.key);
+        expect(openInLayout(scene, a).groups[0].activeKey).toBe(a.key);
     });
 
-    test('the scene stays open when another project loads', () => {
-        const next = openInLayout(keepScene(singleLayout(), openScene(withTabs(a))), b);
-        expect(next.groups.map(keys)).toEqual([[SCENE_KEY], [b.key]]);
-        const saved = withTabs(c);
-        expect(keepScene(saved, withTabs(a))).toBe(saved);
-        const restored = keepScene(saved, openScene(withTabs(a)));
-        expect(hasScene(restored)).toBe(true);
-        expect(keys(focusedGroup(restored))).toEqual([c.key]);
+    test('a file never covers a scene that has its own tile', () => {
+        const tiled = splitTab(withScene(withTabs(a)), 'g0', SCENE_KEY, 'row', {copy: true});
+        expect(tiled.groups.map(keys)).toEqual([[a.key], [SCENE_KEY]]);
+        const opened = openInLayout(tiled, b);
+        expect(opened.groups.map(keys)).toEqual([[a.key, b.key], [SCENE_KEY]]);
+        expect(revealScene(opened)).toBe(opened);
     });
 
-    test('splitting the scene moves it, as there is only one stage', () => {
-        const scene = openScene(withTabs(a));
-        const same = splitTab(scene, scene.focused, SCENE_KEY, 'row', {copy: true});
-        expect(same).toBe(scene);
-        expect(openScene(scene).groups).toHaveLength(2);
-        expect(hasScene(closeEverywhere(scene, SCENE_KEY))).toBe(false);
+    test('closing the other tabs keeps the scene', () => {
+        const [group] = withScene(withTabs(a, b)).groups;
+        expect(keys(closeOtherTabs(group, a.key))).toEqual([SCENE_KEY, a.key]);
+    });
+
+    test('a scene with its own tile keeps it when another project loads', () => {
+        const single = withScene(withTabs(a));
+        const next = withTabs(c);
+        expect(keepScene(next, single)).toBe(next);
+        const tiled = splitTab(single, 'g0', SCENE_KEY, 'row');
+        const kept = keepScene(next, tiled);
+        expect(kept.groups.map(keys)).toEqual([[c.key], [SCENE_KEY]]);
+        expect(keys(focusedGroup(kept))).toEqual([c.key]);
     });
 
     test('opening to the side makes a group beside the file', () => {
         const two = openToSide(withTabs(a), b);
         expect(two.groups.map(keys)).toEqual([[a.key], [b.key]]);
-        const scene = closeEverywhere(openScene(withTabs(a)), a.key);
-        expect(tileIds(openToSide(scene, b).tree)).toHaveLength(2);
+        const scene = withScene(singleLayout());
+        expect(openToSide(scene, b).groups.map(keys)).toEqual([[SCENE_KEY], [b.key]]);
     });
 
     test('arranging tiles the open tabs and one group brings them back', () => {
@@ -131,8 +129,8 @@ describe('editor groups', () => {
         const single = arrangeLayout(grid, 'single');
         expect(single.groups.map(keys)).toEqual([[a.key, b.key, c.key, costume1.key]]);
         expect(single.groups[0].activeKey).toBe(costume1.key);
-        const withScene = arrangeLayout(openScene(grid), 'single');
-        expect(withScene.groups.map(keys)).toEqual([[a.key, b.key, c.key, costume1.key], [SCENE_KEY]]);
+        const together = arrangeLayout(withScene(grid), 'single');
+        expect(together.groups.map(keys)).toEqual([[SCENE_KEY, a.key, b.key, c.key, costume1.key]]);
     });
 
     test('tabs that do not get a tile stay behind the first one', () => {

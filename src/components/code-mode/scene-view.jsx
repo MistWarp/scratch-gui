@@ -4,7 +4,6 @@ import {connect} from 'react-redux';
 import {injectIntl, intlShape} from 'react-intl';
 
 import Stage from '../../containers/stage.jsx';
-import StageHeader from '../../containers/stage-header.jsx';
 import {STAGE_SIZE_MODES} from '../../lib/constants/layout-constants.js';
 import {isRendererSupported} from '../../lib/utils/tw-environment-support-prober.js';
 import {
@@ -37,7 +36,7 @@ const useFittedWidth = ({height, width}) => {
         let frame = null;
         const measure = () => {
             const across = node.clientWidth - (PADDING * 2) - BORDER;
-            const down = node.clientHeight - PADDING - BORDER;
+            const down = node.clientHeight - (PADDING * 2) - BORDER;
             setFitted(Math.max(0, Math.floor(Math.min(across, down * (width / height)))));
             cancelAnimationFrame(frame);
             frame = requestAnimationFrame(notifyResize);
@@ -54,7 +53,7 @@ const useFittedWidth = ({height, width}) => {
 };
 
 const shapeOnStage = (vm, target) => {
-    const drawable = vm.renderer._allDrawables[target.drawableID];
+    const drawable = vm.renderer && vm.renderer._allDrawables[target.drawableID];
     if (!drawable || !drawable.skin) return null;
     vm.renderer.getBounds(target.drawableID);
     const {rotationCenter, size} = drawable.skin;
@@ -257,17 +256,6 @@ const SceneView = ({customStageSize, intl, isColorPicking, isRunning, vm}) => {
             className={styles.scene}
             data-mw-region="scene"
         >
-            <div
-                className={styles.header}
-                style={{width: stageWidth + BORDER}}
-            >
-                <StageHeader
-                    hideSizeControls
-                    stageContainerWidth={stageWidth}
-                    stageSize={STAGE_SIZE_MODES.full}
-                    vm={vm}
-                />
-            </div>
             <div
                 className={styles.host}
                 ref={hostRef}
