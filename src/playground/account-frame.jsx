@@ -26,7 +26,8 @@ const REVIEW_CHANNEL = 'mw:account-review';
 const RESTORE_WAIT = 10000;
 const REVIEW_WAIT = 5000;
 const EDITOR_SESSION_KEY = 'mw:editor-session';
-const PROMPT_TYPES = ['consent', 'confirm', 'share', 'signout'];
+const HISTORY_REPLACEMENT_KEY = 'mw:history-replacement';
+const PROMPT_TYPES = ['consent', 'confirm', 'share', 'signout', 'replace-history'];
 const ANSWERS = [true, false, 'block', 'this', 'all'];
 const API_BASE = process.env.MW_API_BASE || 'https://api.mistwarp.org/v1';
 const TOKEN_CHECK_TIMEOUT = 10000;
@@ -186,9 +187,17 @@ const startFrame = () => {
             method: 'POST',
             cache: false
         }),
+        readProject: id => request(`/projects/${encodeURIComponent(id)}`, {cache: false, timeoutMs: 15000})
+            .then(({project}) => project),
+        confirmHistoryReplacement: (data, lifetime) => prompt('replace-history', data, lifetime),
+        approveHistoryReplacement: (id, revision) => request(
+            `/projects/${encodeURIComponent(id)}/history/replacement`,
+            {method: 'POST', body: {expectedRevision: revision}, cache: false, timeoutMs: 15000}
+        ),
         mistSession: identity.getMistSession,
         tokenRejected: editorTokenRejected,
         store: createStorageStore(local, EDITOR_SESSION_KEY),
+        replacementStore: createStorageStore(local, HISTORY_REPLACEMENT_KEY),
         lock: lockEditorSession,
         callRotur,
         projectRotur: createProjectRotur({prompt, getUsername}),

@@ -44,3 +44,8 @@ test('on the account origin sharing publishes with the full session', async () =
     expect(calls[0].options.headers.Authorization).toBe('Bearer full-session');
     storeSession(null);
 });
+
+test('on the account origin replacing history needs no separate approval', async () => {
+    await expect(identity.approveHistoryReplacement('p1', 'rev-1')).resolves.toBe('');
+    expect(mockBridge.call).not.toHaveBeenCalled();
+});

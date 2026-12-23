@@ -142,3 +142,35 @@ test('cancelling a sign-out works straight away', () => {
     click(wrapper, 'Cancel');
     expect(onAnswer).toHaveBeenCalledWith(false);
 });
+
+test('replacing history names the project and needs the same visible delay', () => {
+    const onAnswer = jest.fn();
+    const wrapper = mount(<FramePrompt
+        type="replace-history"
+        data={{id: 'p123', title: 'Pong', created: 1700000000000}}
+        mode="inline"
+        onAnswer={onAnswer}
+    />);
+    expect(wrapper.text()).toContain('Replace all commits and branches?');
+    expect(wrapper.find('dd').map(node => node.text())).toEqual([
+        'Pong', `${location.host}/project/p123`, new Date(1700000000000).toLocaleString()
+    ]);
+    click(wrapper, 'Replace history');
+    expect(onAnswer).not.toHaveBeenCalled();
+    setVisible(wrapper, true);
+    jest.advanceTimersByTime(800);
+    wrapper.update();
+    click(wrapper, 'Replace history');
+    expect(onAnswer).toHaveBeenCalledWith(true);
+});
+
+test('the review window step says which history would be replaced', () => {
+    const wrapper = mount(<FramePrompt
+        type="replace-history"
+        data={{id: 'p123', title: 'Pong', created: 1700000000000}}
+        mode="review"
+        onAnswer={jest.fn()}
+        onReview={jest.fn()}
+    />);
+    expect(wrapper.text()).toContain('replace all commits and branches in project p123');
+});

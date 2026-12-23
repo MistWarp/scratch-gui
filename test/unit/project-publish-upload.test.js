@@ -186,6 +186,78 @@ describe('MistWarp project upload packaging', () => {
         expect(setRemoteProjectHistory).toHaveBeenLastCalledWith(expect.objectContaining({gitHead: 'merged'}));
     });
 
+    test('replacing history uploads the approval for the current save', async () => {
+        const project = {id: 'project-1', isOwner: true, gitHead: 'old', saveRevision: 'rev-1'};
+        rememberPlatformProject(project);
+        mockGetProject.mockResolvedValue({project});
+        const vm = {saveProjectSb3DontZip: () => ({'project.json': '{"targets":[]}'})};
+        projectSession(vm).historyHydration = {projectId: 'project-1', replaceHistory: true, ready: true};
+        const approveHistoryReplacement = jest.fn(async () => 'approval-1');
+        await publishToMistWarp({vm, approveHistoryReplacement});
+        expect(approveHistoryReplacement).toHaveBeenCalledWith('project-1', 'rev-1');
+        expect(mockUploadProject.mock.calls[0][4]).toMatchObject({
+            replaceHistory: true, replaceApproval: 'approval-1', expectedRevision: 'rev-1'
+        });
+    });
+
+    test('declining keeps the import open and uploads nothing', async () => {
+        const project = {id: 'project-1', isOwner: true, gitHead: 'old', saveRevision: 'rev-1'};
+        rememberPlatformProject(project);
+        mockGetProject.mockResolvedValue({project});
+        const vm = {saveProjectSb3DontZip: () => ({'project.json': '{"targets":[]}'})};
+        projectSession(vm).historyHydration = {projectId: 'project-1', replaceHistory: true, ready: true};
+        const approveHistoryReplacement = jest.fn(() => Promise.reject(new Error('Your saved project was not changed.')));
+        await expect(publishToMistWarp({vm, approveHistoryReplacement})).rejects.toThrow('not changed');
+        expect(mockCreateMwp).not.toHaveBeenCalled();
+        expect(mockUploadProject).not.toHaveBeenCalled();
+        expect(projectSession(vm).historyHydration.replaceHistory).toBe(true);
+    });
+
+    test('declining on a new remix keeps that remix for the next try', async () => {
+        const original = {id: 'original', isOwner: false, canRemix: true, gitHead: 'tip', saveRevision: 'rev-1'};
+        const remix = {id: 'fork-1', isOwner: true, gitHead: 'tip', saveRevision: 'rev-2'};
+        rememberPlatformProject(original);
+        mockGetProject.mockResolvedValueOnce({project: original}).mockResolvedValueOnce({project: remix});
+        const vm = {saveProjectSb3DontZip: () => ({'project.json': '{}'})};
+        projectSession(vm).historyHydration = {
+            projectId: 'original', replaceHistory: true, ready: true, manifest: {head: 'new'}
+        };
+        const approveHistoryReplacement = jest.fn(() => Promise.reject(new Error('Your saved project was not changed.')));
+        await expect(publishToMistWarp({vm, approveHistoryReplacement}))
+            .rejects.toMatchObject({createdProjectId: 'fork-1'});
+        expect(approveHistoryReplacement).toHaveBeenCalledWith('fork-1', 'rev-2');
+        expect(require('../../src/lib/community/api.js').deleteProject).not.toHaveBeenCalled();
+        expect(require('../../src/lib/git/project-history.js').adoptImportedProjectHistory)
+            .toHaveBeenCalledWith(vm, {head: 'new'}, expect.objectContaining({id: 'fork-1'}));
+        const {getRememberedPlatformProjectState} = require('../../src/lib/community/publish.js');
+        expect(getRememberedPlatformProjectState().id).toBe('fork-1');
+    });
+
+    test('a failed upload to a new remix keeps the import ready to replace history', async () => {
+        const original = {id: 'original', isOwner: false, canRemix: true, gitHead: 'tip', saveRevision: 'rev-1'};
+        const remix = {id: 'fork-1', isOwner: true, gitHead: 'tip', saveRevision: 'rev-2'};
+        rememberPlatformProject(original);
+        mockGetProject.mockResolvedValueOnce({project: original}).mockResolvedValueOnce({project: remix});
+        mockUploadProject.mockRejectedValueOnce(new Error('offline'));
+        const vm = {saveProjectSb3DontZip: () => ({'project.json': '{}'})};
+        const imported = {projectId: 'original', replaceHistory: true, ready: true, manifest: {head: 'new'}};
+        projectSession(vm).historyHydration = imported;
+        require('../../src/lib/git/project-history.js').adoptImportedProjectHistory.mockImplementationOnce(() => {
+            projectSession(vm).historyHydration = {...imported, projectId: 'fork-1'};
+        });
+        await expect(publishToMistWarp({vm})).rejects.toThrow('offline');
+        expect(projectSession(vm).historyHydration).toBe(imported);
+    });
+
+    test('an ordinary save asks for no approval', async () => {
+        const project = {id: 'project-1', isOwner: true, gitHead: 'old', saveRevision: 'rev-1'};
+        rememberPlatformProject(project);
+        mockGetProject.mockResolvedValue({project});
+        const approveHistoryReplacement = jest.fn();
+        await publishToMistWarp({vm: {saveProjectSb3DontZip: () => ({'project.json': '{}'})}, approveHistoryReplacement});
+        expect(approveHistoryReplacement).not.toHaveBeenCalled();
+    });
+
     test('keeps history replacement pending when an upload fails', async () => {
         rememberPlatformProject({id: 'project-1', isOwner: true});
         const vm = {saveProjectSb3DontZip: () => ({'project.json': '{"targets":[]}'})};

@@ -128,6 +128,15 @@ const shareProject = id => (isSplitEditor() ?
     accountBridge.call('publishProject', {id: String(id)}) :
     publishProject(id));
 
+const approveHistoryReplacement = async (id, revision) => {
+    if (!isSplitEditor()) return '';
+    const answer = await accountBridge.call('replaceHistory', {id: String(id), revision});
+    if (!answer) {
+        throw Object.assign(new Error('Your saved project was not changed.'), {code: 'replacement_declined'});
+    }
+    return answer.approval;
+};
+
 const studentUser = me => ({
     username: me.username,
     displayName: me.displayName || me.username,
@@ -534,6 +543,7 @@ export {
     getMistSession,
     isStudentSession,
     shareProject,
+    approveHistoryReplacement,
     getRoturToken,
     getMistWarpAuthor
 };

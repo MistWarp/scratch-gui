@@ -33,3 +33,19 @@
     padding: 0;
     min-width: 0;
 }
+
+.details {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 4px 16px;
+    margin: 12px 0;
+}
+
+.details dt {
+    font-weight: 600;
+}
+
+.details dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}

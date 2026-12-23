@@ -264,13 +264,15 @@ const startProjectHistory = async (vm, initialize) => {
 const publishWorkspace = async ({
     vm, title, thumbnailBlob, changeMessage = '', commitChanges = true,
     share = false, updateOnly = false, allowLoss = true, titleForNewOnly = false, onProgress = () => {},
-    useSavedHistory = false, onHistoryBackup, shareProject = publishProject, tags = []
+    useSavedHistory = false, onHistoryBackup, shareProject = publishProject, tags = [],
+    approveHistoryReplacement = () => ''
 }) => {
     const projectTitle = (title && title.trim()) || 'Untitled';
 
     let createdNow = false;
     let uploadedProject = false;
     let rollbackCommit = null;
+    let awaitingApproval = false;
     let syncLocal = false;
     const previousProject = snapshotPlatformProject();
     let platformProject = getRememberedPlatformProjectState();
@@ -316,6 +318,14 @@ const publishWorkspace = async ({
         }
 
         if (createdNow) rememberPlatformProject(platformProject);
+        let replaceApproval = '';
+        if (replaceHistory) {
+            if (createdNow) adoptImportedProjectHistory(vm, importedHistory.manifest, platformProject);
+            onProgress({phase: 'register', message: 'Waiting for your approval'});
+            awaitingApproval = true;
+            replaceApproval = await approveHistoryReplacement(platformId, platformProject.saveRevision);
+            awaitingApproval = false;
+        }
         if (!createdNow && !titleForNewOnly && platformProject.isOwner && !updateOnly && title &&
             platformProject.title !== projectTitle) {
             await updateProject(platformId, {title: projectTitle});
@@ -403,6 +413,7 @@ const publishWorkspace = async ({
         }, {workspace: mwp.blob,
             git: mwp.manifest,
             replaceHistory,
+            replaceApproval,
             extensions,
             expectedHead,
             expectedEdited,
@@ -449,10 +460,11 @@ const publishWorkspace = async ({
                 console.warn('Could not undo the pending commit', rollbackError);
             }
         }
-        if (createdNow && !uploadedProject && e.code === 'upload_processing_timeout') {
+        const keepCreated = awaitingApproval || e.code === 'upload_processing_timeout';
+        if (createdNow && !uploadedProject && keepCreated) {
             e.createdProjectId = platformId;
         }
-        if (createdNow && !uploadedProject && e.code !== 'upload_processing_timeout') {
+        if (createdNow && !uploadedProject && !keepCreated) {
             try {
                 await deleteProject(platformId);
             } catch (_) {
@@ -460,6 +472,7 @@ const publishWorkspace = async ({
             }
             restorePlatformProject(previousProject);
             setRemoteProjectHistory(originalProject);
+            if (replaceHistory) projectSession(vm).historyHydration = importedHistory;
         }
         throw e;
     }
