@@ -24,7 +24,7 @@ New shared code goes in `src/modules/<name>/`, written in TypeScript. A module i
 - **Import a module through its index.** Write `import {local} from '../modules/storage'`, never `'../modules/storage/store'`. Lint rejects deep imports between modules.
 - **Modules sit below both apps.** A module may not import from `components`, `containers`, `community`, `playground`, `reducers` or `addons`. If it needs something from the UI, take it as an argument.
 - **TypeScript is strict.** `pnpm run typecheck` runs `tsc` over the repository. JavaScript files are not type checked, but TypeScript files get `strict`, `noUncheckedIndexedAccess`, and the typescript-eslint strict and stylistic rule sets. Export types alongside the functions that use them.
-- **Only Jest reads `babel.config.cjs`.** Vite compiles the site with esbuild, and `@vitejs/plugin-react` runs Babel with config files turned off.
+- **Only Jest reads `babel.config.cjs`.** Vite compiles the site with Rolldown and Oxc, which do not use Babel.
 - **Oxlint runs the lint rules.** `oxlint.config.mts` says which rules apply where, and `scripts/oxlint/rules.mjs` lists them. Oxlint has no version of some ESLint, React and import rules, or one that catches less, so `scripts/oxlint/eslint-*.mjs` runs the originals inside it under the `eslint-core/`, `eslint-react/` and `eslint-import/` prefixes. Disable comments use the original names, such as `max-len` or `react/prop-types`. Set a rule for one file or folder in the config, because Oxlint ignores `/* eslint rule: */` and `/* global */` comments.
 - **Tests for a module** go in `test/unit/modules/<name>.test.ts` and import from `@jest/globals`.
 

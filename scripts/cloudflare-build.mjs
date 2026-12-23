@@ -55,11 +55,7 @@ await run('pnpm', ['install', pinned ? '--frozen-lockfile' : '--no-frozen-lockfi
     '--ignore-scripts']);
 await run('pnpm', ['run', 'setup:microbit']);
 const docsBuild = await docs;
-// The community build needs more memory than Node's default heap.
-const nodeOptions = process.env.NODE_OPTIONS || '';
 await run(process.execPath, ['scripts/build.mjs', '--site-only'], {
     MW_COMMUNITY: 'true',
-    ...(/--max-old-space-size/.test(nodeOptions) ? {} :
-        {NODE_OPTIONS: `${nodeOptions} --max-old-space-size=7168`.trim()}),
     ...(docsBuild ? {MW_DOCS_BUILD: docsBuild} : {})
 });

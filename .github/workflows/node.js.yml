@@ -73,7 +73,7 @@ jobs:
         cache: pnpm
     # Cloudflare Pages also installs without build scripts (scripts/cloudflare-build.mjs).
     - run: pnpm install --frozen-lockfile --ignore-scripts
-    # The community site build, as deployed. build:deploy raises Node's heap limit itself.
+    # The community site build, as deployed.
     - run: pnpm run build:deploy
       env:
         NODE_ENV: production

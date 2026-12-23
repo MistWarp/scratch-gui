@@ -2,9 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
-import {Script} from 'node:vm';
 import {fileURLToPath} from 'node:url';
-import {defineConfig, loadEnv, build, transformWithEsbuild} from 'vite';
+import {defineConfig, loadEnv, build, esmExternalRequirePlugin, transformWithOxc} from 'vite';
 import react from '@vitejs/plugin-react';
 import {viteCommonjs} from '@originjs/vite-plugin-commonjs';
 import {nodePolyfills} from 'vite-plugin-node-polyfills';
@@ -13,9 +12,8 @@ import postcssImport from 'postcss-import';
 import postcssVars from 'postcss-simple-vars';
 import autoprefixer from 'autoprefixer';
 // Runtime URLs and development cache policy come from the same GUI build plugin.
-import {packagerRuntime} from './scripts/vite-packager.mjs';
+import {minifyScript, packagerRuntime} from './scripts/vite-packager.mjs';
 import {APP_NAME} from './src/lib/constants/brand.js';
-import {scratchDependencies} from './scripts/vite-dependencies.mjs';
 import {writeEditorLocales} from './scripts/vite-locales.mjs';
 import {writeCommunityLocales} from './scripts/community-translations.mjs';
 import {writeScratchBlocks} from './scripts/vite-blocks.mjs';
@@ -55,6 +53,8 @@ const sharedResolve = {
 };
 
 
+const buildChecks = {eval: false, toleratedTransform: false};
+
 const buildScript = async filename => {
     const result = await build({
         configFile: false,
@@ -65,16 +65,12 @@ const buildScript = async filename => {
         plugins: [nodePolyfills()],
         build: {write: false,
             minify: false,
-            target: 'esnext',
-            lib: {entry: filename, name: 'ExtensionFrame', formats: ['iife']},
-            commonjsOptions: {include: [/node_modules/, /scratch-vm/], transformMixedEsModules: true}}
+            target: 'es2020',
+            rolldownOptions: {checks: buildChecks},
+            lib: {entry: filename, name: 'ExtensionFrame', formats: ['iife']}}
     });
     const output = Array.isArray(result) ? result[0].output : result.output;
-    const {code} = await transformWithEsbuild(output.find(item => item.type === 'chunk').code,
-        filename, {minify: true, target: 'es2020'});
-    // Compiling the script is a syntax check of the bundle.
-    new Script(code, {filename}); // eslint-disable-line no-new
-    return code;
+    return minifyScript(filename, output.find(item => item.type === 'chunk').code);
 };
 
 const scriptCache = new Map();
@@ -83,9 +79,19 @@ const bundleScript = filename => {
     return scriptCache.get(filename);
 };
 
+const valueModule = value => `const value = ${value};\nexport {value as default, value as 'module.exports'};`;
+
+const blobWorker = source => `class extends Worker {
+    constructor () {
+        const url = URL.createObjectURL(new Blob([${JSON.stringify(source)}], {type: 'text/javascript'}));
+        super(url);
+        URL.revokeObjectURL(url);
+    }
+}`;
+
 // Scratch packages still ship loader requests in their source. Handle them here
 // so the GUI does not need a Webpack installation or forks of those packages.
-const scratchCompatibility = ({inlineWorkers = false} = {}) => ({
+const scratchCompatibility = ({workers = 'file'} = {}) => ({
     name: 'mistwarp-scratch-compatibility',
     enforce: 'pre',
     transform (code, id) {
@@ -98,7 +104,7 @@ const scratchCompatibility = ({inlineWorkers = false} = {}) => ({
                     JSON.stringify(data.toString('base64')) : `new Uint8Array(${JSON.stringify([...data])})`));
         }
         if (/\.jsx?$/.test(id) && /\/src\//.test(id)) {
-            return transformWithEsbuild(code, id, {loader: 'jsx', jsx: 'transform'});
+            return transformWithOxc(code, id, {lang: 'jsx', jsx: {runtime: 'classic'}});
         }
     },
     async resolveId (source, importer) {
@@ -107,13 +113,17 @@ const scratchCompatibility = ({inlineWorkers = false} = {}) => ({
             const [request, type] = source.split('?');
             const resolved = await this.resolve(request, importer, {skipSelf: true});
             if (!resolved) throw new Error(`Cannot resolve ${source}`);
-            return `\0mw-${type}:${Buffer.from(resolved.id).toString('base64url')}.js`;
+            const filename = resolved.external ?
+                createRequire(importer.split('?')[0]).resolve(request) : resolved.id;
+            return `\0mw-${type}:${Buffer.from(filename).toString('base64url')}.js`;
         }
         if (source.includes('!')) {
             const request = source.slice(source.lastIndexOf('!') + 1);
             const resolved = {id: createRequire(importer.split('?')[0]).resolve(request)};
             if (source.includes('ify-loader')) return createRequire(importer.split('?')[0]).resolve(request);
-            if (source.includes('raw-loader')) return `${resolved.id}?raw`;
+            if (source.includes('raw-loader')) {
+                return `\0mw-raw:${Buffer.from(resolved.id).toString('base64url')}.js`;
+            }
             if (source.includes('base64-loader')) {
                 return `\0mw-base64:${Buffer.from(resolved.id).toString('base64url')}.js`;
             }
@@ -121,8 +131,7 @@ const scratchCompatibility = ({inlineWorkers = false} = {}) => ({
                 return `\0mw-arraybuffer:${Buffer.from(resolved.id).toString('base64url')}.js`;
             }
             if (source.includes('worker-loader')) {
-                if (inlineWorkers) return `\0mw-inline-worker:${Buffer.from(resolved.id).toString('base64url')}.js`;
-                return `${resolved.id}?worker`;
+                return `\0mw-worker:${Buffer.from(resolved.id).toString('base64url')}.js`;
             }
             if (source.includes('tw-load-script-as-plain-text')) {
                 return `\0mw-script:${Buffer.from(resolved.id).toString('base64url')}.js`;
@@ -132,7 +141,9 @@ const scratchCompatibility = ({inlineWorkers = false} = {}) => ({
         // Existing GUI and paint styles use CSS modules without .module names.
         if (!source.includes('?') && source.endsWith('.css') && !source.endsWith('.module.css')) {
             const resolved = await this.resolve(source, importer, {skipSelf: true});
-            if (resolved && !globalCss.test(resolved.id)) return `${resolved.id.slice(0, -4)}.module.css`;
+            if (resolved && !resolved.external && !globalCss.test(resolved.id)) {
+                return `${resolved.id.slice(0, -4)}.module.css`;
+            }
         }
     },
     async load (id) {
@@ -141,27 +152,40 @@ const scratchCompatibility = ({inlineWorkers = false} = {}) => ({
             this.addWatchFile(original);
             return fs.readFileSync(original, 'utf8');
         }
-        for (const type of ['base64', 'arraybuffer', 'script', 'recolor', 'inline-worker']) {
+        for (const type of ['raw', 'base64', 'arraybuffer', 'script', 'recolor', 'worker']) {
             const prefix = `\0mw-${type}:`;
             if (!id.startsWith(prefix)) continue;
             const filename = Buffer.from(id.slice(prefix.length, -3), 'base64url').toString();
             this.addWatchFile(filename);
-            if (type === 'inline-worker') {
-                return `export {default} from ${JSON.stringify(`${filename}?worker&inline`)};`;
+            if (type === 'worker') {
+                if (workers === 'blob') return valueModule(blobWorker(await bundleScript(filename)));
+                const request = JSON.stringify(`${filename}?worker${workers === 'inline' ? '&inline' : ''}`);
+                return `export {default, default as 'module.exports'} from ${request};`;
             }
+            if (type === 'raw') return valueModule(JSON.stringify(fs.readFileSync(filename, 'utf8')));
             if (type === 'recolor') {
                 return require('./src/lib/tw-recolor/build.js')(fs.readFileSync(filename, 'utf8'));
             }
             if (type === 'base64') {
-                return `export default ${JSON.stringify(fs.readFileSync(filename).toString('base64'))};`;
+                return valueModule(JSON.stringify(fs.readFileSync(filename).toString('base64')));
             }
             if (type === 'arraybuffer') {
-                return `export default new Uint8Array(${JSON.stringify([...fs.readFileSync(filename)])}).buffer;`;
+                return valueModule(`new Uint8Array(${JSON.stringify([...fs.readFileSync(filename)])}).buffer`);
             }
-            return `export default ${JSON.stringify(await bundleScript(filename))};`;
+            return valueModule(JSON.stringify(await bundleScript(filename)));
         }
     }
 });
+
+const workerPolyfills = Object.fromEntries(['Buffer', 'global', 'process'].map(name => (
+    [name, `vite-plugin-node-polyfills/shims/${name.toLowerCase()}`]
+)));
+
+const workerOptions = {
+    format: 'iife',
+    plugins: () => [scratchCompatibility(), nodePolyfills()],
+    rolldownOptions: {checks: buildChecks, transform: {inject: workerPolyfills}}
+};
 
 const pageDefinitions = {
     'editor': ['editor.html', 'index', 'editor.jsx'],
@@ -260,9 +284,14 @@ const pagesAndAssets = (env, root, library, generatedInputs) => {
                 writeScratchBlocks(directory);
             }
         },
+        configResolved (config) {
+            config.esbuild.legalComments = 'inline';
+        },
         config: () => (library ? {} : {
-            build: {rollupOptions: {input: (env.ONLY_ENTRY === 'editor' ?
-                ['editor.html'] : [...pages.keys()]).map(absolute)}},
+            build: {rolldownOptions: {
+                checks: buildChecks,
+                input: (env.ONLY_ENTRY === 'editor' ? ['editor.html'] : [...pages.keys()]).map(absolute)
+            }},
             optimizeDeps: {entries: [
                 ...[...pages.values()].map(page => `src/playground/${page.entry}`)
             ]}
@@ -372,14 +401,18 @@ export default defineConfig(async ({mode, command}) => {
         base: library ? `${env.STATIC_PATH || '/static'}/` : root || './',
         publicDir: library ? false : 'static',
         resolve: sharedResolve,
-        define: Object.fromEntries(Object.entries(values).map(([key, value]) =>
-            [`process.env.${key}`, JSON.stringify(value)])),
+        define: {
+            ...Object.fromEntries(Object.entries(values).map(([key, value]) =>
+                [`process.env.${key}`, JSON.stringify(value)])),
+            ...(library ? {'import.meta.url': 'self.location.href'} : {})
+        },
         plugins: [
             packagerRuntime({
                 buildId: values.MW_PACKAGER_BUILD_ID,
                 absolute,
                 sharedResolve,
                 scratchCompatibility,
+                workerOptions,
                 nodePolyfills,
                 postcssImport,
                 postcssVars,
@@ -391,7 +424,8 @@ export default defineConfig(async ({mode, command}) => {
             viteCommonjs({exclude: ['/node_modules/.vite/', '/peerjs/dist/', '/generated/scratch-blocks.js',
                 '/src/packager/packager/packager.js']}),
             nodePolyfills(),
-            pagesAndAssets(env, root, library, generatedInputs)
+            pagesAndAssets(env, root, library, generatedInputs),
+            library && esmExternalRequirePlugin({external: ['react', 'react-dom']})
         ],
         css: {
             modules: {
@@ -424,41 +458,37 @@ export default defineConfig(async ({mode, command}) => {
                 'scratch-vm', 'scratch-render', 'scratch-render-fonts',
                 '@turbowarp/scratch-svg-renderer', 'peerjs', 'fs'],
             exclude: ['scratch-paint'],
-            esbuildOptions: {loader: {'.js': 'jsx'}, plugins: [scratchDependencies(bundleScript)]}
+            rolldownOptions: {moduleTypes: {'.js': 'jsx'}, plugins: [scratchCompatibility({workers: 'blob'})]}
         },
-        worker: {format: 'iife', plugins: () => [scratchCompatibility(), nodePolyfills()]},
+        worker: workerOptions,
         build: {
             outDir: library ? 'dist' : env.BUILD_DIR || 'build',
             emptyOutDir: true,
+            target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
             reportCompressedSize: env.MW_BUILD_STATS === 'true',
             sourcemap: Boolean(env.SOURCEMAP && env.SOURCEMAP !== 'false'),
             assetsInlineLimit: 2048,
-            commonjsOptions: {
-                include: [/node_modules/, /src/],
-                extensions: ['.js', '.jsx', '.mjs', '.cjs'],
-                transformMixedEsModules: true,
-                requireReturnsDefault: id => (
-                    /\?(raw|worker)$/.test(id) || id.startsWith('\0mw-') ? 'preferred' : false
-                )
-            },
+            cssMinify: 'esbuild',
             ...(library ? {} : env.ONLY_ENTRY === 'editor' ? {
                 cssCodeSplit: false,
-                rollupOptions: {output: {inlineDynamicImports: true}}
+                rolldownOptions: {output: {codeSplitting: false, comments: {legal: true}}}
             } : {
                 // Shared translations belong in their own chunk on site builds,
                 // not in an arbitrarily named UI component such as "checkbox".
-                rollupOptions: {output: {manualChunks: id => (
-                    // eslint-disable-next-line no-undefined -- Rollup's default chunking
-                    /\/generated\/editor-locales\/(?:index\.js|en\.json)$/.test(id) ? 'editor-locales' : undefined
-                )}}
+                rolldownOptions: {output: {
+                    comments: {legal: true},
+                    codeSplitting: {groups: [
+                        {name: 'editor-locales', test: /\/generated\/editor-locales\/(?:index\.js|en\.json)$/}
+                    ]}
+                }}
             }),
             ...(library ? {lib: {entry: absolute('src/index.js'),
                 name: 'GUI',
                 formats: ['es', 'umd'],
                 fileName: format => `scratch-gui.${format === 'es' ? 'mjs' : 'js'}`},
-            rollupOptions: {
-                external: ['react', 'react-dom'],
-                output: {globals: {'react': 'React', 'react-dom': 'ReactDOM'}}
+            rolldownOptions: {
+                checks: buildChecks,
+                output: {comments: {legal: true}, globals: {'react': 'React', 'react-dom': 'ReactDOM'}}
             }} : {})
         }
     };
