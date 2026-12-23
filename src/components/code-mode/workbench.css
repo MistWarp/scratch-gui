@@ -589,6 +589,10 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
     box-shadow: none;
 }
 
+.tab-list .editor-tab.editor-tab-drop-after::after {
+    display: block;
+}
+
 .tab-list .editor-tab:focus:not(.editor-tab-drop-after)::after {
     display: none;
 }

@@ -661,7 +661,7 @@ class CodeWorkbench extends React.Component {
             this.updateLayout(layout => mapGroups(layout, group => pruneTabs(group, known)));
         }
         if (this.props.canShowBlocks !== prevProps.canShowBlocks) this.updateLayout(layout => layout);
-        if (this.props.isColorPicking && !prevProps.isColorPicking) this.showSceneForPicking();
+        if (this.props.isColorPicking && !prevProps.isColorPicking) this.updateLayout(revealScene);
         this.loadExpandedTexts();
         this.syncAssetEditor();
         this.syncActiveView();
@@ -1294,10 +1294,6 @@ class CodeWorkbench extends React.Component {
     }
     handleGameStarted () {
         if (!this.props.collaborating) this.updateLayout(revealScene);
-    }
-    showSceneForPicking () {
-        const tab = this.activeTab();
-        if (!tab || tab.kind !== 'costume') this.updateLayout(revealScene);
     }
     fitLayout (layout) {
         return this.props.canShowBlocks ? withScene(layout) : closeEverywhere(layout, SCENE_KEY);
@@ -3937,6 +3933,8 @@ CodeWorkbench.propTypes = {
     vm: PropTypes.object.isRequired
 };
 
+const isPaintPicking = ({scratchPaint}) => Boolean(scratchPaint && scratchPaint.color.eyeDropper.active);
+
 const mapStateToProps = (state, ownProps) => ({
     collaborating: isCollaborating(state),
     projectTitle: state.scratchGui.projectTitle,
@@ -3944,7 +3942,7 @@ const mapStateToProps = (state, ownProps) => ({
     dark: Boolean(state.scratchGui.theme.theme && state.scratchGui.theme.theme.isDark()),
     devState: state.scratchGui.extensionDev,
     editingTarget: state.scratchGui.targets.editingTarget,
-    isColorPicking: state.scratchGui.colorPicker.active,
+    isColorPicking: state.scratchGui.colorPicker.active && !isPaintPicking(state),
     isRtl: state.locales.isRtl,
     paletteBeside: Boolean(ownProps.canShowBlocks) && isPaletteBesideCode(state),
     projectReady: getIsProjectReady(state.scratchGui.projectState.loadingState),

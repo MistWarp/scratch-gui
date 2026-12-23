@@ -474,7 +474,7 @@ Stage.defaultProps = {
     useEditorDragStyle: true
 };
 
-const mapStateToProps = state => ({
+const mapStateToProps = (state, ownProps) => ({
     highQualityPen: state.scratchGui.tw.highQualityPen,
     customStageSize: state.scratchGui.customStageSize,
     disableEditingTargetChange: (
@@ -482,7 +482,7 @@ const mapStateToProps = state => ({
         state.scratchGui.mode.isEmbedded ||
         state.scratchGui.mode.isPlayerOnly
     ),
-    isColorPicking: state.scratchGui.colorPicker.active,
+    isColorPicking: state.scratchGui.colorPicker.active && !ownProps.isHidden,
     isFullScreen: state.scratchGui.mode.isFullScreen || state.scratchGui.mode.isEmbedded,
     isPlayerOnly: state.scratchGui.mode.isPlayerOnly,
     isRtl: state.locales.isRtl,

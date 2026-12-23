@@ -272,6 +272,7 @@ const SceneView = ({customStageSize, intl, isColorPicking, isRunning, isShown, v
                         onPointerDown={handlePointerDown}
                     >
                         <Stage
+                            isHidden={!isShown}
                             stageContainerWidth={stageWidth}
                             stageSize={STAGE_SIZE_MODES.full}
                             vm={vm}
