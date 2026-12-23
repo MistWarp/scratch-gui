@@ -104,6 +104,15 @@ const getIsShowingWithoutId = loadingState => (
 const getIsError = loadingState => (
     loadingState === LoadingState.ERROR
 );
+const getIsProjectReady = loadingState => ![
+    LoadingState.NOT_LOADED,
+    LoadingState.ERROR,
+    LoadingState.FETCHING_WITH_ID,
+    LoadingState.FETCHING_NEW_DEFAULT,
+    LoadingState.LOADING_VM_WITH_ID,
+    LoadingState.LOADING_VM_NEW_DEFAULT,
+    LoadingState.LOADING_VM_FILE_UPLOAD
+].includes(loadingState);
 
 const initialState = {
     error: null,
@@ -551,6 +560,7 @@ export {
     getIsLoadingWithId,
     getIsLoadingUpload,
     getIsManualUpdating,
+    getIsProjectReady,
     getIsRemixing,
     getIsShowingProject,
     getIsShowingWithId,

@@ -99,6 +99,7 @@ import {
     uploadSounds,
     uploadSprites
 } from '../lib/asset-upload.js';
+import {projectIdentity} from '../lib/code-mode/code-drafts.js';
 import {installKeyScope} from '../lib/code-mode/key-scope.js';
 import {setCursorBlockProvider, showBlock} from '../lib/code-mode/mode-switch.js';
 import {unitId, unitKind} from '../lib/code-mode/fractch-adapter.js';
@@ -155,9 +156,11 @@ import {getActiveWorkspace, getScratchBlocks} from '../modules/blocks-registry';
 import {isPaletteBesideCode, isSceneOpen} from '../lib/editor-visibility.js';
 import {
     SCRIPT_FILE,
+    describeTab,
     extensionFileName,
     itemsOf,
     listFiles,
+    locateTab,
     orderedSprites,
     resolveTab,
     scriptFiles
@@ -190,7 +193,9 @@ import {
     unpinLayouts,
     validateFileName
 } from '../lib/code-mode/file-projection.js';
+import {recallLayout, rememberLayout} from '../modules/saved-tiles';
 import {measureTiles} from '../modules/tile-layout';
+import {getIsProjectReady} from '../reducers/project-state.js';
 import {
     SCENE_KEY,
     assetTab,
@@ -270,6 +275,8 @@ const PANEL_COLLAPSE_WIDTH = 700;
 const MIN_EXPLORER_WIDTH = 160;
 const MAX_EXPLORER_WIDTH = 480;
 const REGENERATE_DELAY = 500;
+const REMEMBER_DELAY = 300;
+const UNSAVED_LAYOUT = 'unsaved';
 
 const RUNNING_POLL_MS = 250;
 const MAX_REFERENCE_ITEMS = 40;
@@ -372,6 +379,8 @@ const severityCounts = diagnostics => {
     return {errors, warnings, total: errors + warnings};
 };
 
+let restoredOnce = false;
+
 class CodeWorkbench extends React.Component {
     constructor (props) {
         super(props);
@@ -395,6 +404,7 @@ class CodeWorkbench extends React.Component {
             'handleExplorerSelect',
             'handleExplorerToggle',
             'handleArrangeMenu',
+            'rememberTiles',
             'handleTogglePalette',
             'handleTabDragEnd',
             'handleFileInputChange',
@@ -476,6 +486,7 @@ class CodeWorkbench extends React.Component {
             extensionFocus: null
         };
         this.firstEntry = !session;
+        this.restorable = !session;
         this.extensionApply = {current: null};
         this.completion = fractchCompletionSource(() => this.props.vm, () => {
             const tab = this.activeTab();
@@ -615,7 +626,9 @@ class CodeWorkbench extends React.Component {
             });
             this.resizeObserver.observe(this.root);
         }
+        window.addEventListener('pagehide', this.rememberTiles);
         this.startSession();
+        this.restoreTiles();
         this.syncScene();
         this.handleReveal(this.props.reveal);
         this.afterTabsChange({focus: false});
@@ -636,6 +649,9 @@ class CodeWorkbench extends React.Component {
         if (this.state.layout !== prevState.layout || this.state.expanded !== prevState.expanded) {
             saveSession(this.state.projectKey, {layout: this.state.layout, expanded: this.state.expanded});
         }
+        if (this.props.projectReady && !prevProps.projectReady) this.restoreTiles();
+        if (this.state.layout !== prevState.layout || this.props.sprites !== prevProps.sprites ||
+            this.props.layoutKey !== prevProps.layoutKey) this.scheduleRemember();
         if (activeId(this.state.layout) !== activeId(prevState.layout)) {
             this.acceptPendingRegions();
             this.afterTabsChange({focus: true});
@@ -653,6 +669,8 @@ class CodeWorkbench extends React.Component {
     }
     componentWillUnmount () {
         const {vm} = this.props;
+        this.rememberTiles();
+        window.removeEventListener('pagehide', this.rememberTiles);
         if (this.releaseTextUndo) this.releaseTextUndo();
         this.controller.flush();
         clearTimeout(this.regenerateTimer);
@@ -1163,11 +1181,45 @@ class CodeWorkbench extends React.Component {
         const target = this.props.vm.editingTarget;
         if (target) this.openFile(scriptTab(target.id), {preview: false});
     }
+    restoreTiles () {
+        const {layoutKey, projectReady, vm} = this.props;
+        if (!projectReady || !layoutKey || !this.restorable) return;
+        this.restorable = false;
+        const firstOnPage = !restoredOnce;
+        restoredOnce = true;
+        if (layoutKey === UNSAVED_LAYOUT && !firstOnPage) return;
+        const entries = getEntries(vm);
+        const layout = recallLayout(layoutKey, saved => {
+            const tab = locateTab(vm, saved);
+            return tab && resolveTab(vm, tab, entries).exists ? tab : null;
+        });
+        if (!layout) return;
+        this.setState(state => ({entries, layout: keepScene(layout, state.layout)}), () => {
+            const tab = this.orderedGroups().map(activeTabOf)
+                .find(item => item && item.targetId);
+            if (tab) this.focusTarget(tab);
+            for (const id of this.visibleTargets()) this.controller.refresh(id);
+        });
+    }
+    scheduleRemember () {
+        if (!this.props.layoutKey) return;
+        clearTimeout(this.rememberTimer);
+        this.rememberTimer = setTimeout(this.rememberTiles, REMEMBER_DELAY);
+    }
+    rememberTiles () {
+        if (!this.rememberTimer) return;
+        clearTimeout(this.rememberTimer);
+        this.rememberTimer = null;
+        const {layoutKey, projectReady, vm} = this.props;
+        if (!projectReady || !layoutKey || projectKeyOf(vm) !== this.state.projectKey) return;
+        rememberLayout(layoutKey, this.state.layout, tab => describeTab(vm, tab));
+    }
     handleProjectLoaded () {
         const projectKey = projectKeyOf(this.props.vm);
         if (projectKey === this.state.projectKey) return;
         const session = loadSession(projectKey);
         this.firstEntry = !session;
+        this.restorable = !session;
         this.textExtensions.clear();
         this.setState({
             projectKey,
@@ -1315,6 +1367,7 @@ class CodeWorkbench extends React.Component {
     handleReveal (reveal) {
         if (!reveal) return;
         this.props.dispatch(consumeReveal(reveal.nonce));
+        if (reveal.kind !== 'enter') this.restorable = false;
         const {vm} = this.props;
         const editing = vm.editingTarget;
         switch (reveal.kind) {
@@ -3844,7 +3897,9 @@ CodeWorkbench.propTypes = {
     editingTarget: PropTypes.string,
     intl: intlShape,
     isRtl: PropTypes.bool,
+    layoutKey: PropTypes.string,
     paletteBeside: PropTypes.bool,
+    projectReady: PropTypes.bool,
     projectTitle: PropTypes.string,
     reveal: PropTypes.object,
     sceneOpen: PropTypes.bool,
@@ -3861,7 +3916,9 @@ const mapStateToProps = (state, ownProps) => ({
     devState: state.scratchGui.extensionDev,
     editingTarget: state.scratchGui.targets.editingTarget,
     isRtl: state.locales.isRtl,
+    layoutKey: projectIdentity({projectId: state.scratchGui.projectState.projectId}) || UNSAVED_LAYOUT,
     paletteBeside: Boolean(ownProps.canShowBlocks) && isPaletteBesideCode(state),
+    projectReady: getIsProjectReady(state.scratchGui.projectState.loadingState),
     reveal: state.scratchGui.editorTab.reveal,
     sceneOpen: Boolean(ownProps.canShowBlocks) && isSceneOpen(state) &&
         !(state.scratchGui.mode && state.scratchGui.mode.isFullScreen),

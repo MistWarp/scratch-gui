@@ -1,6 +1,6 @@
 import {indexOfItem, itemIdFor} from '../asset-identity.js';
 import {getEntries} from '../extension-dev/session.js';
-import {assetTab, customAssetTab, extensionTab, scriptTab} from './tabs.js';
+import {assetTab, customAssetTab, extensionTab, sceneTab, scriptTab} from './tabs.js';
 import {baseName, folderOf} from './custom-assets.js';
 import {MAIN_FILE, baseName as fileBaseName, folderOfFile, regionFiles} from './file-projection.js';
 import {getText} from './text-store.js';
@@ -76,6 +76,31 @@ const resolveTab = (vm, tab, entries) => {
     const index = indexOfItem(items, tab.itemId);
     if (index === -1) return {exists: false};
     return {exists: true, target, index, item: items[index], title: items[index].name, detail: target.getName()};
+};
+
+const describeTab = (vm, tab) => {
+    if (tab.kind === 'scene') return {kind: tab.kind};
+    if (tab.kind === 'extension') return {kind: tab.kind, extensionId: tab.extensionId};
+    if (tab.kind === 'customAsset') return {kind: tab.kind, name: tab.name};
+    const target = tab.targetId ? vm.runtime.getTargetById(tab.targetId) : null;
+    if (!target) return null;
+    const sprite = target.isStage ? null : target.getName();
+    if (tab.kind === 'script') return {kind: tab.kind, sprite, file: tab.file || null};
+    const item = itemsOf(target, tab.kind)[indexOfItem(itemsOf(target, tab.kind), tab.itemId)];
+    return item ? {kind: tab.kind, sprite, name: item.name} : null;
+};
+
+const locateTab = (vm, saved) => {
+    if (saved.kind === 'scene') return sceneTab();
+    if (saved.kind === 'extension') return extensionTab(String(saved.extensionId));
+    if (saved.kind === 'customAsset') return customAssetTab(String(saved.name));
+    if (!['script', 'costume', 'sound'].includes(saved.kind)) return null;
+    const target = vm.runtime.targets.find(item => item.isOriginal &&
+        (saved.sprite === null ? item.isStage : !item.isStage && item.getName() === saved.sprite));
+    if (!target) return null;
+    if (saved.kind === 'script') return scriptTab(target.id, typeof saved.file === 'string' ? saved.file : null);
+    const item = itemsOf(target, saved.kind).find(entry => entry.name === saved.name);
+    return item ? assetTab(saved.kind, target.id, itemIdFor(item)) : null;
 };
 
 const listFiles = (vm, spritesState, entries) => {
@@ -156,6 +181,8 @@ const matchFiles = (files, query) => {
 };
 
 export {
+    describeTab,
+    locateTab,
     SCRIPT_FILE,
     extensionFileName,
     itemsOf,

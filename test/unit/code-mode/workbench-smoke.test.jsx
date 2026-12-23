@@ -4,6 +4,7 @@ import EditorTabs from '../../../src/components/code-mode/editor-tabs.jsx';
 import {CodeWorkbench} from '../../../src/containers/code-workbench.jsx';
 import {extensionDevInitialState} from '../../../src/reducers/extension-dev.js';
 import {clearTexts, getText, hasUnappliedCode, updateText} from '../../../src/lib/code-mode/text-store.js';
+import {splitTab} from '../../../src/lib/code-mode/editor-groups.js';
 import {executeShortcut} from '../../../src/lib/shortcuts/event-router.js';
 
 const mockApply = jest.fn(() => Promise.resolve({status: 'committed'}));
@@ -169,5 +170,33 @@ describe('code workbench', () => {
         wrapper.update();
         expect(wrapper.text()).toContain('Editing code is unavailable during collaboration');
         wrapper.unmount();
+    });
+
+    test('tiles come back for the same project once it has loaded, with new sprite ids', () => {
+        jest.useFakeTimers();
+        const opened = {layoutKey: 'project:7', projectReady: true};
+        const first = render(opened);
+        first.instance().handleReveal({kind: 'target', targetId: 'stage'});
+        first.instance().updateLayout(layout => splitTab(layout, 'g0', 'script:stage', 'row'));
+        jest.advanceTimersByTime(1000);
+        first.unmount();
+
+        const vm = makeVm();
+        for (const target of vm.runtime.targets) target.id = `new-${target.id}`;
+        vm.runtime.getTargetById = id => vm.runtime.targets.find(target => target.id === id);
+        const activeTabs = wrapper => wrapper.instance().state.layout.groups.map(group => group.activeKey);
+        const later = {layoutKey: 'project:7', projectReady: false, editingTarget: 'new-sprite', vm};
+        const second = render(later);
+        expect(activeTabs(second)).toEqual(['script:new-sprite']);
+        second.setProps({projectReady: true});
+        expect(activeTabs(second)).toEqual(['script:new-sprite', 'script:new-stage']);
+        expect(vm.setEditingTarget).toHaveBeenLastCalledWith('new-stage');
+        second.unmount();
+
+        for (const target of vm.runtime.targets) target.id = `other-${target.id}`;
+        const other = render({...later, layoutKey: 'project:8', projectReady: true, editingTarget: 'other-new-sprite'});
+        expect(activeTabs(other)).toHaveLength(1);
+        other.unmount();
+        jest.useRealTimers();
     });
 });
