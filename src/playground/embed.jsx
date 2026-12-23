@@ -1,3 +1,4 @@
+import './embed-lock';
 // The storage shim must run before anything else can touch storage; sandboxed
 // embeds otherwise throw while the store is being created.
 import './embed-storage-shim';
@@ -17,7 +18,7 @@ import TWStateManagerHOC from '../lib/components/tw-state-manager-hoc.jsx';
 import {applyEmbedThemeMessage} from '../lib/themes/embed-theme';
 import {request} from '../lib/community/api.js';
 import {ACCOUNT_ORIGIN, isSplitEditor} from '../lib/account/origins.js';
-import {markStudentFrame} from '../lib/rotur/student-flag.js';
+import {STUDENT_HINT_PARAM, isStudentSession, markStudentFrame} from '../lib/rotur/student-flag.js';
 import initDebugger from '../lib/debugger/controller.js';
 
 import GUI from './render-gui.jsx';
@@ -42,7 +43,10 @@ const getProjectId = () => {
 // Listen before locale preparation/rendering so early parent messages are retained.
 window.addEventListener('message', applyEmbedThemeMessage);
 
-if (document.documentElement.hasAttribute('data-class-account')) markStudentFrame();
+if (
+    document.documentElement.hasAttribute('data-class-account') ||
+    new URLSearchParams(location.search).get(STUDENT_HINT_PARAM) === 'student'
+) markStudentFrame();
 
 const urlParams = new URLSearchParams(location.search);
 const projectId = urlParams.get('platform_project') || getProjectId();
@@ -179,6 +183,7 @@ const resolvePublicEmbed = async () => {
         if (project.canRemix === true) params.set('mw_remix', '1');
         if (LINK_BACK_REFS.has(urlParams.get('ref'))) params.set('ref', urlParams.get('ref'));
         if (urlParams.has('autoplay')) params.set('autoplay', '');
+        if (isStudentSession()) params.set(STUDENT_HINT_PARAM, 'student');
         location.replace(`${location.pathname}?${params.toString()}`);
     } catch (e) {
         document.body.textContent = 'This MistWarp project is not available.';

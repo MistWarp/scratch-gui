@@ -59,6 +59,7 @@ import {
     getServerTrustedExtensions
 } from '../community/api.js';
 import {hasBridge, bridgeFetch} from '../community/embed-bridge.js';
+import {isLockedPage} from '../../modules/extension-trust';
 import {cachedFetchBuffer} from '../community/cached-fetch.js';
 import {createStarterProject, getStarter} from '../starter-projects.js';
 import defaultProjectData from '../default-project/project-data.js';
@@ -326,20 +327,22 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                 null :
                 new URLSearchParams(location.search);
             const student = isStudentSession();
+            const lockedPlayer = student && this.props.isEmbedded && isLockedPage();
+            const pageChoseProject = lockedPlayer && hasBridge();
             const cloneUrl = !student && searchParams && searchParams.get('clone');
             const platformProject = searchParams && searchParams.get('platform_project');
             const hashMatch = typeof location === 'undefined' ?
                 null :
                 location.hash.match(/^#mw-([\w-]+)/);
             const hashProjectId = hashMatch && hashMatch[1];
-            const mistwarpAssets = !student && searchParams && searchParams.get('mw_assets');
+            const mistwarpAssets = (!student || pageChoseProject) && searchParams && searchParams.get('mw_assets');
             const mirrorParam = mistwarpAssets && searchParams.get('mw_assets_mirror');
             const assetsMirror = mirrorParam && isHttpUrl(mirrorParam) ? mirrorParam : null;
             if (mistwarpAssets && isHttpUrl(mistwarpAssets)) {
                 storage.addMistWarpAssetStore(mistwarpAssets, assetsMirror);
             }
             let projectUrl = searchParams && searchParams.get('project_url');
-            if (student && !isGallerySampleUrl(projectUrl)) projectUrl = null;
+            if (student && !pageChoseProject && !isGallerySampleUrl(projectUrl)) projectUrl = null;
             let sourceProvidesHistory = false;
             let scratchOrigin = null;
             if (hashProjectId || platformProject) {
@@ -351,7 +354,9 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                     assetsBase: mistwarpAssets,
                     assetsMirrorBase: assetsMirror
                 } : null;
-                assetPromise = loadPlatformProject(id, source);
+                assetPromise = lockedPlayer && !source ?
+                    getMistWarpProject(id).then(({project}) => loadPlatformProject(id, project)) :
+                    loadPlatformProject(id, source);
             } else if (cloneUrl) {
                 sourceProvidesHistory = true;
                 assetPromise = withHistoryWorkspace(async () => {

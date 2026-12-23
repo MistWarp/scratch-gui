@@ -100,21 +100,25 @@ const cookieRecord = key => {
     return {v: record.v, t: record.t};
 };
 
-const setCookie = (name, value, maxAge) => {
+const setCookie = (name, value, maxAge, sameSite = 'Strict') => {
     try {
-        document.cookie = `${name}=${value}; Path=/; Max-Age=${maxAge}; SameSite=Strict${secure() ? '; Secure' : ''}`;
+        document.cookie = `${name}=${value}; Path=/; Max-Age=${maxAge}; SameSite=${sameSite}` +
+            `${secure() ? '; Secure' : ''}`;
     } catch (e) {
         // Cookies can become unavailable after the initial probe.
     }
 };
 
+const LINKED_KEYS = new Set(['mw:classroom-student']);
+
 const writeCookie = (key, record) => {
     const name = cookieName(key);
+    const sameSite = LINKED_KEYS.has(key) ? 'Lax' : 'Strict';
     const value = encodeURIComponent(JSON.stringify({v: record.v, t: record.t}));
     if (name.length + value.length > MAX_COOKIE_LENGTH) {
-        setCookie(name, encodeURIComponent(JSON.stringify({big: true, t: record.t})), MAX_AGE);
+        setCookie(name, encodeURIComponent(JSON.stringify({big: true, t: record.t})), MAX_AGE, sameSite);
     } else {
-        setCookie(name, value, MAX_AGE);
+        setCookie(name, value, MAX_AGE, sameSite);
     }
 };
 

@@ -1099,7 +1099,7 @@ describe('the embed page has no access to the account', () => {
         response: new Response('<html>', {headers: {'content-type': 'text/html', 'etag': 'a'}})
     });
 
-    test.each(['https://mistwarp.org', 'https://editor.mistwarp.org', 'https://x.scratch-gui.pages.dev'])('on %s', async origin => {
+    test.each(['https://mistwarp.org', 'https://www.mistwarp.org', 'https://x.scratch-gui.pages.dev'])('on %s', async origin => {
         const {result} = await embed(origin);
         const policy = result.headers.get('content-security-policy');
         expect(policy).toMatch(/^sandbox /);
@@ -1107,6 +1107,28 @@ describe('the embed page has no access to the account', () => {
         expect(policy).not.toContain('allow-same-origin');
         expect(result.headers.get('etag')).toBe('a');
         expect(result.rewriter).toBeUndefined();
+    });
+
+    test.each([
+        '//embed', '///embed', '/%65mbed', '/%2565mbed', '//%65mbed/', '/%65mbed.html', '/docs/..%2fembed',
+        '/x/..%5Cembed', '/editor/%65mbed', '/embed%2F'
+    ])('%s is sent to the locked address', async path => {
+        const {result, next} = await run(`${path}?project_url=x`);
+        expect(next).not.toHaveBeenCalled();
+        expect(result.status).toBe(301);
+        expect(result.headers.get('location')).toBe('https://mistwarp.org/embed?project_url=x');
+    });
+
+    test.each(['/%65ditor', '//player', '/%61ccount-frame'])('%s is not served in place', async path => {
+        const {result, next} = await run(path);
+        expect(next).not.toHaveBeenCalled();
+        expect(result.status).toBe(301);
+    });
+
+    test('the editor host sends the player to the main site', async () => {
+        const {result, next} = await embed('https://editor.mistwarp.org');
+        expect(next).not.toHaveBeenCalled();
+        expect(result.headers.get('location')).toBe('https://mistwarp.org/embed?mw=p1');
     });
 
     test('class accounts are marked and that page is not kept', async () => {
@@ -1196,7 +1218,6 @@ describe('editor host', () => {
         ['/player/', '/player'],
         ['/player.html', '/player'],
         ['/fullscreen.html?fps=60', '/fullscreen?fps=60'],
-        ['/embed.html?autoplay', '/embed?autoplay'],
         ['/addons/', '/addons'],
         ['/credits.html', '/credits'],
         ['/123/', '/123'],

@@ -125,6 +125,10 @@ export const useEmbedStorageBridge = (project, stageFrame) => {
             storage.remove(key);
         };
         window.addEventListener('message', onMessage);
-        return () => window.removeEventListener('message', onMessage);
+        window.addEventListener('storage', storage.refresh);
+        return () => {
+            window.removeEventListener('message', onMessage);
+            window.removeEventListener('storage', storage.refresh);
+        };
     }, [project && project.id]);
 };

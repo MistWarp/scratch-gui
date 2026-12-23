@@ -36,3 +36,8 @@ export const restoreUserTheme = () => {
 };
 
 export const analyzeBlocks = summary => ({total: Number(summary && summary.total) || 0});
+
+export const stageRatio = ({width, height}) => {
+    const ratio = Number(height) / Number(width);
+    return Number.isFinite(ratio) && ratio > 0 ? Math.min(3, Math.max(0.25, ratio)) : 0.75;
+};

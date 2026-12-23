@@ -3,6 +3,7 @@ import {embedUrl} from '../api';
 import {embedSandbox} from '../api/urls.js';
 import {useUser} from '../UserContext.jsx';
 import usePlayerIsolation from '../use-player-isolation.js';
+import {stageRatio} from '../pages/project/embed-helpers.js';
 import usePlayerBridge from '../pages/project/use-player-bridge.js';
 import PlayerPrompts from '../pages/project/PlayerPrompts.jsx';
 import styles from './FeaturedProject.module.css';
@@ -24,8 +25,8 @@ const FeaturedStage = ({project, onRatio}) => {
         const onMessage = event => {
             if (!frame.current || event.source !== frame.current.contentWindow) return;
             const data = event.data;
-            if (!data || data.type !== 'mw:stage-size' || !(data.width > 0) || !(data.height > 0)) return;
-            onRatio(data.height / data.width);
+            if (!data || data.type !== 'mw:stage-size') return;
+            onRatio(stageRatio(data));
         };
         window.addEventListener('message', onMessage);
         return () => window.removeEventListener('message', onMessage);

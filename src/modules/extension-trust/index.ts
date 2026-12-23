@@ -29,9 +29,8 @@ const isGalleryUrl = (url: unknown): boolean => {
 };
 
 const codeRunningExtension = (url: unknown): string | null => {
-    const parsed = parse(url);
-    if (!parsed || parsed.protocol === 'data:') return null;
-    const file = decodePath(parsed.pathname).split(/[\\/]/)
+    if (!isGalleryUrl(url)) return null;
+    const file = decodePath(new URL(url as string).pathname).split(/[\\/]/)
         .filter(Boolean)
         .pop();
     return (file && CODE_RUNNING_EXTENSIONS.get(file.toLowerCase())) || null;
@@ -46,5 +45,14 @@ const isLockedPage = (
     {origin, protocol}: PageOrigin = {origin: globalThis.origin, protocol: globalThis.location.protocol}
 ): boolean => origin === 'null' && (protocol === 'https:' || protocol === 'http:');
 
-export {codeRunningExtension, isGalleryUrl, isLockedPage};
-export type {PageOrigin};
+type PlayerEntry = 'run' | 'move' | 'stop';
+
+const playerEntry = (
+    page: {origin: string; pathname: string; locked: boolean}, accountOrigins: string[]
+): PlayerEntry => {
+    if (page.locked || !accountOrigins.includes(page.origin)) return 'run';
+    return page.pathname === '/embed' ? 'stop' : 'move';
+};
+
+export {codeRunningExtension, isGalleryUrl, isLockedPage, playerEntry};
+export type {PageOrigin, PlayerEntry};

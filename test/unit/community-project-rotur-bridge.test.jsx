@@ -169,6 +169,16 @@ describe('community project page Rotur bridge', () => {
         wrapper.unmount();
     });
 
+    test('a second request waits instead of replacing the prompt being read', async () => {
+        const {wrapper, send} = await mountProject();
+        await send({kind: 'consent', id: 11, scopes: ['notifications:view']});
+        const shown = document.body.textContent;
+        expect(shown).toContain('Connect to Rotur');
+        await send({kind: 'call', id: 12, method: 'gifts.claim', args: ['code']});
+        expect(document.body.textContent).toBe(shown);
+        wrapper.unmount();
+    });
+
     test('allowlisted public reads still work and storage stays on this project', async () => {
         const {wrapper, send} = await mountProject();
         const reply = await send({kind: 'call', id: 9, method: 'profiles.get', args: ['someone']});

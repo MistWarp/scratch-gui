@@ -2,7 +2,7 @@ import {useEffect, useRef, useState} from 'react';
 import {preloadContent} from '../../../lib/community/cached-fetch.js';
 import projectRealtime from '../../project-realtime.js';
 import {track} from '../../analytics';
-import {analyzeBlocks} from './embed-helpers.js';
+import {analyzeBlocks, stageRatio} from './embed-helpers.js';
 
 const useStageContent = (id, project, stageFrame, onPlayStart) => {
     const [stageHeightRatio, setStageHeightRatio] = useState(3 / 4);
@@ -18,11 +18,7 @@ const useStageContent = (id, project, stageFrame, onPlayStart) => {
             if (!frame || event.source !== frame.contentWindow) return;
             if (!event.data) return;
             if (event.data.type === 'mw:stage-size') {
-                const width = Number(event.data.width);
-                const height = Number(event.data.height);
-                if (Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0) {
-                    setStageHeightRatio(height / width);
-                }
+                setStageHeightRatio(stageRatio(event.data));
                 return;
             }
             if (event.data.type === 'mw:diagnostic') {

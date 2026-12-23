@@ -1,5 +1,5 @@
 import {expect, test} from '@jest/globals';
-import {codeRunningExtension, isGalleryUrl, isLockedPage} from '../../../src/modules/extension-trust';
+import {codeRunningExtension, isGalleryUrl, isLockedPage, playerEntry} from '../../../src/modules/extension-trust';
 
 const FEATURED = 'https://extensions.mistium.com/featured';
 
@@ -19,7 +19,7 @@ test('extensions that let a project run its own code are found however the addre
 });
 
 test('other extensions are not mistaken for them', () => {
-    for (const url of [`${FEATURED}/Skins.js`, `${FEATURED}/a.js?EvalPlus.js`, 'patching', '', null, `${FEATURED}/%E0%A4%A.js`]) {
+    for (const url of ['https://example.com/EvalPlus.js', `${FEATURED}/Skins.js`, `${FEATURED}/a.js?EvalPlus.js`, 'patching', '', null, `${FEATURED}/%E0%A4%A.js`]) {
         expect(codeRunningExtension(url)).toBe(null);
     }
 });
@@ -43,4 +43,16 @@ test('a page is locked only when the browser gave it no origin on the web', () =
     expect(isLockedPage({origin: 'null', protocol: 'https:'})).toBe(true);
     expect(isLockedPage({origin: 'null', protocol: 'file:'})).toBe(false);
     expect(isLockedPage({origin: 'https://mistwarp.org', protocol: 'https:'})).toBe(false);
+});
+
+test('the player refuses to run on a page that holds an account', () => {
+    const accounts = ['https://mistwarp.org', 'https://editor.mistwarp.org'];
+    const enter = (origin: string, pathname: string, locked: boolean) => (
+        playerEntry({origin, pathname, locked}, accounts)
+    );
+    expect(enter('https://mistwarp.org', '/embed', true)).toBe('run');
+    expect(enter('https://mistwarp.org', '//embed', false)).toBe('move');
+    expect(enter('https://editor.mistwarp.org', '/%65mbed', false)).toBe('move');
+    expect(enter('https://mistwarp.org', '/embed', false)).toBe('stop');
+    expect(enter('https://play.mistwarp.org', '/embed', false)).toBe('run');
 });

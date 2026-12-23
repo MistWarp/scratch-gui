@@ -10,14 +10,22 @@ import {getRoturSettings, setRoturSetting} from '../../../lib/rotur/settings.js'
 import ProjectActivityScope from '../../../lib/rotur/project-activity-scope.js';
 import {blockProjectPrompts, isProjectPromptBlocked} from '../../../lib/project-prompt-blocking.js';
 
+const PROMPT_LIMIT = 20;
+
 const useRoturBridge = ({id, project, user, userLoading, userMessage, gamesProjectId, stageFrame}) => {
     const roturActivityScope = useRef(null);
-    const [roturModal, setRoturModal] = useState(null);
-
+    const [prompts, setPrompts] = useState([]);
+    const openPrompt = prompt => setPrompts(current => (
+        current.length < PROMPT_LIMIT ? [...current, prompt] : current
+    ));
+    const closePrompt = () => setPrompts(current => (
+        isProjectPromptBlocked({id: gamesProjectId}) ? [] : current.slice(1)
+    ));
 
     useEffect(() => {
         const scope = new ProjectActivityScope(callRotur);
         roturActivityScope.current = scope;
+        setPrompts([]);
         return () => {
             if (roturActivityScope.current === scope) roturActivityScope.current = null;
             scope.clear();
@@ -92,11 +100,11 @@ const useRoturBridge = ({id, project, user, userLoading, userMessage, gamesProje
                     reply({id: data.id, ok: true, result: false});
                     return;
                 }
-                setRoturModal({
+                openPrompt({
                     type: 'consent',
                     data: {scopes, username: identity.username, name: meta.name},
                     onAllow: async () => {
-                        setRoturModal(null);
+                        closePrompt();
                         try {
                             await commitGrant(meta, scopes);
                             reply({id: data.id, ok: true, result: true});
@@ -105,12 +113,12 @@ const useRoturBridge = ({id, project, user, userLoading, userMessage, gamesProje
                         }
                     },
                     onDeny: () => {
-                        setRoturModal(null);
+                        closePrompt();
                         reply({id: data.id, ok: true, result: false});
                     },
                     onBlock: () => {
                         blockProjectPrompts({id: gamesProjectId});
-                        setRoturModal(null);
+                        closePrompt();
                         reply({id: data.id, ok: true, result: false});
                     }
                 });
@@ -152,27 +160,27 @@ const useRoturBridge = ({id, project, user, userLoading, userMessage, gamesProje
                         reply({id: data.id, ok: true, result: ''});
                         return;
                     }
-                    setRoturModal({
+                    openPrompt({
                         type: 'share',
                         data: {username: identity.username, name: (project && project.title) || ''},
                         onShareThis: () => {
-                            setRoturModal(null);
+                            closePrompt();
                             rememberActivityDecision(key, true);
                             perform();
                         },
                         onShareAll: () => {
-                            setRoturModal(null);
+                            closePrompt();
                             setRoturSetting('activitySharing', 'all');
                             perform();
                         },
                         onShareNo: () => {
-                            setRoturModal(null);
+                            closePrompt();
                             rememberActivityDecision(key, false);
                             reply({id: data.id, ok: true, result: ''});
                         },
                         onBlock: () => {
                             blockProjectPrompts({id: gamesProjectId});
-                            setRoturModal(null);
+                            closePrompt();
                             rememberActivityDecision(key, false);
                             reply({id: data.id, ok: true, result: ''});
                         }
@@ -184,7 +192,7 @@ const useRoturBridge = ({id, project, user, userLoading, userMessage, gamesProje
                         reply({id: data.id, ok: false, error: 'You blocked prompts from this project'});
                         return;
                     }
-                    setRoturModal({
+                    openPrompt({
                         type: 'confirm',
                         data: {
                             label: call.confirm.label,
@@ -192,16 +200,16 @@ const useRoturBridge = ({id, project, user, userLoading, userMessage, gamesProje
                             username: identity.username
                         },
                         onAllow: () => {
-                            setRoturModal(null);
+                            closePrompt();
                             perform();
                         },
                         onDeny: () => {
-                            setRoturModal(null);
+                            closePrompt();
                             reply({id: data.id, ok: false, error: 'You cancelled this Rotur action'});
                         },
                         onBlock: () => {
                             blockProjectPrompts({id: gamesProjectId});
-                            setRoturModal(null);
+                            closePrompt();
                             reply({id: data.id, ok: false, error: 'You blocked prompts from this project'});
                         }
                     });
@@ -225,7 +233,7 @@ const useRoturBridge = ({id, project, user, userLoading, userMessage, gamesProje
         return () => window.removeEventListener('message', onMessage);
     }, [user, userLoading, project, id, userMessage]);
 
-    return roturModal;
+    return prompts[0] || null;
 };
 
 export default useRoturBridge;

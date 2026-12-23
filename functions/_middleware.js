@@ -446,6 +446,28 @@ const pagePath = pathname => {
     return prefixed && APP_PAGES.has(prefixed[1]) ? prefixed[1] : path;
 };
 
+const plainPath = pathname => {
+    let path = pathname;
+    for (let i = 0; i < 4; i++) {
+        let decoded;
+        try {
+            decoded = decodeURIComponent(path);
+        } catch (e) {
+            decoded = path;
+        }
+        const next = new URL(`https://x/${decoded.replace(/[?#]/g, encodeURIComponent).replace(/^[\\/]+/, '')}`)
+            .pathname.replace(/\/{2,}/g, '/');
+        if (next === path) break;
+        path = next;
+    }
+    return path;
+};
+
+const disguisedAppPage = url => {
+    const path = pagePath(plainPath(url.pathname));
+    return path !== pagePath(url.pathname) && (APP_PAGES.has(path) || SKIP_PATHS.has(path)) ? path : null;
+};
+
 const permanent = location => new Response(null, {
     status: 301,
     headers: {'Location': location, 'Cache-Control': 'public, max-age=3600'}
@@ -477,6 +499,7 @@ const editorHostRoute = (url, request) => {
     if (path === '/' || path === '/editor') {
         return url.pathname === '/' ? {asset: '/editor'} : {redirect: `${EDITOR_ORIGIN}/${url.search}`};
     }
+    if (path === '/embed') return {redirect: `${ACCOUNT_ORIGIN}${path}${url.search}`};
     const project = path.match(PROJECT_PAGE);
     if (APP_PAGES.has(path) || project) {
         if (path !== url.pathname) return {redirect: `${EDITOR_ORIGIN}${path}${url.search}`};
@@ -707,6 +730,9 @@ export const onRequest = async context => {
         return new Response('Sitemap unavailable', {status: 503});
     }
 
+    const appPage = disguisedAppPage(url);
+    if (appPage) return permanent(`${url.origin}${appPage}${url.search}`);
+
     const legacyEmbed = legacyEmbedRedirect(url);
     if (legacyEmbed) return legacyEmbed;
 
@@ -714,7 +740,6 @@ export const onRequest = async context => {
     if (host === EDITOR_HOST) {
         const route = editorHostRoute(url, request);
         if (route.redirect) return permanent(route.redirect);
-        if (!route.asset && pagePath(url.pathname) === '/embed') return lockedEmbedResponse(request, next);
         const served = route.asset ?
             await context.env.ASSETS.fetch(new Request(new URL(route.asset, url).href, request)) :
             await next();

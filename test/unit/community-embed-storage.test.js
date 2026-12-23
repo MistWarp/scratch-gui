@@ -1,4 +1,4 @@
-import {createProjectStorage, EMBED_STORAGE_SEED_LIMIT} from '../../src/community/embed-storage.js';
+import {createProjectStorage, EMBED_STORAGE_SEED_LIMIT, storedSize} from '../../src/community/embed-storage.js';
 
 const stored = (project, name) => localStorage.getItem(`mw:embed-storage:${project}:${name}`);
 
@@ -36,4 +36,24 @@ test('saves that were already over the limit can shrink, and other projects are 
     storage.clear();
     expect(stored('p1', 'old')).toBe(null);
     expect(stored('p2', 'a')).toBe('kept');
+});
+
+test('saves are measured as they are written in the address of the player', () => {
+    expect(storedSize('a', '{"x":1}')).toBeGreaterThan(30);
+    const storage = createProjectStorage('p1');
+    let kept = 0;
+    const items = Array(50).fill('"key"');
+    for (let i = 0; i < 100; i++) if (storage.set(`slot${i}`, JSON.stringify({level: i, items}))) kept++;
+    expect(kept).toBeGreaterThan(5);
+    const seed = {};
+    for (const key of Object.keys(localStorage)) seed[key.split(':').pop()] = localStorage.getItem(key);
+    const sent = new URLSearchParams({seed: JSON.stringify(seed)}).toString();
+    expect(sent.length).toBeLessThan(EMBED_STORAGE_SEED_LIMIT + 100);
+});
+
+test('what another tab saved counts after a refresh', () => {
+    const storage = createProjectStorage('p1');
+    localStorage.setItem('mw:embed-storage:p1:other', 'x'.repeat(EMBED_STORAGE_SEED_LIMIT - 100));
+    storage.refresh();
+    expect(storage.set('mine', 'x'.repeat(500))).toBe(false);
 });
