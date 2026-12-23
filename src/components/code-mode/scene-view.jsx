@@ -17,7 +17,6 @@ import messages from './messages.js';
 import styles from './scene-view.css';
 
 const BORDER = 2;
-const PADDING = 16;
 const HANDLE = 9;
 const TURN_DISTANCE = 26;
 const DRAG_SLOP = 3;
@@ -35,8 +34,8 @@ const useFittedWidth = ({height, width}) => {
         if (!node) return;
         let frame = null;
         const measure = () => {
-            const across = node.clientWidth - (PADDING * 2) - BORDER;
-            const down = node.clientHeight - (PADDING * 2) - BORDER;
+            const across = node.clientWidth - BORDER;
+            const down = node.clientHeight - BORDER;
             setFitted(Math.max(0, Math.floor(Math.min(across, down * (width / height)))));
             cancelAnimationFrame(frame);
             frame = requestAnimationFrame(notifyResize);

@@ -16,6 +16,7 @@ import {
     X
 } from 'lucide-react';
 
+import guiStyles from '../gui/gui.css';
 import messages from './messages.js';
 import styles from './workbench.css';
 
@@ -108,9 +109,9 @@ const EditorTabs = props => {
                     return (
                         <div
                             aria-selected={active}
-                            className={classNames(styles.editorTab, {
+                            className={classNames(guiStyles.tab, styles.editorTab, {
+                                [guiStyles.tabSelected]: active,
                                 [styles.editorTabActive]: active,
-                                [styles.editorTabPinned]: tab.kind === 'scene',
                                 [styles.editorTabPreview]: tab.key === previewKey,
                                 [styles.editorTabDropBefore]: dropAt === index,
                                 [styles.editorTabDropAfter]: dropAt === tabs.length && index === tabs.length - 1
@@ -151,10 +152,12 @@ const EditorTabs = props => {
                                 if (event.button === 1) event.preventDefault();
                             }}
                         >
-                            <Icon size={13} />
-                            <span className={styles.editorTabTitle}>{tab.title}</span>
-                            {tab.detail ? <span className={styles.editorTabDetail}>{tab.detail}</span> : null}
-                            {tab.dirty ? <span className={styles.dirtyDot} /> : null}
+                            <Icon size={16} />
+                            {tab.kind === 'scene' ? <span>{tab.title}</span> : (
+                                <div className={styles.editorTabTitle}>{tab.title}</div>
+                            )}
+                            {tab.detail ? <div className={styles.editorTabDetail}>{tab.detail}</div> : null}
+                            {tab.dirty ? <div className={styles.dirtyDot} /> : null}
                             {tab.kind === 'scene' ? null : (
                                 <button
                                     aria-label={intl.formatMessage(messages.close)}

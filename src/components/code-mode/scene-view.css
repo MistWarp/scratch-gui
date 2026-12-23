@@ -7,7 +7,6 @@
     flex-direction: column;
     min-width: 0;
     min-height: 0;
-    background: color-mix(in srgb, $text-primary 5%, $ui-modal-background);
 }
 
 .host {
@@ -17,8 +16,6 @@
     justify-content: center;
     min-width: 0;
     min-height: 0;
-    overflow: hidden;
-    padding: 1rem 0;
 }
 
 .frame {

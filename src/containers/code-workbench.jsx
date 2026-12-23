@@ -288,7 +288,7 @@ const EMPTY = [];
 const keepSelection = event => event.preventDefault();
 
 const EDGE_ZONE = 0.25;
-const TILE_GAP = 4;
+const TILE_GAP = 8;
 const RESIZE_STEP = 0.05;
 
 const percent = share => `${share * 100}%`;
@@ -3755,7 +3755,9 @@ class CodeWorkbench extends React.Component {
                                 onToggleExplorer={leading ? this.handleToggleExplorer : null}
                             />
                             <div
-                                className={styles.editorArea}
+                                className={classNames(styles.editorArea, {
+                                    [styles.editorAreaScene]: group.activeKey === SCENE_KEY
+                                })}
                                 ref={this.groupAreaRef(group.id)}
                             >
                                 {this.renderEditor(group)}
@@ -3836,7 +3838,7 @@ class CodeWorkbench extends React.Component {
         const explorer = explorerVisible ? this.renderDock(rows, drawer) : null;
         return (
             <div
-                className={styles.workbench}
+                className={classNames(styles.workbench, {[styles.workbenchAlone]: !this.props.canShowBlocks})}
                 dir={this.props.isRtl ? 'rtl' : 'ltr'}
                 ref={this.setRoot}
             >
