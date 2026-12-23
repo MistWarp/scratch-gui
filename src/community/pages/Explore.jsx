@@ -8,6 +8,7 @@ import api from '../api';
 import AiFilterMenu, {useAiFilterOptions} from '../components/AiFilterMenu.jsx';
 import BuildFilterMenu, {useBuildFilterOptions} from '../components/BuildFilterMenu.jsx';
 import useLatest from '../use-latest.js';
+import useProjectExposure from '../use-project-exposure.js';
 import GameCard, {CardSkeleton} from '../components/GameCard.jsx';
 import Button from '../components/ui/Button.jsx';
 import QuietLink from '../components/ui/QuietLink.jsx';
@@ -108,6 +109,7 @@ const Explore = () => {
     const loadMoreLocks = useRef(new Set());
     const skipNextPageRestore = useRef('');
     const paramsKey = params.toString();
+    const exposure = useProjectExposure(['trending', 'recent'].includes(shownSort) && !tag ? shownSort : 'explore', projects);
 
     const beginLoad = useLatest();
 
@@ -288,6 +290,7 @@ const Explore = () => {
                         >{communityText('Could not load projects.')}</StatusMessage>
                     ) : projects.length ? (
                         <div
+                            {...exposure}
                             key={shownKey}
                             className={loading ? `${styles.grid} ${styles.stale}` : styles.grid}
                             aria-busy={loading}

@@ -3,8 +3,9 @@ import React, {useEffect, useState} from 'react';
 import {Link, useNavigate} from 'react-router-dom';
 import {Shapes, SkipForward} from 'lucide-react';
 import api, {projectUrl} from '../api';
-import {track} from '../analytics';
+import {track, trackProjects} from '../analytics';
 import {useCommunityIntl} from '../i18n.jsx';
+import useProjectExposure from '../use-project-exposure.js';
 import {rememberVisitProject, visitProjects} from '../visit-analytics.js';
 import {isAiLabelled} from '../../modules/ai-disclosure';
 import ProjectThumbnail from './ProjectThumbnail.jsx';
@@ -26,6 +27,7 @@ export const NextProjectButton = ({id, className}) => {
             const project = (data.projects || [])[0];
             if (project) {
                 track('next_project_click');
+                trackProjects('next', {shown: [project.id], opened: project.id});
                 navigate(projectUrl(project));
             }
         } catch (e) {
@@ -49,6 +51,7 @@ NextProjectButton.propTypes = {
 const RelatedProjects = ({id}) => {
     const {text} = useCommunityIntl();
     const [projects, setProjects] = useState(null);
+    const exposure = useProjectExposure('related', projects);
     useEffect(() => {
         let active = true;
         setProjects(null);
@@ -88,7 +91,10 @@ const RelatedProjects = ({id}) => {
                 title={text('More like this')}
                 actions={<NextProjectButton id={id} className={styles.next} />}
             />
-            <div className={styles.list}>
+            <div
+                {...exposure}
+                className={styles.list}
+            >
                 {projects.map(project => (
                     <Link
                         key={project.id}

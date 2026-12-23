@@ -43,16 +43,22 @@ export const syncAnalyticsChoice = () => {
 
 const countedHost = () => typeof location !== 'undefined' && /(^|\.)mistwarp\.org$/.test(location.hostname);
 
-export const track = (name, {variant} = {}) => {
+const send = (url, body) => {
     if (!countedHost() || !analyticsEnabled() || typeof fetch !== 'function') return;
     if (isSplitEditor() && !editorChoiceSynced) return;
-    fetch(EVENTS_URL, {
+    fetch(url, {
         method: 'POST',
         headers: HEADERS_WITHOUT_PREFLIGHT,
-        body: JSON.stringify(variant ? {name, variant} : {name}),
+        body: JSON.stringify(body),
         keepalive: true,
         credentials: 'omit'
     }).catch(() => {});
+};
+
+export const track = (name, {variant} = {}) => send(EVENTS_URL, variant ? {name, variant} : {name});
+
+export const trackProjects = (surface, {shown = [], opened = ''}) => {
+    if (shown.length || opened) send(`${EVENTS_URL}/projects`, {surface, shown, opened});
 };
 
 export const trackOnce = (name, properties = {}) => {
