@@ -971,6 +971,7 @@ const MyStuff = () => {
             try {
                 uploadFile = await api.prepareSparseProjectUpload(created.id, file);
             } catch (e) {
+                if (e.code === 'project_too_large') throw e;
                 // The server can still validate and store the original archive if sparse preparation fails.
             }
             await api.uploadProject(created.id, uploadFile, null, onUploadProgress);

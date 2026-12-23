@@ -19,6 +19,7 @@ import {
     preloadProjectHistory,
     setRemoteProjectHistory
 } from '../git/project-history.js';
+import {uploadLimitError} from '../../modules/project-upload';
 import {projectSession} from '../../modules/project-session';
 import {session} from '../../modules/storage';
 import {reportActionableError} from '../error-reporter.js';
@@ -40,7 +41,9 @@ const zipProjectFiles = (files, include) => {
 
 const buildSparseSb3 = async (files, platformId) => {
     const names = Object.keys(files).filter(name => name !== 'project.json');
-    const {missing} = await checkProjectAssets(platformId, names);
+    const {missing, limits} = await checkProjectAssets(platformId, names);
+    const tooLarge = uploadLimitError(files, missing, limits);
+    if (tooLarge) throw tooLarge;
     const missingSet = new Set(missing);
     return zipProjectFiles(files, name => name === 'project.json' || missingSet.has(name));
 };
@@ -261,7 +264,7 @@ const startProjectHistory = async (vm, initialize) => {
 const publishWorkspace = async ({
     vm, title, thumbnailBlob, changeMessage = '', commitChanges = true,
     share = false, updateOnly = false, allowLoss = true, titleForNewOnly = false, onProgress = () => {},
-    useSavedHistory = false, onHistoryBackup, shareProject = publishProject
+    useSavedHistory = false, onHistoryBackup, shareProject = publishProject, tags = []
 }) => {
     const projectTitle = (title && title.trim()) || 'Untitled';
 
@@ -308,6 +311,7 @@ const publishWorkspace = async ({
             const created = await createProject(payload);
             platformId = created.id;
             createdNow = true;
+            if (share && tags.length) await updateProject(platformId, {tags}).catch(() => null);
             platformProject = {id: platformId, isOwner: true, shared: false};
         }
 
@@ -329,7 +333,10 @@ const publishWorkspace = async ({
         const remoteHead = replaceHistory ? '' : platformProject.gitHead || remixBaseHead || '';
         const localHistoryComplete = !remoteHead || (!useSavedHistory && isProjectHistoryHydrated(vm));
         const sb3BlobPromise = buildSparseSb3(sb3Files, platformId)
-            .catch(() => zipProjectFiles(sb3Files, () => true));
+            .catch(error => {
+                if (error.code === 'project_too_large') throw error;
+                return zipProjectFiles(sb3Files, () => true);
+            });
         const extensionSourcesPromise = sb3BlobPromise.then(collectExtensionSources);
         const referenceStoredAssets = !commitChanges && !replaceHistory &&
             (platformProject?.uploadFeatures || []).includes('worktreeAssets');

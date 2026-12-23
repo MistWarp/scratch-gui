@@ -7,6 +7,13 @@ const VISIT_IDLE_MS = 30 * 60 * 1000;
 const MAX_SEEN = 40;
 const DEPTHS = [2, 3, 5, 10];
 
+const ACTIONS = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart'];
+
+let acted = false;
+let waiting = false;
+
+const automated = () => typeof navigator !== 'undefined' && navigator.webdriver === true;
+
 const today = () => new Date().toISOString()
     .slice(0, 10);
 
@@ -45,8 +52,25 @@ const withVisitStart = visit => {
     return {...visit, tracked: [...visit.tracked, `visit_start:${variant}`]};
 };
 
-export const touchVisit = (now = Date.now()) => {
+const refreshVisit = (now = Date.now()) => {
     saveVisit(withVisitStart(currentVisit(now)), now);
+};
+
+const startOnFirstAction = () => {
+    if (waiting) return;
+    waiting = true;
+    const start = () => {
+        acted = true;
+        ACTIONS.forEach(name => window.removeEventListener(name, start, true));
+        refreshVisit();
+    };
+    ACTIONS.forEach(name => window.addEventListener(name, start, {capture: true, passive: true}));
+};
+
+export const touchVisit = now => {
+    if (automated()) return;
+    if (acted) refreshVisit(now);
+    else startOnFirstAction();
 };
 
 export const trackVisitStart = touchVisit;
@@ -61,7 +85,7 @@ export const rememberVisitProject = (id, now = Date.now()) => {
 
 export const trackVisitDepth = (count, now = Date.now()) => {
     const depth = depthMilestone(count);
-    if (!depth || !analyticsEnabled()) return;
+    if (!depth || automated() || !analyticsEnabled()) return;
     const visit = withVisitStart(currentVisit(now));
     const key = `visit_depth:${depth}`;
     if (visit.tracked.includes(key)) {

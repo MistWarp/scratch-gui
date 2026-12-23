@@ -9,7 +9,7 @@ import {
 } from '../../community/api-errors.js';
 import {reportActionableError} from '../error-reporter.js';
 import {createPlatformApi, staleCacheTest} from '../../modules/platform-api';
-import {uploadProjectForm} from '../../modules/project-upload';
+import {uploadLimitError, uploadProjectForm} from '../../modules/project-upload';
 import {session as sessionStore} from '../../modules/storage';
 
 const API_BASE = process.env.MW_API_BASE || 'https://api.mistwarp.org/v1';
@@ -177,16 +177,24 @@ const prepareSparseProjectUpload = async (id, sb3Blob) => {
     const projectFile = source.file('project.json');
     if (!projectFile) throw new Error('Project has no project.json');
     const assetNames = Object.keys(source.files).filter(name => PROJECT_ASSET_NAME.test(name));
-    const {missing} = await checkProjectAssets(id, assetNames);
+    const {missing, limits} = await checkProjectAssets(id, assetNames);
     const missingSet = new Set(missing);
+    const files = {};
+    await Promise.all(Object.keys(source.files)
+        .filter(name => name === 'project.json' || PROJECT_ASSET_NAME.test(name))
+        .map(async name => {
+            files[name] = await source.file(name).async('uint8array');
+        }));
+    const tooLarge = uploadLimitError(files, missing, limits);
+    if (tooLarge) throw tooLarge;
     const sparse = new JSZip();
-    const addFile = async (name, file) => {
-        sparse.file(name, await file.async('uint8array'), {
+    const addFile = name => {
+        sparse.file(name, files[name], {
             compression: SPARSE_COMPRESSABLE.some(ext => name.endsWith(ext)) ? 'DEFLATE' : 'STORE'
         });
     };
-    await addFile('project.json', projectFile);
-    await Promise.all(assetNames.filter(name => missingSet.has(name)).map(name => addFile(name, source.file(name))));
+    addFile('project.json');
+    assetNames.filter(name => missingSet.has(name)).forEach(addFile);
     return sparse.generateAsync({type: 'blob', mimeType: 'application/x.scratch.sb3'});
 };
 

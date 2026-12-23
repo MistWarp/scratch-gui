@@ -19,6 +19,26 @@ describe('visit analytics', () => {
         track.mockClear();
     });
 
+    test('a visit waits until the visitor does something', () => {
+        trackVisitStart();
+        trackVisitStart();
+        expect(track).not.toHaveBeenCalled();
+        window.dispatchEvent(new Event('pointermove'));
+        window.dispatchEvent(new Event('keydown'));
+        expect(sentEvents()).toEqual([{name: 'visit_start', variant: 'new'}]);
+    });
+
+    test('automated browsers are not counted', () => {
+        Object.defineProperty(navigator, 'webdriver', {value: true, configurable: true});
+        try {
+            trackVisitStart();
+            trackVisitDepth(2);
+            expect(track).not.toHaveBeenCalled();
+        } finally {
+            delete navigator.webdriver;
+        }
+    });
+
     test('a device seen on an earlier day is returning', () => {
         expect(visitKind('', '2026-11-15')).toBe('new');
         expect(visitKind('2026-11-15', '2026-11-15')).toBe('new');
