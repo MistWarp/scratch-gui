@@ -94,6 +94,7 @@ export const embedUrl = (project, {
     if (project.id) params.set('platform_project', project.id);
     if (persistStorage && project.id) {
         params.set('mw_storage', '1');
+        if (isolated) params.set('mw_data', '1');
         const seed = storageForProject(project.id);
         if (seed) params.set('mw_storage_seed', encodeSeed(seed));
     }
