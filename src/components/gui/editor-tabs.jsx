@@ -24,6 +24,7 @@ const EditorTabs = ({
     costumesTabVisible,
     intl,
     isHidden,
+    isPaletteOnly,
     isTabListHidden,
     soundsTabVisible,
     targetIsStage,
@@ -36,8 +37,10 @@ const EditorTabs = ({
         <Tabs
             forceRenderTabPanel
             className={classNames(styles.tabs, {
-                [styles.mobileEditorContentHidden]: isHidden
+                [styles.mobileEditorContentHidden]: isHidden,
+                [styles.tabsPaletteOnly]: isPaletteOnly
             })}
+            data-mw-region={isPaletteOnly ? 'palette' : null}
             selectedIndex={activeTabIndex}
             selectedTabClassName={styles.tabSelected}
             selectedTabPanelClassName={styles.tabPanelSelected}
@@ -102,6 +105,7 @@ EditorTabs.propTypes = {
     costumesTabVisible: PropTypes.bool,
     intl: intlShape.isRequired,
     isHidden: PropTypes.bool,
+    isPaletteOnly: PropTypes.bool,
     isTabListHidden: PropTypes.bool,
     soundsTabVisible: PropTypes.bool,
     targetIsStage: PropTypes.bool,

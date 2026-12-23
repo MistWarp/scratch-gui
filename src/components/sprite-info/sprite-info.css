@@ -17,6 +17,12 @@
     justify-content: space-between;
 }
 
+.wrap .row {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 0.5rem 1rem;
+}
+
 .row-primary {
     margin-bottom: 0.5rem;
 }

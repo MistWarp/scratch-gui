@@ -123,16 +123,43 @@ const clearExtensionHistory = extensionId => {
     if (entries.length !== before) notify();
 };
 
-const pushCodeApply = ({targetId, previous, afterHash, auto = false, label = null, now = Date.now()}) => {
+const removedValue = entry => entry.steps.some(step => (step.declarations || []).some(({deleted, variable}) =>
+    deleted && variable && !['', '0'].includes(String(variable.value))));
+
+const dropCancelled = (targetId, text) => {
+    const newest = entries.filter(entry => !entry.redo).sort((a, b) => b.sequence - a.sequence);
+    const own = [];
+    for (const entry of newest) {
+        if (!entry.auto || entry.targetId !== targetId || removedValue(entry)) break;
+        own.push(entry);
+        if (entry.beforeText === text) {
+            entries = entries.filter(item => !own.includes(item));
+            return;
+        }
+    }
+};
+
+const pushCodeApply = ({
+    targetId,
+    previous,
+    afterHash,
+    auto = false,
+    beforeText = null,
+    afterText = null,
+    label = null,
+    now = Date.now()
+}) => {
     clearRedoFor(targetId);
     clearWorkspaceRedo();
     const last = entries.filter(entry => !entry.redo).sort((a, b) => b.sequence - a.sequence)[0];
     if (auto && last && last.auto && last.targetId === targetId && now - last.time <= AUTO_MERGE_MS) {
         last.steps.push(previous);
         last.afterHash = afterHash;
+        last.afterText = null;
         last.time = now;
         last.units = entryUnits(last);
         enforceLimits(last);
+        if (afterText !== null) dropCancelled(targetId, afterText);
         notify();
         return last;
     }
@@ -142,6 +169,7 @@ const pushCodeApply = ({targetId, previous, afterHash, auto = false, label = nul
         steps: [previous],
         afterHash,
         auto,
+        beforeText,
         label,
         time: now,
         redo: null,
@@ -150,6 +178,7 @@ const pushCodeApply = ({targetId, previous, afterHash, auto = false, label = nul
     entry.units = entryUnits(entry);
     entries.push(entry);
     enforceLimits(entry);
+    if (auto && afterText !== null) dropCancelled(targetId, afterText);
     notify();
     return entry;
 };

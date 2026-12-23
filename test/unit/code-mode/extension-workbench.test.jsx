@@ -9,7 +9,9 @@ import {CodeWorkbench} from '../../../src/containers/code-workbench.jsx';
 import {projectSession} from '../../../src/modules/project-session';
 import {ExtensionDevListener} from '../../../src/containers/extension-dev-listener.jsx';
 import modalsReducer, {openExtensionManagerModal} from '../../../src/reducers/modals.js';
-import {REVEAL_IN_CODE} from '../../../src/reducers/editor-tab.js';
+import EditorTabs from '../../../src/components/code-mode/editor-tabs.jsx';
+import DockTabs from '../../../src/components/code-mode/dock-tabs.jsx';
+import {REVEAL_IN_CODE, showScene} from '../../../src/reducers/editor-tab.js';
 import extensionDev, {
     addExtensionOutput,
     addRuntimeProblems,
@@ -21,10 +23,10 @@ import extensionDev, {
 } from '../../../src/reducers/extension-dev.js';
 import {openExtension, openExtensionAt, openNewExtension, openRemoveExtensions} from
     '../../../src/lib/extension-dev/actions.js';
-import {extensionCompletionSource, referenceGroups} from '../../../src/lib/code-mode/extension-completion.js';
+import {extensionCompletionSource} from '../../../src/lib/code-mode/extension-completion.js';
 import {codeUnitsExtension, setRunning, setUnits} from '../../../src/lib/code-mode/editor-units.js';
 import {clearTexts, setText} from '../../../src/lib/code-mode/text-store.js';
-import {openInLayout, singleLayout, splitTab} from '../../../src/lib/code-mode/editor-groups.js';
+import {openInLayout, singleLayout} from '../../../src/lib/code-mode/editor-groups.js';
 import {scriptTab} from '../../../src/lib/code-mode/tabs.js';
 import {TWSecurityManagerComponent} from '../../../src/containers/tw-security-manager.jsx';
 import SecurityModals from '../../../src/lib/constants/security-manager.js';
@@ -34,6 +36,10 @@ import {clearBlockedProjectPrompts} from '../../../src/lib/project-prompt-blocki
 jest.mock('../../../src/lib/code-mode/text-controller.js', () => {
     const controller = {
         configure: () => {},
+        flush: () => Promise.resolve(),
+        isIdle: () => true,
+        isLive: () => false,
+        tidy: () => {},
         refresh: () => Promise.resolve(null),
         edit: () => {},
         apply: () => Promise.resolve({status: 'committed'}),
@@ -42,6 +48,9 @@ jest.mock('../../../src/lib/code-mode/text-controller.js', () => {
     };
     return {getTextController: () => controller};
 });
+
+jest.mock('../../../src/components/code-mode/dock-tabs.jsx', () => () => null);
+jest.mock('../../../src/components/code-mode/scene-view.jsx', () => () => <div data-mw-region="scene" />);
 
 jest.mock('../../../src/lib/extension-dev/lint-client.js', () => ({
     createLinter: () => ({lint: () => Promise.resolve([]), dispose: () => {}})
@@ -72,6 +81,7 @@ const makeTarget = (id, name, isStage, blocks = {}) => ({
     id,
     isOriginal: true,
     isStage,
+    variables: {},
     currentCostume: 0,
     getName: () => name,
     getCostumes: () => [],
@@ -226,14 +236,6 @@ describe('extension completion and block reference', () => {
         ]);
         expect(complete('when flag { say mye').options.length).toBe(2);
         expect(complete('when flag { say zz')).toBeNull();
-    });
-
-    test('the reference lists core aliases and extension blocks', () => {
-        const groups = referenceGroups(vm);
-        const extension = groups.find(group => group.kind === 'myext');
-        expect(extension.items.map(item => item.insert)).toEqual(['myext.double(N)', 'myext.shout(TEXT, N);']);
-        expect(groups.some(group => group.kind === 'keyword' && group.items.some(item => item.name === 'say')))
-            .toBe(true);
     });
 });
 
@@ -436,27 +438,29 @@ describe('running script markers', () => {
         view.destroy();
     });
 
-    test('the reference opens as an editor tab and splits into a second group', async () => {
-        const vm = makeVm();
-        const wrapper = render({vm});
-        const instance = wrapper.find(CodeWorkbench).instance();
-        instance.handleOpenReferenceTab();
+    test('the sprites and blocks tabs are only there when the palette can be shown', async () => {
+        const wrapper = render({canShowBlocks: true});
         await flush();
         wrapper.update();
-        expect(wrapper.find('[role="tab"]').map(node => node.text())).toContain('Reference');
-        expect(wrapper.find('input[type="search"]')).toHaveLength(1);
-        instance.updateLayout(layout => splitTab(layout, layout.focused, 'reference', 'row'));
+        expect(wrapper.find(DockTabs)).toHaveLength(1);
+        wrapper.unmount();
+        const phone = render();
+        await flush();
+        phone.update();
+        expect(phone.find(DockTabs)).toHaveLength(0);
+        phone.unmount();
+    });
+
+    test('the Scene tab replaces the editors and a file tab brings them back', async () => {
+        const dispatch = jest.fn();
+        const wrapper = render({canShowBlocks: true, dispatch, sceneOpen: true});
         await flush();
         wrapper.update();
-        expect(wrapper.find('[role="tablist"][aria-label]').hostNodes()).toHaveLength(2);
-        expect(wrapper.find('[role="separator"][aria-orientation="vertical"]').hostNodes()
-            .filterWhere(node => node.prop('aria-label') === 'Resize editor groups')).toHaveLength(1);
-        const second = instance.state.layout.groups[1].id;
-        instance.handleCloseTab('reference', second);
-        await flush();
-        wrapper.update();
-        expect(instance.state.layout.groups).toHaveLength(1);
-        instance.updateLayout(() => singleLayout());
+        expect(wrapper.find('[data-mw-region="scene"]')).toHaveLength(1);
+        expect(wrapper.find('[data-mw-text-tab="true"]')).toHaveLength(0);
+        const fileTab = wrapper.find(EditorTabs).find('[role="tab"]');
+        fileTab.first().simulate('click');
+        expect(dispatch).toHaveBeenCalledWith(showScene(false));
         wrapper.unmount();
     });
 });

@@ -51,7 +51,7 @@ const resolveTab = (vm, tab, entries) => {
         const entry = list.find(item => item.id === tab.extensionId);
         return entry ? {exists: true, title: extensionFileName(entry), detail: entry.name, entry} : {exists: false};
     }
-    if (tab.kind === 'newExtension' || tab.kind === 'reference') return {exists: true};
+    if (tab.kind === 'newExtension') return {exists: true};
     if (tab.kind === 'removeExtensions') {
         const list = entries || getEntries(vm);
         const ids = tab.ids.filter(id => list.some(item => item.id === id));

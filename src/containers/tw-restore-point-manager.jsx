@@ -52,7 +52,7 @@ const messages = defineMessages({
         id: 'mw.restorePoints.confirmLoad'
     },
     confirmLoadUnapplied: {
-        defaultMessage: 'Code mode text that was not applied is not in the backup and will become a read only draft.',
+        defaultMessage: 'Code mode text that is not live yet is not in the backup and will become a read only draft.',
         description: 'Extra line in the device backup load confirmation when Code mode has unapplied text',
         id: 'mw.restorePoints.confirmLoadUnapplied'
     },

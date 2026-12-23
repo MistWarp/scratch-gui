@@ -12,6 +12,8 @@ import {
     isCodeMode,
     isCostumesTabVisible,
     isPaintEditorActive,
+    isPaletteBesideCode,
+    isSceneOpen,
     isSoundEditorActive,
     isSoundsTabVisible
 } from '../../../src/lib/editor-visibility.js';
@@ -89,6 +91,17 @@ describe('editor visibility selectors', () => {
             expect(isSoundsTabVisible(state)).toBe(false);
         }
         expect(isCodeMode(wrap(code))).toBe(true);
+    });
+
+    test('the palette and the Scene tab only exist in Code mode', () => {
+        const open = {paletteBesideCode: true, sceneOpen: true};
+        expect(isPaletteBesideCode(wrap({...code, ...open}))).toBe(true);
+        expect(isSceneOpen(wrap({...code, ...open}))).toBe(true);
+        expect(isPaletteBesideCode(wrap(code))).toBe(false);
+        expect(isSceneOpen(wrap(code))).toBe(false);
+        expect(isPaletteBesideCode(wrap({...blocks, ...open}))).toBe(false);
+        expect(isSceneOpen(wrap({...blocks, ...open}))).toBe(false);
+        expect(isBlocksEditorVisible(wrap({...code, ...open}))).toBe(false);
     });
 
     test('getActiveAssetEditor reads the tab in Blocks mode', () => {

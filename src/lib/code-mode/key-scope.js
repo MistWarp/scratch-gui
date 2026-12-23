@@ -11,7 +11,11 @@ const regionOf = target => {
     return host ? host.getAttribute(REGION_ATTRIBUTE) : null;
 };
 
+const isBlockPopup = target => Boolean(target && typeof target.closest === 'function' &&
+    target.closest('.blocklyWidgetDiv, .blocklyDropDownDiv'));
+
 const record = event => {
+    if (isBlockPopup(event.target)) return;
     region = regionOf(event.target);
     const host = region === ASSET_REGION && event.target && typeof event.target.closest === 'function' ?
         event.target.closest('[data-mw-asset-kind]') : null;

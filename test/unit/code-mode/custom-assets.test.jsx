@@ -29,6 +29,10 @@ if (typeof global.TextDecoder === 'undefined') global.TextDecoder = NodeTextDeco
 jest.mock('../../../src/lib/code-mode/text-controller.js', () => {
     const controller = {
         configure: () => {},
+        flush: () => Promise.resolve(),
+        isIdle: () => true,
+        isLive: () => false,
+        tidy: () => {},
         identity: () => null,
         refresh: () => Promise.resolve(null),
         edit: () => {},
@@ -166,6 +170,7 @@ describe('assets in the code workbench', () => {
     beforeEach(() => {
         clearTexts();
         clearAssetDrafts();
+        localStorage.setItem('mw:code-mode:explorer-open', 'true');
     });
 
     test('the Assets folder shows the asset tree and follows runtime changes', () => {

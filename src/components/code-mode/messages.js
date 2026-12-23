@@ -26,14 +26,44 @@ export default defineMessages({
         defaultMessage: 'Switch to Code',
         description: 'Edit menu item that switches the editor to Code mode, a text editor workbench'
     },
-    explorer: {
-        id: 'mw.codeMode.explorer',
-        defaultMessage: 'Explorer',
-        description: 'Heading of the file tree in Code mode'
+    sprites: {
+        id: 'mw.codeMode.sprites',
+        defaultMessage: 'Sprites',
+        description: 'Dock tab and heading of the list of sprites and their files in Code mode'
+    },
+    scene: {
+        id: 'mw.codeMode.scene',
+        defaultMessage: 'Scene',
+        description: 'Tab that shows the stage at a large size, to arrange sprites on it'
+    },
+    sceneTooltip: {
+        id: 'mw.codeMode.sceneTooltip',
+        defaultMessage: 'Arrange sprites on the stage',
+        description: 'Tooltip of the Scene tab in Code mode'
+    },
+    sceneHint: {
+        id: 'mw.codeMode.sceneHint',
+        defaultMessage: 'Scene. Click a sprite to select it, then drag it or use the arrow keys to move it.',
+        description: 'Accessible name of the stage in the Scene tab'
+    },
+    addCostume: {
+        id: 'mw.codeMode.addCostume',
+        defaultMessage: 'Add costume',
+        description: 'Button that opens the menu for adding a costume'
+    },
+    addBackdrop: {
+        id: 'mw.codeMode.addBackdrop',
+        defaultMessage: 'Add backdrop',
+        description: 'Button that opens the menu for adding a backdrop'
+    },
+    addSound: {
+        id: 'mw.codeMode.addSound',
+        defaultMessage: 'Add sound',
+        description: 'Button that opens the menu for adding a sound'
     },
     toggleExplorer: {
-        id: 'mw.codeMode.toggleExplorer',
-        defaultMessage: 'Toggle explorer',
+        id: 'mw.codeMode.toggleDock',
+        defaultMessage: 'Show or hide the side panel',
         description: 'Tooltip for the button that shows or hides the Code mode file tree'
     },
     stage: {
@@ -181,11 +211,6 @@ export default defineMessages({
         defaultMessage: 'Export',
         description: 'Explorer menu item that saves a sprite or file to the computer'
     },
-    revealInSpritePane: {
-        id: 'mw.codeMode.revealInSpritePane',
-        defaultMessage: 'Reveal in sprite pane',
-        description: 'Explorer menu item that selects a sprite in the sprite pane'
-    },
     close: {
         id: 'mw.codeMode.close',
         defaultMessage: 'Close',
@@ -246,25 +271,15 @@ export default defineMessages({
         defaultMessage: 'Could not show these scripts as text: {message}',
         description: 'Header message when a sprite cannot be converted to text'
     },
-    apply: {
-        id: 'mw.codeMode.apply',
-        defaultMessage: 'Apply',
-        description: 'Button that applies the text of a file to the project'
+    runSprite: {
+        id: 'mw.codeMode.runSprite',
+        defaultMessage: 'Run this sprite',
+        description: 'Menu item that runs the green flag scripts of the open sprite'
     },
-    applyAll: {
-        id: 'mw.codeMode.applyAll',
-        defaultMessage: 'Apply all',
-        description: 'Button that applies the text of every file with unapplied changes in one step'
-    },
-    runAll: {
-        id: 'mw.codeMode.runAll',
-        defaultMessage: 'Run all',
-        description: 'Button that runs the green flag scripts of the open sprite'
-    },
-    stop: {
-        id: 'mw.codeMode.stop',
-        defaultMessage: 'Stop',
-        description: 'Button that stops the scripts of the open sprite'
+    stopSprite: {
+        id: 'mw.codeMode.stopSprite',
+        defaultMessage: 'Stop this sprite',
+        description: 'Menu item that stops the scripts of the open sprite'
     },
     showBlock: {
         id: 'mw.codeMode.showBlock',
@@ -333,23 +348,23 @@ export default defineMessages({
     },
     afterApply: {
         id: 'mw.codeMode.afterApply',
-        defaultMessage: 'After the apply',
-        description: 'Diff legend for the text as it was right after a code apply'
+        defaultMessage: 'Your last version',
+        description: 'Diff legend for the text as it was right after a code change'
     },
     applied: {
         id: 'mw.codeMode.applied',
-        defaultMessage: 'Applied',
-        description: 'Header message after the text of a file was applied to the project'
+        defaultMessage: 'Project updated',
+        description: 'Header message after the user asked for the text of a file to be put into the project'
     },
     applyCancelled: {
         id: 'mw.codeMode.applyCancelled',
-        defaultMessage: 'Apply cancelled',
-        description: 'Header message after the user cancelled an apply confirmation'
+        defaultMessage: 'Not deleted',
+        description: 'Header message after the user cancelled the question about a big deletion'
     },
     applying: {
         id: 'mw.codeMode.applying',
-        defaultMessage: 'Applying',
-        description: 'Header message while the text of a file is being applied'
+        defaultMessage: 'Updating the project',
+        description: 'Header message while the text of a file is being put into the project'
     },
     blockVersion: {
         id: 'mw.codeMode.blockVersion',
@@ -358,8 +373,8 @@ export default defineMessages({
     },
     changesSinceApply: {
         id: 'mw.codeMode.changesSinceApply',
-        defaultMessage: 'Changes since this apply',
-        description: 'Title of the read only diff shown when a code apply cannot be undone'
+        defaultMessage: 'Changes since your last version',
+        description: 'Title of the read only diff shown when a code change cannot be undone'
     },
     conflicts: {
         id: 'mw.codeMode.conflicts',
@@ -380,11 +395,11 @@ export default defineMessages({
     discard: {
         id: 'mw.codeMode.discard',
         defaultMessage: 'Discard',
-        description: 'Button that throws away unapplied text from an earlier session'
+        description: 'Button that throws away unfinished text from an earlier session'
     },
     discardChanges: {
         id: 'mw.codeMode.discardChanges',
-        defaultMessage: 'Discard unapplied changes',
+        defaultMessage: 'Go back to the running version',
         description: 'Context menu item that resets a text tab to the current blocks'
     },
     keepMine: {
@@ -435,8 +450,8 @@ export default defineMessages({
     },
     restoredDraft: {
         id: 'mw.codeMode.restoredDraft',
-        defaultMessage: 'Restored unapplied changes',
-        description: 'Header message when unapplied text from an earlier session was restored'
+        defaultMessage: 'Brought back code you had not finished',
+        description: 'Header message when unfinished text from an earlier session was restored'
     },
     runScript: {
         id: 'mw.codeMode.runScript',
@@ -450,8 +465,8 @@ export default defineMessages({
     },
     staleDraft: {
         id: 'mw.codeMode.staleDraft',
-        defaultMessage: 'Unapplied changes from an earlier session',
-        description: 'Header message and title for unapplied text whose blocks changed since'
+        defaultMessage: 'Unfinished code from an earlier session',
+        description: 'Header message and title for unfinished text whose blocks changed since'
     },
     undidCodeChange: {
         id: 'mw.codeMode.undidCodeChange',
@@ -507,11 +522,6 @@ export default defineMessages({
         id: 'mw.codeMode.runUnsandboxed',
         defaultMessage: 'Run unsandboxed',
         description: 'Explorer action that asks to run an extension file without the sandbox'
-    },
-    reference: {
-        id: 'mw.codeMode.reference',
-        defaultMessage: 'Reference',
-        description: 'Panel tab listing the blocks that can be written in fractch text'
     },
     watch: {
         id: 'mw.codeMode.watch',
@@ -592,8 +602,8 @@ export default defineMessages({
     },
     breakpointApplyFirst: {
         id: 'mw.codeMode.breakpointApplyFirst',
-        defaultMessage: 'Apply your changes before adding breakpoints',
-        description: 'Shown when a breakpoint is toggled in a script with unapplied text'
+        defaultMessage: 'Fix the problems in this file before adding breakpoints',
+        description: 'Message shown when a breakpoint is refused because the text has not reached the project'
     },
     referenceSearch: {
         id: 'mw.codeMode.referenceSearch',
@@ -604,16 +614,6 @@ export default defineMessages({
         id: 'mw.codeMode.referenceEmpty',
         defaultMessage: 'No blocks match',
         description: 'Shown when the block reference search has no results'
-    },
-    referenceInsert: {
-        id: 'mw.codeMode.referenceInsert',
-        defaultMessage: 'Insert {name}',
-        description: 'Tooltip of a block reference row that inserts it into the open text tab'
-    },
-    openReference: {
-        id: 'mw.codeMode.openReference',
-        defaultMessage: 'Block reference',
-        description: 'Text editor context menu item that opens the block reference'
     },
     clearOutput: {
         id: 'mw.codeMode.clearOutput',
@@ -697,8 +697,8 @@ export default defineMessages({
     },
     renameDirty: {
         id: 'mw.codeMode.renameDirty',
-        defaultMessage: 'Apply or discard your code changes before renaming',
-        description: 'Shown when a rename is refused because some files have unapplied text'
+        defaultMessage: 'Fix the problems in your code before renaming',
+        description: 'Message shown when a rename is refused because some text has not reached the project'
     },
     renameTaken: {
         id: 'mw.codeMode.renameTaken',
@@ -714,11 +714,6 @@ export default defineMessages({
         id: 'mw.codeMode.renamed',
         defaultMessage: 'Renamed {from} to {to}',
         description: 'Shown after a successful rename'
-    },
-    openReferenceTab: {
-        id: 'mw.codeMode.openReferenceTab',
-        defaultMessage: 'Open in editor',
-        description: 'Button on the Reference panel tab that opens the reference as an editor tab'
     },
     otherGroup: {
         id: 'mw.codeMode.otherGroup',
@@ -868,7 +863,7 @@ export default defineMessages({
     },
     deleteCodeFileMessage: {
         id: 'mw.codeMode.deleteCodeFileMessage',
-        defaultMessage: 'The scripts in this file are removed from the text. Apply to remove them from the project.',
+        defaultMessage: 'The scripts in this file are deleted with it.',
         description: 'Message of the dialog that confirms deleting a fractch file that has scripts'
     },
     codeFileReadOnly: {
@@ -889,8 +884,28 @@ export default defineMessages({
     },
     codeFileDeleted: {
         id: 'mw.codeMode.codeFileDeleted',
-        defaultMessage: 'Deleted {name}. Apply to remove its scripts from the project.',
+        defaultMessage: 'Deleted {name}',
         description: 'Message shown after a fractch file is deleted from the sprite text'
+    },
+    chooseSprite: {
+        id: 'mw.codeMode.chooseSprite',
+        defaultMessage: 'Choose a sprite to edit',
+        description: 'Tooltip of the button that shows the sprite being edited in Code mode and opens a list of sprites'
+    },
+    heldChanges: {
+        id: 'mw.codeMode.heldChanges',
+        defaultMessage: 'Not live yet: {changes}',
+        description: 'Header message for an edit that waits for confirmation. {changes} lists what it deletes.'
+    },
+    confirmHeld: {
+        id: 'mw.codeMode.confirmHeld',
+        defaultMessage: 'Go ahead',
+        description: 'Button that lets an edit with a big deletion reach the project'
+    },
+    useDraft: {
+        id: 'mw.codeMode.useDraft',
+        defaultMessage: 'Use it',
+        description: 'Button that puts restored unfinished text into the project'
     },
     undoDeleteFile: {
         id: 'mw.codeMode.undoDeleteFile',
@@ -899,13 +914,12 @@ export default defineMessages({
     },
     otherFilesDirty: {
         id: 'mw.codeMode.otherFilesDirty',
-        // eslint-disable-next-line max-len
-        defaultMessage: 'Other files of this sprite have changes that are not applied yet. Apply applies every file of this sprite.',
-        description: 'Message in an unchanged fractch file tab when another file of the sprite has unapplied text'
+        defaultMessage: 'Another file of this sprite has a problem, so changes here are not live yet',
+        description: 'Message in a fractch file tab when another file of the sprite has an error'
     },
     spriteUnapplied: {
         id: 'mw.codeMode.spriteUnapplied',
-        defaultMessage: 'This sprite has code that is not applied yet.',
-        description: 'Tooltip of the dot on a sprite in the Code mode explorer when its text has unapplied changes'
+        defaultMessage: 'This sprite has code that is not live yet',
+        description: 'Tooltip of the dot on a sprite in the Code mode explorer when its text is not live yet'
     }
 });

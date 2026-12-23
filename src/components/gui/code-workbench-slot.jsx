@@ -1,15 +1,12 @@
 import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React from 'react';
-import VM from 'scratch-vm';
 
-import FloatingStage from '../floating-stage/floating-stage.jsx';
 import LoadingSpinner from '../tw-loading-spinner/spinner.jsx';
-import {isRendererSupported} from '../../lib/utils/tw-environment-support-prober.js';
 import styles from './gui.css';
 import {getGuiComponents} from './gui-components';
 
-const CodeWorkbenchSlot = ({floatingStage, isHidden, vm}) => {
+const CodeWorkbenchSlot = ({canShowBlocks, isHidden}) => {
     const {CodeWorkbench} = getGuiComponents();
     return (
         <div
@@ -18,22 +15,15 @@ const CodeWorkbenchSlot = ({floatingStage, isHidden, vm}) => {
             })}
         >
             <React.Suspense fallback={<LoadingSpinner />}>
-                <CodeWorkbench spritePaneVisible={!floatingStage} />
+                <CodeWorkbench canShowBlocks={canShowBlocks} />
             </React.Suspense>
-            {floatingStage ? (
-                <FloatingStage
-                    isRendererSupported={isRendererSupported()}
-                    vm={vm}
-                />
-            ) : null}
         </div>
     );
 };
 
 CodeWorkbenchSlot.propTypes = {
-    floatingStage: PropTypes.bool,
-    isHidden: PropTypes.bool,
-    vm: PropTypes.instanceOf(VM).isRequired
+    canShowBlocks: PropTypes.bool,
+    isHidden: PropTypes.bool
 };
 
 export default CodeWorkbenchSlot;

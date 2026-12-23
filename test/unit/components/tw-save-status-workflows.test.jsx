@@ -306,7 +306,7 @@ describe('MistWarp save status', () => {
         act(() => setSaveFeedback(vm, 'autosaved'));
         wrapper.setProps({projectChanged: false});
         wrapper.update();
-        expect(wrapper.find('[role="status"]').text()).toBe('Saved. 2 files have unapplied changes');
+        expect(wrapper.find('[role="status"]').text()).toBe('Saved. 2 files have changes that are not live');
         const [save, open] = wrapper.find('button').map(button => button);
         expect(save.prop('title')).not.toContain('safe to leave');
         expect(open.text()).toBe('Open');

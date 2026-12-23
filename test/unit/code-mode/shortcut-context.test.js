@@ -47,7 +47,7 @@ describe('shortcut registry contexts', () => {
         expect(byId.applyFileAlt).toMatchObject({
             key: 'Ctrl+S',
             context: 'textTab',
-            action: 'applyFile'
+            action: 'applyAndSave'
         });
         expect([byId.closeTab.key, byId.nextTab.key, byId.previousTab.key]).toEqual(['', '', '']);
     });
@@ -58,14 +58,6 @@ describe('shortcut registry contexts', () => {
         expect(matchShortcut(shortcuts, 'Ctrl+s').id).toBe('save');
         expect(matchShortcut(shortcuts, 'Ctrl+s', {context: 'textTab'}).id).toBe('applyFileAlt');
         expect(matchShortcut(shortcuts, 'Ctrl+e', {context: 'textTab'}).id).toBe('quickOpen');
-    });
-
-    test('apply all takes Ctrl+Shift+Enter inside a text tab only', () => {
-        const applyAll = shortcuts.find(shortcut => shortcut.id === 'applyAll');
-        expect(applyAll).toMatchObject({key: 'Ctrl+Shift+Enter', context: 'textTab', action: 'applyAll'});
-        expect(matchShortcut(shortcuts, 'Ctrl+Shift+Enter').id).toBe('stopAll');
-        expect(matchShortcut(shortcuts, 'Ctrl+Shift+Enter', {context: 'textTab'}).id).toBe('applyAll');
-        expect(getOverriddenShortcut(shortcuts, applyAll).id).toBe('stopAll');
     });
 
     test('unbound entries never match', () => {
@@ -125,13 +117,13 @@ describe('shortcut router in text tabs', () => {
         expect(vm.greenFlag).toHaveBeenCalledTimes(1);
     });
 
-    test('Mod+S in a text tab applies the file and does not save', () => {
-        const applyFile = jest.fn(() => true);
+    test('Mod+S in a text tab runs the code mode save instead of the plain one', () => {
+        const applyAndSave = jest.fn(() => true);
         const saveSmart = jest.fn();
-        initialize({}, {}, {applyFile, saveSmart});
+        initialize({}, {}, {applyAndSave, saveSmart});
         editor.focus();
         const event = press(editor, 's', 83, {ctrlKey: true, metaKey: true});
-        expect(applyFile).toHaveBeenCalledTimes(1);
+        expect(applyAndSave).toHaveBeenCalledTimes(1);
         expect(saveSmart).not.toHaveBeenCalled();
         expect(event.defaultPrevented).toBe(true);
     });

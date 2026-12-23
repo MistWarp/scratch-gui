@@ -77,7 +77,13 @@ import {gentlyRequestPersistentStorage} from '../lib/utils/storage-request.js';
 import CollaborationService from '../lib/collaboration/index.js';
 import {trackWorkspaceUndo, untrackWorkspaceUndo} from '../lib/undo-history.js';
 import {installBlockDragOverflow} from '../modules/block-drawing';
-import {getActiveWorkspace, setActiveWorkspace, setScratchBlocks} from '../modules/blocks-registry';
+import {
+    getActiveWorkspace,
+    limitBlockKeys,
+    setActiveWorkspace,
+    setScratchBlocks
+} from '../modules/blocks-registry';
+import {isPaletteBesideCode} from '../lib/editor-visibility.js';
 
 // TW: Strings we add to scratch-blocks are localized here
 const messages = defineMessages({
@@ -254,6 +260,7 @@ class Blocks extends React.Component {
             Blocks.defaultOptions
         );
         
+        limitBlockKeys(this.ScratchBlocks, () => this.props.editorMode !== CODE_MODE);
         this.workspace = this.ScratchBlocks.inject(this.blocks, workspaceConfig);
         this.uninstallCategoryDrag = installCategoryDrag(this.workspace, {
             vm: this.props.vm,
@@ -333,7 +340,7 @@ class Blocks extends React.Component {
 
         this.attachVM();
         setWorkspaceReadyCheck(this.isWorkspaceReady);
-        if (this.props.editorMode === CODE_MODE) this.enterCodeMode();
+        if (this.isSuspended(this.props)) this.enterCodeMode();
         // Only update blocks/vm locale when visible to avoid sizing issues
         // If locale changes while not visible it will get handled in didUpdate
         if (this.props.isVisible) {
@@ -365,6 +372,7 @@ class Blocks extends React.Component {
             this.state.flyoutWidth !== nextState.flyoutWidth ||
             this.state.paletteResizeEnabled !== nextState.paletteResizeEnabled ||
             this.props.isVisible !== nextProps.isVisible ||
+            this.props.paletteBesideCode !== nextProps.paletteBesideCode ||
             this.props.editorMode !== nextProps.editorMode ||
             this._renderedToolboxXML !== nextProps.toolboxXML ||
             this.props.extensionLibraryVisible !== nextProps.extensionLibraryVisible ||
@@ -376,7 +384,7 @@ class Blocks extends React.Component {
             this.props.theme !== nextProps.theme
         );
     }
-    componentDidUpdate (prevProps) {
+    componentDidUpdate (prevProps, prevState) {
         // Update block colors when theme changes (check properties, not just reference)
         const prevTheme = prevProps.theme;
         const currentTheme = this.props.theme;
@@ -393,6 +401,10 @@ class Blocks extends React.Component {
         if (themeChanged) {
             const blocksThemeChanged = !prevTheme || !currentTheme || prevTheme.blocks !== currentTheme.blocks;
             this.updateBlockColors(currentTheme, blocksThemeChanged);
+        }
+
+        if (this.props.paletteBesideCode && this.state.flyoutWidth !== prevState.flyoutWidth) {
+            this.ScratchBlocks.svgResize(this.workspace);
         }
 
         // If any modals are open, call hideChaff to close z-indexed field editors
@@ -503,9 +515,16 @@ class Blocks extends React.Component {
         const collaborationService = CollaborationService.getInstance();
         collaborationService.detachFromWorkspace();
     }
+    isSuspended ({editorMode, paletteBesideCode}) {
+        return editorMode === CODE_MODE && !paletteBesideCode;
+    }
+    paletteWidth () {
+        const {flyoutWidth} = this.state;
+        return 60 + (typeof flyoutWidth === 'number' ? flyoutWidth : 250);
+    }
     applyEditorModeChange (prevProps) {
-        if (this.props.editorMode === prevProps.editorMode) return;
-        if (this.props.editorMode === CODE_MODE) {
+        if (this.isSuspended(this.props) === this.isSuspended(prevProps)) return;
+        if (this.isSuspended(this.props)) {
             this.enterCodeMode();
         } else {
             this.leaveCodeMode();
@@ -645,9 +664,10 @@ class Blocks extends React.Component {
         const CATEGORY_MENU_WIDTH = 60;
         const MIN_WORKSPACE_WIDTH = 200;
         const MIN_FLYOUT_WIDTH = 160;
+        const available = this.props.paletteBesideCode ? window.innerWidth / 2 : containerWidth;
         const maxFlyoutWidth = Math.max(
             MIN_FLYOUT_WIDTH,
-            Math.floor(containerWidth - CATEGORY_MENU_WIDTH - MIN_WORKSPACE_WIDTH)
+            Math.floor(available - CATEGORY_MENU_WIDTH - MIN_WORKSPACE_WIDTH)
         );
 
         let nextPaletteWidth;
@@ -1579,6 +1599,7 @@ class Blocks extends React.Component {
         /* eslint-disable no-unused-vars */
         const {
             anyModalVisible,
+            paletteBesideCode,
             canUseCloud,
             customStageSize,
             customProceduresVisible,
@@ -1623,9 +1644,9 @@ class Blocks extends React.Component {
                 <DroppableBlocks
                     componentRef={this.setBlocks}
                     onDrop={this.handleDrop}
+                    style={this.props.paletteBesideCode ? {width: this.paletteWidth()} : null}
                     gridVisible={this.props.theme.wallpaper.gridVisible !== false}
-                    paletteWidth={typeof this.state.flyoutWidth === 'number' ?
-                        (60 + this.state.flyoutWidth) : null}
+                    paletteWidth={this.paletteWidth()}
                     paletteResizingEnabled={this.state.paletteResizeEnabled && !isFullScreen}
                     onPaletteResizePointerDown={this.handlePaletteResizePointerDown}
                     paletteResizerRef={this.setPaletteResizer}
@@ -1677,6 +1698,7 @@ Blocks.propTypes = {
     editorMode: PropTypes.string,
     extensionLibraryVisible: PropTypes.bool,
     isRtl: PropTypes.bool,
+    paletteBesideCode: PropTypes.bool,
     isVisible: PropTypes.bool,
     locale: PropTypes.string.isRequired,
     messages: PropTypes.objectOf(PropTypes.string),
@@ -1745,6 +1767,7 @@ const mapStateToProps = state => ({
         state.scratchGui.mode.isFullScreen
     ),
     customStageSize: state.scratchGui.customStageSize,
+    paletteBesideCode: isPaletteBesideCode(state),
     editorMode: state.scratchGui.editorTab.editorMode,
     extensionLibraryVisible: state.scratchGui.modals.extensionLibrary,
     isFullScreen: state.scratchGui.mode.isFullScreen,

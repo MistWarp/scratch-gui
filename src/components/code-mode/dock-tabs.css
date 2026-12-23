@@ -1,0 +1,43 @@
+@import "../../css/colors.css";
+
+.dock-header {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    height: 2.5rem;
+    flex-shrink: 0;
+    padding: 0 0.4rem 0 0.75rem;
+    color: $text-primary;
+    background: color-mix(in srgb, $text-primary 5%, $ui-modal-background);
+}
+
+.dock-tabs {
+    display: flex;
+    flex: 1;
+    gap: 0.9rem;
+    min-width: 0;
+}
+
+.dock-tab {
+    padding: 0.25rem 0;
+    border: none;
+    background: transparent;
+    color: color-mix(in srgb, $text-primary 62%, transparent);
+    font: inherit;
+    font-size: 0.8125rem;
+    cursor: pointer;
+}
+
+.dock-tab:hover {
+    color: $text-primary;
+}
+
+.dock-tab:focus-visible {
+    border-radius: 4px;
+    outline: 2px solid $looks-secondary;
+}
+
+.dock-tab-active {
+    color: $text-primary;
+    font-weight: 600;
+}

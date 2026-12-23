@@ -4,7 +4,6 @@ import PropTypes from 'prop-types';
 import React, {useEffect, useRef, useState} from 'react';
 import ReactDOM from 'react-dom';
 import {injectIntl, intlShape} from 'react-intl';
-import {Check, CheckCheck, Play, Square} from 'lucide-react';
 
 import CodeEditor from '../extension-dev/code-editor.jsx';
 import DiffView from './diff-view.jsx';
@@ -81,7 +80,6 @@ MorePopover.propTypes = {
 const MessageSlot = ({intl, items}) => {
     const [moreAnchor, setMoreAnchor] = useState(null);
     const first = items[0] || null;
-    if (!first) return <div className={styles.messageSlot} />;
     const Icon = first.icon;
     const ActionIcon = first.action && first.action.icon;
     return (
@@ -135,11 +133,7 @@ MessageSlot.propTypes = {
 };
 
 const TextTab = props => {
-    const {applyAllHint, applyHint, intl, overlay} = props;
-    const applyLabel = intl.formatMessage(messages.apply);
-    const applyAllLabel = intl.formatMessage(messages.applyAll);
-    const runAllLabel = intl.formatMessage(messages.runAll);
-    const stopLabel = intl.formatMessage(messages.stop);
+    const {intl, overlay} = props;
     return (
         <div
             className={styles.textTab}
@@ -147,65 +141,6 @@ const TextTab = props => {
             data-mw-text-tab="true"
             ref={props.containerRef}
         >
-            <div
-                className={styles.headerStrip}
-                data-floating-stage-avoid="top"
-            >
-                <MessageSlot
-                    intl={intl}
-                    items={props.messages}
-                />
-                <div className={styles.buttonGroup}>
-                    <button
-                        aria-label={applyLabel}
-                        className={styles.stripButton}
-                        disabled={props.applyDisabled}
-                        title={applyHint ? `${applyLabel} (${applyHint})` : applyLabel}
-                        type="button"
-                        onClick={props.onApply}
-                    >
-                        <Check size={14} />
-                        <span>{applyLabel}</span>
-                    </button>
-                    {props.onApplyAll ? (
-                        <button
-                            aria-label={applyAllLabel}
-                            className={styles.stripButton}
-                            disabled={props.applyAllDisabled}
-                            title={applyAllHint ? `${applyAllLabel} (${applyAllHint})` : applyAllLabel}
-                            type="button"
-                            onClick={props.onApplyAll}
-                        >
-                            <CheckCheck size={14} />
-                            <span>{applyAllLabel}</span>
-                        </button>
-                    ) : null}
-                    {props.onRunAll ? (
-                        <button
-                            aria-label={runAllLabel}
-                            className={styles.stripButton}
-                            title={runAllLabel}
-                            type="button"
-                            onClick={props.onRunAll}
-                        >
-                            <Play size={14} />
-                            <span>{runAllLabel}</span>
-                        </button>
-                    ) : null}
-                    {props.onStop ? (
-                        <button
-                            aria-label={stopLabel}
-                            className={styles.stripButton}
-                            title={stopLabel}
-                            type="button"
-                            onClick={props.onStop}
-                        >
-                            <Square size={13} />
-                            <span>{stopLabel}</span>
-                        </button>
-                    ) : null}
-                </div>
-            </div>
             <div
                 className={styles.textBody}
                 onContextMenu={props.onContextMenu}
@@ -229,19 +164,24 @@ const TextTab = props => {
                         stateKey={props.tabKey}
                         value={props.value}
                         onChange={props.onChange}
+                        onFix={props.onFix}
                         onReady={props.onReady}
                     />
                 )}
             </div>
+            {props.messages.length ? (
+                <div className={styles.messageRow}>
+                    <MessageSlot
+                        intl={intl}
+                        items={props.messages}
+                    />
+                </div>
+            ) : null}
         </div>
     );
 };
 
 TextTab.propTypes = {
-    applyAllDisabled: PropTypes.bool,
-    applyAllHint: PropTypes.string,
-    applyDisabled: PropTypes.bool,
-    applyHint: PropTypes.string,
     completion: PropTypes.func,
     containerRef: PropTypes.oneOfType([PropTypes.func, PropTypes.object]),
     dark: PropTypes.bool,
@@ -257,13 +197,10 @@ TextTab.propTypes = {
     readOnly: PropTypes.bool,
     tabKey: PropTypes.string.isRequired,
     value: PropTypes.string.isRequired,
-    onApply: PropTypes.func,
-    onApplyAll: PropTypes.func,
     onChange: PropTypes.func,
     onContextMenu: PropTypes.func,
     onReady: PropTypes.func,
-    onRunAll: PropTypes.func,
-    onStop: PropTypes.func
+    onFix: PropTypes.func
 };
 
 TextTab.defaultProps = {

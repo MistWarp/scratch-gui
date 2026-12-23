@@ -1,5 +1,5 @@
 import {snippetCompletion} from '@codemirror/autocomplete';
-import {languageReference, normalizeSignatures} from 'fractch/browser';
+import {normalizeSignatures} from 'fractch/browser';
 import {getExtensionSignatures} from 'scratch-vm/src/serialization/fractch-context';
 
 const STATEMENTS = new Set(['command', 'conditional', 'loop']);
@@ -51,31 +51,4 @@ const extensionCompletionSource = getVm => context => {
     };
 };
 
-const referenceGroups = vm => {
-    const groups = new Map();
-    const add = (kind, item) => {
-        if (!groups.has(kind)) groups.set(kind, []);
-        groups.get(kind).push(item);
-    };
-    for (const entry of languageReference()) {
-        add(entry.kind, {
-            name: entry.name,
-            kind: entry.kind,
-            insert: entry.example || entry.name,
-            detail: entry.example || (entry.args.length ? `${entry.name}(${entry.args.join(', ')})` : entry.name),
-            opcode: entry.opcode
-        });
-    }
-    for (const signature of extensionBlocks(vm)) {
-        add(signature.extension, {
-            name: signature.label,
-            kind: blockKind(signature),
-            insert: blockTemplate(signature).replace(/\$\{([^}]*)\}/g, '$1'),
-            detail: `${signature.label}(${argumentList(signature)})`,
-            opcode: signature.opcode
-        });
-    }
-    return Array.from(groups.entries()).map(([kind, items]) => ({kind, items}));
-};
-
-export {blockTemplate, extensionBlocks, extensionCompletionSource, referenceGroups};
+export {blockKind, blockTemplate, extensionBlocks, extensionCompletionSource};

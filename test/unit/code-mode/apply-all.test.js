@@ -89,12 +89,12 @@ describe('apply all', () => {
         expect(spriteFirst.status).toBe('invalid');
         const refusal = spriteFirst.diagnostics.find(item => item.code === 'FR228');
         expect(refusal.message).toContain('sprite-only variable');
-        expect(refusal.hint).toContain('Apply all');
+        expect(refusal.hint).toBe('fix the problems in the Stage code first');
         const stageFirst = await controller.apply(stage.id);
         expect(stageFirst.status).toBe('invalid');
         const used = stageFirst.diagnostics.find(item => item.code === 'FR220');
         expect(used.message).toBe('score is used by Sprite1, Sprite2');
-        expect(used.hint).toContain('Apply all');
+        expect(used.hint).toBe('put the declaration back, or remove its uses in the other files too');
         expect(variableNamed(stage, 'total')).toBeFalsy();
         expect(variableNamed(sprite, 'total')).toBeFalsy();
     });
@@ -107,9 +107,7 @@ describe('apply all', () => {
         controller.configure({confirmImpactAll});
         const result = await controller.applyAll();
         expect(result.status).toBe('committed');
-        expect(confirmImpactAll).toHaveBeenCalledTimes(1);
-        const impact = confirmImpactAll.mock.calls[0][0];
-        expect(impact.files.map(file => file.name)).toEqual(['Stage']);
+        expect(confirmImpactAll).not.toHaveBeenCalled();
         expect(variableNamed(stage, 'score')).toBeFalsy();
         const total = variableNamed(stage, 'total');
         expect(total).toBeTruthy();
@@ -127,6 +125,20 @@ describe('apply all', () => {
             expect(state.doc).not.toContain('score');
         }
         expect(getText(sprite.id).doc).toContain('total = total + 1;');
+    });
+
+    test('deleting a list that holds items asks once and a no changes nothing', async () => {
+        stage.createVariable('list1', 'items', 'list');
+        stage.variables.list1.value = ['a', 'b'];
+        for (const target of [stage, sprite]) await controller.regenerate(target.id);
+        type(controller, stage.id, text => text.replace(/^var items = .*\n/m, ''));
+        type(controller, sprite.id, text => text.replace('"hi"', '"hey"'));
+        const confirmImpactAll = jest.fn(() => Promise.resolve(false));
+        controller.configure({confirmImpactAll});
+        expect((await controller.applyAll()).status).toBe('cancelled');
+        expect(confirmImpactAll).toHaveBeenCalledTimes(1);
+        expect(confirmImpactAll.mock.calls[0][0].files.map(file => file.name)).toEqual(['Stage']);
+        expect(stage.variables.list1.value).toEqual(['a', 'b']);
     });
 
     test('commits the Stage first, then sprites in pane order, then the Stage deletions', async () => {
@@ -219,7 +231,7 @@ describe('apply all', () => {
         expect(hashes()).toEqual(before);
         const stageProblem = getText(stage.id).diagnostics.find(item => item.code === 'FR220');
         expect(stageProblem.message).toBe('score is used by Sprite2');
-        expect(stageProblem.hint).toContain('Apply all');
+        expect(stageProblem.hint).toBe('put the declaration back, or remove its uses in the other files too');
         expect(getText(sprite.id).message).toMatchObject({reason: 'applyAllBlocked'});
     });
 
@@ -274,6 +286,34 @@ describe('apply all', () => {
         expect(latestUndo()).toBeTruthy();
     });
 
+    test('a block edit made during a rebuild is kept and stops the apply all', async () => {
+        await useScore();
+        await renameScore();
+        const before = Object.keys(sprite.blocks._blocks).length;
+        const build = client.build;
+        client.build = (...args) => {
+            sprite2.blocks.createBlock({
+                id: 'edited',
+                opcode: 'looks_show',
+                next: null,
+                parent: null,
+                inputs: {},
+                fields: {},
+                shadow: false,
+                topLevel: true,
+                x: 0,
+                y: 0
+            });
+            return build(...args);
+        };
+        const result = await controller.applyAll();
+        expect(result.status).toBe('refused');
+        expect(result.reason).toBe('changed');
+        expect(sprite2.blocks.getBlock('edited')).toBeDefined();
+        expect(Object.keys(sprite.blocks._blocks)).toHaveLength(before);
+        expect(variableNamed(stage, 'total')).toBeFalsy();
+    });
+
     test('a rebuild that fails partway rolls back and leaves no file stuck applying', async () => {
         await useScore();
         const before = hashes();
@@ -325,7 +365,7 @@ describe('apply all', () => {
         expect(result.status).toBe('invalid');
         expect(hashes()).toEqual(before);
         const item = getText(sprite.id).diagnostics.find(entry => entry.code === 'FR229');
-        expect(item.message).toBe('Apply all can\'t move score from the Stage to this sprite in one step.');
+        expect(item.message).toBe('score can\'t move from the Stage to this sprite in one step.');
         expect(item.hint).toContain('different name');
         expect(item.line).toBe(1);
     });
@@ -341,9 +381,9 @@ describe('apply all', () => {
         expect(hashes()).toEqual(before);
         const item = getText(stage.id).diagnostics.find(entry => entry.code === 'FR220');
         expect(item.message).toMatch(/^score is used by (Sprite1, Sprite2|Sprite2, Sprite1), /);
-        expect(item.message).toMatch(/, so it can't become a cloud variable in the same apply\.$/);
-        expect(item.hint).toBe('Remove the uses of score and apply without it first. ' +
-            'Then add cloud score and the uses back, and apply again.');
+        expect(item.message).toMatch(/, so it can't become a cloud variable yet\.$/);
+        expect(item.hint).toBe('Remove score and its uses first. ' +
+            'Then add cloud score and the uses back.');
         const single = await controller.apply(stage.id);
         expect(single.status).toBe('invalid');
         expect(single.diagnostics.find(entry => entry.code === 'FR220').message).toContain('cloud variable');
@@ -438,12 +478,12 @@ describe('cross-file checks for a single apply', () => {
         expect(result.diagnostics.some(item => item.code === 'FR220')).toBe(false);
     });
 
-    test('removing a Stage variable another unapplied file reads is refused with an Apply all hint', async () => {
+    test('removing a Stage variable another unapplied file reads is refused with a hint', async () => {
         const result = await removeScore([{name: 'Sprite2', text: 'when flag {\n  score = score + 1;\n}\n'}]);
         expect(result.status).toBe('invalid');
         const item = result.diagnostics.find(entry => entry.code === 'FR220');
         expect(item.message).toBe('score is used by Sprite2');
-        expect(item.hint).toContain('Apply all');
+        expect(item.hint).toBe('put the declaration back, or remove its uses in the other files too');
     });
 
     test('text references come from the parsed file', () => {
@@ -484,7 +524,7 @@ describe('cross-file checks for a single apply', () => {
         expect(result.status).toBe('invalid');
         const item = result.diagnostics.find(entry => entry.code === 'FR228');
         expect(item.message).toContain('total');
-        expect(item.hint).toBe('apply the Stage first, or use Apply all to apply every file together');
+        expect(item.hint).toBe('fix the problems in the Stage code first');
         expect(item.line).toBeGreaterThan(1);
         expect(variableNamed(sprite, 'total')).toBeFalsy();
     });

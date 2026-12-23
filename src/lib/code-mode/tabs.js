@@ -16,8 +16,6 @@ const newExtensionTab = source => ({key: 'new-extension', kind: 'newExtension', 
 
 const removeExtensionsTab = ids => ({key: 'remove-extensions', kind: 'removeExtensions', ids: ids.slice()});
 
-const referenceTab = () => ({key: 'reference', kind: 'reference'});
-
 const replaceTab = (state, tab) => ({
     ...state,
     tabs: state.tabs.map(item => (item.key === tab.key ? tab : item))
@@ -127,7 +125,6 @@ export {
     openTab,
     pinTab,
     pruneTabs,
-    referenceTab,
     saveSession,
     scriptTab
 };

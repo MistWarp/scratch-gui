@@ -3,9 +3,10 @@ import React from 'react';
 import VM from 'scratch-vm';
 
 import Box from '../box/box.jsx';
+import DockTabs from '../code-mode/dock-tabs.jsx';
 import NativeFindBar from '../find-bar/find-bar.jsx';
 import NativeSpotlight from '../../containers/spotlight.jsx';
-import {COSTUMES_TAB_INDEX} from '../../reducers/editor-tab';
+import {BLOCKS_TAB_INDEX, COSTUMES_TAB_INDEX} from '../../reducers/editor-tab';
 import EditorTabs from './editor-tabs.jsx';
 import MobileEditorNav from './mobile-editor-nav.jsx';
 import MobileStagePane from './mobile-stage-pane.jsx';
@@ -22,13 +23,13 @@ const EditorPane = ({
     blocksTabVisible,
     codeMode,
     costumesTabVisible,
-    floatingStage,
     isFullScreen,
     isMobileEditor,
     isPlayerOnly,
     isRtl,
     locale,
     mobileEditorView,
+    paletteBesideCode,
     paneRef,
     soundsTabVisible,
     stageSize,
@@ -40,6 +41,7 @@ const EditorPane = ({
 }) => {
     const {TargetPane, Backpack} = getGuiComponents();
     const mobileContentHidden = isMobileEditor && mobileEditorView !== MOBILE_EDITOR_VIEWS.editor;
+    const paletteOnly = Boolean(codeMode && paletteBesideCode && !isMobileEditor);
     const showBackpack = backpackVisible && !codeMode && !mobileContentHidden &&
         !(isMobileEditor && activeTabIndex === COSTUMES_TAB_INDEX);
     return (
@@ -69,25 +71,30 @@ const EditorPane = ({
                     onSelectView={onSelectMobileView}
                 />
             ) : null}
-            {codeMode ? (
-                <CodeWorkbenchSlot
-                    floatingStage={floatingStage}
-                    isHidden={mobileContentHidden}
-                    vm={vm}
-                />
-            ) : null}
-            <EditorTabs
-                activeTabIndex={activeTabIndex}
-                costumesTabVisible={costumesTabVisible}
-                isHidden={codeMode || mobileContentHidden}
-                isTabListHidden={isMobileEditor}
-                soundsTabVisible={soundsTabVisible}
-                targetIsStage={targetIsStage}
-                vm={vm}
-                onActivateTab={onActivateTab}
-            >
-                {blocksPanel}
-            </EditorTabs>
+            <div className={styles.editorPanes}>
+                <div className={paletteOnly ? styles.paletteDock : styles.editorTabsHost}>
+                    {paletteOnly ? <DockTabs /> : null}
+                    <EditorTabs
+                        activeTabIndex={codeMode ? BLOCKS_TAB_INDEX : activeTabIndex}
+                        costumesTabVisible={costumesTabVisible}
+                        isHidden={(codeMode && !paletteOnly) || mobileContentHidden}
+                        isPaletteOnly={paletteOnly}
+                        isTabListHidden={isMobileEditor || paletteOnly}
+                        soundsTabVisible={soundsTabVisible}
+                        targetIsStage={targetIsStage}
+                        vm={vm}
+                        onActivateTab={onActivateTab}
+                    >
+                        {blocksPanel}
+                    </EditorTabs>
+                </div>
+                {codeMode ? (
+                    <CodeWorkbenchSlot
+                        canShowBlocks={!isMobileEditor}
+                        isHidden={mobileContentHidden}
+                    />
+                ) : null}
+            </div>
             {isMobileEditor && mobileEditorView === MOBILE_EDITOR_VIEWS.sprites ? (
                 <Box className={styles.mobileEditorPane}>
                     <TargetPane
@@ -116,13 +123,13 @@ EditorPane.propTypes = {
     blocksTabVisible: PropTypes.bool,
     codeMode: PropTypes.bool,
     costumesTabVisible: PropTypes.bool,
-    floatingStage: PropTypes.bool,
     isFullScreen: PropTypes.bool,
     isMobileEditor: PropTypes.bool,
     isPlayerOnly: PropTypes.bool,
     isRtl: PropTypes.bool,
     locale: PropTypes.string,
     mobileEditorView: PropTypes.oneOf(Object.values(MOBILE_EDITOR_VIEWS)).isRequired,
+    paletteBesideCode: PropTypes.bool,
     paneRef: PropTypes.shape({current: PropTypes.instanceOf(Element)}).isRequired,
     soundsTabVisible: PropTypes.bool,
     stageSize: PropTypes.string.isRequired,

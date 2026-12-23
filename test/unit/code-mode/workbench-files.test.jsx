@@ -14,6 +14,10 @@ jest.mock('../../../src/lib/code-mode/text-controller.js', () => {
     const store = require('../../../src/lib/code-mode/text-store.js');
     const controller = {
         configure: () => {},
+        flush: () => Promise.resolve(),
+        isIdle: () => true,
+        isLive: () => false,
+        tidy: () => {},
         refresh: targetId => {
             if (!store.getText(targetId)) {
                 const text = global.mockInitialText;

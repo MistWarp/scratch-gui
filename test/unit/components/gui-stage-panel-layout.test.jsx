@@ -37,8 +37,12 @@ afterEach(() => {
 
 let layout = null;
 
-const Harness = ({customStageSize, isFullScreen, onSetStageSize, stageSizeMode, stageSizeRequestId}) => {
-    layout = useStagePanelLayout({customStageSize, isFullScreen, onSetStageSize, stageSizeMode, stageSizeRequestId});
+const Harness = ({
+    customStageSize, isFullScreen, isStageElsewhere, onSetStageSize, stageSizeMode, stageSizeRequestId
+}) => {
+    layout = useStagePanelLayout({
+        customStageSize, isFullScreen, isStageElsewhere, onSetStageSize, stageSizeMode, stageSizeRequestId
+    });
     return (
         <div className="container">
             <div
@@ -63,6 +67,7 @@ const Harness = ({customStageSize, isFullScreen, onSetStageSize, stageSizeMode, 
 Harness.propTypes = {
     customStageSize: PropTypes.shape({width: PropTypes.number, height: PropTypes.number}),
     isFullScreen: PropTypes.bool,
+    isStageElsewhere: PropTypes.bool,
     onSetStageSize: PropTypes.func,
     stageSizeMode: PropTypes.string,
     stageSizeRequestId: PropTypes.number
@@ -100,6 +105,36 @@ describe('useStagePanelLayout', () => {
         expect(layout.stagePanelWidth).toBe(484);
         expect(layout.stageContainerWidth).toBe(482);
         expect(props.onSetStageSize).not.toHaveBeenCalled();
+    });
+
+    test('the stage keeps its size while it is shown somewhere else', async () => {
+        const observers = [];
+        global.ResizeObserver = class {
+            constructor (callback) {
+                observers.push(callback);
+            }
+            observe () {}
+            disconnect () {}
+        };
+        const {width} = LAYOUT.panel;
+        try {
+            const props = defaultProps();
+            wrapper = mount(<Harness {...props} />);
+            await act(flushFrames);
+            const before = layout.stageContainerWidth;
+            props.onSetStageSize.mockClear();
+            act(() => {
+                wrapper.setProps({isStageElsewhere: true});
+            });
+            LAYOUT.panel.width = 304;
+            act(() => observers.forEach(callback => callback()));
+            await act(flushFrames);
+            expect(layout.stageContainerWidth).toBe(before);
+            expect(props.onSetStageSize).not.toHaveBeenCalled();
+        } finally {
+            LAYOUT.panel.width = width;
+            delete global.ResizeObserver;
+        }
     });
 
     test('a stage hidden by the user is reported as hidden', () => {

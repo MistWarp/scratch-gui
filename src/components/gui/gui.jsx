@@ -75,6 +75,7 @@ const GUIComponent = props => {
     } = useStagePanelLayout({
         customStageSize: props.customStageSize,
         isFullScreen: props.isFullScreen,
+        isStageElsewhere: props.sceneOpen && !props.isFullScreen,
         onSetStageSize: props.onSetStageSize,
         stageSizeMode: props.stageSizeMode,
         stageSizeRequestId: props.stageSizeRequestId
@@ -101,6 +102,8 @@ const GUIComponent = props => {
         backpackVisible,
         blocksId,
         blocksTabVisible,
+        paletteBesideCode,
+        sceneOpen,
         canChangeLanguage,
         canChangeTheme,
         canEditTitle,
@@ -111,6 +114,7 @@ const GUIComponent = props => {
         connectionModalVisible,
         costumeLibraryVisible,
         soundLibraryVisible,
+        spriteLibraryVisible,
         costumesTabVisible,
         customStageSize,
         editorMode,
@@ -140,6 +144,7 @@ const GUIComponent = props => {
         onOpenExtensionManagerModal,
         onOpenRegistration,
         onToggleLoginOpen,
+        onActivateBlocksTab,
         onActivateTab,
         onExtensionButtonClick,
         onOpenCustomExtensionModal,
@@ -148,6 +153,7 @@ const GUIComponent = props => {
         onRequestCloseCostumeLibrary,
         onRequestCloseExtensionLibrary,
         onRequestCloseSoundLibrary,
+        onRequestCloseSpriteLibrary,
         onRequestCloseTelemetryModal,
         onSetStageSize: _onSetStageSize,
         onSetFullScreen: _onSetFullScreen,
@@ -183,7 +189,6 @@ const GUIComponent = props => {
         ...componentProps
     } = props;
     const codeMode = editorMode === CODE_MODE;
-    const floatingStage = codeMode && !isNarrowLayout && !isFullScreen;
     useShortcutCallbacks(
         children ? null : onStartSelectingFileUpload,
         children ? null : onClickPackager
@@ -277,10 +282,13 @@ const GUIComponent = props => {
                         costumeLibraryVisible={costumeLibraryVisible}
                         soundLibraryVisible={soundLibraryVisible && !soundsTabVisible}
                         soundRecorderVisible={soundRecorderVisible}
+                        spriteLibraryVisible={spriteLibraryVisible}
                         vm={vm}
+                        onActivateBlocksTab={onActivateBlocksTab}
                         onRequestCloseBackdropLibrary={onRequestCloseBackdropLibrary}
                         onRequestCloseCostumeLibrary={onRequestCloseCostumeLibrary}
                         onRequestCloseSoundLibrary={onRequestCloseSoundLibrary}
+                        onRequestCloseSpriteLibrary={onRequestCloseSpriteLibrary}
                     />
                     <PanelErrorBoundary
                         closable={false}
@@ -333,7 +341,8 @@ const GUIComponent = props => {
                                         basePath={basePath}
                                         blocksId={blocksId}
                                         canUseCloud={canUseCloud}
-                                        isVisible={blocksTabVisible}
+                                        isVisible={(blocksTabVisible || paletteBesideCode) &&
+                                            !(codeMode && isMobileEditor)}
                                         stageSize={stageSize}
                                         theme={theme}
                                         vm={vm}
@@ -345,13 +354,13 @@ const GUIComponent = props => {
                                 blocksTabVisible={blocksTabVisible}
                                 codeMode={codeMode}
                                 costumesTabVisible={costumesTabVisible}
-                                floatingStage={floatingStage}
                                 isFullScreen={isFullScreen}
                                 isMobileEditor={isMobileEditor}
                                 isPlayerOnly={isPlayerOnly}
                                 isRtl={isRtl}
                                 locale={locale}
                                 mobileEditorView={mobileEditorView}
+                                paletteBesideCode={paletteBesideCode}
                                 paneRef={editorWrapperRef}
                                 soundsTabVisible={soundsTabVisible}
                                 stageSize={stageSize}
@@ -361,16 +370,20 @@ const GUIComponent = props => {
                                 onSelectMobileTab={handleSelectMobileTab}
                                 onSelectMobileView={handleSelectMobileView}
                             />
-                            {isMobileEditor || floatingStage ? null : (
+                            {isMobileEditor ? null : (
                                 <React.Fragment>
-                                    <StagePanelResizer
-                                        onDoubleClick={handleStagePanelResizeDoubleClick}
-                                        onKeyDown={handleStagePanelResizeKeyDown}
-                                        onPointerDown={handleStagePanelResizePointerDown}
-                                    />
+                                    {sceneOpen && !isFullScreen ? null : (
+                                        <StagePanelResizer
+                                            onDoubleClick={handleStagePanelResizeDoubleClick}
+                                            onKeyDown={handleStagePanelResizeKeyDown}
+                                            onPointerDown={handleStagePanelResizePointerDown}
+                                        />
+                                    )}
                                     <StagePanel
+                                        isCodeMode={codeMode}
                                         isFullScreen={isFullScreen}
                                         isRtl={isRtl}
+                                        isSceneOpen={sceneOpen && !isFullScreen}
                                         isStageHidden={isStageHidden}
                                         panelRef={stageAndTargetWrapperRef}
                                         panelStyle={stagePanelStyle}
@@ -437,6 +450,8 @@ GUIComponent.propTypes = {
     backpackVisible: PropTypes.bool,
     basePath: PropTypes.string,
     blocksTabVisible: PropTypes.bool,
+    paletteBesideCode: PropTypes.bool,
+    sceneOpen: PropTypes.bool,
     blocksId: PropTypes.string,
     canChangeLanguage: PropTypes.bool,
     canChangeTheme: PropTypes.bool,
@@ -447,6 +462,7 @@ GUIComponent.propTypes = {
     children: PropTypes.node,
     costumeLibraryVisible: PropTypes.bool,
     soundLibraryVisible: PropTypes.bool,
+    spriteLibraryVisible: PropTypes.bool,
     costumesTabVisible: PropTypes.bool,
     customStageSize: PropTypes.shape({
         width: PropTypes.number,
@@ -464,6 +480,7 @@ GUIComponent.propTypes = {
     isWindowFullScreen: PropTypes.bool,
     loading: PropTypes.bool,
     logo: PropTypes.string,
+    onActivateBlocksTab: PropTypes.func,
     onActivateTab: PropTypes.func,
     onClickAccountNav: PropTypes.func,
     onClickAddonSettings: PropTypes.func,
@@ -480,6 +497,7 @@ GUIComponent.propTypes = {
     onRequestCloseBackdropLibrary: PropTypes.func,
     onRequestCloseCostumeLibrary: PropTypes.func,
     onRequestCloseSoundLibrary: PropTypes.func,
+    onRequestCloseSpriteLibrary: PropTypes.func,
     onRequestCloseExtensionLibrary: PropTypes.func,
     onRequestCloseTelemetryModal: PropTypes.func,
     onShowPrivacyPolicy: PropTypes.func,

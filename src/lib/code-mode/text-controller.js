@@ -2,12 +2,13 @@ import {ChangeSet} from '@codemirror/state';
 import {getFractchClient} from './fractch-client.js';
 import {unitsOf} from './fractch-adapter.js';
 import {mapUnits, rebase, resolveConflict, sliceUnit} from './code-rebase.js';
-import {fillBlocks, keepFormatting, remapLocked, sameGaps} from './keep-formatting.js';
+import {fillBlocks, keepFormatting, missingDeclarations, remapLocked, sameGaps} from './keep-formatting.js';
 import {
     REFUSAL,
     commitApply,
     commitApplyAll,
     isCollaborating,
+    isEditingBlocks,
     liveChangeKey,
     prepareApply,
     prepareApplyAll
@@ -25,7 +26,18 @@ import {
 import {baseHash, classifyDraft, loadDraft, scheduleDraftWrite} from './code-drafts.js';
 import {clearCodeHistory, codeHistoryLastEvent, subscribeCodeHistory} from './code-history.js';
 import {scanRegions} from './file-projection.js';
+import {shiftEdits} from '../../modules/line-problems';
+import {createLiveQueue} from '../../modules/live-code';
+import log from '../utils/log.js';
 
+const MAX_RETRIES = 5;
+const MAX_CATCH_UPS = 6;
+const BLOCK_EDIT_POLL = 50;
+
+const pause = () => new Promise(resolve => {
+    setTimeout(resolve, BLOCK_EDIT_POLL);
+});
+const APPLY_MESSAGES = new Set(['applied', 'refused', 'cancelled']);
 const TRANSIENT = new Set(['applied', 'undid', 'redid', 'restored', 'refused', 'cancelled', 'fileDeleted']);
 
 const keepEmptyFiles = (before, result) => {
@@ -63,7 +75,9 @@ const mapDiagnostics = (diagnostics, changes) => {
         if (typeof item.from !== 'number') return item;
         const from = changes.mapPos(item.from, 1);
         const to = typeof item.to === 'number' ? Math.max(from, changes.mapPos(item.to, -1)) : from;
-        return {...item, from, to};
+        const fix = item.fix && item.fix.edits ?
+            {...item.fix, edits: shiftEdits(item.fix.edits, changes)} : item.fix;
+        return {...item, from, to, fix};
     });
 };
 
@@ -84,6 +98,17 @@ const draftUnits = (draft, units) => {
     return out;
 };
 
+const hasErrors = diagnostics => (diagnostics || []).some(item => item.severity === 'error');
+
+const warningsOf = diagnostics => diagnostics.filter(item => item.severity === 'warning');
+
+const noticeAfterLive = state => (state && state.message && !APPLY_MESSAGES.has(state.message.kind) ?
+    state.message : null);
+
+const isWaitingForUser = state => isDirty(state) && Boolean(state.draft || state.held || state.parked ||
+    (state.conflicts && state.conflicts.length) || hasErrors(state.diagnostics) ||
+    (state.message && state.message.kind === 'refused'));
+
 const canonicalText = state => (state.canonicalBaseline || state.baseline).text;
 
 const carryConflicts = (previous, merged, theirs) => {
@@ -99,6 +124,9 @@ const createTextController = ({vm, client = getFractchClient()}) => {
     const regenerations = new Map();
     let unitsClock = 0;
     let historyClock = null;
+    let backupDeclined = false;
+    const retries = new Map();
+    let liveQueue = null;
 
     const configure = next => {
         options = {...options, ...next};
@@ -143,6 +171,7 @@ const createTextController = ({vm, client = getFractchClient()}) => {
                 doc: draft.text,
                 units: draftUnits(draft, units) || locateUnits(emitted.text, units, draft.text),
                 unitsVersion: ++unitsClock,
+                parked: true,
                 message: {kind: 'restored'}
             });
         } else {
@@ -175,6 +204,7 @@ const createTextController = ({vm, client = getFractchClient()}) => {
                 targetId,
                 status: 'ready',
                 error: null,
+                tidied: null,
                 baseline: fresh,
                 canonicalBaseline: formatted ? {text: emitted.text, sourceMap: emitted.sourceMap} : null,
                 tag: emitted.tag,
@@ -257,10 +287,15 @@ const createTextController = ({vm, client = getFractchClient()}) => {
             pendingChanges,
             diagnostics,
             identity: identity(),
+            parked: false,
             message: clearMessage ? null : state.message
         };
         setText(targetId, next, {silent: !clearMessage});
         persistDraft(targetId, next);
+        if (options.live) {
+            retries.delete(targetId);
+            liveQueue.schedule(targetId);
+        }
     };
 
     const otherTexts = targetId => allTexts()
@@ -275,6 +310,30 @@ const createTextController = ({vm, client = getFractchClient()}) => {
             };
         });
 
+    const retry = targetId => {
+        const count = (retries.get(targetId) || 0) + 1;
+        if (count > MAX_RETRIES) return false;
+        retries.set(targetId, count);
+        liveQueue.schedule(targetId);
+        return true;
+    };
+
+    const tidy = targetId => {
+        const state = getText(targetId);
+        if (!state || !state.tidied || state.applying || isDirty(state)) return false;
+        const {tidied} = state;
+        setText(targetId, {
+            ...state,
+            tidied: null,
+            baseline: tidied,
+            doc: tidied.text,
+            units: unitsOf(tidied.sourceMap),
+            lockedScripts: remapLocked(state.lockedScripts, tidied.sourceMap),
+            unitsVersion: ++unitsClock
+        });
+        return true;
+    };
+
     const setMessage = (targetId, message) => {
         const state = getText(targetId);
         if (state) setText(targetId, {...state, message});
@@ -283,21 +342,36 @@ const createTextController = ({vm, client = getFractchClient()}) => {
     const finishWith = (targetId, patch) => {
         const state = getText(targetId);
         if (!state) return null;
-        return setText(targetId, {...state, applying: false, pendingChanges: null, ...patch});
+        return setText(targetId, {
+            ...state,
+            applying: false,
+            held: null,
+            tidied: null,
+            pendingChanges: null,
+            ...patch
+        });
     };
 
     const recordAfterText = (entry, targetId, text) => {
         if (entry && entry.afterTexts) entry.afterTexts[targetId] = text;
-        else if (entry && !entry.afterText) entry.afterText = text;
+        else if (entry && (entry.auto || !entry.afterText)) entry.afterText = text;
     };
 
-    const settleApplied = async (targetId, {snapshot, sourceMap, diagnostics: planDiagnostics, commitKey, entry}) => {
+    const settleApplied = async (targetId, {
+        snapshot,
+        sourceMap,
+        diagnostics: planDiagnostics,
+        commitKey,
+        entry,
+        live = false
+    }) => {
         const committed = getText(targetId);
+        const message = () => (live ? noticeAfterLive(getText(targetId)) : {kind: 'applied'});
         let emitted;
         try {
             emitted = await client.emit(vm, targetId);
         } catch (error) {
-            finishWith(targetId, {tag: null, message: {kind: 'applied'}});
+            finishWith(targetId, {tag: null, message: message()});
             return {kept: false, ms: null};
         }
         const now = getText(targetId) || committed;
@@ -307,18 +381,20 @@ const createTextController = ({vm, client = getFractchClient()}) => {
         const kept = Boolean(emitted.tag && emitted.tag.changeKey === commitKey);
         if (kept) {
             const mine = {text: snapshot, sourceMap: fillBlocks(sourceMap, emitted.sourceMap)};
-            const agree = sameGaps(mine, emitted);
-            const baseline = keepEmptyFiles(snapshot, agree ? mine :
+            const agree = sameGaps(mine, emitted) && !missingDeclarations(mine.sourceMap, emitted.sourceMap).length;
+            const tidied = keepEmptyFiles(snapshot, agree ? mine :
                 keepFormatting({previous: emitted, formatted: mine, next: emitted}));
+            const asTyped = live && !agree;
+            const baseline = asTyped ? mine : tidied;
             recordAfterText(entry, targetId, baseline.text);
             const units = unitsOf(baseline.sourceMap);
             let doc = now.doc;
             let docUnits = now.pendingChanges ? mapUnits(units, now.pendingChanges) : units;
             let conflicts = [];
-            if (!agree && !typed) {
+            if (!agree && !typed && !live) {
                 doc = baseline.text;
                 docUnits = units;
-            } else if (!agree) {
+            } else if (!agree && !live) {
                 const mineUnits = unitsOf(mine.sourceMap);
                 const merged = rebase({
                     base: {text: snapshot, units: mineUnits},
@@ -336,13 +412,14 @@ const createTextController = ({vm, client = getFractchClient()}) => {
                 doc,
                 units: docUnits,
                 conflicts,
-                diagnostics: typed ? warnings : [],
+                diagnostics: live ? warningsOf(warnings) : typed ? warnings : [],
+                tidied: asTyped ? tidied : null,
                 baseline,
                 canonicalBaseline: {text: emitted.text, sourceMap: emitted.sourceMap},
                 tag: emitted.tag,
                 lockedScripts: remapLocked(emitted.lockedScripts, baseline.sourceMap),
                 unitsVersion: ++unitsClock,
-                message: {kind: 'applied'}
+                message: message()
             });
             if (finished) persistDraft(targetId, finished);
             return {kept: agree && !typed, ms: emitted.ms};
@@ -363,13 +440,45 @@ const createTextController = ({vm, client = getFractchClient()}) => {
             tag: emitted.tag,
             lockedScripts: emitted.lockedScripts || [],
             unitsVersion: ++unitsClock,
-            message: {kind: 'applied'}
+            message: message()
         });
         if (finished) persistDraft(targetId, finished);
         return {kept: false, ms: emitted.ms};
     };
 
-    const apply = async targetId => {
+    const clearStaleProblems = (targetId, state) => {
+        const refused = state.message && state.message.kind === 'refused';
+        if (!state.held && !refused && !hasErrors(state.diagnostics)) return;
+        setText(targetId, {...state, held: null, diagnostics: [], message: noticeAfterLive(state)});
+    };
+
+    const declineBackup = () => {
+        backupDeclined = true;
+    };
+
+    const confirmBackupOnce = async error => {
+        if (backupDeclined) return false;
+        if (options.confirmBackupFailure && await options.confirmBackupFailure(error)) return true;
+        declineBackup();
+        return false;
+    };
+
+    const isBehind = ids => isEditingBlocks(vm) || ids.some(isStale);
+
+    const catchUp = async ids => {
+        for (let turn = 0; turn < MAX_CATCH_UPS; turn++) {
+            while (isEditingBlocks(vm)) await pause();
+            const stale = ids.filter(isStale);
+            if (!stale.length) return 'ready';
+            for (const id of stale) {
+                const state = await regenerate(id);
+                if (!state || state.status !== 'ready') return 'unavailable';
+            }
+        }
+        return 'busy';
+    };
+
+    const apply = async (targetId, {live = false, confirmed = false} = {}) => {
         let state = getText(targetId);
         if (!state || state.status !== 'ready') return {status: 'unavailable'};
         if (state.applying) return {status: 'busy'};
@@ -381,12 +490,18 @@ const createTextController = ({vm, client = getFractchClient()}) => {
             return {status: 'refused', reason: 'collaboration'};
         }
         if (state.draft) return {status: 'unavailable'};
-        if (isStale(targetId)) {
-            state = await regenerate(targetId);
-            if (!state || state.status !== 'ready') return {status: 'unavailable'};
+        if (isBehind([targetId])) {
+            const caught = await catchUp([targetId]);
+            if (caught !== 'ready') return {status: caught};
+            state = getText(targetId);
+            if (!state || state.status !== 'ready' || state.draft) return {status: 'unavailable'};
+            if (state.applying) return {status: 'busy'};
         }
         if (state.conflicts && state.conflicts.length) return {status: 'conflict'};
-        if (!isDirty(state)) return {status: 'clean'};
+        if (!isDirty(state)) {
+            clearStaleProblems(targetId, state);
+            return {status: 'clean'};
+        }
         const snapshot = state.doc;
         const previous = state.baseline;
         setText(targetId, {...state, applying: true, pendingChanges: ChangeSet.empty(snapshot.length)});
@@ -414,12 +529,27 @@ const createTextController = ({vm, client = getFractchClient()}) => {
             finishWith(targetId, {message: {kind: 'refused', reason: plan.reason, text: plan.message}});
             return plan;
         }
+        if (live && !confirmed && plan.impact.needsConfirm) {
+            finishWith(targetId, {
+                diagnostics: mapDiagnostics(warningsOf(plan.diagnostics), current.pendingChanges),
+                held: {impact: plan.impact},
+                message: noticeAfterLive(current)
+            });
+            return {status: 'held', impact: plan.impact};
+        }
         const outcome = await commitApply(plan, {
             vm,
+            auto: live,
+            unlisted: state.canonicalBaseline ?
+                missingDeclarations(previous.sourceMap, state.canonicalBaseline.sourceMap) : [],
             title: options.title ? options.title() : null,
-            confirmImpact: options.confirmImpact,
-            confirmBackupFailure: options.confirmBackupFailure
+            confirmImpact: confirmed ? () => Promise.resolve(true) : options.confirmImpact,
+            confirmBackupFailure: live ? confirmBackupOnce : options.confirmBackupFailure
         });
+        if (live && outcome.reason === 'changed' && retry(targetId)) {
+            finishWith(targetId, {});
+            return outcome;
+        }
         if (outcome.status !== 'committed') {
             finishWith(targetId, {message: {kind: outcome.status === 'cancelled' ? 'cancelled' : 'refused',
                 reason: outcome.reason,
@@ -431,7 +561,8 @@ const createTextController = ({vm, client = getFractchClient()}) => {
             sourceMap: plan.built.sourceMap,
             diagnostics: plan.diagnostics,
             commitKey: outcome.commitKey,
-            entry: outcome.entry
+            entry: outcome.entry,
+            live
         });
         return {...outcome, kept: settled.kept, timings: {build: plan.built.ms, emit: settled.ms}};
     };
@@ -445,7 +576,7 @@ const createTextController = ({vm, client = getFractchClient()}) => {
         for (const id of ids) finishWith(id, patchFor(id));
     };
 
-    const applyFiles = async (ids, files) => {
+    const applyFiles = async (ids, files, {live, confirmed}) => {
         let plan;
         try {
             plan = await prepareApplyAll({vm, client, files});
@@ -463,7 +594,7 @@ const createTextController = ({vm, client = getFractchClient()}) => {
 
                 finishWith(file.targetId, {
                     diagnostics: mapDiagnostics(file.diagnostics, current.pendingChanges),
-                    message: failed ? null : {
+                    message: failed || live ? noticeAfterLive(current) : {
                         kind: 'refused',
                         reason: 'applyAllBlocked',
                         values: {files: blocked}
@@ -476,14 +607,22 @@ const createTextController = ({vm, client = getFractchClient()}) => {
             finishAll(ids, () => ({message: {kind: 'refused', reason: plan.reason, text: plan.message}}));
             return plan;
         }
+        if (live && !confirmed && plan.impact.needsConfirm) {
+            finishAll(ids, id => {
+                const file = plan.impact.files.find(item => item.targetId === id);
+                return file ? {held: {impact: file.impact, together: true}} : {};
+            });
+            return {status: 'held', impact: plan.impact};
+        }
         let outcome;
         try {
             outcome = await commitApplyAll(plan, {
                 vm,
                 client,
                 title: options.title ? options.title() : null,
-                confirmImpact: options.confirmImpactAll || options.confirmImpact,
-                confirmBackupFailure: options.confirmBackupFailure
+                confirmImpact: confirmed ? () => Promise.resolve(true) :
+                    options.confirmImpactAll || options.confirmImpact,
+                confirmBackupFailure: live ? confirmBackupOnce : options.confirmBackupFailure
             });
         } catch (error) {
             outcome = {status: 'refused', reason: 'error', message: (error && error.message) || String(error)};
@@ -510,6 +649,10 @@ const createTextController = ({vm, client = getFractchClient()}) => {
             });
             return outcome;
         }
+        if (live && outcome.reason === 'changed') {
+            finishAll(ids, () => ({}));
+            return outcome;
+        }
         if (outcome.status !== 'committed') {
             finishAll(ids, () => ({message: {
                 kind: outcome.status === 'cancelled' ? 'cancelled' : 'refused',
@@ -525,14 +668,15 @@ const createTextController = ({vm, client = getFractchClient()}) => {
                 sourceMap: (file.built || prepared.built).sourceMap,
                 diagnostics: file.built ? file.built.diagnostics : prepared.diagnostics,
                 commitKey: file.commitKey,
-                entry: outcome.entry
+                entry: outcome.entry,
+                live
             });
         }
         return outcome;
     };
 
-    const applyAll = async () => {
-        let ids = applyAllTargets();
+    const applyAll = async ({live = false, confirmed = false} = {}) => {
+        let ids = applyAllTargets().filter(id => !live || !getText(id).parked);
         if (!ids.length) return {status: 'clean'};
         if (ids.some(id => getText(id).applying)) return {status: 'busy'};
         if (isCollaborating(vm)) {
@@ -541,15 +685,15 @@ const createTextController = ({vm, client = getFractchClient()}) => {
             }
             return {status: 'refused', reason: 'collaboration'};
         }
-        for (const id of ids) {
-            if (!isStale(id)) continue;
-            const state = await regenerate(id);
-            if (!state || state.status !== 'ready') return {status: 'unavailable', targetId: id};
+        if (isBehind(ids)) {
+            const caught = await catchUp(ids);
+            if (caught !== 'ready') return {status: caught};
+            if (ids.some(id => !getText(id) || getText(id).applying)) return {status: 'busy'};
         }
         ids = ids.filter(id => isDirty(getText(id)) && !getText(id).draft);
         const conflicted = ids.filter(id => (getText(id).conflicts || []).length);
         if (conflicted.length) return {status: 'conflict', targetIds: conflicted};
-        if (ids.length < 2) return ids.length ? apply(ids[0]) : {status: 'clean'};
+        if (ids.length < 2) return ids.length ? apply(ids[0], {live, confirmed}) : {status: 'clean'};
         const files = ids.map(id => {
             const state = getText(id);
             const info = targetInfo(vm, id);
@@ -566,13 +710,59 @@ const createTextController = ({vm, client = getFractchClient()}) => {
             setText(file.targetId, {...state, applying: true, pendingChanges: ChangeSet.empty(file.text.length)});
         }
         try {
-            return await applyFiles(ids, files);
+            return await applyFiles(ids, files, {live, confirmed});
         } finally {
             for (const id of ids) {
                 const state = getText(id);
                 if (state && state.applying) finishWith(id, {});
             }
         }
+    };
+
+    const waitingTargets = targetId => applyAllTargets().filter(id => {
+        const state = getText(id);
+        return id !== targetId && !state.parked && !state.held && !(state.conflicts && state.conflicts.length);
+    });
+
+    const bringLive = async (targetId, {live = true, confirmed = false} = {}) => {
+        const state = getText(targetId);
+        if (!state || state.status !== 'ready' || state.draft || isCollaborating(vm)) return null;
+        const together = Boolean(state.held && state.held.together);
+        const result = confirmed && together ?
+            await applyAll({live, confirmed}) :
+            await apply(targetId, {live, confirmed});
+        if (result.status === 'busy') retry(targetId);
+        if (result.status === 'invalid' && waitingTargets(targetId).length) {
+            const others = await applyAll({live: true});
+            if (others.status === 'busy' || others.reason === 'changed') retry(targetId);
+            return others;
+        }
+        if (result.status === 'committed') {
+            for (const id of waitingTargets(targetId)) await apply(id, {live: true});
+        }
+        return result;
+    };
+
+    liveQueue = createLiveQueue({
+        run: targetId => bringLive(targetId),
+        onError: error => log.warn('Could not update the project from code', error)
+    });
+
+    const flush = () => liveQueue.flush();
+
+    const applyNow = async targetId => {
+        liveQueue.cancel(targetId);
+        await liveQueue.flush();
+        retries.delete(targetId);
+        const result = await bringLive(targetId, {live: false});
+        tidy(targetId);
+        return result;
+    };
+
+    const acceptHeld = async targetId => {
+        liveQueue.cancel(targetId);
+        await liveQueue.flush();
+        return bringLive(targetId, {confirmed: true});
     };
 
     const resolve = (targetId, key, choice) => {
@@ -587,6 +777,7 @@ const createTextController = ({vm, client = getFractchClient()}) => {
             unitsVersion: ++unitsClock
         });
         persistDraft(targetId, updated);
+        if (options.live && !next.conflicts.length) liveQueue.schedule(targetId);
     };
 
     const propose = async (targetId, {text, units, conflicts}) => {
@@ -621,6 +812,9 @@ const createTextController = ({vm, client = getFractchClient()}) => {
             units: unitsOf(state.baseline.sourceMap),
             conflicts: [],
             diagnostics: [],
+            held: null,
+            parked: false,
+            message: noticeAfterLive(state),
             unitsVersion: ++unitsClock
         });
         persistDraft(targetId, next);
@@ -628,6 +822,9 @@ const createTextController = ({vm, client = getFractchClient()}) => {
 
     const projectLoaded = () => {
         const sync = isCollaborating(vm);
+        liveQueue.cancel();
+        retries.clear();
+        backupDeclined = false;
         regenerations.clear();
         clearAssetDrafts();
         for (const [, state] of takeAllTexts()) {
@@ -657,17 +854,23 @@ const createTextController = ({vm, client = getFractchClient()}) => {
     const unsubscribeHistory = subscribeCodeHistory(historyChanged);
 
     const dispose = () => {
+        liveQueue.cancel();
         unsubscribeHistory();
     };
 
     return {
+        acceptHeld,
         apply,
         applyAll,
+        applyNow,
         configure,
         discardDraft,
         dispose,
         edit,
+        flush,
         identity,
+        isIdle: () => liveQueue.isIdle(),
+        isLive: () => Boolean(options.live),
         isStale,
         projectLoaded,
         propose,
@@ -675,7 +878,8 @@ const createTextController = ({vm, client = getFractchClient()}) => {
         regenerate,
         resolve,
         revert,
-        setMessage
+        setMessage,
+        tidy
     };
 };
 
@@ -693,7 +897,7 @@ const attached = new WeakMap();
 
 const attachCodeMode = (vm, {getIdentity}) => {
     const controller = getTextController(vm);
-    controller.configure({getIdentity});
+    controller.configure({getIdentity, live: true});
     if (attached.has(vm)) return attached.get(vm);
     const loaded = () => {
         controller.projectLoaded();
@@ -708,4 +912,4 @@ const attachCodeMode = (vm, {getIdentity}) => {
     return detach;
 };
 
-export {attachCodeMode, createTextController, getTextController, locateUnits};
+export {attachCodeMode, createTextController, getTextController, isWaitingForUser, locateUnits};

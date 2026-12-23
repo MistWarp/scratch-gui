@@ -10,7 +10,6 @@ import {
     ChevronRight,
     FileCode2,
     Folder,
-    FolderTree,
     Image as ImageIcon,
     Monitor,
     Package,
@@ -20,7 +19,9 @@ import {
 } from 'lucide-react';
 
 import {DRAG_TYPE} from '../../lib/code-mode/editor-units.js';
+import DockTabs from './dock-tabs.jsx';
 import messages from './messages.js';
+import dockStyles from './dock-tabs.css';
 import styles from './workbench.css';
 
 const ROW_ICONS = {
@@ -143,30 +144,31 @@ const Explorer = props => {
         props.onDrop(row, event);
     };
 
+    const addButton = (
+        <button
+            aria-label={intl.formatMessage(messages.addSprite)}
+            className={styles.iconButton}
+            title={intl.formatMessage(messages.addSprite)}
+            type="button"
+            onClick={event => props.onRootMenu(event)}
+        >
+            <Plus size={15} />
+        </button>
+    );
+
     return (
         <div
             className={styles.explorer}
             data-mw-region="explorer"
-            style={props.style}
         >
-            <div className={styles.explorerHeader}>
-                <FolderTree
-                    className={styles.headerIcon}
-                    size={15}
-                />
-                <h2 className={styles.explorerHeading}>{intl.formatMessage(messages.explorer)}</h2>
-                <button
-                    aria-label={intl.formatMessage(messages.addSprite)}
-                    className={styles.iconButton}
-                    title={intl.formatMessage(messages.addSprite)}
-                    type="button"
-                    onClick={event => props.onRootMenu(event)}
-                >
-                    <Plus size={15} />
-                </button>
-            </div>
+            {props.hasTabs ? <DockTabs>{addButton}</DockTabs> : (
+                <div className={dockStyles.dockHeader}>
+                    <h2 className={styles.explorerHeading}>{intl.formatMessage(messages.sprites)}</h2>
+                    {addButton}
+                </div>
+            )}
             <div
-                aria-label={intl.formatMessage(messages.explorer)}
+                aria-label={intl.formatMessage(messages.sprites)}
                 className={classNames(styles.tree, {[styles.dropHover]: dropKey === 'root'})}
                 ref={listRef}
                 role="tree"
@@ -301,21 +303,19 @@ const Explorer = props => {
                     );
                 })}
             </div>
-            {props.footer}
         </div>
     );
 };
 
 Explorer.propTypes = {
     activeKey: PropTypes.string,
-    footer: PropTypes.node,
     canDrop: PropTypes.func.isRequired,
     dropKey: PropTypes.string,
+    hasTabs: PropTypes.bool,
     intl: intlShape,
     renamingKey: PropTypes.string,
     rows: PropTypes.arrayOf(PropTypes.object).isRequired,
     selectedKey: PropTypes.string,
-    style: PropTypes.object,
     onCancelRename: PropTypes.func.isRequired,
     onCommitRename: PropTypes.func.isRequired,
     onContextMenu: PropTypes.func.isRequired,
@@ -330,5 +330,5 @@ Explorer.propTypes = {
     onToggle: PropTypes.func.isRequired
 };
 
-export {DRAG_TYPE};
+export {DRAG_TYPE, RenameInput};
 export default injectIntl(Explorer);

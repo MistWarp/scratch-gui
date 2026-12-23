@@ -50,6 +50,7 @@ const useWindowResizeOnStageWidthChange = stageContainerWidth => {
 const useStagePanelLayout = ({
     customStageSize,
     isFullScreen,
+    isStageElsewhere = false,
     onSetStageSize,
     stageSizeMode,
     stageSizeRequestId
@@ -70,6 +71,8 @@ const useStagePanelLayout = ({
     const preferredPanelWidthRef = useRef(null);
     const isStageHiddenRef = useRef(isStageHidden);
     isStageHiddenRef.current = isStageHidden;
+    const isStageElsewhereRef = useRef(isStageElsewhere);
+    isStageElsewhereRef.current = isStageElsewhere;
 
     const handleStagePanelResizeDoubleClick = useCallback(() => {
         preferredPanelWidthRef.current = null;
@@ -106,7 +109,7 @@ const useStagePanelLayout = ({
             measureRafRef.current = null;
 
             const el = stageAndTargetWrapperRef.current;
-            if (!el) return;
+            if (!el || isStageElsewhereRef.current) return;
 
             const rect = el.getBoundingClientRect();
             if (!Number.isFinite(rect.width)) return;
@@ -123,6 +126,13 @@ const useStagePanelLayout = ({
     }, []);
 
     useWindowResizeOnStageWidthChange(stageContainerWidth);
+
+    useEffect(() => {
+        if (!isStageElsewhere) return;
+        return () => {
+            requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+        };
+    }, [isStageElsewhere]);
 
     const handleDragStart = useCallback(innerWidth => {
         setStageContainerWidth(Math.round(innerWidth));
@@ -285,7 +295,7 @@ const useStagePanelLayout = ({
             }
 
             const stageEl = stageAndTargetWrapperRef.current;
-            if (!stageEl) return;
+            if (!stageEl || isStageElsewhereRef.current) return;
 
             const outerWidth = stageEl.getBoundingClientRect().width;
             if (!Number.isFinite(outerWidth) || outerWidth <= 0) return;

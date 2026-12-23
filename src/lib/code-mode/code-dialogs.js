@@ -9,37 +9,37 @@ import workbenchMessages from '../../components/code-mode/messages.js';
 const messages = defineMessages({
     impactTitle: {
         id: 'mw.codeMode.impactTitle',
-        defaultMessage: 'Apply these changes?',
+        defaultMessage: 'Keep these changes?',
         description: 'Title of the dialog that lists what applying code would remove'
     },
     impactAllTitle: {
         id: 'mw.codeMode.impactAllTitle',
-        defaultMessage: 'Apply changes to every file?',
+        defaultMessage: 'Keep the changes in every file?',
         description: 'Title of the dialog that lists what applying every file at once would remove'
     },
     impactApplyAll: {
         id: 'mw.codeMode.impactApplyAll',
-        defaultMessage: 'Apply all',
+        defaultMessage: 'Keep all',
         description: 'Button that confirms applying every file at once'
     },
     applyAllBlocked: {
         id: 'mw.codeMode.applyAllBlocked',
-        defaultMessage: 'Nothing was applied. Fix the problems in {files} first.',
+        defaultMessage: 'Not live yet. Fix the problems in {files} first.',
         description: 'Shown on each file when Apply all stopped because some files have errors'
     },
     applyAllFailed: {
         id: 'mw.codeMode.applyAllFailed',
-        defaultMessage: 'Nothing was applied because {file} could not be applied.',
+        defaultMessage: 'Not live yet, because {file} could not be updated.',
         description: 'Shown on the other files when Apply all failed partway and was rolled back'
     },
     applyAllFailedHere: {
         id: 'mw.codeMode.applyAllFailedHere',
-        defaultMessage: 'Nothing was applied because this file could not be applied: {reason}',
+        defaultMessage: 'Not live yet, because this file could not be updated: {reason}',
         description: 'Shown on the file that made Apply all fail; reason is the error from the project'
     },
     impactApply: {
         id: 'mw.codeMode.impactApply',
-        defaultMessage: 'Apply',
+        defaultMessage: 'Keep',
         description: 'Button that confirms applying code that removes blocks or variables'
     },
     impactScripts: {
@@ -89,12 +89,12 @@ const messages = defineMessages({
     },
     backupMessage: {
         id: 'mw.codeMode.backupMessage',
-        defaultMessage: 'Backup failed, apply anyway? {error}',
+        defaultMessage: 'Backup failed. Update the project anyway? {error}',
         description: 'Message asking whether to apply code without a restore point'
     },
     applyAnyway: {
         id: 'mw.codeMode.applyAnyway',
-        defaultMessage: 'Apply anyway',
+        defaultMessage: 'Update anyway',
         description: 'Button that applies code without a restore point'
     },
     undoRefusedTitle: {
@@ -109,7 +109,7 @@ const messages = defineMessages({
     },
     blocksChanged: {
         id: 'mw.codeMode.blocksChanged',
-        defaultMessage: 'Blocks changed since this apply, so it can\'t be undone here.',
+        defaultMessage: 'Blocks changed since this code change, so it can\'t be undone here.',
         description: 'Explains why a code apply cannot be undone'
     },
     blocksChangedRedo: {
@@ -121,6 +121,11 @@ const messages = defineMessages({
         id: 'mw.codeMode.showChanges',
         defaultMessage: 'Show changes',
         description: 'Button that shows what changed since a code apply'
+    },
+    extensionImpactApply: {
+        id: 'mw.codeMode.extensionImpactApply',
+        defaultMessage: 'Apply',
+        description: 'Button that confirms applying an extension edit that breaks blocks the project uses'
     },
     extensionImpactTitle: {
         id: 'mw.codeMode.extensionImpactTitle',
@@ -141,12 +146,12 @@ const messages = defineMessages({
     },
     refusedChanged: {
         id: 'mw.codeMode.refusedChanged',
-        defaultMessage: 'The project changed while applying, try again',
+        defaultMessage: 'The project changed at the same time, try again',
         description: 'Shown when an apply is refused because the project changed while it ran'
     },
     refusedBackup: {
         id: 'mw.codeMode.refusedBackup',
-        defaultMessage: 'The backup failed, so nothing was applied',
+        defaultMessage: 'The backup failed, so nothing changed',
         description: 'Shown when an apply is refused because the restore point could not be made'
     },
     extensionCollaboration: {
@@ -275,7 +280,7 @@ const confirmExtensionImpact = (dispatch, intl, impact) => ask(dispatch, {
         item.kind === 'removed' ? messages.extensionRemovedLine : messages.extensionChangedLine,
         {label: item.label, blocks: item.blocks, sprites: item.targets.length}
     ))),
-    choices: [{value: 'apply', label: intl.formatMessage(messages.impactApply)}]
+    choices: [{value: 'apply', label: intl.formatMessage(messages.extensionImpactApply)}]
 }).then(value => value === 'apply');
 
 const confirmBackupFailure = (dispatch, intl, error) => ask(dispatch, {

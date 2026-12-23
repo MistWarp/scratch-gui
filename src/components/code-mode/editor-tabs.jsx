@@ -5,8 +5,9 @@ import React, {useState} from 'react';
 import {injectIntl, intlShape} from 'react-intl';
 import {
     AudioWaveform,
+    ChevronDown,
+    Clapperboard,
     Blocks as BlocksIcon,
-    BookOpen,
     FileCode2,
     FileText,
     Image as ImageIcon,
@@ -22,7 +23,6 @@ const KIND_ICONS = {
     costume: ImageIcon,
     sound: AudioWaveform,
     extension: BlocksIcon,
-    reference: BookOpen,
     customAsset: FileText
 };
 
@@ -45,10 +45,7 @@ const EditorTabs = props => {
     const [dropAt, setDropAt] = useState(null);
     const explorerLabel = intl.formatMessage(messages.toggleExplorer);
     return (
-        <div
-            className={classNames(styles.tabStrip, {[styles.tabStripUnfocused]: !props.focused})}
-            data-floating-stage-avoid="top"
-        >
+        <div className={classNames(styles.tabStrip, {[styles.tabStripUnfocused]: !props.focused})}>
             {props.onToggleExplorer ? (
                 <button
                     aria-label={explorerLabel}
@@ -59,6 +56,41 @@ const EditorTabs = props => {
                     onClick={props.onToggleExplorer}
                 >
                     <PanelLeft size={15} />
+                </button>
+            ) : null}
+            {props.sprite ? (
+                <button
+                    aria-haspopup="menu"
+                    aria-label={`${intl.formatMessage(messages.chooseSprite)}: ${props.sprite.name}`}
+                    className={styles.spritePicker}
+                    title={intl.formatMessage(messages.chooseSprite)}
+                    type="button"
+                    onClick={event => props.onChooseSprite(event.currentTarget)}
+                >
+                    {props.sprite.thumbnail ? (
+                        <img
+                            alt=""
+                            className={styles.thumbnail}
+                            draggable={false}
+                            src={props.sprite.thumbnail}
+                        />
+                    ) : null}
+                    <span className={styles.spritePickerName}>{props.sprite.name}</span>
+                    <ChevronDown size={13} />
+                </button>
+            ) : null}
+            {props.onShowScene ? (
+                <button
+                    aria-pressed={Boolean(props.sceneOpen)}
+                    className={classNames(styles.editorTab, styles.sceneTab, {
+                        [styles.editorTabActive]: props.sceneOpen
+                    })}
+                    title={intl.formatMessage(messages.sceneTooltip)}
+                    type="button"
+                    onClick={props.onShowScene}
+                >
+                    <Clapperboard size={13} />
+                    {intl.formatMessage(messages.scene)}
                 </button>
             ) : null}
             <div
@@ -163,6 +195,10 @@ EditorTabs.propTypes = {
     intl: intlShape,
     previewKey: PropTypes.string,
     rtl: PropTypes.bool,
+    sprite: PropTypes.shape({
+        name: PropTypes.string.isRequired,
+        thumbnail: PropTypes.string
+    }),
     tabs: PropTypes.arrayOf(PropTypes.shape({
         detail: PropTypes.string,
         dirty: PropTypes.bool,
@@ -171,13 +207,16 @@ EditorTabs.propTypes = {
         title: PropTypes.string.isRequired
     })).isRequired,
     onActivate: PropTypes.func.isRequired,
+    onChooseSprite: PropTypes.func,
     onClose: PropTypes.func.isRequired,
     onContextMenu: PropTypes.func.isRequired,
     onPin: PropTypes.func.isRequired,
+    onShowScene: PropTypes.func,
     onTabDragEnd: PropTypes.func,
     onTabDragStart: PropTypes.func,
     onTabDrop: PropTypes.func,
-    onToggleExplorer: PropTypes.func
+    onToggleExplorer: PropTypes.func,
+    sceneOpen: PropTypes.bool
 };
 
 EditorTabs.defaultProps = {

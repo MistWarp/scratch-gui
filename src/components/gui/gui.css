@@ -261,6 +261,37 @@
     flex-direction: column;
 }
 
+.editor-panes {
+    display: flex;
+    flex-grow: 1;
+    min-width: 0;
+    min-height: 0;
+}
+
+.editor-tabs-host {
+    display: contents;
+}
+
+.palette-dock {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: 0.5rem;
+    margin-inline-end: 4px;
+}
+
+.tabs.tabs-palette-only {
+    flex: 1 1 auto;
+}
+
+.tabs-palette-only .watermark,
+.tabs-palette-only :global(.blocklyZoom),
+.tabs-palette-only :global(.blocklyTrash) {
+    display: none;
+}
+
 .code-workbench-slot {
     position: relative;
     isolation: isolate;
@@ -316,6 +347,11 @@
 
     /* this will only ever be as wide as the stage */
     flex-basis: 0;
+}
+
+.stage-and-target-wrapper.beside-scene {
+    flex: 0 0 19rem;
+    width: 19rem;
 }
 
 .stage-and-target-wrapper.stage-hidden {

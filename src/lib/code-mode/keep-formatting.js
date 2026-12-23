@@ -81,6 +81,14 @@ const sameGaps = (a, b) => {
     return Boolean(left && right) && placedGaps(a.text, left) === placedGaps(b.text, right);
 };
 
+const missingDeclarations = (shown, all) => {
+    const listed = entriesOf(shown, 'declarations');
+    const declarations = entriesOf(all, 'declarations');
+    return Object.keys(declarations).filter(key => !Object.prototype.hasOwnProperty.call(listed, key))
+        .map(key => declarations[key].id)
+        .filter(Boolean);
+};
+
 const indentAt = (text, pos) => {
     const lineStart = text.lastIndexOf('\n', pos - 1) + 1;
     const indent = text.slice(lineStart, pos);
@@ -351,7 +359,8 @@ const mapSourceMap = (context, output) => {
 const keepFormatting = ({previous, formatted, next}) => {
     const canonical = {text: next.text, sourceMap: next.sourceMap};
     if (!previous || !formatted) return canonical;
-    if (next.text === previous.text && sameKeys(previous.sourceMap, next.sourceMap) && sameGaps(formatted, next)) {
+    if (next.text === previous.text && sameKeys(previous.sourceMap, next.sourceMap) && sameGaps(formatted, next) &&
+        !missingDeclarations(formatted.sourceMap, next.sourceMap).length) {
         return {text: formatted.text, sourceMap: formatted.sourceMap};
     }
     const nextUnits = unitList(next.sourceMap, next.text.length);
@@ -397,4 +406,4 @@ const remapLocked = (lockedScripts, sourceMap) => (lockedScripts || []).map(item
     return range ? {...item, from: range.from, to: range.to, line: range.line, endLine: range.endLine} : null;
 }).filter(Boolean);
 
-export {fillBlocks, keepFormatting, remapLocked, sameGaps};
+export {fillBlocks, keepFormatting, missingDeclarations, remapLocked, sameGaps};

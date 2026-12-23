@@ -5,6 +5,7 @@ import TargetPane from '../../containers/target-pane.jsx';
 import MenuBar from '../menu-bar/menu-bar.jsx';
 import CostumeLibrary from '../../containers/costume-library.jsx';
 import SoundLibrary from '../../containers/sound-library.jsx';
+import SpriteLibrary from '../../containers/sprite-library.jsx';
 import BackdropLibrary from '../../containers/backdrop-library.jsx';
 import Watermark from '../../containers/watermark.jsx';
 import Backpack from '../../containers/backpack.jsx';
@@ -46,6 +47,7 @@ const components = {
     MenuBar,
     CostumeLibrary,
     SoundLibrary,
+    SpriteLibrary,
     BackdropLibrary,
     Watermark,
     Backpack,

@@ -8,6 +8,10 @@ const isCodeMode = state => editorTab(state).editorMode === 'code';
 
 const blocksTabIs = (state, index) => !isCodeMode(state) && (editorTab(state).activeTabIndex || 0) === index;
 
+const isPaletteBesideCode = state => isCodeMode(state) && Boolean(editorTab(state).paletteBesideCode);
+
+const isSceneOpen = state => isCodeMode(state) && Boolean(editorTab(state).sceneOpen);
+
 const isBlocksEditorVisible = state => blocksTabIs(state, BLOCKS_TAB_INDEX);
 
 const isCostumesTabVisible = state => blocksTabIs(state, COSTUMES_TAB_INDEX);
@@ -51,6 +55,8 @@ export {
     isCodeMode,
     isCostumesTabVisible,
     isPaintEditorActive,
+    isPaletteBesideCode,
+    isSceneOpen,
     isSoundEditorActive,
     isSoundsTabVisible
 };

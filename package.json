@@ -1,6 +1,6 @@
 {
   "name": "scratch-gui",
-  "version": "3.27.3",
+  "version": "3.28.0",
   "private": true,
   "description": "MistWarp editor, player, and community site",
   "author": "MistWarp contributors",
@@ -88,7 +88,7 @@
     "dapjs": "2.3.0",
     "diff3": "0.0.3",
     "fake-indexeddb": "^6.2.5",
-    "fractch": "https://codeload.github.com/Mistium/FRACTCH/tar.gz/fd6f84f07e83e515f66b80cbe9a853efb9f28b5b",
+    "fractch": "https://codeload.github.com/Mistium/FRACTCH/tar.gz/72452a4578b0744188caf9f7dd8620a666f47531",
     "get-user-media-promise": "1.1.4",
     "immutable": "3.8.2",
     "intl-messageformat": "^2.2.0",

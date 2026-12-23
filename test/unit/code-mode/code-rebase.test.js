@@ -59,6 +59,39 @@ describe('per-unit three-way rebase', () => {
         expect(kept.text).toBe(merged.text);
     });
 
+    test('edits to different lines of one script merge', () => {
+        const script = 'when flag at 0,0 {\n  move 10;\n  turn right 15;\n  hide;\n}';
+        const merge = (mineScript, theirsScript) => rebase({
+            base: side([DECL], [script, B], keys),
+            theirs: side([DECL], [theirsScript, B], keys),
+            mine: side([DECL], [mineScript, B], keys)
+        });
+        const changed = script.replace('move 10;', 'move 25;');
+        const apart = merge(script.replace('hide;', 'show;'), changed);
+        expect(apart.conflicts).toEqual([]);
+        expect(apart.text).toContain('move 25;\n  turn right 15;\n  show;\n}');
+        const below = merge(script.replace('move 10;', 'move 10;\n  show;'), changed);
+        expect(below.conflicts).toEqual([]);
+        expect(below.text).toContain('{\n  move 25;\n  show;\n  turn right 15;');
+        const above = merge(script.replace('  move 10;', '  show;\n  move 10;'), changed);
+        expect(above.text).toContain('{\n  show;\n  move 25;\n  turn right 15;');
+        const added = merge(changed, script.replace('move 10;', 'move 10;\n  show;'));
+        expect(added.text).toContain('{\n  move 25;\n  show;\n  turn right 15;');
+        expect(added.text.slice(added.units['script:b'].from, added.units['script:b'].to)).toBe(B);
+    });
+
+    test('lines added at the same place, or next to a deleted line, still conflict', () => {
+        const script = 'when flag at 0,0 {\n  move 10;\n}';
+        const add = line => script.replace('move 10;', `move 10;\n  ${line}`);
+        const kinds = (mineScript, theirsScript) => rebase({
+            base: side([DECL], [script, B], keys),
+            theirs: side([DECL], [theirsScript, B], keys),
+            mine: side([DECL], [mineScript, B], keys)
+        }).conflicts.map(item => item.kind);
+        expect(kinds(add('show;'), add('hide;'))).toEqual(['both']);
+        expect(kinds(add('show;'), script.replace('  move 10;\n', ''))).toEqual(['both']);
+    });
+
     test('a script edited in text and deleted in blocks is a deleted conflict', () => {
         const base = side([DECL], [A, B], keys);
         const mine = side([DECL], [A.replace('"a"', '"mine"'), B], keys);

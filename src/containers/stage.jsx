@@ -21,6 +21,12 @@ import {
 import {setHighQualityPenState} from '../reducers/tw';
 
 const colorPickerRadius = 20;
+const openQuestions = new WeakMap();
+const followQuestions = vm => {
+    if (openQuestions.has(vm)) return;
+    openQuestions.set(vm, null);
+    vm.runtime.on('QUESTION', question => openQuestions.set(vm, question));
+};
 const dragThreshold = 3; // Same as the block drag threshold
 
 class Stage extends React.Component {
@@ -47,6 +53,7 @@ class Stage extends React.Component {
             'drawDragCanvas',
             'positionDragCanvas'
         ]);
+        followQuestions(this.props.vm);
         this.state = {
             mouseDownTimeoutId: null,
             mouseDownPosition: null,
@@ -54,7 +61,7 @@ class Stage extends React.Component {
             dragOffset: null,
             dragId: null,
             colorInfo: null,
-            question: null
+            question: openQuestions.get(this.props.vm)
         };
         if (this.props.vm.renderer) {
             this.renderer = this.props.vm.renderer;
@@ -91,7 +98,7 @@ class Stage extends React.Component {
     componentDidMount () {
         this.attachRectEvents();
         this.attachMouseEvents(this.canvas);
-        this.updateRect();
+        this.resizeRenderer();
         this.props.vm.runtime.addListener('QUESTION', this.questionListener);
     }
     shouldComponentUpdate (nextProps, nextState) {
@@ -126,6 +133,7 @@ class Stage extends React.Component {
         this.setState({question: question});
     }
     handleQuestionAnswered (answer) {
+        openQuestions.set(this.props.vm, null);
         this.setState({question: null}, () => {
             this.props.vm.runtime.emit('ANSWER', answer);
         });
@@ -175,7 +183,7 @@ class Stage extends React.Component {
     }
     resizeRenderer () {
         this.updateRect();
-        this.renderer.resize(this.rect.width, this.rect.height);
+        if (this.rect.width && this.rect.height) this.renderer.resize(this.rect.width, this.rect.height);
     }
     getScratchCoords (x, y) {
         const nativeSize = this.renderer.getNativeSize();

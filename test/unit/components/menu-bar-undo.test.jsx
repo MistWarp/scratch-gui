@@ -82,7 +82,7 @@ describe('one Undo and Redo in the Edit menu', () => {
         const menuBar = makeMenuBar({codeMode: true});
         const action = menuBar.resolveUndo('undo');
         expect(latestUndo).toHaveBeenCalledWith('s1');
-        expect(menuBar.undoLabel('undo', action)).toBe('Undo apply to Sprite1');
+        expect(menuBar.undoLabel('undo', action)).toBe('Undo code change to Sprite1');
         menuBar.handleClickUndo();
         expect(runCodeHistory).toHaveBeenCalledWith(expect.objectContaining({direction: 'undo', entry}));
     });
@@ -90,7 +90,7 @@ describe('one Undo and Redo in the Edit menu', () => {
     test('an Apply all is named by how many files it changed', () => {
         latestRedo.mockReturnValue({targetId: 's1', targetIds: ['stage', 's1', 's2'], redo: {clock: 1}});
         const menuBar = makeMenuBar({codeMode: true});
-        expect(menuBar.undoLabel('redo', menuBar.resolveUndo('redo'))).toBe('Redo apply to 3 files');
+        expect(menuBar.undoLabel('redo', menuBar.resolveUndo('redo'))).toBe('Redo code change to 3 files');
     });
 
     test('an extension change is named by its extension', () => {
@@ -113,7 +113,7 @@ describe('one Undo and Redo in the Edit menu', () => {
         const menuBar = makeMenuBar({codeMode: false, blocksTabVisible: true});
         const action = menuBar.resolveUndo('undo');
         expect(latestUndo).toHaveBeenCalledWith('s1');
-        expect(menuBar.undoLabel('undo', action)).toBe('Undo apply to Sprite1');
+        expect(menuBar.undoLabel('undo', action)).toBe('Undo code change to Sprite1');
     });
 
     test('nothing to undo leaves the item disabled with the plain label', () => {
@@ -178,7 +178,7 @@ describe('one Undo and Redo in the Edit menu', () => {
     test('an Apply all counts every file even when one was deleted since', () => {
         latestUndo.mockReturnValue({targetId: 's1', targetIds: ['s1', 'gone'], sequence: 1});
         const menuBar = makeMenuBar({codeMode: true});
-        expect(menuBar.undoLabel('undo', menuBar.resolveUndo('undo'))).toBe('Undo apply to 2 files');
+        expect(menuBar.undoLabel('undo', menuBar.resolveUndo('undo'))).toBe('Undo code change to 2 files');
     });
 
     test('the Stage is named with the translated label', () => {
@@ -186,7 +186,7 @@ describe('one Undo and Redo in the Edit menu', () => {
         const translated = {formatMessage: (message, values) => (message.id === 'mw.menuBar.stageName' ?
             'Scène' : intl.formatMessage(message, values))};
         const menuBar = makeMenuBar({codeMode: true, intl: translated});
-        expect(menuBar.undoLabel('undo', menuBar.resolveUndo('undo'))).toBe('Undo apply to Scène');
+        expect(menuBar.undoLabel('undo', menuBar.resolveUndo('undo'))).toBe('Undo code change to Scène');
     });
 
     test('the player has nothing to undo', () => {

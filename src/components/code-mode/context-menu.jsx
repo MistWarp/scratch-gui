@@ -80,7 +80,15 @@ const ContextMenu = ({items, onClose, x, y}) => {
                             item.onClick();
                         }}
                     >
-                        {Icon ? <Icon size={14} /> : <span className={styles.contextMenuIconSpace} />}
+                        {item.image ? (
+                            <img
+                                alt=""
+                                className={styles.contextMenuImage}
+                                src={item.image}
+                            />
+                        ) : null}
+                        {Icon ? <Icon size={14} /> : null}
+                        {Icon || item.image ? null : <span className={styles.contextMenuIconSpace} />}
                         <span className={styles.contextMenuLabel}>{item.label}</span>
                         {item.hint ? <span className={styles.contextMenuHint}>{item.hint}</span> : null}
                     </button>
@@ -96,6 +104,7 @@ ContextMenu.propTypes = {
         disabled: PropTypes.bool,
         hint: PropTypes.string,
         icon: PropTypes.elementType,
+        image: PropTypes.string,
         label: PropTypes.string,
         onClick: PropTypes.func,
         separator: PropTypes.bool

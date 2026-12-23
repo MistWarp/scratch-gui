@@ -85,21 +85,33 @@ describe('code apply pipeline', () => {
         expect(result.diagnostics.some(item => item.message === 'score is used by Sprite2')).toBe(true);
     });
 
-    test('removing a whole script needs confirmation and a cancelled modal changes nothing', async () => {
+    test('removing one small script applies without asking', async () => {
         const before = vm.getCodeStateHash(sprite.id);
         const result = await plan(vm, client, sprite.id, text => text.replace(/when key[\s\S]*?\n}\n/, ''));
         expect(result.status).toBe('ready');
-        expect(result.impact.needsConfirm).toBe(true);
+        expect(result.impact.needsConfirm).toBe(false);
         expect(result.impact.reasons).toContain('scriptRemoved');
         expect(result.impact.counts.scripts).toBe(1);
         const confirmImpact = jest.fn(() => Promise.resolve(false));
         const outcome = await commitApply(result, {vm, confirmImpact});
+        expect(confirmImpact).not.toHaveBeenCalled();
+        expect(outcome.status).toBe('committed');
+        expect(vm.getCodeStateHash(sprite.id)).not.toBe(before);
+    });
+
+    test('a change that needs confirmation does nothing when it is cancelled', async () => {
+        const before = vm.getCodeStateHash(sprite.id);
+        const result = await plan(vm, client, sprite.id, text => text.replace(/when key[\s\S]*?\n}\n/, ''));
+        const confirmImpact = jest.fn(() => Promise.resolve(false));
+        const risky = {...result, impact: {...result.impact, needsConfirm: true}};
+        const outcome = await commitApply(risky, {vm, confirmImpact});
         expect(confirmImpact).toHaveBeenCalled();
         expect(outcome.status).toBe('cancelled');
         expect(vm.getCodeStateHash(sprite.id)).toBe(before);
     });
 
     test('an edit to one script keeps every other block id', async () => {
+        prepareProjectReplacement.mockClear();
         const result = await plan(vm, client, sprite.id, text => text.replace('"hi"', '"hello"'));
         expect(result.status).toBe('ready');
         expect(result.impact.needsConfirm).toBe(false);

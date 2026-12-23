@@ -27,6 +27,7 @@ module.exports = {
             '<rootDir>/test/__mocks__/fileMock.js',
         '\\.(css|less)$': '<rootDir>/test/__mocks__/styleMock.js',
         'editor-msgs(\\.js)?$': '<rootDir>/test/__mocks__/editor-msgs-mock.js',
+        '^scratch-render$': '<rootDir>/test/__mocks__/scratch-render.js',
         '^scratch-render-fonts$': '<rootDir>/src/lib/tw-scratch-render-fonts',
         '^!arraybuffer-loader!.*$': '<rootDir>/test/__mocks__/arrayBufferMock.js',
         '^!!base64-loader!.*$': '<rootDir>/test/__mocks__/fileMock.js',
