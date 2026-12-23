@@ -233,7 +233,7 @@ const isOutsideMistWarp = (message, name, stack, kind) => (
     (DETACHED_NODE.test(message) && isMachineTranslated())
 );
 
-const SITE_HOSTS = new Set(['mistwarp.org', 'www.mistwarp.org']);
+const SITE_HOSTS = new Set(['mistwarp.org', 'www.mistwarp.org', 'play.mistwarp.org']);
 
 const isOffSite = () => {
     try {
