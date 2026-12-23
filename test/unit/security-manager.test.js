@@ -320,3 +320,85 @@ test('saying no to full access for a link leaves the extension sandboxed', async
     await expect(component.canRetryUnsandboxed(url)).resolves.toBe(false);
     expect(isTrustedExtension(url)).toBe(false);
 });
+
+describe('extensions in a player that has no access to the account', () => {
+    const custom = 'https://example.com/custom.js';
+    const setOrigin = value => Object.defineProperty(window, 'origin', {configurable: true, writable: true, value});
+    const originalOrigin = window.origin;
+
+    const open = () => {
+        window.history.replaceState(null, '', '/embed');
+        rememberPlatformProject(null);
+        const manager = {};
+        const vm = {
+            runtime: {projectName: 'Project'},
+            extensionManager: {securityManager: manager},
+            on: () => {}
+        };
+        const component = new TWSecurityManagerComponent({vm, securityManager: {}});
+        const showModal = jest.fn(async () => false);
+        component.acquireModalLock = async () => ({showModal, releaseLock: () => {}});
+        component.componentDidMount();
+        return {manager, showModal};
+    };
+
+    afterEach(() => {
+        setOrigin(originalOrigin);
+        localStorage.clear();
+    });
+
+    test('they load with everything they need and no prompt', async () => {
+        setOrigin('null');
+        const {manager, showModal} = open();
+        for (const url of [custom, 'data:text/javascript,1', 'builtin:patching',
+            'https://extensions.mistium.com/featured/EvalPlus.js']) {
+            expect(await manager.canLoadExtensionFromProject(url, {wholeProject: true})).toBe(true);
+            expect(await manager.getSandboxMode(url)).toBe('unsandboxed');
+        }
+        expect(await manager.canFetch('https://example.com/data')).toBe(true);
+        expect(await manager.canEmbed('https://example.com/')).toBe(true);
+        expect(await manager.canFetch('file:///etc/passwd')).toBe(false);
+        expect(showModal).not.toHaveBeenCalled();
+    });
+
+    test('leaving the page and using the device still ask', async () => {
+        setOrigin('null');
+        const {manager, showModal} = open();
+        expect(await manager.canOpenWindow('https://example.com/')).toBe(false);
+        expect(await manager.canRedirect('https://example.com/')).toBe(false);
+        expect(await manager.canDownload('data:,x', 'x')).toBe(false);
+        expect(await manager.canReadClipboard()).toBe(false);
+        expect(showModal).toHaveBeenCalledTimes(4);
+    });
+
+    test('class accounts keep their limits', async () => {
+        setOrigin('null');
+        localStorage.setItem('mw:classroom-student', '1');
+        const {manager} = open();
+        expect(await manager.canLoadExtensionFromProject(custom)).toBe(false);
+        expect(await manager.canFetch('https://example.com/data')).toBe(false);
+        await expect(manager.getSandboxMode(custom)).rejects.toThrow();
+    });
+
+    test('a page with the account still asks about each one', async () => {
+        const {manager, showModal} = open();
+        for (const url of [custom, 'https://extensions.mistium.com/featured/Eval%50lus.js?1',
+            'https://extensions.mistium.com/featured/Python.js',
+            'https://extensions.mistium.com/featured/HTMLInputs.js']) {
+            expect(await manager.canLoadExtensionFromProject(url)).toBe(false);
+        }
+        expect(showModal).toHaveBeenCalledTimes(4);
+        expect(await manager.getSandboxMode(custom)).toBe('iframe');
+    });
+
+    test('full access is never ticked for you', async () => {
+        const {manager, showModal} = open();
+        showModal.mockImplementationOnce(async (type, data) => {
+            data.onChangeUnsandboxed({target: {checked: true}});
+            return true;
+        });
+        await manager.canLoadExtensionFromProject('https://example.com/first.js');
+        await manager.canLoadExtensionFromProject('https://example.com/second.js');
+        expect(showModal.mock.calls[1][1].unsandboxed).toBe(false);
+    });
+});

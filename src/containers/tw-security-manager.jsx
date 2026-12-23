@@ -5,7 +5,6 @@ import bindAll from 'lodash.bindall';
 import log from '../lib/utils/log.js';
 import SecurityManagerModal from '../components/tw-security-manager-modal/security-manager-modal.jsx';
 import SecurityModals from '../lib/constants/security-manager.js';
-import {getPersistedUnsandboxed, setPersistedUnsandboxed} from '../lib/persistence/tw-unsandboxed.js';
 import isTrustedExtensionUrl, {isGalleryExtensionUrl} from '../lib/trusted-extension.js';
 import {canOfferFullAccessFor} from '../lib/extension-link.js';
 import {getRememberedPlatformProjectState} from '../lib/community/publish.js';
@@ -15,6 +14,7 @@ import {isStudentSession} from '../lib/rotur/student-flag.js';
 import {ACCOUNT_ORIGIN, isPlayerOrigin} from '../lib/account/origins.js';
 import {NEEDS_ISOLATION, extensionFreeGate} from '../modules/player-frame';
 import {projectSession} from '../modules/project-session';
+import {codeRunningExtension, isLockedPage} from '../modules/extension-trust';
 
 /* eslint-disable require-atomic-updates */
 
@@ -69,8 +69,6 @@ const isTrustedExtension = url => {
     }
     return isTrustedExtensionUrl(url) || extensionsTrustedByUser.has(url);
 };
-
-const jsExecutionExtension = url => (/\/EvalPlus\.js$/i.test(url) ? 'EvalPlus' : null);
 
 const isOwnedPlatformProject = () => {
     const project = getRememberedPlatformProjectState();
@@ -171,7 +169,7 @@ const withSecurityBypass = (method, implementation, allowAll) => (...args) => {
 };
 
 const isStudentGalleryExtension = url => typeof url === 'string' &&
-    isGalleryExtensionUrl(url) && !jsExecutionExtension(url);
+    isGalleryExtensionUrl(url) && !codeRunningExtension(url);
 
 const denyForStudents = () => Promise.resolve(false);
 
@@ -315,7 +313,6 @@ class TWSecurityManagerComponent extends React.Component {
             method === 'canRunUnsandboxedFromFile' ||
             method === 'canRetryUnsandboxed'
         ) return false;
-        if (typeof window !== 'undefined' && window.__mwAllowAllSecurity === true) return true;
         if (!projectSession(this.props.vm).projectTrusted) return false;
         if (method === 'canLoadExtensionFromProject') return false;
         if (method === 'getSandboxMode') return projectTrustedExtensionUrls.has(args[0]);
@@ -389,7 +386,7 @@ class TWSecurityManagerComponent extends React.Component {
      * @returns {string} The VM worker mode to use
      */
     async getSandboxMode (url) {
-        if (await isPlatformTrustedExtension(url) || isTrustedExtension(url)) {
+        if (isLockedPage() || await isPlatformTrustedExtension(url) || isTrustedExtension(url)) {
             log.info(`Loading extension ${url} unsandboxed`);
             return 'unsandboxed';
         }
@@ -441,7 +438,8 @@ class TWSecurityManagerComponent extends React.Component {
             }
             return true;
         };
-        const dangerousJs = jsExecutionExtension(url);
+        if (isLockedPage()) return allowProjectExtension();
+        const dangerousJs = codeRunningExtension(url);
         if (await isPlatformTrustedExtension(url)) {
             log.info(`Loading extension ${url} automatically`);
             return allowProjectExtension();
@@ -463,7 +461,7 @@ class TWSecurityManagerComponent extends React.Component {
         }
         if (this.isLoadAllActive(wholeProject)) return allowProjectExtension();
         const {showModal} = await this.acquireModalLock(() => this.isLoadAllActive(wholeProject));
-        let unsandboxed = getPersistedUnsandboxed();
+        let unsandboxed = false;
         const allowed = await showModal(SecurityModals.LoadExtension, {
             wholeProject,
             url,
@@ -479,7 +477,6 @@ class TWSecurityManagerComponent extends React.Component {
             return allowProjectExtension();
         }
 
-        setPersistedUnsandboxed(unsandboxed);
         if (unsandboxed) {
             manuallyTrustExtension(url);
         }
@@ -516,6 +513,7 @@ class TWSecurityManagerComponent extends React.Component {
         const parsed = parseURL(url, FETCHABLE_PROTOCOLS);
         if (!parsed) return false;
         if (isAlwaysTrustedForFetching(parsed)) return !isUntrustedPath(parsed);
+        if (isLockedPage()) return true;
         const {showModal, releaseLock} = await this.acquireModalLock(this.skipsPromptOnceTrusted('canFetch', url));
         const host = ['http:', 'https:', 'ws:', 'wss:'].includes(parsed.protocol) ? parsed.host : null;
         if (host && fetchHostsTrustedByUser.has(host)) {
@@ -609,6 +607,7 @@ class TWSecurityManagerComponent extends React.Component {
     async canEmbed (url) {
         const parsed = parseURL(url, FETCHABLE_PROTOCOLS);
         if (!parsed) return false;
+        if (isLockedPage()) return true;
         const host = ['http:', 'https:'].includes(parsed.protocol) ? parsed.host : null;
         const {showModal, releaseLock} = await this.acquireModalLock(this.skipsPromptOnceTrusted('canEmbed', url));
         if (host && embedHostsTrustedByUser.has(host)) {

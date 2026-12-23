@@ -1,34 +1,8 @@
 import '../lib/utils/tw-polyfill';
 import * as fakeIndexedDB from 'fake-indexeddb';
 import {isPlayerOrigin} from '../lib/account/origins.js';
+import {decodeSeed} from '../modules/player-frame';
 import {local, session} from '../modules/storage';
-
-const originOf = url => {
-    try {
-        return new URL(url).origin;
-    } catch (e) {
-        return null;
-    }
-};
-
-// Running every extension unsandboxed is only safe when the page that framed
-// the embed is MistWarp itself, because the embed shares this origin's storage.
-const framedBySameOrigin = () => {
-    if (window.parent === window) return false;
-    const ancestors = window.location.ancestorOrigins;
-    if (ancestors && ancestors.length) {
-        return ancestors[0] === window.location.origin;
-    }
-    return originOf(document.referrer) === window.location.origin;
-};
-
-try {
-    if (new URLSearchParams(window.location.search).get('allow_all') === '1' && framedBySameOrigin()) {
-        window.__mwAllowAllSecurity = true;
-    }
-} catch (e) {
-    // ignore
-}
 
 const parseQueryParams = () => {
     try {
@@ -41,7 +15,7 @@ const parseQueryParams = () => {
 const parseStorageSeed = raw => {
     if (!raw) return {};
     try {
-        const parsed = JSON.parse(raw);
+        const parsed = raw.startsWith('{') ? JSON.parse(raw) : decodeSeed(raw);
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
         const out = {};
         for (const [key, value] of Object.entries(parsed)) {

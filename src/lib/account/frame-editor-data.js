@@ -30,6 +30,7 @@ const ACCOUNT_KEYS = new Set([
     'mw:minor-account',
     'mw:rotur-settings',
     'mw:rotur-grants',
+    'mw:rotur-grants-asked',
     'mw:rotur-activity-grants',
     'mw:shared-stamps'
 ]);

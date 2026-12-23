@@ -5,6 +5,7 @@ import {useCommunityIntl as useCommunityText} from '../../i18n.jsx';
 import {embedUrl} from '../../api';
 import {embedSandbox} from '../../api/urls.js';
 import ProjectThumbnail from '../../components/ProjectThumbnail.jsx';
+import {stageRatio} from './embed-helpers.js';
 import {useEmbedFetchBridge, useEmbedStorageBridge} from './use-embed-bridges.js';
 import useFullscreenBridge from './use-fullscreen-bridge.js';
 import usePlayerIsolation from '../../use-player-isolation.js';
@@ -31,11 +32,7 @@ const ProjectPreview = ({project}) => {
             if (!frame.current || event.source !== frame.current.contentWindow) return;
             const data = event.data;
             if (!data || data.type !== 'mw:stage-size') return;
-            const width = Number(data.width);
-            const height = Number(data.height);
-            if (Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0) {
-                setRatio(Math.min(2, Math.max(0.25, height / width)));
-            }
+            setRatio(stageRatio(data));
         };
         window.addEventListener('message', onMessage);
         return () => window.removeEventListener('message', onMessage);

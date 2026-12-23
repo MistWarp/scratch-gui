@@ -151,13 +151,11 @@ const CONFIRMED_ONLY_SCOPES = new Set([...PROJECT_SCOPES].filter(scope => {
     return users.every(spec => spec.confirm);
 }));
 
-/**
- * Whether a set of requested scopes can be granted without a consent prompt:
- * read-only scopes, and scopes whose every use is confirmed per call.
- * @param {string[]} scopes Requested scopes, all known project scopes.
- * @returns {boolean} True to grant silently.
- */
-const grantsSilently = scopes => scopes.every(scope => scope.endsWith(':view') || CONFIRMED_ONLY_SCOPES.has(scope));
+const PRIVATE_READS = new Set(['notifications:view', 'blocked:view', 'friends:view', 'gifts:view', 'keys:view']);
+
+const grantsSilently = scopes => scopes.every(scope => (
+    (scope.endsWith(':view') && !PRIVATE_READS.has(scope)) || CONFIRMED_ONLY_SCOPES.has(scope)
+));
 
 /**
  * Validate a scope request from a project.
@@ -256,7 +254,7 @@ const PROJECT_SYSTEM_FIELDS = new Set([
     'sys.id', 'sys.index', 'sys.badges', 'sys.banner', 'sys.banner_unlocked', 'sys.banner_updated_at',
     'sys.overlay', 'sys.social_links', 'sys.group', 'sys.status', 'sys.subscription', 'sys.moderator',
     'sys.admin', 'sys.banned', 'sys.account_type', 'sys.tos_accepted', 'sys.email_verified',
-    'sys.terms_updated', 'sys.policy_updated', 'sys.friends', 'sys.requests', 'sys.blocked', 'sys.currency',
+    'sys.terms_updated', 'sys.policy_updated', 'sys.currency',
     'sys.sable_credits', 'sys.items'
 ]);
 const ALLOWED_FIELDS = new Set(['next_billing', 'token_type', 'sys.email_verified', 'discord_verified']);
@@ -376,6 +374,7 @@ const invokeProjectMethod = async (client, method, args) => {
 };
 
 export {
+    PRIVATE_READS,
     PROJECT_METHODS,
     PROJECT_SCOPES,
     projectMethod,

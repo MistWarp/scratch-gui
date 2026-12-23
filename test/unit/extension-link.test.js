@@ -43,6 +43,15 @@ test('full access is only offered for https links written as the browser loads t
     expect(canOfferFullAccessFor('patching')).toBe(false);
 });
 
+test('a link can not load an extension that runs project code without asking', async () => {
+    const linked = 'https://extensions.mistium.com/featured/EvalPlus.js?1';
+    const manager = makeManager({mode: 'unsandboxed', failures: 0});
+    manager.securityManager.canLoadExtensionFromProject.mockResolvedValue(false);
+    await loadLinkedExtensions([linked, url], {manager, mayAskFullAccess: true, onError: jest.fn()});
+    expect(manager.securityManager.canLoadExtensionFromProject.mock.calls).toEqual([[linked]]);
+    expect(manager.loadExtensionURL.mock.calls).toEqual([[url]]);
+});
+
 test('an extension that fails in the sandbox loads again after the person allows full access', async () => {
     const manager = makeManager();
     const onError = jest.fn();

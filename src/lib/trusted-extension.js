@@ -1,7 +1,4 @@
-const isGalleryExtensionUrl = url => (
-    url.startsWith('https://extensions.turbowarp.org/') ||
-    url.startsWith('https://extensions.mistium.com/')
-);
+import {isGalleryUrl as isGalleryExtensionUrl} from '../modules/extension-trust';
 
 /**
  * Rotur's own Scratch extensions, built from rotur-sdk and served from rotur.dev/scratch.

@@ -183,7 +183,6 @@ describe('requests the middleware passes through', () => {
     });
 
     test.each([
-        '/embed',
         '/account-frame',
         '/privacy',
         '/embedtest'
@@ -198,7 +197,6 @@ describe('requests the middleware passes through', () => {
         '/editor',
         '/player',
         '/fullscreen',
-        '/embed',
         '/addons',
         '/credits'
     ])('a preview deploy serves %s itself with its own tags', async path => {
@@ -1094,6 +1092,63 @@ describe('legacy embed links', () => {
     });
 });
 
+describe('the embed page has no access to the account', () => {
+    const embed = (origin, headers = {}) => run('/embed?mw=p1', {
+        origin,
+        headers,
+        response: new Response('<html>', {headers: {'content-type': 'text/html', 'etag': 'a'}})
+    });
+
+    test.each(['https://mistwarp.org', 'https://www.mistwarp.org', 'https://x.scratch-gui.pages.dev'])('on %s', async origin => {
+        const {result} = await embed(origin);
+        const policy = result.headers.get('content-security-policy');
+        expect(policy).toMatch(/^sandbox /);
+        expect(policy).toContain('allow-scripts');
+        expect(policy).not.toContain('allow-same-origin');
+        expect(result.headers.get('etag')).toBe('a');
+        expect(result.rewriter).toBeUndefined();
+    });
+
+    test.each([
+        '//embed', '///embed', '/%65mbed', '/%2565mbed', '//%65mbed/', '/%65mbed.html', '/docs/..%2fembed',
+        '/x/..%5Cembed', '/editor/%65mbed', '/embed%2F'
+    ])('%s is sent to the locked address', async path => {
+        const {result, next} = await run(`${path}?project_url=x`);
+        expect(next).not.toHaveBeenCalled();
+        expect(result.status).toBe(301);
+        expect(result.headers.get('location')).toBe('https://mistwarp.org/embed?project_url=x');
+    });
+
+    test.each(['/%65ditor', '//player', '/%61ccount-frame'])('%s is not served in place', async path => {
+        const {result, next} = await run(path);
+        expect(next).not.toHaveBeenCalled();
+        expect(result.status).toBe(301);
+    });
+
+    test('the editor host sends the player to the main site', async () => {
+        const {result, next} = await embed('https://editor.mistwarp.org');
+        expect(next).not.toHaveBeenCalled();
+        expect(result.headers.get('location')).toBe('https://mistwarp.org/embed?mw=p1');
+    });
+
+    test('class accounts are marked and that page is not kept', async () => {
+        const value = encodeURIComponent(JSON.stringify({v: '1', t: 1}));
+        const {result, next} = await embed('https://mistwarp.org', {
+            'Cookie': `a=b; __Host-mw-classroom-student=${value}`, 'If-None-Match': 'a'
+        });
+        expect(result.rewriter.registrations[0].selector).toBe('html');
+        expect(result.headers.get('cache-control')).toBe('no-store');
+        expect(result.headers.get('content-security-policy')).toMatch(/^sandbox /);
+        expect(next.mock.calls[0][0].headers.get('if-none-match')).toBe(null);
+    });
+
+    test.each([JSON.stringify({v: null, t: 1}), 'broken', '%'])('other accounts are not marked: %s', async value => {
+        const cookie = value === '%' ? value : encodeURIComponent(value);
+        const {result} = await embed('https://mistwarp.org', {Cookie: `__Host-mw-classroom-student=${cookie}`});
+        expect(result.rewriter).toBeUndefined();
+    });
+});
+
 describe('player host', () => {
     const player = (path, options) => run(path, {...options, origin: 'https://play.mistwarp.org'});
 
@@ -1150,7 +1205,6 @@ describe('editor host', () => {
     test.each([
         '/player',
         '/fullscreen',
-        '/embed',
         '/addons',
         '/credits'
     ])('%s is served by the editor host', async path => {
@@ -1164,7 +1218,6 @@ describe('editor host', () => {
         ['/player/', '/player'],
         ['/player.html', '/player'],
         ['/fullscreen.html?fps=60', '/fullscreen?fps=60'],
-        ['/embed.html?autoplay', '/embed?autoplay'],
         ['/addons/', '/addons'],
         ['/credits.html', '/credits'],
         ['/123/', '/123'],
@@ -1299,9 +1352,9 @@ describe('editor pages on mistwarp.org', () => {
     });
 
     test('the embed page stays on mistwarp.org', async () => {
-        const response = htmlResponse();
-        const {result} = await run('/embed?autoplay', {response});
-        expect(result).toBe(response);
+        const {result, next} = await run('/embed?autoplay');
+        expect(result.status).toBe(200);
+        expect(next).toHaveBeenCalledTimes(1);
     });
 
     test('community pages that start with "editor" are not moved', async () => {

@@ -208,16 +208,11 @@ describe('unsandboxedFromFile prompt', () => {
         expect(await denied).toBe(false);
     });
 
-    test('is never bypassed by trusted projects or the allow-all switch', () => {
+    test('is never bypassed by trusted projects', () => {
         const vm = {runtime: {projectName: 'p'}};
         projectSession(vm).projectTrusted = true;
         const component = new TWSecurityManagerComponent({vm, securityManager: {}});
-        window.__mwAllowAllSecurity = true;
-        try {
-            expect(component.isSecurityBypassed('canRunUnsandboxedFromFile', [])).toBe(false);
-        } finally {
-            delete window.__mwAllowAllSecurity;
-        }
+        expect(component.isSecurityBypassed('canRunUnsandboxedFromFile', [])).toBe(false);
     });
 });
 

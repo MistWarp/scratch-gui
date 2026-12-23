@@ -57,6 +57,9 @@ describe('FeaturedProject', () => {
         wrapper.update();
 
         expect(wrapper.find('iframe')).toHaveLength(1);
+        expect(wrapper.find('iframe').prop('sandbox')).toContain('allow-scripts');
+        expect(wrapper.find('iframe').prop('sandbox')).not.toContain('allow-same-origin');
+        expect(wrapper.find('iframe').prop('src')).toContain('mw_profile_preview=1');
         wrapper.unmount();
     });
 });

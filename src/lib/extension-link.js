@@ -1,4 +1,5 @@
 import log from './utils/log';
+import {codeRunningExtension} from '../modules/extension-trust';
 
 // The sandbox's own errors for a script it couldn't fetch or that never registered.
 const UNHELPED_BY_FULL_ACCESS =
@@ -55,8 +56,9 @@ const loadLinkedExtensions = (urls, {manager, mayAskFullAccess, onError}) => {
     };
 
     return Promise.all([...new Set(urls)].map(url => {
-        const allowed = url === 'patching' ?
-            Promise.resolve(security.canLoadExtensionFromProject('builtin:patching')) :
+        const askFirst = url === 'patching' ? 'builtin:patching' : codeRunningExtension(url) && url;
+        const allowed = askFirst ?
+            Promise.resolve(security.canLoadExtensionFromProject(askFirst)) :
             Promise.resolve(true);
         return allowed
             .then(ok => (ok ? manager.loadExtensionURL(url) : null))

@@ -1,9 +1,10 @@
 import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import {ExternalLink, Heart, Play} from 'lucide-react';
 import {Link} from 'react-router-dom';
-import api, {embedUrl, projectUrl} from '../api';
+import api, {projectUrl} from '../api';
 import Avatar from './Avatar.jsx';
+import FeaturedStage from './FeaturedStage.jsx';
 import ProjectThumbnail from './ProjectThumbnail.jsx';
 import styles from './FeaturedProject.module.css';
 
@@ -12,7 +13,6 @@ const FeaturedProject = ({project}) => {
     const [details, setDetails] = useState(null);
     const [requestedProjectId, setRequestedProjectId] = useState(null);
     const [stageRatio, setStageRatio] = useState(0.75);
-    const stageFrame = useRef(null);
     const playRequested = requestedProjectId === project.id;
 
     useEffect(() => {
@@ -30,17 +30,6 @@ const FeaturedProject = ({project}) => {
             active = false;
         };
     }, [playRequested, project.id]);
-
-    useEffect(() => {
-        const onMessage = event => {
-            if (!stageFrame.current || event.source !== stageFrame.current.contentWindow) return;
-            const data = event.data;
-            if (!data || data.type !== 'mw:stage-size' || !(data.width > 0) || !(data.height > 0)) return;
-            setStageRatio(data.height / data.width);
-        };
-        window.addEventListener('message', onMessage);
-        return () => window.removeEventListener('message', onMessage);
-    }, []);
 
     const displayProject = details || project;
     const canEmbed = Boolean(
@@ -71,15 +60,7 @@ const FeaturedProject = ({project}) => {
                 style={{paddingBottom: `calc(${stageRatio * 100}% + 52px)`}}
             >
                 {canEmbed ? (
-                    <iframe
-                        ref={stageFrame}
-                        className={styles.stage}
-                        src={embedUrl(details, {bridge: false, profilePreview: true})}
-                        title={displayProject.title}
-                        allow="autoplay; fullscreen"
-                        sandbox={'allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-downloads ' +
-                            'allow-popups allow-popups-to-escape-sandbox'}
-                    />
+                    <FeaturedStage project={details} onRatio={setStageRatio} />
                 ) : !playRequested || !details ? (
                     <button
                         type="button"

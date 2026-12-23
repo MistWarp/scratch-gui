@@ -1,8 +1,8 @@
 import {useEffect} from 'react';
 import {cachedFetchBuffer, isContentAddressedFile, preloadContent} from '../../../lib/community/cached-fetch.js';
-import {clearProjectStorage, EMBED_STORAGE_PREFIX, isBlockedProjectStorageKey} from './embed-helpers.js';
+import {isBlockedProjectStorageKey} from './embed-helpers.js';
+import {createProjectStorage} from '../../embed-storage.js';
 import {warmProjectAssets} from '../../project-assets.js';
-import {local} from '../../../modules/storage';
 
 const parseUrl = url => {
     if (typeof url !== 'string' || !url) return null;
@@ -102,6 +102,7 @@ export const useEmbedStorageBridge = (project, stageFrame) => {
     useEffect(() => {
         if (!project || !project.id) return;
         const projectId = String(project.id);
+        const storage = createProjectStorage(projectId);
         const onMessage = event => {
             const frame = stageFrame.current;
             if (!frame || event.source !== frame.contentWindow) return;
@@ -109,22 +110,25 @@ export const useEmbedStorageBridge = (project, stageFrame) => {
             if (!data || typeof data.type !== 'string') return;
             if (data.storageProject && String(data.storageProject) !== projectId) return;
             if (data.type === 'mw:storage-clear') {
-                clearProjectStorage(projectId);
+                storage.clear();
                 return;
             }
             if (data.type !== 'mw:storage-set' && data.type !== 'mw:storage-remove') return;
             const key = typeof data.key === 'string' ? data.key : '';
             if (!key) return;
             if (isBlockedProjectStorageKey(key)) return;
-            const storageKey = `${EMBED_STORAGE_PREFIX}${projectId}:${key}`;
             if (data.type === 'mw:storage-set') {
                 if (!Object.prototype.hasOwnProperty.call(data, 'value')) return;
-                local.writeString(storageKey, String(data.value));
+                storage.set(key, String(data.value));
                 return;
             }
-            local.remove(storageKey);
+            storage.remove(key);
         };
         window.addEventListener('message', onMessage);
-        return () => window.removeEventListener('message', onMessage);
+        window.addEventListener('storage', storage.refresh);
+        return () => {
+            window.removeEventListener('message', onMessage);
+            window.removeEventListener('storage', storage.refresh);
+        };
     }, [project && project.id]);
 };

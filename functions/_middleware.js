@@ -446,6 +446,28 @@ const pagePath = pathname => {
     return prefixed && APP_PAGES.has(prefixed[1]) ? prefixed[1] : path;
 };
 
+const plainPath = pathname => {
+    let path = pathname;
+    for (let i = 0; i < 4; i++) {
+        let decoded;
+        try {
+            decoded = decodeURIComponent(path);
+        } catch (e) {
+            decoded = path;
+        }
+        const next = new URL(`https://x/${decoded.replace(/[?#]/g, encodeURIComponent).replace(/^[\\/]+/, '')}`)
+            .pathname.replace(/\/{2,}/g, '/');
+        if (next === path) break;
+        path = next;
+    }
+    return path;
+};
+
+const disguisedAppPage = url => {
+    const path = pagePath(plainPath(url.pathname));
+    return path !== pagePath(url.pathname) && (APP_PAGES.has(path) || SKIP_PATHS.has(path)) ? path : null;
+};
+
 const permanent = location => new Response(null, {
     status: 301,
     headers: {'Location': location, 'Cache-Control': 'public, max-age=3600'}
@@ -477,6 +499,7 @@ const editorHostRoute = (url, request) => {
     if (path === '/' || path === '/editor') {
         return url.pathname === '/' ? {asset: '/editor'} : {redirect: `${EDITOR_ORIGIN}/${url.search}`};
     }
+    if (path === '/embed') return {redirect: `${ACCOUNT_ORIGIN}${path}${url.search}`};
     const project = path.match(PROJECT_PAGE);
     if (APP_PAGES.has(path) || project) {
         if (path !== url.pathname) return {redirect: `${EDITOR_ORIGIN}${path}${url.search}`};
@@ -494,6 +517,39 @@ const notFoundFile = () => new Response('Not found', {
         'X-Content-Type-Options': 'nosniff'
     }
 });
+
+const LOCKED_PAGE_POLICY = 'sandbox allow-scripts allow-forms allow-pointer-lock allow-downloads ' +
+    'allow-popups allow-popups-to-escape-sandbox';
+const CLASS_ACCOUNT_COOKIE = /(?:^|;\s*)__Host-mw-classroom-student=([^;]+)/;
+
+const isClassAccount = request => {
+    const cookie = (request.headers.get('Cookie') || '').match(CLASS_ACCOUNT_COOKIE);
+    if (!cookie) return false;
+    try {
+        return JSON.parse(decodeURIComponent(cookie[1])).v === '1';
+    } catch (e) {
+        return false;
+    }
+};
+
+const unconditional = request => {
+    const headers = new Headers(request.headers);
+    headers.delete('If-None-Match');
+    headers.delete('If-Modified-Since');
+    return new Request(request, {headers});
+};
+
+const lockedEmbedResponse = async (request, next) => {
+    const classAccount = isClassAccount(request);
+    const served = await (classAccount ? next(unconditional(request)) : next());
+    const response = new Response(served.body, served);
+    response.headers.append('Content-Security-Policy', LOCKED_PAGE_POLICY);
+    if (!classAccount) return response;
+    response.headers.set('Cache-Control', 'no-store');
+    return new HTMLRewriter()
+        .on('html', new AttrSetter('data-class-account', 'true'))
+        .transform(response);
+};
 
 const playerHostResponse = async (url, next) => {
     const path = pagePath(url.pathname);
@@ -674,6 +730,9 @@ export const onRequest = async context => {
         return new Response('Sitemap unavailable', {status: 503});
     }
 
+    const appPage = disguisedAppPage(url);
+    if (appPage) return permanent(`${url.origin}${appPage}${url.search}`);
+
     const legacyEmbed = legacyEmbedRedirect(url);
     if (legacyEmbed) return legacyEmbed;
 
@@ -693,6 +752,8 @@ export const onRequest = async context => {
 
     const moved = ACCOUNT_HOSTS.has(host) ? accountHostRoute(url) : otherHostRoute(url);
     if (moved) return permanent(moved);
+
+    if (pagePath(url.pathname) === '/embed') return lockedEmbedResponse(request, next);
 
     const response = await next();
     const contentType = response.headers.get('content-type') || '';

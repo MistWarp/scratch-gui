@@ -3,7 +3,7 @@ import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 /* eslint-disable max-len */
 import React, {useEffect, useState, useMemo, useRef} from 'react';
 import {useParams, Link, Navigate, useLocation, useNavigate} from 'react-router-dom';
-import {Blocks, CalendarDays, History, ShieldAlert, Trash2, SearchX} from 'lucide-react';
+import {Blocks, CalendarDays, History, Trash2, SearchX} from 'lucide-react';
 import api, {editorUrl, embedUrl} from '../api';
 import usePlayerIsolation from '../use-player-isolation.js';
 import {useResolvedProjectId, projectBaseUrl} from '../use-resolved-project-id.js';
@@ -115,8 +115,7 @@ const Project = () => {
     const [deleteConfirm, setDeleteConfirm] = useState(false);
     const [deletingProject, setDeletingProject] = useState(false);
     const {
-        stageHeightRatio, setStageHeightRatio, blockStats, customExtensions, failedExtensions, sandboxRefusals, contentError,
-        unsandboxed, setUnsandboxed, confirmUnsandboxed, setConfirmUnsandboxed, runUnsandboxed, confirmRunUnsandboxed
+        stageHeightRatio, setStageHeightRatio, blockStats, failedExtensions, contentError
     } = useStageContent(id, project, stageFrame, () => {
         if (userLoading) return;
         visitorActed();
@@ -202,7 +201,6 @@ const Project = () => {
         setCreatingFork(false);
         setDeleteConfirm(false);
         setDeletingProject(false);
-        setConfirmUnsandboxed(false);
         setSavingTitle(false);
         setSavingLibrary(false);
         setSavingFeatured(false);
@@ -657,7 +655,6 @@ const Project = () => {
         project.projectJsonUrl,
         project.assetsBase,
         project.assetsMirrorBase,
-        Boolean(unsandboxed),
         isolated,
         Boolean(themeAllowed)
     ]);
@@ -665,9 +662,8 @@ const Project = () => {
         stageSource.current = {
             key: stageSourceKey,
             url: embedUrl(project, {
-                unsandboxed,
                 applyProjectTheme: themeAllowed,
-                persistStorage: !unsandboxed,
+                persistStorage: true,
                 isolated
             })
         };
@@ -747,17 +743,6 @@ const Project = () => {
                 >{communityText('{value1} will be deleted permanently. This cannot be undone.', {value1: project.title})}</ConfirmModal>
             ) : null}
 
-            {confirmUnsandboxed ? (
-                <ConfirmModal
-                    icon={ShieldAlert}
-                    title={communityText('Run custom extensions without the sandbox?')}
-                    cancelLabel={communityText('Keep sandbox')}
-                    confirmLabel={<React.Fragment><ShieldAlert size={15} />{communityText('Run anyway')}</React.Fragment>}
-                    onConfirm={confirmRunUnsandboxed}
-                    onCancel={() => setConfirmUnsandboxed(false)}
-                >{communityText('This gives the project full access to your MistWarp account. It could read your login session, act as you, or change your data. Continue only if you trust the creator.')}</ConfirmModal>
-            ) : null}
-
             {forkSetup ? (
                 <ForkSetupModal
                     project={project}
@@ -809,12 +794,7 @@ const Project = () => {
                     stageFrame={stageFrame}
                     stageSource={stageSource}
                     sendThemeToStage={sendThemeToStage}
-                    unsandboxed={unsandboxed}
-                    setUnsandboxed={setUnsandboxed}
-                    runUnsandboxed={runUnsandboxed}
-                    customExtensions={customExtensions}
                     failedExtensions={failedExtensions}
-                    sandboxRefusals={sandboxRefusals}
                     react={react}
                     reactionBusy={reactionBusy}
                     savingLibrary={savingLibrary}

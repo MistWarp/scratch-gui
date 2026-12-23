@@ -151,8 +151,11 @@ test('projects may only ask for scopes their blocks can use', () => {
     expect(validateProjectScopes('posts:create')).toBeNull();
 });
 
-test('only read scopes and per-call-confirmed scopes are granted without asking', () => {
+test('only public read scopes and per-call-confirmed scopes are granted without asking', () => {
     expect(grantsSilently(['account:view'])).toBe(true);
+    for (const scope of ['notifications', 'blocked', 'friends', 'gifts', 'keys']) {
+        expect(grantsSilently([`${scope}:view`])).toBe(false);
+    }
     expect(grantsSilently(['gifts:claim'])).toBe(true);
     expect(grantsSilently(['posts:delete'])).toBe(true);
     expect(grantsSilently(['posts:create'])).toBe(false);
@@ -365,4 +368,13 @@ describe('scopes and methods renamed for rotur-sdk 3', () => {
         expect(hasFullGrant({projectId: 'p1'}, ['posts:create'])).toBe(false);
         localStorage.removeItem('mw:rotur-grants');
     });
+});
+
+test('private reads a project got without asking are asked for again, once', () => {
+    localStorage.clear();
+    localStorage.setItem('mw:rotur-grants', JSON.stringify({'id:p1': ['account:view', 'notifications:view', 'posts:create']}));
+    expect(grantedScopesFor({projectId: 'p1'})).toEqual(['account:view', 'posts:create']);
+    localStorage.setItem('mw:rotur-grants', JSON.stringify({'id:p1': ['notifications:view']}));
+    expect(hasFullGrant({projectId: 'p1'}, ['notifications:view'])).toBe(true);
+    localStorage.clear();
 });

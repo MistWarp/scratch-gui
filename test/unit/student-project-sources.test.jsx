@@ -7,7 +7,7 @@ import {fetchProjectMeta} from '../../src/lib/components/tw-project-meta-fetcher
 import PackagerIntegrationHOC from '../../src/lib/components/tw-packager-integration-hoc.jsx';
 import storage from '../../src/lib/persistence/storage';
 import {LoadingState} from '../../src/reducers/project-state';
-import {getEditorProject} from '../../src/lib/community/api.js';
+import {getEditorProject, getProject} from '../../src/lib/community/api.js';
 import {cachedFetchBuffer} from '../../src/lib/community/cached-fetch.js';
 import {cloneRepo} from '../../src/lib/git/browser-git.js';
 import {canStudentSessionLoadUrl} from '../../src/lib/rotur/student-flag.js';
@@ -25,7 +25,8 @@ jest.mock('../../src/lib/git/mwp.js', () => ({
 }));
 jest.mock('../../src/lib/community/api.js', () => ({
     fetchWorkspace: jest.fn(),
-    getEditorProject: jest.fn()
+    getEditorProject: jest.fn(),
+    getProject: jest.fn()
 }));
 jest.mock('../../src/lib/community/cached-fetch.js', () => ({
     cachedFetchBuffer: jest.fn()
@@ -138,6 +139,45 @@ describe('project sources for class accounts', () => {
         expect(storage.addMistWarpAssetStore).not.toHaveBeenCalledWith('https://tracker.example/assets/');
         expect(onFetchedProjectData).toHaveBeenCalledTimes(1);
         takeLoadHandoff(vm).release();
+    });
+
+    describe('in the locked player', () => {
+        const page = Object.getOwnPropertyDescriptor(window, 'parent');
+        const pageOrigin = window.origin;
+        const openLocked = async (search, framed) => {
+            localStorage.setItem(STUDENT_KEY, '1');
+            window.history.replaceState({}, '', `/embed?platform_project=p1&project_url=https://cdn.example/p1.json${search}`);
+            Object.defineProperty(window, 'origin', {configurable: true, writable: true, value: 'null'});
+            Object.defineProperty(window, 'parent', {configurable: true, value: framed ? {postMessage: jest.fn()} : window});
+            const {instance, vm} = makeFetcher({isEmbedded: true});
+            const loading = instance.fetchProject('0', LoadingState.FETCHING_WITH_ID);
+            return {loading, vm};
+        };
+
+        afterEach(() => {
+            Object.defineProperty(window, 'origin', {configurable: true, writable: true, value: pageOrigin});
+            Object.defineProperty(window, 'parent', page);
+        });
+
+        test('a class account plays the project its page chose', async () => {
+            await openLocked('&mw_bridge=1&mw_assets=https://cdn.example/assets', true);
+            await new Promise(resolve => setTimeout(resolve));
+            expect(getEditorProject).not.toHaveBeenCalled();
+            expect(getProject).not.toHaveBeenCalled();
+            expect(storage.addMistWarpAssetStore).toHaveBeenCalledWith('https://cdn.example/assets', null);
+        });
+
+        test('opened directly it plays what MistWarp has, not the address in the link', async () => {
+            getProject.mockResolvedValue({project: {
+                id: 'p1', title: 'Shared', projectJsonUrl: 'https://api.mistwarp.org/p1.json'
+            }});
+            const {loading, vm} = await openLocked('', false);
+            await loading;
+            expect(getEditorProject).not.toHaveBeenCalled();
+            expect(cachedFetchBuffer).toHaveBeenCalledWith('https://api.mistwarp.org/p1.json');
+            expect(cachedFetchBuffer).not.toHaveBeenCalledWith('https://cdn.example/p1.json');
+            releaseHandoff(vm);
+        });
     });
 
     test('an embed passes the asset mirror from the URL to storage', async () => {
