@@ -299,7 +299,7 @@
 
 .tabs-palette-only :global(.injectionDiv),
 .tabs-palette-only :global(.blocklyToolboxDiv) {
-    border-radius: $space !important;
+    border-radius: var(--tab-card-corner, $space) $space $space $space !important;
 }
 
 .tabs-palette-only :global(.injectionDiv)::after {

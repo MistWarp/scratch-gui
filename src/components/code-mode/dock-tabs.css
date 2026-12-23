@@ -17,16 +17,23 @@
 
 .dock-tab-list {
     display: flex;
+    color: $text-primary;
     align-items: flex-end;
     gap: 0.8rem;
-    height: 100%;
+    position: relative;
+    z-index: 44;
+    height: calc(100% + 1px);
     margin: 0;
-    padding: 0;
+    padding: 0 0 1px;
     overflow-x: auto;
     overflow-y: hidden;
     font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
     font-weight: 500;
     scrollbar-width: none;
+}
+
+.dock-tab-list > li {
+    padding-inline: 0.6rem;
 }
 
 .dock-tab-panel {

@@ -131,6 +131,7 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
     padding: 0.5rem;
     border: 1px solid $ui-black-transparent;
     border-radius: $space;
+    border-start-start-radius: var(--tab-card-corner, $space);
     background: $surface;
 }
 
@@ -188,6 +189,10 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
     width: 100%;
 }
 
+.dock :global([class*="dock-header"]):has(.explorer-heading) + .tree {
+    border-start-start-radius: $space;
+}
+
 .explorer-heading {
     flex: 1;
     margin: 0;
@@ -202,6 +207,7 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
     padding: 0.35rem 0 1rem;
     border: 1px solid $ui-black-transparent;
     border-radius: $space;
+    border-start-start-radius: var(--tab-card-corner, $space);
     background: $surface;
     outline: none;
 }
@@ -561,7 +567,11 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
 .tab-list {
     display: flex;
     flex: 1;
+    position: relative;
+    z-index: 1;
     align-self: stretch;
+    margin-bottom: -1px;
+    padding-bottom: 1px;
     align-items: flex-end;
     gap: 0.8rem;
     min-width: 0;
