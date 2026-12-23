@@ -15,16 +15,24 @@ const parseUrl = url => {
 
 // Serves the project file and its assets to the player frame from this page's cache.
 export const useEmbedFetchBridge = (project, stageFrame) => {
+    const projectJsonUrl = project && project.projectJsonUrl;
+    const assetsBase = project && (project.assetsMirrorBase || project.assetsBase);
     useEffect(() => {
-        if (!project || !project.projectJsonUrl) return;
+        if (!projectJsonUrl) return;
         let warming = null;
         let left = false;
-        preloadContent(project.projectJsonUrl)
+        preloadContent(projectJsonUrl)
             .then(buffer => {
-                if (left || !buffer) return;
-                warming = warmProjectAssets(buffer, project.assetsMirrorBase || project.assetsBase);
+                if (!left && buffer) warming = warmProjectAssets(buffer, assetsBase);
             })
             .catch(() => null);
+        return () => {
+            left = true;
+            if (warming) warming.stop();
+        };
+    }, [projectJsonUrl, assetsBase]);
+    useEffect(() => {
+        if (!project || !project.projectJsonUrl) return;
         const assetBases = [project.assetsBase, project.assetsMirrorBase]
             .map(parseUrl)
             .filter(Boolean)
@@ -85,11 +93,7 @@ export const useEmbedFetchBridge = (project, stageFrame) => {
                 .catch(() => reply({type: 'mw:fetch-result', id: data.id}));
         };
         window.addEventListener('message', onMessage);
-        return () => {
-            left = true;
-            if (warming) warming.stop();
-            window.removeEventListener('message', onMessage);
-        };
+        return () => window.removeEventListener('message', onMessage);
     }, [project]);
 };
 

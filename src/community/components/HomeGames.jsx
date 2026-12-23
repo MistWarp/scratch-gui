@@ -18,7 +18,10 @@ const loadFeatured = async () => {
     const pick = await api.featuredProject().catch(() => null);
     const featured = (pick && (pick.projects || (pick.project ? [pick.project] : []))) || [];
     if (featured.length >= COUNT) return featured.slice(0, COUNT);
-    const trending = await api.explore({sort: 'trending', limit: COUNT * 2});
+    const trending = await api.explore({sort: 'trending', limit: COUNT * 2}).catch(error => {
+        if (featured.length) return {};
+        throw error;
+    });
     const picked = new Set(featured.map(game => game.id));
     return [...featured, ...(trending.projects || []).filter(game => !picked.has(game.id))].slice(0, COUNT);
 };

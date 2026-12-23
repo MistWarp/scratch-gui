@@ -2,12 +2,17 @@ import React, {useRef} from 'react';
 import {act} from 'react-dom/test-utils';
 import {mount} from 'enzyme';
 import {useEmbedFetchBridge} from '../../src/community/pages/project/use-embed-bridges.js';
-import {cachedFetchBuffer} from '../../src/lib/community/cached-fetch.js';
+import {warmProjectAssets} from '../../src/community/project-assets.js';
+import {cachedFetchBuffer, preloadContent} from '../../src/lib/community/cached-fetch.js';
 
 jest.mock('../../src/lib/community/cached-fetch.js', () => ({
     cachedFetchBuffer: jest.fn(),
     isContentAddressedFile: jest.requireActual('../../src/lib/community/cached-fetch.js').isContentAddressedFile,
     preloadContent: jest.fn(() => Promise.resolve(null))
+}));
+
+jest.mock('../../src/community/project-assets.js', () => ({
+    warmProjectAssets: jest.fn(() => ({stop: jest.fn()}))
 }));
 
 const project = {
@@ -97,5 +102,32 @@ test('refuses paths that climb out of the asset folders and only treats md5 file
     const refusals = postMessage.mock.calls.filter(([message]) => !message.buffer);
     expect(refusals).toHaveLength(2);
     expect(refusals.every(([message]) => message.type === 'mw:fetch-result')).toBe(true);
+    wrapper.unmount();
+});
+
+test('downloads assets again only when the project files change', async () => {
+    preloadContent.mockImplementation(() => Promise.resolve(new ArrayBuffer(1)));
+    const Page = ({current}) => {
+        useEmbedFetchBridge(current, useRef(null));
+        return null;
+    };
+    const wrapper = mount(<Page current={project} />);
+    const show = async current => {
+        await act(async () => {
+            wrapper.setProps({current});
+            await Promise.resolve();
+            await Promise.resolve();
+        });
+    };
+    await show({...project, loveCount: 1});
+    await show({...project, loveCount: 2});
+    expect(warmProjectAssets).toHaveBeenCalledTimes(1);
+    expect(warmProjectAssets.mock.calls[0][1]).toBe(project.assetsMirrorBase);
+    const {stop} = warmProjectAssets.mock.results[0].value;
+    expect(stop).not.toHaveBeenCalled();
+
+    await show({...project, projectJsonUrl: 'https://cdn.test/newer.json'});
+    expect(stop).toHaveBeenCalledTimes(1);
+    expect(warmProjectAssets).toHaveBeenCalledTimes(2);
     wrapper.unmount();
 });
