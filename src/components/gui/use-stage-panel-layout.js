@@ -127,6 +127,13 @@ const useStagePanelLayout = ({
 
     useWindowResizeOnStageWidthChange(stageContainerWidth);
 
+    useEffect(() => {
+        if (!isStageElsewhere) return;
+        return () => {
+            requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+        };
+    }, [isStageElsewhere]);
+
     const handleDragStart = useCallback(innerWidth => {
         setStageContainerWidth(Math.round(innerWidth));
     }, []);

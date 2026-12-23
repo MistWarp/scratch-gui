@@ -3,7 +3,6 @@ import React from 'react';
 
 import VM from 'scratch-vm';
 
-import SpriteLibrary from '../../containers/sprite-library.jsx';
 import SpriteSelectorComponent from '../sprite-selector/sprite-selector.jsx';
 import StageSelector from '../../containers/stage-selector.jsx';
 import {STAGE_DISPLAY_SIZES} from '../../lib/constants/layout-constants';
@@ -20,8 +19,6 @@ const TargetPane = ({
     editingTarget,
     fileInputRef,
     hoveredTarget,
-    spriteLibraryVisible,
-    onActivateBlocksTab,
     onChangeSpriteDirection,
     onChangeSpriteName,
     onChangeSpriteRotationStyle,
@@ -36,7 +33,6 @@ const TargetPane = ({
     onFileUploadClick,
     onNewSpriteClick,
     onPaintSpriteClick,
-    onRequestCloseSpriteLibrary,
     onSelectSprite,
     onSpriteUpload,
     onSurpriseSpriteClick,
@@ -44,7 +40,7 @@ const TargetPane = ({
     stage,
     stageSize,
     sprites,
-    vm,
+    vm, // eslint-disable-line no-unused-vars
     getWorkspaceMetrics, // eslint-disable-line no-unused-vars
     ...componentProps
 }) => (
@@ -90,15 +86,6 @@ const TargetPane = ({
                 selected={stage.id === editingTarget}
                 onSelect={onSelectSprite}
             />}
-            <div>
-                {spriteLibraryVisible ? (
-                    <SpriteLibrary
-                        vm={vm}
-                        onActivateBlocksTab={onActivateBlocksTab}
-                        onRequestClose={onRequestCloseSpriteLibrary}
-                    />
-                ) : null}
-            </div>
         </div>
     </div>
 );
@@ -135,7 +122,6 @@ TargetPane.propTypes = {
         hoveredSprite: PropTypes.string,
         receivedBlocks: PropTypes.bool
     }),
-    onActivateBlocksTab: PropTypes.func.isRequired,
     onChangeSpriteDirection: PropTypes.func,
     onChangeSpriteName: PropTypes.func,
     onChangeSpriteRotationStyle: PropTypes.func,
@@ -150,13 +136,10 @@ TargetPane.propTypes = {
     onFileUploadClick: PropTypes.func,
     onNewSpriteClick: PropTypes.func,
     onPaintSpriteClick: PropTypes.func,
-    onRequestCloseExtensionLibrary: PropTypes.func,
-    onRequestCloseSpriteLibrary: PropTypes.func,
     onSelectSprite: PropTypes.func,
     onSpriteUpload: PropTypes.func,
     onSurpriseSpriteClick: PropTypes.func,
     raiseSprites: PropTypes.bool,
-    spriteLibraryVisible: PropTypes.bool,
     sprites: PropTypes.objectOf(spriteShape),
     stage: spriteShape,
     stageSize: PropTypes.oneOf(Object.keys(STAGE_DISPLAY_SIZES)).isRequired,

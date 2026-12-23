@@ -26,8 +26,8 @@ const StagePanel = ({
     return (
         <Box
             className={classNames(styles.stageAndTargetWrapper, styles[stageSize], {
-                [styles.stageHidden]: isStageHidden,
-                [styles.besideScene]: isSceneOpen && !isStageHidden
+                [styles.stageHidden]: isStageHidden && !isSceneOpen,
+                [styles.besideScene]: isSceneOpen
             })}
             ref={panelRef}
             style={isSceneOpen ? null : panelStyle}
@@ -45,7 +45,7 @@ const StagePanel = ({
                     vm={vm}
                 />
             )}
-            {isStageHidden ? null : (
+            {isStageHidden && !isSceneOpen ? null : (
                 <Box className={styles.targetWrapper}>
                     {isCodeMode ? (
                         <Inspector vm={vm} />

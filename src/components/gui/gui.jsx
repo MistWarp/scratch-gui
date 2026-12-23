@@ -114,6 +114,7 @@ const GUIComponent = props => {
         connectionModalVisible,
         costumeLibraryVisible,
         soundLibraryVisible,
+        spriteLibraryVisible,
         costumesTabVisible,
         customStageSize,
         editorMode,
@@ -143,6 +144,7 @@ const GUIComponent = props => {
         onOpenExtensionManagerModal,
         onOpenRegistration,
         onToggleLoginOpen,
+        onActivateBlocksTab,
         onActivateTab,
         onExtensionButtonClick,
         onOpenCustomExtensionModal,
@@ -151,6 +153,7 @@ const GUIComponent = props => {
         onRequestCloseCostumeLibrary,
         onRequestCloseExtensionLibrary,
         onRequestCloseSoundLibrary,
+        onRequestCloseSpriteLibrary,
         onRequestCloseTelemetryModal,
         onSetStageSize: _onSetStageSize,
         onSetFullScreen: _onSetFullScreen,
@@ -279,10 +282,13 @@ const GUIComponent = props => {
                         costumeLibraryVisible={costumeLibraryVisible}
                         soundLibraryVisible={soundLibraryVisible && !soundsTabVisible}
                         soundRecorderVisible={soundRecorderVisible}
+                        spriteLibraryVisible={spriteLibraryVisible}
                         vm={vm}
+                        onActivateBlocksTab={onActivateBlocksTab}
                         onRequestCloseBackdropLibrary={onRequestCloseBackdropLibrary}
                         onRequestCloseCostumeLibrary={onRequestCloseCostumeLibrary}
                         onRequestCloseSoundLibrary={onRequestCloseSoundLibrary}
+                        onRequestCloseSpriteLibrary={onRequestCloseSpriteLibrary}
                     />
                     <PanelErrorBoundary
                         closable={false}
@@ -456,6 +462,7 @@ GUIComponent.propTypes = {
     children: PropTypes.node,
     costumeLibraryVisible: PropTypes.bool,
     soundLibraryVisible: PropTypes.bool,
+    spriteLibraryVisible: PropTypes.bool,
     costumesTabVisible: PropTypes.bool,
     customStageSize: PropTypes.shape({
         width: PropTypes.number,
@@ -473,6 +480,7 @@ GUIComponent.propTypes = {
     isWindowFullScreen: PropTypes.bool,
     loading: PropTypes.bool,
     logo: PropTypes.string,
+    onActivateBlocksTab: PropTypes.func,
     onActivateTab: PropTypes.func,
     onClickAccountNav: PropTypes.func,
     onClickAddonSettings: PropTypes.func,
@@ -489,6 +497,7 @@ GUIComponent.propTypes = {
     onRequestCloseBackdropLibrary: PropTypes.func,
     onRequestCloseCostumeLibrary: PropTypes.func,
     onRequestCloseSoundLibrary: PropTypes.func,
+    onRequestCloseSpriteLibrary: PropTypes.func,
     onRequestCloseExtensionLibrary: PropTypes.func,
     onRequestCloseTelemetryModal: PropTypes.func,
     onShowPrivacyPolicy: PropTypes.func,

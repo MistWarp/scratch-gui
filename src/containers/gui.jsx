@@ -42,6 +42,7 @@ import {
     closeCostumeLibrary,
     closeBackdropLibrary,
     closeSoundLibrary,
+    closeSpriteLibrary,
     closeTelemetryModal,
     openExtensionLibrary,
     closeExtensionLibrary,
@@ -433,6 +434,7 @@ const mapStateToProps = state => {
         restoreDeletion: state.scratchGui.restoreDeletion,
         soundLibraryVisible: state.scratchGui.modals.soundLibrary,
         soundRecorderVisible: state.scratchGui.modals.soundRecorder,
+        spriteLibraryVisible: state.scratchGui.modals.spriteLibrary,
         soundsTabVisible: isSoundsTabVisible(state),
         // The toggle-stage-size shortcut needs the current size to pick the other one.
         stageSizeMode: state.scratchGui.stageSize.stageSize,
@@ -456,6 +458,7 @@ const mapStateToProps = state => {
 
 export const mapDispatchToProps = dispatch => ({
     onExtensionButtonClick: () => dispatch(openExtensionLibrary()),
+    onActivateBlocksTab: () => dispatch(activateTab(BLOCKS_TAB_INDEX)),
     onActivateTab: tab => dispatch(showBlocksTab(tab)),
     dispatchAction: action => dispatch(action),
     showBlocksTab: tab => dispatch(showBlocksTab(tab)),
@@ -465,6 +468,7 @@ export const mapDispatchToProps = dispatch => ({
     onRequestCloseBackdropLibrary: () => dispatch(closeBackdropLibrary()),
     onRequestCloseCostumeLibrary: () => dispatch(closeCostumeLibrary()),
     onRequestCloseSoundLibrary: () => dispatch(closeSoundLibrary()),
+    onRequestCloseSpriteLibrary: () => dispatch(closeSpriteLibrary()),
     onRequestCloseExtensionLibrary: () => dispatch(closeExtensionLibrary()),
     onRequestCloseTelemetryModal: () => dispatch(closeTelemetryModal()),
     activateTab: tab => dispatch(activateTab(tab)),

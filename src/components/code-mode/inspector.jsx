@@ -6,7 +6,6 @@ import {defineMessages, injectIntl, intlShape} from 'react-intl';
 
 import SpriteInfo from '../../containers/sprite-info.jsx';
 import {STAGE_DISPLAY_SIZES} from '../../lib/constants/layout-constants.js';
-import {getVariable, setVariableValue} from '../../lib/utils/variables.js';
 import {openVariableManagerModal} from '../../reducers/modals.js';
 import BufferedInputHOC from '../forms/buffered-input-hoc.jsx';
 import Input from '../forms/input.jsx';
@@ -140,10 +139,12 @@ const Inspector = ({editingTarget, intl, sprite, vm, onOpenVariableManager}) => 
     const post = info => vm.postSpriteInfo(info);
     const handleSubmit = (item, text) => {
         const target = vm.runtime.getTargetById(item.targetId);
-        if (!target || !target.variables[item.id]) return;
-        const wasNumber = typeof getVariable(vm, item.targetId, item.id).value === 'number';
+        const variable = target && target.variables[item.id];
+        if (!variable) return;
         const isNumber = text.trim() !== '' && Number.isFinite(Number(text));
-        setVariableValue(vm, item.targetId, item.id, wasNumber && isNumber ? Number(text) : text);
+        const value = typeof variable.value === 'number' && isNumber ? Number(text) : text;
+        vm.setVariableValue(item.targetId, item.id, value);
+        vm.runtime.emitProjectChanged();
     };
     return (
         <section

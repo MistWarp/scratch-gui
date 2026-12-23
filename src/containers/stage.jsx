@@ -21,6 +21,7 @@ import {
 import {setHighQualityPenState} from '../reducers/tw';
 
 const colorPickerRadius = 20;
+const openQuestions = new WeakMap();
 const dragThreshold = 3; // Same as the block drag threshold
 
 class Stage extends React.Component {
@@ -54,7 +55,7 @@ class Stage extends React.Component {
             dragOffset: null,
             dragId: null,
             colorInfo: null,
-            question: null
+            question: openQuestions.get(this.props.vm) || null
         };
         if (this.props.vm.renderer) {
             this.renderer = this.props.vm.renderer;
@@ -91,7 +92,7 @@ class Stage extends React.Component {
     componentDidMount () {
         this.attachRectEvents();
         this.attachMouseEvents(this.canvas);
-        this.updateRect();
+        this.resizeRenderer();
         this.props.vm.runtime.addListener('QUESTION', this.questionListener);
     }
     shouldComponentUpdate (nextProps, nextState) {
@@ -123,9 +124,11 @@ class Stage extends React.Component {
         this.props.vm.runtime.removeListener('QUESTION', this.questionListener);
     }
     questionListener (question) {
+        openQuestions.set(this.props.vm, question);
         this.setState({question: question});
     }
     handleQuestionAnswered (answer) {
+        openQuestions.delete(this.props.vm);
         this.setState({question: null}, () => {
             this.props.vm.runtime.emit('ANSWER', answer);
         });
@@ -175,7 +178,7 @@ class Stage extends React.Component {
     }
     resizeRenderer () {
         this.updateRect();
-        this.renderer.resize(this.rect.width, this.rect.height);
+        if (this.rect.width && this.rect.height) this.renderer.resize(this.rect.width, this.rect.height);
     }
     getScratchCoords (x, y) {
         const nativeSize = this.renderer.getNativeSize();

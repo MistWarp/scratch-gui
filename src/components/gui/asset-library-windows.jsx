@@ -9,12 +9,15 @@ const AssetLibraryWindows = ({
     costumeLibraryVisible,
     soundLibraryVisible,
     soundRecorderVisible,
+    spriteLibraryVisible,
     vm,
+    onActivateBlocksTab,
     onRequestCloseBackdropLibrary,
     onRequestCloseCostumeLibrary,
-    onRequestCloseSoundLibrary
+    onRequestCloseSoundLibrary,
+    onRequestCloseSpriteLibrary
 }) => {
-    const {CostumeLibrary, BackdropLibrary, SoundLibrary, RecordModal} = getGuiComponents();
+    const {CostumeLibrary, BackdropLibrary, SoundLibrary, SpriteLibrary, RecordModal} = getGuiComponents();
     return (
         <React.Fragment>
             {costumeLibraryVisible ? (
@@ -35,6 +38,13 @@ const AssetLibraryWindows = ({
                     onRequestClose={onRequestCloseSoundLibrary}
                 />
             ) : null}
+            {spriteLibraryVisible ? (
+                <SpriteLibrary
+                    vm={vm}
+                    onActivateBlocksTab={onActivateBlocksTab}
+                    onRequestClose={onRequestCloseSpriteLibrary}
+                />
+            ) : null}
             {soundRecorderVisible ? <RecordModal /> : null}
         </React.Fragment>
     );
@@ -45,10 +55,13 @@ AssetLibraryWindows.propTypes = {
     costumeLibraryVisible: PropTypes.bool,
     soundLibraryVisible: PropTypes.bool,
     soundRecorderVisible: PropTypes.bool,
+    spriteLibraryVisible: PropTypes.bool,
     vm: PropTypes.instanceOf(VM).isRequired,
+    onActivateBlocksTab: PropTypes.func.isRequired,
     onRequestCloseBackdropLibrary: PropTypes.func,
     onRequestCloseCostumeLibrary: PropTypes.func,
-    onRequestCloseSoundLibrary: PropTypes.func
+    onRequestCloseSoundLibrary: PropTypes.func,
+    onRequestCloseSpriteLibrary: PropTypes.func
 };
 
 export default AssetLibraryWindows;

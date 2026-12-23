@@ -34,21 +34,22 @@ const useFittedWidth = ({height, width}) => {
     useLayoutEffect(() => {
         const node = ref.current;
         if (!node) return;
+        let frame = null;
         const measure = () => {
             const across = node.clientWidth - (PADDING * 2) - BORDER;
             const down = node.clientHeight - PADDING - BORDER;
             setFitted(Math.max(0, Math.floor(Math.min(across, down * (width / height)))));
+            cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(notifyResize);
         };
         measure();
-        if (typeof ResizeObserver === 'undefined') return;
-        const observer = new ResizeObserver(measure);
-        observer.observe(node);
-        return () => observer.disconnect();
+        const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+        if (observer) observer.observe(node);
+        return () => {
+            cancelAnimationFrame(frame);
+            if (observer) observer.disconnect();
+        };
     }, [height, width]);
-    useEffect(() => {
-        const frame = requestAnimationFrame(notifyResize);
-        return () => cancelAnimationFrame(frame);
-    }, [fitted]);
     return [ref, fitted];
 };
 
@@ -84,23 +85,69 @@ const useEditingShape = (vm, isRunning) => {
     return state;
 };
 
-const trackPointer = (move, end) => {
-    const stop = () => {
-        window.removeEventListener('pointermove', move);
-        window.removeEventListener('pointerup', stop);
-        window.removeEventListener('pointercancel', stop);
-        if (end) end();
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', stop);
-    window.addEventListener('pointercancel', stop);
+const editSprite = (vm, targetId, info) => {
+    vm.startDrag(targetId);
+    vm.postSpriteInfo(info);
+    vm.stopDrag(targetId);
 };
 
-const SceneView = ({customStageSize, intl, isRunning, vm}) => {
+const useSpriteDrag = (vm, isIdle) => {
+    const stopRef = useRef(null);
+    const stop = useCallback(() => {
+        if (stopRef.current) stopRef.current();
+    }, []);
+    const start = useCallback((event, targetId, infoAt) => {
+        stop();
+        let moving = false;
+        const move = moveEvent => {
+            if (moveEvent.pointerId !== event.pointerId) return;
+            if (!vm.runtime.getTargetById(targetId)) {
+                stop();
+                return;
+            }
+            if (!moving) {
+                const distance = Math.hypot(moveEvent.clientX - event.clientX, moveEvent.clientY - event.clientY);
+                if (distance <= DRAG_SLOP) return;
+                moving = true;
+                vm.startDrag(targetId);
+            }
+            vm.postSpriteInfo(infoAt(moveEvent));
+        };
+        const end = endEvent => {
+            if (endEvent.pointerId === event.pointerId) stop();
+        };
+        stopRef.current = () => {
+            stopRef.current = null;
+            window.removeEventListener('pointermove', move);
+            window.removeEventListener('pointerup', end);
+            window.removeEventListener('pointercancel', end);
+            if (moving) vm.stopDrag(targetId);
+        };
+        window.addEventListener('pointermove', move);
+        window.addEventListener('pointerup', end);
+        window.addEventListener('pointercancel', end);
+    }, [stop, vm]);
+    useEffect(() => stop, [isIdle, stop]);
+    return start;
+};
+
+const isOnStage = (point, {height, width}) => Math.abs(point.x) < width / 2 && Math.abs(point.y) < height / 2;
+
+const turnLine = (shape, distance, stageSize) => {
+    const above = handlePoint(shape, distance);
+    const below = handlePoint(shape, shape.bottom - shape.top - distance);
+    return !isOnStage(above, stageSize) && isOnStage(below, stageSize) ?
+        {from: handlePoint(shape, shape.bottom - shape.top), to: below} :
+        {from: handlePoint(shape, 0), to: above};
+};
+
+const SceneView = ({customStageSize, intl, isColorPicking, isRunning, vm}) => {
+    const isIdle = !isRunning && !isColorPicking;
     const {height, width} = customStageSize;
     const [hostRef, stageWidth] = useFittedWidth(customStageSize);
     const frameRef = useRef(null);
     const editing = useEditingShape(vm, isRunning);
+    const startDrag = useSpriteDrag(vm, isIdle);
     const isReady = stageWidth > 0;
     const unit = stageWidth ? width / stageWidth : 1;
 
@@ -114,40 +161,40 @@ const SceneView = ({customStageSize, intl, isRunning, vm}) => {
 
     const handlePointerDown = useCallback(event => {
         const {canvas} = vm.renderer;
-        if (isRunning || event.button !== 0 || event.target !== canvas) return;
+        if (!isIdle || event.button !== 0 || event.target !== canvas) return;
         const rect = canvas.getBoundingClientRect();
         const drawable = vm.renderer.pick(event.clientX - rect.left, event.clientY - rect.top);
         const targetId = drawable === -1 ? null : vm.getTargetIdForDrawableId(drawable);
         const target = targetId && vm.runtime.getTargetById(targetId);
         if (!target || !target.isOriginal) return;
-        if (vm.editingTarget !== target) vm.setEditingTarget(targetId);
         frameRef.current.focus({preventScroll: true});
-        const start = scenePoint(event);
-        const offset = {x: target.x - start.x, y: target.y - start.y};
-        let moving = false;
-        trackPointer(moveEvent => {
-            if (!moving) {
-                moving = Math.hypot(moveEvent.clientX - event.clientX, moveEvent.clientY - event.clientY) > DRAG_SLOP;
-                if (!moving) return;
-            }
-            const point = scenePoint(moveEvent);
-            vm.postSpriteInfo({x: Math.round(point.x + offset.x), y: Math.round(point.y + offset.y)});
+        if (vm.editingTarget !== target) vm.setEditingTarget(targetId);
+        const from = scenePoint(event);
+        const offset = {x: target.x - from.x, y: target.y - from.y};
+        startDrag({clientX: event.clientX, clientY: event.clientY, pointerId: event.pointerId}, targetId, at => {
+            const point = scenePoint(at);
+            return {force: true, x: Math.round(point.x + offset.x), y: Math.round(point.y + offset.y)};
         });
-    }, [isRunning, scenePoint, vm]);
+    }, [isIdle, scenePoint, startDrag, vm]);
 
     const handleKeyDown = useCallback(event => {
         const nudge = NUDGES[event.key];
         const target = vm.editingTarget;
-        if (!nudge || isRunning || !target || target.isStage || event.target !== event.currentTarget) return;
+        if (!nudge || !isIdle || !target || target.isStage || event.target !== event.currentTarget) return;
         event.preventDefault();
         event.stopPropagation();
         const step = event.shiftKey ? BIG_STEP : 1;
-        vm.postSpriteInfo({x: target.x + (nudge[0] * step), y: target.y + (nudge[1] * step)});
-    }, [isRunning, vm]);
+        editSprite(vm, target.id, {force: true, x: target.x + (nudge[0] * step), y: target.y + (nudge[1] * step)});
+    }, [isIdle, vm]);
 
     useEffect(() => {
         const frame = frameRef.current;
-        if (!frame || isRunning) return;
+        if (isRunning && frame && document.activeElement === frame) frame.blur();
+    }, [isRunning]);
+
+    useEffect(() => {
+        const frame = frameRef.current;
+        if (!frame || !isIdle) return;
         const block = event => {
             if (event.target === vm.renderer.canvas && (event.type === 'touchstart' || event.button === 0)) {
                 event.stopPropagation();
@@ -159,33 +206,31 @@ const SceneView = ({customStageSize, intl, isRunning, vm}) => {
             frame.removeEventListener('mousedown', block, true);
             frame.removeEventListener('touchstart', block, true);
         };
-    }, [isReady, isRunning, vm]);
+    }, [isIdle, isReady, vm]);
 
-    const startResize = useCallback(event => {
+    const startHandle = useCallback((event, infoFrom) => {
         if (event.button !== 0) return;
         event.preventDefault();
         event.stopPropagation();
         frameRef.current.focus({preventScroll: true});
-        const {size, x, y} = vm.editingTarget;
-        const start = scenePoint(event);
-        trackPointer(moveEvent => vm.postSpriteInfo({size: sizeTowards({x, y}, start, scenePoint(moveEvent), size)}));
-    }, [scenePoint, vm]);
+        const target = vm.editingTarget;
+        const from = scenePoint(event);
+        const {direction, size, x, y} = target;
+        startDrag(
+            {clientX: event.clientX, clientY: event.clientY, pointerId: event.pointerId},
+            target.id,
+            at => infoFrom({direction, origin: {x, y}, size}, from, scenePoint(at), at.shiftKey)
+        );
+    }, [scenePoint, startDrag, vm]);
 
-    const startTurn = useCallback(event => {
-        if (event.button !== 0) return;
-        event.preventDefault();
-        event.stopPropagation();
-        frameRef.current.focus({preventScroll: true});
-        const {direction, x, y} = vm.editingTarget;
-        const start = scenePoint(event);
-        trackPointer(moveEvent => vm.postSpriteInfo({
-            direction: directionTowards({x, y}, start, scenePoint(moveEvent), direction, moveEvent.shiftKey)
-        }));
-    }, [scenePoint, vm]);
+    const startResize = useCallback(event => startHandle(event, ({origin, size}, from, point) => (
+        {size: sizeTowards(origin, from, point, size)})), [startHandle]);
+
+    const startTurn = useCallback(event => startHandle(event, ({direction, origin}, from, point, snap) => (
+        {direction: directionTowards(origin, from, point, direction, snap)})), [startHandle]);
 
     const corners = editing ? cornersOf(editing.shape) : [];
-    const turn = editing && editing.canTurn ? handlePoint(editing.shape, TURN_DISTANCE * unit) : null;
-    const top = editing ? handlePoint(editing.shape, 0) : null;
+    const turn = editing && editing.canTurn ? turnLine(editing.shape, TURN_DISTANCE * unit, customStageSize) : null;
     const half = (HANDLE * unit) / 2;
 
     return (
@@ -214,7 +259,7 @@ const SceneView = ({customStageSize, intl, isRunning, vm}) => {
                         className={styles.frame}
                         ref={frameRef}
                         role="application"
-                        tabIndex={0}
+                        tabIndex={isRunning ? null : 0}
                         onKeyDown={handleKeyDown}
                         onPointerDown={handlePointerDown}
                     >
@@ -236,15 +281,15 @@ const SceneView = ({customStageSize, intl, isRunning, vm}) => {
                                     <React.Fragment>
                                         <line
                                             className={styles.outline}
-                                            x1={top.x}
-                                            x2={turn.x}
-                                            y1={-top.y}
-                                            y2={-turn.y}
+                                            x1={turn.from.x}
+                                            x2={turn.to.x}
+                                            y1={-turn.from.y}
+                                            y2={-turn.to.y}
                                         />
                                         <circle
                                             className={styles.turnHandle}
-                                            cx={turn.x}
-                                            cy={-turn.y}
+                                            cx={turn.to.x}
+                                            cy={-turn.to.y}
                                             r={half * 1.15}
                                             onPointerDown={startTurn}
                                         />
@@ -277,12 +322,14 @@ SceneView.propTypes = {
         width: PropTypes.number.isRequired
     }).isRequired,
     intl: intlShape,
+    isColorPicking: PropTypes.bool,
     isRunning: PropTypes.bool,
     vm: PropTypes.object.isRequired
 };
 
 const mapStateToProps = state => ({
     customStageSize: state.scratchGui.customStageSize,
+    isColorPicking: state.scratchGui.colorPicker.active,
     isRunning: state.scratchGui.vmStatus.running
 });
 

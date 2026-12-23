@@ -606,7 +606,7 @@ class CodeWorkbench extends React.Component {
         }
         if (activeId(this.state.layout) !== activeId(prevState.layout)) {
             this.acceptPendingRegions();
-            this.afterTabsChange({focus: true});
+            this.afterTabsChange({focus: !this.props.sceneOpen});
         }
         if (this.state.textsVersion !== prevState.textsVersion) {
             this.applyPendingFocus();
@@ -1181,13 +1181,15 @@ class CodeWorkbench extends React.Component {
         this.props.dispatch(showScene(true));
     }
     leaveScene () {
-        if (this.props.sceneOpen) this.props.dispatch(showScene(false));
+        if (!this.props.sceneOpen) return;
+        this.props.dispatch(showScene(false));
+        const tab = this.activeTab();
+        if (tab) this.focusTarget(tab);
     }
     updateTabs (tabsState) {
-        this.leaveScene();
         const {layout} = this.state;
         const next = setGroupTabs(layout, layout.focused, tabsState);
-        if (next !== layout) this.setState({layout: next});
+        this.setState({layout: next}, () => this.leaveScene());
     }
     afterTabsChange ({focus}) {
         const tab = this.activeTab();
@@ -1360,11 +1362,10 @@ class CodeWorkbench extends React.Component {
     openFile (tab, {preview}) {
         const resolved = resolveTab(this.props.vm, tab, this.state.entries);
         if (!resolved.exists) return;
-        this.leaveScene();
         const layout = this.state.layout;
         const next = openInLayout(layout, tab, {preview});
         if (activeId(next) === activeId(layout)) this.focusTarget(tab);
-        if (next !== layout) this.setState({layout: next});
+        this.setState({layout: next}, () => this.leaveScene());
         if (this.isDrawer()) this.setState({drawerOpen: false});
     }
     updateGroup (groupId, fn) {
@@ -1377,8 +1378,8 @@ class CodeWorkbench extends React.Component {
         if (this.state.layout.focused !== groupId) this.updateLayout(layout => focusGroup(layout, groupId));
     }
     handleActivateTab (key, groupId = this.state.layout.focused) {
-        this.leaveScene();
         this.updateGroup(groupId, group => ({...group, activeKey: key}));
+        this.setState(null, () => this.leaveScene());
     }
     handlePinTab (key, groupId = this.state.layout.focused) {
         this.updateGroup(groupId, group => pinTab(group, key));
