@@ -332,7 +332,7 @@
   "Art": [
     "src/community/components/AiDisclosureFields.jsx:14",
     "src/community/components/TagSuggestions.jsx:14",
-    "src/community/pages/Explore.jsx:34"
+    "src/community/pages/Explore.jsx:35"
   ],
   "Sound and music": [
     "src/community/components/AiDisclosureFields.jsx:15"
@@ -481,7 +481,7 @@
   "AI use": [
     "src/community/components/AiFilterMenu.jsx:21",
     "src/community/components/ProjectInfoPanel.jsx:271",
-    "src/community/pages/Explore.jsx:253",
+    "src/community/pages/Explore.jsx:255",
     "src/community/pages/manage/SharingTab.jsx:142"
   ],
   "AI: show all": [
@@ -489,12 +489,12 @@
   ],
   "AI-made": [
     "src/community/components/AiTag.jsx:14",
-    "src/community/components/RelatedProjects.jsx:109",
+    "src/community/components/RelatedProjects.jsx:115",
     "src/community/pages/project/ProjectHeader.jsx:70"
   ],
   "AI-assisted": [
     "src/community/components/AiTag.jsx:14",
-    "src/community/components/RelatedProjects.jsx:109",
+    "src/community/components/RelatedProjects.jsx:115",
     "src/community/pages/project/ProjectHeader.jsx:70"
   ],
   "A moderator found no AI.": [
@@ -563,7 +563,7 @@
   "Built with": [
     "src/community/components/BuildFilterMenu.jsx:21",
     "src/community/components/ProjectInfoPanel.jsx:277",
-    "src/community/pages/Explore.jsx:254"
+    "src/community/pages/Explore.jsx:256"
   ],
   "Built with anything": [
     "src/community/components/BuildFilterMenu.jsx:25"
@@ -1240,7 +1240,7 @@
     "src/community/components/PlaytimeLibrary.jsx:92",
     "src/community/components/SpaceProjectPicker.jsx:252",
     "src/community/components/ui/StatusMessage.jsx:24",
-    "src/community/pages/Explore.jsx:326",
+    "src/community/pages/Explore.jsx:329",
     "src/community/pages/Following.jsx:67",
     "src/community/pages/Profile.jsx:494",
     "src/community/pages/Profile.jsx:722",
@@ -1402,7 +1402,7 @@
   ],
   "Projects": [
     "src/community/components/ExploreNav.jsx:10",
-    "src/community/components/HomeGames.jsx:105",
+    "src/community/components/HomeGames.jsx:107",
     "src/community/components/MyStuffOverview.jsx:58",
     "src/community/components/NavBar.jsx:39",
     "src/community/components/classroom/ClassStudents.jsx:225",
@@ -1475,7 +1475,7 @@
   "by {value1}": [
     "src/community/components/FeaturedProject.jsx:51",
     "src/community/components/PostProjectCard.jsx:74",
-    "src/community/components/RelatedProjects.jsx:107",
+    "src/community/components/RelatedProjects.jsx:113",
     "src/community/pages/project/ProjectHeader.jsx:55"
   ],
   "Project page": [
@@ -1851,7 +1851,7 @@
   ],
   "Following": [
     "src/community/components/HomeDiscovery.jsx:91",
-    "src/community/components/HomeGames.jsx:96",
+    "src/community/components/HomeGames.jsx:98",
     "src/community/pages/Collection.jsx:76",
     "src/community/pages/Org.jsx:318",
     "src/community/pages/Posts.jsx:143",
@@ -1868,25 +1868,25 @@
     "src/community/pages/Space.jsx:247"
   ],
   "Featured": [
-    "src/community/components/HomeGames.jsx:93"
+    "src/community/components/HomeGames.jsx:95"
   ],
   "Trending": [
-    "src/community/components/HomeGames.jsx:94",
-    "src/community/pages/Explore.jsx:22",
+    "src/community/components/HomeGames.jsx:96",
+    "src/community/pages/Explore.jsx:23",
     "src/community/pages/Search.jsx:30"
   ],
   "New": [
-    "src/community/components/HomeGames.jsx:95",
-    "src/community/pages/Explore.jsx:23"
+    "src/community/components/HomeGames.jsx:97",
+    "src/community/pages/Explore.jsx:24"
   ],
   "Browse all projects": [
-    "src/community/components/HomeGames.jsx:107"
+    "src/community/components/HomeGames.jsx:109"
   ],
   "Couldn't load projects.": [
-    "src/community/components/HomeGames.jsx:131"
+    "src/community/components/HomeGames.jsx:133"
   ],
   "No projects have been shared yet.": [
-    "src/community/components/HomeGames.jsx:134"
+    "src/community/components/HomeGames.jsx:136"
   ],
   "Scratch Supercharged": [
     "src/community/components/HomeHero.jsx:121"
@@ -2348,7 +2348,7 @@
   ],
   "Most loved": [
     "src/community/components/MyStuffProjects.jsx:38",
-    "src/community/pages/Explore.jsx:24",
+    "src/community/pages/Explore.jsx:25",
     "src/community/pages/Search.jsx:32"
   ],
   "Largest": [
@@ -2446,7 +2446,7 @@
   ],
   "Sort projects": [
     "src/community/components/MyStuffProjects.jsx:251",
-    "src/community/pages/Explore.jsx:260"
+    "src/community/pages/Explore.jsx:262"
   ],
   "Select": [
     "src/community/components/MyStuffProjects.jsx:256"
@@ -2517,7 +2517,7 @@
   ],
   "Could not load more projects.": [
     "src/community/components/MyStuffProjects.jsx:402",
-    "src/community/pages/Explore.jsx:203",
+    "src/community/pages/Explore.jsx:205",
     "src/community/pages/Profile.jsx:728",
     "src/community/pages/Search.jsx:130"
   ],
@@ -3795,7 +3795,7 @@
   "Looking for feedback": [
     "src/community/components/ProjectInfoPanel.jsx:154",
     "src/community/components/ProjectInfoPanel.jsx:157",
-    "src/community/pages/Explore.jsx:38",
+    "src/community/pages/Explore.jsx:39",
     "src/community/pages/manage/DetailsTab.jsx:119"
   ],
   "Shared projects with this option appear in Looking for feedback. Add a specific question to Creator notes, such as \"Is the first level too difficult?\"": [
@@ -3913,11 +3913,11 @@
     "src/community/pages/Themes.jsx:185"
   ],
   "Next project": [
-    "src/community/components/RelatedProjects.jsx:39"
+    "src/community/components/RelatedProjects.jsx:41"
   ],
   "More like this": [
-    "src/community/components/RelatedProjects.jsx:68",
-    "src/community/components/RelatedProjects.jsx:88"
+    "src/community/components/RelatedProjects.jsx:71",
+    "src/community/components/RelatedProjects.jsx:91"
   ],
   "Spam or misleading": [
     "src/community/components/ReportModal.jsx:14",
@@ -4482,31 +4482,31 @@
   ],
   "Games": [
     "src/community/components/TagSuggestions.jsx:10",
-    "src/community/pages/Explore.jsx:30"
+    "src/community/pages/Explore.jsx:31"
   ],
   "Multiplayer": [
     "src/community/components/TagSuggestions.jsx:11",
-    "src/community/pages/Explore.jsx:31"
+    "src/community/pages/Explore.jsx:32"
   ],
   "Plays on phones": [
     "src/community/components/TagSuggestions.jsx:12",
-    "src/community/pages/Explore.jsx:32"
+    "src/community/pages/Explore.jsx:33"
   ],
   "Animation": [
     "src/community/components/TagSuggestions.jsx:13",
-    "src/community/pages/Explore.jsx:33"
+    "src/community/pages/Explore.jsx:34"
   ],
   "Music": [
     "src/community/components/TagSuggestions.jsx:15",
-    "src/community/pages/Explore.jsx:35"
+    "src/community/pages/Explore.jsx:36"
   ],
   "Tools": [
     "src/community/components/TagSuggestions.jsx:16",
-    "src/community/pages/Explore.jsx:36"
+    "src/community/pages/Explore.jsx:37"
   ],
   "Tutorials": [
     "src/community/components/TagSuggestions.jsx:17",
-    "src/community/pages/Explore.jsx:37"
+    "src/community/pages/Explore.jsx:38"
   ],
   "Suggested tags": [
     "src/community/components/TagSuggestions.jsx:23"
@@ -7444,37 +7444,37 @@
     "src/community/pages/Compare.jsx:94"
   ],
   "Hidden gems": [
-    "src/community/pages/Explore.jsx:25"
+    "src/community/pages/Explore.jsx:26"
   ],
   "Everything": [
-    "src/community/pages/Explore.jsx:29"
+    "src/community/pages/Explore.jsx:30"
   ],
   "Sort": [
-    "src/community/pages/Explore.jsx:252"
+    "src/community/pages/Explore.jsx:254"
   ],
   "Show": [
-    "src/community/pages/Explore.jsx:255"
+    "src/community/pages/Explore.jsx:257"
   ],
   "Filter by category": [
-    "src/community/pages/Explore.jsx:267"
+    "src/community/pages/Explore.jsx:269"
   ],
   "Could not load projects.": [
-    "src/community/pages/Explore.jsx:288",
+    "src/community/pages/Explore.jsx:290",
     "src/community/pages/Profile.jsx:711",
     "src/community/pages/Search.jsx:202"
   ],
   "Nothing here yet.": [
-    "src/community/pages/Explore.jsx:307",
+    "src/community/pages/Explore.jsx:310",
     "src/community/pages/Notifications.jsx:724"
   ],
   "See everything": [
-    "src/community/pages/Explore.jsx:310"
+    "src/community/pages/Explore.jsx:313"
   ],
   "Show every kind of project": [
-    "src/community/pages/Explore.jsx:316"
+    "src/community/pages/Explore.jsx:319"
   ],
   "Load more ({value1} left)": [
-    "src/community/pages/Explore.jsx:329",
+    "src/community/pages/Explore.jsx:332",
     "src/community/pages/Search.jsx:218",
     "src/community/pages/Spaces.jsx:395"
   ],
