@@ -1,6 +1,6 @@
 import {ACCOUNT_ORIGIN, PLAYER_ORIGIN, currentOrigin, editorRoot} from '../../lib/account/origins.js';
 import {STUDENT_HINT_PARAM, isStudentSession} from '../../lib/rotur/student-flag.js';
-import {playerPath, playerSandbox} from '../../modules/player-frame';
+import {encodeSeed, playerPath, playerSandbox} from '../../modules/player-frame';
 import {local} from '../../modules/storage';
 import {EMBED_STORAGE_PREFIX, EMBED_STORAGE_SEED_LIMIT, storedSize} from '../embed-storage.js';
 
@@ -95,7 +95,7 @@ export const embedUrl = (project, {
     if (persistStorage && project.id) {
         params.set('mw_storage', '1');
         const seed = storageForProject(project.id);
-        if (seed) params.set('mw_storage_seed', JSON.stringify(seed));
+        if (seed) params.set('mw_storage_seed', encodeSeed(seed));
     }
     if (!applyProjectTheme) {
         params.set('apply_project_theme', '0');

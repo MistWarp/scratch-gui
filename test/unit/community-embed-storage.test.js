@@ -1,3 +1,4 @@
+import {decodeSeed, encodeSeed} from '../../src/modules/player-frame';
 import {createProjectStorage, EMBED_STORAGE_SEED_LIMIT, storedSize} from '../../src/community/embed-storage.js';
 
 const stored = (project, name) => localStorage.getItem(`mw:embed-storage:${project}:${name}`);
@@ -16,7 +17,7 @@ test('a project keeps what fits and can not fill the browser storage', () => {
 
 test('replacing and removing saves frees their space', () => {
     const storage = createProjectStorage('p1');
-    const most = 'x'.repeat(EMBED_STORAGE_SEED_LIMIT - 100);
+    const most = 'x'.repeat(Math.floor(EMBED_STORAGE_SEED_LIMIT * 0.7));
     expect(storage.set('a', most)).toBe(true);
     expect(storage.set('a', most)).toBe(true);
     expect(storage.set('b', most)).toBe(false);
@@ -39,7 +40,7 @@ test('saves that were already over the limit can shrink, and other projects are 
 });
 
 test('saves are measured as they are written in the address of the player', () => {
-    expect(storedSize('a', '{"x":1}')).toBeGreaterThan(30);
+    expect(storedSize('a', '{"x":1}')).toBeGreaterThan(20);
     const storage = createProjectStorage('p1');
     let kept = 0;
     const items = Array(50).fill('"key"');
@@ -47,13 +48,23 @@ test('saves are measured as they are written in the address of the player', () =
     expect(kept).toBeGreaterThan(5);
     const seed = {};
     for (const key of Object.keys(localStorage)) seed[key.split(':').pop()] = localStorage.getItem(key);
-    const sent = new URLSearchParams({seed: JSON.stringify(seed)}).toString();
+    const sent = encodeSeed(seed);
     expect(sent.length).toBeLessThan(EMBED_STORAGE_SEED_LIMIT + 100);
 });
 
 test('what another tab saved counts after a refresh', () => {
     const storage = createProjectStorage('p1');
-    localStorage.setItem('mw:embed-storage:p1:other', 'x'.repeat(EMBED_STORAGE_SEED_LIMIT - 100));
+    localStorage.setItem('mw:embed-storage:p1:other', 'x'.repeat(Math.floor(EMBED_STORAGE_SEED_LIMIT * 0.7)));
     storage.refresh();
-    expect(storage.set('mine', 'x'.repeat(500))).toBe(false);
+    expect(storage.set('mine', 'x'.repeat(5000))).toBe(false);
+});
+
+test('saves arrive in the player exactly as they were', () => {
+    const seed = {'a "b"': '{"x":12,"y":[1,2]}', 'emoji': '🎮 é \u0000', 'half': '\ud800', 'empty': ''};
+    expect(decodeSeed(encodeSeed(seed))).toEqual(seed);
+    expect(encodeSeed(seed)).toMatch(/^[\w-]+$/);
+});
+
+test('a JSON save the size older versions allowed still fits', () => {
+    expect(storedSize('save', '{"x":12,"y":34},'.repeat(1900))).toBeLessThan(EMBED_STORAGE_SEED_LIMIT);
 });

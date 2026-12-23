@@ -1,6 +1,7 @@
 import '../lib/utils/tw-polyfill';
 import * as fakeIndexedDB from 'fake-indexeddb';
 import {isPlayerOrigin} from '../lib/account/origins.js';
+import {decodeSeed} from '../modules/player-frame';
 import {local, session} from '../modules/storage';
 
 const parseQueryParams = () => {
@@ -14,7 +15,7 @@ const parseQueryParams = () => {
 const parseStorageSeed = raw => {
     if (!raw) return {};
     try {
-        const parsed = JSON.parse(raw);
+        const parsed = raw.startsWith('{') ? JSON.parse(raw) : decodeSeed(raw);
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
         const out = {};
         for (const [key, value] of Object.entries(parsed)) {

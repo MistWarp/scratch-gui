@@ -374,6 +374,7 @@ const invokeProjectMethod = async (client, method, args) => {
 };
 
 export {
+    PRIVATE_READS,
     PROJECT_METHODS,
     PROJECT_SCOPES,
     projectMethod,

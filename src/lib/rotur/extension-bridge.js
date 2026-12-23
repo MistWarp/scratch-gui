@@ -1,8 +1,19 @@
 import {getRotur, ensureScopes} from './client.js';
-import {currentScope, invokeProjectMethod} from './project-methods.js';
+import {PRIVATE_READS, currentScope, invokeProjectMethod} from './project-methods.js';
 import {local, session} from '../../modules/storage';
 
 const GRANTS_KEY = 'mw:rotur-grants';
+
+const ASKED_KEY = 'mw:rotur-grants-asked';
+
+const withoutSilentGrants = grants => {
+    if (local.readString(ASKED_KEY)) return grants;
+    const kept = Object.fromEntries(Object.entries(grants).map(([key, scopes]) => [
+        key, Array.isArray(scopes) ? scopes.filter(scope => !PRIVATE_READS.has(scope)) : scopes
+    ]));
+    if (local.writeJSON(GRANTS_KEY, kept)) local.writeString(ASKED_KEY, '1');
+    return kept;
+};
 
 // Per-project consent grants: {[projectKey]: string[] scopes}. The key is the
 // platform project id when known, else a name-based fallback. Hosts that know
@@ -10,7 +21,7 @@ const GRANTS_KEY = 'mw:rotur-grants';
 // the project cannot pick which grant it reads.
 const readGrants = () => {
     try {
-        return JSON.parse(local.readString(GRANTS_KEY) || '{}') || {};
+        return withoutSilentGrants(JSON.parse(local.readString(GRANTS_KEY) || '{}') || {});
     } catch (_) {
         return {};
     }

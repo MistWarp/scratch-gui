@@ -1,11 +1,10 @@
+import {seedSize} from '../modules/player-frame';
 import {local} from '../modules/storage';
 
 export const EMBED_STORAGE_PREFIX = 'mw:embed-storage:';
-export const EMBED_STORAGE_SEED_LIMIT = 48000;
+export const EMBED_STORAGE_SEED_LIMIT = 58000;
 
-export const storedSize = (name, value) => (
-    new URLSearchParams([['', JSON.stringify({[name]: value})]]).toString().length
-);
+export const storedSize = (name, value) => seedSize({[name]: value});
 
 const savedSizes = prefix => {
     const sizes = new Map();
@@ -33,7 +32,6 @@ export const createProjectStorage = projectId => {
     return {
         refresh,
         set (name, value) {
-            if (value.length > EMBED_STORAGE_SEED_LIMIT && value.length >= (sizes.get(name) || 0)) return false;
             const size = storedSize(name, value);
             const next = total - (sizes.get(name) || 0) + size;
             if (next > EMBED_STORAGE_SEED_LIMIT && next > total) return false;

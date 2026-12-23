@@ -369,3 +369,12 @@ describe('scopes and methods renamed for rotur-sdk 3', () => {
         localStorage.removeItem('mw:rotur-grants');
     });
 });
+
+test('private reads a project got without asking are asked for again, once', () => {
+    localStorage.clear();
+    localStorage.setItem('mw:rotur-grants', JSON.stringify({'id:p1': ['account:view', 'notifications:view', 'posts:create']}));
+    expect(grantedScopesFor({projectId: 'p1'})).toEqual(['account:view', 'posts:create']);
+    localStorage.setItem('mw:rotur-grants', JSON.stringify({'id:p1': ['notifications:view']}));
+    expect(hasFullGrant({projectId: 'p1'}, ['notifications:view'])).toBe(true);
+    localStorage.clear();
+});
