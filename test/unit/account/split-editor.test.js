@@ -86,6 +86,16 @@ test('sharing a saved project asks the account frame to publish it', async () =>
     expect(mockCall).toHaveBeenCalledWith('publishProject', {id: 'p123'});
 });
 
+test('replacing history asks the account frame and stops when the answer is no', async () => {
+    await identity.restore();
+    mockCall.mockResolvedValueOnce({approval: 'approval-1'});
+    await expect(identity.approveHistoryReplacement('p123', 'rev-1')).resolves.toBe('approval-1');
+    expect(mockCall).toHaveBeenLastCalledWith('replaceHistory', {id: 'p123', revision: 'rev-1'});
+    mockCall.mockResolvedValueOnce(null);
+    await expect(identity.approveHistoryReplacement('p123', 'rev-1'))
+        .rejects.toMatchObject({code: 'replacement_declined'});
+});
+
 test('a sign-out the user cancels in the frame keeps the editor signed in', async () => {
     await identity.restore();
     const before = loadSession();

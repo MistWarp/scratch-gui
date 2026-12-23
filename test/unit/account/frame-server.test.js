@@ -79,11 +79,15 @@ const setup = (user = {username: 'mist', id: 'u1', bio: 'hi', avatarUrl: 'x'}, {
         now: () => clock,
         mistSession,
         store: createStorageStore(() => storage, 'mw:editor-session'),
+        replacementStore: createStorageStore(() => storage, 'mw:history-replacement'),
         lock,
         tokenRejected,
         confirmSignOut: jest.fn(async () => signOutAnswer),
         createEditorSession,
         publishProject: jest.fn(async id => ({id})),
+        readProject: jest.fn(async () => ({title: 'Pong', created: 5, saveRevision: 'rev-1'})),
+        confirmHistoryReplacement: jest.fn(async () => true),
+        approveHistoryReplacement: jest.fn(async () => ({ok: true, approval: 'approval-1', expiresAt: 5})),
         callRotur: jest.fn(async (method, args) => ({method, args})),
         editorData: {
             status: jest.fn(() => ({moved: false})),
@@ -233,6 +237,86 @@ test('publishing a saved project goes through the full account session', async (
         expect((await send('publishProject', {id})).error.message).toBe('Unknown project');
     }
     expect(deps.publishProject).toHaveBeenCalledTimes(1);
+});
+
+test('replacing saved history needs a yes in the frame', async () => {
+    const {send, deps} = setup();
+    expect((await send('replaceHistory', {id: 'p123', revision: 'rev-1'})).result).toEqual({approval: 'approval-1'});
+    expect(deps.confirmHistoryReplacement).toHaveBeenCalledWith({id: 'p123', title: 'Pong', created: 5}, expect.any(Number));
+    expect(deps.approveHistoryReplacement).toHaveBeenCalledWith('p123', 'rev-1');
+});
+
+test.each([false, 'block', 'all'])('history is not replaced when the answer is %s', async answer => {
+    const {send, deps} = setup();
+    deps.confirmHistoryReplacement.mockResolvedValueOnce(answer);
+    expect((await send('replaceHistory', {id: 'p123', revision: 'rev-1'})).result).toBeNull();
+    expect(deps.approveHistoryReplacement).not.toHaveBeenCalled();
+});
+
+test('replacing history is not offered for a stale save, unknown project or signed-out account', async () => {
+    const {send, deps} = setup();
+    expect((await send('replaceHistory', {id: 'p123', revision: 'old'})).error.code).toBe('head_changed');
+    expect((await send('replaceHistory', {id: 'p123'})).error.code).toBe('head_changed');
+    expect((await send('replaceHistory', {id: '../p', revision: 'rev-1'})).error.message).toBe('Unknown project');
+    expect(deps.confirmHistoryReplacement).not.toHaveBeenCalled();
+    const signedOut = setup(null);
+    expect((await signedOut.send('replaceHistory', {id: 'p123', revision: 'rev-1'})).error.code).toBe('signed_out');
+});
+
+test('declining makes the editor wait longer each time before asking again', async () => {
+    const {send, deps} = setup();
+    const ask = () => send('replaceHistory', {id: 'p123', revision: 'rev-1'});
+    deps.confirmHistoryReplacement.mockResolvedValue(false);
+    expect((await ask()).result).toBeNull();
+    expect((await ask()).error.code).toBe('replacement_wait');
+    clock += 15000;
+    expect((await ask()).result).toBeNull();
+    clock += 15000;
+    expect((await ask()).error.code).toBe('replacement_wait');
+    clock += 15000;
+    deps.confirmHistoryReplacement.mockResolvedValue(true);
+    expect((await ask()).result).toEqual({approval: 'approval-1'});
+    expect(deps.confirmHistoryReplacement).toHaveBeenCalledTimes(3);
+});
+
+test('a new account frame still remembers a declined or abandoned question', async () => {
+    const storage = createMemoryStorage();
+    const first = setup(undefined, {storage});
+    first.deps.confirmHistoryReplacement.mockResolvedValueOnce(false);
+    await first.send('replaceHistory', {id: 'p123', revision: 'rev-1'});
+    const second = setup(undefined, {storage});
+    expect((await second.send('replaceHistory', {id: 'p123', revision: 'rev-1'})).error.code).toBe('replacement_wait');
+    clock += 15000;
+    second.deps.confirmHistoryReplacement.mockImplementationOnce(() => new Promise(() => {}));
+    void second.send('replaceHistory', {id: 'p123', revision: 'rev-1'});
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const third = setup(undefined, {storage});
+    expect((await third.send('replaceHistory', {id: 'p123', revision: 'rev-1'})).error.code).toBe('replacement_wait');
+});
+
+test('only one replacement question is open at a time', async () => {
+    const {send, deps} = setup();
+    let answer;
+    deps.confirmHistoryReplacement.mockImplementationOnce(() => new Promise(resolve => {
+        answer = resolve;
+    }));
+    const handlers = createFrameServer(deps).handlers;
+    const first = handlers.replaceHistory({id: 'p123', revision: 'rev-1'});
+    expect(() => handlers.replaceHistory({id: 'p123', revision: 'rev-1'})).toThrow('Wait a moment');
+    await new Promise(resolve => setTimeout(resolve, 0));
+    answer(true);
+    await expect(first).resolves.toEqual({approval: 'approval-1'});
+    expect((await send('replaceHistory', {id: 'p123', revision: 'rev-1'})).result).toEqual({approval: 'approval-1'});
+});
+
+test('a yes does not count after the account changes', async () => {
+    const {send, deps} = setup();
+    deps.confirmHistoryReplacement.mockImplementationOnce(async () => {
+        deps.identity.set({status: 'ready', user: {username: 'other', id: 'u2'}});
+        return true;
+    });
+    expect((await send('replaceHistory', {id: 'p123', revision: 'rev-1'})).error.code).toBe('bridge');
+    expect(deps.approveHistoryReplacement).not.toHaveBeenCalled();
 });
 
 test('publishing requires a signed-in account', async () => {

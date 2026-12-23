@@ -18,6 +18,8 @@ const RENEW_INTERVAL = 300000;
 const FAILED_MINT_WAIT = 10000;
 const MINT_TIMEOUT = 30000;
 const CHECK_INTERVAL = 10000;
+const DECLINE_WAIT = 15000;
+const DECLINE_MEMORY = 3600000;
 
 const signedInName = state => (state && state.user && state.user.username ? String(state.user.username) : '');
 
@@ -127,10 +129,12 @@ const PROJECT_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 const createFrameServer = ({
     identity, createEditorSession, mistSession, callRotur, projectRotur, confirmSignOut,
     activity, chat, editorData, analytics, publishProject,
+    readProject, confirmHistoryReplacement, approveHistoryReplacement,
     tokenRejected = () => Promise.resolve(false),
-    store = createMemoryStore(), lock = createSerialLock(), now = Date.now
+    store = createMemoryStore(), replacementStore = createMemoryStore(), lock = createSerialLock(), now = Date.now
 }) => {
     let signingOut = null;
+    let replacing = null;
 
     const parentKey = () => {
         const token = mistSession();
@@ -187,17 +191,67 @@ const createFrameServer = ({
         store.write({...readMints(store), session: null});
     };
 
+    const requireAccountProject = id => {
+        if (!signedInName(identity.getState())) {
+            throw Object.assign(new Error('Sign in to MistWarp first'), {code: 'signed_out'});
+        }
+        if (typeof id !== 'string' || !PROJECT_ID.test(id)) throw new Error('Unknown project');
+    };
+
+    const replacementRecord = () => {
+        const saved = replacementStore.read();
+        const askedAt = Number(saved && saved.askedAt) || 0;
+        if (elapsedSince(askedAt) >= DECLINE_MEMORY) return {askedAt: 0, count: 0};
+        return {askedAt, count: Number(saved.count) || 0};
+    };
+
+    const mustWaitToReplace = () => {
+        const {askedAt, count} = replacementRecord();
+        return count > 0 && elapsedSince(askedAt) < Math.min(DECLINE_MEMORY, DECLINE_WAIT * (2 ** (count - 1)));
+    };
+
+    const replaceHistory = async (id, revision) => {
+        const username = signedInName(identity.getState());
+        const deadline = now() + PROMPT_LIFETIME;
+        const project = await readProject(id);
+        if (typeof revision !== 'string' || !revision || project.saveRevision !== revision) {
+            throw Object.assign(new Error('This project was saved elsewhere after you opened it. ' +
+                'Download your work before reopening the saved project.'), {code: 'head_changed'});
+        }
+        const count = replacementRecord().count + 1;
+        replacementStore.write({askedAt: now(), count});
+        const answer = await confirmHistoryReplacement({
+            id, title: String(project.title || ''), created: Number(project.created) || 0
+        }, deadline - now());
+        if (answer !== true) {
+            replacementStore.write({askedAt: now(), count});
+            return null;
+        }
+        replacementStore.write({askedAt: 0, count: 0});
+        if (signedInName(identity.getState()) !== username) {
+            throw Object.assign(new Error('Your MistWarp account changed. Try again.'), {code: 'bridge'});
+        }
+        const {approval} = await approveHistoryReplacement(id, revision);
+        return {approval};
+    };
+
     const handlers = {
         identity: () => publicIdentity(identity.getState()),
         editorSession: ({stale}) => lock(() => editorSession(stale)),
         publishProject: ({id}) => {
-            if (!signedInName(identity.getState())) {
-                throw Object.assign(new Error('Sign in to MistWarp first'), {code: 'signed_out'});
-            }
-            if (typeof id !== 'string' || !PROJECT_ID.test(id)) {
-                throw new Error('Unknown project');
-            }
+            requireAccountProject(id);
             return publishProject(id);
+        },
+        replaceHistory: ({id, revision}) => {
+            requireAccountProject(id);
+            if (replacing || mustWaitToReplace()) {
+                throw Object.assign(new Error('MistWarp just asked about replacing project history. ' +
+                    'Wait a moment, then save again.'), {code: 'replacement_wait'});
+            }
+            replacing = replaceHistory(id, revision).finally(() => {
+                replacing = null;
+            });
+            return replacing;
         },
         signOut: async () => {
             const username = signedInName(identity.getState());

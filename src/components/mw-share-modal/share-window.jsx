@@ -20,6 +20,7 @@ import {friendlyError} from '../../community/api-errors.js';
 import {editorUrl} from '../../community/api/urls.js';
 import Markdown from '../../community/components/Markdown.jsx';
 import {
+    approveHistoryReplacement,
     getState as getIdentityState,
     login as roturLogin,
     shareProject,
@@ -645,6 +646,7 @@ class ShareWindow extends React.Component {
                 share: !isUpdate && !this.props.student && this.state.share,
                 tags: this.state.tags,
                 shareProject,
+                approveHistoryReplacement,
                 titleForNewOnly: this.props.action === 'remix',
                 updateOnly: isUpdate,
                 onProgress: this.handleProgress
@@ -665,7 +667,7 @@ class ShareWindow extends React.Component {
         } catch (e) {
             this.releasePublish();
             const currentDestination = getRememberedPlatformProjectState()?.id;
-            if (e.code === 'upload_processing_timeout' && e.createdProjectId &&
+            if (e.createdProjectId &&
                 e.createdProjectId === currentDestination &&
                 this.initialStage === this.props.vm.runtime?.getTargetForStage?.()) {
                 this.initialDestination = currentDestination;

@@ -6,6 +6,11 @@ import modalStyles from '../tw-security-manager-modal/security-manager-modal.css
 
 const ENABLE_DELAY = 700;
 
+const PROMPT_LABELS = {
+    'signout': 'MistWarp',
+    'replace-history': 'MistWarp'
+};
+
 const supportsVisibilityCheck = () => typeof IntersectionObserver !== 'undefined' &&
     typeof IntersectionObserverEntry !== 'undefined' &&
     'isVisible' in IntersectionObserverEntry.prototype;
@@ -94,7 +99,48 @@ class FramePrompt extends React.Component {
         );
     }
 
+    renderReplaceHistory () {
+        const {id, title, created} = this.props.data;
+        return (
+            <div className={modalStyles.body}>
+                <h2>{'Replace all commits and branches?'}</h2>
+                <p>
+                    {'The file you opened will replace the code, commits and branches saved in this project:'}
+                </p>
+                <dl className={styles.details}>
+                    <dt>{'Title'}</dt>
+                    <dd>{title || 'Untitled'}</dd>
+                    <dt>{'Address'}</dt>
+                    <dd>{`${location.host}/project/${id}`}</dd>
+                    {created > 0 && <React.Fragment>
+                        <dt>{'Created'}</dt>
+                        <dd>{new Date(created).toLocaleString()}</dd>
+                    </React.Fragment>}
+                </dl>
+                <p>{'Titles can be changed from the editor, so check the address and date too.'}</p>
+                <p>{'You cannot undo this. Save a copy of the project first if you might need its history.'}</p>
+                <div className={modalStyles.buttons}>
+                    <button
+                        type="button"
+                        className={modalStyles.denyButton}
+                        onClick={this.handleDenied}
+                    >
+                        {'Cancel'}
+                    </button>
+                    <button
+                        type="button"
+                        className={modalStyles.allowButton}
+                        onClick={this.handleAllowed}
+                    >
+                        {'Replace history'}
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
     renderBody () {
+        if (this.props.type === 'replace-history') return this.renderReplaceHistory();
         if (this.props.type === 'signout') return this.renderSignOut();
         if (this.props.type === 'grant') return this.renderGrant();
         return null;
@@ -128,16 +174,21 @@ class FramePrompt extends React.Component {
         );
     }
 
+    reviewSummary () {
+        const {type, data} = this.props;
+        if (type === 'signout') return 'The editor is asking to sign you out of MistWarp.';
+        if (type === 'replace-history') {
+            return `The editor is asking to replace all commits and branches in project ${data.id}.`;
+        }
+        return `"${data.name || 'This project'}" is asking to use your Rotur account.`;
+    }
+
     renderReview () {
         return (
             <div className={modalStyles.body}>
                 <h2>{'Review this request'}</h2>
                 <p>
-                    {this.props.type === 'signout' ?
-                        'The editor is asking to sign you out of MistWarp. ' +
-                            'Open a MistWarp window to see the request and answer it.' :
-                        `"${this.props.data.name || 'This project'}" is asking to use your Rotur account. ` +
-                            'Open a MistWarp window to see the request and answer it.'}
+                    {`${this.reviewSummary()} Open a MistWarp window to see the request and answer it.`}
                 </p>
                 {this.props.reviewError ? <p>{this.props.reviewError}</p> : null}
                 <div className={modalStyles.buttons}>
@@ -171,7 +222,7 @@ class FramePrompt extends React.Component {
                     className={styles.dialog}
                     role="dialog"
                     aria-modal="true"
-                    aria-label={this.props.type === 'signout' ? 'MistWarp' : 'Rotur'}
+                    aria-label={PROMPT_LABELS[this.props.type] || 'Rotur'}
                     tabIndex={-1}
                     ref={this.dialog}
                 >
@@ -200,7 +251,7 @@ class FramePrompt extends React.Component {
 }
 
 FramePrompt.propTypes = {
-    type: PropTypes.oneOf(['consent', 'confirm', 'share', 'signout', 'grant']).isRequired,
+    type: PropTypes.oneOf(['consent', 'confirm', 'share', 'signout', 'grant', 'replace-history']).isRequired,
     // eslint-disable-next-line react/forbid-prop-types
     data: PropTypes.object.isRequired,
     mode: PropTypes.oneOf(['inline', 'review', 'window']).isRequired,
