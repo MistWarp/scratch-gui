@@ -183,7 +183,6 @@ describe('requests the middleware passes through', () => {
     });
 
     test.each([
-        '/embed',
         '/account-frame',
         '/privacy',
         '/embedtest'
@@ -198,7 +197,6 @@ describe('requests the middleware passes through', () => {
         '/editor',
         '/player',
         '/fullscreen',
-        '/embed',
         '/addons',
         '/credits'
     ])('a preview deploy serves %s itself with its own tags', async path => {
@@ -1094,6 +1092,41 @@ describe('legacy embed links', () => {
     });
 });
 
+describe('the embed page has no access to the account', () => {
+    const embed = (origin, headers = {}) => run('/embed?mw=p1', {
+        origin,
+        headers,
+        response: new Response('<html>', {headers: {'content-type': 'text/html', 'etag': 'a'}})
+    });
+
+    test.each(['https://mistwarp.org', 'https://editor.mistwarp.org', 'https://x.scratch-gui.pages.dev'])('on %s', async origin => {
+        const {result} = await embed(origin);
+        const policy = result.headers.get('content-security-policy');
+        expect(policy).toMatch(/^sandbox /);
+        expect(policy).toContain('allow-scripts');
+        expect(policy).not.toContain('allow-same-origin');
+        expect(result.headers.get('etag')).toBe('a');
+        expect(result.rewriter).toBeUndefined();
+    });
+
+    test('class accounts are marked and that page is not kept', async () => {
+        const value = encodeURIComponent(JSON.stringify({v: '1', t: 1}));
+        const {result, next} = await embed('https://mistwarp.org', {
+            'Cookie': `a=b; __Host-mw-classroom-student=${value}`, 'If-None-Match': 'a'
+        });
+        expect(result.rewriter.registrations[0].selector).toBe('html');
+        expect(result.headers.get('cache-control')).toBe('no-store');
+        expect(result.headers.get('content-security-policy')).toMatch(/^sandbox /);
+        expect(next.mock.calls[0][0].headers.get('if-none-match')).toBe(null);
+    });
+
+    test.each([JSON.stringify({v: null, t: 1}), 'broken', '%'])('other accounts are not marked: %s', async value => {
+        const cookie = value === '%' ? value : encodeURIComponent(value);
+        const {result} = await embed('https://mistwarp.org', {Cookie: `__Host-mw-classroom-student=${cookie}`});
+        expect(result.rewriter).toBeUndefined();
+    });
+});
+
 describe('player host', () => {
     const player = (path, options) => run(path, {...options, origin: 'https://play.mistwarp.org'});
 
@@ -1150,7 +1183,6 @@ describe('editor host', () => {
     test.each([
         '/player',
         '/fullscreen',
-        '/embed',
         '/addons',
         '/credits'
     ])('%s is served by the editor host', async path => {
@@ -1299,9 +1331,9 @@ describe('editor pages on mistwarp.org', () => {
     });
 
     test('the embed page stays on mistwarp.org', async () => {
-        const response = htmlResponse();
-        const {result} = await run('/embed?autoplay', {response});
-        expect(result).toBe(response);
+        const {result, next} = await run('/embed?autoplay');
+        expect(result.status).toBe(200);
+        expect(next).toHaveBeenCalledTimes(1);
     });
 
     test('community pages that start with "editor" are not moved', async () => {

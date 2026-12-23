@@ -2,7 +2,7 @@
 import React from 'react';
 import {useCommunityIntl as useCommunityText} from '../../i18n.jsx';
 import {
-    Play, ExternalLink, Clock3, Upload, ShieldCheck, ShieldAlert, Bookmark, BookmarkCheck
+    Play, ExternalLink, Clock3, Upload, ShieldAlert, Bookmark, BookmarkCheck
 } from 'lucide-react';
 import {editorUrl} from '../../api';
 import {embedSandbox} from '../../api/urls.js';
@@ -18,7 +18,7 @@ import styles from '../Project.module.css';
 const ProjectStage = ({
     project, user, userLoading, hasContent, contentError,
     followThemeDecision, stageHeightRatio, stageSourceKey, stageFrame, stageSource,
-    sendThemeToStage, unsandboxed, setUnsandboxed, runUnsandboxed, customExtensions, failedExtensions, sandboxRefusals, react,
+    sendThemeToStage, failedExtensions, react,
     reactionBusy, savingLibrary, saveAfterLogin, thumbInput, pickThumbnail, actions
 }) => {
     const {text: communityText} = useCommunityText();
@@ -61,29 +61,14 @@ const ProjectStage = ({
                             title={project.title}
                             onLoad={sendThemeToStage}
                             allow="autoplay; fullscreen"
-                            sandbox={unsandboxed ? null : embedSandbox(stageSource.current.url)}
+                            sandbox={embedSandbox(stageSource.current.url)}
                         />
                     )}
                 </div>
             </div>
-            {customExtensions.length || failedExtensions ? (
-                <Notice
-                    variant={unsandboxed || failedExtensions ? 'warning' : 'info'}
-                    icon={unsandboxed || failedExtensions ? ShieldAlert : ShieldCheck}
-                    className={styles.stageNotice}
-                    action={unsandboxed ? (
-                        <Button onClick={() => setUnsandboxed(false)}>{communityText('Back to sandbox')}</Button>
-                    ) : customExtensions.length || sandboxRefusals ? (
-                        <Button onClick={runUnsandboxed}>{communityText('Run without sandbox')}</Button>
-                    ) : null}
-                >
-                    {unsandboxed ?
-                        communityText('Running with full access to your account. Only for projects you trust.') :
-                        sandboxRefusals ?
-                            communityText('Some of this project\'s extensions can\'t run in the sandbox, so parts of it may not work. Run it without the sandbox only if you trust the creator.') :
-                            failedExtensions ?
-                                communityText('Some of this project\'s extensions couldn\'t load, so parts of it may not work.') :
-                                communityText('Uses custom extensions, running in a sandbox. Saved data can persist to browser storage.')}
+            {failedExtensions ? (
+                <Notice variant="warning" icon={ShieldAlert} className={styles.stageNotice}>
+                    {communityText('Some of this project\'s extensions couldn\'t load, so parts of it may not work.')}
                 </Notice>
             ) : null}
             <div className={styles.statsBar}>

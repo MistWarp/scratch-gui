@@ -17,6 +17,7 @@ import TWStateManagerHOC from '../lib/components/tw-state-manager-hoc.jsx';
 import {applyEmbedThemeMessage} from '../lib/themes/embed-theme';
 import {request} from '../lib/community/api.js';
 import {ACCOUNT_ORIGIN, isSplitEditor} from '../lib/account/origins.js';
+import {markStudentFrame} from '../lib/rotur/student-flag.js';
 import initDebugger from '../lib/debugger/controller.js';
 
 import GUI from './render-gui.jsx';
@@ -40,6 +41,8 @@ const getProjectId = () => {
 
 // Listen before locale preparation/rendering so early parent messages are retained.
 window.addEventListener('message', applyEmbedThemeMessage);
+
+if (document.documentElement.hasAttribute('data-class-account')) markStudentFrame();
 
 const urlParams = new URLSearchParams(location.search);
 const projectId = urlParams.get('platform_project') || getProjectId();
@@ -71,9 +74,6 @@ if (window.parent !== window && urlParams.get('mw_bridge') === '1') {
 
 let vm;
 let failedExtensions = 0;
-let sandboxRefusals = 0;
-
-const SANDBOX_REFUSAL = /unsandboxed|did not finish registering/i;
 
 const getProjectMetadata = () => {
     const categories = {};
@@ -87,13 +87,9 @@ const getProjectMetadata = () => {
             categories[prefix] = (categories[prefix] || 0) + 1;
         }
     }
-    const extensionURLs = vm && vm.extensionManager && vm.extensionManager.getExtensionURLs ?
-        vm.extensionManager.getExtensionURLs() : {};
     return {
         blockStats: {total, categories},
-        customExtensions: [...new Set(Object.values(extensionURLs))],
-        failedExtensions,
-        sandboxRefusals
+        failedExtensions
     };
 };
 
@@ -105,9 +101,8 @@ const finishPlaytime = () => {
 
 const onVmInit = _vm => {
     vm = _vm;
-    vm.on('EXTENSION_LOAD_ERROR', ({error}) => {
+    vm.on('EXTENSION_LOAD_ERROR', () => {
         failedExtensions += 1;
-        if (SANDBOX_REFUSAL.test(String((error && error.message) || error))) sandboxRefusals += 1;
     });
     vm.on('PROJECT_RUN_START', () => {
         projectRunning = true;

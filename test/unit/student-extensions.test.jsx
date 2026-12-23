@@ -33,12 +33,10 @@ beforeEach(() => {
     clearBlockedProjectPrompts();
     rememberPlatformProject(null);
     window.history.replaceState(null, '', '/editor');
-    delete window.__mwAllowAllSecurity;
 });
 
 afterEach(() => {
     localStorage.clear();
-    delete window.__mwAllowAllSecurity;
 });
 
 describe('security manager for class accounts', () => {
@@ -79,9 +77,8 @@ describe('security manager for class accounts', () => {
         await expect(manager.getSandboxMode('data:text/javascript,1')).rejects.toThrow('class accounts');
     });
 
-    test('the load all and allow all bypasses do not apply to students', async () => {
+    test('the load all bypass does not apply to students', async () => {
         localStorage.setItem(STUDENT_KEY, '1');
-        window.__mwAllowAllSecurity = true;
         const {manager} = installSecurityManager({projectTrusted: true});
         await expect(manager.canFetch('https://example.com')).resolves.toBe(false);
         await expect(manager.getSandboxMode(CUSTOM)).rejects.toThrow('class accounts');

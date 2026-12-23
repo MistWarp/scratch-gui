@@ -495,6 +495,39 @@ const notFoundFile = () => new Response('Not found', {
     }
 });
 
+const LOCKED_PAGE_POLICY = 'sandbox allow-scripts allow-forms allow-pointer-lock allow-downloads ' +
+    'allow-popups allow-popups-to-escape-sandbox';
+const CLASS_ACCOUNT_COOKIE = /(?:^|;\s*)__Host-mw-classroom-student=([^;]+)/;
+
+const isClassAccount = request => {
+    const cookie = (request.headers.get('Cookie') || '').match(CLASS_ACCOUNT_COOKIE);
+    if (!cookie) return false;
+    try {
+        return JSON.parse(decodeURIComponent(cookie[1])).v === '1';
+    } catch (e) {
+        return false;
+    }
+};
+
+const unconditional = request => {
+    const headers = new Headers(request.headers);
+    headers.delete('If-None-Match');
+    headers.delete('If-Modified-Since');
+    return new Request(request, {headers});
+};
+
+const lockedEmbedResponse = async (request, next) => {
+    const classAccount = isClassAccount(request);
+    const served = await (classAccount ? next(unconditional(request)) : next());
+    const response = new Response(served.body, served);
+    response.headers.append('Content-Security-Policy', LOCKED_PAGE_POLICY);
+    if (!classAccount) return response;
+    response.headers.set('Cache-Control', 'no-store');
+    return new HTMLRewriter()
+        .on('html', new AttrSetter('data-class-account', 'true'))
+        .transform(response);
+};
+
 const playerHostResponse = async (url, next) => {
     const path = pagePath(url.pathname);
     if (path !== '/embed' && !isFilePath(url.pathname)) {
@@ -681,6 +714,7 @@ export const onRequest = async context => {
     if (host === EDITOR_HOST) {
         const route = editorHostRoute(url, request);
         if (route.redirect) return permanent(route.redirect);
+        if (!route.asset && pagePath(url.pathname) === '/embed') return lockedEmbedResponse(request, next);
         const served = route.asset ?
             await context.env.ASSETS.fetch(new Request(new URL(route.asset, url).href, request)) :
             await next();
@@ -693,6 +727,8 @@ export const onRequest = async context => {
 
     const moved = ACCOUNT_HOSTS.has(host) ? accountHostRoute(url) : otherHostRoute(url);
     if (moved) return permanent(moved);
+
+    if (pagePath(url.pathname) === '/embed') return lockedEmbedResponse(request, next);
 
     const response = await next();
     const contentType = response.headers.get('content-type') || '';

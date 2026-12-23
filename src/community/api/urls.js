@@ -2,6 +2,7 @@ import {ACCOUNT_ORIGIN, PLAYER_ORIGIN, currentOrigin, editorRoot} from '../../li
 import {STUDENT_HINT_PARAM, isStudentSession} from '../../lib/rotur/student-flag.js';
 import {playerPath, playerSandbox} from '../../modules/player-frame';
 import {local} from '../../modules/storage';
+import {EMBED_STORAGE_PREFIX, EMBED_STORAGE_SEED_LIMIT, storedSize} from '../embed-storage.js';
 
 export const editorUrl = ({
     chat, clone, platformProject, scratchProject, projectJson, assets, starter, restore, collaborate, from, mode
@@ -28,8 +29,6 @@ export const editorUrl = ({
 
 const readStored = key => local.readString(key);
 
-const EMBED_STORAGE_PREFIX = 'mw:embed-storage:';
-const EMBED_STORAGE_SEED_LIMIT = 32000;
 
 const storageForProject = projectId => {
     if (!projectId) return null;
@@ -48,7 +47,7 @@ const storageForProject = projectId => {
         if (isBlockedStorageKey(name)) continue;
         const value = readStored(key);
         if (value === null) continue;
-        const nextSize = size + name.length + value.length + 6;
+        const nextSize = size + storedSize(name, value);
         if (nextSize > EMBED_STORAGE_SEED_LIMIT) return null;
         seed[name] = value;
         size = nextSize;
@@ -80,7 +79,6 @@ export const themeCustomFor = theme => {
 };
 
 export const embedUrl = (project, {
-    unsandboxed = false,
     applyProjectTheme = true,
     bridge = true,
     profilePreview = false,
@@ -110,10 +108,9 @@ export const embedUrl = (project, {
             if (themeCustom) params.set('theme_custom', themeCustom);
         }
     }
-    if (unsandboxed) params.set('allow_all', '1');
     const path = playerPath(
         {account: ACCOUNT_ORIGIN, player: PLAYER_ORIGIN, current: currentOrigin()},
-        isolated || unsandboxed
+        isolated
     );
     return `${path}?${params.toString()}`;
 };
