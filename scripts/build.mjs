@@ -13,8 +13,6 @@ import {resolveBuildId} from './build-id.mjs';
 //   --stats           MW_BUILD_STATS=true: write stats.json and report compressed sizes
 //   --library         BUILD_MODE=dist: build only the GUI library into dist/
 //   --site-only       build the site without the library
-// A community build needs more memory than Node's default. The package.json scripts
-// run this file with --max-old-space-size=7168.
 const flags = process.argv.slice(2);
 for (const flag of flags) {
     if (flag.startsWith('--entry=')) process.env.ONLY_ENTRY = flag.slice('--entry='.length);

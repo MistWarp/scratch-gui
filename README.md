@@ -36,7 +36,7 @@ pnpm run build
 pnpm run preview
 ```
 
-`pnpm run build` writes the site to `build/`, and `pnpm run preview` serves it on port 8601. A community build needs more memory than Node's default heap, so the build scripts run Node with `--max-old-space-size=7168`. Run them through `pnpm run`, not as `node scripts/build.mjs`, or pass that flag yourself.
+`pnpm run build` writes the site to `build/`, and `pnpm run preview` serves it on port 8601.
 
 - `pnpm run build:deploy` builds the site as production does, with the community site.
 - `pnpm run build:editor` builds only the editor, as one bundle.

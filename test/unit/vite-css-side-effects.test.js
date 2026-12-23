@@ -20,7 +20,7 @@ test('production keeps scoped editor classes and explicit third-party theme rule
                         '; document.body.className = styles["sa-find-bar"]';
                 }
             }],
-            build: {write: false, rollupOptions: {input: 'test-entry'}}
+            build: {write: false, rolldownOptions: {input: 'test-entry'}}
         });
         console.log(JSON.stringify(result.output.filter(file => file.type === 'asset')
             .map(file => String(file.source)).join('\\n')));

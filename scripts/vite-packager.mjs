@@ -1,7 +1,18 @@
-import {build, transformWithEsbuild} from 'vite';
+import {build, minify} from 'vite';
 import {Script} from 'node:vm';
-export const packagerRuntime = ({buildId, absolute, sharedResolve, scratchCompatibility, nodePolyfills,
-    postcssImport, postcssVars, autoprefixer}) => {
+export const minifyScript = async (filename, source) => {
+    const {code, errors} = await minify(filename, source, {
+        compress: {target: 'es2020'},
+        codegen: {legalComments: 'inline'}
+    });
+    if (errors.length) throw new AggregateError(errors, `Could not minify ${filename}`);
+    // Compiling the script is a syntax check of the bundle.
+    new Script(code, {filename}); // eslint-disable-line no-new
+    return code;
+};
+
+export const packagerRuntime = ({buildId, absolute, sharedResolve, scratchCompatibility, workerOptions,
+    nodePolyfills, postcssImport, postcssVars, autoprefixer}) => {
     const runtimeCache = new Map();
     let development = false;
     const bundlePackagerRuntime = requestedName => {
@@ -16,31 +27,24 @@ export const packagerRuntime = ({buildId, absolute, sharedResolve, scratchCompat
                     logLevel: 'warn',
                     resolve: sharedResolve,
                     define: {'process.env.NODE_ENV': JSON.stringify('production')},
-                    plugins: [scratchCompatibility({inlineWorkers: true}), nodePolyfills()],
+                    plugins: [scratchCompatibility({workers: 'inline'}), nodePolyfills()],
                     css: {modules: {localsConvention: 'camelCase'},
                         postcss: {plugins: [postcssImport(), postcssVars(), autoprefixer()]}},
-                    worker: {format: 'iife', plugins: () => [scratchCompatibility(), nodePolyfills()]},
+                    worker: workerOptions,
                     build: {write: false,
                         // Minify after Vite's library pass: its helper relocation
                         // interprets $& in replacement strings and corrupts this runtime.
                         minify: false,
-                        target: 'esnext',
+                        target: 'es2020',
                         assetsInlineLimit: Infinity,
-                        lib: {entry: absolute(`src/packager/${entry}`), name: 'PackagerRuntime', formats: ['iife']},
-                        commonjsOptions: {include: [/node_modules/, /src/],
-                            transformMixedEsModules: true,
-                            requireReturnsDefault: id => (
-                                /\?(raw|worker)(?:&inline)?$/.test(id) || id.startsWith('\0mw-') ? 'preferred' : false
-                            )}}
+                        rolldownOptions: {checks: workerOptions.rolldownOptions.checks},
+                        lib: {entry: absolute(`src/packager/${entry}`), name: 'PackagerRuntime', formats: ['iife']}}
                 });
                 const output = Array.isArray(result) ? result[0].output : result.output;
                 const css = output.filter(item => item.type === 'asset' && item.fileName.endsWith('.css'))
                     .map(item => item.source)
                     .join('\n');
-                const {code} = await transformWithEsbuild(output.find(item => item.type === 'chunk').code,
-                    name, {minify: true, target: 'es2020'});
-                // Compiling the script is a syntax check of the bundle.
-                new Script(code, {filename: name}); // eslint-disable-line no-new
+                const code = await minifyScript(name, output.find(item => item.type === 'chunk').code);
                 return `(function(){const style=document.createElement('style');` +
                     `style.textContent=${JSON.stringify(css)};document.head.appendChild(style);})();\n` +
                     `${code}\n// ${buildId} =^..^=`;
