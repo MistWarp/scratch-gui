@@ -1,7 +1,7 @@
 import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 import React from 'react';
 import PropTypes from 'prop-types';
-import {ExternalLink, Link2, MonitorPlay} from 'lucide-react';
+import {Link2, MonitorPlay} from 'lucide-react';
 import {safeUrl} from '../../lib/utils/safe-url.js';
 import styles from './ProfileConnections.module.css';
 
@@ -45,12 +45,8 @@ const ProfileConnections = ({connections}) => {
                 const href = safeUrl(connection.profile_url);
                 const body = (
                     <>
-                        <span className={styles.icon}><Icon size={15} /></span>
-                        <span className={styles.text}>
-                            <span className={styles.name}>{connection.username}</span>
-                            <span className={styles.provider}>{label}</span>
-                        </span>
-                        {href ? <ExternalLink className={styles.external} size={13} aria-hidden="true" /> : null}
+                        <Icon size={15} />
+                        <span className={styles.name}>{connection.username}</span>
                     </>
                 );
                 return (
@@ -61,12 +57,13 @@ const ProfileConnections = ({connections}) => {
                                 href={href}
                                 target="_blank"
                                 rel="noopener noreferrer"
+                                title={label}
                                 aria-label={communityText('{value1} on {value2}', {
                                     value1: connection.username,
                                     value2: label
                                 })}
                             >{body}</a>
-                        ) : <div className={styles.row}>{body}</div>}
+                        ) : <div className={styles.row} title={label}>{body}</div>}
                     </li>
                 );
             })}
