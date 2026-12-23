@@ -3,13 +3,12 @@ import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {Play} from 'lucide-react';
 import {useCommunityIntl as useCommunityText} from '../../i18n.jsx';
 import {embedUrl} from '../../api';
+import {embedSandbox} from '../../api/urls.js';
 import ProjectThumbnail from '../../components/ProjectThumbnail.jsx';
 import {useEmbedFetchBridge, useEmbedStorageBridge} from './use-embed-bridges.js';
 import useFullscreenBridge from './use-fullscreen-bridge.js';
+import usePlayerIsolation from '../../use-player-isolation.js';
 import styles from '../ProjectCode.module.css';
-
-const SANDBOX = 'allow-scripts allow-forms allow-pointer-lock allow-downloads ' +
-    'allow-popups allow-popups-to-escape-sandbox';
 
 const ProjectPreview = ({project}) => {
     const {text: communityText} = useCommunityText();
@@ -20,10 +19,11 @@ const ProjectPreview = ({project}) => {
     useEmbedFetchBridge(bridged, frame);
     useEmbedStorageBridge(bridged, frame);
     useFullscreenBridge(frame);
+    const isolated = usePlayerIsolation(project, frame);
     const {id, projectJsonUrl, assetsBase, assetsMirrorBase} = project;
     const src = useMemo(
-        () => (playing ? embedUrl(project, {applyProjectTheme: false, persistStorage: true}) : ''),
-        [playing, id, projectJsonUrl, assetsBase, assetsMirrorBase]
+        () => (playing ? embedUrl(project, {applyProjectTheme: false, persistStorage: true, isolated}) : ''),
+        [playing, id, projectJsonUrl, assetsBase, assetsMirrorBase, isolated]
     );
     useEffect(() => {
         if (!playing) return;
@@ -50,12 +50,13 @@ const ProjectPreview = ({project}) => {
             >
                 {playing ? (
                     <iframe
+                        key={src}
                         ref={frame}
                         className={styles.previewStage}
                         src={src}
                         title={project.title}
                         allow="autoplay; fullscreen"
-                        sandbox={SANDBOX}
+                        sandbox={embedSandbox(src)}
                     />
                 ) : (
                     <button

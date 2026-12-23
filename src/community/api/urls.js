@@ -1,5 +1,6 @@
-import {editorRoot} from '../../lib/account/origins.js';
+import {ACCOUNT_ORIGIN, PLAYER_ORIGIN, currentOrigin, editorRoot} from '../../lib/account/origins.js';
 import {STUDENT_HINT_PARAM, isStudentSession} from '../../lib/rotur/student-flag.js';
+import {playerPath, playerSandbox} from '../../modules/player-frame';
 import {local} from '../../modules/storage';
 
 export const editorUrl = ({
@@ -83,7 +84,8 @@ export const embedUrl = (project, {
     applyProjectTheme = true,
     bridge = true,
     profilePreview = false,
-    persistStorage = false
+    persistStorage = false,
+    isolated = true
 } = {}) => {
     const params = new URLSearchParams();
     params.set('project_url', project.projectJsonUrl);
@@ -109,8 +111,14 @@ export const embedUrl = (project, {
         }
     }
     if (unsandboxed) params.set('allow_all', '1');
-    return `/embed.html?${params.toString()}`;
+    const path = playerPath(
+        {account: ACCOUNT_ORIGIN, player: PLAYER_ORIGIN, current: currentOrigin()},
+        isolated || unsandboxed
+    );
+    return `${path}?${params.toString()}`;
 };
+
+export const embedSandbox = src => playerSandbox(src, PLAYER_ORIGIN);
 
 const normalizeVanitySlug = slug => {
     if (typeof slug !== 'string') return '';

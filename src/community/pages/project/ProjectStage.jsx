@@ -5,6 +5,7 @@ import {
     Play, ExternalLink, Clock3, Upload, ShieldCheck, ShieldAlert, Bookmark, BookmarkCheck
 } from 'lucide-react';
 import {editorUrl} from '../../api';
+import {embedSandbox} from '../../api/urls.js';
 import {compactCount, formatPlaytime} from '../../format';
 import Button from '../../components/ui/Button.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
@@ -60,10 +61,7 @@ const ProjectStage = ({
                             title={project.title}
                             onLoad={sendThemeToStage}
                             allow="autoplay; fullscreen"
-                            sandbox={unsandboxed ?
-                                null :
-                                'allow-scripts allow-forms allow-pointer-lock allow-downloads ' +
-                                'allow-popups allow-popups-to-escape-sandbox'}
+                            sandbox={unsandboxed ? null : embedSandbox(stageSource.current.url)}
                         />
                     )}
                 </div>
