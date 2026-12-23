@@ -77,6 +77,15 @@ describe('community navigation actions', () => {
         wrapper.unmount();
     });
 
+    test('leaves the shop to the account menu', () => {
+        mockUser = {username: 'Sophie', isAdmin: false};
+        const wrapper = renderNav();
+
+        expect(wrapper.find('a[href="/shop"]')).toHaveLength(0);
+        expect(wrapper.find('a[aria-label="Memberships"]')).toHaveLength(1);
+        wrapper.unmount();
+    });
+
     test('keeps two actions to the right of create when signed out', () => {
         const wrapper = renderNav();
         const dockItems = wrapper.find('nav[aria-label="Mobile navigation"]').children();

@@ -298,7 +298,9 @@ a.suggestionMeta:hover {
 
 .account > div {
     display: flex;
+    align-self: stretch;
     align-items: center;
+    height: auto;
     gap: 8px;
     padding: 0 10px;
     cursor: pointer;
@@ -306,9 +308,19 @@ a.suggestionMeta:hover {
     font-weight: 700;
 }
 
-.account [class*="menuBarMenu"] {
+.account > div > div {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    margin-top: 0;
     color: var(--text-primary);
     cursor: default;
+}
+
+[dir="rtl"] .account > div > div > ul {
+    right: auto;
+    left: 0;
 }
 
 .account > .signIn {
@@ -372,6 +384,11 @@ a.suggestionMeta:hover {
 
     .account > div {
         padding-inline-end: 0;
+    }
+
+    .account > div > div > ul {
+        top: calc(64px + env(safe-area-inset-top));
+        max-height: calc(100dvh - 136px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     }
 
     .account > .signIn {
