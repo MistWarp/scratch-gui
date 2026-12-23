@@ -332,7 +332,7 @@
   "Art": [
     "src/community/components/AiDisclosureFields.jsx:14",
     "src/community/components/TagSuggestions.jsx:14",
-    "src/community/pages/Explore.jsx:34"
+    "src/community/pages/Explore.jsx:35"
   ],
   "Sound and music": [
     "src/community/components/AiDisclosureFields.jsx:15"
@@ -481,7 +481,7 @@
   "AI use": [
     "src/community/components/AiFilterMenu.jsx:21",
     "src/community/components/ProjectInfoPanel.jsx:271",
-    "src/community/pages/Explore.jsx:253",
+    "src/community/pages/Explore.jsx:255",
     "src/community/pages/manage/SharingTab.jsx:142"
   ],
   "AI: show all": [
@@ -489,12 +489,12 @@
   ],
   "AI-made": [
     "src/community/components/AiTag.jsx:14",
-    "src/community/components/RelatedProjects.jsx:109",
+    "src/community/components/RelatedProjects.jsx:115",
     "src/community/pages/project/ProjectHeader.jsx:70"
   ],
   "AI-assisted": [
     "src/community/components/AiTag.jsx:14",
-    "src/community/components/RelatedProjects.jsx:109",
+    "src/community/components/RelatedProjects.jsx:115",
     "src/community/pages/project/ProjectHeader.jsx:70"
   ],
   "A moderator found no AI.": [
@@ -563,7 +563,7 @@
   "Built with": [
     "src/community/components/BuildFilterMenu.jsx:21",
     "src/community/components/ProjectInfoPanel.jsx:277",
-    "src/community/pages/Explore.jsx:254"
+    "src/community/pages/Explore.jsx:256"
   ],
   "Built with anything": [
     "src/community/components/BuildFilterMenu.jsx:25"
@@ -1240,7 +1240,7 @@
     "src/community/components/PlaytimeLibrary.jsx:92",
     "src/community/components/SpaceProjectPicker.jsx:252",
     "src/community/components/ui/StatusMessage.jsx:24",
-    "src/community/pages/Explore.jsx:326",
+    "src/community/pages/Explore.jsx:329",
     "src/community/pages/Following.jsx:67",
     "src/community/pages/Profile.jsx:494",
     "src/community/pages/Profile.jsx:722",
@@ -1397,12 +1397,12 @@
   "Explore": [
     "src/community/components/ExploreHeader.jsx:16",
     "src/community/components/Footer.jsx:70",
-    "src/community/components/NavBar.jsx:681",
-    "src/community/components/NavBar.jsx:683"
+    "src/community/components/NavBar.jsx:670",
+    "src/community/components/NavBar.jsx:672"
   ],
   "Projects": [
     "src/community/components/ExploreNav.jsx:10",
-    "src/community/components/HomeGames.jsx:105",
+    "src/community/components/HomeGames.jsx:107",
     "src/community/components/MyStuffOverview.jsx:58",
     "src/community/components/NavBar.jsx:39",
     "src/community/components/classroom/ClassStudents.jsx:225",
@@ -1414,7 +1414,7 @@
     "src/community/pages/ManageSpace.jsx:806",
     "src/community/pages/Notifications.jsx:118",
     "src/community/pages/Org.jsx:200",
-    "src/community/pages/PaidPerks.jsx:246",
+    "src/community/pages/PaidPerks.jsx:237",
     "src/community/pages/Search.jsx:228",
     "src/community/pages/Settings.jsx:76",
     "src/community/pages/Settings.jsx:81",
@@ -1475,7 +1475,7 @@
   "by {value1}": [
     "src/community/components/FeaturedProject.jsx:51",
     "src/community/components/PostProjectCard.jsx:74",
-    "src/community/components/RelatedProjects.jsx:107",
+    "src/community/components/RelatedProjects.jsx:113",
     "src/community/pages/project/ProjectHeader.jsx:55"
   ],
   "Project page": [
@@ -1547,8 +1547,8 @@
   ],
   "Create": [
     "src/community/components/Footer.jsx:64",
-    "src/community/components/NavBar.jsx:685",
-    "src/community/components/NavBar.jsx:687",
+    "src/community/components/NavBar.jsx:674",
+    "src/community/components/NavBar.jsx:676",
     "src/community/pages/Spaces.jsx:349"
   ],
   "Editor": [
@@ -1560,10 +1560,10 @@
   "My stuff": [
     "src/community/components/Footer.jsx:66",
     "src/community/components/HomeHero.jsx:182",
-    "src/community/components/NavBar.jsx:615",
-    "src/community/components/NavBar.jsx:616",
-    "src/community/components/NavBar.jsx:709",
-    "src/community/components/NavBar.jsx:711",
+    "src/community/components/NavBar.jsx:604",
+    "src/community/components/NavBar.jsx:605",
+    "src/community/components/NavBar.jsx:698",
+    "src/community/components/NavBar.jsx:700",
     "src/community/pages/MyStuff.jsx:1277",
     "src/community/pages/manage/ManageHeader.jsx:24"
   ],
@@ -1610,8 +1610,6 @@
   ],
   "Shop": [
     "src/community/components/Footer.jsx:90",
-    "src/community/components/NavBar.jsx:589",
-    "src/community/components/NavBar.jsx:590",
     "src/community/components/ProfileWearing.jsx:28",
     "src/community/pages/Shop.jsx:440"
   ],
@@ -1853,7 +1851,7 @@
   ],
   "Following": [
     "src/community/components/HomeDiscovery.jsx:91",
-    "src/community/components/HomeGames.jsx:96",
+    "src/community/components/HomeGames.jsx:98",
     "src/community/pages/Collection.jsx:76",
     "src/community/pages/Org.jsx:318",
     "src/community/pages/Posts.jsx:143",
@@ -1870,25 +1868,25 @@
     "src/community/pages/Space.jsx:247"
   ],
   "Featured": [
-    "src/community/components/HomeGames.jsx:93"
+    "src/community/components/HomeGames.jsx:95"
   ],
   "Trending": [
-    "src/community/components/HomeGames.jsx:94",
-    "src/community/pages/Explore.jsx:22",
+    "src/community/components/HomeGames.jsx:96",
+    "src/community/pages/Explore.jsx:23",
     "src/community/pages/Search.jsx:30"
   ],
   "New": [
-    "src/community/components/HomeGames.jsx:95",
-    "src/community/pages/Explore.jsx:23"
+    "src/community/components/HomeGames.jsx:97",
+    "src/community/pages/Explore.jsx:24"
   ],
   "Browse all projects": [
-    "src/community/components/HomeGames.jsx:107"
+    "src/community/components/HomeGames.jsx:109"
   ],
   "Couldn't load projects.": [
-    "src/community/components/HomeGames.jsx:131"
+    "src/community/components/HomeGames.jsx:133"
   ],
   "No projects have been shared yet.": [
-    "src/community/components/HomeGames.jsx:134"
+    "src/community/components/HomeGames.jsx:136"
   ],
   "Scratch Supercharged": [
     "src/community/components/HomeHero.jsx:121"
@@ -1898,14 +1896,14 @@
   ],
   "Start creating": [
     "src/community/components/HomeHero.jsx:135",
-    "src/community/pages/PaidPerks.jsx:231"
+    "src/community/pages/PaidPerks.jsx:130"
   ],
   "Sign in": [
     "src/community/components/HomeHero.jsx:137",
-    "src/community/components/NavBar.jsx:644",
-    "src/community/components/NavBar.jsx:646",
-    "src/community/components/NavBar.jsx:714",
-    "src/community/components/NavBar.jsx:716",
+    "src/community/components/NavBar.jsx:633",
+    "src/community/components/NavBar.jsx:635",
+    "src/community/components/NavBar.jsx:703",
+    "src/community/components/NavBar.jsx:705",
     "src/community/pages/ClassroomJoin.jsx:257"
   ],
   "Welcome back, {username}": [
@@ -1917,8 +1915,8 @@
     "src/community/components/HomeWorkspace.jsx:61",
     "src/community/components/MyStuffProjects.jsx:209",
     "src/community/components/NavBar.jsx:522",
-    "src/community/components/NavBar.jsx:685",
-    "src/community/components/NavBar.jsx:687",
+    "src/community/components/NavBar.jsx:674",
+    "src/community/components/NavBar.jsx:676",
     "src/community/pages/MyStuff.jsx:1297"
   ],
   "Continue editing": [
@@ -2108,7 +2106,7 @@
   ],
   "Recommended": [
     "src/community/components/JoinCommunityModal.jsx:55",
-    "src/community/pages/PaidPerks.jsx:218"
+    "src/community/pages/PaidPerks.jsx:213"
   ],
   "settings.language": [
     "src/community/components/LanguagePicker.jsx:9"
@@ -2151,77 +2149,6 @@
   ],
   "Open branches…": [
     "src/community/components/LiveProjectSession.jsx:66"
-  ],
-  "Views": [
-    "src/community/components/MembershipPreviews.jsx:24",
-    "src/community/components/MyStuffOverview.jsx:105",
-    "src/community/pages/Leaderboard.jsx:34",
-    "src/community/pages/admin/StatsOverview.jsx:309",
-    "src/community/pages/manage/OverviewTab.jsx:53"
-  ],
-  "Hearts": [
-    "src/community/components/MembershipPreviews.jsx:25",
-    "src/community/components/MyStuffOverview.jsx:55",
-    "src/community/pages/manage/OverviewTab.jsx:54"
-  ],
-  "Library saves": [
-    "src/community/components/MembershipPreviews.jsx:26",
-    "src/community/pages/manage/OverviewTab.jsx:55"
-  ],
-  "Total playtime": [
-    "src/community/components/MembershipPreviews.jsx:27",
-    "src/community/pages/manage/OverviewTab.jsx:56"
-  ],
-  "Example project analytics showing views, hearts, saves, playtime, and CSV export": [
-    "src/community/components/MembershipPreviews.jsx:31"
-  ],
-  "Last 30 days": [
-    "src/community/components/MembershipPreviews.jsx:44"
-  ],
-  "Export CSV": [
-    "src/community/components/MembershipPreviews.jsx:45",
-    "src/community/pages/manage/OverviewTab.jsx:79"
-  ],
-  "Project branding settings with an accent colour, a tagline, and a custom URL": [
-    "src/community/components/MembershipPreviews.jsx:61"
-  ],
-  "Star Garden": [
-    "src/community/components/MembershipPreviews.jsx:66",
-    "src/community/components/MembershipPreviews.jsx:101"
-  ],
-  "A little space to explore.": [
-    "src/community/components/MembershipPreviews.jsx:67",
-    "src/community/components/MembershipPreviews.jsx:87"
-  ],
-  "Brand colour": [
-    "src/community/components/MembershipPreviews.jsx:72",
-    "src/community/pages/manage/DetailsTab.jsx:161"
-  ],
-  "Tagline": [
-    "src/community/components/MembershipPreviews.jsx:86",
-    "src/community/pages/manage/DetailsTab.jsx:170"
-  ],
-  "Custom URL": [
-    "src/community/components/MembershipPreviews.jsx:90"
-  ],
-  "/p/star-garden": [
-    "src/community/components/MembershipPreviews.jsx:91"
-  ],
-  "First garden sketch": [
-    "src/community/components/MembershipPreviews.jsx:102"
-  ],
-  "Deleted example projects in Trash with Restore buttons": [
-    "src/community/components/MembershipPreviews.jsx:105"
-  ],
-  "{count} days left to restore": [
-    "src/community/components/MembershipPreviews.jsx:112"
-  ],
-  "Restore": [
-    "src/community/components/MembershipPreviews.jsx:114",
-    "src/community/components/MyStuffTrash.jsx:38",
-    "src/community/pages/admin/ProjectManager.jsx:153",
-    "src/community/pages/admin/UserDetailCard.jsx:516",
-    "src/community/pages/project/ProjectNotices.jsx:57"
   ],
   "Not played yet": [
     "src/community/components/MyStuffLibrary.jsx:22",
@@ -2310,6 +2237,10 @@
   "Total views": [
     "src/community/components/MyStuffOverview.jsx:54"
   ],
+  "Hearts": [
+    "src/community/components/MyStuffOverview.jsx:55",
+    "src/community/pages/manage/OverviewTab.jsx:54"
+  ],
   "{value1} shared": [
     "src/community/components/MyStuffOverview.jsx:59",
     "src/community/pages/admin/StatsOverview.jsx:263"
@@ -2320,6 +2251,12 @@
   "Views over the last 2 weeks": [
     "src/community/components/MyStuffOverview.jsx:69",
     "src/community/pages/manage/OverviewTab.jsx:76"
+  ],
+  "Views": [
+    "src/community/components/MyStuffOverview.jsx:105",
+    "src/community/pages/Leaderboard.jsx:34",
+    "src/community/pages/admin/StatsOverview.jsx:309",
+    "src/community/pages/manage/OverviewTab.jsx:53"
   ],
   "Could not load your views.": [
     "src/community/components/MyStuffOverview.jsx:108"
@@ -2333,7 +2270,7 @@
     "src/community/pages/ClassroomSchool.jsx:258",
     "src/community/pages/ClassroomStudent.jsx:100",
     "src/community/pages/MyStuff.jsx:229",
-    "src/community/pages/PaidPerks.jsx:246",
+    "src/community/pages/PaidPerks.jsx:237",
     "src/community/pages/admin/QuotaTile.jsx:15",
     "src/community/pages/admin/UserDetailCard.jsx:420"
   ],
@@ -2411,7 +2348,7 @@
   ],
   "Most loved": [
     "src/community/components/MyStuffProjects.jsx:38",
-    "src/community/pages/Explore.jsx:24",
+    "src/community/pages/Explore.jsx:25",
     "src/community/pages/Search.jsx:32"
   ],
   "Largest": [
@@ -2509,7 +2446,7 @@
   ],
   "Sort projects": [
     "src/community/components/MyStuffProjects.jsx:251",
-    "src/community/pages/Explore.jsx:260"
+    "src/community/pages/Explore.jsx:262"
   ],
   "Select": [
     "src/community/components/MyStuffProjects.jsx:256"
@@ -2536,7 +2473,8 @@
     "src/community/components/MyStuffProjects.jsx:312",
     "src/community/components/MyStuffProjects.jsx:347",
     "src/community/components/MyStuffStorage.jsx:220",
-    "src/community/components/MyStuffTrash.jsx:29"
+    "src/community/components/MyStuffTrash.jsx:29",
+    "src/community/components/perks/PerkToys.jsx:65"
   ],
   "On your profile": [
     "src/community/components/MyStuffProjects.jsx:321"
@@ -2579,7 +2517,7 @@
   ],
   "Could not load more projects.": [
     "src/community/components/MyStuffProjects.jsx:402",
-    "src/community/pages/Explore.jsx:203",
+    "src/community/pages/Explore.jsx:205",
     "src/community/pages/Profile.jsx:728",
     "src/community/pages/Search.jsx:130"
   ],
@@ -2793,6 +2731,13 @@
   "Deletes forever {value1}": [
     "src/community/components/MyStuffTrash.jsx:31"
   ],
+  "Restore": [
+    "src/community/components/MyStuffTrash.jsx:38",
+    "src/community/components/perks/PerkToys.jsx:148",
+    "src/community/pages/admin/ProjectManager.jsx:153",
+    "src/community/pages/admin/UserDetailCard.jsx:516",
+    "src/community/pages/project/ProjectNotices.jsx:57"
+  ],
   "More for {value1}": [
     "src/community/components/MyStuffTrash.jsx:40"
   ],
@@ -2861,8 +2806,8 @@
   "My class": [
     "src/community/components/NavBar.jsx:237",
     "src/community/components/NavBar.jsx:525",
-    "src/community/components/NavBar.jsx:704",
-    "src/community/components/NavBar.jsx:706"
+    "src/community/components/NavBar.jsx:693",
+    "src/community/components/NavBar.jsx:695"
   ],
   "Classroom": [
     "src/community/components/NavBar.jsx:237",
@@ -2889,40 +2834,40 @@
   ],
   "nav.search": [
     "src/community/components/NavBar.jsx:570",
-    "src/community/components/NavBar.jsx:673"
+    "src/community/components/NavBar.jsx:662"
   ],
   "Notifications": [
-    "src/community/components/NavBar.jsx:602",
-    "src/community/components/NavBar.jsx:603",
-    "src/community/components/NavBar.jsx:694",
-    "src/community/components/NavBar.jsx:700",
+    "src/community/components/NavBar.jsx:591",
+    "src/community/components/NavBar.jsx:592",
+    "src/community/components/NavBar.jsx:683",
+    "src/community/components/NavBar.jsx:689",
     "src/community/pages/Notifications.jsx:750",
     "src/community/pages/Settings.jsx:102",
     "src/community/pages/Settings.jsx:672"
   ],
   "Notifications ({value1} unread)": [
-    "src/community/components/NavBar.jsx:603",
-    "src/community/components/NavBar.jsx:694"
+    "src/community/components/NavBar.jsx:592",
+    "src/community/components/NavBar.jsx:683"
   ],
   "Signing in…": [
-    "src/community/components/NavBar.jsx:643",
+    "src/community/components/NavBar.jsx:632",
     "src/community/pages/ClassroomJoin.jsx:254"
   ],
   "Signing in": [
-    "src/community/components/NavBar.jsx:644"
+    "src/community/components/NavBar.jsx:633"
   ],
   "Search": [
-    "src/community/components/NavBar.jsx:672",
+    "src/community/components/NavBar.jsx:661",
     "src/community/components/SpaceProjectPicker.jsx:187",
     "src/community/components/SpaceProjectPicker.jsx:205",
     "src/community/pages/admin/ProjectManager.jsx:126"
   ],
   "Mobile navigation": [
-    "src/community/components/NavBar.jsx:676"
+    "src/community/components/NavBar.jsx:665"
   ],
   "Home": [
-    "src/community/components/NavBar.jsx:677",
-    "src/community/components/NavBar.jsx:679"
+    "src/community/components/NavBar.jsx:666",
+    "src/community/components/NavBar.jsx:668"
   ],
   "Kinds of post": [
     "src/community/components/NewsFeed.jsx:114"
@@ -3322,7 +3267,6 @@
   ],
   "Close": [
     "src/community/components/PostToClawModal.jsx:38",
-    "src/community/components/UpgradeCelebration.jsx:55",
     "src/community/components/ui/Modal.jsx:101"
   ],
   "Your post about {value1} is on claw.": [
@@ -3851,7 +3795,7 @@
   "Looking for feedback": [
     "src/community/components/ProjectInfoPanel.jsx:154",
     "src/community/components/ProjectInfoPanel.jsx:157",
-    "src/community/pages/Explore.jsx:38",
+    "src/community/pages/Explore.jsx:39",
     "src/community/pages/manage/DetailsTab.jsx:119"
   ],
   "Shared projects with this option appear in Looking for feedback. Add a specific question to Creator notes, such as \"Is the first level too difficult?\"": [
@@ -3969,11 +3913,11 @@
     "src/community/pages/Themes.jsx:185"
   ],
   "Next project": [
-    "src/community/components/RelatedProjects.jsx:39"
+    "src/community/components/RelatedProjects.jsx:41"
   ],
   "More like this": [
-    "src/community/components/RelatedProjects.jsx:68",
-    "src/community/components/RelatedProjects.jsx:88"
+    "src/community/components/RelatedProjects.jsx:71",
+    "src/community/components/RelatedProjects.jsx:91"
   ],
   "Spam or misleading": [
     "src/community/components/ReportModal.jsx:14",
@@ -4240,7 +4184,7 @@
   ],
   "Claim daily credits": [
     "src/community/components/ShopBalance.jsx:133",
-    "src/community/pages/PaidPerks.jsx:176",
+    "src/community/pages/PaidPerks.jsx:193",
     "src/community/pages/Wallet.jsx:219"
   ],
   "Pause preview": [
@@ -4385,6 +4329,7 @@
   "Delete": [
     "src/community/components/SocialPost.jsx:549",
     "src/community/components/classroom/ClassStudents.jsx:306",
+    "src/community/components/perks/PerkToys.jsx:148",
     "src/community/pages/ClassroomAssignment.jsx:240",
     "src/community/pages/Theme.jsx:228",
     "src/community/pages/admin/ErrorManager.jsx:255",
@@ -4537,31 +4482,31 @@
   ],
   "Games": [
     "src/community/components/TagSuggestions.jsx:10",
-    "src/community/pages/Explore.jsx:30"
+    "src/community/pages/Explore.jsx:31"
   ],
   "Multiplayer": [
     "src/community/components/TagSuggestions.jsx:11",
-    "src/community/pages/Explore.jsx:31"
+    "src/community/pages/Explore.jsx:32"
   ],
   "Plays on phones": [
     "src/community/components/TagSuggestions.jsx:12",
-    "src/community/pages/Explore.jsx:32"
+    "src/community/pages/Explore.jsx:33"
   ],
   "Animation": [
     "src/community/components/TagSuggestions.jsx:13",
-    "src/community/pages/Explore.jsx:33"
+    "src/community/pages/Explore.jsx:34"
   ],
   "Music": [
     "src/community/components/TagSuggestions.jsx:15",
-    "src/community/pages/Explore.jsx:35"
+    "src/community/pages/Explore.jsx:36"
   ],
   "Tools": [
     "src/community/components/TagSuggestions.jsx:16",
-    "src/community/pages/Explore.jsx:36"
+    "src/community/pages/Explore.jsx:37"
   ],
   "Tutorials": [
     "src/community/components/TagSuggestions.jsx:17",
-    "src/community/pages/Explore.jsx:37"
+    "src/community/pages/Explore.jsx:38"
   ],
   "Suggested tags": [
     "src/community/components/TagSuggestions.jsx:23"
@@ -4633,31 +4578,59 @@
   "\"{value1}\" will be moved to Trash. You can restore it from My stuff until Trash is cleared.": [
     "src/community/components/TrashProjectModal.jsx:25"
   ],
-  "{size} of Rotur storage, shared with your other Rotur apps": [
+  "Claim a custom project URL": [
+    "src/community/components/UpgradeCelebration.jsx:23"
+  ],
+  "Open a project, then set its URL in Details.": [
+    "src/community/components/UpgradeCelebration.jsx:24"
+  ],
+  "Brand a project": [
+    "src/community/components/UpgradeCelebration.jsx:29"
+  ],
+  "Give it an accent colour and a tagline.": [
+    "src/community/components/UpgradeCelebration.jsx:30"
+  ],
+  "Dig into your analytics": [
+    "src/community/components/UpgradeCelebration.jsx:35"
+  ],
+  "See your whole view history and export it as CSV.": [
+    "src/community/components/UpgradeCelebration.jsx:37"
+  ],
+  "Export up to {count} days of views as CSV.": [
     "src/community/components/UpgradeCelebration.jsx:38"
   ],
-  "{size} MB of assets per project": [
-    "src/community/components/UpgradeCelebration.jsx:41"
+  "Make more projects": [
+    "src/community/components/UpgradeCelebration.jsx:43"
   ],
-  "{days} days of deleted project recovery": [
+  "You now have room for {count} of them.": [
     "src/community/components/UpgradeCelebration.jsx:44"
   ],
-  "Advanced analytics and CSV exports": [
-    "src/community/components/UpgradeCelebration.jsx:45",
-    "src/community/pages/PaidPerks.jsx:227"
+  "Fill up {size} of storage": [
+    "src/community/components/UpgradeCelebration.jsx:49"
   ],
-  "Custom project URLs": [
-    "src/community/components/UpgradeCelebration.jsx:46",
-    "src/community/pages/PaidPerks.jsx:229"
+  "It is shared with your other Rotur apps.": [
+    "src/community/components/UpgradeCelebration.jsx:50"
   ],
-  "Welcome to {tier}": [
-    "src/community/components/UpgradeCelebration.jsx:52"
+  "Take back a deletion": [
+    "src/community/components/UpgradeCelebration.jsx:55"
   ],
-  "View your membership benefits": [
-    "src/community/components/UpgradeCelebration.jsx:61"
+  "Deleted projects now wait {count} days in your Trash.": [
+    "src/community/components/UpgradeCelebration.jsx:56"
   ],
-  "Thank you for supporting MistWarp. Your new membership benefits are ready to use.": [
-    "src/community/components/UpgradeCelebration.jsx:66"
+  "Congratulations, {name}!": [
+    "src/community/components/UpgradeCelebration.jsx:85"
+  ],
+  "See all your perks": [
+    "src/community/components/UpgradeCelebration.jsx:89"
+  ],
+  "Got it": [
+    "src/community/components/UpgradeCelebration.jsx:92"
+  ],
+  "You have {tier}": [
+    "src/community/components/UpgradeCelebration.jsx:99"
+  ],
+  "Here is what you can do now": [
+    "src/community/components/UpgradeCelebration.jsx:101"
   ],
   "Developer view": [
     "src/community/components/ViewModeSwitch.jsx:19",
@@ -5378,6 +5351,124 @@
     "src/community/pages/ClassroomSchool.jsx:258",
     "src/community/pages/ClassroomSchool.jsx:259",
     "src/community/pages/admin/UserDetailCard.jsx:422"
+  ],
+  "when {flag} clicked": [
+    "src/community/components/perks/PerkScript.jsx:25"
+  ],
+  "set {variable} to {value}": [
+    "src/community/components/perks/PerkScript.jsx:26"
+  ],
+  "power level": [
+    "src/community/components/perks/PerkScript.jsx:27"
+  ],
+  "make up to {count} projects": [
+    "src/community/components/perks/PerkScript.jsx:30"
+  ],
+  "fill up {size} of storage": [
+    "src/community/components/perks/PerkScript.jsx:31"
+  ],
+  "if {condition} then": [
+    "src/community/components/perks/PerkScript.jsx:34"
+  ],
+  "project deleted?": [
+    "src/community/components/perks/PerkScript.jsx:35"
+  ],
+  "keep it safe for {count} days": [
+    "src/community/components/perks/PerkScript.jsx:36"
+  ],
+  "look back over every day of analytics": [
+    "src/community/components/perks/PerkScript.jsx:40"
+  ],
+  "look back over {count} days of analytics": [
+    "src/community/components/perks/PerkScript.jsx:41"
+  ],
+  "paint my project {colour}": [
+    "src/community/components/perks/PerkScript.jsx:45"
+  ],
+  "export analytics as {format}": [
+    "src/community/components/perks/PerkScript.jsx:47"
+  ],
+  "set project URL to {url}": [
+    "src/community/components/perks/PerkScript.jsx:49"
+  ],
+  "Run the script": [
+    "src/community/components/perks/PerkScript.jsx:112"
+  ],
+  "A Scratch script that shows what you get with {tier}": [
+    "src/community/components/perks/PerkScript.jsx:118"
+  ],
+  "Star Garden": [
+    "src/community/components/perks/PerkToys.jsx:50"
+  ],
+  "A little space to explore.": [
+    "src/community/components/perks/PerkToys.jsx:51"
+  ],
+  "Make it look like yours": [
+    "src/community/components/perks/PerkToys.jsx:55"
+  ],
+  "Pick a colour and write a tagline with Plus or Pro. Pro adds a custom URL. Go on, try it.": [
+    "src/community/components/perks/PerkToys.jsx:56"
+  ],
+  "Choose a project to customise": [
+    "src/community/components/perks/PerkToys.jsx:58"
+  ],
+  "Brand colour": [
+    "src/community/components/perks/PerkToys.jsx:71",
+    "src/community/pages/manage/DetailsTab.jsx:161"
+  ],
+  "Colour {number}": [
+    "src/community/components/perks/PerkToys.jsx:76"
+  ],
+  "Project name": [
+    "src/community/components/perks/PerkToys.jsx:84",
+    "src/community/pages/project/ForkSetupModal.jsx:35"
+  ],
+  "Tagline": [
+    "src/community/components/perks/PerkToys.jsx:88",
+    "src/community/pages/manage/DetailsTab.jsx:170"
+  ],
+  "Take up more room": [
+    "src/community/components/perks/PerkToys.jsx:103"
+  ],
+  "One storage allowance covers your projects and your other Rotur apps. These squares are to scale.": [
+    "src/community/components/perks/PerkToys.jsx:104"
+  ],
+  "View your storage": [
+    "src/community/components/perks/PerkToys.jsx:106"
+  ],
+  "Delete now, panic later": [
+    "src/community/components/perks/PerkToys.jsx:135"
+  ],
+  "Deleted projects wait in your Trash. Every dot is one more day to change your mind.": [
+    "src/community/components/perks/PerkToys.jsx:136"
+  ],
+  "Open your Trash": [
+    "src/community/components/perks/PerkToys.jsx:138"
+  ],
+  "{count} days to undo a deletion": [
+    "src/community/components/perks/PerkToys.jsx:160",
+    "src/community/pages/PaidPerks.jsx:220"
+  ],
+  "See further back": [
+    "src/community/components/perks/PerkToys.jsx:172"
+  ],
+  "Follow views, hearts, library saves and playtime. A higher power level keeps more history, and Plus and Pro can export views as CSV.": [
+    "src/community/components/perks/PerkToys.jsx:173"
+  ],
+  "Choose a project to view analytics": [
+    "src/community/components/perks/PerkToys.jsx:175"
+  ],
+  "All-time analytics history": [
+    "src/community/components/perks/PerkToys.jsx:189",
+    "src/community/pages/PaidPerks.jsx:221"
+  ],
+  "{count} days of analytics history": [
+    "src/community/components/perks/PerkToys.jsx:190",
+    "src/community/pages/PaidPerks.jsx:221"
+  ],
+  "Pick a power level": [
+    "src/community/components/perks/PowerPicker.jsx:17",
+    "src/community/pages/PaidPerks.jsx:168"
   ],
   "Confirm": [
     "src/community/components/ui/ConfirmModal.jsx:30"
@@ -7353,37 +7444,37 @@
     "src/community/pages/Compare.jsx:94"
   ],
   "Hidden gems": [
-    "src/community/pages/Explore.jsx:25"
+    "src/community/pages/Explore.jsx:26"
   ],
   "Everything": [
-    "src/community/pages/Explore.jsx:29"
+    "src/community/pages/Explore.jsx:30"
   ],
   "Sort": [
-    "src/community/pages/Explore.jsx:252"
+    "src/community/pages/Explore.jsx:254"
   ],
   "Show": [
-    "src/community/pages/Explore.jsx:255"
+    "src/community/pages/Explore.jsx:257"
   ],
   "Filter by category": [
-    "src/community/pages/Explore.jsx:267"
+    "src/community/pages/Explore.jsx:269"
   ],
   "Could not load projects.": [
-    "src/community/pages/Explore.jsx:288",
+    "src/community/pages/Explore.jsx:290",
     "src/community/pages/Profile.jsx:711",
     "src/community/pages/Search.jsx:202"
   ],
   "Nothing here yet.": [
-    "src/community/pages/Explore.jsx:307",
+    "src/community/pages/Explore.jsx:310",
     "src/community/pages/Notifications.jsx:724"
   ],
   "See everything": [
-    "src/community/pages/Explore.jsx:310"
+    "src/community/pages/Explore.jsx:313"
   ],
   "Show every kind of project": [
-    "src/community/pages/Explore.jsx:316"
+    "src/community/pages/Explore.jsx:319"
   ],
   "Load more ({value1} left)": [
-    "src/community/pages/Explore.jsx:329",
+    "src/community/pages/Explore.jsx:332",
     "src/community/pages/Search.jsx:218",
     "src/community/pages/Spaces.jsx:395"
   ],
@@ -8217,168 +8308,123 @@
     "src/community/pages/Org.jsx:334"
   ],
   "{count} days": [
-    "src/community/pages/PaidPerks.jsx:34",
-    "src/community/pages/PaidPerks.jsx:35"
+    "src/community/pages/PaidPerks.jsx:35",
+    "src/community/pages/PaidPerks.jsx:36"
   ],
   "All time": [
-    "src/community/pages/PaidPerks.jsx:35",
+    "src/community/pages/PaidPerks.jsx:36",
     "src/community/pages/admin/StatsOverview.jsx:443"
   ],
   "Included": [
-    "src/community/pages/PaidPerks.jsx:51"
-  ],
-  "Not included": [
     "src/community/pages/PaidPerks.jsx:52"
   ],
+  "Not included": [
+    "src/community/pages/PaidPerks.jsx:53"
+  ],
   "Benefit": [
-    "src/community/pages/PaidPerks.jsx:62"
+    "src/community/pages/PaidPerks.jsx:63"
   ],
   "Loading membership benefits…": [
-    "src/community/pages/PaidPerks.jsx:103"
+    "src/community/pages/PaidPerks.jsx:107"
   ],
-  "Get to know your audience": [
-    "src/community/pages/PaidPerks.jsx:115"
-  ],
-  "Explore how your projects are doing: views, hearts, library saves and playtime. Plus and Pro add CSV exports and a longer analytics history.": [
-    "src/community/pages/PaidPerks.jsx:116"
-  ],
-  "Choose a project to view analytics": [
-    "src/community/pages/PaidPerks.jsx:119"
-  ],
-  "Give your project its own identity": [
-    "src/community/pages/PaidPerks.jsx:123"
-  ],
-  "Set an accent colour and a tagline with Plus or Pro. Pro also includes a custom project URL that is easier to share.": [
-    "src/community/pages/PaidPerks.jsx:124"
-  ],
-  "Choose a project to customise": [
-    "src/community/pages/PaidPerks.jsx:127"
-  ],
-  "Give yourself more time to recover work": [
-    "src/community/pages/PaidPerks.jsx:131"
-  ],
-  "Changed your mind about deleting a project? Every account includes recovery from Trash. Memberships give you a longer window to restore projects you chose to delete. This is separate from keeping older projects online.": [
-    "src/community/pages/PaidPerks.jsx:132"
-  ],
-  "Open your Trash": [
-    "src/community/pages/PaidPerks.jsx:135"
-  ],
-  "Start creating and find your community.": [
-    "src/community/pages/PaidPerks.jsx:140"
-  ],
-  "{free}, or pay with credits you already have.": [
-    "src/community/pages/PaidPerks.jsx:142"
-  ],
-  "Free with daily credits": [
-    "src/community/pages/PaidPerks.jsx:142"
-  ],
-  "Support MistWarp with Rotur credits.": [
-    "src/community/pages/PaidPerks.jsx:143"
-  ],
-  "Get more insight and make your projects your own.": [
-    "src/community/pages/PaidPerks.jsx:144"
-  ],
-  "More flexibility for an established creator.": [
-    "src/community/pages/PaidPerks.jsx:145"
-  ],
-  "More tools for your next project": [
-    "src/community/pages/PaidPerks.jsx:151"
-  ],
-  "Get more from creating on MistWarp with a Rotur membership. Your support helps cover the real costs of running the platform we share.": [
-    "src/community/pages/PaidPerks.jsx:152"
-  ],
-  "Find your membership": [
-    "src/community/pages/PaidPerks.jsx:153"
-  ],
-  "You can create, share, and take part with a free account. Membership is an optional way to support MistWarp and get extra tools.": [
-    "src/community/pages/PaidPerks.jsx:156"
-  ],
-  "Start creating for free": [
-    "src/community/pages/PaidPerks.jsx:157"
-  ],
-  "Get Lite free by showing up": [
-    "src/community/pages/PaidPerks.jsx:163"
-  ],
-  "Claim your free Rotur credit once a day from your wallet. At {daily, plural, one {# credit} other {# credits}} a day, {days, plural, one {# day} other {# days}} of claims pays for a month of Lite, which raises your Rotur storage from {free} to {lite}.": [
-    "src/community/pages/PaidPerks.jsx:165"
-  ],
-  "Lite renews from your credits each month until you cancel. If you have fewer than {count, plural, one {# credit} other {# credits}} when it renews, you go back to Free and can get Lite again once you have enough.": [
-    "src/community/pages/PaidPerks.jsx:173"
-  ],
-  "Get Lite with credits": [
-    "src/community/pages/PaidPerks.jsx:177"
-  ],
-  "Explore membership features": [
-    "src/community/pages/PaidPerks.jsx:182"
-  ],
-  "Help keep MistWarp running": [
-    "src/community/pages/PaidPerks.jsx:196"
-  ],
-  "Keeping projects available has an ongoing cost, including storing older work. Memberships help cover storage, hosting, and the work of maintaining MistWarp. Projects do not expire just because they are old or their creator is inactive.": [
-    "src/community/pages/PaidPerks.jsx:198"
-  ],
-  "Rotur runs MistWarp, so support goes through your Rotur membership. Use the same Rotur account here to receive your benefits. You do not need a separate MistWarp subscription.": [
-    "src/community/pages/PaidPerks.jsx:199"
-  ],
-  "Choose how you support MistWarp": [
-    "src/community/pages/PaidPerks.jsx:206"
-  ],
-  "Keep creating for free, or choose the extra tools that fit you.": [
-    "src/community/pages/PaidPerks.jsx:207"
-  ],
-  "Sign in to view your membership": [
-    "src/community/pages/PaidPerks.jsx:208"
-  ],
-  "Your membership": [
-    "src/community/pages/PaidPerks.jsx:218"
+  "Membership benefits are not available right now.": [
+    "src/community/pages/PaidPerks.jsx:122"
   ],
   "Always free": [
-    "src/community/pages/PaidPerks.jsx:220"
+    "src/community/pages/PaidPerks.jsx:125"
   ],
   "{count, plural, one {# credit/month} other {# credits/month}}": [
-    "src/community/pages/PaidPerks.jsx:220"
-  ],
-  "Create, share, and join the community": [
-    "src/community/pages/PaidPerks.jsx:223"
-  ],
-  "Named history checkpoints": [
-    "src/community/pages/PaidPerks.jsx:224"
-  ],
-  "{count} days to undo a deletion": [
-    "src/community/pages/PaidPerks.jsx:225"
-  ],
-  "All-time analytics history": [
-    "src/community/pages/PaidPerks.jsx:226"
-  ],
-  "{count} days of analytics history": [
-    "src/community/pages/PaidPerks.jsx:226"
-  ],
-  "Custom project branding": [
-    "src/community/pages/PaidPerks.jsx:228"
+    "src/community/pages/PaidPerks.jsx:126"
   ],
   "View {tier} on Rotur": [
-    "src/community/pages/PaidPerks.jsx:233"
+    "src/community/pages/PaidPerks.jsx:133"
+  ],
+  "Start creating and find your community.": [
+    "src/community/pages/PaidPerks.jsx:138"
+  ],
+  "{free}, or pay with credits you already have.": [
+    "src/community/pages/PaidPerks.jsx:140"
+  ],
+  "Free with daily credits": [
+    "src/community/pages/PaidPerks.jsx:140"
+  ],
+  "Support MistWarp with Rotur credits.": [
+    "src/community/pages/PaidPerks.jsx:141"
+  ],
+  "Get more insight and make your projects your own.": [
+    "src/community/pages/PaidPerks.jsx:142"
+  ],
+  "More flexibility for an established creator.": [
+    "src/community/pages/PaidPerks.jsx:143"
+  ],
+  "Power up your projects": [
+    "src/community/pages/PaidPerks.jsx:152"
+  ],
+  "Creating on MistWarp is free. A Rotur membership gives you more room and more tools, and helps keep the servers on.": [
+    "src/community/pages/PaidPerks.jsx:153"
+  ],
+  "Play with the perks": [
+    "src/community/pages/PaidPerks.jsx:167"
+  ],
+  "Get Lite free by showing up": [
+    "src/community/pages/PaidPerks.jsx:180"
+  ],
+  "Claim your free Rotur credit once a day from your wallet. At {daily, plural, one {# credit} other {# credits}} a day, {days, plural, one {# day} other {# days}} of claims pays for a month of Lite, which raises your Rotur storage from {free} to {lite}.": [
+    "src/community/pages/PaidPerks.jsx:182"
+  ],
+  "Lite renews from your credits each month until you cancel. If you have fewer than {count, plural, one {# credit} other {# credits}} when it renews, you go back to Free and can get Lite again once you have enough.": [
+    "src/community/pages/PaidPerks.jsx:190"
+  ],
+  "Get Lite with credits": [
+    "src/community/pages/PaidPerks.jsx:194"
+  ],
+  "Choose how you support MistWarp": [
+    "src/community/pages/PaidPerks.jsx:203"
+  ],
+  "Sign in to view your membership": [
+    "src/community/pages/PaidPerks.jsx:204"
+  ],
+  "Your membership": [
+    "src/community/pages/PaidPerks.jsx:213"
+  ],
+  "Create, share, and join the community": [
+    "src/community/pages/PaidPerks.jsx:218"
+  ],
+  "{size} of Rotur storage": [
+    "src/community/pages/PaidPerks.jsx:219"
+  ],
+  "Advanced analytics and CSV exports": [
+    "src/community/pages/PaidPerks.jsx:222"
+  ],
+  "Custom project branding": [
+    "src/community/pages/PaidPerks.jsx:223"
+  ],
+  "Custom project URLs": [
+    "src/community/pages/PaidPerks.jsx:224"
   ],
   "Prices are monthly. Rotur shows the billing options and payment terms before you join.": [
-    "src/community/pages/PaidPerks.jsx:240"
+    "src/community/pages/PaidPerks.jsx:231"
   ],
   "Compare the details": [
-    "src/community/pages/PaidPerks.jsx:244"
-  ],
-  "Check the tools and allowances included with each membership.": [
-    "src/community/pages/PaidPerks.jsx:244"
+    "src/community/pages/PaidPerks.jsx:235"
   ],
   "Creator tools": [
-    "src/community/pages/PaidPerks.jsx:246"
+    "src/community/pages/PaidPerks.jsx:237"
   ],
   "Membership comparison": [
-    "src/community/pages/PaidPerks.jsx:249"
+    "src/community/pages/PaidPerks.jsx:240"
   ],
   "Storage covers every project you own, including its assets, version history and anything in the trash. Deleting a project and emptying it from the trash frees its space.": [
-    "src/community/pages/PaidPerks.jsx:254"
+    "src/community/pages/PaidPerks.jsx:245"
   ],
-  "View your storage": [
-    "src/community/pages/PaidPerks.jsx:254"
+  "Help keep MistWarp running": [
+    "src/community/pages/PaidPerks.jsx:250"
+  ],
+  "Keeping projects available has an ongoing cost, including storing older work. Memberships help cover storage, hosting, and the work of maintaining MistWarp. Projects do not expire just because they are old or their creator is inactive.": [
+    "src/community/pages/PaidPerks.jsx:252"
+  ],
+  "Rotur runs MistWarp, so support goes through your Rotur membership. Use the same Rotur account here to receive your benefits. You do not need a separate MistWarp subscription.": [
+    "src/community/pages/PaidPerks.jsx:253"
   ],
   "Post not found.": [
     "src/community/pages/Post.jsx:47"
@@ -11557,11 +11603,20 @@
   "{value1}-day": [
     "src/community/pages/manage/OverviewTab.jsx:48"
   ],
+  "Library saves": [
+    "src/community/pages/manage/OverviewTab.jsx:55"
+  ],
+  "Total playtime": [
+    "src/community/pages/manage/OverviewTab.jsx:56"
+  ],
   "Finish your page": [
     "src/community/pages/manage/OverviewTab.jsx:60"
   ],
   "Projects with these filled in are easier to find and play.": [
     "src/community/pages/manage/OverviewTab.jsx:60"
+  ],
+  "Export CSV": [
+    "src/community/pages/manage/OverviewTab.jsx:79"
   ],
   "No views in the last two weeks.": [
     "src/community/pages/manage/OverviewTab.jsx:87"
@@ -11871,9 +11926,6 @@
   ],
   "{value1} credits, paid if the project owner merges your pull request.": [
     "src/community/pages/project/ForkSetupModal.jsx:31"
-  ],
-  "Project name": [
-    "src/community/pages/project/ForkSetupModal.jsx:35"
   ],
   "Working branch": [
     "src/community/pages/project/ForkSetupModal.jsx:46"

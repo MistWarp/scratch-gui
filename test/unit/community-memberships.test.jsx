@@ -11,6 +11,14 @@ jest.mock('../../src/community/api', () => ({
     default: {perks: jest.fn()},
     editorUrl: () => 'https://editor.mistwarp.org/'
 }));
+const mockParse = jest.fn();
+jest.mock('scratchblocks', () => ({
+    __esModule: true,
+    default: {
+        parse: source => mockParse(source),
+        render: () => global.document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    }
+}));
 jest.mock('../../src/community/UserContext.jsx', () => ({useUser: jest.fn()}));
 
 const plans = ['Free', 'Lite', 'Plus', 'Pro'].map((tier, index) => ({
@@ -58,13 +66,12 @@ test('shows actual plan entitlements and keeps checkout on Rotur without marking
         const wrapper = await renderPage();
         const cards = wrapper.find('article').filterWhere(node => node.find('h3').length > 0);
         expect(cards).toHaveLength(4);
-        expect(cards.at(0).text()).not.toContain('Named history checkpoints');
-        expect(cards.at(1).text()).toContain('Named history checkpoints');
+        expect(wrapper.text()).not.toContain('history checkpoints');
         expect(cards.at(0).text()).not.toContain('Custom project branding');
         expect(cards.at(2).text()).toContain('Custom project branding');
         expect(cards.at(2).text()).not.toContain('Custom project URLs');
         expect(cards.at(3).text()).toContain('Custom project URLs');
-        expect(wrapper.find('a[href="https://rotur.dev/premium"]')).toHaveLength(4);
+        expect(wrapper.find('a[href="https://rotur.dev/premium"]')).toHaveLength(5);
         expect(wrapper.text()).not.toContain('Your membership');
         expect(wrapper.find('a[href="https://editor.mistwarp.org/"]').length).toBeGreaterThan(0);
         expect(wrapper.text()).not.toContain('project sales fee');
@@ -123,5 +130,44 @@ test('marks only the authenticated current membership', async () => {
     const selected = wrapper.find('article').filterWhere(node => node.text().includes('Your membership'));
     expect(selected).toHaveLength(1);
     expect(selected.find('h3').text()).toBe('Plus');
+    wrapper.unmount();
+});
+
+test('picking a power level rebuilds the script and updates the toys', async () => {
+    const wrapper = await renderPage();
+    const pick = async tier => {
+        await act(async () => {
+            wrapper.find(`input[value="${tier}"]`).simulate('change');
+            await Promise.resolve();
+        });
+        wrapper.update();
+        return mockParse.mock.calls[mockParse.mock.calls.length - 1][0];
+    };
+    expect(wrapper.find('input[value="Plus"]').prop('checked')).toBe(true);
+    const pro = await pick('Pro');
+    expect(pro).toContain('set project URL to [/p/star-garden]');
+    expect(pro).toContain('make up to (10000) projects');
+    expect(wrapper.find('button[aria-pressed=true]').filterWhere(node => node.text() === 'Pro')).toHaveLength(1);
+    const plus = await pick('Plus');
+    expect(plus).toContain('paint my project');
+    expect(plus).not.toContain('set project URL');
+    expect(await pick('Free')).not.toContain('paint my project');
+    expect(wrapper.find('PerkToys').text()).toContain('7 days to undo a deletion');
+    wrapper.unmount();
+});
+
+test('starts on the membership someone already has', async () => {
+    useUser.mockReturnValue({user: {username: 'Member', subscription: 'Pro'}, login: jest.fn()});
+    api.perks.mockResolvedValue({plans, current: plans[3], roturMembershipUrl: 'https://rotur.dev/premium'});
+    const wrapper = await renderPage();
+    expect(wrapper.find('input[value="Pro"]').prop('checked')).toBe(true);
+    wrapper.unmount();
+});
+
+test('the branding toy turns a project name into a custom URL', async () => {
+    const wrapper = await renderPage();
+    wrapper.find('BrandingToy input').at(0)
+        .simulate('change', {target: {value: 'Cat vs. Moon!'}});
+    expect(wrapper.find('BrandingToy code').text()).toBe('mistwarp.org/p/cat-vs-moon');
     wrapper.unmount();
 });

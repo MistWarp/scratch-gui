@@ -1,0 +1,83 @@
+.picker {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.picker legend {
+    padding: 0;
+    margin-bottom: 10px;
+    font-size: var(--fs-lg);
+    font-weight: 600;
+}
+
+.bars {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: end;
+    gap: 8px;
+    max-width: 460px;
+}
+
+.bar {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    height: calc(52px + var(--step) * 18px);
+    padding: 12px 14px;
+    border-radius: var(--radius-xs);
+    background: rgba(0, 0, 0, 0.22);
+    color: #ffffff;
+    font-size: var(--fs-xl);
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    transform-origin: bottom;
+    transition: background-color 0.25s ease, color 0.25s ease, transform 0.35s var(--ease-bounce);
+    transition-delay: calc(var(--step) * 40ms);
+}
+
+.bar input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.bar:hover {
+    background: rgba(0, 0, 0, 0.36);
+}
+
+.bar.charged {
+    background: color-mix(in srgb, #ffffff 62%, var(--tier));
+    color: #17102b;
+}
+
+.bar.selected {
+    background: #ffffff;
+    color: #17102b;
+}
+
+.bar:active {
+    transform: scaleY(0.94);
+}
+
+.bar:has(input:focus-visible) {
+    outline: 3px solid #ffffff;
+    outline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+    .bars {
+        max-width: none;
+    }
+
+    .bar {
+        padding: 12px 10px;
+        font-size: var(--fs-lg);
+    }
+}

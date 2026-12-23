@@ -1,28 +1,111 @@
-.lead {
-    margin: 0 0 12px;
-    font-size: var(--fs-md);
-    color: var(--text-dim);
+.modal {
+    max-width: 520px;
+}
+
+.banner {
+    display: flex;
+    flex-shrink: 0;
+    align-items: flex-end;
+    gap: 22px;
+    margin: -16px -16px 4px;
+    padding: 40px 28px 24px;
+    background: linear-gradient(105deg, var(--tier) 40%, var(--tier-end));
+    color: #ffffff;
+    overflow: hidden;
+}
+
+.banner h2 {
+    margin: 0;
+    font-size: clamp(var(--fs-4xl), 9vw, 52px);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1;
+}
+
+.mascot {
+    flex: 0 0 auto;
+    width: 104px;
+    animation-iteration-count: 6;
+}
+
+.heading {
+    margin: 0;
+    font-size: var(--fs-lg);
+    font-weight: 700;
 }
 
 .list {
-    margin: 0;
-    padding: 12px 14px;
-    list-style: none;
     display: grid;
-    gap: 8px;
-    background: var(--bg-raised);
-    border-radius: var(--radius-sm);
-    font-size: var(--fs-md);
-    font-weight: 500;
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
 
 .list li {
+    animation: arrive 0.4s calc(0.3s + var(--index) * 80ms) var(--ease-bounce) backwards;
+}
+
+.list a {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 14px;
+    margin: 0 -8px;
+    padding: 10px 8px;
+    border-radius: var(--radius-xs);
+}
+
+.list a:hover {
+    background: var(--bg-raised);
 }
 
 .list svg {
     flex: none;
     color: var(--accent-strong);
+}
+
+.list span {
+    flex: 1;
+    min-width: 0;
+    color: var(--text-dim);
+    font-size: var(--fs-sm);
+    line-height: 1.4;
+}
+
+.list strong {
+    display: block;
+    color: var(--mw-text);
+    font-size: var(--fs-lg);
+    font-weight: 700;
+}
+
+.list a > svg:last-child {
+    color: var(--text-faint);
+}
+
+[dir='rtl'] .list a > svg:last-child {
+    transform: scaleX(-1);
+}
+
+@keyframes arrive {
+    from {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+}
+
+@media (max-width: 620px) {
+    .banner {
+        margin-inline: -14px;
+        padding-inline: 20px;
+    }
+
+    .mascot {
+        width: 84px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .list li {
+        animation: none;
+    }
 }

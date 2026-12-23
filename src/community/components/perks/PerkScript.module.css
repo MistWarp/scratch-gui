@@ -1,0 +1,105 @@
+.script {
+    position: relative;
+    min-width: 0;
+    padding-top: 84px;
+}
+
+.mascot {
+    position: absolute;
+    top: 0;
+    inset-inline-end: 36px;
+    width: 104px;
+}
+
+.workspace {
+    position: relative;
+    min-height: 556px;
+    padding: 24px;
+    border-radius: var(--radius);
+    background: #ffffff radial-gradient(circle, #cfd5e6 1.5px, transparent 1.7px) 0 0 / 26px 26px;
+}
+
+.run {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    margin-bottom: 16px;
+    padding: 8px 18px 8px 14px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: #17102b;
+    color: #ffffff;
+    font-size: var(--fs-lg);
+    font-weight: 700;
+    transition: transform 0.25s var(--ease-bounce);
+}
+
+.run svg {
+    fill: #4cd964;
+    color: #4cd964;
+}
+
+.run:hover {
+    transform: scale(1.06) rotate(-2deg);
+}
+
+.run:active {
+    transform: scale(0.94);
+}
+
+.run:focus-visible {
+    outline: 3px solid var(--tier);
+    outline-offset: 3px;
+}
+
+.canvas {
+    direction: ltr;
+    cursor: pointer;
+}
+
+.canvas > svg {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    overflow: visible;
+}
+
+.block {
+    transition: translate 0.2s var(--ease-bounce);
+    animation: snap 0.45s calc(var(--index) * 60ms) var(--ease-bounce) backwards;
+}
+
+.block.active {
+    filter: drop-shadow(0 0 2px #ffd21f) drop-shadow(0 0 5px #ffb700);
+    translate: 8px 0;
+}
+
+@keyframes snap {
+    from {
+        opacity: 0;
+        translate: 60px 30px;
+    }
+}
+
+@media (max-width: 760px) {
+    .script {
+        padding-top: 72px;
+    }
+
+    .mascot {
+        inset-inline-end: 24px;
+        width: 88px;
+    }
+
+    .workspace {
+        min-height: 0;
+        padding: 16px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .block {
+        animation: none;
+    }
+}

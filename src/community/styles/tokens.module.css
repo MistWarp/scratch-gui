@@ -49,6 +49,7 @@
     --fs-3xl: 28px;
     --fs-4xl: 36px;
     --fs-hero: clamp(28px, 4vw, 36px);
+    --fs-display: clamp(44px, 6.4vw, 84px);
 
     --radius: 16px;
     --radius-sm: 12px;
