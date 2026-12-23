@@ -14,15 +14,17 @@ import styles from './HomeGames.module.css';
 const COUNT = 9;
 const SMALL_COUNT = 5;
 
+const loadFeatured = async () => {
+    const pick = await api.featuredProject().catch(() => null);
+    const featured = (pick && (pick.projects || (pick.project ? [pick.project] : []))) || [];
+    if (featured.length >= COUNT) return featured.slice(0, COUNT);
+    const trending = await api.explore({sort: 'trending', limit: COUNT * 2});
+    const picked = new Set(featured.map(game => game.id));
+    return [...featured, ...(trending.projects || []).filter(game => !picked.has(game.id))].slice(0, COUNT);
+};
+
 const LOADERS = {
-    featured: () => Promise.all([
-        api.featuredProject().catch(() => ({})),
-        api.explore({sort: 'trending', limit: COUNT + 1})
-    ]).then(([pick, trending]) => {
-        const featured = pick && pick.project;
-        const rest = (trending.projects || []).filter(game => !featured || game.id !== featured.id);
-        return (featured ? [featured, ...rest] : rest).slice(0, COUNT);
-    }),
+    featured: loadFeatured,
     trending: () => api.explore({sort: 'trending', limit: COUNT}).then(data => data.projects || []),
     recent: () => api.explore({sort: 'recent', limit: COUNT}).then(data => data.projects || [])
 };
