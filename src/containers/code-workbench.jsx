@@ -100,6 +100,7 @@ import {
     uploadSprites
 } from '../lib/asset-upload.js';
 import {projectIdentity} from '../lib/code-mode/code-drafts.js';
+import {getRememberedPlatformProjectState} from '../lib/community/publish.js';
 import {installKeyScope} from '../lib/code-mode/key-scope.js';
 import {setCursorBlockProvider, showBlock} from '../lib/code-mode/mode-switch.js';
 import {unitId, unitKind} from '../lib/code-mode/fractch-adapter.js';
@@ -650,8 +651,7 @@ class CodeWorkbench extends React.Component {
             saveSession(this.state.projectKey, {layout: this.state.layout, expanded: this.state.expanded});
         }
         if (this.props.projectReady && !prevProps.projectReady) this.restoreTiles();
-        if (this.state.layout !== prevState.layout || this.props.sprites !== prevProps.sprites ||
-            this.props.layoutKey !== prevProps.layoutKey) this.scheduleRemember();
+        if (this.state.layout !== prevState.layout || this.props.sprites !== prevProps.sprites) this.scheduleRemember();
         if (activeId(this.state.layout) !== activeId(prevState.layout)) {
             this.acceptPendingRegions();
             this.afterTabsChange({focus: true});
@@ -1181,38 +1181,51 @@ class CodeWorkbench extends React.Component {
         const target = this.props.vm.editingTarget;
         if (target) this.openFile(scriptTab(target.id), {preview: false});
     }
-    restoreTiles () {
-        const {layoutKey, projectReady, vm} = this.props;
-        if (!projectReady || !layoutKey || !this.restorable) return;
+    layoutKey () {
+        const {isNewProject, projectIdentity: identity} = this.props;
+        if (identity) return identity;
+        const platformProject = getRememberedPlatformProjectState();
+        if (platformProject && platformProject.id) return `platform:${platformProject.id}`;
+        return isNewProject ? UNSAVED_LAYOUT : null;
+    }
+    restoreTiles ({reloaded = false} = {}) {
+        const {collaborating, projectReady, vm} = this.props;
+        if (!projectReady || collaborating || !this.restorable) return;
         this.restorable = false;
         const firstOnPage = !restoredOnce;
         restoredOnce = true;
-        if (layoutKey === UNSAVED_LAYOUT && !firstOnPage) return;
+        const key = this.layoutKey();
+        if (!key || (key === UNSAVED_LAYOUT && !firstOnPage && !reloaded)) return;
         const entries = getEntries(vm);
-        const layout = recallLayout(layoutKey, saved => {
+        const layout = recallLayout(key, saved => {
             const tab = locateTab(vm, saved);
             return tab && resolveTab(vm, tab, entries).exists ? tab : null;
         });
         if (!layout) return;
-        this.setState(state => ({entries, layout: keepScene(layout, state.layout)}), () => {
+        const asked = this.revealedEarly ? this.activeTab() : null;
+        this.revealedEarly = false;
+        this.restoring = true;
+        this.setState(state => {
+            const kept = keepScene(layout, state.layout);
+            return {entries, layout: asked ? openInLayout(kept, asked) : kept};
+        }, () => {
             const tab = this.orderedGroups().map(activeTabOf)
                 .find(item => item && item.targetId);
             if (tab) this.focusTarget(tab);
+            this.restoring = false;
             for (const id of this.visibleTargets()) this.controller.refresh(id);
         });
     }
     scheduleRemember () {
-        if (!this.props.layoutKey) return;
         clearTimeout(this.rememberTimer);
         this.rememberTimer = setTimeout(this.rememberTiles, REMEMBER_DELAY);
     }
     rememberTiles () {
-        if (!this.rememberTimer) return;
         clearTimeout(this.rememberTimer);
-        this.rememberTimer = null;
-        const {layoutKey, projectReady, vm} = this.props;
-        if (!projectReady || !layoutKey || projectKeyOf(vm) !== this.state.projectKey) return;
-        rememberLayout(layoutKey, this.state.layout, tab => describeTab(vm, tab));
+        const {collaborating, projectReady, vm} = this.props;
+        if (!projectReady || collaborating || projectKeyOf(vm) !== this.state.projectKey) return;
+        const key = this.layoutKey();
+        if (key) rememberLayout(key, this.state.layout, tab => describeTab(vm, tab));
     }
     handleProjectLoaded () {
         const projectKey = projectKeyOf(this.props.vm);
@@ -1220,6 +1233,7 @@ class CodeWorkbench extends React.Component {
         const session = loadSession(projectKey);
         this.firstEntry = !session;
         this.restorable = !session;
+        this.revealedEarly = false;
         this.textExtensions.clear();
         this.setState({
             projectKey,
@@ -1231,6 +1245,7 @@ class CodeWorkbench extends React.Component {
             entries: getEntries(this.props.vm)
         }, () => {
             this.startSession();
+            this.restoreTiles({reloaded: true});
             this.afterTabsChange({focus: false});
         });
     }
@@ -1306,7 +1321,7 @@ class CodeWorkbench extends React.Component {
         const target = vm.runtime.getTargetById(tab.targetId);
         if (!target) return;
         if (!vm.editingTarget || vm.editingTarget.id !== target.id) vm.setEditingTarget(target.id);
-        if (tab.kind === 'costume') {
+        if (tab.kind === 'costume' && !this.restoring) {
             const index = itemsOf(target, 'costume').findIndex(item => itemIdFor(item) === tab.itemId);
             if (index !== -1 && index !== target.currentCostume) this.selectCostume(target, index);
         }
@@ -1367,7 +1382,7 @@ class CodeWorkbench extends React.Component {
     handleReveal (reveal) {
         if (!reveal) return;
         this.props.dispatch(consumeReveal(reveal.nonce));
-        if (reveal.kind !== 'enter') this.restorable = false;
+        if (reveal.kind !== 'enter' && !this.props.projectReady) this.revealedEarly = true;
         const {vm} = this.props;
         const editing = vm.editingTarget;
         switch (reveal.kind) {
@@ -1479,10 +1494,14 @@ class CodeWorkbench extends React.Component {
     openFile (tab, {preview}) {
         const resolved = resolveTab(this.props.vm, tab, this.state.entries);
         if (!resolved.exists) return;
-        const layout = this.state.layout;
-        const next = openInLayout(layout, tab, {preview});
-        if (activeId(next) === activeId(layout)) this.focusTarget(tab);
-        this.setState({layout: next});
+        let isActive = false;
+        this.setState(state => {
+            const layout = openInLayout(state.layout, tab, {preview});
+            isActive = activeId(layout) === activeId(state.layout);
+            return {layout};
+        }, () => {
+            if (isActive) this.focusTarget(tab);
+        });
         if (this.isDrawer()) this.setState({drawerOpen: false});
     }
     updateGroup (groupId, fn) {
@@ -3897,8 +3916,9 @@ CodeWorkbench.propTypes = {
     editingTarget: PropTypes.string,
     intl: intlShape,
     isRtl: PropTypes.bool,
-    layoutKey: PropTypes.string,
+    isNewProject: PropTypes.bool,
     paletteBeside: PropTypes.bool,
+    projectIdentity: PropTypes.string,
     projectReady: PropTypes.bool,
     projectTitle: PropTypes.string,
     reveal: PropTypes.object,
@@ -3916,7 +3936,8 @@ const mapStateToProps = (state, ownProps) => ({
     devState: state.scratchGui.extensionDev,
     editingTarget: state.scratchGui.targets.editingTarget,
     isRtl: state.locales.isRtl,
-    layoutKey: projectIdentity({projectId: state.scratchGui.projectState.projectId}) || UNSAVED_LAYOUT,
+    isNewProject: Boolean(state.scratchGui.projectState.isNewDefault),
+    projectIdentity: projectIdentity({projectId: state.scratchGui.projectState.projectId}),
     paletteBeside: Boolean(ownProps.canShowBlocks) && isPaletteBesideCode(state),
     projectReady: getIsProjectReady(state.scratchGui.projectState.loadingState),
     reveal: state.scratchGui.editorTab.reveal,
