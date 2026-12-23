@@ -1,4 +1,7 @@
 import React, {useEffect, useState} from 'react';
+import {cardThumbnail, thumbnailSources} from '../sized-thumbnail.js';
+
+const CARD_WIDTH = '300px';
 
 const fallbackTitle = title => {
     const text = title || '?';
@@ -25,9 +28,11 @@ const ProjectThumbnail = ({
     return (
         <img
             className={className}
-            src={project.thumbUrl}
-            alt=""
             loading={lazy ? 'lazy' : 'eager'}
+            sizes={lazy ? `auto, ${CARD_WIDTH}` : CARD_WIDTH}
+            srcSet={thumbnailSources(project.thumbUrl)}
+            src={cardThumbnail(project.thumbUrl)}
+            alt=""
             onError={e => {
                 setFailed(true);
                 if (onError) onError(e);

@@ -5,6 +5,7 @@ import {Plus} from 'lucide-react';
 import api, {editorUrl, projectUrl} from '../api';
 import {track} from '../analytics.js';
 import {useCommunityIntl} from '../i18n.jsx';
+import {smallThumbnail} from '../sized-thumbnail.js';
 import {getLastEditedProject} from '../../lib/mw/recent-projects';
 import Button from './ui/Button.jsx';
 import {DeviceBackup} from './HomeWorkspace.jsx';
@@ -15,6 +16,7 @@ const WALL_GAP = 12;
 const WALL_SPEED = 45;
 const TILE_RATIO = 4 / 3;
 const MIN_TILE = 48;
+const WALL_PROJECTS = 24;
 
 const wallLayout = (width, height) => {
     const sin = Math.sin(WALL_ANGLE);
@@ -72,7 +74,7 @@ const WallRow = ({projects, tile}) => {
                     tabIndex={-1}
                 >
                     <img
-                        src={project.thumbUrl}
+                        src={smallThumbnail(project.thumbUrl)}
                         alt=""
                         decoding="async"
                     />
@@ -102,7 +104,7 @@ const useWallProjects = () => {
     const [projects, setProjects] = useState(null);
     useEffect(() => {
         let active = true;
-        api.explore({sort: 'loved', limit: 50})
+        api.explore({sort: 'loved', limit: WALL_PROJECTS})
             .then(data => active && setProjects(wallProjects(data.projects || [])))
             .catch(() => active && setProjects([]));
         return () => {
@@ -193,8 +195,7 @@ const HomeHero = ({loading, login, username}) => {
     const projects = useWallProjects();
     const [wall, setWall] = useState(null);
     const layout = useWallLayout(wall);
-    const hasWall = Boolean(projects && projects.length);
-    if (loading && !hasWall) return null;
+    const hasWall = !projects || projects.length > 0;
     const perRow = layout ? Math.ceil(layout.length / (Math.round(layout.tile * TILE_RATIO) + WALL_GAP)) + 1 : 0;
     return (
         <section className={styles.hero}>
@@ -209,7 +210,7 @@ const HomeHero = ({loading, login, username}) => {
                     className={styles.wallArea}
                     aria-hidden="true"
                 >
-                    {layout ? (
+                    {layout && projects ? (
                         <div
                             className={styles.wall}
                             style={{

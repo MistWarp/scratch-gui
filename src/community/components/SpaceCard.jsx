@@ -1,6 +1,7 @@
 import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 import PropTypes from 'prop-types';
 import React from 'react';
+import {cardThumbnail} from '../sized-thumbnail.js';
 import {Bookmark, CalendarClock, Clock3, FolderOpen, Layers3, Library, Trophy, UserCheck, Users} from 'lucide-react';
 import {formatDate, formatPlaytime, safeDate} from '../format';
 import {CardStats, CardTile, MediaCard, OwnerLink} from './GameCard.jsx';
@@ -67,9 +68,9 @@ const SpaceCard = ({space, to, showKind}) => {
             title={space.title}
             media={thumbnailUrl ? (
                 <img
-                    src={thumbnailUrl}
-                    alt=""
                     loading="lazy"
+                    src={cardThumbnail(thumbnailUrl)}
+                    alt=""
                 />
             ) : (
                 <CardTile>

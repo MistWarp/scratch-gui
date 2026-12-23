@@ -2,6 +2,7 @@ import PropTypes from 'prop-types';
 import React, {useEffect, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {BarChart3, CalendarDays, Megaphone, Newspaper, Rocket} from 'lucide-react';
+import {cardThumbnail} from '../sized-thumbnail.js';
 import api from '../api';
 import {useCommunityIntl} from '../i18n.jsx';
 import loadProjectPreview from '../project-preview.js';
@@ -32,10 +33,10 @@ const loadPlace = route => {
         const request = route.kind === 'space' ?
             api.getSpace(route.id).then(data => {
                 const space = (data && data.space) || data || {};
-                return {title: space.title, thumbUrl: space.thumbnailUrl};
+                return {title: space.title, thumbUrl: cardThumbnail(space.thumbnailUrl)};
             }) :
             loadProjectPreview(route.id ? {id: route.id} : {slug: route.slug})
-                .then(project => (project ? {title: project.title, thumbUrl: project.thumbUrl} : null));
+                .then(project => (project ? {title: project.title, thumbUrl: cardThumbnail(project.thumbUrl)} : null));
         placeCache.set(key, request.catch(() => null));
     }
     return placeCache.get(key);
