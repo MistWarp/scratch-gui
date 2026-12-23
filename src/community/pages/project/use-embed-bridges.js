@@ -1,6 +1,7 @@
 import {useEffect} from 'react';
 import {cachedFetchBuffer, isContentAddressedFile, preloadContent} from '../../../lib/community/cached-fetch.js';
 import {clearProjectStorage, EMBED_STORAGE_PREFIX, isBlockedProjectStorageKey} from './embed-helpers.js';
+import {warmProjectAssets} from '../../project-assets.js';
 import {local} from '../../../modules/storage';
 
 const parseUrl = url => {
@@ -16,7 +17,14 @@ const parseUrl = url => {
 export const useEmbedFetchBridge = (project, stageFrame) => {
     useEffect(() => {
         if (!project || !project.projectJsonUrl) return;
-        preloadContent(project.projectJsonUrl).catch(() => null);
+        let warming = null;
+        let left = false;
+        preloadContent(project.projectJsonUrl)
+            .then(buffer => {
+                if (left || !buffer) return;
+                warming = warmProjectAssets(buffer, project.assetsMirrorBase || project.assetsBase);
+            })
+            .catch(() => null);
         const assetBases = [project.assetsBase, project.assetsMirrorBase]
             .map(parseUrl)
             .filter(Boolean)
@@ -77,7 +85,11 @@ export const useEmbedFetchBridge = (project, stageFrame) => {
                 .catch(() => reply({type: 'mw:fetch-result', id: data.id}));
         };
         window.addEventListener('message', onMessage);
-        return () => window.removeEventListener('message', onMessage);
+        return () => {
+            left = true;
+            if (warming) warming.stop();
+            window.removeEventListener('message', onMessage);
+        };
     }, [project]);
 };
 

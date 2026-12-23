@@ -181,7 +181,7 @@ const preloadContent = url => sharedFetch(url).then(async buffer => {
     setTimeout(() => {
         if (preloaded.get(url) === entry) preloaded.delete(url);
     }, PRELOAD_TTL);
-    return null;
+    return buffer;
 });
 
 const clearContentCache = () => {
