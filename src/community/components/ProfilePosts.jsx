@@ -38,8 +38,15 @@ const VirtualPostList = ({posts, renderPost, onReach}) => {
     useEffect(() => {
         cache.clearAll();
     }, [cache, posts]);
+    const scroller = useRef(null);
+    useEffect(() => {
+        if (typeof ResizeObserver === 'undefined') return;
+        const observer = new ResizeObserver(() => scroller.current && scroller.current.updatePosition());
+        observer.observe(document.body);
+        return () => observer.disconnect();
+    }, []);
     return (
-        <WindowScroller>
+        <WindowScroller ref={scroller}>
             {({height, isScrolling, onChildScroll, scrollTop}) => (
                 <AutoSizer disableHeight>
                     {({width}) => (

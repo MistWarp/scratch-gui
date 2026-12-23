@@ -35,8 +35,7 @@ import UserLink from '../components/UserLink.jsx';
 import useLatest from '../use-latest.js';
 import setPageMeta from '../page-meta.js';
 import scrollToAnchorWithRetry from '../scroll-to-anchor.js';
-import {formatPlaytime, safeDate, timeAgo, timeAgoText} from '../format';
-import {formatCommunityMessage} from '../locale.js';
+import {formatPlaytime, safeDate, timeAgo} from '../format';
 import styles from './Profile.module.css';
 
 const PROFILE_SECTIONS = ['projects', 'activity', 'themes', 'posts', 'reviews', 'comments'];
@@ -117,12 +116,6 @@ const httpsMedia = value => (typeof value === 'string' && /^https:\/\//i.test(va
 const joinYear = ms => {
     const date = safeDate(ms);
     return date ? date.getFullYear() : null;
-};
-
-const lastPlayedLabel = value => {
-    const timestamp = Number(value);
-    if (!(timestamp > 0)) return '';
-    return formatCommunityMessage('Last played {value1}', {value1: timeAgoText(timestamp)});
 };
 
 const scrollToCommentAnchor = id => scrollToAnchorWithRetry(id);
@@ -353,14 +346,6 @@ const Profile = () => {
         });
     }, [communityText, profile, name, mwUser, mwUserLoadContext, loadContext, profileLoadContext]);
 
-    // Scroll to a comment anchor after the comments section renders
-    useEffect(() => {
-        if (profileLoadContext !== loadContext) return;
-        const hash = location.hash;
-        if (!hash.startsWith('#comment-')) return;
-        return scrollToCommentAnchor(hash.replace('#', ''));
-    }, [loadContext, profileLoadContext, location.hash, mwUserLoadContext]);
-
     const settled = profileLoadContext === loadContext && mwUserLoadContext === loadContext &&
         profileThemes !== null && reviews !== null;
     useEffect(() => {
@@ -368,6 +353,11 @@ const Profile = () => {
         if (!settled || !section) return;
         const element = document.getElementById(section);
         if (element) element.scrollIntoView({block: 'start'});
+    }, [settled, location.hash]);
+    useEffect(() => {
+        const hash = location.hash;
+        if (!settled || !hash.startsWith('#comment-')) return;
+        return scrollToCommentAnchor(hash.replace('#', ''));
     }, [settled, location.hash]);
 
     const toggleFollow = async () => {
@@ -543,7 +533,7 @@ const Profile = () => {
     const recentActivity = mwUser && Array.isArray(mwUser.recentActivity) ?
         mwUser.recentActivity.filter(item => typeof item.libraryPublic === 'boolean') : [];
     const profileTheme = profileThemeStyle(profile.theme);
-    const recentShown = isSelf || recentActivity.length > 0;
+    const recentShown = Boolean(mwUser && onMistWarp && isSelf) || recentActivity.length > 0;
     const toggleSection = section => setOpenSections(current => ({...current, [section]: !current[section]}));
     const projectPreview = featuredProject ? 2 : 3;
     const canExpandProjects = otherProjects.length > projectPreview || projectOffset < projectTotal;
@@ -704,7 +694,7 @@ const Profile = () => {
                             <ProfileSection
                                 name="projects"
                                 title={communityText('Shared projects')}
-                                count={projectTotal}
+                                count={mwUser ? projectTotal : null}
                                 open={Boolean(openSections.projects)}
                                 onToggle={canExpandProjects ? () => toggleSection('projects') : null}
                             >
@@ -762,7 +752,7 @@ const Profile = () => {
                             {recentShown ? (
                                 <ProfileSection
                                     name="activity"
-                                    title={communityText('Recently played')}
+                                    title={communityText('Most played')}
                                     link={`/users/${name}/library`}
                                     linkLabel={communityText('View library')}
                                     actions={isSelf && mwUser && mwUser.recentActivityVisible === false ?
@@ -787,7 +777,7 @@ const Profile = () => {
                                                                 user: <UserLink username={item.owner}>{item.owner}</UserLink>
                                                             })}</span></div>
                                                             <div className={styles.recentActivityStats}>
-                                                                {Number(item.lastPlayed) > 0 ? lastPlayedLabel(item.lastPlayed) : formatPlaytime(item.duration || 0, false)}
+                                                                {formatPlaytime(item.duration || 0, false)}
                                                             </div>
                                                         </div>
                                                     </article>
@@ -821,24 +811,22 @@ const Profile = () => {
                                 </ProfileSection>
                             ) : null}
 
-                            {isSelf || profilePosts.length ? (
-                                <ProfileSection
-                                    name="posts"
-                                    title={communityText('Posts')}
-                                    count={profilePosts.length}
-                                    open={Boolean(openSections.posts)}
-                                    onToggle={profilePosts.length > POST_PREVIEW ? () => toggleSection('posts') : null}
-                                >
-                                    <ProfilePosts
-                                        posts={profilePosts}
-                                        username={profile.username || name}
-                                        viewer={user}
-                                        editable={isSelf}
-                                        onChange={setProfilePosts}
-                                        limit={openSections.posts || profilePosts.length <= POST_PREVIEW ? 0 : POST_PREVIEW}
-                                    />
-                                </ProfileSection>
-                            ) : null}
+                            <ProfileSection
+                                name="posts"
+                                title={communityText('Posts')}
+                                count={profilePosts.length}
+                                open={Boolean(openSections.posts)}
+                                onToggle={profilePosts.length > POST_PREVIEW ? () => toggleSection('posts') : null}
+                            >
+                                <ProfilePosts
+                                    posts={profilePosts}
+                                    username={profile.username || name}
+                                    viewer={user}
+                                    editable={isSelf}
+                                    onChange={setProfilePosts}
+                                    limit={openSections.posts || profilePosts.length <= POST_PREVIEW ? 0 : POST_PREVIEW}
+                                />
+                            </ProfileSection>
 
                             {reviews && reviews.length ? (
                                 <ProfileSection
@@ -904,6 +892,7 @@ const Profile = () => {
                                         disabled={commentsOff}
                                         reportContext={`profile ${name}`}
                                         firstRoots={COMMENT_PREVIEW}
+                                        locationHash={location.hash}
                                         draftKey={`profile:${String(name).toLowerCase()}`}
                                     />
                                 </ProfileSection>

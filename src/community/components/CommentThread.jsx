@@ -375,7 +375,7 @@ const InlineComposer = ({
 const CommentThread = ({
     source, canModerate, canPin = false, disabled, disabledReason, reportContext, projectComments = false,
     composerAction, onCountChange = null, donationRecipient = '', draftKey = '', authorBadges = null, issues = null,
-    firstRoots = ROOT_PAGE
+    firstRoots = ROOT_PAGE, locationHash = ''
 }) => {
     const {text: communityText} = useCommunityText();
     const {user} = useUser();
@@ -466,6 +466,7 @@ const CommentThread = ({
         });
     }, []);
 
+    const requestedAnchor = useRef('');
     const load = useCallback(() => {
         const fresh = beginLoad();
         setLoadingComments(true);
@@ -473,6 +474,7 @@ const CommentThread = ({
         Promise.resolve()
             .then(() => {
                 const anchorMatch = window.location.hash.match(/^#comment-id-(.+)$/);
+                requestedAnchor.current = anchorMatch ? anchorMatch[1] : '';
                 return source.list({
                     offset: 0,
                     limit: ROOT_PAGE,
@@ -659,6 +661,10 @@ const CommentThread = ({
         const match = window.location.hash.match(/^#comment-id-(.+)$/);
         if (!match) return;
         const target = comments.find(c => String(c.id) === match[1]);
+        if (!target && requestedAnchor.current !== match[1]) {
+            load();
+            return;
+        }
         const rootId = target && (target.parent || target.id);
         const rootIndex = comments.filter(c => !c.parent).findIndex(c => c.id === rootId);
         if (rootIndex >= 0) setRootLimit(limit => Math.max(limit, rootIndex + 1));
@@ -666,7 +672,7 @@ const CommentThread = ({
             const replyCount = comments.filter(c => c.parent === target.parent).length;
             setReplyLimits(prev => ({...prev, [target.parent]: replyCount}));
         }
-    }, [comments]);
+    }, [comments, locationHash]);
 
     const submit = async (text, parent, commentKind = 'comment') => {
         if (!text.trim()) return;

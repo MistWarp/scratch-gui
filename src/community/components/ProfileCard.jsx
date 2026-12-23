@@ -130,7 +130,9 @@ const ProfileCard = ({profile, name, theme, poster, isSelf, year, badges, onBadg
                     {activities.length ? (
                         <section>
                             <h2>{text('Active now')}</h2>
-                            <ActivityCard activity={activities[0]} />
+                            {activities.slice(0, 3).map((activity, index) => (
+                                <ActivityCard key={activity.id || index} activity={activity} />
+                            ))}
                         </section>
                     ) : null}
                     <section className={styles.facts}>

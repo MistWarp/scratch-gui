@@ -60,9 +60,9 @@ test('projects, posts and comments are on one page beside the card', async () =>
     wrapper.unmount();
 });
 
-test('empty sections are left out for visitors', async () => {
+test('empty sections are left out for visitors, but replies stay reachable', async () => {
     const wrapper = await open({});
-    expect(sections(wrapper)).toEqual(['projects', 'comments']);
+    expect(sections(wrapper)).toEqual(['projects', 'posts', 'comments']);
     wrapper.unmount();
 });
 
