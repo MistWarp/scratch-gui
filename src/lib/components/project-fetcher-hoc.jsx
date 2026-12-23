@@ -67,6 +67,7 @@ import RestorePointAPI from '../api/restore-points';
 import {isStudentSession} from '../rotur/student-flag.js';
 import {isGalleryExtensionUrl} from '../trusted-extension.js';
 import {withHistoryWorkspace} from '../../modules/project-history';
+import {hashString} from 'scratch-vm/src/serialization/fractch-context';
 import {projectSession, setLoadHandoff, takeLoadHandoff} from '../../modules/project-session';
 
 const isGallerySampleUrl = url => typeof url === 'string' && (
@@ -137,6 +138,7 @@ const clearProjectSourceOnForeignLoads = vm => {
         projectSession(vm).canTrustProject = Boolean(options && options.mwCanTrustProject);
         const foreign = !fetchInitiatedLoad && !(options && options.mwPreserveProjectSource);
         fetchInitiatedLoad = false;
+        if (foreign) projectSession(vm).openedFrom = null;
         return Promise.resolve(next()).then(result => {
             if (foreign) {
                 clearProjectSourceFromUrl();
@@ -345,6 +347,7 @@ const ProjectFetcherHOC = function (WrappedComponent) {
             if (student && !pageChoseProject && !isGallerySampleUrl(projectUrl)) projectUrl = null;
             let sourceProvidesHistory = false;
             let scratchOrigin = null;
+            let openedFrom = null;
             if (hashProjectId || platformProject) {
                 sourceProvidesHistory = true;
                 const id = hashProjectId || platformProject;
@@ -359,6 +362,7 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                     loadPlatformProject(id, source);
             } else if (cloneUrl) {
                 sourceProvidesHistory = true;
+                openedFrom = `clone:${hashString(cloneUrl)}`;
                 assetPromise = withHistoryWorkspace(async () => {
                     if (fetchGeneration !== this.fetchGeneration) return null;
                     rememberPlatformProject(null);
@@ -377,6 +381,7 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                     projectUrl = `https://${projectUrl}`;
                 }
                 const jsonUrl = projectUrl;
+                openedFrom = `link:${hashString(jsonUrl)}`;
                 assetPromise = (hasBridge() ? bridgeFetch(jsonUrl) : fetchArrayBuffer(jsonUrl))
                     .then(async buffer => {
                         if (!(await isMwpArchive(buffer))) return {data: buffer};
@@ -393,12 +398,14 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                     });
             } else if (isInitialFetch && searchParams && searchParams.has('restore')) {
                 const id = Number(searchParams.get('restore'));
+                openedFrom = `backup:${id}`;
                 assetPromise = Number.isSafeInteger(id) && id > 0 ?
                     RestorePointAPI.exportRestorePoint(id)
                         .then(async ({blob, title}) => ({data: await blob.arrayBuffer(), title})) :
                     Promise.reject(new Error('This device backup is not available. Open Device backups from File.'));
             } else if (isInitialFetch && searchParams && searchParams.has('starter')) {
                 const starter = getStarter(searchParams.get('starter'));
+                openedFrom = starter ? `starter:${starter.id}` : null;
                 assetPromise = starter ? Promise.resolve({
                     data: JSON.stringify(createStarterProject(starter.id, this.props.intl.formatMessage)),
                     title: starter.title
@@ -409,6 +416,7 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                 if (/^\d+$/.test(String(projectId)) && String(projectId) !== String(defaultProjectId)) {
                     scratchOrigin = String(projectId);
                 }
+                openedFrom = String(projectId) === String(defaultProjectId) ? 'unsaved' : `project:${projectId}`;
                 // TW: Temporary hack for project tokens
                 assetPromise = fetchProjectToken(projectId)
                     .then(token => {
@@ -455,6 +463,7 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                             this.props.onSetProjectTitle(projectAsset.title);
                         }
                         rememberScratchOrigin(scratchOrigin);
+                        projectSession(this.props.vm).openedFrom = openedFrom;
                         handedOff = true;
                         this.hasFetchedProject = true;
                         setLoadHandoff(this.props.vm, {

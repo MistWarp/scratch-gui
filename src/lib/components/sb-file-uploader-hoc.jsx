@@ -291,6 +291,7 @@ const SBFileUploaderHOC = function (WrappedComponent) {
                             projectData = await (await buildSb3FromCurrentRepo()).arrayBuffer();
                         }
                         this.props.vm.quit();
+                        projectSession(this.props.vm).openedFrom = null;
                         await this.props.vm.loadProject(projectData, {
                             mwCanTrustProject: true, skipGitImport: true, mwPreserveProjectSource: true
                         });

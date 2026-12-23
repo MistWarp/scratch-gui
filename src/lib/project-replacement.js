@@ -19,7 +19,7 @@ const backupCurrentCode = async (vm, title) => {
 };
 
 const prepareProjectReplacement = async (vm, title) => {
-    const hydration = projectSession(vm).historyHydration;
+    const {historyHydration: hydration, openedFrom} = projectSession(vm);
     if (hydration && hydration.promise) await hydration.promise;
     const revision = projectRevision(vm);
     const restoreCode = await backupCurrentCode(vm, title);
@@ -29,8 +29,9 @@ const prepareProjectReplacement = async (vm, title) => {
     }
     return async ({restoreCode: shouldRestoreCode = true} = {}) => {
         await restoreRepo();
-        projectSession(vm).historyHydration = hydration;
+        Object.assign(projectSession(vm), {historyHydration: hydration, openedFrom});
         if (shouldRestoreCode) await restoreCode();
+        projectSession(vm).openedFrom = openedFrom;
     };
 };
 

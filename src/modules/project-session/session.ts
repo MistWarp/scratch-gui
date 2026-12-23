@@ -12,6 +12,7 @@ interface WorkspaceState {
     requireExplicitPush: boolean;
     approvedRemotes: Set<string>;
     historyHydration: HistoryHydration | null;
+    openedFrom: string | null;
 }
 
 export interface ProjectSession extends WorkspaceState {
@@ -24,6 +25,7 @@ const newSession = (): ProjectSession => ({
     requireExplicitPush: false,
     approvedRemotes: new Set(),
     historyHydration: null,
+    openedFrom: null,
     canTrustProject: false,
     projectTrusted: false
 });
@@ -32,7 +34,8 @@ const detachedWorkspace = (): WorkspaceState => ({
     pendingDiskOverwrite: false,
     requireExplicitPush: true,
     approvedRemotes: new Set(),
-    historyHydration: null
+    historyHydration: null,
+    openedFrom: null
 });
 
 const sessions = new WeakMap<object, ProjectSession>();

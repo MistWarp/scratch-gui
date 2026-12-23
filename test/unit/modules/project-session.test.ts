@@ -13,6 +13,7 @@ describe('projectSession', () => {
             requireExplicitPush: false,
             approvedRemotes: new Set(),
             historyHydration: null,
+            openedFrom: null,
             canTrustProject: false,
             projectTrusted: false
         });
@@ -44,6 +45,7 @@ describe('detachProjectSession', () => {
         Object.assign(session, {
             pendingDiskOverwrite: true,
             historyHydration: {key: 'p1', ready: true, manifest: null, promise: null},
+            openedFrom: 'project:7',
             canTrustProject: true,
             projectTrusted: true
         });
@@ -55,6 +57,7 @@ describe('detachProjectSession', () => {
             requireExplicitPush: true,
             approvedRemotes: new Set(),
             historyHydration: null,
+            openedFrom: null,
             canTrustProject: true,
             projectTrusted: true
         });

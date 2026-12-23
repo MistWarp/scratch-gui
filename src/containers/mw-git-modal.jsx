@@ -99,6 +99,7 @@ export const loadClonedProject = async (vm, projectTitle, {backedUp = false} = {
 
     if (!backedUp) await RestorePointAPI.createSafetyRestorePoint(vm, projectTitle);
     vm.quit();
+    projectSession(vm).openedFrom = null;
     await vm.loadProject(buffer, {skipGitImport: true, mwPreserveProjectSource: true});
     try {
         vm.renderer.draw();

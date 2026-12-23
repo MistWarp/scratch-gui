@@ -1,5 +1,6 @@
 import VM from 'scratch-vm';
 import {CollabService} from '../../../src/lib/collaboration';
+import {projectSession} from '../../../src/modules/project-session';
 import {FakeHub} from '../../fixtures/collab-harness';
 const Storage = require('@turbowarp/scratch-storage');
 const Sprite = require('scratch-vm/src/sprites/sprite');
@@ -72,6 +73,13 @@ test('real facade onboards a VM and commits edits from both peers without echoin
     const clientVM = makeVM();
     host.init(hostVM); client.init(clientVM);
     const failures = [];
+    projectSession(hostVM).openedFrom = 'project:1';
+    projectSession(clientVM).openedFrom = 'project:2';
+    let whileLoading;
+    clientVM.addLoadProjectInterceptor((input, options, next) => {
+        whileLoading = projectSession(clientVM).openedFrom;
+        return next();
+    });
     client.on('join-denied', reason => failures.push(reason));
     client.on('connection-failed', reason => failures.push(reason));
     try {
@@ -79,6 +87,7 @@ test('real facade onboards a VM and commits edits from both peers without echoin
         await client.connectToRoom('test', 'guest');
         await pumpUntil(() => client._session && client._session.lastAppliedSeq !== null);
         expect(failures).toEqual([]);
+        expect(whileLoading).toBeNull();
         expect(clientVM.editingCommands.snapshot()).toEqual(hostVM.editingCommands.snapshot());
         const id = clientVM.editingTarget.id;
         let done = false;
@@ -112,6 +121,8 @@ test('real facade onboards a VM and commits edits from both peers without echoin
     } finally {
         client.disconnect(); host.disconnect(); hostVM.quit(); clientVM.quit();
     }
+    expect(projectSession(clientVM).openedFrom).toBeNull();
+    expect(projectSession(hostVM).openedFrom).toBe('project:1');
 });
 
 const joinPair = async () => {

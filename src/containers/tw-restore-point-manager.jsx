@@ -1,6 +1,7 @@
 import {withProjectReplacement} from '../lib/project-replacement.js';
 import {hasUnappliedCode} from '../lib/code-mode/text-store.js';
 import {detachWorkspace} from '../lib/workspace-state.js';
+import {projectSession} from '../modules/project-session';
 import {deleteRepo} from '../lib/git/browser-git.js';
 import React from 'react';
 import {connect} from 'react-redux';
@@ -352,6 +353,7 @@ export class TWRestorePointManager extends React.Component {
         this.props.onStartLoadingRestorePoint(this.props.loadingState);
 
         return withProjectReplacement(this.props.vm, this.props.projectTitle || 'Before opening a backup', async () => {
+            projectSession(this.props.vm).openedFrom = null;
             await RestorePointAPI.loadRestorePoint(this.props.vm, id);
             await deleteRepo();
         })

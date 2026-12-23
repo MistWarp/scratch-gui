@@ -99,7 +99,6 @@ import {
     uploadSounds,
     uploadSprites
 } from '../lib/asset-upload.js';
-import {projectIdentity} from '../lib/code-mode/code-drafts.js';
 import {getRememberedPlatformProjectState} from '../lib/community/publish.js';
 import {installKeyScope} from '../lib/code-mode/key-scope.js';
 import {setCursorBlockProvider, showBlock} from '../lib/code-mode/mode-switch.js';
@@ -194,6 +193,7 @@ import {
     unpinLayouts,
     validateFileName
 } from '../lib/code-mode/file-projection.js';
+import {projectSession} from '../modules/project-session';
 import {recallLayout, rememberLayout} from '../modules/saved-tiles';
 import {measureTiles} from '../modules/tile-layout';
 import {getIsProjectReady} from '../reducers/project-state.js';
@@ -1182,11 +1182,9 @@ class CodeWorkbench extends React.Component {
         if (target) this.openFile(scriptTab(target.id), {preview: false});
     }
     layoutKey () {
-        const {isNewProject, projectIdentity: identity} = this.props;
-        if (identity) return identity;
         const platformProject = getRememberedPlatformProjectState();
         if (platformProject && platformProject.id) return `platform:${platformProject.id}`;
-        return isNewProject ? UNSAVED_LAYOUT : null;
+        return projectSession(this.props.vm).openedFrom;
     }
     restoreTiles ({reloaded = false} = {}) {
         const {collaborating, projectReady, vm} = this.props;
@@ -3916,9 +3914,7 @@ CodeWorkbench.propTypes = {
     editingTarget: PropTypes.string,
     intl: intlShape,
     isRtl: PropTypes.bool,
-    isNewProject: PropTypes.bool,
     paletteBeside: PropTypes.bool,
-    projectIdentity: PropTypes.string,
     projectReady: PropTypes.bool,
     projectTitle: PropTypes.string,
     reveal: PropTypes.object,
@@ -3936,8 +3932,6 @@ const mapStateToProps = (state, ownProps) => ({
     devState: state.scratchGui.extensionDev,
     editingTarget: state.scratchGui.targets.editingTarget,
     isRtl: state.locales.isRtl,
-    isNewProject: Boolean(state.scratchGui.projectState.isNewDefault),
-    projectIdentity: projectIdentity({projectId: state.scratchGui.projectState.projectId}),
     paletteBeside: Boolean(ownProps.canShowBlocks) && isPaletteBesideCode(state),
     projectReady: getIsProjectReady(state.scratchGui.projectState.loadingState),
     reveal: state.scratchGui.editorTab.reveal,
