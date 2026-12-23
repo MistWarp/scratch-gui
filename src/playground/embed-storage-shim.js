@@ -1,5 +1,6 @@
 import '../lib/utils/tw-polyfill';
 import * as fakeIndexedDB from 'fake-indexeddb';
+import {isPlayerOrigin} from '../lib/account/origins.js';
 import {local, session} from '../modules/storage';
 
 const originOf = url => {
@@ -156,7 +157,7 @@ const createBridgeStorage = (projectId, seed) => {
     });
 };
 
-const storageIsBlocked = name => !(name === 'localStorage' ? local : session).isAvailable();
+const storageIsBlocked = name => isPlayerOrigin() || !(name === 'localStorage' ? local : session).isAvailable();
 
 const createMemoryStorage = () => {
     const map = new Map();
@@ -215,7 +216,7 @@ const define = (name, value) => {
     }
 };
 
-const cookieIsBlocked = (() => {
+const cookieIsBlocked = isPlayerOrigin() || (() => {
     try {
         void document.cookie;
         return false;

@@ -5,6 +5,7 @@ import React, {useEffect, useState, useMemo, useRef} from 'react';
 import {useParams, Link, Navigate, useLocation, useNavigate} from 'react-router-dom';
 import {Blocks, CalendarDays, History, ShieldAlert, Trash2, SearchX} from 'lucide-react';
 import api, {editorUrl, embedUrl} from '../api';
+import usePlayerIsolation from '../use-player-isolation.js';
 import {useResolvedProjectId, projectBaseUrl} from '../use-resolved-project-id.js';
 import {listCommerceBounties} from '../credits';
 import ProjectInfoPanel from '../components/ProjectInfoPanel.jsx';
@@ -121,6 +122,7 @@ const Project = () => {
         visitorActed();
         if (!user && project && projectLoadContext === id && !project.isOwner) rememberPlay(project);
     });
+    const isolated = usePlayerIsolation(project, stageFrame);
     const owner = project && project.owner;
     const {
         themeMode, projectThemeApplied, setProjectThemeApplied, revertTheme, setRevertTheme, followedOwner, setFollowedOwner
@@ -656,6 +658,7 @@ const Project = () => {
         project.assetsBase,
         project.assetsMirrorBase,
         Boolean(unsandboxed),
+        isolated,
         Boolean(themeAllowed)
     ]);
     if (stageSource.current.key !== stageSourceKey) {
@@ -664,7 +667,8 @@ const Project = () => {
             url: embedUrl(project, {
                 unsandboxed,
                 applyProjectTheme: themeAllowed,
-                persistStorage: !unsandboxed
+                persistStorage: !unsandboxed,
+                isolated
             })
         };
     }

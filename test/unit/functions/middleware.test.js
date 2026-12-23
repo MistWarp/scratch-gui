@@ -1094,6 +1094,34 @@ describe('legacy embed links', () => {
     });
 });
 
+describe('player host', () => {
+    const player = (path, options) => run(path, {...options, origin: 'https://play.mistwarp.org'});
+
+    test('serves the player only to MistWarp, in its own process', async () => {
+        const {result, next} = await player('/embed?project_url=x', {response: new Response('<p>', {
+            headers: {'content-type': 'text/html', 'etag': 'a'}
+        })});
+        expect(next).toHaveBeenCalledTimes(1);
+        expect(result.status).toBe(200);
+        expect(result.headers.get('etag')).toBe('a');
+        expect(result.headers.get('content-security-policy')).toBe('frame-ancestors https://mistwarp.org');
+        expect(result.headers.get('origin-agent-cluster')).toBe('?1');
+    });
+
+    test.each(['/', '/project/p1', '/editor', '/account-frame', '/users/mist'])('%s goes to the main site', async path => {
+        const {result, next} = await player(path);
+        expect(next).not.toHaveBeenCalled();
+        expect(result.status).toBe(301);
+        expect(result.headers.get('location')).toBe(`https://mistwarp.org${path}`);
+    });
+
+    test('files are served and missing ones are not pages', async () => {
+        const script = new Response('x', {headers: {'content-type': 'text/javascript'}});
+        expect((await player('/js/a.js', {response: script})).result).toBe(script);
+        expect((await player('/js/missing.js')).result.status).toBe(404);
+    });
+});
+
 describe('editor host', () => {
     const editor = (path, options) => run(path, {...options, origin: 'https://editor.mistwarp.org'});
 

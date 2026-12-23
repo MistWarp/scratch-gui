@@ -12,6 +12,8 @@ import {getRememberedPlatformProjectState} from '../lib/community/publish.js';
 import {extensionSourceUrl, hashExtensionUrl} from '../lib/community/api.js';
 import {blockProjectPrompts, isProjectPromptBlocked} from '../lib/project-prompt-blocking.js';
 import {isStudentSession} from '../lib/rotur/student-flag.js';
+import {ACCOUNT_ORIGIN, isPlayerOrigin} from '../lib/account/origins.js';
+import {NEEDS_ISOLATION, extensionFreeGate} from '../modules/player-frame';
 import {projectSession} from '../modules/project-session';
 
 /* eslint-disable require-atomic-updates */
@@ -224,6 +226,11 @@ class TWSecurityManagerComponent extends React.Component {
                 propsSecurityManager[method] || this[method],
                 args => !isStudentSession() && this.isSecurityBypassed(method, args)
             ));
+        }
+        if (isPlayerOrigin()) {
+            Object.assign(vmSecurityManager, extensionFreeGate(() => {
+                window.parent.postMessage({type: NEEDS_ISOLATION}, ACCOUNT_ORIGIN);
+            }));
         }
         this.props.vm.on('LOAD_PROGRESS', this.handleProjectLoading);
     }

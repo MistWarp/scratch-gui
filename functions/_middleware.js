@@ -16,6 +16,7 @@ const LEGACY_EMBED_PATH = /^\/(\d+|p[A-Za-z0-9]+)\/embed\/?$/;
 const EDITOR_HOST = 'editor.mistwarp.org';
 const EDITOR_ORIGIN = `https://${EDITOR_HOST}`;
 const ACCOUNT_ORIGIN = 'https://mistwarp.org';
+const PLAYER_HOST = 'play.mistwarp.org';
 const ACCOUNT_HOSTS = new Set(['mistwarp.org', 'www.mistwarp.org']);
 const APP_PAGES = new Set(['/player', '/fullscreen', '/embed', '/addons', '/credits']);
 const MOVED_APP_PAGES = new Set(['/player', '/fullscreen', '/addons', '/credits']);
@@ -485,6 +486,32 @@ const editorHostRoute = (url, request) => {
     return {redirect: `${ACCOUNT_ORIGIN}${renamedPagePath(path)}${url.search}`};
 };
 
+const notFoundFile = () => new Response('Not found', {
+    status: 404,
+    headers: {
+        'Cache-Control': 'no-store',
+        'Content-Type': 'text/plain; charset=utf-8',
+        'X-Content-Type-Options': 'nosniff'
+    }
+});
+
+const playerHostResponse = async (url, next) => {
+    const path = pagePath(url.pathname);
+    if (path !== '/embed' && !isFilePath(url.pathname)) {
+        return permanent(`${ACCOUNT_ORIGIN}${renamedPagePath(path)}${url.search}`);
+    }
+    const served = await next();
+    if (path !== '/embed') {
+        const type = served.headers.get('content-type') || '';
+        return type.includes('text/html') ? notFoundFile() : served;
+    }
+    const response = new Response(served.body, served);
+    response.headers.set('Content-Security-Policy', `frame-ancestors ${ACCOUNT_ORIGIN}`);
+    response.headers.set('Origin-Agent-Cluster', '?1');
+    response.headers.set('X-Robots-Tag', 'noindex');
+    return response;
+};
+
 const accountHostRoute = url => {
     const path = renamedPagePath(pagePath(url.pathname));
     if (path === '/editor') return `${EDITOR_ORIGIN}/${url.search}`;
@@ -496,15 +523,6 @@ const otherHostRoute = url => {
     const path = renamedPagePath(pagePath(url.pathname));
     return path === url.pathname ? null : `${url.origin}${path}${url.search}`;
 };
-
-const notFoundFile = () => new Response('Not found', {
-    status: 404,
-    headers: {
-        'Cache-Control': 'no-store',
-        'Content-Type': 'text/plain; charset=utf-8',
-        'X-Content-Type-Options': 'nosniff'
-    }
-});
 
 const decodeSegment = segment => {
     try {
@@ -670,6 +688,8 @@ export const onRequest = async context => {
         if (!route.asset && isFilePath(url.pathname) && servedType.includes('text/html')) return notFoundFile();
         return served;
     }
+
+    if (host === PLAYER_HOST) return playerHostResponse(url, next);
 
     const moved = ACCOUNT_HOSTS.has(host) ? accountHostRoute(url) : otherHostRoute(url);
     if (moved) return permanent(moved);

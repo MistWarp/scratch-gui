@@ -1,8 +1,10 @@
 import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {ExternalLink, Heart, Play} from 'lucide-react';
 import {Link} from 'react-router-dom';
 import api, {embedUrl, projectUrl} from '../api';
+import {embedSandbox} from '../api/urls.js';
+import usePlayerIsolation from '../use-player-isolation.js';
 import Avatar from './Avatar.jsx';
 import ProjectThumbnail from './ProjectThumbnail.jsx';
 import styles from './FeaturedProject.module.css';
@@ -46,6 +48,11 @@ const FeaturedProject = ({project}) => {
     const canEmbed = Boolean(
         details && details.hasContent !== false && details.projectJsonUrl && details.assetsBase
     );
+    const isolated = usePlayerIsolation(details, stageFrame);
+    const src = useMemo(
+        () => (canEmbed ? embedUrl(details, {bridge: false, profilePreview: true, isolated}) : ''),
+        [canEmbed, details, isolated]
+    );
 
     return (
         <article className={styles.preview}>
@@ -72,13 +79,13 @@ const FeaturedProject = ({project}) => {
             >
                 {canEmbed ? (
                     <iframe
+                        key={src}
                         ref={stageFrame}
                         className={styles.stage}
-                        src={embedUrl(details, {bridge: false, profilePreview: true})}
+                        src={src}
                         title={displayProject.title}
                         allow="autoplay; fullscreen"
-                        sandbox={'allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-downloads ' +
-                            'allow-popups allow-popups-to-escape-sandbox'}
+                        sandbox={embedSandbox(src)}
                     />
                 ) : !playRequested || !details ? (
                     <button
