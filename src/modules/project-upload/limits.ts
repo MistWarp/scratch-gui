@@ -19,9 +19,9 @@ const megabytes = (bytes: number): string => {
     return size < 10 ? size.toFixed(1).replace(/\.0$/, '') : String(Math.ceil(size));
 };
 
-const fileSizes = (files: Record<string, FileData>): Record<string, number> => Object.fromEntries(
+const fileSizes = (files: Record<string, FileData | undefined>): Record<string, number> => Object.fromEntries(
     Object.entries(files).map(([name, data]) =>
-        [name, typeof data === 'string' ? new TextEncoder().encode(data).length : data.byteLength])
+        [name, typeof data === 'string' ? new TextEncoder().encode(data).length : data?.byteLength ?? 0])
 );
 
 const readProject = (data: FileData | undefined): {targets?: unknown} => {
