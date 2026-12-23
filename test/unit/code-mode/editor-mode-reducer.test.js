@@ -8,6 +8,7 @@ import reducer, {
 } from '../../../src/reducers/editor-tab.js';
 import {
     getActiveAssetEditor,
+    besideCodeOf,
     isBlocksEditorVisible,
     isCodeMode,
     isCostumesTabVisible,
@@ -89,6 +90,22 @@ describe('editor visibility selectors', () => {
             expect(isSoundsTabVisible(state)).toBe(false);
         }
         expect(isCodeMode(wrap(code))).toBe(true);
+    });
+
+    test('the palette and the blocks can sit beside code, except while an asset is open', () => {
+        const beside = state => besideCodeOf(wrap({...code, ...state}));
+        expect(beside({})).toBeNull();
+        expect(beside({paletteBesideCode: true})).toBe('palette');
+        expect(beside({blocksBesideCode: true})).toBe('blocks');
+        expect(beside({blocksBesideCode: true, paletteBesideCode: true})).toBe('both');
+        expect(beside({
+            activeAssetEditor: {kind: 'sound', targetId: 'x', index: 0},
+            blocksBesideCode: true,
+            paletteBesideCode: true
+        })).toBeNull();
+        expect(besideCodeOf(wrap({...blocks, blocksBesideCode: true, paletteBesideCode: true}))).toBeNull();
+        expect(isBlocksEditorVisible(wrap({...code, paletteBesideCode: true}))).toBe(false);
+        expect(isBlocksEditorVisible(wrap({...code, blocksBesideCode: true}))).toBe(true);
     });
 
     test('getActiveAssetEditor reads the tab in Blocks mode', () => {

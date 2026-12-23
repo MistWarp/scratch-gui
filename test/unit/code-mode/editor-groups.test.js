@@ -10,7 +10,7 @@ import {
     singleLayout,
     splitTab
 } from '../../../src/lib/code-mode/editor-groups.js';
-import {assetTab, referenceTab, scriptTab} from '../../../src/lib/code-mode/tabs.js';
+import {assetTab, scriptTab} from '../../../src/lib/code-mode/tabs.js';
 
 const a = scriptTab('a');
 const b = scriptTab('b');
@@ -108,8 +108,8 @@ describe('editor groups', () => {
         const two = splitTab(withTabs(costume1, sound), 'g0', sound.key, 'row');
         expect(mountsAssetEditor(two, 'g0')).toBe(true);
         expect(mountsAssetEditor(two, two.groups[1].id)).toBe(true);
-        const ref = splitTab(withTabs(referenceTab(), a), 'g0', a.key, 'row', {copy: true});
-        expect(mountsAssetEditor(ref, 'g0')).toBe(false);
+        const text = splitTab(withTabs(b, a), 'g0', a.key, 'row', {copy: true});
+        expect(mountsAssetEditor(text, 'g0')).toBe(false);
     });
 
     test('the split ratio is clamped', () => {

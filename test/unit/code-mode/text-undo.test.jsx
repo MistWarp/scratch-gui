@@ -83,15 +83,16 @@ test('Ctrl+Z does not undo an apply while the file has unapplied text', () => {
     view.destroy();
 });
 
-describe('text history resets after an apply', () => {
-    test('the key changes on apply, undo and redo and holds otherwise', () => {
+describe('text history survives applying', () => {
+    test('the key changes on undo and redo and holds otherwise', () => {
         const workbench = makeWorkbench(null);
         expect(workbench.historyKeyFor('s1', {message: null})).toBeNull();
-        const applied = workbench.historyKeyFor('s1', {message: {kind: 'applied'}, tag: {changeKey: 'a'}});
-        expect(applied).toBeTruthy();
-        expect(workbench.historyKeyFor('s1', {message: {kind: 'error'}, tag: {changeKey: 'b'}})).toBe(applied);
+        expect(workbench.historyKeyFor('s1', {message: {kind: 'applied'}, tag: {changeKey: 'a'}})).toBeNull();
         const undid = workbench.historyKeyFor('s1', {message: {kind: 'undid'}, tag: {changeKey: 'a'}});
-        expect(undid).not.toBe(applied);
+        expect(undid).toBeTruthy();
+        expect(workbench.historyKeyFor('s1', {message: null, tag: {changeKey: 'b'}})).toBe(undid);
+        const redid = workbench.historyKeyFor('s1', {message: {kind: 'redid'}, tag: {changeKey: 'c'}});
+        expect(redid).not.toBe(undid);
         expect(workbench.historyKeyFor('s2', {message: null})).toBeNull();
     });
 });

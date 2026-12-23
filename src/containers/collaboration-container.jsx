@@ -64,7 +64,7 @@ const messages = defineMessages({
         id: 'mw.collaboration.joinConfirmMessageProject'
     },
     joinUnappliedCode: {
-        defaultMessage: 'Your unapplied code changes are kept as drafts, but they are not part of the shared project.',
+        defaultMessage: 'Code changes that are not live yet are kept as drafts, but they are not part of the shared project.',
         description: 'Extra line in the join dialog when Code mode has text that was not applied',
         id: 'mw.collaboration.joinUnappliedCode'
     },

@@ -8,7 +8,19 @@ const isCodeMode = state => editorTab(state).editorMode === 'code';
 
 const blocksTabIs = (state, index) => !isCodeMode(state) && (editorTab(state).activeTabIndex || 0) === index;
 
-const isBlocksEditorVisible = state => blocksTabIs(state, BLOCKS_TAB_INDEX);
+const isBesideCode = (state, key) => isCodeMode(state) && Boolean(editorTab(state)[key]) &&
+    !editorTab(state).activeAssetEditor;
+
+const areBlocksBesideCode = state => isBesideCode(state, 'blocksBesideCode');
+
+const isPaletteBesideCode = state => isBesideCode(state, 'paletteBesideCode');
+
+const besideCodeOf = state => {
+    if (areBlocksBesideCode(state)) return isPaletteBesideCode(state) ? 'both' : 'blocks';
+    return isPaletteBesideCode(state) ? 'palette' : null;
+};
+
+const isBlocksEditorVisible = state => blocksTabIs(state, BLOCKS_TAB_INDEX) || areBlocksBesideCode(state);
 
 const isCostumesTabVisible = state => blocksTabIs(state, COSTUMES_TAB_INDEX);
 
@@ -46,11 +58,14 @@ const isSoundEditorActive = state => {
 };
 
 export {
+    areBlocksBesideCode,
+    besideCodeOf,
     getActiveAssetEditor,
     isBlocksEditorVisible,
     isCodeMode,
     isCostumesTabVisible,
     isPaintEditorActive,
+    isPaletteBesideCode,
     isSoundEditorActive,
     isSoundsTabVisible
 };

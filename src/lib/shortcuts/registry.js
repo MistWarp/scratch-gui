@@ -334,9 +334,9 @@ export const getDefaultShortcuts = () => [
         defaultKey: '',
         category: SHORTCUT_CATEGORIES.EDITOR_NAVIGATION,
         actionType: 'callback',
-        action: 'openReferenceTab',
+        action: 'togglePalette',
         params: [],
-        label: 'Open Block Reference'
+        label: 'Toggle Block Palette'
     },
     {
         id: 'applyFile',
@@ -347,7 +347,7 @@ export const getDefaultShortcuts = () => [
         actionType: 'callback',
         action: 'applyFile',
         params: [],
-        label: 'Apply File'
+        label: 'Update Project from Code'
     },
     {
         id: 'applyFileAlt',
@@ -356,20 +356,9 @@ export const getDefaultShortcuts = () => [
         context: 'textTab',
         category: SHORTCUT_CATEGORIES.EDIT,
         actionType: 'callback',
-        action: 'applyFile',
+        action: 'applyAndSave',
         params: [],
-        label: 'Apply File'
-    },
-    {
-        id: 'applyAll',
-        key: 'Ctrl+Shift+Enter',
-        defaultKey: 'Ctrl+Shift+Enter',
-        context: 'textTab',
-        category: SHORTCUT_CATEGORIES.EDIT,
-        actionType: 'callback',
-        action: 'applyAll',
-        params: [],
-        label: 'Apply All Files'
+        label: 'Save'
     },
     {
         id: 'closeTab',

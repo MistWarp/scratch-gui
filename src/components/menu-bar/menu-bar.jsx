@@ -134,7 +134,6 @@ import {removeRestore} from '../../reducers/restore-deletion';
 import {nextUndoSource, undoLatest} from '../../lib/undo-history';
 import {latestRedo, latestUndo, subscribeCodeHistory} from '../../lib/code-mode/code-history.js';
 import {describeCodeEntry, textUndo} from '../../lib/code-mode/undo-scope.js';
-import {appliableTargetIds} from '../../lib/code-mode/text-store.js';
 import {executeShortcut} from '../../lib/shortcuts/event-router.js';
 import {isCollaborating as isCodeLocked} from '../../lib/code-mode/apply-pipeline.js';
 import {runCodeHistory} from '../../lib/code-mode/code-dialogs.js';
@@ -181,7 +180,7 @@ import {
     GitBranch, FileCog, Bug, Database, Undo, Redo, Handshake, Wrench,
     Download, AppWindow, Computer, Shield, Code, Code2,
     Blocks as BlocksIcon, Menu as MenuIcon, Globe, ExternalLink, Video,
-    ShoppingBag, Backpack, Check, CheckCheck, Zap,
+    ShoppingBag, Backpack, Check, Zap,
     Bookmark, BookmarkPlus, Trash2, FolderOpen, FilePlus2
 } from 'lucide-react';
 import {countAllProblems} from '../../reducers/extension-dev.js';
@@ -268,8 +267,8 @@ const twMessages = defineMessages({
     },
     applyBeforeUndo: {
         id: 'mw.menuBar.applyBeforeUndo',
-        defaultMessage: 'Apply or discard your unapplied changes to undo the last apply',
-        description: 'Shown under a disabled Undo or Redo in the Edit menu when the open file has unapplied text'
+        defaultMessage: 'Fix the problems in your code to undo the last change',
+        description: 'Shown under a disabled Undo or Redo in the Edit menu when the open file has text that is not live'
     },
     stageName: {
         id: 'mw.menuBar.stageName',
@@ -288,23 +287,23 @@ const twMessages = defineMessages({
     },
     undoApplyFile: {
         id: 'mw.menuBar.undoApplyFile',
-        defaultMessage: 'Undo apply to {name}',
+        defaultMessage: 'Undo code change to {name}',
         description: 'Edit menu Undo label when it undoes the latest apply of a script file. {name} is the sprite.'
     },
     redoApplyFile: {
         id: 'mw.menuBar.redoApplyFile',
-        defaultMessage: 'Redo apply to {name}',
+        defaultMessage: 'Redo code change to {name}',
         description: 'Edit menu Redo label when it redoes an apply of a script file. {name} is the sprite.'
     },
     undoApplyFiles: {
         id: 'mw.menuBar.undoApplyFiles',
-        defaultMessage: 'Undo apply to {count} files',
-        description: 'Edit menu Undo label when it undoes an Apply all that changed several script files'
+        defaultMessage: 'Undo code change to {count} files',
+        description: 'Edit menu Undo label when it undoes a code change to several script files'
     },
     redoApplyFiles: {
         id: 'mw.menuBar.redoApplyFiles',
-        defaultMessage: 'Redo apply to {count} files',
-        description: 'Edit menu Redo label when it redoes an Apply all that changed several script files'
+        defaultMessage: 'Redo code change to {count} files',
+        description: 'Edit menu Redo label when it redoes a code change to several script files'
     },
     undoExtensionChange: {
         id: 'mw.menuBar.undoExtensionChange',
@@ -315,11 +314,6 @@ const twMessages = defineMessages({
         id: 'mw.menuBar.redoExtensionChange',
         defaultMessage: 'Redo change to {name}',
         description: 'Edit menu Redo label when it redoes an applied change to an extension. {name} is the extension.'
-    },
-    applyAllCode: {
-        id: 'mw.menuBar.applyAllCode',
-        defaultMessage: 'Apply all code changes',
-        description: 'Edit menu item that applies the unapplied text of every script file in Code mode at once'
     },
     codeHistoryCollaborating: {
         id: 'mw.menuBar.codeHistoryCollaborating',
@@ -537,7 +531,6 @@ class MenuBar extends React.Component {
             'handleClickSeeMistWarpPage',
             'refreshMistWarpShared',
             'handleClickUndo',
-            'handleClickApplyAllCode',
             'handleClickToggleEditorMode',
             'handleClickRedo',
             'handleClickCollaboration',
@@ -1721,9 +1714,6 @@ class MenuBar extends React.Component {
             entry
         });
     }
-    handleClickApplyAllCode () {
-        executeShortcut({actionType: 'callback', action: 'applyAll'});
-    }
     handleClickToggleEditorMode () {
         this.props.onRequestCloseEdit();
         this.setState({moreMenuOpen: false});
@@ -1949,8 +1939,6 @@ class MenuBar extends React.Component {
         const codeLocked = isCodeLocked(this.props.vm);
         const undoAction = this.resolveUndo('undo');
         const redoAction = this.resolveUndo('redo');
-        const canApplyAllCode = Boolean(this.props.codeMode) && !this.props.isPlayerOnly && !codeLocked &&
-            appliableTargetIds().filter(id => Boolean(this.props.vm.runtime.getTargetById(id))).length > 1;
         const codeHistoryReason = codeLocked ?
             this.props.intl.formatMessage(twMessages.codeHistoryCollaborating) : null;
         let undoUnavailableReason = null;
@@ -2350,17 +2338,6 @@ class MenuBar extends React.Component {
                                             <Redo />
                                             {this.undoLabel('redo', redoAction)}
                                         </MenuItem>
-                                        {this.props.codeMode ? (
-                                            <MenuItem
-                                                disabled={!canApplyAllCode}
-                                                onClick={this.handleClickApplyAllCode}
-                                                shortcut={shortcutHint('applyAll', this.props.customShortcuts)}
-                                                subtitle={codeHistoryReason}
-                                            >
-                                                <CheckCheck />
-                                                {this.props.intl.formatMessage(twMessages.applyAllCode)}
-                                            </MenuItem>
-                                        ) : null}
                                     </MenuSection>
                                 )}
                                 <MenuSection>

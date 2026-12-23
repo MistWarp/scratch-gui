@@ -1,4 +1,5 @@
 import {unitKind} from './fractch-adapter.js';
+import {mergeLines} from '../../modules/live-code';
 import {fileAt, fileIndent, mainEnd, sameFile, scanRegions} from './file-projection.js';
 
 const DECL_HEAD = /^\s*((?:var|cloud|list|local)\s+[^=;]+?)\s*(?:=|;)/;
@@ -94,6 +95,12 @@ const rebase = ({base, theirs, mine}) => {
         } else if (!blocksEdited || mineText === theirsText || valueOnlyChange(key, baseText, theirsText, mineText)) {
             decisions.set(key, mineText === null ? {action: 'absent'} : {action: 'keep'});
         } else {
+            const merged = mineText === null || theirsText === null ? null :
+                mergeLines(baseText, mineText, theirsText);
+            if (merged !== null) {
+                decisions.set(key, {action: 'replace', text: merged});
+                continue;
+            }
             const kind = theirsText === null ? 'deleted' : 'both';
             conflicts.push({key, kind, mine: mineText, theirs: theirsText});
             decisions.set(key, mineText === null ? {action: 'placeholder'} : {action: 'keep'});

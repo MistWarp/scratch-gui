@@ -9,7 +9,7 @@ import {CodeWorkbench} from '../../../src/containers/code-workbench.jsx';
 import {projectSession} from '../../../src/modules/project-session';
 import {ExtensionDevListener} from '../../../src/containers/extension-dev-listener.jsx';
 import modalsReducer, {openExtensionManagerModal} from '../../../src/reducers/modals.js';
-import {REVEAL_IN_CODE} from '../../../src/reducers/editor-tab.js';
+import {REVEAL_IN_CODE, showPaletteBesideCode} from '../../../src/reducers/editor-tab.js';
 import extensionDev, {
     addExtensionOutput,
     addRuntimeProblems,
@@ -21,10 +21,10 @@ import extensionDev, {
 } from '../../../src/reducers/extension-dev.js';
 import {openExtension, openExtensionAt, openNewExtension, openRemoveExtensions} from
     '../../../src/lib/extension-dev/actions.js';
-import {extensionCompletionSource, referenceGroups} from '../../../src/lib/code-mode/extension-completion.js';
+import {extensionCompletionSource} from '../../../src/lib/code-mode/extension-completion.js';
 import {codeUnitsExtension, setRunning, setUnits} from '../../../src/lib/code-mode/editor-units.js';
 import {clearTexts, setText} from '../../../src/lib/code-mode/text-store.js';
-import {openInLayout, singleLayout, splitTab} from '../../../src/lib/code-mode/editor-groups.js';
+import {openInLayout, singleLayout} from '../../../src/lib/code-mode/editor-groups.js';
 import {scriptTab} from '../../../src/lib/code-mode/tabs.js';
 import {TWSecurityManagerComponent} from '../../../src/containers/tw-security-manager.jsx';
 import SecurityModals from '../../../src/lib/constants/security-manager.js';
@@ -34,6 +34,10 @@ import {clearBlockedProjectPrompts} from '../../../src/lib/project-prompt-blocki
 jest.mock('../../../src/lib/code-mode/text-controller.js', () => {
     const controller = {
         configure: () => {},
+        flush: () => Promise.resolve(),
+        isIdle: () => true,
+        isLive: () => false,
+        tidy: () => {},
         refresh: () => Promise.resolve(null),
         edit: () => {},
         apply: () => Promise.resolve({status: 'committed'}),
@@ -72,6 +76,7 @@ const makeTarget = (id, name, isStage, blocks = {}) => ({
     id,
     isOriginal: true,
     isStage,
+    variables: {},
     currentCostume: 0,
     getName: () => name,
     getCostumes: () => [],
@@ -226,14 +231,6 @@ describe('extension completion and block reference', () => {
         ]);
         expect(complete('when flag { say mye').options.length).toBe(2);
         expect(complete('when flag { say zz')).toBeNull();
-    });
-
-    test('the reference lists core aliases and extension blocks', () => {
-        const groups = referenceGroups(vm);
-        const extension = groups.find(group => group.kind === 'myext');
-        expect(extension.items.map(item => item.insert)).toEqual(['myext.double(N)', 'myext.shout(TEXT, N);']);
-        expect(groups.some(group => group.kind === 'keyword' && group.items.some(item => item.name === 'say')))
-            .toBe(true);
     });
 });
 
@@ -436,27 +433,20 @@ describe('running script markers', () => {
         view.destroy();
     });
 
-    test('the reference opens as an editor tab and splits into a second group', async () => {
-        const vm = makeVm();
-        const wrapper = render({vm});
-        const instance = wrapper.find(CodeWorkbench).instance();
-        instance.handleOpenReferenceTab();
+    test('the block palette button is only there when blocks can be shown', async () => {
+        const dispatch = jest.fn();
+        const wrapper = render({canShowBlocks: true, dispatch, paletteBeside: false});
         await flush();
         wrapper.update();
-        expect(wrapper.find('[role="tab"]').map(node => node.text())).toContain('Reference');
-        expect(wrapper.find('input[type="search"]')).toHaveLength(1);
-        instance.updateLayout(layout => splitTab(layout, layout.focused, 'reference', 'row'));
-        await flush();
-        wrapper.update();
-        expect(wrapper.find('[role="tablist"][aria-label]').hostNodes()).toHaveLength(2);
-        expect(wrapper.find('[role="separator"][aria-orientation="vertical"]').hostNodes()
-            .filterWhere(node => node.prop('aria-label') === 'Resize editor groups')).toHaveLength(1);
-        const second = instance.state.layout.groups[1].id;
-        instance.handleCloseTab('reference', second);
-        await flush();
-        wrapper.update();
-        expect(instance.state.layout.groups).toHaveLength(1);
-        instance.updateLayout(() => singleLayout());
+        const button = wrapper.find('button[aria-label="Block palette"]');
+        expect(button.prop('aria-pressed')).toBe(false);
+        button.simulate('click');
+        expect(dispatch).toHaveBeenCalledWith(showPaletteBesideCode(true));
         wrapper.unmount();
+        const phone = render();
+        await flush();
+        phone.update();
+        expect(phone.find('button[aria-label="Block palette"]')).toHaveLength(0);
+        phone.unmount();
     });
 });

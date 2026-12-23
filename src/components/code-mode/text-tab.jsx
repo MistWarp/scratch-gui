@@ -4,7 +4,7 @@ import PropTypes from 'prop-types';
 import React, {useEffect, useRef, useState} from 'react';
 import ReactDOM from 'react-dom';
 import {injectIntl, intlShape} from 'react-intl';
-import {Check, CheckCheck, Play, Square} from 'lucide-react';
+import {Blocks, Play, Square} from 'lucide-react';
 
 import CodeEditor from '../extension-dev/code-editor.jsx';
 import DiffView from './diff-view.jsx';
@@ -135,11 +135,10 @@ MessageSlot.propTypes = {
 };
 
 const TextTab = props => {
-    const {applyAllHint, applyHint, intl, overlay} = props;
-    const applyLabel = intl.formatMessage(messages.apply);
-    const applyAllLabel = intl.formatMessage(messages.applyAll);
+    const {intl, overlay} = props;
     const runAllLabel = intl.formatMessage(messages.runAll);
     const stopLabel = intl.formatMessage(messages.stop);
+    const blocksLabel = intl.formatMessage(messages.blocksBeside);
     return (
         <div
             className={styles.textTab}
@@ -147,37 +146,23 @@ const TextTab = props => {
             data-mw-text-tab="true"
             ref={props.containerRef}
         >
-            <div
-                className={styles.headerStrip}
-                data-floating-stage-avoid="top"
-            >
+            <div className={styles.headerStrip}>
                 <MessageSlot
                     intl={intl}
                     items={props.messages}
                 />
                 <div className={styles.buttonGroup}>
-                    <button
-                        aria-label={applyLabel}
-                        className={styles.stripButton}
-                        disabled={props.applyDisabled}
-                        title={applyHint ? `${applyLabel} (${applyHint})` : applyLabel}
-                        type="button"
-                        onClick={props.onApply}
-                    >
-                        <Check size={14} />
-                        <span>{applyLabel}</span>
-                    </button>
-                    {props.onApplyAll ? (
+                    {props.onToggleBlocks ? (
                         <button
-                            aria-label={applyAllLabel}
+                            aria-label={blocksLabel}
+                            aria-pressed={props.blocksVisible}
                             className={styles.stripButton}
-                            disabled={props.applyAllDisabled}
-                            title={applyAllHint ? `${applyAllLabel} (${applyAllHint})` : applyAllLabel}
+                            title={blocksLabel}
                             type="button"
-                            onClick={props.onApplyAll}
+                            onClick={props.onToggleBlocks}
                         >
-                            <CheckCheck size={14} />
-                            <span>{applyAllLabel}</span>
+                            <Blocks size={14} />
+                            <span>{blocksLabel}</span>
                         </button>
                     ) : null}
                     {props.onRunAll ? (
@@ -229,6 +214,7 @@ const TextTab = props => {
                         stateKey={props.tabKey}
                         value={props.value}
                         onChange={props.onChange}
+                        onFix={props.onFix}
                         onReady={props.onReady}
                     />
                 )}
@@ -238,10 +224,7 @@ const TextTab = props => {
 };
 
 TextTab.propTypes = {
-    applyAllDisabled: PropTypes.bool,
-    applyAllHint: PropTypes.string,
-    applyDisabled: PropTypes.bool,
-    applyHint: PropTypes.string,
+    blocksVisible: PropTypes.bool,
     completion: PropTypes.func,
     containerRef: PropTypes.oneOfType([PropTypes.func, PropTypes.object]),
     dark: PropTypes.bool,
@@ -257,13 +240,13 @@ TextTab.propTypes = {
     readOnly: PropTypes.bool,
     tabKey: PropTypes.string.isRequired,
     value: PropTypes.string.isRequired,
-    onApply: PropTypes.func,
-    onApplyAll: PropTypes.func,
     onChange: PropTypes.func,
     onContextMenu: PropTypes.func,
     onReady: PropTypes.func,
     onRunAll: PropTypes.func,
-    onStop: PropTypes.func
+    onStop: PropTypes.func,
+    onFix: PropTypes.func,
+    onToggleBlocks: PropTypes.func
 };
 
 TextTab.defaultProps = {

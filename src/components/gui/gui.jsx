@@ -101,6 +101,7 @@ const GUIComponent = props => {
         backpackVisible,
         blocksId,
         blocksTabVisible,
+        paletteBesideCode,
         canChangeLanguage,
         canChangeTheme,
         canEditTitle,
@@ -183,7 +184,6 @@ const GUIComponent = props => {
         ...componentProps
     } = props;
     const codeMode = editorMode === CODE_MODE;
-    const floatingStage = codeMode && !isNarrowLayout && !isFullScreen;
     useShortcutCallbacks(
         children ? null : onStartSelectingFileUpload,
         children ? null : onClickPackager
@@ -333,7 +333,8 @@ const GUIComponent = props => {
                                         basePath={basePath}
                                         blocksId={blocksId}
                                         canUseCloud={canUseCloud}
-                                        isVisible={blocksTabVisible}
+                                        isVisible={(blocksTabVisible || paletteBesideCode) &&
+                                            !(codeMode && isMobileEditor)}
                                         stageSize={stageSize}
                                         theme={theme}
                                         vm={vm}
@@ -345,13 +346,13 @@ const GUIComponent = props => {
                                 blocksTabVisible={blocksTabVisible}
                                 codeMode={codeMode}
                                 costumesTabVisible={costumesTabVisible}
-                                floatingStage={floatingStage}
                                 isFullScreen={isFullScreen}
                                 isMobileEditor={isMobileEditor}
                                 isPlayerOnly={isPlayerOnly}
                                 isRtl={isRtl}
                                 locale={locale}
                                 mobileEditorView={mobileEditorView}
+                                paletteBesideCode={paletteBesideCode}
                                 paneRef={editorWrapperRef}
                                 soundsTabVisible={soundsTabVisible}
                                 stageSize={stageSize}
@@ -361,7 +362,7 @@ const GUIComponent = props => {
                                 onSelectMobileTab={handleSelectMobileTab}
                                 onSelectMobileView={handleSelectMobileView}
                             />
-                            {isMobileEditor || floatingStage ? null : (
+                            {isMobileEditor ? null : (
                                 <React.Fragment>
                                     <StagePanelResizer
                                         onDoubleClick={handleStagePanelResizeDoubleClick}
@@ -437,6 +438,7 @@ GUIComponent.propTypes = {
     backpackVisible: PropTypes.bool,
     basePath: PropTypes.string,
     blocksTabVisible: PropTypes.bool,
+    paletteBesideCode: PropTypes.bool,
     blocksId: PropTypes.string,
     canChangeLanguage: PropTypes.bool,
     canChangeTheme: PropTypes.bool,

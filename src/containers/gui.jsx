@@ -23,12 +23,13 @@ import {
 } from '../reducers/editor-tab';
 import {
     isBlocksEditorVisible,
+    isPaletteBesideCode,
     isCostumesTabVisible,
     isSoundsTabVisible,
     getActiveAssetEditor
 } from '../lib/editor-visibility.js';
 import {toggleEditorMode} from '../lib/code-mode/mode-switch.js';
-import {isAssetEditorActive} from '../lib/code-mode/key-scope.js';
+import {getKeyRegion, isAssetEditorActive} from '../lib/code-mode/key-scope.js';
 import {STAGE_SIZE_MODES} from '../lib/constants/layout-constants';
 import {setStageSize} from '../reducers/stage-size';
 import {setProjectUnchanged} from '../reducers/project-changed';
@@ -207,7 +208,8 @@ class GUI extends React.Component {
         return workspace;
     }
     blocksWorkspace () {
-        if (this.props.editorMode === CODE_MODE || !this.props.blocksTabVisible) return null;
+        if (!this.props.blocksTabVisible) return null;
+        if (this.props.editorMode === CODE_MODE && getKeyRegion() !== 'blocks') return null;
         return this.getMainWorkspace();
     }
     assetEditorOwnsKeys () {
@@ -412,6 +414,7 @@ const mapStateToProps = state => {
         connectionModalVisible: state.scratchGui.modals.connectionModal,
         costumeLibraryVisible: state.scratchGui.modals.costumeLibrary,
         costumesTabVisible: isCostumesTabVisible(state),
+        paletteBesideCode: isPaletteBesideCode(state),
         editorMode: state.scratchGui.editorTab.editorMode,
         error: state.scratchGui.projectState.error,
         extensionLibraryVisible: state.scratchGui.modals.extensionLibrary,

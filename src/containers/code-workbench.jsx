@@ -10,7 +10,6 @@ import {ChangeSet, EditorState, Transaction} from '@codemirror/state';
 import {redo as redoText, redoDepth, undo as undoText, undoDepth} from '@codemirror/commands';
 import {
     ArrowLeftRight,
-    BookOpen,
     Check,
     CircleAlert,
     Columns2,
@@ -47,11 +46,10 @@ import {
 } from 'lucide-react';
 
 import Explorer, {DRAG_TYPE} from '../components/code-mode/explorer.jsx';
-import SpriteProperties from '../components/code-mode/sprite-properties.jsx';
 import EditorTabs, {hasTabDrag} from '../components/code-mode/editor-tabs.jsx';
 import TextTab from '../components/code-mode/text-tab.jsx';
 import AssetTab from '../components/code-mode/asset-tab.jsx';
-import Panel, {ReferenceView} from '../components/code-mode/panel.jsx';
+import Panel from '../components/code-mode/panel.jsx';
 import QuickOpen from '../components/code-mode/quick-open.jsx';
 import ContextMenu from '../components/code-mode/context-menu.jsx';
 import AssetWorkbench from './code-workbench-assets.jsx';
@@ -63,7 +61,12 @@ import {reorderItems} from '../components/extension-dev/reorder.js';
 import messages from '../components/code-mode/messages.js';
 import styles from '../components/code-mode/workbench.css';
 
-import {assetEditorActivated, consumeReveal} from '../reducers/editor-tab.js';
+import {
+    assetEditorActivated,
+    consumeReveal,
+    showBlocksBesideCode,
+    showPaletteBesideCode
+} from '../reducers/editor-tab.js';
 import {
     clearExtensionOutput,
     countProblems,
@@ -95,10 +98,9 @@ import {
 import {installKeyScope} from '../lib/code-mode/key-scope.js';
 import {setCursorBlockProvider, showBlock} from '../lib/code-mode/mode-switch.js';
 import {unitId, unitKind} from '../lib/code-mode/fractch-adapter.js';
-import {getTextController} from '../lib/code-mode/text-controller.js';
+import {getTextController, isWaitingForUser} from '../lib/code-mode/text-controller.js';
 import {
     allTexts,
-    appliableTargetIds,
     dirtyTargetIds,
     getText,
     isDirty,
@@ -107,7 +109,7 @@ import {
 } from '../lib/code-mode/text-store.js';
 import {latestRedo, latestUndo, subscribeCodeHistory} from '../lib/code-mode/code-history.js';
 import {setTextUndoProvider} from '../lib/code-mode/undo-scope.js';
-import {isCollaborating as isCodeLocked} from '../lib/code-mode/apply-pipeline.js';
+import {isCollaborating as isCodeLocked, matchesHistory} from '../lib/code-mode/apply-pipeline.js';
 import {codeUnitsExtension, setRunning, setUnits} from '../lib/code-mode/editor-units.js';
 import {createDebugBridge} from '../lib/code-mode/debug-bridge.js';
 import {
@@ -116,6 +118,7 @@ import {
     confirmImpact,
     confirmImpactAll,
     ask,
+    impactLines,
     refusalText,
     promptText,
     runCodeHistory
@@ -134,7 +137,19 @@ import {
     procedureDefinition,
     symbolAt
 } from '../lib/code-mode/definition.js';
-import {referenceGroups} from '../lib/code-mode/extension-completion.js';
+import {getFractchClient} from '../lib/code-mode/fractch-client.js';
+import {
+    dropMarkerExtension,
+    droppedCode,
+    insertionFor,
+    setDropMarker,
+    shapeOf,
+    watchBlockDrag
+} from '../modules/block-drop';
+import {lineProblemsExtension} from '../modules/line-problems';
+import {blockIdAt, createWorkspaceLink, linkedRangeExtension, setLinkedRange} from '../modules/block-link';
+import {getActiveWorkspace, getScratchBlocks, onActiveWorkspace} from '../modules/blocks-registry';
+import {areBlocksBesideCode, isPaletteBesideCode} from '../lib/editor-visibility.js';
 import {
     SCRIPT_FILE,
     extensionFileName,
@@ -182,7 +197,6 @@ import {
     newExtensionTab,
     pinTab,
     pruneTabs,
-    referenceTab,
     removeExtensionsTab,
     renameTab,
     replaceTab,
@@ -220,7 +234,7 @@ import {
     removeExtensionsFromProject,
     runUnsandboxed
 } from '../lib/extension-dev/actions.js';
-import {updateCallbacks} from '../lib/shortcuts/event-router.js';
+import {executeShortcut, updateCallbacks} from '../lib/shortcuts/event-router.js';
 import {getShortcutKey} from '../lib/shortcuts/registry.js';
 import formatShortcutDisplay from '../lib/shortcuts/display.js';
 import getCostumeUrl from '../lib/utils/get-costume-url.js';
@@ -237,11 +251,13 @@ import {local} from '../modules/storage';
 const EXPLORER_OPEN_KEY = 'mw:code-mode:explorer-open';
 const PANEL_OPEN_KEY = 'mw:code-mode:panel-open';
 const EXPLORER_WIDTH_KEY = 'mw:code-mode:explorer-width';
-const DRAWER_WIDTH = 1100;
+const DRAWER_WIDTH = 760;
 const PANEL_COLLAPSE_WIDTH = 700;
 const MIN_EXPLORER_WIDTH = 160;
 const MAX_EXPLORER_WIDTH = 480;
 const REGENERATE_DELAY = 500;
+const LINK_DELAY = 120;
+
 const RUNNING_POLL_MS = 250;
 const MAX_REFERENCE_ITEMS = 40;
 const IMAGE_ACCEPT = '.svg, .png, .bmp, .jpg, .jpeg, .jfif, .webp, .gif';
@@ -346,7 +362,7 @@ class CodeWorkbench extends React.Component {
             'handleExplorerToggle',
             'handleGroupResizeKeyDown',
             'handleGroupResizePointerDown',
-            'handleOpenReferenceTab',
+            'handleTogglePalette',
             'handleTabDragEnd',
             'handleFileInputChange',
             'handlePanelJump',
@@ -374,7 +390,12 @@ class CodeWorkbench extends React.Component {
             'handleGoToDefinition',
             'handleFindReferences',
             'handleRenameSymbol',
-            'handleInsertReference',
+            'handleBlockSelected',
+            'handleChooseSprite',
+            'clearDropMarker',
+            'handleBlockDragMove',
+            'handleBlockDropped',
+            'handleToggleBlocks',
             'handleOpenDebugHelp',
             'handleOutputJump',
             'handleRunUnsandboxed',
@@ -382,7 +403,6 @@ class CodeWorkbench extends React.Component {
             'outputLocation',
             'pollRunning',
             'handleApply',
-            'handleApplyAll',
             'handleRunScript',
             'handleShowLockedBlock',
             'resolveAssetName',
@@ -406,7 +426,7 @@ class CodeWorkbench extends React.Component {
             dropZone: null,
             overlays: {},
             focus: null,
-            explorerOpen: readPreference(EXPLORER_OPEN_KEY, true) !== false,
+            explorerOpen: readPreference(EXPLORER_OPEN_KEY, false) === true,
             explorerWidth: Math.min(MAX_EXPLORER_WIDTH,
                 Math.max(MIN_EXPLORER_WIDTH, Number(readPreference(EXPLORER_WIDTH_KEY, 240)) || 240)),
             panelOpen: readPreference(PANEL_OPEN_KEY, false) === true,
@@ -444,7 +464,7 @@ class CodeWorkbench extends React.Component {
             hoverSwatch: styles.blockHoverSwatch,
             hoverDoc: styles.blockHoverDoc,
             hoverOpcode: styles.blockHoverOpcode
-        });
+        }, () => Boolean(this.markedView));
         this.runningTimer = null;
         this.controller = getTextController(props.vm);
         this.textExtensions = new Map();
@@ -525,8 +545,8 @@ class CodeWorkbench extends React.Component {
                 this.handleApply();
                 return true;
             },
-            applyAll: () => {
-                this.handleApplyAll();
+            applyAndSave: () => {
+                this.handleApplyAndSave();
                 return true;
             },
             closeTab: () => {
@@ -542,12 +562,19 @@ class CodeWorkbench extends React.Component {
                 this.updateTabs(cycleTab(this.focusedTabs(), -1));
                 return true;
             },
-            openReferenceTab: () => {
-                this.handleOpenReferenceTab();
+            togglePalette: () => {
+                this.handleTogglePalette();
                 return true;
             }
         });
         setCursorBlockProvider(this.getCursorBlock);
+        this.syncBlockLink();
+        this.unsubscribeWorkspace = onActiveWorkspace(() => this.syncBlockLink());
+        this.unwatchBlockDrag = watchBlockDrag(vm, {
+            onDrop: this.handleBlockDropped,
+            onLeave: this.clearDropMarker,
+            onMove: this.handleBlockDragMove
+        });
         if (this.root && typeof ResizeObserver !== 'undefined') {
             this.resizeObserver = new ResizeObserver(items => {
                 const width = items[0] && items[0].contentRect.width;
@@ -565,6 +592,7 @@ class CodeWorkbench extends React.Component {
         }
         if (this.props.editingTarget !== prevProps.editingTarget && this.props.editingTarget) {
             this.revealTargetInExplorer(this.props.editingTarget);
+            this.followSprite(this.props.editingTarget);
         }
         if (this.props.sprites !== prevProps.sprites || this.props.stage !== prevProps.stage ||
             this.state.entries !== prevState.entries) {
@@ -583,6 +611,10 @@ class CodeWorkbench extends React.Component {
             const known = tab => this.fileTabKnown(tab);
             this.updateLayout(layout => mapGroups(layout, group => pruneTabs(group, known)));
         }
+        if (this.props.blocksBeside !== prevProps.blocksBeside) {
+            this.syncBlockLink();
+            if (this.props.blocksBeside) this.scheduleBlockHighlight(this.props.editingTarget);
+        }
         this.loadExpandedTexts();
         this.syncAssetEditor();
         this.syncActiveView();
@@ -590,6 +622,7 @@ class CodeWorkbench extends React.Component {
     componentWillUnmount () {
         const {vm} = this.props;
         if (this.releaseTextUndo) this.releaseTextUndo();
+        this.controller.flush();
         clearTimeout(this.regenerateTimer);
         this.assets.detach();
         vm.runtime.off('PROJECT_CHANGED', this.handleProjectChanged);
@@ -611,13 +644,17 @@ class CodeWorkbench extends React.Component {
             togglePanel: off,
             quickOpen: off,
             applyFile: off,
-            applyAll: off,
+            applyAndSave: off,
             closeTab: off,
             nextTab: off,
             previousTab: off,
-            openReferenceTab: off
+            togglePalette: off
         });
         setCursorBlockProvider(null);
+        this.unsubscribeWorkspace();
+        this.unwatchBlockDrag();
+        clearTimeout(this.linkTimer);
+        this.dropBlockLink();
         if (this.resizeObserver) this.resizeObserver.disconnect();
         if (this.uninstallKeyScope) this.uninstallKeyScope();
         this.unmounted = true;
@@ -669,6 +706,15 @@ class CodeWorkbench extends React.Component {
             if (state.status === 'ready' && typeof state.doc === 'string') followLayout(id, state.doc);
         }
         this.setState(state => ({textsVersion: state.textsVersion + 1}));
+        this.followRebuiltBlocks();
+    }
+    followRebuiltBlocks () {
+        const state = this.blockLink && this.textState(this.props.editingTarget);
+        const baseline = state ? state.baseline : null;
+        if (!baseline || baseline === this.linkedBaseline) return;
+        this.linkedBaseline = baseline;
+        const view = this.activeEditorView();
+        if (view && view.hasFocus) this.scheduleBlockHighlight(this.props.editingTarget);
     }
     textState (targetId) {
         return targetId ? getText(targetId) : null;
@@ -735,7 +781,7 @@ class CodeWorkbench extends React.Component {
         if (hit && hit.projection === projection) return hit.value;
         const file = tabFile(tab);
         const value = [];
-        for (const item of list) {
+        for (const [index, item] of list.entries()) {
             if (typeof item.from !== 'number') {
                 if (!file) value.push(item);
                 continue;
@@ -746,6 +792,8 @@ class CodeWorkbench extends React.Component {
                 {from: start, to: start};
             value.push({
                 ...item,
+                index,
+                fix: item.fix && item.fix.edits ? {...item.fix, label: item.fix.title} : null,
                 from: range.from,
                 to: range.to,
                 line: fileLine(projection, range.from),
@@ -909,9 +957,96 @@ class CodeWorkbench extends React.Component {
                 }
             }), this.debug.extension, EditorView.updateListener.of(update => {
                 if (update.selectionSet && !update.docChanged) this.handleSelectionMoved(update.view, targetId);
+                if (update.selectionSet && update.view.hasFocus) this.scheduleBlockHighlight(targetId);
+            }), linkedRangeExtension(styles.linkedBlock), lineProblemsExtension({
+                error: styles.lineError,
+                fix: styles.lineFix,
+                message: styles.lineProblemText,
+                warning: styles.lineWarning
+            }), dropMarkerExtension({
+                above: styles.dropAbove,
+                below: styles.dropBelow,
+                caret: styles.dropCaret,
+                value: styles.dropValue
+            }), EditorView.domEventHandlers({
+                blur: () => {
+                    this.handleTextBlur(targetId);
+                    return false;
+                }
             }), EditorState.transactionFilter.of(tr => this.guardMainTransaction(tr, targetId))]);
         }
         return this.textExtensions.get(targetId);
+    }
+    dropBlockLink () {
+        if (this.blockLink) this.blockLink.dispose();
+        this.blockLink = null;
+        for (const group of this.state.layout.groups) {
+            const tab = activeTabOf(group);
+            const view = tab && tab.kind === 'script' ? this.groupView(group.id) : null;
+            if (view) setLinkedRange(view, null);
+        }
+    }
+    syncBlockLink () {
+        this.dropBlockLink();
+        const workspace = this.props.blocksBeside ? getActiveWorkspace() : null;
+        if (workspace) this.blockLink = createWorkspaceLink(workspace, this.handleBlockSelected);
+    }
+    scheduleBlockHighlight (targetId) {
+        if (!this.blockLink) return;
+        clearTimeout(this.linkTimer);
+        this.linkTimer = setTimeout(() => this.highlightCursorBlock(targetId), LINK_DELAY);
+    }
+    highlightCursorBlock (targetId) {
+        const tab = this.activeTab();
+        const view = this.activeEditorView();
+        if (!this.blockLink || !tab || !view || tab.targetId !== targetId) return;
+        setLinkedRange(view, null);
+        const state = this.textState(targetId);
+        const offset = this.bufferOffset(tab, view.state.selection.main.head);
+        const map = state && state.baseline && state.doc === state.baseline.text ? state.baseline.sourceMap : null;
+        if (this.props.editingTarget !== targetId || !map || offset === null) return;
+        this.blockLink.highlight(blockIdAt(map.blocks || {}, offset));
+    }
+    handleBlockSelected (blockId) {
+        const targetId = this.props.editingTarget;
+        const range = blockId ? this.blockRange(targetId, blockId) : null;
+        for (const group of this.state.layout.groups) {
+            const tab = activeTabOf(group);
+            const view = tab && tab.kind === 'script' && tab.targetId === targetId ? this.groupView(group.id) : null;
+            if (!view || view.hasFocus) continue;
+            const projection = range ? this.tabProjection(tab) : null;
+            setLinkedRange(view, projection ? rangeToFile(projection, range.from, range.to) : null);
+        }
+    }
+    handleToggleBlocks () {
+        this.props.dispatch(showBlocksBesideCode(!this.props.blocksBeside));
+    }
+    handleChooseSprite (anchor) {
+        const {intl, vm} = this.props;
+        const stage = vm.runtime.getTargetForStage();
+        const targets = (stage ? [stage] : []).concat(orderedSprites(vm, this.props.sprites));
+        const rect = anchor.getBoundingClientRect();
+        this.setState({menu: {
+            x: this.props.isRtl ? rect.right : rect.left,
+            y: rect.bottom + 4,
+            items: targets.map(target => ({
+                label: target.isStage ? intl.formatMessage(messages.stage) : target.getName(),
+                image: thumbnailFor(target.getCostumes()[target.currentCostume] || {}),
+                onClick: () => this.openFile(scriptTab(target.id), {preview: true})
+            }))
+        }});
+    }
+    chosenSprite () {
+        const target = this.props.vm.runtime.getTargetById(this.props.editingTarget);
+        if (!target) return null;
+        return {
+            name: target.isStage ? this.props.intl.formatMessage(messages.stage) : target.getName(),
+            thumbnail: thumbnailFor(target.getCostumes()[target.currentCostume] || {})
+        };
+    }
+    handleTextBlur (targetId) {
+        if (!this.controller.isLive()) return;
+        this.controller.flush().then(() => this.controller.tidy(targetId));
     }
     syncActiveView () {
         for (const group of this.state.layout.groups) {
@@ -961,10 +1096,6 @@ class CodeWorkbench extends React.Component {
         this.handleTextsChanged();
         return true;
     }
-    canApplyState (state) {
-        return Boolean(state) && state.status === 'ready' && !state.draft && !state.applying &&
-            !this.props.collaborating && isDirty(state) && !(state.conflicts && state.conflicts.length);
-    }
     handleApply () {
         const tab = this.activeTab();
         return Promise.resolve(this.applyActive()).then(result => {
@@ -974,31 +1105,24 @@ class CodeWorkbench extends React.Component {
             return result;
         });
     }
-    applyAllTargets () {
-        return appliableTargetIds().filter(id => Boolean(this.props.vm.runtime.getTargetById(id)));
+    handleApplyAndSave () {
+        const tab = this.activeTab();
+        return this.handleApply().then(result => {
+            if (tab && tab.kind === 'script') executeShortcut({actionType: 'callback', action: 'saveSmart'});
+            return result;
+        });
     }
-    canApplyAll () {
-        const ids = this.applyAllTargets();
-        return ids.length > 1 && !this.props.collaborating && !ids.some(id => getText(id).applying);
+    whenLive (run) {
+        if (this.controller.isIdle()) {
+            run();
+            return;
+        }
+        this.controller.flush().then(() => {
+            if (!this.unmounted) run();
+        });
     }
-    handleApplyAll () {
-        if (this.props.collaborating || !this.applyAllTargets().length) return Promise.resolve(null);
-        return this.controller.applyAll()
-            .catch(error => {
-                log.warn('Apply all failed', error);
-                return null;
-            })
-            .then(result => {
-                if (this.unmounted || !result) return result;
-                if (result.status === 'committed') this.acceptPendingRegions();
-                if (result.status === 'invalid' || (result.status === 'failed' && result.diagnostics)) {
-                    this.handleExtensionShowProblems();
-                }
-                if (result.status === 'conflict' && result.targetIds && result.targetIds.length) {
-                    this.openFile(scriptTab(result.targetIds[0]), {preview: false});
-                }
-                return result;
-            });
+    showsDirty (state) {
+        return this.controller.isLive() ? isWaitingForUser(state) : isDirty(state);
     }
     applyActive () {
         const tab = this.activeTab();
@@ -1014,19 +1138,28 @@ class CodeWorkbench extends React.Component {
         if (!state || !isDirty(state) || state.draft || state.status !== 'ready' || this.props.collaborating) {
             return Promise.resolve(null);
         }
-        return this.controller.apply(tab.targetId);
+        return this.controller.applyNow(tab.targetId);
     }
     handleRunScript (topId) {
         const tab = this.activeTab();
         const target = tab && tab.targetId ? this.props.vm.runtime.getTargetById(tab.targetId) : null;
-        if (target && target.blocks.getBlock(topId)) {
-            this.props.vm.runtime.toggleScript(topId, {target, stackClick: true});
-        }
+        if (!target) return;
+        this.whenLive(() => {
+            if (target.blocks.getBlock(topId)) {
+                this.props.vm.runtime.toggleScript(topId, {target, stackClick: true});
+            }
+        });
     }
     handleShowLockedBlock (topId) {
         const tab = this.activeTab();
         if (!tab || !tab.targetId) return;
-        showBlock({dispatch: this.props.dispatch, vm: this.props.vm, targetId: tab.targetId, blockId: topId});
+        showBlock({
+            besideCode: this.props.blocksBeside,
+            dispatch: this.props.dispatch,
+            vm: this.props.vm,
+            targetId: tab.targetId,
+            blockId: topId
+        });
     }
     resolveAssetName (item) {
         if (item && item.type === 'assetFile') return item.assetName || null;
@@ -1067,6 +1200,11 @@ class CodeWorkbench extends React.Component {
         clearTimeout(this.regenerateTimer);
         this.regenerateTimer = setTimeout(() => {
             this.regenerateTimer = null;
+            const workspace = getActiveWorkspace();
+            if (workspace && workspace.isDragging && workspace.isDragging()) {
+                this.handleProjectChanged();
+                return;
+            }
             const active = this.activeTab();
             if (active && active.kind === 'script') this.controller.refresh(active.targetId);
         }, REGENERATE_DELAY);
@@ -1265,6 +1403,11 @@ class CodeWorkbench extends React.Component {
             expanded: state.expanded[key] === false ? {...state.expanded, [key]: true} : state.expanded
         }));
     }
+    followSprite (targetId) {
+        const tab = this.activeTab();
+        if (!tab || tab.kind !== 'script' || tab.targetId === targetId) return;
+        this.openFile(scriptTab(targetId), {preview: true});
+    }
     openFile (tab, {preview}) {
         const resolved = resolveTab(this.props.vm, tab, this.state.entries);
         if (!resolved.exists) return;
@@ -1296,9 +1439,6 @@ class CodeWorkbench extends React.Component {
                 [focused].concat(layout.groups).find(group => group.tabs.some(tab => tab.key === key));
             return owner ? closeInGroup(layout, owner.id, key) : layout;
         });
-    }
-    handleOpenReferenceTab () {
-        this.openFile(referenceTab(), {preview: false});
     }
     handleTabContextMenu (groupId, key, event) {
         const {intl} = this.props;
@@ -1505,7 +1645,7 @@ class CodeWorkbench extends React.Component {
                 expandable: true,
                 expanded,
                 renamable: !target.isStage,
-                dirty: isDirty(this.textState(target.id)),
+                dirty: this.showsDirty(this.textState(target.id)),
                 draggable: !target.isStage,
                 thumbnail: thumbnailFor(target.getCostumes()[target.currentCostume] || {})
             });
@@ -2079,17 +2219,15 @@ class CodeWorkbench extends React.Component {
         switch (row.type) {
         case 'target':
             items = row.isStage ? [newFile('')] : [newFile(''), rename, duplicate, remove, exportItem];
-            if (this.props.spritePaneVisible) {
-                items.push({
-                    label: m(messages.revealInSpritePane),
-                    icon: Crosshair,
-                    separator: items.length > 0,
-                    onClick: () => {
-                        vm.setEditingTarget(row.targetId);
-                        if (!row.isStage) dispatch(highlightTarget(row.targetId));
-                    }
-                });
-            }
+            items.push({
+                label: m(messages.revealInSpritePane),
+                icon: Crosshair,
+                separator: true,
+                onClick: () => {
+                    vm.setEditingTarget(row.targetId);
+                    if (!row.isStage) dispatch(highlightTarget(row.targetId));
+                }
+            });
             break;
         case 'script':
             items = row.file ?
@@ -2356,13 +2494,14 @@ class CodeWorkbench extends React.Component {
         if (isDirty(this.textState(tab.targetId))) return false;
         const entry = undo ? latestUndo(tab.targetId) : latestRedo(tab.targetId);
         if (!entry) return false;
+        if (entry.auto && !matchesHistory(this.props.vm, entry, direction)) return true;
         runCodeHistory({vm: this.props.vm, dispatch: this.props.dispatch, intl: this.props.intl, direction, entry});
         return true;
     }
     historyKeyFor (targetId, state) {
         if (!this.historyKeys) this.historyKeys = new Map();
         const kind = state && state.message && state.message.kind;
-        if (state && state.tag && (kind === 'applied' || kind === 'undid' || kind === 'redid')) {
+        if (state && state.tag && (kind === 'undid' || kind === 'redid')) {
             const key = `${kind}:${state.tag.changeKey}`;
             if (this.historyKeys.get(targetId) !== key) this.historyKeys.set(targetId, key);
         }
@@ -2429,16 +2568,12 @@ class CodeWorkbench extends React.Component {
                 icon: ArrowLeftRight,
                 disabled: !topId,
                 onClick: () => showBlock({
+                    besideCode: this.props.blocksBeside,
                     dispatch: this.props.dispatch,
                     vm: this.props.vm,
                     targetId: tab.targetId,
                     blockId: topId
                 })
-            },
-            {
-                label: intl.formatMessage(messages.openReference),
-                icon: BookOpen,
-                onClick: () => this.handlePanelTab('reference')
             },
             {
                 label: intl.formatMessage(messages.discardChanges),
@@ -2459,7 +2594,7 @@ class CodeWorkbench extends React.Component {
     handleRunAll () {
         const tab = this.activeTab();
         const target = tab && tab.targetId ? this.props.vm.runtime.getTargetById(tab.targetId) : null;
-        if (target) this.props.vm.runtime.startHats('event_whenflagclicked', null, target);
+        if (target) this.whenLive(() => this.props.vm.runtime.startHats('event_whenflagclicked', null, target));
     }
     handleStop () {
         const tab = this.activeTab();
@@ -2711,20 +2846,66 @@ class CodeWorkbench extends React.Component {
     handleOpenDebugHelp () {
         this.props.dispatch(openHelp('ext-debugging'));
     }
-    handleInsertReference (item) {
-        const group = this.orderedGroups().find(each => {
-            const tab = activeTabOf(each);
-            return tab && tab.kind === 'script';
+    dropTarget (point) {
+        const under = document.elementFromPoint(point.x, point.y);
+        if (!under || this.props.collaborating) return null;
+        for (const group of this.state.layout.groups) {
+            const tab = activeTabOf(group);
+            const view = tab && tab.kind === 'script' ? this.groupView(group.id) : null;
+            if (view && view.dom.contains(under) && !view.state.readOnly) {
+                return {at: view.posAtCoords(point, false), view};
+            }
+        }
+        return null;
+    }
+    clearDropMarker () {
+        if (this.markedView) setDropMarker(this.markedView, null);
+        this.markedView = null;
+    }
+    handleBlockDragMove (point) {
+        const target = this.dropTarget(point);
+        const blocks = getScratchBlocks();
+        const dragged = blocks && blocks.selected;
+        if (!target || !dragged) {
+            this.clearDropMarker();
+            return;
+        }
+        if (this.markedView !== target.view) this.clearDropMarker();
+        this.markedView = target.view;
+        setDropMarker(target.view, insertionFor({
+            text: target.view.state.doc.toString(),
+            at: target.at,
+            code: 'x',
+            shape: shapeOf(dragged)
+        }));
+    }
+    async handleBlockDropped (point, blockId) {
+        const {editingTarget, vm} = this.props;
+        const workspace = getActiveWorkspace();
+        const block = workspace && workspace.getBlockById(blockId);
+        if (!block || !this.dropTarget(point)) return;
+        const shape = shapeOf(block);
+        const {sourceMap, text} = await getFractchClient().emit(vm, editingTarget, {lockCheck: false});
+        const range = sourceMap.scripts[blockId];
+        const target = this.unmounted || !range ? null : this.dropTarget(point);
+        if (!target) return;
+        const {view} = target;
+        const {cursor, from, insert, to} = insertionFor({
+            text: view.state.doc.toString(),
+            at: target.at,
+            code: droppedCode(text.slice(range.from, range.to), shape),
+            shape
         });
-        const view = group ? this.groupView(group.id) : null;
-        if (!view || view.state.readOnly) return;
-        const {from, to} = view.state.selection.main;
         view.dispatch({
-            changes: {from, to, insert: item.insert},
-            selection: {anchor: from + item.insert.length},
-            userEvent: 'input.complete'
+            changes: {from, to, insert},
+            selection: {anchor: cursor},
+            scrollIntoView: true,
+            userEvent: 'input.drop'
         });
         view.focus();
+    }
+    handleTogglePalette () {
+        if (this.props.canShowBlocks) this.props.dispatch(showPaletteBesideCode(!this.props.paletteBeside));
     }
     handleSessionChanged () {
         this.handleTextsChanged();
@@ -2894,6 +3075,7 @@ class CodeWorkbench extends React.Component {
         const state = this.textState(tab.targetId);
         if (this.props.collaborating || !state || state.status !== 'ready' || state.draft) return true;
         const procedure = symbol.kind === 'procedure';
+        if (!procedure && !this.controller.isIdle()) await this.controller.flush();
         if (!procedure && dirtyTargetIds().length) {
             this.showMessage(tab.targetId, intl.formatMessage(messages.renameDirty));
             return true;
@@ -2936,6 +3118,18 @@ class CodeWorkbench extends React.Component {
         }
         const changes = procedureRenameChanges(state.doc, symbol.name, name);
         if (!changes.length) return true;
+        this.changeText(tab, changes, 'input.rename');
+        this.handleApply();
+        return true;
+    }
+    handleFix (tab, diagnostic) {
+        const state = this.textState(tab.targetId);
+        const current = state && (state.diagnostics || EMPTY)[diagnostic.index];
+        if (!current || current.message !== diagnostic.message || !current.fix || this.props.collaborating) return;
+        this.changeText(tab, current.fix.edits.map(({from, to, text}) => ({from, to, insert: text})), 'input.fix');
+    }
+    changeText (tab, changes, userEvent) {
+        const state = this.textState(tab.targetId);
         const view = this.activeEditorView();
         const projection = this.tabProjection(tab);
         const inView = view && projection ? changes.map(change => {
@@ -2945,13 +3139,11 @@ class CodeWorkbench extends React.Component {
                 {from, to, insert: change.insert} : null;
         }) : [];
         if (inView.length && inView.every(Boolean)) {
-            view.dispatch({changes: inView, userEvent: 'input.rename'});
+            view.dispatch({changes: inView, userEvent});
         } else {
             const set = ChangeSet.of(changes, state.doc.length);
             this.editText(tab.targetId, {text: applyChanges(state.doc, set), changes: set});
         }
-        this.handleApply();
-        return true;
     }
     textMessages (targetId, state, tab = null) {
         const {intl} = this.props;
@@ -2991,13 +3183,26 @@ class CodeWorkbench extends React.Component {
                 text: refusalText(this.props.intl, message)
             });
         }
+        if (state.held) {
+            items.push({
+                key: 'held',
+                icon: ShieldAlert,
+                text: m(messages.heldChanges, {changes: impactLines(intl, state.held.impact).join(', ')}),
+                action: this.props.collaborating ? null : {
+                    label: m(messages.confirmHeld),
+                    icon: Check,
+                    onClick: () => this.controller.acceptHeld(targetId)
+                }
+            });
+        }
         const counts = severityCounts(state.diagnostics);
         if (counts.errors) {
+            const here = tab ? severityCounts(this.fileDiagnostics(state, tab, this.tabProjection(tab))).errors : 1;
             items.push({
                 key: 'problems',
                 icon: CircleAlert,
                 error: true,
-                text: m(messages.problemCount, {count: counts.errors}),
+                text: here ? m(messages.notLive, {count: counts.errors}) : m(messages.otherFilesDirty),
                 action: {label: m(messages.showProblems), onClick: () => this.handlePanelTab('problems')}
             });
         }
@@ -3010,10 +3215,21 @@ class CodeWorkbench extends React.Component {
                 tooltip: m(messages.readOnlyHint)
             });
         }
-        if (state.applying) items.push({key: 'applying', icon: LoaderCircle, text: m(messages.applying)});
+        if (state.applying && !this.controller.isLive()) {
+            items.push({key: 'applying', icon: LoaderCircle, text: m(messages.applying)});
+        }
         if (message && message.kind === 'applied') items.push({key: 'applied', icon: Check, text: m(messages.applied)});
         if (message && message.kind === 'restored') {
-            items.push({key: 'restored', icon: History, text: m(messages.restoredDraft)});
+            items.push({
+                key: 'restored',
+                icon: History,
+                text: m(messages.restoredDraft),
+                action: this.props.collaborating ? null : {
+                    label: m(messages.useDraft),
+                    icon: Check,
+                    onClick: () => this.controller.applyNow(targetId)
+                }
+            });
         }
         if (message && message.kind === 'undid') {
             const entry = latestRedo(targetId);
@@ -3052,9 +3268,6 @@ class CodeWorkbench extends React.Component {
         }
         if (message && message.kind === 'cancelled') {
             items.push({key: 'cancelled', icon: X, text: m(messages.applyCancelled)});
-        }
-        if (tab && !state.applying && !state.draft && isDirty(state) && !this.fileDirty(tab)) {
-            items.push({key: 'otherFiles', icon: Info, text: m(messages.otherFilesDirty)});
         }
         return items;
     }
@@ -3132,13 +3345,13 @@ class CodeWorkbench extends React.Component {
             let title = resolved.title || '';
             if (tab.kind === 'newExtension') title = this.props.intl.formatMessage(messages.newExtensionTab);
             if (tab.kind === 'removeExtensions') title = this.props.intl.formatMessage(messages.removeExtensionsTab);
-            if (tab.kind === 'reference') title = this.props.intl.formatMessage(messages.reference);
             return {
                 key: tab.key,
                 kind: tab.kind,
                 title,
                 detail: resolved.detail || null,
-                dirty: (tab.kind === 'script' && this.fileDirty(tab)) ||
+                dirty: (tab.kind === 'script' && this.fileDirty(tab) &&
+                    this.showsDirty(this.textState(tab.targetId))) ||
                     (tab.kind === 'extension' && getDraft(tab.extensionId) !== null) ||
                     (tab.kind === 'customAsset' && this.assets.isDirty(tab))
             };
@@ -3243,10 +3456,7 @@ class CodeWorkbench extends React.Component {
             const ready = Boolean(projection);
             return (
                 <TextTab
-                    applyDisabled={!this.canApplyState(state)}
-                    applyAllDisabled={!this.canApplyAll()}
-                    applyAllHint={formatShortcutDisplay(getShortcutKey('applyAll', this.props.customShortcuts))}
-                    applyHint={formatShortcutDisplay(getShortcutKey('applyFile', this.props.customShortcuts))}
+                    blocksVisible={this.props.blocksBeside}
                     completion={this.completion}
                     dark={this.props.dark}
                     diagnostics={this.fileDiagnostics(state, tab, projection)}
@@ -3260,30 +3470,17 @@ class CodeWorkbench extends React.Component {
                     readOnly={!ready || this.props.collaborating || Boolean(state.draft)}
                     tabKey={`${this.state.projectKey}:${tab.key}${group.id === 'g0' ? '' : `:${group.id}`}`}
                     value={ready ? projection.text : ''}
-                    onApply={this.handleApply}
-                    onApplyAll={this.applyAllTargets().length > 1 ? this.handleApplyAll : null}
                     onChange={(text, changes) => this.handleTextChange(group.id, tab, text, changes)}
                     onContextMenu={this.handleTextContextMenu}
+                    onFix={diagnostic => this.handleFix(tab, diagnostic)}
                     onReady={view => this.handleEditorReady(tab, view)}
                     onRunAll={this.handleRunAll}
                     onStop={this.handleStop}
+                    onToggleBlocks={this.props.canShowBlocks ? this.handleToggleBlocks : null}
                 />
             );
         }
         if (tab.kind === 'extension') return this.renderExtensionTab(tab, resolved.entry, focused);
-        if (tab.kind === 'reference') {
-            return (
-                <div
-                    className={styles.referenceTab}
-                    data-mw-region="panel"
-                >
-                    <ReferenceView
-                        groups={referenceGroups(vm)}
-                        onInsert={this.handleInsertReference}
-                    />
-                </div>
-            );
-        }
         if (tab.kind === 'newExtension') {
             return (
                 <div className={styles.extensionHost}>
@@ -3354,16 +3551,6 @@ class CodeWorkbench extends React.Component {
             </div>
         );
     }
-    renderSpriteProperties () {
-        const sprite = this.props.sprites && this.props.sprites[this.props.editingTarget];
-        if (!sprite) return null;
-        return (
-            <SpriteProperties
-                sprite={sprite}
-                vm={this.props.vm}
-            />
-        );
-    }
     renderGroups (explorerVisible) {
         const {intl} = this.props;
         const {layout} = this.state;
@@ -3400,15 +3587,19 @@ class CodeWorkbench extends React.Component {
                         focused={!split || group.id === layout.focused}
                         previewKey={group.previewKey}
                         rtl={this.props.isRtl}
+                        sprite={index || explorerVisible ? null : this.chosenSprite()}
                         tabs={this.tabDescriptors(group)}
                         onActivate={key => this.handleActivateTab(key, group.id)}
+                        onChooseSprite={this.handleChooseSprite}
                         onClose={key => this.handleCloseTab(key, group.id)}
                         onContextMenu={(key, event) => this.handleTabContextMenu(group.id, key, event)}
                         onPin={key => this.handlePinTab(key, group.id)}
                         onTabDragEnd={this.handleTabDragEnd}
                         onTabDragStart={key => this.handleTabDragStart(group.id, key)}
                         onTabDrop={at => this.handleTabDrop(group.id, at)}
+                        paletteOpen={this.props.paletteBeside}
                         onToggleExplorer={index ? null : this.handleToggleExplorer}
+                        onTogglePalette={index || !this.props.canShowBlocks ? null : this.handleTogglePalette}
                     />
                     <div
                         className={styles.editorArea}
@@ -3441,7 +3632,6 @@ class CodeWorkbench extends React.Component {
                 activeKey={this.focusedTabs().activeKey}
                 canDrop={this.canDrop}
                 dropKey={this.state.dropKey}
-                footer={this.renderSpriteProperties()}
                 renamingKey={this.state.renamingKey}
                 rows={rows}
                 selectedKey={this.state.selectedKey}
@@ -3502,12 +3692,8 @@ class CodeWorkbench extends React.Component {
                     open={this.state.panelOpen}
                     output={this.props.devState.output}
                     outputLocation={this.outputLocation}
-                    reference={this.state.panelOpen && this.state.panelTab === 'reference' ?
-                        referenceGroups(this.props.vm) : EMPTY}
                     tab={this.state.panelTab}
                     onClearOutput={this.handleClearOutput}
-                    onInsertReference={this.handleInsertReference}
-                    onOpenReferenceTab={this.handleOpenReferenceTab}
                     onJump={this.handlePanelJump}
                     onOpenHelp={this.handleOpenDebugHelp}
                     onOutputJump={this.handleOutputJump}
@@ -3526,12 +3712,7 @@ class CodeWorkbench extends React.Component {
                 />
                 {this.state.quickOpen ? (
                     <QuickOpen
-                        files={listFiles(this.props.vm, this.props.sprites, this.state.entries).concat([{
-                            tab: referenceTab(),
-                            title: intl.formatMessage(messages.reference),
-                            detail: null,
-                            kind: 'reference'
-                        }])}
+                        files={listFiles(this.props.vm, this.props.sprites, this.state.entries)}
                         onClose={this.handleCloseQuickOpen}
                         onPick={this.handlePickQuickOpen}
                     />
@@ -3550,6 +3731,8 @@ class CodeWorkbench extends React.Component {
 }
 
 CodeWorkbench.propTypes = {
+    blocksBeside: PropTypes.bool,
+    canShowBlocks: PropTypes.bool,
     collaborating: PropTypes.bool,
     customShortcuts: PropTypes.object,
     dark: PropTypes.bool,
@@ -3558,15 +3741,16 @@ CodeWorkbench.propTypes = {
     editingTarget: PropTypes.string,
     intl: intlShape,
     isRtl: PropTypes.bool,
+    paletteBeside: PropTypes.bool,
     projectTitle: PropTypes.string,
     reveal: PropTypes.object,
-    spritePaneVisible: PropTypes.bool,
     sprites: PropTypes.object,
     stage: PropTypes.object,
     vm: PropTypes.object.isRequired
 };
 
-const mapStateToProps = state => ({
+const mapStateToProps = (state, ownProps) => ({
+    blocksBeside: Boolean(ownProps.canShowBlocks) && areBlocksBesideCode(state),
     collaborating: isCollaborating(state),
     projectTitle: state.scratchGui.projectTitle,
     customShortcuts: state.scratchGui.shortcuts && state.scratchGui.shortcuts.customShortcuts,
@@ -3574,6 +3758,7 @@ const mapStateToProps = state => ({
     devState: state.scratchGui.extensionDev,
     editingTarget: state.scratchGui.targets.editingTarget,
     isRtl: state.locales.isRtl,
+    paletteBeside: Boolean(ownProps.canShowBlocks) && isPaletteBesideCode(state),
     reveal: state.scratchGui.editorTab.reveal,
     sprites: state.scratchGui.targets.sprites,
     stage: state.scratchGui.targets.stage,

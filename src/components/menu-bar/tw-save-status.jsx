@@ -34,7 +34,7 @@ import styles from './save-status.css';
 
 const messages = defineMessages({
     savedWithUnapplied: {
-        defaultMessage: 'Saved. {count, plural, one {# file has} other {# files have}} unapplied changes',
+        defaultMessage: 'Saved. {count, plural, one {# file has} other {# files have}} changes that are not live',
         description: 'Menu bar save status after an explicit save while code text tabs still have unapplied edits',
         id: 'mw.saveStatus.savedWithUnapplied'
     },

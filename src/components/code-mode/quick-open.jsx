@@ -7,7 +7,6 @@ import {injectIntl, intlShape} from 'react-intl';
 import {
     AudioWaveform,
     Blocks as BlocksIcon,
-    BookOpen,
     FileCode2,
     FileText,
     Image as ImageIcon,
@@ -23,7 +22,6 @@ const KIND_ICONS = {
     costume: ImageIcon,
     sound: AudioWaveform,
     extension: BlocksIcon,
-    reference: BookOpen,
     customAsset: FileText
 };
 

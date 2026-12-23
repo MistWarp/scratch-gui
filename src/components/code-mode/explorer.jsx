@@ -301,14 +301,12 @@ const Explorer = props => {
                     );
                 })}
             </div>
-            {props.footer}
         </div>
     );
 };
 
 Explorer.propTypes = {
     activeKey: PropTypes.string,
-    footer: PropTypes.node,
     canDrop: PropTypes.func.isRequired,
     dropKey: PropTypes.string,
     intl: intlShape,

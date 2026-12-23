@@ -131,7 +131,7 @@ describe('code workbench editing several files with the real text controller', (
         expect(instance.activeTab().file).toBe('notes');
     });
 
-    test('the sprite row shows unapplied text even when a file tab looks clean', async () => {
+    test('a problem in one file is pointed out from the other files of the sprite', async () => {
         await mount(['extra']);
         await instance.newCodeFile(sprite.id);
         await settle();
@@ -142,9 +142,13 @@ describe('code workbench editing several files with the real text controller', (
         expect(instance.fileDirty(main)).toBe(false);
         const row = instance.buildRows().find(item => item.key === `target:${sprite.id}`);
         expect(row.dirty).toBe(true);
-        expect(instance.textMessages(sprite.id, state, main).map(item => item.key)).toContain('otherFiles');
-        expect(instance.textMessages(sprite.id, state, instance.activeTab()).map(item => item.key))
-            .not.toContain('otherFiles');
+        typeInto(instance, instance.activeTab(), () => ({from: 0, insert: 'when flag { nope'}));
+        await instance.controller.apply(sprite.id);
+        const broken = getText(sprite.id);
+        const problem = tab => instance.textMessages(sprite.id, broken, tab)
+            .find(item => item.key === 'problems').text;
+        expect(problem(main)).toContain('Another file');
+        expect(problem(instance.activeTab())).not.toContain('Another file');
     });
 
     test('a typed region becomes a file when the cursor leaves it and undo or redo never touch it', async () => {

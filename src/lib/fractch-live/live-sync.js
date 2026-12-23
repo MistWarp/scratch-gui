@@ -20,7 +20,7 @@ const messages = defineMessages({
     },
     dirty: {
         id: 'mw.fractchLive.dirty',
-        defaultMessage: 'skipped because this file has unapplied edits in Code mode',
+        defaultMessage: 'skipped because this file has edits in Code mode that are not live yet',
         description: 'Problems entry shown when fractch live reload cannot merge into a file with unapplied edits'
     },
     missingTarget: {

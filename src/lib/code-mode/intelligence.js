@@ -369,7 +369,8 @@ const renderHover = (found, classes) => {
     return dom;
 };
 
-const fractchHover = (getVm, classes = {}) => hoverTooltip((view, pos) => {
+const fractchHover = (getVm, classes = {}, isQuiet = () => false) => hoverTooltip((view, pos) => {
+    if (isQuiet()) return null;
     const line = view.state.doc.lineAt(pos);
     const found = hoveredOpcodes(getVm(), line.text, pos - line.from);
     if (!found || !found.opcodes.length) return null;

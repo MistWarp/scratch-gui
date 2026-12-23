@@ -12,6 +12,10 @@ jest.mock('../../../src/lib/code-mode/text-controller.js', () => {
     const text = 'when flag at 0,0 {\n  say "hi";\n}\n';
     const controller = {
         configure: () => {},
+        flush: () => Promise.resolve(),
+        isIdle: () => true,
+        isLive: () => false,
+        tidy: () => {},
         refresh: targetId => {
             if (!store.getText(targetId)) {
                 store.setText(targetId, {
@@ -29,6 +33,7 @@ jest.mock('../../../src/lib/code-mode/text-controller.js', () => {
         },
         edit: (targetId, doc) => store.updateText(targetId, {doc}),
         apply: (...args) => mockApply(...args),
+        applyNow: (...args) => mockApply(...args),
         setMessage: () => {},
         resolve: () => {},
         revert: () => {},
@@ -90,6 +95,7 @@ describe('code workbench', () => {
     beforeEach(() => {
         clearTexts();
         mockApply.mockClear();
+        localStorage.setItem('mw:code-mode:explorer-open', 'true');
     });
 
     test('first entry opens the editing target scripts file and lists every target', async () => {
@@ -130,7 +136,7 @@ describe('code workbench', () => {
         wrapper.unmount();
     });
 
-    test('a dirty script tab shows the dot, enables Apply and applies on Mod+Enter', async () => {
+    test('a dirty script tab shows the dot, has no Apply button and applies on Mod+Enter', async () => {
         const wrapper = render();
         wrapper.find(CodeWorkbench).instance()
             .handleActivateTab('script:sprite');
@@ -138,11 +144,11 @@ describe('code workbench', () => {
         await Promise.resolve();
         wrapper.update();
         const apply = () => wrapper.find('button').filterWhere(node => node.prop('aria-label') === 'Apply');
-        expect(apply().prop('disabled')).toBe(true);
+        expect(apply()).toHaveLength(0);
         updateText('sprite', {doc: `${getText('sprite').doc}\n// note\n`});
         wrapper.update();
         expect(hasUnappliedCode()).toBe(true);
-        expect(apply().prop('disabled')).toBe(false);
+        expect(apply()).toHaveLength(0);
         const tabs = wrapper.find('EditorTabs').first()
             .prop('tabs');
         expect(tabs.find(tab => tab.key === 'script:sprite').dirty).toBe(true);
@@ -160,8 +166,6 @@ describe('code workbench', () => {
         wrapper.update();
         updateText('sprite', {doc: 'changed'});
         wrapper.update();
-        expect(wrapper.find('button').filterWhere(node => node.prop('aria-label') === 'Apply')
-            .prop('disabled')).toBe(true);
         expect(wrapper.text()).toContain('Editing code is unavailable during collaboration');
         wrapper.unmount();
     });

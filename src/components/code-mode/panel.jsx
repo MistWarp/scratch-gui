@@ -1,11 +1,10 @@
 /* eslint-disable react/jsx-no-bind */
 import classNames from 'classnames';
 import PropTypes from 'prop-types';
-import React, {useMemo, useState} from 'react';
+import React from 'react';
 import {injectIntl, intlShape} from 'react-intl';
 import {
     AlertTriangle,
-    BookOpen,
     ChevronDown,
     ChevronUp,
     CircleHelp,
@@ -15,8 +14,6 @@ import {
     FileCode2,
     Info,
     ListTree,
-    Search,
-    SquareArrowOutUpRight,
     Terminal
 } from 'lucide-react';
 
@@ -48,60 +45,6 @@ const formatTime = time => new Date(time).toLocaleTimeString([], {
     minute: '2-digit',
     second: '2-digit'
 });
-
-const matchesQuery = (item, query) => !query || item.name.toLowerCase().includes(query) ||
-    (item.opcode && item.opcode.toLowerCase().includes(query));
-
-const Reference = ({intl, groups, onInsert}) => {
-    const [query, setQuery] = useState('');
-    const text = query.trim().toLowerCase();
-    const visible = useMemo(() => groups
-        .map(group => ({...group, items: group.items.filter(item => matchesQuery(item, text))}))
-        .filter(group => group.items.length), [groups, text]);
-    return (
-        <div className={styles.reference}>
-            <label className={styles.referenceSearch}>
-                <Search size={13} />
-                <input
-                    aria-label={intl.formatMessage(messages.referenceSearch)}
-                    placeholder={intl.formatMessage(messages.referenceSearch)}
-                    type="search"
-                    value={query}
-                    onChange={event => setQuery(event.target.value)}
-                />
-            </label>
-            {visible.length ? visible.map(group => (
-                <div
-                    className={styles.referenceGroup}
-                    key={group.kind}
-                >
-                    <div className={styles.referenceKind}>{group.kind}</div>
-                    <ul className={styles.problemList}>
-                        {group.items.map(item => (
-                            <li key={`${group.kind}:${item.name}:${item.opcode}`}>
-                                <button
-                                    className={styles.problemRow}
-                                    title={intl.formatMessage(messages.referenceInsert, {name: item.name})}
-                                    type="button"
-                                    onClick={() => onInsert(item)}
-                                >
-                                    <code className={styles.referenceName}>{item.detail}</code>
-                                    <span className={styles.rowMeta}>{item.opcode}</span>
-                                </button>
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-            )) : <p className={styles.panelEmpty}>{intl.formatMessage(messages.referenceEmpty)}</p>}
-        </div>
-    );
-};
-
-Reference.propTypes = {
-    groups: PropTypes.arrayOf(PropTypes.object).isRequired,
-    intl: intlShape,
-    onInsert: PropTypes.func.isRequired
-};
 
 const Panel = props => {
     const {groups, intl, open, output, tab} = props;
@@ -143,16 +86,6 @@ const Panel = props => {
                     <Terminal size={14} />
                     {intl.formatMessage(messages.output)}
                 </button>
-                <button
-                    aria-selected={tab === 'reference'}
-                    className={classNames(styles.panelTab, {[styles.panelTabActive]: open && tab === 'reference'})}
-                    role="tab"
-                    type="button"
-                    onClick={() => props.onTab('reference')}
-                >
-                    <BookOpen size={14} />
-                    {intl.formatMessage(messages.reference)}
-                </button>
                 {props.watch ? (
                     <button
                         aria-selected={tab === 'watch'}
@@ -166,16 +99,6 @@ const Panel = props => {
                     </button>
                 ) : null}
                 <span className={styles.flexSpacer} />
-                {open && tab === 'reference' ? (
-                    <button
-                        className={styles.panelAction}
-                        type="button"
-                        onClick={props.onOpenReferenceTab}
-                    >
-                        <SquareArrowOutUpRight size={13} />
-                        {intl.formatMessage(messages.openReferenceTab)}
-                    </button>
-                ) : null}
                 {open && tab === 'output' ? (
                     <React.Fragment>
                         <button
@@ -258,12 +181,6 @@ const Panel = props => {
                         ))
                     ) : tab === 'watch' && props.watch ? (
                         <WatchPanel {...props.watch} />
-                    ) : tab === 'reference' ? (
-                        <Reference
-                            groups={props.reference}
-                            intl={intl}
-                            onInsert={props.onInsertReference}
-                        />
                     ) : (
                         output.length === 0 ? (
                             <p className={styles.panelEmpty}>{intl.formatMessage(messages.noOutput)}</p>
@@ -309,14 +226,11 @@ Panel.propTypes = {
     open: PropTypes.bool.isRequired,
     output: PropTypes.arrayOf(PropTypes.object).isRequired,
     outputLocation: PropTypes.func,
-    reference: PropTypes.arrayOf(PropTypes.object),
-    tab: PropTypes.oneOf(['problems', 'output', 'reference', 'watch']).isRequired,
+    tab: PropTypes.oneOf(['problems', 'output', 'watch']).isRequired,
     watch: PropTypes.object,
     onClearOutput: PropTypes.func,
-    onInsertReference: PropTypes.func,
     onJump: PropTypes.func.isRequired,
     onOpenHelp: PropTypes.func,
-    onOpenReferenceTab: PropTypes.func,
     onOutputJump: PropTypes.func,
     onOpenFile: PropTypes.func.isRequired,
     onTab: PropTypes.func.isRequired,
@@ -325,15 +239,9 @@ Panel.propTypes = {
 
 Panel.defaultProps = {
     outputLocation: () => null,
-    reference: [],
     onClearOutput: () => {},
-    onInsertReference: () => {},
     onOpenHelp: () => {},
-    onOpenReferenceTab: () => {},
     onOutputJump: () => {}
 };
 
-const ReferenceView = injectIntl(Reference);
-
-export {ReferenceView};
 export default injectIntl(Panel);

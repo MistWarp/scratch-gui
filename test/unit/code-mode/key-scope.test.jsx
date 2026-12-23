@@ -50,6 +50,19 @@ describe('key scope', () => {
         expect(getKeyRegion()).toBe('panel');
     });
 
+    test('a field or menu opened from a block belongs to the region it came from', () => {
+        const blocks = region('blocks');
+        blocks.child.dispatchEvent(new Event('pointerdown', {bubbles: true}));
+        for (const name of ['blocklyWidgetDiv', 'blocklyDropDownDiv']) {
+            const popup = document.createElement('div');
+            popup.className = name;
+            const input = popup.appendChild(document.createElement('input'));
+            document.body.appendChild(popup);
+            input.dispatchEvent(new FocusEvent('focusin', {bubbles: true}));
+            expect(getKeyRegion()).toBe('blocks');
+        }
+    });
+
     test('clicking outside every region leaves no region', () => {
         setKeyRegion('asset');
         document.body.dispatchEvent(new Event('pointerdown', {bubbles: true}));

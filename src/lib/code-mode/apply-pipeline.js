@@ -20,7 +20,9 @@ import {
     pushCodeGroup
 } from './code-history.js';
 import {hasErrorDiagnostics} from './fractch-adapter.js';
+import {getKeyRegion} from './key-scope.js';
 import {plainName, textFacts, usesAs} from './text-facts.js';
+import {asksFirst, restartStopped, runningScripts} from '../../modules/live-code';
 
 const REFUSAL = {
     collaboration: 'Editing code is unavailable during collaboration',
@@ -64,6 +66,19 @@ const blocksAttached = vm => {
         workspace.listeners_.includes(vm.blockListener));
 };
 
+const isEditingBlocks = vm => {
+    if (!blocksAttached(vm)) return false;
+    const workspace = mainWorkspace();
+    if (workspace.isDragging && workspace.isDragging()) return true;
+    const {DropDownDiv, WidgetDiv} = LazyScratchBlocks.get();
+    return ['blocks', 'palette'].includes(getKeyRegion()) &&
+        Boolean((WidgetDiv && WidgetDiv.isVisible()) || (DropDownDiv && DropDownDiv.isVisible()));
+};
+
+const refuseWhileEditingBlocks = vm => {
+    if (isEditingBlocks(vm)) throw new CodeRefusal('changed');
+};
+
 const flushBlockly = vm => {
     if (!blocksAttached(vm)) return;
     const ScratchBlocks = LazyScratchBlocks.get();
@@ -74,6 +89,8 @@ const liveChangeKey = (vm, targetId) => {
     const target = vm.runtime.getTargetById(targetId);
     return target && target.isOriginal ? getChangeKey(vm.runtime, target) : null;
 };
+
+const blocksRevisionOf = changeKey => String(changeKey).split(':')[0];
 
 const refuseIfStale = (vm, baseline) => {
     if (isCollaborating(vm)) throw new CodeRefusal('collaboration');
@@ -235,7 +252,7 @@ const computeImpact = (vm, targetId, built, {previousText = '', text = ''} = {})
     if (cloud.length) reasons.push('cloud');
     const holdingValues = removedDeclarations.filter(entry => {
         const variable = lookup(entry.id);
-        return variable && !isEmptyValue(variable.value);
+        return variable && Array.isArray(variable.value) && variable.value.length > 0;
     });
     if (holdingValues.length) reasons.push('values');
     const replacedValues = Object.keys(built.valueSets || {}).filter(id => {
@@ -250,7 +267,7 @@ const computeImpact = (vm, targetId, built, {previousText = '', text = ''} = {})
         if (sprites.length) reasons.push('shared');
     }
     return {
-        needsConfirm: reasons.length > 0,
+        needsConfirm: asksFirst(reasons),
         reasons,
         counts: {
             scripts,
@@ -269,7 +286,7 @@ const computeImpact = (vm, targetId, built, {previousText = '', text = ''} = {})
     };
 };
 
-const FR220_HINT = 'put the declaration back, or use Apply all to apply every file together';
+const FR220_HINT = 'put the declaration back, or remove its uses in the other files too';
 
 const factsFor = async (client, texts) => {
     if (!texts.length) return [];
@@ -356,10 +373,9 @@ const explainCloudChanges = (diagnostics, built) => {
         return {
             ...item,
             message: change.toCloud ?
-                `${change.name} is used by ${users}, so it can't become a cloud variable in the same apply.` :
-                `${change.name} is used by ${users}, so it can't stop being a cloud variable in the same apply.`,
-            hint: `Remove the uses of ${change.name} and apply without it first. ` +
-                `Then add ${declaration} and the uses back, and apply again.`
+                `${change.name} is used by ${users}, so it can't become a cloud variable yet.` :
+                `${change.name} is used by ${users}, so it can't stop being a cloud variable yet.`,
+            hint: `Remove ${change.name} and its uses first. Then add ${declaration} and the uses back.`
         };
     });
 };
@@ -382,9 +398,9 @@ const movesToSprite = (stageBuilt, built) => {
             diagnostics.push({
                 severity: 'error',
                 code: 'FR229',
-                message: `Apply all can't move ${entry.name} from the Stage to this sprite in one step.`,
-                hint: `First apply this sprite with a different name for its ${list ? 'list' : 'variable'}, ` +
-                    `then apply the Stage without ${entry.name}, then rename it back and apply again.`,
+                message: `${entry.name} can't move from the Stage to this sprite in one step.`,
+                hint: `Give this sprite's ${list ? 'list' : 'variable'} a different name first, ` +
+                    `remove ${entry.name} from the Stage, then rename it back.`,
                 line: at ? at.line : 1,
                 column: at ? at.column : 1,
                 endLine: at ? at.endLine : 1,
@@ -437,8 +453,8 @@ const spriteOnlyConflicts = (built, stageText) => {
                 severity: 'error',
                 code: 'FR228',
                 message: `this would make ${name} a sprite-only ${list ? 'list' : 'variable'}, ` +
-                    `but the Stage code you have not applied yet declares ${name}`,
-                hint: 'apply the Stage first, or use Apply all to apply every file together',
+                    `but the Stage declares ${name} in code that is not live yet`,
+                hint: 'fix the problems in the Stage code first',
                 ...location
             });
         }
@@ -510,7 +526,16 @@ const prepareApply = async ({vm, client, targetId, text, previous, lockedScripts
     );
     if (hasErrorDiagnostics(diagnostics)) return {status: 'invalid', diagnostics, built, baseline};
     const impact = computeImpact(vm, targetId, built, {previousText: previous ? previous.text : '', text});
-    return {status: 'ready', diagnostics, built, change: built.change, impact, baseline, snapshot: text};
+    return {
+        status: 'ready',
+        diagnostics,
+        built,
+        change: built.change,
+        impact,
+        baseline,
+        snapshot: text,
+        previousText: previous ? previous.text : null
+    };
 };
 
 const refusalResult = error => {
@@ -533,7 +558,57 @@ const refusalResult = error => {
     throw error;
 };
 
-const commitApply = async (plan, {vm, confirmImpact, confirmBackupFailure, title, auto = false}) => {
+const keepingScriptsRunning = (vm, targetIds, run) => {
+    const targets = targetIds.map(id => vm.runtime.getTargetById(id)).filter(Boolean);
+    const running = runningScripts(vm.runtime, targets);
+    const result = run();
+    restartStopped(vm.runtime, running);
+    return result;
+};
+
+const monitorVisible = (vm, id) => {
+    const monitor = vm.runtime.getMonitorState().get(id);
+    if (!monitor) return false;
+    return Boolean(typeof monitor.get === 'function' ? monitor.get('visible') : monitor.visible);
+};
+
+const topBlockId = (blocks, id) => {
+    let block = blocks[id];
+    while (block && block.parent && blocks[block.parent]) block = blocks[block.parent];
+    return block ? block.id : id;
+};
+
+const usesVariable = (block, id) => Object.values(block.fields || {}).some(field => field && field.id === id);
+
+const withoutUnused = (vm, targetId, change, ids) => {
+    if (!ids.length) return change;
+    const target = vm.runtime.getTargetById(targetId);
+    const kept = new Set(change.keepScripts || []);
+    const incoming = JSON.stringify(change.blocks);
+    const known = new Set([...(change.variables.delete || []), ...Object.keys(change.variables.set || {})]);
+    const unused = ids.filter(id => {
+        if (known.has(id) || incoming.includes(JSON.stringify(id)) || monitorVisible(vm, id)) return false;
+        return !vm.runtime.targets.some(other => {
+            const blocks = other.blocks._blocks;
+            return Object.values(blocks).some(block => usesVariable(block, id) &&
+                (other.blocks !== target.blocks || kept.has(topBlockId(blocks, block.id))));
+        });
+    });
+    if (!unused.length) return change;
+    return {
+        ...change,
+        variables: {...change.variables, delete: (change.variables.delete || []).concat(unused)}
+    };
+};
+
+const commitApply = async (plan, {
+    vm,
+    confirmImpact,
+    confirmBackupFailure,
+    title,
+    auto = false,
+    unlisted = []
+}) => {
     const {targetId} = plan.baseline;
     if (plan.impact && plan.impact.needsConfirm) {
         const accepted = confirmImpact ? await confirmImpact(plan.impact) : false;
@@ -545,10 +620,21 @@ const commitApply = async (plan, {vm, confirmImpact, confirmBackupFailure, title
             targetId,
             title,
             confirmBackupFailure,
-            run: () => vm.replaceTargetScripts(targetId, plan.change)
+            check: () => refuseWhileEditingBlocks(vm),
+            run: () => {
+                const change = withoutUnused(vm, targetId, plan.change, unlisted);
+                return keepingScriptsRunning(vm, [targetId], () => vm.replaceTargetScripts(targetId, change));
+            }
         });
         const afterHash = vm.getCodeStateHash(targetId);
-        const entry = pushCodeApply({targetId, previous: result.previous, afterHash, auto});
+        const entry = pushCodeApply({
+            targetId,
+            previous: result.previous,
+            afterHash,
+            auto,
+            beforeText: plan.previousText,
+            afterText: plan.snapshot
+        });
         return {status: 'committed', result, entry, commitKey: liveChangeKey(vm, targetId)};
     } catch (error) {
         return refusalResult(error);
@@ -567,12 +653,6 @@ const keepEverything = (target, variables) => ({
     blocks: {},
     variables
 });
-
-const monitorVisible = (vm, id) => {
-    const monitor = vm.runtime.getMonitorState().get(id);
-    if (!monitor) return false;
-    return Boolean(typeof monitor.get === 'function' ? monitor.get('visible') : monitor.visible);
-};
 
 const removableStageVariable = (vm, stage, id) => {
     if (!Object.prototype.hasOwnProperty.call(stage.variables, id)) return false;
@@ -752,6 +832,9 @@ const runApplyAll = async (vm, client, plan) => {
         for (const file of plan.files) {
             const target = vm.runtime.getTargetById(file.targetId);
             if (!target || !target.isOriginal) throw new ApplyAllFailure(file, REFUSAL.changed);
+            if (blocksRevisionOf(liveChangeKey(vm, file.targetId)) !== blocksRevisionOf(file.baseline.changeKey)) {
+                throw new CodeRefusal('changed');
+            }
             let current = file.built;
             if (liveChangeKey(vm, file.targetId) !== file.baseline.changeKey) {
                 current = await client.build(vm, file.targetId, file.snapshot, {
@@ -805,6 +888,7 @@ const commitApplyAll = async (plan, {vm, client, confirmImpact, confirmBackupFai
         if (!accepted) return {status: 'cancelled', reason: 'cancelled', message: REFUSAL.cancelled};
     }
     const targetIds = plan.files.map(file => file.targetId);
+    let running = [];
     try {
         const {steps, built} = await withWaitingOperation(vm, async () => {
             flushBlockly(vm);
@@ -812,9 +896,12 @@ const commitApplyAll = async (plan, {vm, client, confirmImpact, confirmBackupFai
             await ensureSessionBackup(vm, {title, confirmBackupFailure, baseline: plan.files[0].baseline});
             flushBlockly(vm);
             for (const file of plan.files) refuseIfStale(vm, file.baseline);
+            refuseWhileEditingBlocks(vm);
+            running = runningScripts(vm.runtime, targetIds.map(id => vm.runtime.getTargetById(id)).filter(Boolean));
             try {
                 return await runApplyAll(vm, client, plan);
             } finally {
+                restartStopped(vm.runtime, running);
                 emitWorkspaceIfAttached(vm, targetIds);
             }
         });
@@ -880,6 +967,9 @@ const entryHash = (vm, entry) => (entry.kind === 'group' ?
     groupHashes(vm, entry.targetIds) :
     vm.getCodeStateHash(entry.targetId));
 
+const matchesHistory = (vm, entry, direction) => (direction === 'undo' ? canUndoExactly : canRedoExactly)(
+    entry, entryHash(vm, entry));
+
 const undoCodeApply = async ({vm, targetId = null, entry = latestUndo(targetId)}) => {
     if (!entry) return {status: 'empty'};
     if (isCollaborating(vm)) return {status: 'refused', reason: 'collaboration', message: REFUSAL.collaboration};
@@ -937,7 +1027,9 @@ export {
     flushBlockly,
     hasSessionBackup,
     isCollaborating,
+    isEditingBlocks,
     liveChangeKey,
+    matchesHistory,
     otherTextReferences,
     prepareApply,
     prepareApplyAll,
