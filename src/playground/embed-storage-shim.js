@@ -33,7 +33,6 @@ const EMBED_STORAGE_ALLOWED_KEYS = new Set([
     'tw:theme',
     'tw:custom-themes'
 ]);
-const EMBED_IDB_PREFIX = 'mw:embed-idb:';
 
 const isBlockedStorageKey = key => {
     const value = String(key);
@@ -44,12 +43,6 @@ const isBlockedStorageKey = key => {
 const isBlockedDatabase = name => {
     const value = String(name);
     return value === 'TW_Backpack' || value === 'TW_RestorePoints' || value === 'TW_AutoSave';
-};
-
-const databaseNameForProject = (name, projectId) => {
-    const rawName = String(name);
-    if (!projectId) return rawName;
-    return `${EMBED_IDB_PREFIX}${String(projectId)}:${rawName}`;
 };
 
 const createBridgeStorage = (projectId, seed) => {
@@ -255,13 +248,13 @@ if (blockedStorage.length) {
             if (isBlockedDatabase(name)) {
                 throw new DOMException(`IndexedDB database "${name}" is blocked`, 'SecurityError');
             }
-            return originalOpen(databaseNameForProject(name, storageProject), version);
+            return originalOpen(String(name), version);
         };
         fakeIndexedDB.default.deleteDatabase = name => {
             if (isBlockedDatabase(name)) {
                 throw new DOMException(`IndexedDB database "${name}" is blocked`, 'SecurityError');
             }
-            return originalDeleteDatabase(databaseNameForProject(name, storageProject));
+            return originalDeleteDatabase(String(name));
         };
     }
 

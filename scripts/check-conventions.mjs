@@ -17,6 +17,7 @@ const SKIPPED_PATHS = [
     /(^|\/)pnpm-lock\.yaml$/
 ];
 const DIRECTIVE = /^(\/\/|\/\*)\s*(eslint[\s-]|global\s|@ts-|istanbul\s|prettier-ignore|\/\s*<reference)/;
+const JEST_DIRECTIVE = /^\/\*\*\s*@jest-environment/;
 
 const options = process.argv.slice(2);
 const unknownOptions = options.filter(option => option !== '--staged' && !option.startsWith('--base='));
@@ -117,7 +118,7 @@ for (const [path, added] of files) {
     const starts = lineStarts(text);
     for (const range of commentRanges(path, text)) {
         const comment = text.slice(range.pos, range.end);
-        if (DIRECTIVE.test(comment)) continue;
+        if (DIRECTIVE.test(comment) || JEST_DIRECTIVE.test(comment)) continue;
         const first = lineOf(starts, range.pos);
         const last = lineOf(starts, range.end - 1);
         for (let line = first; line <= last; line++) {

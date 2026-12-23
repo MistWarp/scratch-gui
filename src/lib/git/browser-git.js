@@ -23,10 +23,11 @@ import {isStudentSession} from '../rotur/student-flag.js';
 import {
     availableBranchName, mergeProjectBranches, validBranchName, withHistoryWorkspace
 } from '../../modules/project-history';
+import {GIT_DATABASE} from '../../modules/project-data';
 import {projectSession} from '../../modules/project-session';
 import {local, session} from '../../modules/storage';
 
-const FS_NAME = 'mistwarp-git';
+const FS_NAME = GIT_DATABASE;
 const REPO_DIR = '/repo';
 const SNAPSHOT_FILE = 'project.sb3';
 // Folder used to carry the whole git repo (fractch working tree + .git) inside a
