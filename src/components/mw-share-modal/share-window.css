@@ -137,7 +137,7 @@
 @container (max-width: 440px) {
     .body > button,
     .thumbButtons button,
-    .tag,
+    .tags .tag,
     .input {
         min-height: 2.75rem;
     }
