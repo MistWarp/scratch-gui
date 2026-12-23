@@ -234,20 +234,26 @@
     }
 }
 
+.postItem {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: var(--space-3);
+    border-radius: var(--radius-sm);
+    transition: background .15s;
+}
+
+.postItem:hover {
+    background: var(--bg-field);
+}
+
 .post {
     display: grid;
     gap: var(--space-2);
     min-width: 0;
     align-content: start;
-    height: 100%;
-    padding: var(--space-3);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-2xs);
     color: inherit;
-    transition: background .15s;
-}
-
-.post:hover {
-    background: var(--bg-field);
 }
 
 .postHead {
@@ -337,21 +343,67 @@
     display: flex;
     margin-top: var(--space-1);
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-1);
     color: var(--text-faint);
     font-size: var(--fs-xs);
 }
 
-.postStats > span {
+.postReplies,
+.postStats > .postLike {
     display: inline-flex;
+    min-width: 0;
+    min-height: 32px;
     align-items: center;
     gap: 4px;
+    padding: 0 var(--space-2);
+    border: 0;
+    border-radius: var(--radius-2xs);
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-faint);
+    font-size: var(--fs-xs);
+    font-weight: 500;
 }
 
-.postStats .postOpen {
+.postReplies {
+    margin-left: calc(-1 * var(--space-2));
+}
+
+.postStats > .postLike:hover {
+    background: transparent;
+}
+
+.postStats > .postLike[aria-pressed="true"] {
+    color: var(--mw-danger);
+}
+
+@media (hover: hover) {
+    .postReplies:hover {
+        color: var(--mw-text);
+    }
+
+    .postStats > .postLike:hover {
+        color: var(--mw-danger);
+    }
+}
+
+.postOpen {
     margin-left: auto;
     color: var(--accent-strong);
     font-weight: 600;
+}
+
+.postError {
+    margin: 0;
+    color: var(--mw-danger);
+    font-size: var(--fs-xs);
+}
+
+@media (pointer: coarse) {
+    .postReplies,
+    .postStats > .postLike {
+        min-height: 40px;
+    }
 }
 
 .import {

@@ -1,15 +1,16 @@
 /* eslint-disable max-len */
 import PropTypes from 'prop-types';
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {Link, useNavigate} from 'react-router-dom';
 import {Film, Heart, MessageCircle, PenSquare, Pin, Plus} from 'lucide-react';
 import api, {editorUrl, projectUrl} from '../api';
-import {timeAgo} from '../format';
+import {compactCount, timeAgo} from '../format';
 import {useCommunityIntl} from '../i18n.jsx';
 import {postUrl, timestampMs} from '../following-feed.js';
-import {postMedia, postStats} from '../claw-posts.js';
+import {postMedia, postStats, withLike, withRating, withRatingState} from '../claw-posts.js';
 import {MISTWARP_ACCOUNT, postSummary, homePosts} from '../mistwarp-posts.js';
 import rotur from '../rotur.js';
+import {useUser} from '../UserContext.jsx';
 import {forgetPlays, recentPlays, updatedSincePlayed} from '../recent-plays.js';
 import {richTranslator} from '../notification-text.jsx';
 import {STARTERS} from '../../lib/starter-projects';
@@ -477,10 +478,48 @@ PostPollPreview.propTypes = {
 
 const isVideo = url => /\.(?:mp4|webm)(?:[?#].*)?$/i.test(url);
 
+const usePostLike = initialPost => {
+    const {text} = useCommunityIntl();
+    const {user, login, loading} = useUser();
+    const [post, setPost] = useState(initialPost);
+    const [error, setError] = useState('');
+    const busy = useRef(false);
+    useEffect(() => {
+        if (!busy.current) setPost(initialPost);
+    }, [initialPost]);
+    const username = user ? user.username : '';
+    const stats = postStats(post, username);
+    const {liked, disliked} = stats;
+    const send = async () => {
+        setError('');
+        setPost(current => withLike(current, !liked, username));
+        try {
+            const result = liked ? await rotur.unlikePost(post.id) : await rotur.likePost(post.id);
+            setPost(current => withRating(current, result));
+            api.checkPostMilestones(post.id).catch(() => {});
+        } catch (cause) {
+            setPost(current => withRatingState(current, {liked, disliked}, username));
+            setError(cause.message || text('Could not update this post.'));
+        }
+    };
+    const toggleLike = () => {
+        if (busy.current || loading) return;
+        if (!user) {
+            login();
+            return;
+        }
+        busy.current = true;
+        send().finally(() => {
+            busy.current = false;
+        });
+    };
+    return {error, stats, toggleLike};
+};
+
 const MistWarpPostRow = ({post}) => {
     const {text} = useCommunityIntl();
+    const {error, stats, toggleLike} = usePostLike(post);
     const summary = postSummary(post);
-    const stats = postStats(post);
     const media = postMedia(post);
     const [imageFailed, setImageFailed] = useState(false);
     const image = imageFailed ? null : media.find(url => !isVideo(url));
@@ -522,20 +561,37 @@ const MistWarpPostRow = ({post}) => {
                     aria-hidden="true"
                 />{text('Video')}</span> : null}
                 {post.poll ? <PostPollPreview poll={post.poll} /> : null}
-                <span className={styles.postStats}>
-                    <span><MessageCircle
-                        size={14}
-                        aria-hidden="true"
-                    />{stats.replyCount}</span>
-                    <span><Heart
-                        size={14}
-                        aria-hidden="true"
-                    />{stats.likeCount}</span>
-                    <span className={styles.postOpen}>
-                        {post.poll ? text('Vote on Claw') : text('Reply on Claw')}
-                    </span>
-                </span>
             </Link>
+            <div className={styles.postStats}>
+                <Link
+                    className={styles.postReplies}
+                    to={postUrl(post.id)}
+                    tabIndex={-1}
+                    aria-hidden="true"
+                ><MessageCircle size={14} />{compactCount(stats.replyCount)}</Link>
+                <Button
+                    className={styles.postLike}
+                    onClick={toggleLike}
+                    aria-pressed={stats.liked}
+                    aria-label={stats.liked ? text('Unlike post') : text('Like post')}
+                    title={text('{value1, plural, one {# like} other {# likes}}', {value1: stats.likeCount})}
+                >
+                    <Heart
+                        size={14}
+                        fill={stats.liked ? 'currentColor' : 'none'}
+                        aria-hidden="true"
+                    />
+                    <span>{compactCount(stats.likeCount)}</span>
+                </Button>
+                <Link
+                    className={styles.postOpen}
+                    to={postUrl(post.id)}
+                >{post.poll ? text('Vote on Claw') : text('Reply on Claw')}</Link>
+            </div>
+            {error ? <p
+                className={styles.postError}
+                role="alert"
+            >{error}</p> : null}
         </li>
     );
 };
@@ -572,23 +628,30 @@ const useMistWarpPoster = viewerName => {
     return poster;
 };
 
+const withoutViewer = post => {
+    const next = {...post};
+    delete next.viewer;
+    return next;
+};
+
 export const MistWarpSection = ({viewer}) => {
     const {text} = useCommunityIntl();
     const navigate = useNavigate();
     const [posts, setPosts] = useState(null);
     const [attempt, setAttempt] = useState(0);
     const [composing, setComposing] = useState(false);
-    const poster = useMistWarpPoster(viewer ? viewer.username : '');
+    const viewerName = viewer ? viewer.username : '';
+    const poster = useMistWarpPoster(viewerName);
     useEffect(() => {
         let active = true;
-        setPosts(null);
+        setPosts(current => (current ? current.map(withoutViewer) : null));
         rotur.userPosts(MISTWARP_ACCOUNT, {limit: 6})
             .then(page => active && setPosts(homePosts(page)))
-            .catch(() => active && setPosts(false));
+            .catch(() => active && setPosts(current => current || false));
         return () => {
             active = false;
         };
-    }, [attempt]);
+    }, [attempt, viewerName]);
     return (
         <HomeSection
             id="home-mistwarp-heading"

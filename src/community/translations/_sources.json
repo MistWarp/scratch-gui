@@ -680,7 +680,7 @@
   ],
   "Video": [
     "src/community/components/ChangesView.jsx:51",
-    "src/community/components/HomeSections.jsx:523"
+    "src/community/components/HomeSections.jsx:562"
   ],
   "Video transparency": [
     "src/community/components/ChangesView.jsx:52"
@@ -1079,7 +1079,7 @@
   ],
   "Pinned": [
     "src/community/components/CommentThread.jsx:169",
-    "src/community/components/HomeSections.jsx:510",
+    "src/community/components/HomeSections.jsx:549",
     "src/community/components/SocialPost.jsx:401"
   ],
   "Reply": [
@@ -1133,7 +1133,7 @@
   ],
   "Post": [
     "src/community/components/CommentThread.jsx:303",
-    "src/community/components/HomeSections.jsx:605",
+    "src/community/components/HomeSections.jsx:668",
     "src/community/components/PostComposer.jsx:303",
     "src/community/pages/News.jsx:325",
     "src/community/pages/Post.jsx:80"
@@ -1913,7 +1913,7 @@
   ],
   "New project": [
     "src/community/components/HomeHero.jsx:166",
-    "src/community/components/HomeSections.jsx:121",
+    "src/community/components/HomeSections.jsx:122",
     "src/community/components/HomeWorkspace.jsx:61",
     "src/community/components/MyStuffProjects.jsx:209",
     "src/community/components/NavBar.jsx:522",
@@ -1926,123 +1926,128 @@
     "src/community/components/HomeWorkspace.jsx:169"
   ],
   "Start from an empty stage": [
-    "src/community/components/HomeSections.jsx:122",
+    "src/community/components/HomeSections.jsx:123",
     "src/community/components/HomeWorkspace.jsx:62"
   ],
   "Your projects": [
-    "src/community/components/HomeSections.jsx:158",
+    "src/community/components/HomeSections.jsx:159",
     "src/community/components/HomeWorkspace.jsx:170",
     "src/community/components/SpaceProjectPicker.jsx:186"
   ],
   "Start a project": [
-    "src/community/components/HomeSections.jsx:158",
+    "src/community/components/HomeSections.jsx:159",
     "src/community/components/HomeWorkspace.jsx:170"
   ],
   "All your projects": [
-    "src/community/components/HomeSections.jsx:159",
+    "src/community/components/HomeSections.jsx:160",
     "src/community/components/HomeWorkspace.jsx:172"
   ],
   "Could not load your projects.": [
-    "src/community/components/HomeSections.jsx:168",
+    "src/community/components/HomeSections.jsx:169",
     "src/community/components/HomeWorkspace.jsx:182",
     "src/community/components/MyStuffProjects.jsx:196",
     "src/community/components/SpaceProjectPicker.jsx:81"
   ],
   "Shared, saved {value1}": [
-    "src/community/components/HomeSections.jsx:180",
+    "src/community/components/HomeSections.jsx:181",
     "src/community/components/HomeWorkspace.jsx:101"
   ],
   "Draft, saved {value1}": [
-    "src/community/components/HomeSections.jsx:181",
+    "src/community/components/HomeSections.jsx:182",
     "src/community/components/HomeWorkspace.jsx:102"
   ],
   "Continue playing": [
-    "src/community/components/HomeSections.jsx:256"
+    "src/community/components/HomeSections.jsx:257"
   ],
   "Library": [
-    "src/community/components/HomeSections.jsx:257",
+    "src/community/components/HomeSections.jsx:258",
     "src/community/components/MyStuffLibrary.jsx:128",
     "src/community/pages/MyStuff.jsx:224"
   ],
   "Updated since you played": [
-    "src/community/components/HomeSections.jsx:269"
+    "src/community/components/HomeSections.jsx:270"
   ],
   "{actor} loved {project}": [
-    "src/community/components/HomeSections.jsx:292",
+    "src/community/components/HomeSections.jsx:293",
     "src/community/notification-text.jsx:206"
   ],
   "{actor} favorited {project}": [
-    "src/community/components/HomeSections.jsx:293"
-  ],
-  "{actor} shared {project}": [
     "src/community/components/HomeSections.jsx:294"
   ],
+  "{actor} shared {project}": [
+    "src/community/components/HomeSections.jsx:295"
+  ],
   "{actor} remixed {project}": [
-    "src/community/components/HomeSections.jsx:295",
+    "src/community/components/HomeSections.jsx:296",
     "src/community/notification-text.jsx:243"
   ],
   "{actor} rated {project} {rating} out of 5": [
-    "src/community/components/HomeSections.jsx:296",
+    "src/community/components/HomeSections.jsx:297",
     "src/community/notification-text.jsx:322"
   ],
   "{actor} posted an update": [
-    "src/community/components/HomeSections.jsx:297"
+    "src/community/components/HomeSections.jsx:298"
   ],
   "{actor} posted: {post}": [
-    "src/community/components/HomeSections.jsx:326"
+    "src/community/components/HomeSections.jsx:327"
   ],
   "View post": [
-    "src/community/components/HomeSections.jsx:326",
+    "src/community/components/HomeSections.jsx:327",
     "src/community/components/PostToClawModal.jsx:42"
   ],
   "Creators to follow": [
-    "src/community/components/HomeSections.jsx:344"
+    "src/community/components/HomeSections.jsx:345"
   ],
   "See all": [
-    "src/community/components/HomeSections.jsx:346",
+    "src/community/components/HomeSections.jsx:347",
     "src/community/components/ui/SectionHeading.jsx:21"
   ],
   "Their new projects and posts will show up here.": [
-    "src/community/components/HomeSections.jsx:367"
+    "src/community/components/HomeSections.jsx:368"
   ],
   "From people you follow": [
-    "src/community/components/HomeSections.jsx:376"
-  ],
-  "See all posts": [
     "src/community/components/HomeSections.jsx:377"
   ],
+  "See all posts": [
+    "src/community/components/HomeSections.jsx:378"
+  ],
   "Couldn't load activity.": [
-    "src/community/components/HomeSections.jsx:386",
+    "src/community/components/HomeSections.jsx:387",
     "src/community/pages/Notifications.jsx:763"
   ],
   "Nothing new from people you follow lately.": [
-    "src/community/components/HomeSections.jsx:390"
+    "src/community/components/HomeSections.jsx:391"
   ],
   "See new projects": [
-    "src/community/components/HomeSections.jsx:392"
+    "src/community/components/HomeSections.jsx:393"
   ],
   "Starter projects": [
-    "src/community/components/HomeSections.jsx:424"
-  ],
-  "Change one thing and save your own version. No sign-in needed.": [
     "src/community/components/HomeSections.jsx:425"
   ],
+  "Change one thing and save your own version. No sign-in needed.": [
+    "src/community/components/HomeSections.jsx:426"
+  ],
   "Coming from Scratch or TurboWarp? See what is different": [
-    "src/community/components/HomeSections.jsx:438"
+    "src/community/components/HomeSections.jsx:439"
   ],
   "1 vote": [
-    "src/community/components/HomeSections.jsx:464",
+    "src/community/components/HomeSections.jsx:465",
     "src/community/components/SocialPost.jsx:69"
   ],
   "{value1} votes": [
-    "src/community/components/HomeSections.jsx:464",
+    "src/community/components/HomeSections.jsx:465",
     "src/community/components/SocialPost.jsx:69"
   ],
+  "Could not update this post.": [
+    "src/community/components/HomeSections.jsx:502",
+    "src/community/components/PounceButton.jsx:89",
+    "src/community/components/SocialPost.jsx:131"
+  ],
   "Post from {value1}: {value2}": [
-    "src/community/components/HomeSections.jsx:493"
+    "src/community/components/HomeSections.jsx:532"
   ],
   "Poll": [
-    "src/community/components/HomeSections.jsx:495",
+    "src/community/components/HomeSections.jsx:534",
     "src/community/components/NewsItem.jsx:111",
     "src/community/components/NewsParts.jsx:20",
     "src/community/components/PostComposer.jsx:78",
@@ -2050,27 +2055,38 @@
     "src/community/pages/News.jsx:235"
   ],
   "Media": [
-    "src/community/components/HomeSections.jsx:495",
+    "src/community/components/HomeSections.jsx:534",
     "src/community/components/PostComposer.jsx:78",
     "src/community/components/PostComposer.jsx:450"
   ],
+  "Unlike post": [
+    "src/community/components/HomeSections.jsx:576",
+    "src/community/components/SocialPost.jsx:677"
+  ],
+  "Like post": [
+    "src/community/components/HomeSections.jsx:576",
+    "src/community/components/SocialPost.jsx:677"
+  ],
+  "{value1, plural, one {# like} other {# likes}}": [
+    "src/community/components/HomeSections.jsx:577"
+  ],
   "Vote on Claw": [
-    "src/community/components/HomeSections.jsx:535"
+    "src/community/components/HomeSections.jsx:589"
   ],
   "Reply on Claw": [
-    "src/community/components/HomeSections.jsx:535"
+    "src/community/components/HomeSections.jsx:589"
   ],
   "From MistWarp": [
-    "src/community/components/HomeSections.jsx:595"
+    "src/community/components/HomeSections.jsx:658"
   ],
   "Post as {value1}": [
-    "src/community/components/HomeSections.jsx:612"
+    "src/community/components/HomeSections.jsx:675"
   ],
   "Couldn't load posts from MistWarp.": [
-    "src/community/components/HomeSections.jsx:635"
+    "src/community/components/HomeSections.jsx:698"
   ],
   "Announcements from MistWarp will show up here.": [
-    "src/community/components/HomeSections.jsx:637"
+    "src/community/components/HomeSections.jsx:700"
   ],
   "{value1}, {value2}, on this browser only": [
     "src/community/components/HomeWorkspace.jsx:45"
@@ -3361,10 +3377,6 @@
   "This post cannot be pounced.": [
     "src/community/components/PounceButton.jsx:87"
   ],
-  "Could not update this post.": [
-    "src/community/components/PounceButton.jsx:89",
-    "src/community/components/SocialPost.jsx:131"
-  ],
   "{value1, plural, one {Undo pounce, # pounce} other {Undo pounce, # pounces}}": [
     "src/community/components/PounceButton.jsx:101"
   ],
@@ -4412,12 +4424,6 @@
   ],
   "Quote": [
     "src/community/components/SocialPost.jsx:666"
-  ],
-  "Unlike post": [
-    "src/community/components/SocialPost.jsx:677"
-  ],
-  "Like post": [
-    "src/community/components/SocialPost.jsx:677"
   ],
   "Undo dislike": [
     "src/community/components/SocialPost.jsx:691",

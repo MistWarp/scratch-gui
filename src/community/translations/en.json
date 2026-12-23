@@ -4178,5 +4178,6 @@
   "Made mostly with a code tool or script instead of the block editor.": "Made mostly with a code tool or script instead of the block editor.",
   "Runs mostly on JavaScript instead of blocks.": "Runs mostly on JavaScript instead of blocks.",
   "MistWarp works this out from the project file. It doesn't mean AI was used.": "MistWarp works this out from the project file. It doesn't mean AI was used.",
-  "Show every kind of project": "Show every kind of project"
+  "Show every kind of project": "Show every kind of project",
+  "{value1, plural, one {# like} other {# likes}}": "{value1, plural, one {# like} other {# likes}}"
 }
