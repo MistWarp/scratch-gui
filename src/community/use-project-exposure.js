@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useRef} from 'react';
+import {useCallback, useEffect, useRef, useState} from 'react';
 import {projectUrl} from './api';
 import {trackProjects} from './analytics.js';
 
@@ -13,7 +13,7 @@ export const openedProject = (list, target, projects) => {
 };
 
 const useProjectExposure = (surface, projects) => {
-    const list = useRef(null);
+    const [list, setList] = useState(null);
     const seen = useRef(new Set());
 
     const cleared = !projects;
@@ -23,8 +23,8 @@ const useProjectExposure = (surface, projects) => {
     }, [surface, cleared]);
 
     useEffect(() => {
-        if (!surface || !projects || !list.current || typeof IntersectionObserver !== 'function') return () => {};
-        const cards = [...list.current.children];
+        if (!surface || !projects || !list || typeof IntersectionObserver !== 'function') return () => {};
+        const cards = [...list.children];
         const waiting = new Set();
         let timer = null;
         const flush = () => {
@@ -51,7 +51,7 @@ const useProjectExposure = (surface, projects) => {
             observer.disconnect();
             flush();
         };
-    }, [surface, projects]);
+    }, [surface, projects, list]);
 
     const onClickCapture = useCallback(event => {
         if (!surface || !projects) return;
@@ -59,7 +59,7 @@ const useProjectExposure = (surface, projects) => {
         if (opened) trackProjects(surface, {opened});
     }, [surface, projects]);
 
-    return {ref: list, onClickCapture};
+    return {ref: setList, onClickCapture};
 };
 
 export default useProjectExposure;
