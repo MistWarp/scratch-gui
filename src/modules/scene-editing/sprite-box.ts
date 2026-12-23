@@ -37,10 +37,10 @@ const spriteShapeOf = (target: SceneTarget, costume: SceneCostume): SpriteShape 
     const {0: width, 1: height} = costume.size;
     if (!width || !height) return null;
     const pixels = costume.visiblePixels?.length ? costume.visiblePixels : [[0, 0], [width - 1, height - 1]];
-    const across = pixels.map(pixel => pixel[0]);
-    const down = pixels.map(pixel => pixel[1]);
+    const across = pixels.map(pixel => pixel[0] ?? 0);
+    const down = pixels.map(pixel => pixel[1] ?? 0);
     const scale = target.size / 100;
-    const {0: centerX, 1: centerY} = costume.rotationCenter;
+    const {0: centerX = 0, 1: centerY = 0} = costume.rotationCenter;
     const flipped = target.rotationStyle === LEFT_RIGHT && target.direction < 0;
     const left = (Math.min(...across) - centerX) * scale;
     const right = (Math.max(...across) + 1 - centerX) * scale;
