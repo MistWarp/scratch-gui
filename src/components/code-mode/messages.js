@@ -38,8 +38,8 @@ export default defineMessages({
     },
     sceneTooltip: {
         id: 'mw.codeMode.sceneTooltip',
-        defaultMessage: 'Arrange sprites on the stage',
-        description: 'Tooltip of the Scene tab in Code mode'
+        defaultMessage: 'Open the stage in the editor area to arrange sprites on it',
+        description: 'Tooltip of the button that opens the Scene tab in Code mode'
     },
     sceneHint: {
         id: 'mw.codeMode.sceneHint',
@@ -723,22 +723,47 @@ export default defineMessages({
     splitRight: {
         id: 'mw.codeMode.splitRight',
         defaultMessage: 'Split right',
-        description: 'Editor tab menu item that opens the tab in a second editor group beside the first'
+        description: 'Editor tab menu item that opens the tab in a new editor group beside this one'
     },
     splitDown: {
         id: 'mw.codeMode.splitDown',
         defaultMessage: 'Split down',
-        description: 'Editor tab menu item that opens the tab in a second editor group below the first'
+        description: 'Editor tab menu item that opens the tab in a new editor group below this one'
     },
-    openInOtherGroup: {
-        id: 'mw.codeMode.openInOtherGroup',
-        defaultMessage: 'Open in other group',
-        description: 'Editor tab menu item that also opens the tab in the other editor group'
+    moveToNextGroup: {
+        id: 'mw.codeMode.moveToNextGroup',
+        defaultMessage: 'Move to next group',
+        description: 'Editor tab menu item that moves the tab to the next editor group'
     },
-    moveToOtherGroup: {
-        id: 'mw.codeMode.moveToOtherGroup',
-        defaultMessage: 'Move to other group',
-        description: 'Editor tab menu item that moves the tab to the other editor group'
+    openToSide: {
+        id: 'mw.codeMode.openToSide',
+        defaultMessage: 'Open to the side',
+        description: 'Explorer menu item that opens a file in a new editor group beside the current one'
+    },
+    arrange: {
+        id: 'mw.codeMode.arrange',
+        defaultMessage: 'Arrange tabs',
+        description: 'Button that opens the menu for tiling the open tabs in Code mode'
+    },
+    arrangeColumns: {
+        id: 'mw.codeMode.arrangeColumns',
+        defaultMessage: 'Side by side',
+        description: 'Arrange menu item that shows the open tabs in columns'
+    },
+    arrangeRows: {
+        id: 'mw.codeMode.arrangeRows',
+        defaultMessage: 'Stacked',
+        description: 'Arrange menu item that shows the open tabs in rows'
+    },
+    arrangeGrid: {
+        id: 'mw.codeMode.arrangeGrid',
+        defaultMessage: 'Grid',
+        description: 'Arrange menu item that shows the open tabs in a grid'
+    },
+    arrangeSingle: {
+        id: 'mw.codeMode.arrangeSingle',
+        defaultMessage: 'Files in one group',
+        description: 'Arrange menu item that puts every open file back into a single editor group'
     },
     resizeGroups: {
         id: 'mw.codeMode.resizeGroups',

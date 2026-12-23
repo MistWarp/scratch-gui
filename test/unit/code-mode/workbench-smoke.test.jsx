@@ -4,6 +4,8 @@ import EditorTabs from '../../../src/components/code-mode/editor-tabs.jsx';
 import {CodeWorkbench} from '../../../src/containers/code-workbench.jsx';
 import {extensionDevInitialState} from '../../../src/reducers/extension-dev.js';
 import {clearTexts, getText, hasUnappliedCode, updateText} from '../../../src/lib/code-mode/text-store.js';
+import {splitTab} from '../../../src/lib/code-mode/editor-groups.js';
+import {projectSession} from '../../../src/modules/project-session';
 import {executeShortcut} from '../../../src/lib/shortcuts/event-router.js';
 
 const mockApply = jest.fn(() => Promise.resolve({status: 'committed'}));
@@ -169,5 +171,122 @@ describe('code workbench', () => {
         wrapper.update();
         expect(wrapper.text()).toContain('Editing code is unavailable during collaboration');
         wrapper.unmount();
+    });
+
+    describe('saved tiles', () => {
+        const activeTabs = wrapper => wrapper.instance().state.layout.groups.map(group => group.activeKey);
+        const renamedVm = prefix => {
+            const vm = makeVm();
+            for (const target of vm.runtime.targets) target.id = `${prefix}-${target.id}`;
+            vm.runtime.getTargetById = id => vm.runtime.targets.find(target => target.id === id);
+            return vm;
+        };
+        const openFrom = (openedFrom, props) => {
+            const vm = props.vm || makeVm();
+            projectSession(vm).openedFrom = openedFrom;
+            return render({projectReady: true, ...props, vm});
+        };
+        const saveTwoTiles = openedFrom => {
+            const wrapper = openFrom(openedFrom, {});
+            wrapper.instance().handleReveal({kind: 'target', targetId: 'stage'});
+            wrapper.instance().updateLayout(layout => splitTab(layout, 'g0', 'script:stage', 'row'));
+            wrapper.unmount();
+        };
+
+        beforeEach(() => {
+            localStorage.clear();
+            sessionStorage.clear();
+        });
+
+        test('come back once the project has loaded, with new sprite ids', () => {
+            saveTwoTiles('project:7');
+            const vm = renamedVm('new');
+            const wrapper = openFrom('project:7', {projectReady: false, editingTarget: 'new-sprite', vm});
+            expect(activeTabs(wrapper)).toEqual(['script:new-sprite']);
+            wrapper.setProps({projectReady: true});
+            expect(activeTabs(wrapper)).toEqual(['script:new-sprite', 'script:new-stage']);
+            expect(vm.setEditingTarget).toHaveBeenLastCalledWith('new-stage');
+            wrapper.unmount();
+            const other = openFrom('project:8', {vm: renamedVm('other')});
+            expect(activeTabs(other)).toHaveLength(1);
+            other.unmount();
+        });
+
+        test('each MistWarp project has its own', () => {
+            const open = id => sessionStorage.setItem('mw:mistwarp-current-project', JSON.stringify({id}));
+            open('one');
+            saveTwoTiles('unsaved');
+            open('two');
+            const two = openFrom('unsaved', {vm: renamedVm('two')});
+            expect(activeTabs(two)).toHaveLength(1);
+            two.unmount();
+            open('one');
+            const one = openFrom('unsaved', {vm: renamedVm('one')});
+            expect(activeTabs(one)).toHaveLength(2);
+            one.unmount();
+        });
+
+        test.each([true, false])('a revealed block opens on top of them (project ready: %s)', projectReady => {
+            saveTwoTiles('project:7');
+            const id = `reveal${projectReady}`;
+            const wrapper = openFrom('project:7', {
+                projectReady,
+                reveal: {kind: 'block', targetId: `${id}-sprite`, id: 'b', nonce: 3},
+                vm: renamedVm(id)
+            });
+            wrapper.setProps({projectReady: true});
+            expect(activeTabs(wrapper)).toHaveLength(2);
+            const {focused, groups} = wrapper.instance().state.layout;
+            expect(groups.find(group => group.id === focused).activeKey).toBe(`script:${id}-sprite`);
+            wrapper.unmount();
+        });
+
+        test('restoring a costume tab leaves the costume the sprite wears alone', () => {
+            const saving = openFrom('project:9', {vm: renamedVm('worn')});
+            saving.instance().handleReveal({kind: 'currentCostume'});
+            saving.unmount();
+            const vm = renamedVm('later');
+            const sprite = vm.runtime.targets[1];
+            sprite.currentCostume = 1;
+            const wrapper = openFrom('project:9', {editingTarget: 'other', vm});
+            expect(activeTabs(wrapper)[0]).toMatch(/^costume:later-sprite/);
+            expect(sprite.setCostume).not.toHaveBeenCalled();
+            wrapper.unmount();
+        });
+
+        test('come back when the project is replaced in place, but not in a live session', () => {
+            saveTwoTiles('project:7');
+            const vm = renamedVm('pulled');
+            const wrapper = openFrom('project:7', {vm});
+            expect(activeTabs(wrapper)).toHaveLength(2);
+            for (const target of vm.runtime.targets) target.id = `again-${target.id}`;
+            wrapper.instance().handleProjectLoaded();
+            expect(activeTabs(wrapper)).toEqual(['script:again-pulled-sprite', 'script:again-pulled-stage']);
+            wrapper.setProps({collaborating: true});
+            for (const target of vm.runtime.targets) target.id = `host-${target.id}`;
+            wrapper.instance().handleProjectLoaded();
+            expect(activeTabs(wrapper)).toHaveLength(1);
+            wrapper.unmount();
+            const back = openFrom('project:7', {vm: renamedVm('back')});
+            expect(activeTabs(back)).toHaveLength(2);
+            back.unmount();
+        });
+
+        test('a project from somewhere else never takes or replaces them', () => {
+            saveTwoTiles('project:7');
+            const vm = renamedVm('mine');
+            const wrapper = openFrom('project:7', {vm});
+            projectSession(vm).openedFrom = null;
+            for (const target of vm.runtime.targets) target.id = `cloned-${target.id}`;
+            wrapper.instance().handleProjectLoaded();
+            expect(activeTabs(wrapper)).toHaveLength(1);
+            wrapper.unmount();
+            const link = openFrom('link:abc', {vm: renamedVm('link')});
+            expect(activeTabs(link)).toHaveLength(1);
+            link.unmount();
+            const back = openFrom('project:7', {vm: renamedVm('returned')});
+            expect(activeTabs(back)).toHaveLength(2);
+            back.unmount();
+        });
     });
 });

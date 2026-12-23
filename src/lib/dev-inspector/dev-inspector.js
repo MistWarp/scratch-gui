@@ -1363,7 +1363,7 @@ export const initDevInspector = (vm, Blockly) => {
                 flashButton(saveBtn, 'Reloading…', 'Save & reload', 5000);
                 projectLoaded = false;
                 await vm.runtime.stopAll();
-                await vm.loadProject(projectJson);
+                await vm.loadProject(projectJson, {mwSameProject: true});
                 flashButton(saveBtn, 'Saved');
                 saveBtn.disabled = false;
             } catch (e) {
@@ -1427,7 +1427,7 @@ export const initDevInspector = (vm, Blockly) => {
                 flashButton(projectReloadBtn, 'Reloading…', 'Reload project', 5000);
                 projectLoaded = false;
                 await vm.runtime.stopAll();
-                await vm.loadProject(newProjectData);
+                await vm.loadProject(newProjectData, {mwSameProject: true});
                 flashButton(projectReloadBtn, 'Reloaded');
                 projectReloadBtn.disabled = false;
             } catch (e) {

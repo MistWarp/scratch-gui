@@ -446,16 +446,29 @@ describe('running script markers', () => {
         phone.unmount();
     });
 
-    test('the Scene tab replaces the editors and a file tab brings them back', async () => {
+    test('the scene opens beside the code and closing it gives the stage back', async () => {
         const dispatch = jest.fn();
         const wrapper = render({canShowBlocks: true, dispatch, sceneOpen: true});
         await flush();
         wrapper.update();
+        expect(wrapper.find('[data-mw-region="scene"]')).toHaveLength(0);
+        wrapper.find(EditorTabs).find('button')
+            .filterWhere(node => node.text() === 'Scene')
+            .simulate('click');
+        expect(dispatch).toHaveBeenCalledWith(showScene(true));
         expect(wrapper.find('[data-mw-region="scene"]')).toHaveLength(1);
-        expect(wrapper.find('[data-mw-text-tab="true"]')).toHaveLength(0);
-        const fileTab = wrapper.find(EditorTabs).find('[role="tab"]');
-        fileTab.first().simulate('click');
+        expect(wrapper.find(EditorTabs)).toHaveLength(2);
+        wrapper.find(EditorTabs).find('[role="tab"]')
+            .first()
+            .simulate('click');
+        expect(wrapper.find('[data-mw-region="scene"]')).toHaveLength(1);
+        dispatch.mockClear();
+        wrapper.find(EditorTabs).last()
+            .find('[role="tab"] button')
+            .simulate('click');
         expect(dispatch).toHaveBeenCalledWith(showScene(false));
+        expect(wrapper.find(EditorTabs)).toHaveLength(1);
+        expect(wrapper.find('[data-mw-region="scene"]')).toHaveLength(0);
         wrapper.unmount();
     });
 });

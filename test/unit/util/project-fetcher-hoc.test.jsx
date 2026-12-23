@@ -4,6 +4,7 @@ import configureStore from 'redux-mock-store';
 import {mountWithIntl, shallowWithIntl} from '../../helpers/intl-helpers.jsx';
 
 import ProjectFetcherHOC from '../../../src/lib/components/project-fetcher-hoc.jsx';
+import {STARTERS} from '../../../src/lib/starter-projects.js';
 import storage from '../../../src/lib/persistence/storage';
 import {LoadingState} from '../../../src/reducers/project-state';
 import {getEditorProject, fetchWorkspace} from '../../../src/lib/community/api.js';
@@ -19,7 +20,8 @@ jest.mock('../../../src/lib/git/browser-git.js', () => ({
 }));
 jest.mock('../../../src/lib/git/mwp.js', () => ({
     checkoutMwpBranch: jest.fn(() => Promise.resolve()),
-    importMwp: jest.fn(() => Promise.resolve())
+    importMwp: jest.fn(() => Promise.resolve()),
+    isMwpArchive: jest.fn(() => Promise.resolve(false))
 }));
 jest.mock('../../../src/lib/community/api.js', () => ({
     fetchWorkspace: jest.fn(),
@@ -395,6 +397,46 @@ describe('ProjectFetcherHOC', () => {
         expect(onFetchedProjectData).toHaveBeenCalledTimes(1);
         expect(takeLoadHandoff(vm)).toEqual({});
         expect(isProjectOperationActive(vm)).toBe(false);
+    });
+
+    test('records what each project was opened from', async () => {
+        const WrappedComponent = ProjectFetcherHOC(() => <div />);
+        const originalLoad = storage.load;
+        storage.load = jest.fn(() => Promise.resolve({data: '{}'}));
+        cachedFetchBuffer.mockResolvedValue(new ArrayBuffer(0));
+        const open = async (search, id = '0') => {
+            window.history.replaceState({}, '', `/${search}`);
+            const vm = withLoadProjectInterceptors({loadProject: jest.fn(), quit: jest.fn()});
+            const instance = shallowWithIntl(
+                <WrappedComponent
+                    onFetchedProjectData={jest.fn()}
+                    store={store}
+                    vm={vm}
+                />,
+                {context: {store}}
+            ).dive()
+                .dive()
+                .instance();
+            await instance.fetchProject(id, LoadingState.FETCHING_WITH_ID);
+            const {release} = takeLoadHandoff(vm);
+            if (release) release();
+            return {openedFrom: projectSession(vm).openedFrom, vm};
+        };
+        expect((await open('')).openedFrom).toBe('unsaved');
+        expect((await open('?token=abc', '123')).openedFrom).toBe('project:123');
+        const one = await open('?project_url=https://example.com/one.sb3');
+        const two = await open('?project_url=https://example.com/two.sb3');
+        expect(one.openedFrom).toMatch(/^link:[0-9a-f]+$/);
+        expect(two.openedFrom).not.toBe(one.openedFrom);
+        const starter = await open(`?starter=${STARTERS[0].id}`);
+        expect(starter.openedFrom).toBe(`starter:${STARTERS[0].id}`);
+        await starter.vm.loadProject('fetched');
+        expect(projectSession(starter.vm).openedFrom).toBe(starter.openedFrom);
+        await starter.vm.loadProject('live update', {mwSameProject: true});
+        expect(projectSession(starter.vm).openedFrom).toBe(starter.openedFrom);
+        await starter.vm.loadProject('something else');
+        expect(projectSession(starter.vm).openedFrom).toBeNull();
+        storage.load = originalLoad;
     });
 
     test('a load the fetcher did not start clears the project source and records trust', async () => {

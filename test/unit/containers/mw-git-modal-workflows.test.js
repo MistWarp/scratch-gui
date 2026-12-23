@@ -1,5 +1,6 @@
 import {loadClonedProject, TWGitModal} from '../../../src/containers/mw-git-modal.jsx';
 import {detachWorkspace} from '../../../src/lib/workspace-state.js';
+import {projectSession} from '../../../src/modules/project-session';
 import RestorePointAPI from '../../../src/lib/api/restore-points.js';
 import {
     checkoutBranchAndRestore,
@@ -13,7 +14,10 @@ import {
 import {inspectHistoryCommit, inspectHistoryWorktree} from '../../../src/lib/git/mwp.js';
 import {buildSb3FromFractchTree} from '../../../src/lib/git/fractch-tree.js';
 
-jest.mock('../../../src/lib/workspace-state.js', () => ({detachWorkspace: jest.fn()}));
+jest.mock('../../../src/lib/workspace-state.js', () => ({
+    ...jest.requireActual('../../../src/lib/workspace-state.js'),
+    detachWorkspace: jest.fn()
+}));
 jest.mock('../../../src/lib/git/mwp.js', () => ({
     inspectHistoryCommit: jest.fn(),
     inspectHistoryWorktree: jest.fn()
@@ -70,8 +74,15 @@ describe('git modal project loading', () => {
             throw new Error('renderer unavailable');
         });
 
+        projectSession(vm).openedFrom = 'project:7';
+        let openedFrom;
+        vm.loadProject.mockImplementation(() => {
+            openedFrom = projectSession(vm).openedFrom;
+            return Promise.resolve();
+        });
         await expect(loadClonedProject(vm, 'Current project')).resolves.toBeUndefined();
         expect(vm.loadProject).toHaveBeenCalledTimes(1);
+        expect(openedFrom).toBeNull();
     });
 });
 

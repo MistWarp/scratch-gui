@@ -4,6 +4,7 @@ import PropTypes from 'prop-types';
 import log from '../utils/log';
 import {withProjectReplacement} from '../project-replacement.js';
 import {detachWorkspace} from '../workspace-state.js';
+import {projectSession} from '../../modules/project-session';
 import {
     rememberPlatformProject, restorePlatformProject, snapshotPlatformProject
 } from '../community/publish.js';
@@ -253,6 +254,7 @@ const SB3PostMessageHOC = function (WrappedComponent) {
                         this.props.vm.quit();
                         rememberPlatformProject(null);
                         try {
+                            projectSession(this.props.vm).openedFrom = null;
                             await this.props.vm.loadProject(arrayBuffer, {
                                 skipGitImport: true,
                                 mwPreserveProjectSource: true

@@ -11,6 +11,7 @@ import {
     FileCode2,
     FileText,
     Image as ImageIcon,
+    LayoutGrid,
     PanelLeft,
     X
 } from 'lucide-react';
@@ -23,7 +24,8 @@ const KIND_ICONS = {
     costume: ImageIcon,
     sound: AudioWaveform,
     extension: BlocksIcon,
-    customAsset: FileText
+    customAsset: FileText,
+    scene: Clapperboard
 };
 
 const TAB_DRAG_TYPE = 'application/x-mw-editor-tab';
@@ -77,20 +79,6 @@ const EditorTabs = props => {
                     ) : null}
                     <span className={styles.spritePickerName}>{props.sprite.name}</span>
                     <ChevronDown size={13} />
-                </button>
-            ) : null}
-            {props.onShowScene ? (
-                <button
-                    aria-pressed={Boolean(props.sceneOpen)}
-                    className={classNames(styles.editorTab, styles.sceneTab, {
-                        [styles.editorTabActive]: props.sceneOpen
-                    })}
-                    title={intl.formatMessage(messages.sceneTooltip)}
-                    type="button"
-                    onClick={props.onShowScene}
-                >
-                    <Clapperboard size={13} />
-                    {intl.formatMessage(messages.scene)}
                 </button>
             ) : null}
             <div
@@ -183,6 +171,29 @@ const EditorTabs = props => {
                     );
                 })}
             </div>
+            {props.onShowScene ? (
+                <button
+                    className={styles.sceneButton}
+                    title={intl.formatMessage(messages.sceneTooltip)}
+                    type="button"
+                    onClick={props.onShowScene}
+                >
+                    <Clapperboard size={14} />
+                    {intl.formatMessage(messages.scene)}
+                </button>
+            ) : null}
+            {props.onArrange ? (
+                <button
+                    aria-haspopup="menu"
+                    aria-label={intl.formatMessage(messages.arrange)}
+                    className={styles.iconButton}
+                    title={intl.formatMessage(messages.arrange)}
+                    type="button"
+                    onClick={event => props.onArrange(event.currentTarget)}
+                >
+                    <LayoutGrid size={15} />
+                </button>
+            ) : null}
         </div>
     );
 };
@@ -207,6 +218,7 @@ EditorTabs.propTypes = {
         title: PropTypes.string.isRequired
     })).isRequired,
     onActivate: PropTypes.func.isRequired,
+    onArrange: PropTypes.func,
     onChooseSprite: PropTypes.func,
     onClose: PropTypes.func.isRequired,
     onContextMenu: PropTypes.func.isRequired,
@@ -215,8 +227,7 @@ EditorTabs.propTypes = {
     onTabDragEnd: PropTypes.func,
     onTabDragStart: PropTypes.func,
     onTabDrop: PropTypes.func,
-    onToggleExplorer: PropTypes.func,
-    sceneOpen: PropTypes.bool
+    onToggleExplorer: PropTypes.func
 };
 
 EditorTabs.defaultProps = {

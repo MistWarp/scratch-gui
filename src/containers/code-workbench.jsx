@@ -9,6 +9,7 @@ import {EditorView} from '@codemirror/view';
 import {ChangeSet, EditorState, Transaction} from '@codemirror/state';
 import {redo as redoText, redoDepth, undo as undoText, undoDepth} from '@codemirror/commands';
 import {
+    AppWindow,
     ArrowLeftRight,
     Check,
     CircleAlert,
@@ -23,6 +24,7 @@ import {
     Folder,
     FolderOpen,
     GitMerge,
+    Grid2x2,
     History,
     Library,
     Lock,
@@ -49,7 +51,7 @@ import {
 import Explorer, {DRAG_TYPE} from '../components/code-mode/explorer.jsx';
 import AssetsDock from '../components/code-mode/assets-dock.jsx';
 import SceneView from '../components/code-mode/scene-view.jsx';
-import EditorTabs, {hasTabDrag} from '../components/code-mode/editor-tabs.jsx';
+import EditorTabs, {TAB_DRAG_TYPE, hasTabDrag} from '../components/code-mode/editor-tabs.jsx';
 import TextTab from '../components/code-mode/text-tab.jsx';
 import AssetTab from '../components/code-mode/asset-tab.jsx';
 import Panel from '../components/code-mode/panel.jsx';
@@ -97,6 +99,7 @@ import {
     uploadSounds,
     uploadSprites
 } from '../lib/asset-upload.js';
+import {getRememberedPlatformProjectState} from '../lib/community/publish.js';
 import {installKeyScope} from '../lib/code-mode/key-scope.js';
 import {setCursorBlockProvider, showBlock} from '../lib/code-mode/mode-switch.js';
 import {unitId, unitKind} from '../lib/code-mode/fractch-adapter.js';
@@ -153,9 +156,11 @@ import {getActiveWorkspace, getScratchBlocks} from '../modules/blocks-registry';
 import {isPaletteBesideCode, isSceneOpen} from '../lib/editor-visibility.js';
 import {
     SCRIPT_FILE,
+    describeTab,
     extensionFileName,
     itemsOf,
     listFiles,
+    locateTab,
     orderedSprites,
     resolveTab,
     scriptFiles
@@ -188,7 +193,12 @@ import {
     unpinLayouts,
     validateFileName
 } from '../lib/code-mode/file-projection.js';
+import {projectSession} from '../modules/project-session';
+import {recallLayout, rememberLayout} from '../modules/saved-tiles';
+import {measureTiles} from '../modules/tile-layout';
+import {getIsProjectReady} from '../reducers/project-state.js';
 import {
+    SCENE_KEY,
     assetTab,
     closeOtherTabs,
     customAssetTab,
@@ -196,6 +206,7 @@ import {
     extensionTab,
     loadSession,
     newExtensionTab,
+    openTab,
     pinTab,
     pruneTabs,
     removeExtensionsTab,
@@ -207,17 +218,25 @@ import {
 import {
     MAX_GROUPS,
     activeTabOf,
+    arrangeLayout,
+    canPlace,
     closeEverywhere,
     closeInGroup,
     focusGroup,
     focusedGroup,
     groupById,
+    hasScene,
+    keepScene,
     mapGroups,
     mountsAssetEditor,
     moveTab,
+    nextGroupId,
     openInLayout,
+    openScene,
+    openToSide,
+    placeTab,
+    resizeGroups,
     setGroupTabs,
-    setRatio,
     singleLayout,
     splitTab
 } from '../lib/code-mode/editor-groups.js';
@@ -257,6 +276,8 @@ const PANEL_COLLAPSE_WIDTH = 700;
 const MIN_EXPLORER_WIDTH = 160;
 const MAX_EXPLORER_WIDTH = 480;
 const REGENERATE_DELAY = 500;
+const REMEMBER_DELAY = 300;
+const UNSAVED_LAYOUT = 'unsaved';
 
 const RUNNING_POLL_MS = 250;
 const MAX_REFERENCE_ITEMS = 40;
@@ -265,7 +286,26 @@ const SOUND_ACCEPT = '.wav, .mp3, .ogg, .oga, .flac, .m4a, .aac';
 const SPRITE_ACCEPT = '.sprite3, .sprite2, .sprite, .svg, .png, .bmp, .jpg, .jpeg, .gif';
 
 const EMPTY = [];
-const EDGE_ZONE = 0.65;
+const keepSelection = event => event.preventDefault();
+
+const EDGE_ZONE = 0.25;
+const TILE_GAP = 4;
+const RESIZE_STEP = 0.05;
+
+const percent = share => `${share * 100}%`;
+
+const tileStyle = ({height, start, top, width}) => ({
+    height: percent(height),
+    insetInlineStart: percent(start),
+    paddingInlineStart: start > 0 ? TILE_GAP : 0,
+    paddingTop: top > 0 ? TILE_GAP : 0,
+    top: percent(top),
+    width: percent(width)
+});
+
+const dividerStyle = ({direction, rect}) => (direction === 'row' ?
+    {height: percent(rect.height), insetInlineStart: percent(rect.start), top: percent(rect.top)} :
+    {insetInlineStart: percent(rect.start), top: percent(rect.top), width: percent(rect.width)});
 
 const activeId = layout => {
     const group = focusedGroup(layout);
@@ -340,6 +380,8 @@ const severityCounts = diagnostics => {
     return {errors, warnings, total: errors + warnings};
 };
 
+let restoredOnce = false;
+
 class CodeWorkbench extends React.Component {
     constructor (props) {
         super(props);
@@ -362,8 +404,8 @@ class CodeWorkbench extends React.Component {
             'handleExplorerResizeKeyDown',
             'handleExplorerSelect',
             'handleExplorerToggle',
-            'handleGroupResizeKeyDown',
-            'handleGroupResizePointerDown',
+            'handleArrangeMenu',
+            'rememberTiles',
             'handleTogglePalette',
             'handleTabDragEnd',
             'handleFileInputChange',
@@ -445,6 +487,7 @@ class CodeWorkbench extends React.Component {
             extensionFocus: null
         };
         this.firstEntry = !session;
+        this.restorable = !session;
         this.extensionApply = {current: null};
         this.completion = fractchCompletionSource(() => this.props.vm, () => {
             const tab = this.activeTab();
@@ -584,7 +627,10 @@ class CodeWorkbench extends React.Component {
             });
             this.resizeObserver.observe(this.root);
         }
+        window.addEventListener('pagehide', this.rememberTiles);
         this.startSession();
+        this.restoreTiles();
+        this.syncScene();
         this.handleReveal(this.props.reveal);
         this.afterTabsChange({focus: false});
     }
@@ -604,21 +650,27 @@ class CodeWorkbench extends React.Component {
         if (this.state.layout !== prevState.layout || this.state.expanded !== prevState.expanded) {
             saveSession(this.state.projectKey, {layout: this.state.layout, expanded: this.state.expanded});
         }
+        if (this.props.projectReady && !prevProps.projectReady) this.restoreTiles();
+        if (this.state.layout !== prevState.layout || this.props.sprites !== prevProps.sprites) this.scheduleRemember();
         if (activeId(this.state.layout) !== activeId(prevState.layout)) {
             this.acceptPendingRegions();
-            this.afterTabsChange({focus: !this.props.sceneOpen});
+            this.afterTabsChange({focus: true});
         }
         if (this.state.textsVersion !== prevState.textsVersion) {
             this.applyPendingFocus();
             const known = tab => this.fileTabKnown(tab);
             this.updateLayout(layout => mapGroups(layout, group => pruneTabs(group, known)));
         }
+        if (hasScene(this.state.layout) !== hasScene(prevState.layout) ||
+            this.props.canShowBlocks !== prevProps.canShowBlocks) this.syncScene();
         this.loadExpandedTexts();
         this.syncAssetEditor();
         this.syncActiveView();
     }
     componentWillUnmount () {
         const {vm} = this.props;
+        this.rememberTiles();
+        window.removeEventListener('pagehide', this.rememberTiles);
         if (this.releaseTextUndo) this.releaseTextUndo();
         this.controller.flush();
         clearTimeout(this.regenerateTimer);
@@ -914,10 +966,7 @@ class CodeWorkbench extends React.Component {
             this.expandedTargets = targets.filter(target => this.isExpanded(`target:${target.id}`,
                 target.id === this.props.editingTarget)).map(target => target.id);
         }
-        const active = this.activeTab();
-        const ids = active && active.kind === 'script' ? this.expandedTargets.concat(active.targetId) :
-            this.expandedTargets;
-        for (const id of ids) {
+        for (const id of new Set(this.expandedTargets.concat(this.visibleTargets()))) {
             if (!getText(id) && vm.runtime.getTargetById(id)) this.controller.refresh(id);
         }
     }
@@ -999,17 +1048,31 @@ class CodeWorkbench extends React.Component {
         const state = this.textState(tab.targetId);
         const projection = projectionOf(state, tabFile(tab));
         if (!view || !projection) return;
-        if (view.state.doc.toString() !== projection.text) quietReplace(view, projection.text);
+        if (view.state.doc.toString() !== projection.text) {
+            this.mirroring = true;
+            try {
+                quietReplace(view, projection.text);
+            } finally {
+                this.mirroring = false;
+            }
+        }
         if (this.pushedUnits.get(view) !== state.unitsVersion) {
             this.pushedUnits.set(view, state.unitsVersion);
             setUnits(view, this.cmUnits(state, projection));
+        }
+    }
+    mirrorEdit (groupId, targetId) {
+        for (const group of this.state.layout.groups) {
+            const tab = activeTabOf(group);
+            if (group.id === groupId || !tab || tab.kind !== 'script' || tab.targetId !== targetId) continue;
+            this.pushToView(this.groupView(group.id), tab);
         }
     }
     handleEditorReady (tab, view) {
         if (tab && tab.kind === 'script') this.pushToView(view, tab);
     }
     handleTextChange (groupId, tab, text, changes) {
-        if (!tab || tab.kind !== 'script') return;
+        if (!tab || tab.kind !== 'script' || this.mirroring) return;
         const group = groupById(this.state.layout, groupId);
         if (group && tab.key === group.previewKey) {
             this.updateLayout(layout => setGroupTabs(layout, groupId, pinTab(groupById(layout, groupId), tab.key)));
@@ -1024,6 +1087,7 @@ class CodeWorkbench extends React.Component {
         const pendingChanged = this.setPendingRegions(tab.targetId, pending, {silent: true});
         pinLayout(tab.targetId, result.text);
         this.controller.edit(tab.targetId, result.text, result.changes);
+        this.mirrorEdit(groupId, tab.targetId);
         if (pendingChanged) this.handleTextsChanged();
         const after = cachedProjection(result.text, tabFile(tab), pending.length ? new Set(pending) : null);
         if (!after || after.text !== text) {
@@ -1117,15 +1181,61 @@ class CodeWorkbench extends React.Component {
         const target = this.props.vm.editingTarget;
         if (target) this.openFile(scriptTab(target.id), {preview: false});
     }
+    layoutKey () {
+        const platformProject = getRememberedPlatformProjectState();
+        if (platformProject && platformProject.id) return `platform:${platformProject.id}`;
+        return projectSession(this.props.vm).openedFrom;
+    }
+    restoreTiles ({reloaded = false} = {}) {
+        const {collaborating, projectReady, vm} = this.props;
+        if (!projectReady || collaborating || !this.restorable) return;
+        this.restorable = false;
+        const firstOnPage = !restoredOnce;
+        restoredOnce = true;
+        const key = this.layoutKey();
+        if (!key || (key === UNSAVED_LAYOUT && !firstOnPage && !reloaded)) return;
+        const entries = getEntries(vm);
+        const layout = recallLayout(key, saved => {
+            const tab = locateTab(vm, saved);
+            return tab && resolveTab(vm, tab, entries).exists ? tab : null;
+        });
+        if (!layout) return;
+        const asked = this.revealedEarly ? this.activeTab() : null;
+        this.revealedEarly = false;
+        this.restoring = true;
+        this.setState(state => {
+            const kept = keepScene(layout, state.layout);
+            return {entries, layout: asked ? openInLayout(kept, asked) : kept};
+        }, () => {
+            const tab = this.orderedGroups().map(activeTabOf)
+                .find(item => item && item.targetId);
+            if (tab) this.focusTarget(tab);
+            this.restoring = false;
+            for (const id of this.visibleTargets()) this.controller.refresh(id);
+        });
+    }
+    scheduleRemember () {
+        clearTimeout(this.rememberTimer);
+        this.rememberTimer = setTimeout(this.rememberTiles, REMEMBER_DELAY);
+    }
+    rememberTiles () {
+        clearTimeout(this.rememberTimer);
+        const {collaborating, projectReady, vm} = this.props;
+        if (!projectReady || collaborating || projectKeyOf(vm) !== this.state.projectKey) return;
+        const key = this.layoutKey();
+        if (key) rememberLayout(key, this.state.layout, tab => describeTab(vm, tab));
+    }
     handleProjectLoaded () {
         const projectKey = projectKeyOf(this.props.vm);
         if (projectKey === this.state.projectKey) return;
         const session = loadSession(projectKey);
         this.firstEntry = !session;
+        this.restorable = !session;
+        this.revealedEarly = false;
         this.textExtensions.clear();
         this.setState({
             projectKey,
-            layout: session ? session.layout : singleLayout(),
+            layout: keepScene(session ? session.layout : singleLayout(), this.state.layout),
             expanded: session ? session.expanded : {},
             overlays: {},
             selectedKey: selectedTargetKey(this.props.editingTarget),
@@ -1133,6 +1243,7 @@ class CodeWorkbench extends React.Component {
             entries: getEntries(this.props.vm)
         }, () => {
             this.startSession();
+            this.restoreTiles({reloaded: true});
             this.afterTabsChange({focus: false});
         });
     }
@@ -1145,8 +1256,7 @@ class CodeWorkbench extends React.Component {
                 this.handleProjectChanged();
                 return;
             }
-            const active = this.activeTab();
-            if (active && active.kind === 'script') this.controller.refresh(active.targetId);
+            for (const id of this.visibleTargets()) this.controller.refresh(id);
         }, REGENERATE_DELAY);
     }
     handleRefreshEntries () {
@@ -1176,20 +1286,26 @@ class CodeWorkbench extends React.Component {
             return layout === state.layout ? null : {layout};
         });
     }
+    visibleTargets () {
+        const ids = this.state.layout.groups.map(activeTabOf)
+            .filter(tab => tab && tab.kind === 'script')
+            .map(tab => tab.targetId);
+        return Array.from(new Set(ids));
+    }
     handleShowScene () {
         this.controller.flush();
-        this.props.dispatch(showScene(true));
+        this.updateLayout(openScene);
     }
-    leaveScene () {
-        if (!this.props.sceneOpen) return;
-        this.props.dispatch(showScene(false));
-        const tab = this.activeTab();
-        if (tab) this.focusTarget(tab);
+    syncScene () {
+        const open = hasScene(this.state.layout);
+        if (open && !this.props.canShowBlocks) {
+            this.updateLayout(layout => closeEverywhere(layout, SCENE_KEY));
+            return;
+        }
+        this.props.dispatch(showScene(open));
     }
     updateTabs (tabsState) {
-        const {layout} = this.state;
-        const next = setGroupTabs(layout, layout.focused, tabsState);
-        this.setState({layout: next}, () => this.leaveScene());
+        this.updateLayout(layout => setGroupTabs(layout, layout.focused, tabsState));
     }
     afterTabsChange ({focus}) {
         const tab = this.activeTab();
@@ -1203,7 +1319,7 @@ class CodeWorkbench extends React.Component {
         const target = vm.runtime.getTargetById(tab.targetId);
         if (!target) return;
         if (!vm.editingTarget || vm.editingTarget.id !== target.id) vm.setEditingTarget(target.id);
-        if (tab.kind === 'costume') {
+        if (tab.kind === 'costume' && !this.restoring) {
             const index = itemsOf(target, 'costume').findIndex(item => itemIdFor(item) === tab.itemId);
             if (index !== -1 && index !== target.currentCostume) this.selectCostume(target, index);
         }
@@ -1246,7 +1362,7 @@ class CodeWorkbench extends React.Component {
     }
     syncAssetEditor () {
         let editor = null;
-        for (const group of this.props.sceneOpen ? [] : this.orderedGroups()) {
+        for (const group of this.orderedGroups()) {
             const tab = activeTabOf(group);
             if (!tab || !mountsAssetEditor(this.state.layout, group.id) ||
                 tab.targetId !== this.props.editingTarget) continue;
@@ -1264,6 +1380,7 @@ class CodeWorkbench extends React.Component {
     handleReveal (reveal) {
         if (!reveal) return;
         this.props.dispatch(consumeReveal(reveal.nonce));
+        if (reveal.kind !== 'enter' && !this.props.projectReady) this.revealedEarly = true;
         const {vm} = this.props;
         const editing = vm.editingTarget;
         switch (reveal.kind) {
@@ -1354,18 +1471,35 @@ class CodeWorkbench extends React.Component {
         }));
     }
     followSprite (targetId) {
-        if (this.props.sceneOpen) return;
-        const tab = this.activeTab();
+        const {layout} = this.state;
+        const focused = this.activeTab();
+        const group = focused && focused.kind === 'scene' ?
+            layout.groups.find(item => (activeTabOf(item) || {}).kind === 'script') : this.focusedTabs();
+        const tab = activeTabOf(group);
         if (!tab || tab.kind !== 'script' || tab.targetId === targetId) return;
-        this.openFile(scriptTab(targetId), {preview: true});
+        if (group.id === layout.focused) {
+            this.openFile(scriptTab(targetId), {preview: true});
+            return;
+        }
+        const next = scriptTab(targetId);
+        if (layout.groups.some(item => item.activeKey === next.key)) return;
+        this.updateLayout(current => {
+            const held = groupById(current, group.id);
+            return held ? setGroupTabs(current, group.id, openTab(held, next, {preview: true})) : current;
+        });
+        this.controller.refresh(targetId);
     }
     openFile (tab, {preview}) {
         const resolved = resolveTab(this.props.vm, tab, this.state.entries);
         if (!resolved.exists) return;
-        const layout = this.state.layout;
-        const next = openInLayout(layout, tab, {preview});
-        if (activeId(next) === activeId(layout)) this.focusTarget(tab);
-        this.setState({layout: next}, () => this.leaveScene());
+        let isActive = false;
+        this.setState(state => {
+            const layout = openInLayout(state.layout, tab, {preview});
+            isActive = activeId(layout) === activeId(state.layout);
+            return {layout};
+        }, () => {
+            if (isActive) this.focusTarget(tab);
+        });
         if (this.isDrawer()) this.setState({drawerOpen: false});
     }
     updateGroup (groupId, fn) {
@@ -1379,7 +1513,6 @@ class CodeWorkbench extends React.Component {
     }
     handleActivateTab (key, groupId = this.state.layout.focused) {
         this.updateGroup(groupId, group => ({...group, activeKey: key}));
-        this.setState(null, () => this.leaveScene());
     }
     handlePinTab (key, groupId = this.state.layout.focused) {
         this.updateGroup(groupId, group => pinTab(group, key));
@@ -1395,7 +1528,11 @@ class CodeWorkbench extends React.Component {
     handleTabContextMenu (groupId, key, event) {
         const {intl} = this.props;
         const shortcutHint = id => formatShortcutDisplay(getShortcutKey(id, this.props.customShortcuts)) || null;
-        const split = this.state.layout.groups.length >= MAX_GROUPS;
+        const {layout} = this.state;
+        const locked = key === SCENE_KEY ? !canPlace(layout, groupId, key, groupId) :
+            layout.groups.length >= MAX_GROUPS;
+        const split = direction => this.updateLayout(current => splitTab(current, groupId, key, direction,
+            {copy: true}));
         this.openMenu(event, [
             {label: intl.formatMessage(messages.close),
                 icon: X,
@@ -1403,21 +1540,18 @@ class CodeWorkbench extends React.Component {
                 onClick: () => this.handleCloseTab(key, groupId)},
             {label: intl.formatMessage(messages.closeOthers),
                 onClick: () => this.updateGroup(groupId, group => closeOtherTabs(group, key))},
-            split ? {label: intl.formatMessage(messages.openInOtherGroup),
+            {label: intl.formatMessage(messages.splitRight),
                 icon: Columns2,
                 separator: true,
-                onClick: () => this.updateLayout(layout => splitTab(layout, groupId, key, layout.direction,
-                    {copy: true}))} :
-                {label: intl.formatMessage(messages.splitRight),
-                    icon: Columns2,
-                    separator: true,
-                    onClick: () => this.updateLayout(layout => splitTab(layout, groupId, key, 'row', {copy: true}))},
-            split ? {label: intl.formatMessage(messages.moveToOtherGroup),
-                onClick: () => this.updateLayout(layout => splitTab(layout, groupId, key, layout.direction))} :
-                {label: intl.formatMessage(messages.splitDown),
-                    icon: Rows2,
-                    onClick: () => this.updateLayout(layout => splitTab(layout, groupId, key, 'column',
-                        {copy: true}))},
+                disabled: locked,
+                onClick: () => split('row')},
+            {label: intl.formatMessage(messages.splitDown),
+                icon: Rows2,
+                disabled: locked,
+                onClick: () => split('column')},
+            layout.groups.length > 1 ? {label: intl.formatMessage(messages.moveToNextGroup),
+                onClick: () => this.updateLayout(current => moveTab(current, groupId, key,
+                    nextGroupId(current, groupId)))} : null,
             {label: intl.formatMessage(messages.nextTab),
                 separator: true,
                 hint: shortcutHint('nextTab'),
@@ -1427,35 +1561,59 @@ class CodeWorkbench extends React.Component {
                 onClick: () => this.updateGroup(groupId, group => cycleTab({...group, activeKey: key}, -1))}
         ]);
     }
-    handleTabDragStart (groupId, key) {
-        this.tabDrag = {groupId, key};
+    handleArrangeMenu (button) {
+        const {intl} = this.props;
+        const {layout} = this.state;
+        const rect = button.getBoundingClientRect();
+        const disabled = layout.groups.reduce((count, group) => count + group.tabs.length, 0) < 2;
+        const item = (message, icon, arrangement) => ({
+            label: intl.formatMessage(message),
+            icon,
+            disabled,
+            onClick: () => this.updateLayout(current => arrangeLayout(current, arrangement))
+        });
+        this.openMenu({clientX: rect.left, clientY: rect.bottom + 2}, [
+            item(messages.arrangeColumns, Columns2, 'columns'),
+            item(messages.arrangeRows, Rows2, 'rows'),
+            item(messages.arrangeGrid, Grid2x2, 'grid'),
+            {...item(messages.arrangeSingle, AppWindow, 'single'), separator: true}
+        ]);
+    }
+    startTabDrag (groupId, tab) {
+        this.tabDrag = {groupId, tab};
+        document.addEventListener('dragend', this.handleTabDragEnd, {once: true});
         setTimeout(() => {
             if (this.tabDrag && !this.unmounted) this.setState({tabDrag: this.tabDrag});
         }, 0);
     }
+    handleTabDragStart (groupId, key) {
+        const group = groupById(this.state.layout, groupId);
+        const tab = group && group.tabs.find(item => item.key === key);
+        if (tab) this.startTabDrag(groupId, tab);
+    }
     handleTabDragEnd () {
         this.tabDrag = null;
+        if (this.unmounted) return;
         if (this.state.tabDrag || this.state.dropZone) this.setState({tabDrag: null, dropZone: null});
     }
     handleTabDrop (groupId, index) {
         const drag = this.tabDrag;
         this.handleTabDragEnd();
-        if (drag) this.updateLayout(layout => moveTab(layout, drag.groupId, drag.key, groupId, index));
+        if (!drag) return;
+        this.updateLayout(layout => (drag.groupId ? moveTab(layout, drag.groupId, drag.tab.key, groupId, index) :
+            placeTab(layout, {tab: drag.tab, toId: groupId})));
     }
     dropZoneFor (groupId, event) {
         const drag = this.tabDrag;
-        const {layout} = this.state;
         if (!drag) return null;
-        if (layout.groups.length >= MAX_GROUPS) return drag.groupId === groupId ? null : 'center';
-        const source = groupById(layout, drag.groupId);
-        if (!source || source.tabs.length < 2) return null;
         const rect = event.currentTarget.getBoundingClientRect();
         if (!rect.width || !rect.height) return null;
         const x = (this.props.isRtl ? rect.right - event.clientX : event.clientX - rect.left) / rect.width;
         const y = (event.clientY - rect.top) / rect.height;
-        if (x > EDGE_ZONE && x >= y) return 'end';
-        if (y > EDGE_ZONE) return 'bottom';
-        return null;
+        const [side, distance] = [['start', x], ['end', 1 - x], ['top', y], ['bottom', 1 - y]]
+            .reduce((nearest, edge) => (edge[1] < nearest[1] ? edge : nearest));
+        if (distance < EDGE_ZONE && canPlace(this.state.layout, drag.groupId, drag.tab.key, groupId)) return side;
+        return drag.groupId === groupId ? null : 'center';
     }
     handleAreaDragOver (groupId, event) {
         if (!hasTabDrag(event)) return;
@@ -1474,39 +1632,52 @@ class CodeWorkbench extends React.Component {
         const drag = this.tabDrag;
         this.handleTabDragEnd();
         if (!drag || !zone) return;
-        this.updateLayout(layout => (zone === 'center' ?
-            moveTab(layout, drag.groupId, drag.key, groupId) :
-            splitTab(layout, drag.groupId, drag.key, zone === 'end' ? 'row' : 'column')));
+        this.updateLayout(layout => placeTab(layout, {
+            fromId: drag.groupId,
+            side: zone === 'center' ? null : zone,
+            tab: drag.tab,
+            toId: groupId
+        }));
     }
-    handleGroupResizePointerDown (event) {
+    handleGroupResizePointerDown (divider, event) {
         if (event.button !== 0 || !this.groupsNode) return;
         event.preventDefault();
         const rect = this.groupsNode.getBoundingClientRect();
-        const row = this.state.layout.direction === 'row';
+        const row = divider.direction === 'row';
         const rtl = this.props.isRtl;
+        const {within} = divider;
         const move = moveEvent => {
-            const size = row ? rect.width : rect.height;
+            const size = row ? rect.width * within.width : rect.height * within.height;
             if (!size) return;
-            let offset = moveEvent.clientY - rect.top;
-            if (row) offset = rtl ? rect.right - moveEvent.clientX : moveEvent.clientX - rect.left;
-            this.updateLayout(layout => setRatio(layout, offset / size));
+            let offset = moveEvent.clientY - rect.top - (rect.height * within.top);
+            if (row) {
+                offset = (rtl ? rect.right - moveEvent.clientX : moveEvent.clientX - rect.left) -
+                    (rect.width * within.start);
+            }
+            this.updateLayout(layout => resizeGroups(layout, divider, offset / size));
         };
         const up = () => {
             window.removeEventListener('pointermove', move);
             window.removeEventListener('pointerup', up);
+            window.removeEventListener('pointercancel', up);
+            document.removeEventListener('selectstart', keepSelection);
         };
         window.addEventListener('pointermove', move);
         window.addEventListener('pointerup', up);
+        window.addEventListener('pointercancel', up);
+        document.addEventListener('selectstart', keepSelection);
     }
-    handleGroupResizeKeyDown (event) {
-        const row = this.state.layout.direction === 'row';
+    handleGroupResizeKeyDown (divider, event) {
+        const {rect, within} = divider;
+        const row = divider.direction === 'row';
         const keys = row ? ['ArrowLeft', 'ArrowRight'] : ['ArrowUp', 'ArrowDown'];
         if (!keys.includes(event.key)) return;
         event.preventDefault();
         event.stopPropagation();
-        let step = event.key === keys[1] ? 0.05 : -0.05;
+        let step = event.key === keys[1] ? RESIZE_STEP : -RESIZE_STEP;
         if (row && this.props.isRtl) step = -step;
-        this.updateLayout(layout => setRatio(layout, layout.ratio + step));
+        const position = row ? (rect.start - within.start) / within.width : (rect.top - within.top) / within.height;
+        this.updateLayout(layout => resizeGroups(layout, divider, position + step));
     }
     openMenu (event, items) {
         this.setState({menu: {x: event.clientX, y: event.clientY, items: items.filter(Boolean)}});
@@ -1692,6 +1863,7 @@ class CodeWorkbench extends React.Component {
             depth: 1,
             targetId: target.id,
             file: null,
+            draggable: true,
             openable: true,
             parentKey: targetKey,
             meta: undid ? intl.formatMessage(messages.undidCodeChange) : null,
@@ -1739,6 +1911,7 @@ class CodeWorkbench extends React.Component {
                     depth,
                     targetId: target.id,
                     file,
+                    draggable: true,
                     openable: true,
                     renamable: editable,
                     parentKey,
@@ -1775,6 +1948,19 @@ class CodeWorkbench extends React.Component {
     handleExplorerOpen (row, {preview}) {
         const tab = this.rowTab(row);
         if (tab) this.openFile(tab, {preview});
+    }
+    openToSideItem (row) {
+        return {
+            label: this.props.intl.formatMessage(messages.openToSide),
+            icon: Columns2,
+            disabled: this.state.layout.groups.length >= MAX_GROUPS,
+            onClick: () => {
+                const tab = this.rowTab(row);
+                if (!tab || !resolveTab(this.props.vm, tab, this.state.entries).exists) return;
+                this.updateLayout(layout => openToSide(layout, tab));
+                if (this.isDrawer()) this.setState({drawerOpen: false});
+            }
+        };
     }
     handleExplorerRename (row) {
         if (row.renamable) this.setState({renamingKey: row.key});
@@ -2158,6 +2344,7 @@ class CodeWorkbench extends React.Component {
             icon: FolderOpen,
             onClick: () => this.handleExplorerOpen(row, {preview: false})
         };
+        const beside = this.openToSideItem(row);
         const rename = {label: m(messages.rename), icon: Pencil, onClick: () => this.handleExplorerRename(row)};
         const duplicate = {label: m(messages.duplicate), icon: Copy, onClick: () => this.duplicateRow(row)};
         const remove = {label: m(messages.delete), icon: Trash2, onClick: () => this.handleExplorerDelete(row)};
@@ -2175,21 +2362,21 @@ class CodeWorkbench extends React.Component {
             break;
         case 'script':
             items = row.file ?
-                [open, newFile(folderOfFile(row.file)), {...rename, disabled: locked}, {...remove, disabled: locked},
-                    exportItem] :
-                [open, newFile(''), exportItem];
+                [open, beside, newFile(folderOfFile(row.file)), {...rename, disabled: locked},
+                    {...remove, disabled: locked}, exportItem] :
+                [open, beside, newFile(''), exportItem];
             break;
         case 'scriptFolder':
             items = [newFile(row.folderPath)];
             break;
         case 'costume': {
             const target = vm.runtime.getTargetById(row.targetId);
-            items = [open, rename, duplicate,
+            items = [open, beside, rename, duplicate,
                 {...remove, disabled: !target || target.getCostumes().length < 2}, exportItem];
             break;
         }
         case 'sound':
-            items = [open, rename, duplicate, remove, exportItem];
+            items = [open, beside, rename, duplicate, remove, exportItem];
             break;
         case 'folder': {
             const target = vm.runtime.getTargetById(row.targetId);
@@ -2232,6 +2419,7 @@ class CodeWorkbench extends React.Component {
         case 'extension':
             items = [
                 {...open, icon: ExternalLink},
+                beside,
                 {...remove, disabled: locked},
                 {label: m(messages.export), icon: Download, onClick: () => this.exportRow(row)}
             ];
@@ -2263,6 +2451,11 @@ class CodeWorkbench extends React.Component {
         event.dataTransfer.effectAllowed = 'copyMove';
         event.dataTransfer.setData(DRAG_TYPE, JSON.stringify(this.dragSource));
         event.dataTransfer.setData('text/plain', row.label);
+        if (row.type === 'script' || row.type === 'extension') {
+            const tab = this.rowTab(row);
+            event.dataTransfer.setData(TAB_DRAG_TYPE, tab.key);
+            this.startTabDrag(null, tab);
+        }
     }
     handleDragHover (key) {
         if (this.state.dropKey !== key) this.setState({dropKey: key});
@@ -2272,7 +2465,7 @@ class CodeWorkbench extends React.Component {
         if (types.includes('Files')) return !row || row.type !== 'empty';
         if (!types.includes(DRAG_TYPE) || !this.dragSource) return false;
         const source = this.dragSource;
-        if (!row) return false;
+        if (!row || source.type === 'script') return false;
         if (this.assets.owns(source)) return this.assets.canDrop(row, source);
         if (source.type === 'extension') return row.type === 'extension';
         if (source.type === 'target') return row.type === 'target' && !row.isStage && row.targetId !== source.targetId;
@@ -3298,6 +3491,7 @@ class CodeWorkbench extends React.Component {
         return group.tabs.map(tab => {
             const resolved = resolveTab(vm, tab, this.state.entries);
             let title = resolved.title || '';
+            if (tab.kind === 'scene') title = this.props.intl.formatMessage(messages.scene);
             if (tab.kind === 'newExtension') title = this.props.intl.formatMessage(messages.newExtensionTab);
             if (tab.kind === 'removeExtensions') title = this.props.intl.formatMessage(messages.removeExtensionsTab);
             return {
@@ -3431,6 +3625,7 @@ class CodeWorkbench extends React.Component {
                 />
             );
         }
+        if (tab.kind === 'scene') return this.props.sceneOpen ? <SceneView vm={vm} /> : null;
         if (tab.kind === 'extension') return this.renderExtensionTab(tab, resolved.entry, focused);
         if (tab.kind === 'newExtension') {
             return (
@@ -3494,7 +3689,9 @@ class CodeWorkbench extends React.Component {
                 {zone ? (
                     <div
                         className={classNames(styles.dropZone, {
+                            [styles.dropZoneStart]: zone === 'start',
                             [styles.dropZoneEnd]: zone === 'end',
+                            [styles.dropZoneTop]: zone === 'top',
                             [styles.dropZoneBottom]: zone === 'bottom'
                         })}
                     />
@@ -3505,73 +3702,72 @@ class CodeWorkbench extends React.Component {
     renderGroups (explorerVisible) {
         const {intl} = this.props;
         const {layout} = this.state;
-        const {sceneOpen} = this.props;
-        const groups = sceneOpen ? [focusedGroup(layout)] : layout.groups;
-        const split = groups.length > 1;
-        const nodes = [];
-        groups.forEach((group, index) => {
-            if (index) {
-                nodes.push(
-                    <div
-                        aria-label={intl.formatMessage(messages.resizeGroups)}
-                        aria-orientation={layout.direction === 'row' ? 'vertical' : 'horizontal'}
-                        className={layout.direction === 'row' ? styles.groupResizer : styles.groupResizerStacked}
-                        key="resizer"
-                        role="separator"
-                        tabIndex={0}
-                        onKeyDown={this.handleGroupResizeKeyDown}
-                        onPointerDown={this.handleGroupResizePointerDown}
-                    />
-                );
-            }
-            nodes.push(
-                <div
-                    className={styles.editorGroup}
-                    key={group.id}
-                    style={split ? {flex: `${index ? 1 - layout.ratio : layout.ratio} 1 0`} : null}
-                    onFocusCapture={() => this.handleFocusGroup(group.id)}
-                    onPointerDownCapture={() => this.handleFocusGroup(group.id)}
-                >
-                    <EditorTabs
-                        activeKey={sceneOpen ? null : group.activeKey}
-                        explorerHint={index ? null : formatShortcutDisplay(
-                            getShortcutKey('toggleExplorer', this.props.customShortcuts))}
-                        explorerOpen={explorerVisible || Boolean(this.props.paletteBeside)}
-                        focused={!split || group.id === layout.focused}
-                        previewKey={group.previewKey}
-                        rtl={this.props.isRtl}
-                        sceneOpen={sceneOpen}
-                        sprite={index || explorerVisible ? null : this.chosenSprite()}
-                        tabs={this.tabDescriptors(group)}
-                        onActivate={key => this.handleActivateTab(key, group.id)}
-                        onChooseSprite={this.handleChooseSprite}
-                        onClose={key => this.handleCloseTab(key, group.id)}
-                        onContextMenu={(key, event) => this.handleTabContextMenu(group.id, key, event)}
-                        onPin={key => this.handlePinTab(key, group.id)}
-                        onTabDragEnd={this.handleTabDragEnd}
-                        onTabDragStart={key => this.handleTabDragStart(group.id, key)}
-                        onTabDrop={at => this.handleTabDrop(group.id, at)}
-                        onShowScene={index || !this.props.canShowBlocks ? null : this.handleShowScene}
-                        onToggleExplorer={index ? null : this.handleToggleExplorer}
-                    />
-                    <div
-                        className={styles.editorArea}
-                        ref={this.groupAreaRef(group.id)}
-                    >
-                        {sceneOpen ? <SceneView vm={this.props.vm} /> : this.renderEditor(group)}
-                        {this.state.tabDrag ? this.renderDropTarget(group) : null}
-                    </div>
-                </div>
-            );
-        });
+        const split = layout.groups.length > 1;
+        const {dividers, tiles} = measureTiles(layout.tree);
+        const ids = Array.from(tiles.keys());
+        const [leadingId] = ids;
+        const trailingId = ids.filter(id => tiles.get(id).top === 0).pop();
+        const canOpenScene = Boolean(this.props.canShowBlocks) && !hasScene(layout);
         return (
             <div
-                className={classNames(styles.editorColumn, {
-                    [styles.editorColumnStacked]: split && layout.direction === 'column'
-                })}
+                className={styles.editorColumn}
                 ref={this.setGroupsNode}
             >
-                {nodes}
+                {layout.groups.map(group => {
+                    const leading = group.id === leadingId;
+                    return (
+                        <div
+                            className={styles.editorGroup}
+                            key={group.id}
+                            style={tileStyle(tiles.get(group.id))}
+                            onFocusCapture={() => this.handleFocusGroup(group.id)}
+                            onPointerDownCapture={() => this.handleFocusGroup(group.id)}
+                        >
+                            <EditorTabs
+                                activeKey={group.activeKey}
+                                explorerHint={leading ? formatShortcutDisplay(
+                                    getShortcutKey('toggleExplorer', this.props.customShortcuts)) : null}
+                                explorerOpen={explorerVisible || Boolean(this.props.paletteBeside)}
+                                focused={!split || group.id === layout.focused}
+                                previewKey={group.previewKey}
+                                rtl={this.props.isRtl}
+                                sprite={leading && !explorerVisible ? this.chosenSprite() : null}
+                                tabs={this.tabDescriptors(group)}
+                                onActivate={key => this.handleActivateTab(key, group.id)}
+                                onArrange={group.id === trailingId ? this.handleArrangeMenu : null}
+                                onChooseSprite={this.handleChooseSprite}
+                                onClose={key => this.handleCloseTab(key, group.id)}
+                                onContextMenu={(key, event) => this.handleTabContextMenu(group.id, key, event)}
+                                onPin={key => this.handlePinTab(key, group.id)}
+                                onTabDragEnd={this.handleTabDragEnd}
+                                onTabDragStart={key => this.handleTabDragStart(group.id, key)}
+                                onTabDrop={at => this.handleTabDrop(group.id, at)}
+                                onShowScene={canOpenScene && group.id === trailingId ? this.handleShowScene : null}
+                                onToggleExplorer={leading ? this.handleToggleExplorer : null}
+                            />
+                            <div
+                                className={styles.editorArea}
+                                ref={this.groupAreaRef(group.id)}
+                            >
+                                {this.renderEditor(group)}
+                                {this.state.tabDrag ? this.renderDropTarget(group) : null}
+                            </div>
+                        </div>
+                    );
+                })}
+                {dividers.map(divider => (
+                    <div
+                        aria-label={intl.formatMessage(messages.resizeGroups)}
+                        aria-orientation={divider.direction === 'row' ? 'vertical' : 'horizontal'}
+                        className={divider.direction === 'row' ? styles.groupResizer : styles.groupResizerStacked}
+                        key={divider.key}
+                        role="separator"
+                        style={dividerStyle(divider)}
+                        tabIndex={0}
+                        onKeyDown={event => this.handleGroupResizeKeyDown(divider, event)}
+                        onPointerDown={event => this.handleGroupResizePointerDown(divider, event)}
+                    />
+                ))}
             </div>
         );
     }
@@ -3579,7 +3775,7 @@ class CodeWorkbench extends React.Component {
         const target = this.props.vm.runtime.getTargetById(this.props.editingTarget);
         const kind = this.state.assetKind;
         const shared = {
-            activeKey: this.props.sceneOpen ? null : this.focusedTabs().activeKey,
+            activeKey: this.focusedTabs().activeKey,
             canDrop: this.canDrop,
             dropKey: this.state.dropKey,
             renamingKey: this.state.renamingKey,
@@ -3719,6 +3915,7 @@ CodeWorkbench.propTypes = {
     intl: intlShape,
     isRtl: PropTypes.bool,
     paletteBeside: PropTypes.bool,
+    projectReady: PropTypes.bool,
     projectTitle: PropTypes.string,
     reveal: PropTypes.object,
     sceneOpen: PropTypes.bool,
@@ -3736,6 +3933,7 @@ const mapStateToProps = (state, ownProps) => ({
     editingTarget: state.scratchGui.targets.editingTarget,
     isRtl: state.locales.isRtl,
     paletteBeside: Boolean(ownProps.canShowBlocks) && isPaletteBesideCode(state),
+    projectReady: getIsProjectReady(state.scratchGui.projectState.loadingState),
     reveal: state.scratchGui.editorTab.reveal,
     sceneOpen: Boolean(ownProps.canShowBlocks) && isSceneOpen(state) &&
         !(state.scratchGui.mode && state.scratchGui.mode.isFullScreen),

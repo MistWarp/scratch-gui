@@ -282,6 +282,12 @@
     margin-inline-end: 4px;
 }
 
+.palette-dock[data-holds-block-drag] {
+    position: relative;
+    z-index: $z-index-block-drag-surface;
+    overflow: visible;
+}
+
 .tabs.tabs-palette-only {
     flex: 1 1 auto;
 }

@@ -1,4 +1,5 @@
 const MAX_SESSIONS = 8;
+const SCENE_KEY = 'scene';
 
 const emptyTabs = () => ({tabs: [], activeKey: null, previewKey: null});
 
@@ -7,6 +8,8 @@ const scriptTab = (targetId, file = null) => (file ?
     {key: `script:${targetId}`, kind: 'script', targetId});
 
 const assetTab = (kind, targetId, itemId) => ({key: `${kind}:${targetId}:${itemId}`, kind, targetId, itemId});
+
+const sceneTab = () => ({key: SCENE_KEY, kind: 'scene'});
 
 const customAssetTab = name => ({key: `customAsset:${String(name).toLowerCase()}`, kind: 'customAsset', name});
 
@@ -110,6 +113,7 @@ const saveSession = (projectKey, value) => {
 };
 
 export {
+    SCENE_KEY,
     assetTab,
     closeOtherTabs,
     closeTab,
@@ -126,5 +130,6 @@ export {
     pinTab,
     pruneTabs,
     saveSession,
+    sceneTab,
     scriptTab
 };

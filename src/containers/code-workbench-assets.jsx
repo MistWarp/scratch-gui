@@ -241,6 +241,7 @@ class AssetWorkbench {
             {label: this.m(messages.open),
                 icon: FolderOpen,
                 onClick: () => this.wb.openFile(customAssetTab(row.assetName), {preview: false})},
+            this.wb.openToSideItem(row),
             rename,
             remove,
             {label: this.m(messages.download), icon: Download, onClick: () => this.download(row.assetName)}

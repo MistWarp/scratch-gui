@@ -1,5 +1,6 @@
 import {withProjectReplacement} from '../project-replacement.js';
 import {detachWorkspace} from '../workspace-state.js';
+import {projectSession} from '../../modules/project-session';
 import Emitter from './emitter.js';
 import {Transport} from './transport.js';
 import HostSession from './host-session.js';
@@ -540,9 +541,12 @@ class CollabService extends Emitter {
         adapter.setSuppressed(true);
         this._ownLoads++;
         try {
-            const load = () => this.vm.loadProject(buffer, {
-                mwPreserveProjectSource: true, skipGitImport: true, editSessionActive: active
-            });
+            const load = () => {
+                if (!scope) projectSession(this.vm).openedFrom = null;
+                return this.vm.loadProject(buffer, {
+                    mwPreserveProjectSource: true, skipGitImport: true, editSessionActive: active
+                });
+            };
             if (this._backedUp) {
                 await load();
             } else {
