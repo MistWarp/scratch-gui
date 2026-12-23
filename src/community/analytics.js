@@ -65,7 +65,7 @@ export const trackOnce = (name, properties = {}) => {
 export const trackDaily = (name, properties = {}) => {
     if (!analyticsEnabled()) return;
     const day = new Date().toISOString().slice(0, 10);
-    const key = `mw:analytics-day:${name}`;
+    const key = `mw:analytics-day:${properties.variant ? `${name}:${properties.variant}` : name}`;
     if (session.readString(key) === day) return;
     session.writeString(key, day);
     track(name, properties);

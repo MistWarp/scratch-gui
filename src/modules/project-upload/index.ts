@@ -1,5 +1,5 @@
 import type {ApiError, PlatformClient, UploadProgress} from '../platform-api';
-export {uploadLimitError} from './limits';
+export {fileSizes, uploadLimitError} from './limits';
 export type {AssetLimits} from './limits';
 
 const MAX_INLINE_BYTES = 90_000_000;

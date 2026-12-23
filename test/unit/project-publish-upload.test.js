@@ -84,16 +84,13 @@ describe('MistWarp project upload packaging', () => {
         expect(mockUploadProject).not.toHaveBeenCalled();
     });
 
-    test('chosen tags are saved when a new project is shared', async () => {
-        const {updateProject} = require('../../src/lib/community/api.js');
+    test('chosen tags are sent when a new project will be shared', async () => {
         const vm = {saveProjectSb3DontZip: () => ({'project.json': '{"targets":[]}'})};
         await publishToMistWarp({vm, title: 'Draft', tags: ['games']});
-        expect(updateProject).not.toHaveBeenCalled();
+        expect(mockCreateProject).toHaveBeenLastCalledWith({title: 'Draft'});
         rememberPlatformProject(null);
-        updateProject.mockRejectedValueOnce(new Error('offline'));
         await publishToMistWarp({vm, title: 'Shared', tags: ['games'], share: true, shareProject: jest.fn()});
-        expect(updateProject).toHaveBeenCalledWith('project-1', {tags: ['games']});
-        expect(mockUploadProject).toHaveBeenCalledTimes(2);
+        expect(mockCreateProject).toHaveBeenLastCalledWith({title: 'Shared', tags: ['games']});
     });
 
     test('the successful upload establishes the base for the next save', async () => {

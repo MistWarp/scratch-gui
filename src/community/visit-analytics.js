@@ -56,27 +56,35 @@ const refreshVisit = (now = Date.now()) => {
     saveVisit(withVisitStart(currentVisit(now)), now);
 };
 
-const startOnFirstAction = () => {
+const stopWaiting = () => {
+    // eslint-disable-next-line no-use-before-define
+    ACTIONS.forEach(name => window.removeEventListener(name, visitorActed, true));
+    waiting = false;
+};
+
+export const visitorActed = () => {
+    if (automated()) return;
+    acted = true;
+    if (waiting) stopWaiting();
+    refreshVisit();
+};
+
+const waitForAction = () => {
     if (waiting) return;
     waiting = true;
-    const start = () => {
-        acted = true;
-        ACTIONS.forEach(name => window.removeEventListener(name, start, true));
-        refreshVisit();
-    };
-    ACTIONS.forEach(name => window.addEventListener(name, start, {capture: true, passive: true}));
+    ACTIONS.forEach(name => window.addEventListener(name, visitorActed, {capture: true, passive: true}));
 };
 
 export const touchVisit = now => {
     if (automated()) return;
     if (acted) refreshVisit(now);
-    else startOnFirstAction();
+    else waitForAction();
 };
 
 export const trackVisitStart = touchVisit;
 
 export const rememberVisitProject = (id, now = Date.now()) => {
-    const visit = withVisitStart(currentVisit(now));
+    const visit = currentVisit(now);
     const earlier = visit.seen;
     const seen = [...earlier.filter(item => item !== id), id].slice(-MAX_SEEN);
     saveVisit({...visit, seen}, now);
@@ -86,7 +94,9 @@ export const rememberVisitProject = (id, now = Date.now()) => {
 export const trackVisitDepth = (count, now = Date.now()) => {
     const depth = depthMilestone(count);
     if (!depth || automated() || !analyticsEnabled()) return;
-    const visit = withVisitStart(currentVisit(now));
+    const current = currentVisit(now);
+    if (!acted && !startedKey(current)) return;
+    const visit = withVisitStart(current);
     const key = `visit_depth:${depth}`;
     if (visit.tracked.includes(key)) {
         saveVisit(visit, now);

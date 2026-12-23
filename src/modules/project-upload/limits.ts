@@ -19,10 +19,10 @@ const megabytes = (bytes: number): string => {
     return size < 10 ? size.toFixed(1).replace(/\.0$/, '') : String(Math.ceil(size));
 };
 
-const sizeOf = (data: FileData | undefined): number => {
-    if (data === undefined) return 0;
-    return typeof data === 'string' ? new TextEncoder().encode(data).length : data.byteLength;
-};
+const fileSizes = (files: Record<string, FileData>): Record<string, number> => Object.fromEntries(
+    Object.entries(files).map(([name, data]) =>
+        [name, typeof data === 'string' ? new TextEncoder().encode(data).length : data.byteLength])
+);
 
 const readProject = (data: FileData | undefined): {targets?: unknown} => {
     if (data === undefined) return {};
@@ -62,21 +62,23 @@ const tooLarge = (message: string): ApiError => Object.assign(new Error(message)
 });
 
 const uploadLimitError = (
-    files: Record<string, FileData>, missing: readonly string[], limits?: AssetLimits | null
+    projectJson: FileData | undefined, sizes: Record<string, number>, missing: readonly string[],
+    limits?: AssetLimits | null
 ): ApiError | null => {
     if (!limits || !(limits.assetBytes > 0) || !(limits.projectBytes > 0)) return null;
-    const assets = projectAssets(files['project.json']);
-    const oversized = missing.find(name => sizeOf(files[name]) > limits.assetBytes);
+    const sizeOf = (name: string): number => sizes[name] ?? 0;
+    const assets = projectAssets(projectJson);
+    const oversized = missing.find(name => sizeOf(name) > limits.assetBytes);
     if (oversized) {
         const label = assets.find(asset => asset.file === oversized)?.label ?? oversized;
-        return tooLarge(`${label} is ${megabytes(sizeOf(files[oversized]))} MB. ` +
+        return tooLarge(`${label} is ${megabytes(sizeOf(oversized))} MB. ` +
             `Your limit for one costume or sound is ${megabytes(limits.assetBytes)} MB.`);
     }
     const sent = new Set([...missing, ...assets.map(asset => asset.file)]);
-    const total = [...sent].reduce((sum, name) => sum + sizeOf(files[name]), 0);
+    const total = [...sent].reduce((sum, name) => sum + sizeOf(name), 0);
     if (total <= limits.projectBytes) return null;
     return tooLarge(`This project's costumes and sounds add up to ${megabytes(total)} MB. ` +
         `Your limit is ${megabytes(limits.projectBytes)} MB.`);
 };
 
-export {uploadLimitError};
+export {fileSizes, uploadLimitError};

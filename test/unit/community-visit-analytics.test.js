@@ -1,6 +1,7 @@
 import {track} from '../../src/community/analytics';
 import {
-    depthMilestone, rememberVisitProject, touchVisit, trackVisitDepth, trackVisitStart, visitKind, visitProjects
+    depthMilestone, rememberVisitProject, touchVisit, trackVisitDepth, trackVisitStart, visitKind,
+    visitorActed, visitProjects
 } from '../../src/community/visit-analytics.js';
 
 jest.mock('../../src/community/analytics', () => ({
@@ -21,6 +22,8 @@ describe('visit analytics', () => {
 
     test('a visit waits until the visitor does something', () => {
         trackVisitStart();
+        rememberVisitProject('one');
+        trackVisitDepth(rememberVisitProject('two'));
         trackVisitStart();
         expect(track).not.toHaveBeenCalled();
         window.dispatchEvent(new Event('pointermove'));
@@ -32,7 +35,8 @@ describe('visit analytics', () => {
         Object.defineProperty(navigator, 'webdriver', {value: true, configurable: true});
         try {
             trackVisitStart();
-            trackVisitDepth(2);
+            visitorActed();
+            trackVisitDepth(rememberVisitProject('one') + 1);
             expect(track).not.toHaveBeenCalled();
         } finally {
             delete navigator.webdriver;
