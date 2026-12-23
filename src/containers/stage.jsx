@@ -22,6 +22,11 @@ import {setHighQualityPenState} from '../reducers/tw';
 
 const colorPickerRadius = 20;
 const openQuestions = new WeakMap();
+const followQuestions = vm => {
+    if (openQuestions.has(vm)) return;
+    openQuestions.set(vm, null);
+    vm.runtime.on('QUESTION', question => openQuestions.set(vm, question));
+};
 const dragThreshold = 3; // Same as the block drag threshold
 
 class Stage extends React.Component {
@@ -48,6 +53,7 @@ class Stage extends React.Component {
             'drawDragCanvas',
             'positionDragCanvas'
         ]);
+        followQuestions(this.props.vm);
         this.state = {
             mouseDownTimeoutId: null,
             mouseDownPosition: null,
@@ -55,7 +61,7 @@ class Stage extends React.Component {
             dragOffset: null,
             dragId: null,
             colorInfo: null,
-            question: openQuestions.get(this.props.vm) || null
+            question: openQuestions.get(this.props.vm)
         };
         if (this.props.vm.renderer) {
             this.renderer = this.props.vm.renderer;
@@ -124,11 +130,10 @@ class Stage extends React.Component {
         this.props.vm.runtime.removeListener('QUESTION', this.questionListener);
     }
     questionListener (question) {
-        openQuestions.set(this.props.vm, question);
         this.setState({question: question});
     }
     handleQuestionAnswered (answer) {
-        openQuestions.delete(this.props.vm);
+        openQuestions.set(this.props.vm, null);
         this.setState({question: null}, () => {
             this.props.vm.runtime.emit('ANSWER', answer);
         });

@@ -69,7 +69,8 @@ const makeVm = () => {
 
 const pointer = (type, x, y, options = {}) => {
     const event = new MouseEvent(type, {bubbles: true, button: 0, clientX: x, clientY: y, ...options});
-    Object.defineProperty(event, 'pointerId', {value: options.pointerId || 1});
+    const pointerId = options.pointerId || 1;
+    Object.defineProperties(event, {isPrimary: {value: pointerId === 1}, pointerId: {value: pointerId}});
     return event;
 };
 
@@ -139,6 +140,30 @@ describe('Scene tab', () => {
             ['post', 'b', {force: true, x: 20, y: 20}],
             ['stop', 'b']
         ]);
+    });
+
+    test('holding an arrow key is one move', () => {
+        const frame = open();
+        const key = type => send(frame, new KeyboardEvent(type, {bubbles: true, key: 'ArrowRight'}));
+        key('keydown');
+        key('keydown');
+        key('keyup');
+        expect(made.vm.log).toEqual([
+            ['start', 'a'],
+            ['post', 'a', {force: true, x: 1, y: 0}],
+            ['post', 'a', {force: true, x: 2, y: 0}],
+            ['stop', 'a']
+        ]);
+    });
+
+    test('deleting a sprite while it is dragged leaves nothing being dragged', () => {
+        open();
+        send(made.vm.renderer.canvas, pointer('pointerdown', 240, 180));
+        send(window, pointer('pointermove', 260, 160));
+        made.vm._dragTarget = made.sprites.pop();
+        send(window, pointer('pointermove', 270, 150));
+        expect(made.vm._dragTarget).toBeNull();
+        expect(made.vm.log.filter(([kind]) => kind === 'post')).toHaveLength(1);
     });
 
     test('a drag ends when the scene closes', () => {

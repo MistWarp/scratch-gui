@@ -85,14 +85,17 @@ const useEditingShape = (vm, isRunning) => {
     return state;
 };
 
-const editSprite = (vm, targetId, info) => {
-    vm.startDrag(targetId);
-    vm.postSpriteInfo(info);
-    vm.stopDrag(targetId);
+const finishDrag = (vm, targetId) => {
+    if (vm.runtime.getTargetById(targetId)) {
+        vm.stopDrag(targetId);
+    } else if (vm._dragTarget && vm._dragTarget.id === targetId) {
+        vm._dragTarget = null;
+    }
 };
 
 const useSpriteDrag = (vm, isIdle) => {
     const stopRef = useRef(null);
+    const nudgedRef = useRef(null);
     const stop = useCallback(() => {
         if (stopRef.current) stopRef.current();
     }, []);
@@ -121,14 +124,30 @@ const useSpriteDrag = (vm, isIdle) => {
             window.removeEventListener('pointermove', move);
             window.removeEventListener('pointerup', end);
             window.removeEventListener('pointercancel', end);
-            if (moving) vm.stopDrag(targetId);
+            if (moving) finishDrag(vm, targetId);
         };
         window.addEventListener('pointermove', move);
         window.addEventListener('pointerup', end);
         window.addEventListener('pointercancel', end);
     }, [stop, vm]);
+    const nudge = useCallback((target, across, up) => {
+        if (stopRef.current && nudgedRef.current !== target.id) return;
+        if (!stopRef.current) {
+            nudgedRef.current = target.id;
+            stopRef.current = () => {
+                stopRef.current = null;
+                nudgedRef.current = null;
+                finishDrag(vm, target.id);
+            };
+            vm.startDrag(target.id);
+        }
+        vm.postSpriteInfo({force: true, x: target.x + across, y: target.y + up});
+    }, [vm]);
+    const endNudge = useCallback(() => {
+        if (nudgedRef.current) stop();
+    }, [stop]);
     useEffect(() => stop, [isIdle, stop]);
-    return start;
+    return {endNudge, nudge, start};
 };
 
 const isOnStage = (point, {height, width}) => Math.abs(point.x) < width / 2 && Math.abs(point.y) < height / 2;
@@ -147,7 +166,7 @@ const SceneView = ({customStageSize, intl, isColorPicking, isRunning, vm}) => {
     const [hostRef, stageWidth] = useFittedWidth(customStageSize);
     const frameRef = useRef(null);
     const editing = useEditingShape(vm, isRunning);
-    const startDrag = useSpriteDrag(vm, isIdle);
+    const {endNudge, nudge, start: startDrag} = useSpriteDrag(vm, isIdle);
     const isReady = stageWidth > 0;
     const unit = stageWidth ? width / stageWidth : 1;
 
@@ -161,7 +180,7 @@ const SceneView = ({customStageSize, intl, isColorPicking, isRunning, vm}) => {
 
     const handlePointerDown = useCallback(event => {
         const {canvas} = vm.renderer;
-        if (!isIdle || event.button !== 0 || event.target !== canvas) return;
+        if (!isIdle || !event.isPrimary || event.button !== 0 || event.target !== canvas) return;
         const rect = canvas.getBoundingClientRect();
         const drawable = vm.renderer.pick(event.clientX - rect.left, event.clientY - rect.top);
         const targetId = drawable === -1 ? null : vm.getTargetIdForDrawableId(drawable);
@@ -178,14 +197,14 @@ const SceneView = ({customStageSize, intl, isColorPicking, isRunning, vm}) => {
     }, [isIdle, scenePoint, startDrag, vm]);
 
     const handleKeyDown = useCallback(event => {
-        const nudge = NUDGES[event.key];
+        const direction = NUDGES[event.key];
         const target = vm.editingTarget;
-        if (!nudge || !isIdle || !target || target.isStage || event.target !== event.currentTarget) return;
+        if (!direction || !isIdle || !target || target.isStage || event.target !== event.currentTarget) return;
         event.preventDefault();
         event.stopPropagation();
         const step = event.shiftKey ? BIG_STEP : 1;
-        editSprite(vm, target.id, {force: true, x: target.x + (nudge[0] * step), y: target.y + (nudge[1] * step)});
-    }, [isIdle, vm]);
+        nudge(target, direction[0] * step, direction[1] * step);
+    }, [isIdle, nudge, vm]);
 
     useEffect(() => {
         const frame = frameRef.current;
@@ -209,7 +228,7 @@ const SceneView = ({customStageSize, intl, isColorPicking, isRunning, vm}) => {
     }, [isIdle, isReady, vm]);
 
     const startHandle = useCallback((event, infoFrom) => {
-        if (event.button !== 0) return;
+        if (!event.isPrimary || event.button !== 0) return;
         event.preventDefault();
         event.stopPropagation();
         frameRef.current.focus({preventScroll: true});
@@ -260,7 +279,9 @@ const SceneView = ({customStageSize, intl, isColorPicking, isRunning, vm}) => {
                         ref={frameRef}
                         role="application"
                         tabIndex={isRunning ? null : 0}
+                        onBlur={endNudge}
                         onKeyDown={handleKeyDown}
+                        onKeyUp={endNudge}
                         onPointerDown={handlePointerDown}
                     >
                         <Stage
