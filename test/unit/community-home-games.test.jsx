@@ -44,4 +44,24 @@ describe('home projects grid', () => {
         expect(wrapper.find('div[data-lead=true]')).toHaveLength(leads);
         wrapper.unmount();
     });
+
+    test('shows the featured picks and fills gaps from trending', async () => {
+        const picks = Array.from({length: 7}, (_, index) => ({id: `pick${index}`}));
+        api.featuredProject.mockResolvedValueOnce({project: picks[0], projects: [...picks, {id: 'g1'}]});
+        const wrapper = await render(12);
+        expect(wrapper.find('div[data-game]').map(card => card.prop('data-game')))
+            .toEqual([...picks.map(pick => pick.id), 'g1', 'g0']);
+        wrapper.unmount();
+    });
+
+    test('a full set of picks needs no trending request', async () => {
+        api.explore.mockClear();
+        api.featuredProject.mockResolvedValueOnce({
+            projects: Array.from({length: 9}, (_, index) => ({id: `pick${index}`}))
+        });
+        const wrapper = await render(12);
+        expect(wrapper.find('div[data-game]')).toHaveLength(9);
+        expect(api.explore).not.toHaveBeenCalled();
+        wrapper.unmount();
+    });
 });

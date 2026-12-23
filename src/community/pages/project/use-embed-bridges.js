@@ -1,6 +1,7 @@
 import {useEffect} from 'react';
 import {cachedFetchBuffer, isContentAddressedFile, preloadContent} from '../../../lib/community/cached-fetch.js';
 import {clearProjectStorage, EMBED_STORAGE_PREFIX, isBlockedProjectStorageKey} from './embed-helpers.js';
+import {warmProjectAssets} from '../../project-assets.js';
 import {local} from '../../../modules/storage';
 
 const parseUrl = url => {
@@ -14,9 +15,24 @@ const parseUrl = url => {
 
 // Serves the project file and its assets to the player frame from this page's cache.
 export const useEmbedFetchBridge = (project, stageFrame) => {
+    const projectJsonUrl = project && project.projectJsonUrl;
+    const assetsBase = project && (project.assetsMirrorBase || project.assetsBase);
+    useEffect(() => {
+        if (!projectJsonUrl) return;
+        let warming = null;
+        let left = false;
+        preloadContent(projectJsonUrl)
+            .then(buffer => {
+                if (!left && buffer) warming = warmProjectAssets(buffer, assetsBase);
+            })
+            .catch(() => null);
+        return () => {
+            left = true;
+            if (warming) warming.stop();
+        };
+    }, [projectJsonUrl, assetsBase]);
     useEffect(() => {
         if (!project || !project.projectJsonUrl) return;
-        preloadContent(project.projectJsonUrl).catch(() => null);
         const assetBases = [project.assetsBase, project.assetsMirrorBase]
             .map(parseUrl)
             .filter(Boolean)

@@ -101,6 +101,7 @@ html:where(.root),
 
 .mw-app-content {
     flex: 1;
+    min-height: 100vh;
 }
 
 /* Focus moves here after each navigation; outlining the whole page would be noise. */
