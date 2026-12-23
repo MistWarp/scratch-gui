@@ -298,6 +298,21 @@ test('direct project uploads omit assets already stored by the server', async ()
     expect(Object.keys(result.files).sort()).toEqual([missing, 'project.json']);
 });
 
+test('an oversized archive is refused using the sizes of stored files', async () => {
+    const zip = new JSZip();
+    const known = '0123456789abcdef0123456789abcdef.png';
+    zip.file('project.json', JSON.stringify({targets: [{name: 'Cat', costumes: [{name: 'run', md5ext: known}]}]}));
+    zip.file(known, new Uint8Array(4096));
+    const project = await zip.generateAsync({type: 'blob', compression: 'DEFLATE'});
+    window.fetch = jest.fn(() => Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve({ok: true, missing: [], limits: {assetBytes: 8192, projectBytes: 4000}})
+    }));
+
+    await expect(prepareSparseProjectUpload('project-1', project)).rejects.toMatchObject({code: 'project_too_large'});
+});
+
 test('project comments include their selected type', async () => {
     window.fetch = jest.fn(() => Promise.resolve({
         ok: true,

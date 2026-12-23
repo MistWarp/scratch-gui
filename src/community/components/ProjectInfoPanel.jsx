@@ -14,18 +14,9 @@ import Button from './ui/Button.jsx';
 import EmptyState from './ui/EmptyState.jsx';
 import IconButton from './ui/IconButton.jsx';
 import Notice from './ui/Notice.jsx';
+import {parseTags} from '../../modules/project-tags';
+import TagSuggestions from './TagSuggestions.jsx';
 import styles from './ProjectInfoPanel.module.css';
-
-const parseTags = text => {
-    const seen = [];
-    text.split(/[\s,]+/).forEach(raw => {
-        const tag = raw.replace(/^#+/, '').trim().toLowerCase();
-        if (tag && !seen.includes(tag) && seen.length < 10) {
-            seen.push(tag);
-        }
-    });
-    return seen;
-};
 
 const creditLink = credit => {
     const url = (credit.url || '').trim();
@@ -342,6 +333,11 @@ const ProjectInfoPanel = ({project, onSaved, embedded = false, facts = null}) =>
                                         disabled={saving}
                                         placeholder={communityText('platformer game pixel-art')}
                                         onChange={e => setTagsText(e.target.value)}
+                                    />
+                                    <TagSuggestions
+                                        tags={parseTags(tagsText)}
+                                        disabled={saving}
+                                        onChange={tags => setTagsText(tags.join(' '))}
                                     />
                                     <p className={styles.fieldHint}>{communityText('Up to 10 tags.')}</p>
                                 </div>

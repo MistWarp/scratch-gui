@@ -1,6 +1,7 @@
 import {track} from '../../src/community/analytics';
 import {
-    depthMilestone, rememberVisitProject, touchVisit, trackVisitDepth, trackVisitStart, visitKind, visitProjects
+    depthMilestone, rememberVisitProject, touchVisit, trackVisitDepth, trackVisitStart, visitKind,
+    visitorActed, visitProjects
 } from '../../src/community/visit-analytics.js';
 
 jest.mock('../../src/community/analytics', () => ({
@@ -17,6 +18,29 @@ describe('visit analytics', () => {
         localStorage.clear();
         sessionStorage.clear();
         track.mockClear();
+    });
+
+    test('a visit waits until the visitor does something', () => {
+        trackVisitStart();
+        rememberVisitProject('one');
+        trackVisitDepth(rememberVisitProject('two'));
+        trackVisitStart();
+        expect(track).not.toHaveBeenCalled();
+        window.dispatchEvent(new Event('pointermove'));
+        window.dispatchEvent(new Event('keydown'));
+        expect(sentEvents()).toEqual([{name: 'visit_start', variant: 'new'}]);
+    });
+
+    test('automated browsers are not counted', () => {
+        Object.defineProperty(navigator, 'webdriver', {value: true, configurable: true});
+        try {
+            trackVisitStart();
+            visitorActed();
+            trackVisitDepth(rememberVisitProject('one') + 1);
+            expect(track).not.toHaveBeenCalled();
+        } finally {
+            delete navigator.webdriver;
+        }
     });
 
     test('a device seen on an earlier day is returning', () => {

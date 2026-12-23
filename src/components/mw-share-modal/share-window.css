@@ -137,6 +137,7 @@
 @container (max-width: 440px) {
     .body > button,
     .thumbButtons button,
+    .tags .tag,
     .input {
         min-height: 2.75rem;
     }
@@ -205,6 +206,40 @@
     height: 16px;
     margin: 0;
     accent-color: var(--motion-primary, #855cd6);
+}
+
+.tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $history-gap;
+}
+
+.tag {
+    min-height: 2rem;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--ui-black-transparent, #2c2c33);
+    border-radius: $history-radius;
+    background: transparent;
+    color: var(--text-primary, #eee);
+    font: inherit;
+    font-size: $history-label;
+    cursor: pointer;
+}
+
+.tag[aria-pressed="true"] {
+    border-color: var(--motion-primary, #855cd6);
+    background: color-mix(in srgb, var(--motion-primary, #855cd6) 24%, transparent);
+    font-weight: 600;
+}
+
+.tag:focus-visible {
+    outline: 2px solid var(--motion-primary, #855cd6);
+    outline-offset: 2px;
+}
+
+.tag:disabled {
+    cursor: default;
+    opacity: 0.6;
 }
 
 .notice {

@@ -12,7 +12,7 @@ jest.mock('../../src/lib/community/api.js', () => ({
     createProject: (...args) => mockCreateProject(...args),
     uploadProject: (...args) => mockUploadProject(...args),
     publishProject: jest.fn(),
-    updateProject: jest.fn(),
+    updateProject: jest.fn(() => Promise.resolve({ok: true})),
     checkProjectAssets: (...args) => mockCheckProjectAssets(...args),
     getProject: (...args) => mockGetProject(...args),
     getProjectCommits: (...args) => mockGetProjectCommits(...args),
@@ -74,6 +74,23 @@ describe('MistWarp project upload packaging', () => {
         await expect(publishToMistWarp({vm: {}})).rejects.toMatchObject({code: 'head_changed'});
         expect(mockUploadProject).not.toHaveBeenCalled();
         expect(mockDeleteRepo).not.toHaveBeenCalled();
+    });
+
+    test('a project over the asset limit is refused before anything is uploaded', async () => {
+        const file = '0123456789abcdef0123456789abcdef.png';
+        mockCheckProjectAssets.mockResolvedValue({missing: [file], limits: {assetBytes: 4, projectBytes: 100}});
+        const vm = {saveProjectSb3DontZip: () => ({'project.json': '{"targets":[]}', [file]: new Uint8Array(5)})};
+        await expect(publishToMistWarp({vm, title: 'Big'})).rejects.toMatchObject({code: 'project_too_large'});
+        expect(mockUploadProject).not.toHaveBeenCalled();
+    });
+
+    test('chosen tags are sent when a new project will be shared', async () => {
+        const vm = {saveProjectSb3DontZip: () => ({'project.json': '{"targets":[]}'})};
+        await publishToMistWarp({vm, title: 'Draft', tags: ['games']});
+        expect(mockCreateProject).toHaveBeenLastCalledWith({title: 'Draft'});
+        rememberPlatformProject(null);
+        await publishToMistWarp({vm, title: 'Shared', tags: ['games'], share: true, shareProject: jest.fn()});
+        expect(mockCreateProject).toHaveBeenLastCalledWith({title: 'Shared', tags: ['games']});
     });
 
     test('the successful upload establishes the base for the next save', async () => {

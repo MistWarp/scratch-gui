@@ -30,6 +30,7 @@ import {
     touchUnsavedBackup,
     waitForQuietMoment
 } from '../lib/mw/device-backups.js';
+import {trackDaily} from '../community/analytics.js';
 import log from '../lib/utils/log';
 import {sleep} from '../lib/utils/async.js';
 import downloadBlob from '../lib/utils/download-blob.js';
@@ -356,6 +357,7 @@ export class TWRestorePointManager extends React.Component {
         })
             .then(() => {
                 detachWorkspace(this.props.vm);
+                trackDaily('backup_restored');
                 this.props.onFinishLoadingRestorePoint(true, this.props.loadingState);
                 // Recovered work was never saved, so keep warning before it is lost again.
                 if (unsavedWork) this.props.onProjectChanged();

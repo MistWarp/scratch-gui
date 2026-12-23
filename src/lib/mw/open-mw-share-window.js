@@ -45,7 +45,7 @@ const openMistWarpShareWindow = ({vm, initialTitle, initialError, initialMessage
             action === 'remix' ? 'Remix to MistWarp' :
                 action === 'update' ? 'Update MistWarp project' : 'Save to MistWarp',
         width: action === 'update' ? 540 : 460,
-        height: action === 'update' ? (initialError ? 334 : 300) : 430,
+        height: action === 'update' ? (initialError ? 334 : 300) : 520,
         minWidth: 360,
         minHeight: 300,
         className: 'mw-share-window',

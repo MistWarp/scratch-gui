@@ -26,7 +26,7 @@ import scrollToAnchorWithRetry from '../scroll-to-anchor.js';
 import styles from './Project.module.css';
 import RelatedProjects, {rememberProject} from '../components/RelatedProjects.jsx';
 import {track} from '../analytics';
-import {touchVisit, trackVisitDepth} from '../visit-analytics';
+import {trackVisitDepth, visitorActed} from '../visit-analytics';
 import {rememberPlay} from '../recent-plays';
 import {fullTime, isoTime, projectPublishedAt, projectUpdatedAt} from '../project-times.js';
 import {
@@ -118,7 +118,7 @@ const Project = () => {
         unsandboxed, setUnsandboxed, confirmUnsandboxed, setConfirmUnsandboxed, runUnsandboxed, confirmRunUnsandboxed
     } = useStageContent(id, project, stageFrame, () => {
         if (userLoading) return;
-        touchVisit();
+        visitorActed();
         if (!user && project && projectLoadContext === id && !project.isOwner) rememberPlay(project);
     });
     const owner = project && project.owner;

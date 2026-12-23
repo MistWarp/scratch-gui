@@ -29,6 +29,7 @@ import {track} from '../../community/analytics.js';
 import {isStudentSession} from '../../lib/rotur/student-flag.js';
 import {projectPageUrl} from '../../lib/community/developer-view-url.js';
 import {isCodeMode} from '../../lib/editor-visibility.js';
+import {SUGGESTED_TAGS, toggleTag} from '../../modules/project-tags';
 import {projectSession} from '../../modules/project-session';
 import Button from '../button/button.jsx';
 import styles from './share-window.css';
@@ -228,6 +229,11 @@ const messages = defineMessages({
         description: 'Checkbox in the save window that shares the project on MistWarp after it is saved',
         id: 'mw.shareWindow.shareToggle'
     },
+    tagsLabel: {
+        defaultMessage: 'Tags help people find it',
+        description: 'Label above the tag buttons in the save window, shown when the project will be shared',
+        id: 'mw.shareWindow.tagsLabel'
+    },
     remixCredit: {
         defaultMessage: 'Remix of {title} by {owner}.',
         description: 'Line in the remix window naming the original project and its creator',
@@ -284,6 +290,25 @@ const messages = defineMessages({
     }
 });
 
+const tagMessages = defineMessages({
+    games: {defaultMessage: 'Games', description: 'Tag for games', id: 'mw.shareWindow.tag.games'},
+    multiplayer: {
+        defaultMessage: 'Multiplayer',
+        description: 'Tag for projects people play together',
+        id: 'mw.shareWindow.tag.multiplayer'
+    },
+    mobile: {
+        defaultMessage: 'Plays on phones',
+        description: 'Tag for projects that work on a phone',
+        id: 'mw.shareWindow.tag.mobile'
+    },
+    animation: {defaultMessage: 'Animation', description: 'Tag for animations', id: 'mw.shareWindow.tag.animation'},
+    art: {defaultMessage: 'Art', description: 'Tag for art', id: 'mw.shareWindow.tag.art'},
+    music: {defaultMessage: 'Music', description: 'Tag for music', id: 'mw.shareWindow.tag.music'},
+    tools: {defaultMessage: 'Tools', description: 'Tag for useful tools', id: 'mw.shareWindow.tag.tools'},
+    tutorial: {defaultMessage: 'Tutorials', description: 'Tag for tutorials', id: 'mw.shareWindow.tag.tutorial'}
+});
+
 const REMIX_SUFFIX = ' remix';
 
 const remixTitle = title => {
@@ -331,6 +356,7 @@ class ShareWindow extends React.Component {
         this.state = {
             title: props.action === 'remix' ? remixTitle(props.initialTitle) : (props.initialTitle || 'Untitled'),
             share: (props.action === 'remix' || Boolean(this.scratchOrigin)) && !props.student,
+            tags: [],
             changeMessage: props.initialMessage || '',
             historyProblem: props.action === 'update' ? historyProblem(props.initialError) : null,
             backup: null,
@@ -383,6 +409,9 @@ class ShareWindow extends React.Component {
     }
     handleShareChange (event) {
         this.setState({share: event.target.checked});
+    }
+    handleToggleTag (tag) {
+        this.setState(state => ({tags: toggleTag(state.tags, tag)}));
     }
     handleChangeMessage (event) {
         this.setState({changeMessage: event.target.value});
@@ -614,6 +643,7 @@ class ShareWindow extends React.Component {
                 onHistoryBackup: this.handleBackup,
                 thumbnailBlob,
                 share: !isUpdate && !this.props.student && this.state.share,
+                tags: this.state.tags,
                 shareProject,
                 titleForNewOnly: this.props.action === 'remix',
                 updateOnly: isUpdate,
@@ -1087,6 +1117,30 @@ class ShareWindow extends React.Component {
                             <span>{intl.formatMessage(messages.shareToggle)}</span>
                         </label>
                     )}
+                    {this.props.action === 'save' && this.state.share && !this.props.student ? (
+                        <React.Fragment>
+                            <div
+                                className={styles.label}
+                                id="mw-share-tags"
+                            >{intl.formatMessage(messages.tagsLabel)}</div>
+                            <div
+                                className={styles.tags}
+                                role="group"
+                                aria-labelledby="mw-share-tags"
+                            >
+                                {SUGGESTED_TAGS.map(tag => (
+                                    <button
+                                        key={tag}
+                                        type="button"
+                                        className={styles.tag}
+                                        aria-pressed={this.state.tags.includes(tag)}
+                                        disabled={!!this.state.status}
+                                        onClick={() => this.handleToggleTag(tag)}
+                                    >{intl.formatMessage(tagMessages[tag])}</button>
+                                ))}
+                            </div>
+                        </React.Fragment>
+                    ) : null}
                     {this.state.notice ? (
                         <div className={styles.notice}>{this.state.notice}</div>
                     ) : null}

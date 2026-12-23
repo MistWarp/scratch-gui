@@ -10,6 +10,7 @@ import {setFileHandle} from '../reducers/tw';
 import {getIsShowingProject} from '../reducers/project-state';
 import log from '../lib/utils/log';
 import {projectFilename} from '../lib/utils/safe-filename.js';
+import {trackDaily} from '../community/analytics.js';
 import {guardSavedCallback} from '../lib/mw/smart-save.js';
 
 // from sb-file-uploader-hoc.jsx
@@ -91,6 +92,7 @@ class SB3Downloader extends React.Component {
     finishedSaving (onProjectUnchanged = this.props.onProjectUnchanged) {
         onProjectUnchanged();
         this.props.onShowSaveSuccessAlert();
+        trackDaily('project_saved', {variant: 'download'});
         if (this.props.onSaveFinished) {
             this.props.onSaveFinished();
         }
