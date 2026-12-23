@@ -350,6 +350,7 @@ const GUIComponent = props => {
                                 isMobileEditor={isMobileEditor}
                                 isPlayerOnly={isPlayerOnly}
                                 isRtl={isRtl}
+                                isStageHidden={isStageHidden}
                                 locale={locale}
                                 mobileEditorView={mobileEditorView}
                                 paletteBesideCode={paletteBesideCode}

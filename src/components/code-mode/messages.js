@@ -246,15 +246,15 @@ export default defineMessages({
         defaultMessage: 'Could not show these scripts as text: {message}',
         description: 'Header message when a sprite cannot be converted to text'
     },
-    runAll: {
-        id: 'mw.codeMode.runAll',
-        defaultMessage: 'Run all',
-        description: 'Button that runs the green flag scripts of the open sprite'
+    runSprite: {
+        id: 'mw.codeMode.runSprite',
+        defaultMessage: 'Run this sprite',
+        description: 'Menu item that runs the green flag scripts of the open sprite'
     },
-    stop: {
-        id: 'mw.codeMode.stop',
-        defaultMessage: 'Stop',
-        description: 'Button that stops the scripts of the open sprite'
+    stopSprite: {
+        id: 'mw.codeMode.stopSprite',
+        defaultMessage: 'Stop this sprite',
+        description: 'Menu item that stops the scripts of the open sprite'
     },
     showBlock: {
         id: 'mw.codeMode.showBlock',
@@ -867,6 +867,16 @@ export default defineMessages({
         defaultMessage: 'Block palette',
         description: 'Toggle button that shows the block palette next to the code, to drag blocks into it'
     },
+    paletteShort: {
+        id: 'mw.codeMode.paletteShort',
+        defaultMessage: 'Palette',
+        description: 'Short text on the button that shows the block palette next to the code'
+    },
+    blocksShort: {
+        id: 'mw.codeMode.blocksShort',
+        defaultMessage: 'Blocks',
+        description: 'Short text on the button that shows the block editor next to the code'
+    },
     blocksBeside: {
         id: 'mw.codeMode.blocksBeside',
         defaultMessage: 'Show blocks',
@@ -876,11 +886,6 @@ export default defineMessages({
         id: 'mw.codeMode.chooseSprite',
         defaultMessage: 'Choose a sprite to edit',
         description: 'Tooltip of the button that shows the sprite being edited in Code mode and opens a list of sprites'
-    },
-    notLive: {
-        id: 'mw.codeMode.notLive',
-        defaultMessage: '{count, plural, one {# problem} other {# problems}}, not live yet',
-        description: 'Header message while the text has errors, so the project keeps the previous version'
     },
     heldChanges: {
         id: 'mw.codeMode.heldChanges',

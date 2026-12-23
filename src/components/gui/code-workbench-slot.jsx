@@ -6,7 +6,7 @@ import LoadingSpinner from '../tw-loading-spinner/spinner.jsx';
 import styles from './gui.css';
 import {getGuiComponents} from './gui-components';
 
-const CodeWorkbenchSlot = ({canShowBlocks, isHidden}) => {
+const CodeWorkbenchSlot = ({canShowBlocks, isHidden, spritePaneVisible}) => {
     const {CodeWorkbench} = getGuiComponents();
     return (
         <div
@@ -15,7 +15,10 @@ const CodeWorkbenchSlot = ({canShowBlocks, isHidden}) => {
             })}
         >
             <React.Suspense fallback={<LoadingSpinner />}>
-                <CodeWorkbench canShowBlocks={canShowBlocks} />
+                <CodeWorkbench
+                    canShowBlocks={canShowBlocks}
+                    spritePaneVisible={spritePaneVisible}
+                />
             </React.Suspense>
         </div>
     );
@@ -23,7 +26,8 @@ const CodeWorkbenchSlot = ({canShowBlocks, isHidden}) => {
 
 CodeWorkbenchSlot.propTypes = {
     canShowBlocks: PropTypes.bool,
-    isHidden: PropTypes.bool
+    isHidden: PropTypes.bool,
+    spritePaneVisible: PropTypes.bool
 };
 
 export default CodeWorkbenchSlot;

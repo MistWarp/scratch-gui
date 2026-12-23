@@ -44,7 +44,22 @@ const EditorTabs = props => {
     const {activeKey, intl, previewKey, tabs} = props;
     const [dropAt, setDropAt] = useState(null);
     const explorerLabel = intl.formatMessage(messages.toggleExplorer);
-    const paletteLabel = intl.formatMessage(messages.palette);
+    const besideCode = [
+        {
+            Icon: Shapes,
+            label: messages.palette,
+            name: messages.paletteShort,
+            pressed: props.paletteOpen,
+            onToggle: props.onTogglePalette
+        },
+        {
+            Icon: BlocksIcon,
+            label: messages.blocksBeside,
+            name: messages.blocksShort,
+            pressed: props.blocksOpen,
+            onToggle: props.onToggleBlocks
+        }
+    ].filter(item => item.onToggle);
     return (
         <div className={classNames(styles.tabStrip, {[styles.tabStripUnfocused]: !props.focused})}>
             {props.onToggleExplorer ? (
@@ -57,18 +72,6 @@ const EditorTabs = props => {
                     onClick={props.onToggleExplorer}
                 >
                     <PanelLeft size={15} />
-                </button>
-            ) : null}
-            {props.onTogglePalette ? (
-                <button
-                    aria-label={paletteLabel}
-                    aria-pressed={props.paletteOpen}
-                    className={styles.iconButton}
-                    title={paletteLabel}
-                    type="button"
-                    onClick={props.onTogglePalette}
-                >
-                    <Shapes size={15} />
                 </button>
             ) : null}
             {props.sprite ? (
@@ -182,12 +185,31 @@ const EditorTabs = props => {
                     );
                 })}
             </div>
+            {besideCode.length ? (
+                <div className={styles.buttonGroup}>
+                    {besideCode.map(({Icon, label, name, pressed, onToggle}) => (
+                        <button
+                            aria-label={intl.formatMessage(label)}
+                            aria-pressed={pressed}
+                            className={styles.stripButton}
+                            key={label.id}
+                            title={intl.formatMessage(label)}
+                            type="button"
+                            onClick={onToggle}
+                        >
+                            <Icon size={14} />
+                            <span>{intl.formatMessage(name)}</span>
+                        </button>
+                    ))}
+                </div>
+            ) : null}
         </div>
     );
 };
 
 EditorTabs.propTypes = {
     activeKey: PropTypes.string,
+    blocksOpen: PropTypes.bool,
     explorerHint: PropTypes.string,
     explorerOpen: PropTypes.bool,
     focused: PropTypes.bool,
@@ -213,6 +235,7 @@ EditorTabs.propTypes = {
     onTabDragEnd: PropTypes.func,
     onTabDragStart: PropTypes.func,
     onTabDrop: PropTypes.func,
+    onToggleBlocks: PropTypes.func,
     onToggleExplorer: PropTypes.func,
     onTogglePalette: PropTypes.func,
     paletteOpen: PropTypes.bool

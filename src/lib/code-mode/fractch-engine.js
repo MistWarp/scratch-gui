@@ -7,6 +7,7 @@ import {
     toReplaceChange
 } from './fractch-adapter.js';
 import {textFacts} from './text-facts.js';
+import {placeScripts} from '../../modules/script-placement';
 
 const now = () => (typeof performance === 'undefined' ? Date.now() : performance.now());
 
@@ -62,10 +63,9 @@ const replacedInPlace = (parsed, result, previous) => {
     return pairs;
 };
 
-const keepLivePositions = (scope, targetId, parsed, result, change, previous) => {
+const positionScripts = (scope, targetId, parsed, result, change, previous) => {
     const paired = (result.changed || []).filter(item => item.topId && item.newTopId)
         .concat(replacedInPlace(parsed, result, previous));
-    if (!paired.length) return change;
     const target = (scope.targets || []).find(entry => entry.id === targetId);
     const live = target && target.blocks;
     if (!live) return change;
@@ -73,6 +73,7 @@ const keepLivePositions = (scope, targetId, parsed, result, change, previous) =>
         .map(script => script.span[0]));
     const scripts = (result.sourceMap && result.sourceMap.scripts) || {};
     let blocks = null;
+    const replaced = new Set(paired.map(item => item.newTopId));
     for (const {topId, newTopId} of paired) {
         const range = scripts[newTopId];
         const block = change.blocks[newTopId];
@@ -80,6 +81,16 @@ const keepLivePositions = (scope, targetId, parsed, result, change, previous) =>
         if (!range || !unplaced.has(range.from) || !block || !old || typeof old.x !== 'number') continue;
         blocks = blocks || {...change.blocks};
         blocks[newTopId] = {...block, x: old.x, y: old.y};
+    }
+    const fresh = Object.keys(scripts)
+        .filter(id => change.blocks[id] && !replaced.has(id) && unplaced.has(scripts[id].from))
+        .sort((a, b) => scripts[a].from - scripts[b].from);
+    if (fresh.length) {
+        blocks = blocks || {...change.blocks};
+        const others = {...live, ...blocks};
+        for (const id of ((result.removed && result.removed.scripts) || []).concat(fresh)) delete others[id];
+        for (const {topId} of paired) delete others[topId];
+        for (const [id, place] of placeScripts(others, blocks, fresh)) blocks[id] = {...blocks[id], ...place};
     }
     return blocks ? {...change, blocks} : change;
 };
@@ -143,7 +154,7 @@ const createEngine = () => {
             verifyRoundTrip,
             parsed: {text: source, value: parsed}
         });
-        const change = keepLivePositions(scope, targetId, parsed, result, stripKeptBlocks(toReplaceChange(result)),
+        const change = positionScripts(scope, targetId, parsed, result, stripKeptBlocks(toReplaceChange(result)),
             previous);
         return {
             result,

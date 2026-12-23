@@ -31,6 +31,7 @@ import {
     Mic,
     Paintbrush,
     Pencil,
+    Play,
     Redo2,
     ReplaceAll,
     Rows2,
@@ -38,6 +39,7 @@ import {
     SearchCode,
     ShieldAlert,
     Shuffle,
+    Square,
     Trash2,
     Undo2,
     Upload,
@@ -374,9 +376,9 @@ class CodeWorkbench extends React.Component {
             'handleProjectLoaded',
             'handleRefreshEntries',
             'handleRootMenu',
-            'handleRunAll',
+            'handleRunSprite',
             'handleSoundRecorded',
-            'handleStop',
+            'handleStopSprite',
             'handleTabContextMenu',
             'handleTextContextMenu',
             'handleTextsChanged',
@@ -2219,15 +2221,17 @@ class CodeWorkbench extends React.Component {
         switch (row.type) {
         case 'target':
             items = row.isStage ? [newFile('')] : [newFile(''), rename, duplicate, remove, exportItem];
-            items.push({
-                label: m(messages.revealInSpritePane),
-                icon: Crosshair,
-                separator: true,
-                onClick: () => {
-                    vm.setEditingTarget(row.targetId);
-                    if (!row.isStage) dispatch(highlightTarget(row.targetId));
-                }
-            });
+            if (this.props.spritePaneVisible) {
+                items.push({
+                    label: m(messages.revealInSpritePane),
+                    icon: Crosshair,
+                    separator: true,
+                    onClick: () => {
+                        vm.setEditingTarget(row.targetId);
+                        if (!row.isStage) dispatch(highlightTarget(row.targetId));
+                    }
+                });
+            }
             break;
         case 'script':
             items = row.file ?
@@ -2588,15 +2592,26 @@ class CodeWorkbench extends React.Component {
                 onClick: () => {
                     if (navigator.clipboard) navigator.clipboard.writeText(selected).catch(() => {});
                 }
+            },
+            {
+                label: intl.formatMessage(messages.runSprite),
+                icon: Play,
+                separator: true,
+                onClick: this.handleRunSprite
+            },
+            {
+                label: intl.formatMessage(messages.stopSprite),
+                icon: Square,
+                onClick: this.handleStopSprite
             }
         ]);
     }
-    handleRunAll () {
+    handleRunSprite () {
         const tab = this.activeTab();
         const target = tab && tab.targetId ? this.props.vm.runtime.getTargetById(tab.targetId) : null;
         if (target) this.whenLive(() => this.props.vm.runtime.startHats('event_whenflagclicked', null, target));
     }
-    handleStop () {
+    handleStopSprite () {
         const tab = this.activeTab();
         const target = tab && tab.targetId ? this.props.vm.runtime.getTargetById(tab.targetId) : null;
         if (target) this.props.vm.runtime.stopForTarget(target);
@@ -3145,7 +3160,7 @@ class CodeWorkbench extends React.Component {
             this.editText(tab.targetId, {text: applyChanges(state.doc, set), changes: set});
         }
     }
-    textMessages (targetId, state, tab = null) {
+    textMessages (targetId, state, tab) {
         const {intl} = this.props;
         const m = (descriptor, values) => intl.formatMessage(descriptor, values);
         const items = [];
@@ -3195,14 +3210,13 @@ class CodeWorkbench extends React.Component {
                 }
             });
         }
-        const counts = severityCounts(state.diagnostics);
-        if (counts.errors) {
-            const here = tab ? severityCounts(this.fileDiagnostics(state, tab, this.tabProjection(tab))).errors : 1;
+        const errorsHere = severityCounts(this.fileDiagnostics(state, tab, this.tabProjection(tab))).errors;
+        if (!errorsHere && severityCounts(state.diagnostics).errors) {
             items.push({
                 key: 'problems',
                 icon: CircleAlert,
                 error: true,
-                text: here ? m(messages.notLive, {count: counts.errors}) : m(messages.otherFilesDirty),
+                text: m(messages.otherFilesDirty),
                 action: {label: m(messages.showProblems), onClick: () => this.handlePanelTab('problems')}
             });
         }
@@ -3456,7 +3470,6 @@ class CodeWorkbench extends React.Component {
             const ready = Boolean(projection);
             return (
                 <TextTab
-                    blocksVisible={this.props.blocksBeside}
                     completion={this.completion}
                     dark={this.props.dark}
                     diagnostics={this.fileDiagnostics(state, tab, projection)}
@@ -3474,9 +3487,6 @@ class CodeWorkbench extends React.Component {
                     onContextMenu={this.handleTextContextMenu}
                     onFix={diagnostic => this.handleFix(tab, diagnostic)}
                     onReady={view => this.handleEditorReady(tab, view)}
-                    onRunAll={this.handleRunAll}
-                    onStop={this.handleStop}
-                    onToggleBlocks={this.props.canShowBlocks ? this.handleToggleBlocks : null}
                 />
             );
         }
@@ -3587,7 +3597,7 @@ class CodeWorkbench extends React.Component {
                         focused={!split || group.id === layout.focused}
                         previewKey={group.previewKey}
                         rtl={this.props.isRtl}
-                        sprite={index || explorerVisible ? null : this.chosenSprite()}
+                        sprite={index || explorerVisible || this.props.spritePaneVisible ? null : this.chosenSprite()}
                         tabs={this.tabDescriptors(group)}
                         onActivate={key => this.handleActivateTab(key, group.id)}
                         onChooseSprite={this.handleChooseSprite}
@@ -3597,7 +3607,9 @@ class CodeWorkbench extends React.Component {
                         onTabDragEnd={this.handleTabDragEnd}
                         onTabDragStart={key => this.handleTabDragStart(group.id, key)}
                         onTabDrop={at => this.handleTabDrop(group.id, at)}
+                        blocksOpen={this.props.blocksBeside}
                         paletteOpen={this.props.paletteBeside}
+                        onToggleBlocks={index || !this.props.canShowBlocks ? null : this.handleToggleBlocks}
                         onToggleExplorer={index ? null : this.handleToggleExplorer}
                         onTogglePalette={index || !this.props.canShowBlocks ? null : this.handleTogglePalette}
                     />
@@ -3744,6 +3756,7 @@ CodeWorkbench.propTypes = {
     paletteBeside: PropTypes.bool,
     projectTitle: PropTypes.string,
     reveal: PropTypes.object,
+    spritePaneVisible: PropTypes.bool,
     sprites: PropTypes.object,
     stage: PropTypes.object,
     vm: PropTypes.object.isRequired

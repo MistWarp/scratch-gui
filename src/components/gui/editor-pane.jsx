@@ -37,6 +37,7 @@ const EditorPane = ({
     isMobileEditor,
     isPlayerOnly,
     isRtl,
+    isStageHidden,
     locale,
     mobileEditorView,
     paletteBesideCode,
@@ -125,6 +126,7 @@ const EditorPane = ({
                     <CodeWorkbenchSlot
                         canShowBlocks={!isMobileEditor}
                         isHidden={mobileContentHidden}
+                        spritePaneVisible={!isMobileEditor && !isStageHidden}
                     />
                 ) : null}
             </div>
@@ -161,6 +163,7 @@ EditorPane.propTypes = {
     isMobileEditor: PropTypes.bool,
     isPlayerOnly: PropTypes.bool,
     isRtl: PropTypes.bool,
+    isStageHidden: PropTypes.bool,
     locale: PropTypes.string,
     mobileEditorView: PropTypes.oneOf(Object.values(MOBILE_EDITOR_VIEWS)).isRequired,
     paletteBesideCode: PropTypes.bool,

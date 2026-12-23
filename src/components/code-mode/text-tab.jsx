@@ -4,7 +4,6 @@ import PropTypes from 'prop-types';
 import React, {useEffect, useRef, useState} from 'react';
 import ReactDOM from 'react-dom';
 import {injectIntl, intlShape} from 'react-intl';
-import {Blocks, Play, Square} from 'lucide-react';
 
 import CodeEditor from '../extension-dev/code-editor.jsx';
 import DiffView from './diff-view.jsx';
@@ -81,7 +80,6 @@ MorePopover.propTypes = {
 const MessageSlot = ({intl, items}) => {
     const [moreAnchor, setMoreAnchor] = useState(null);
     const first = items[0] || null;
-    if (!first) return <div className={styles.messageSlot} />;
     const Icon = first.icon;
     const ActionIcon = first.action && first.action.icon;
     return (
@@ -136,9 +134,6 @@ MessageSlot.propTypes = {
 
 const TextTab = props => {
     const {intl, overlay} = props;
-    const runAllLabel = intl.formatMessage(messages.runAll);
-    const stopLabel = intl.formatMessage(messages.stop);
-    const blocksLabel = intl.formatMessage(messages.blocksBeside);
     return (
         <div
             className={styles.textTab}
@@ -146,51 +141,6 @@ const TextTab = props => {
             data-mw-text-tab="true"
             ref={props.containerRef}
         >
-            <div className={styles.headerStrip}>
-                <MessageSlot
-                    intl={intl}
-                    items={props.messages}
-                />
-                <div className={styles.buttonGroup}>
-                    {props.onToggleBlocks ? (
-                        <button
-                            aria-label={blocksLabel}
-                            aria-pressed={props.blocksVisible}
-                            className={styles.stripButton}
-                            title={blocksLabel}
-                            type="button"
-                            onClick={props.onToggleBlocks}
-                        >
-                            <Blocks size={14} />
-                            <span>{blocksLabel}</span>
-                        </button>
-                    ) : null}
-                    {props.onRunAll ? (
-                        <button
-                            aria-label={runAllLabel}
-                            className={styles.stripButton}
-                            title={runAllLabel}
-                            type="button"
-                            onClick={props.onRunAll}
-                        >
-                            <Play size={14} />
-                            <span>{runAllLabel}</span>
-                        </button>
-                    ) : null}
-                    {props.onStop ? (
-                        <button
-                            aria-label={stopLabel}
-                            className={styles.stripButton}
-                            title={stopLabel}
-                            type="button"
-                            onClick={props.onStop}
-                        >
-                            <Square size={13} />
-                            <span>{stopLabel}</span>
-                        </button>
-                    ) : null}
-                </div>
-            </div>
             <div
                 className={styles.textBody}
                 onContextMenu={props.onContextMenu}
@@ -219,12 +169,19 @@ const TextTab = props => {
                     />
                 )}
             </div>
+            {props.messages.length ? (
+                <div className={styles.messageRow}>
+                    <MessageSlot
+                        intl={intl}
+                        items={props.messages}
+                    />
+                </div>
+            ) : null}
         </div>
     );
 };
 
 TextTab.propTypes = {
-    blocksVisible: PropTypes.bool,
     completion: PropTypes.func,
     containerRef: PropTypes.oneOfType([PropTypes.func, PropTypes.object]),
     dark: PropTypes.bool,
@@ -243,10 +200,7 @@ TextTab.propTypes = {
     onChange: PropTypes.func,
     onContextMenu: PropTypes.func,
     onReady: PropTypes.func,
-    onRunAll: PropTypes.func,
-    onStop: PropTypes.func,
-    onFix: PropTypes.func,
-    onToggleBlocks: PropTypes.func
+    onFix: PropTypes.func
 };
 
 TextTab.defaultProps = {
