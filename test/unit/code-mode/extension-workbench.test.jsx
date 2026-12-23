@@ -11,7 +11,7 @@ import {ExtensionDevListener} from '../../../src/containers/extension-dev-listen
 import modalsReducer, {openExtensionManagerModal} from '../../../src/reducers/modals.js';
 import EditorTabs from '../../../src/components/code-mode/editor-tabs.jsx';
 import DockTabs from '../../../src/components/code-mode/dock-tabs.jsx';
-import {REVEAL_IN_CODE, showScene} from '../../../src/reducers/editor-tab.js';
+import {REVEAL_IN_CODE} from '../../../src/reducers/editor-tab.js';
 import extensionDev, {
     addExtensionOutput,
     addRuntimeProblems,
@@ -50,7 +50,12 @@ jest.mock('../../../src/lib/code-mode/text-controller.js', () => {
 });
 
 jest.mock('../../../src/components/code-mode/dock-tabs.jsx', () => () => null);
-jest.mock('../../../src/components/code-mode/scene-view.jsx', () => () => <div data-mw-region="scene" />);
+jest.mock('../../../src/components/code-mode/scene-view.jsx', () => ({isShown}) => (
+    <div
+        data-mw-region="scene"
+        data-shown={isShown}
+    />
+));
 
 jest.mock('../../../src/lib/extension-dev/lint-client.js', () => ({
     createLinter: () => ({lint: () => Promise.resolve([]), dispose: () => {}})
@@ -446,29 +451,41 @@ describe('running script markers', () => {
         phone.unmount();
     });
 
-    test('the scene opens beside the code and closing it gives the stage back', async () => {
-        const dispatch = jest.fn();
-        const wrapper = render({canShowBlocks: true, dispatch, sceneOpen: true});
+    test('the scene is a tab beside the code that cannot be closed, and the green flag shows it', async () => {
+        const wrapper = render({canShowBlocks: true, showsStage: true});
         await flush();
         wrapper.update();
-        expect(wrapper.find('[data-mw-region="scene"]')).toHaveLength(0);
-        wrapper.find(EditorTabs).find('button')
-            .filterWhere(node => node.text() === 'Scene')
-            .simulate('click');
-        expect(dispatch).toHaveBeenCalledWith(showScene(true));
-        expect(wrapper.find('[data-mw-region="scene"]')).toHaveLength(1);
-        expect(wrapper.find(EditorTabs)).toHaveLength(2);
-        wrapper.find(EditorTabs).find('[role="tab"]')
-            .first()
-            .simulate('click');
-        expect(wrapper.find('[data-mw-region="scene"]')).toHaveLength(1);
-        dispatch.mockClear();
-        wrapper.find(EditorTabs).last()
-            .find('[role="tab"] button')
-            .simulate('click');
-        expect(dispatch).toHaveBeenCalledWith(showScene(false));
+        const tabs = () => wrapper.find(EditorTabs).find('[role="tab"]');
+        const scenes = () => {
+            expect(wrapper.find('[data-mw-region="scene"]')).toHaveLength(1);
+            return wrapper.find('[data-shown=true]').length;
+        };
         expect(wrapper.find(EditorTabs)).toHaveLength(1);
-        expect(wrapper.find('[data-mw-region="scene"]')).toHaveLength(0);
+        expect(tabs().first()
+            .text()).toBe('Scene');
+        expect(tabs().first()
+            .find('button')).toHaveLength(0);
+        expect(scenes()).toBe(0);
+        tabs().first()
+            .simulate('click');
+        expect(scenes()).toBe(1);
+        tabs().last()
+            .simulate('click');
+        expect(scenes()).toBe(0);
+        wrapper.instance().handleGameStarted();
+        wrapper.update();
+        expect(scenes()).toBe(1);
+        tabs().last()
+            .simulate('click');
+        wrapper.setProps({isColorPicking: true});
+        wrapper.update();
+        expect(scenes()).toBe(1);
+        wrapper.instance().handleCloseTab('scene');
+        wrapper.update();
+        expect(scenes()).toBe(1);
+        wrapper.setProps({canShowBlocks: false});
+        wrapper.update();
+        expect(tabs().filterWhere(tab => tab.text() === 'Scene')).toHaveLength(0);
         wrapper.unmount();
     });
 });

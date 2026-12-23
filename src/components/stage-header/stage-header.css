@@ -14,6 +14,11 @@
     left: 0;
 }
 
+.stage-header-wrapper.docked {
+    position: relative;
+    flex-shrink: 0;
+}
+
 .stage-header-wrapper-overlay {
     position: fixed;
     background-color: $fullscreen-accent;

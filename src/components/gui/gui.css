@@ -278,8 +278,7 @@
     flex-direction: column;
     min-height: 0;
     overflow: hidden;
-    border-radius: 0.5rem;
-    margin-inline-end: 4px;
+    padding: 0 0 $space $space;
 }
 
 .palette-dock[data-holds-block-drag] {
@@ -296,6 +295,19 @@
 .tabs-palette-only :global(.blocklyZoom),
 .tabs-palette-only :global(.blocklyTrash) {
     display: none;
+}
+
+.tabs-palette-only :global(.injectionDiv),
+.tabs-palette-only :global(.blocklyToolboxDiv) {
+    border-radius: var(--tab-card-corner, $space) $space $space $space !important;
+}
+
+.tabs-palette-only :global(.injectionDiv)::after {
+    border-inline-start-width: 1px;
+}
+
+.tabs-palette-only .palette-footer {
+    border-end-start-radius: $space;
 }
 
 .code-workbench-slot {
@@ -355,9 +367,15 @@
     flex-basis: 0;
 }
 
-.stage-and-target-wrapper.beside-scene {
-    flex: 0 0 19rem;
-    width: 19rem;
+.stage-and-target-wrapper.inspector-dock {
+    flex: 0 0 auto;
+    width: max-content;
+    min-width: 19rem;
+}
+
+.inspector-dock .target-wrapper {
+    contain: inline-size;
+    padding-top: 0;
 }
 
 .stage-and-target-wrapper.stage-hidden {

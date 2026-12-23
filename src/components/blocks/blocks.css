@@ -54,6 +54,17 @@
     border-bottom-left-radius: $space;
 }
 
+.blocks :global(.injectionDiv)::after {
+    position: absolute;
+    inset: 0;
+    z-index: $z-index-workspace-outline;
+    border: 1px solid $ui-black-transparent;
+    border-inline-start-width: 0;
+    border-radius: inherit;
+    content: "";
+    pointer-events: none;
+}
+
 .blocks :global(.blocklySvg) {
     will-change: transform;
 }

@@ -1,15 +1,13 @@
 import bindAll from 'lodash.bindall';
 import PropTypes from 'prop-types';
 import React from 'react';
-import Renderer from 'scratch-render';
 import VM from 'scratch-vm';
 import {connect} from 'react-redux';
 
 import {STAGE_DISPLAY_SIZES} from '../lib/constants/layout-constants';
 import {getEventXY} from '../lib/utils/touch';
 import {afterLiveResize, cancelAfterLiveResize} from '../lib/mw-live-resize';
-import VideoProvider from '../lib/video/video-provider';
-import {BitmapAdapter as V2BitmapAdapter} from '@turbowarp/scratch-svg-renderer';
+import {prepareStageRenderer} from '../lib/stage-renderer.js';
 
 import StageComponent from '../components/stage/stage.jsx';
 
@@ -63,37 +61,8 @@ class Stage extends React.Component {
             colorInfo: null,
             question: openQuestions.get(this.props.vm)
         };
-        if (this.props.vm.renderer) {
-            this.renderer = this.props.vm.renderer;
-            this.canvas = this.renderer.canvas;
-        } else {
-            this.canvas = document.createElement('canvas');
-            this.renderer = new Renderer(
-                this.canvas,
-                -this.props.customStageSize.width / 2,
-                this.props.customStageSize.width / 2,
-                -this.props.customStageSize.height / 2,
-                this.props.customStageSize.height / 2
-            );
-            this.props.vm.setStageSize(
-                this.props.customStageSize.width,
-                this.props.customStageSize.height
-            );
-            this.props.vm.attachRenderer(this.renderer);
-
-            // Only attach a video provider once because it is stateful
-            this.props.vm.setVideoProvider(new VideoProvider());
-
-            // Calling draw a single time before any project is loaded just makes
-            // the canvas white instead of solid black–needed because it is not
-            // possible to use CSS to style the canvas to have a different
-            // default color
-            this.props.vm.renderer.draw();
-
-            // tw: handle changes to high quality pen
-            this.props.vm.renderer.on('UseHighQualityRenderChanged', this.props.onHighQualityPenChanged);
-        }
-        this.props.vm.attachV2BitmapAdapter(new V2BitmapAdapter());
+        this.renderer = prepareStageRenderer(this.props);
+        this.canvas = this.renderer.canvas;
     }
     componentDidMount () {
         this.attachRectEvents();
@@ -505,7 +474,7 @@ Stage.defaultProps = {
     useEditorDragStyle: true
 };
 
-const mapStateToProps = state => ({
+const mapStateToProps = (state, ownProps) => ({
     highQualityPen: state.scratchGui.tw.highQualityPen,
     customStageSize: state.scratchGui.customStageSize,
     disableEditingTargetChange: (
@@ -513,7 +482,7 @@ const mapStateToProps = state => ({
         state.scratchGui.mode.isEmbedded ||
         state.scratchGui.mode.isPlayerOnly
     ),
-    isColorPicking: state.scratchGui.colorPicker.active,
+    isColorPicking: state.scratchGui.colorPicker.active && !ownProps.isHidden,
     isFullScreen: state.scratchGui.mode.isFullScreen || state.scratchGui.mode.isEmbedded,
     isPlayerOnly: state.scratchGui.mode.isPlayerOnly,
     isRtl: state.locales.isRtl,

@@ -36,11 +36,6 @@ export default defineMessages({
         defaultMessage: 'Scene',
         description: 'Tab that shows the stage at a large size, to arrange sprites on it'
     },
-    sceneTooltip: {
-        id: 'mw.codeMode.sceneTooltip',
-        defaultMessage: 'Open the stage in the editor area to arrange sprites on it',
-        description: 'Tooltip of the button that opens the Scene tab in Code mode'
-    },
     sceneHint: {
         id: 'mw.codeMode.sceneHint',
         defaultMessage: 'Scene. Click a sprite to select it, then drag it or use the arrow keys to move it.',
@@ -762,8 +757,8 @@ export default defineMessages({
     },
     arrangeSingle: {
         id: 'mw.codeMode.arrangeSingle',
-        defaultMessage: 'Files in one group',
-        description: 'Arrange menu item that puts every open file back into a single editor group'
+        defaultMessage: 'All tabs in one group',
+        description: 'Arrange menu item that puts every open tab back into a single editor group'
     },
     resizeGroups: {
         id: 'mw.codeMode.resizeGroups',

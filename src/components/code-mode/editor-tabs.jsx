@@ -16,6 +16,7 @@ import {
     X
 } from 'lucide-react';
 
+import guiStyles from '../gui/gui.css';
 import messages from './messages.js';
 import styles from './workbench.css';
 
@@ -108,7 +109,8 @@ const EditorTabs = props => {
                     return (
                         <div
                             aria-selected={active}
-                            className={classNames(styles.editorTab, {
+                            className={classNames(guiStyles.tab, styles.editorTab, {
+                                [guiStyles.tabSelected]: active,
                                 [styles.editorTabActive]: active,
                                 [styles.editorTabPreview]: tab.key === previewKey,
                                 [styles.editorTabDropBefore]: dropAt === index,
@@ -150,38 +152,31 @@ const EditorTabs = props => {
                                 if (event.button === 1) event.preventDefault();
                             }}
                         >
-                            <Icon size={13} />
-                            <span className={styles.editorTabTitle}>{tab.title}</span>
-                            {tab.detail ? <span className={styles.editorTabDetail}>{tab.detail}</span> : null}
-                            {tab.dirty ? <span className={styles.dirtyDot} /> : null}
-                            <button
-                                aria-label={intl.formatMessage(messages.close)}
-                                className={styles.tabClose}
-                                tabIndex={-1}
-                                title={intl.formatMessage(messages.close)}
-                                type="button"
-                                onClick={event => {
-                                    event.stopPropagation();
-                                    props.onClose(tab.key);
-                                }}
-                            >
-                                <X size={12} />
-                            </button>
+                            <Icon size={16} />
+                            {tab.kind === 'scene' ? <span>{tab.title}</span> : (
+                                <div className={styles.editorTabTitle}>{tab.title}</div>
+                            )}
+                            {tab.detail ? <div className={styles.editorTabDetail}>{tab.detail}</div> : null}
+                            {tab.dirty ? <div className={styles.dirtyDot} /> : null}
+                            {tab.kind === 'scene' ? null : (
+                                <button
+                                    aria-label={intl.formatMessage(messages.close)}
+                                    className={styles.tabClose}
+                                    tabIndex={-1}
+                                    title={intl.formatMessage(messages.close)}
+                                    type="button"
+                                    onClick={event => {
+                                        event.stopPropagation();
+                                        props.onClose(tab.key);
+                                    }}
+                                >
+                                    <X size={12} />
+                                </button>
+                            )}
                         </div>
                     );
                 })}
             </div>
-            {props.onShowScene ? (
-                <button
-                    className={styles.sceneButton}
-                    title={intl.formatMessage(messages.sceneTooltip)}
-                    type="button"
-                    onClick={props.onShowScene}
-                >
-                    <Clapperboard size={14} />
-                    {intl.formatMessage(messages.scene)}
-                </button>
-            ) : null}
             {props.onArrange ? (
                 <button
                     aria-haspopup="menu"
@@ -223,7 +218,6 @@ EditorTabs.propTypes = {
     onClose: PropTypes.func.isRequired,
     onContextMenu: PropTypes.func.isRequired,
     onPin: PropTypes.func.isRequired,
-    onShowScene: PropTypes.func,
     onTabDragEnd: PropTypes.func,
     onTabDragStart: PropTypes.func,
     onTabDrop: PropTypes.func,

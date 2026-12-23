@@ -1,11 +1,12 @@
-import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React, {useCallback} from 'react';
 import {connect} from 'react-redux';
+import {Blocks as BlocksIcon, Cat as SpritesIcon} from 'lucide-react';
 import {defineMessages, injectIntl, intlShape} from 'react-intl';
 
 import {isPaletteBesideCode} from '../../lib/editor-visibility.js';
 import {showPaletteBesideCode} from '../../reducers/editor-tab.js';
+import DockTabList from './dock-tab-list.jsx';
 import styles from './dock-tabs.css';
 
 const messages = defineMessages({
@@ -27,34 +28,18 @@ const messages = defineMessages({
 });
 
 const DockTabs = ({children, intl, paletteOpen, onShowPalette}) => {
-    const handleSprites = useCallback(() => onShowPalette(false), [onShowPalette]);
-    const handleBlocks = useCallback(() => onShowPalette(true), [onShowPalette]);
+    const handleSelect = useCallback(index => onShowPalette(index === 1), [onShowPalette]);
     return (
         <div className={styles.dockHeader}>
-            <div
-                aria-label={intl.formatMessage(messages.dockTabs)}
-                className={styles.dockTabs}
-                role="tablist"
-            >
-                <button
-                    aria-selected={!paletteOpen}
-                    className={classNames(styles.dockTab, {[styles.dockTabActive]: !paletteOpen})}
-                    role="tab"
-                    type="button"
-                    onClick={handleSprites}
-                >
-                    {intl.formatMessage(messages.sprites)}
-                </button>
-                <button
-                    aria-selected={paletteOpen}
-                    className={classNames(styles.dockTab, {[styles.dockTabActive]: paletteOpen})}
-                    role="tab"
-                    type="button"
-                    onClick={handleBlocks}
-                >
-                    {intl.formatMessage(messages.blocks)}
-                </button>
-            </div>
+            <DockTabList
+                label={intl.formatMessage(messages.dockTabs)}
+                selectedIndex={paletteOpen ? 1 : 0}
+                tabs={[
+                    {icon: SpritesIcon, title: intl.formatMessage(messages.sprites)},
+                    {icon: BlocksIcon, title: intl.formatMessage(messages.blocks)}
+                ]}
+                onSelect={handleSelect}
+            />
             {children}
         </div>
     );

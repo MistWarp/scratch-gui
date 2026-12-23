@@ -4,7 +4,6 @@ import {connect} from 'react-redux';
 import {injectIntl, intlShape} from 'react-intl';
 
 import Stage from '../../containers/stage.jsx';
-import StageHeader from '../../containers/stage-header.jsx';
 import {STAGE_SIZE_MODES} from '../../lib/constants/layout-constants.js';
 import {isRendererSupported} from '../../lib/utils/tw-environment-support-prober.js';
 import {
@@ -18,7 +17,6 @@ import messages from './messages.js';
 import styles from './scene-view.css';
 
 const BORDER = 2;
-const PADDING = 16;
 const HANDLE = 9;
 const TURN_DISTANCE = 26;
 const DRAG_SLOP = 3;
@@ -36,8 +34,8 @@ const useFittedWidth = ({height, width}) => {
         if (!node) return;
         let frame = null;
         const measure = () => {
-            const across = node.clientWidth - (PADDING * 2) - BORDER;
-            const down = node.clientHeight - PADDING - BORDER;
+            const across = node.clientWidth - BORDER;
+            const down = node.clientHeight - BORDER;
             setFitted(Math.max(0, Math.floor(Math.min(across, down * (width / height)))));
             cancelAnimationFrame(frame);
             frame = requestAnimationFrame(notifyResize);
@@ -54,17 +52,17 @@ const useFittedWidth = ({height, width}) => {
 };
 
 const shapeOnStage = (vm, target) => {
-    const drawable = vm.renderer._allDrawables[target.drawableID];
+    const drawable = vm.renderer && vm.renderer._allDrawables[target.drawableID];
     if (!drawable || !drawable.skin) return null;
     vm.renderer.getBounds(target.drawableID);
     const {rotationCenter, size} = drawable.skin;
     return spriteShapeOf(target, {rotationCenter, size, visiblePixels: drawable._convexHullPoints});
 };
 
-const useEditingShape = (vm, isRunning) => {
+const useEditingShape = (vm, isPaused) => {
     const [state, setState] = useState(null);
     useEffect(() => {
-        if (isRunning) {
+        if (isPaused) {
             setState(null);
             return;
         }
@@ -81,7 +79,7 @@ const useEditingShape = (vm, isRunning) => {
         };
         follow();
         return () => cancelAnimationFrame(frame);
-    }, [isRunning, vm]);
+    }, [isPaused, vm]);
     return state;
 };
 
@@ -160,12 +158,12 @@ const turnLine = (shape, distance, stageSize) => {
         {from: handlePoint(shape, 0), to: above};
 };
 
-const SceneView = ({customStageSize, intl, isColorPicking, isRunning, vm}) => {
+const SceneView = ({customStageSize, intl, isColorPicking, isRunning, isShown, vm}) => {
     const isIdle = !isRunning && !isColorPicking;
     const {height, width} = customStageSize;
     const [hostRef, stageWidth] = useFittedWidth(customStageSize);
     const frameRef = useRef(null);
-    const editing = useEditingShape(vm, isRunning);
+    const editing = useEditingShape(vm, isRunning || !isShown);
     const {endNudge, nudge, start: startDrag} = useSpriteDrag(vm, isIdle);
     const isReady = stageWidth > 0;
     const unit = stageWidth ? width / stageWidth : 1;
@@ -258,17 +256,6 @@ const SceneView = ({customStageSize, intl, isColorPicking, isRunning, vm}) => {
             data-mw-region="scene"
         >
             <div
-                className={styles.header}
-                style={{width: stageWidth + BORDER}}
-            >
-                <StageHeader
-                    hideSizeControls
-                    stageContainerWidth={stageWidth}
-                    stageSize={STAGE_SIZE_MODES.full}
-                    vm={vm}
-                />
-            </div>
-            <div
                 className={styles.host}
                 ref={hostRef}
             >
@@ -285,6 +272,7 @@ const SceneView = ({customStageSize, intl, isColorPicking, isRunning, vm}) => {
                         onPointerDown={handlePointerDown}
                     >
                         <Stage
+                            isHidden={!isShown}
                             stageContainerWidth={stageWidth}
                             stageSize={STAGE_SIZE_MODES.full}
                             vm={vm}
@@ -345,7 +333,12 @@ SceneView.propTypes = {
     intl: intlShape,
     isColorPicking: PropTypes.bool,
     isRunning: PropTypes.bool,
+    isShown: PropTypes.bool,
     vm: PropTypes.object.isRequired
+};
+
+SceneView.defaultProps = {
+    isShown: true
 };
 
 const mapStateToProps = state => ({

@@ -129,18 +129,12 @@ const openInLayout = (layout, tab, {preview = false} = {}) => {
     const focused = focusedGroup(layout);
     const holders = [focused].concat(layout.groups).filter(group => group.tabs.some(item => item.key === tab.key));
     const holder = holders.find(group => !showsScene(group)) || holders[0];
-    if (holder && showsScene(holder) && tab.key !== SCENE_KEY) {
-        const beside = fileGroup(layout);
-        return beside ? moveTab(layout, holder.id, tab.key, beside.id) :
-            placeTab(layout, {fromId: holder.id, side: 'start', tab, toId: holder.id});
+    const beside = fileGroup(layout);
+    if (holder && beside && showsScene(holder) && tab.key !== SCENE_KEY) {
+        return moveTab(layout, holder.id, tab.key, beside.id);
     }
-    const group = holder || fileGroup(layout);
-    if (group) return setGroupTabs(focusGroup(layout, group.id), group.id, openTab(group, tab, {preview}));
-    const placed = placeBeside(layout, tab, focused.id, 'start');
-    return preview ? {
-        ...placed,
-        groups: placed.groups.map(item => (item.id === placed.focused ? {...item, previewKey: tab.key} : item))
-    } : placed;
+    const group = holder || beside || focused;
+    return setGroupTabs(focusGroup(layout, group.id), group.id, openTab(group, tab, {preview}));
 };
 
 const openToSide = (layout, tab) => {
@@ -149,14 +143,18 @@ const openToSide = (layout, tab) => {
     return placeTab(layout, {side: showsScene(beside) ? 'start' : 'end', tab, toId: beside.id});
 };
 
-const openScene = layout => {
-    if (hasScene(layout)) return openInLayout(layout, sceneTab());
-    const focused = focusedGroup(layout);
-    if (!focused.tabs.length || layout.groups.length >= MAX_GROUPS) {
-        return setGroupTabs(layout, focused.id, openTab(focused, sceneTab()));
-    }
-    return placeBeside(layout, sceneTab(), focused.id, 'end');
+const withScene = layout => {
+    if (hasScene(layout)) return layout;
+    const group = groupById(layout, tileIds(layout.tree)[0]);
+    return setGroupTabs(layout, group.id, {
+        ...group,
+        tabs: [sceneTab()].concat(group.tabs),
+        activeKey: group.activeKey || SCENE_KEY
+    });
 };
+
+const revealScene = layout => (layout.groups.some(showsScene) || !hasScene(layout) ?
+    layout : openInLayout(layout, sceneTab()));
 
 const nextGroupId = (layout, id) => {
     const ids = tileIds(layout.tree);
@@ -165,23 +163,18 @@ const nextGroupId = (layout, id) => {
 
 const holdsFiles = group => group.tabs.some(tab => tab.key !== SCENE_KEY);
 
-const joinFiles = layout => {
+const joinTabs = layout => {
     const focused = focusedGroup(layout);
-    const holders = layout.groups.filter(holdsFiles);
-    if (!holders.length) return layout;
-    const kept = [focused].concat(holders).find(group => !showsScene(group)) || holders[0];
     const tabs = new Map();
+    if (hasScene(layout)) tabs.set(SCENE_KEY, sceneTab());
     for (const id of tileIds(layout.tree)) {
-        for (const tab of groupById(layout, id).tabs) if (tab.key !== SCENE_KEY) tabs.set(tab.key, tab);
+        for (const tab of groupById(layout, id).tabs) tabs.set(tab.key, tab);
     }
-    const active = kept.activeKey === SCENE_KEY ? Array.from(tabs.keys())[0] : kept.activeKey;
-    const scene = hasScene(layout);
-    const joinedLayout = {
-        groups: [{...kept, tabs: Array.from(tabs.values()), activeKey: active}],
-        focused: kept.id,
-        tree: kept.id
+    return {
+        groups: [{...focused, tabs: Array.from(tabs.values())}],
+        focused: focused.id,
+        tree: focused.id
     };
-    return scene ? focusGroup(placeBeside(joinedLayout, sceneTab(), kept.id, 'end'), kept.id) : joinedLayout;
 };
 
 const spreadFiles = layout => {
@@ -212,13 +205,17 @@ const spreadFiles = layout => {
 };
 
 const arrangeLayout = (layout, arrangement) => {
-    if (arrangement === 'single') return joinFiles(layout);
+    if (arrangement === 'single') return joinTabs(layout);
     const spread = spreadFiles(layout);
     return {...spread, tree: arrangeTiles(tileIds(spread.tree), arrangement)};
 };
 
-const keepScene = (layout, previous) => (hasScene(previous) && !hasScene(layout) ?
-    focusGroup(openScene(layout), layout.focused) : layout);
+const keepScene = (layout, previous) => {
+    const isTiled = previous.groups.length > 1 &&
+        previous.groups.some(group => showsScene(group) && group.tabs.length === 1);
+    if (!isTiled || hasScene(layout)) return layout;
+    return focusGroup(placeBeside(layout, sceneTab(), focusedGroup(layout).id, 'end'), layout.focused);
+};
 
 const resizeGroups = (layout, {index, path}, position) => {
     const tree = moveDivider(layout.tree, path, index, position);
@@ -253,18 +250,18 @@ export {
     focusGroup,
     focusedGroup,
     groupById,
-    hasScene,
     keepScene,
     mapGroups,
     mountsAssetEditor,
     moveTab,
     nextGroupId,
     openInLayout,
-    openScene,
+    revealScene,
     openToSide,
     placeTab,
     resizeGroups,
     setGroupTabs,
     singleLayout,
-    splitTab
+    splitTab,
+    withScene
 };

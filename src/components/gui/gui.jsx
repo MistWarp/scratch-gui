@@ -75,7 +75,7 @@ const GUIComponent = props => {
     } = useStagePanelLayout({
         customStageSize: props.customStageSize,
         isFullScreen: props.isFullScreen,
-        isStageElsewhere: props.sceneOpen && !props.isFullScreen,
+        isStageElsewhere: props.editorMode === CODE_MODE && !props.isFullScreen,
         onSetStageSize: props.onSetStageSize,
         stageSizeMode: props.stageSizeMode,
         stageSizeRequestId: props.stageSizeRequestId
@@ -103,7 +103,6 @@ const GUIComponent = props => {
         blocksId,
         blocksTabVisible,
         paletteBesideCode,
-        sceneOpen,
         canChangeLanguage,
         canChangeTheme,
         canEditTitle,
@@ -372,7 +371,7 @@ const GUIComponent = props => {
                             />
                             {isMobileEditor ? null : (
                                 <React.Fragment>
-                                    {sceneOpen && !isFullScreen ? null : (
+                                    {codeMode && !isFullScreen ? null : (
                                         <StagePanelResizer
                                             onDoubleClick={handleStagePanelResizeDoubleClick}
                                             onKeyDown={handleStagePanelResizeKeyDown}
@@ -383,7 +382,6 @@ const GUIComponent = props => {
                                         isCodeMode={codeMode}
                                         isFullScreen={isFullScreen}
                                         isRtl={isRtl}
-                                        isSceneOpen={sceneOpen && !isFullScreen}
                                         isStageHidden={isStageHidden}
                                         panelRef={stageAndTargetWrapperRef}
                                         panelStyle={stagePanelStyle}
@@ -451,7 +449,6 @@ GUIComponent.propTypes = {
     basePath: PropTypes.string,
     blocksTabVisible: PropTypes.bool,
     paletteBesideCode: PropTypes.bool,
-    sceneOpen: PropTypes.bool,
     blocksId: PropTypes.string,
     canChangeLanguage: PropTypes.bool,
     canChangeTheme: PropTypes.bool,

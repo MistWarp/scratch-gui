@@ -75,9 +75,9 @@ const closeTab = (state, key) => {
 };
 
 const closeOtherTabs = (state, key) => {
-    const tab = state.tabs.find(item => item.key === key);
-    if (!tab) return state;
-    return {tabs: [tab], activeKey: key, previewKey: state.previewKey === key ? key : null};
+    if (!state.tabs.some(item => item.key === key)) return state;
+    const tabs = state.tabs.filter(item => item.key === key || item.key === SCENE_KEY);
+    return {tabs, activeKey: key, previewKey: state.previewKey === key ? key : null};
 };
 
 const cycleTab = (state, step) => {

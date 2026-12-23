@@ -3,9 +3,10 @@ import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React from 'react';
 import {injectIntl, intlShape} from 'react-intl';
-import {AudioWaveform, Plus} from 'lucide-react';
+import {AudioWaveform, PaintbrushVertical, Plus, Volume2} from 'lucide-react';
 
 import {RenameInput} from './explorer.jsx';
+import DockTabList from './dock-tab-list.jsx';
 import messages from './messages.js';
 import dockStyles from './dock-tabs.css';
 import styles from './workbench.css';
@@ -13,8 +14,12 @@ import styles from './workbench.css';
 const AssetsDock = props => {
     const {activeKey, dropKey, folder, intl, isStage, kind, renamingKey, rows, selectedKey} = props;
     const tabs = [
-        {kind: 'costume', label: isStage ? messages.backdrops : messages.costumes},
-        {kind: 'sound', label: messages.sounds}
+        {
+            icon: PaintbrushVertical,
+            kind: 'costume',
+            title: intl.formatMessage(isStage ? messages.backdrops : messages.costumes)
+        },
+        {icon: Volume2, kind: 'sound', title: intl.formatMessage(messages.sounds)}
     ];
     const addLabel = intl.formatMessage(kind === 'sound' ? messages.addSound :
         (isStage ? messages.addBackdrop : messages.addCostume));
@@ -52,23 +57,11 @@ const AssetsDock = props => {
             data-mw-region="explorer"
         >
             <div className={dockStyles.dockHeader}>
-                <div
-                    className={dockStyles.dockTabs}
-                    role="tablist"
-                >
-                    {tabs.map(tab => (
-                        <button
-                            aria-selected={tab.kind === kind}
-                            className={classNames(dockStyles.dockTab, {[dockStyles.dockTabActive]: tab.kind === kind})}
-                            key={tab.kind}
-                            role="tab"
-                            type="button"
-                            onClick={() => props.onKind(tab.kind)}
-                        >
-                            {intl.formatMessage(tab.label)}
-                        </button>
-                    ))}
-                </div>
+                <DockTabList
+                    selectedIndex={tabs.findIndex(tab => tab.kind === kind)}
+                    tabs={tabs}
+                    onSelect={index => props.onKind(tabs[index].kind)}
+                />
                 <button
                     aria-label={addLabel}
                     className={styles.iconButton}
@@ -80,7 +73,7 @@ const AssetsDock = props => {
                 </button>
             </div>
             <div
-                aria-label={intl.formatMessage(tabs.find(tab => tab.kind === kind).label)}
+                aria-label={tabs.find(tab => tab.kind === kind).title}
                 className={classNames(styles.assetTiles, {[styles.dropHover]: dropKey === folder.key})}
                 role="listbox"
                 onContextMenu={event => {

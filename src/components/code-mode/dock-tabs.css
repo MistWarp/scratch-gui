@@ -1,43 +1,41 @@
+@import "../../css/units.css";
 @import "../../css/colors.css";
 
 .dock-header {
     display: flex;
     align-items: center;
     gap: 0.4rem;
-    height: 2.5rem;
+    height: $stage-menu-height;
     flex-shrink: 0;
-    padding: 0 0.4rem 0 0.75rem;
-    color: $text-primary;
-    background: color-mix(in srgb, $text-primary 5%, $ui-modal-background);
 }
 
 .dock-tabs {
-    display: flex;
     flex: 1;
-    gap: 0.9rem;
+    align-self: stretch;
     min-width: 0;
 }
 
-.dock-tab {
-    padding: 0.25rem 0;
-    border: none;
-    background: transparent;
-    color: color-mix(in srgb, $text-primary 62%, transparent);
-    font: inherit;
-    font-size: 0.8125rem;
-    cursor: pointer;
-}
-
-.dock-tab:hover {
+.dock-tab-list {
+    display: flex;
     color: $text-primary;
+    align-items: flex-end;
+    gap: 0.8rem;
+    position: relative;
+    z-index: 44;
+    height: calc(100% + 1px);
+    margin: 0;
+    padding: 0 0 1px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-weight: 500;
+    scrollbar-width: none;
 }
 
-.dock-tab:focus-visible {
-    border-radius: 4px;
-    outline: 2px solid $looks-secondary;
+.dock-tab-list > li {
+    padding-inline: 0.6rem;
 }
 
-.dock-tab-active {
-    color: $text-primary;
-    font-weight: 600;
+.dock-tab-panel {
+    display: none;
 }

@@ -1,3 +1,4 @@
+@import "../../css/units.css";
 @import "../../css/colors.css";
 @import "../../css/z-index.css";
 
@@ -18,10 +19,14 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
     min-width: 0;
     min-height: 0;
     overflow: hidden;
-    border-radius: 0.5rem;
-    background: $surface;
+    padding: 0 0 $space $space;
+    background: $ui-primary;
     color: $text-primary;
     font-size: 0.8125rem;
+}
+
+.workbench-alone {
+    padding-inline-end: $space;
 }
 
 .workbench-body {
@@ -58,8 +63,7 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
 .icon-button:focus-visible,
 .primary-button:focus-visible,
 .secondary-button:focus-visible,
-.panel-tab:focus-visible,
-.editor-tab:focus-visible {
+.panel-tab:focus-visible {
     outline: 2px solid $accent;
     outline-offset: -2px;
 }
@@ -100,7 +104,6 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
     flex-direction: column;
     flex-shrink: 0;
     min-height: 0;
-    background: $sidebar;
 }
 
 .explorer {
@@ -115,7 +118,6 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
     flex-direction: column;
     height: 38%;
     min-height: 10rem;
-    border-top: 1px solid color-mix(in srgb, $text-primary 10%, transparent);
 }
 
 .asset-tiles {
@@ -126,7 +128,11 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
     gap: 0.25rem;
     min-height: 0;
     overflow: auto;
-    padding: 0 0.5rem 0.5rem;
+    padding: 0.5rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $space;
+    border-start-start-radius: var(--tab-card-corner, $space);
+    background: $surface;
 }
 
 .asset-tile {
@@ -183,6 +189,10 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
     width: 100%;
 }
 
+.dock :global([class*="dock-header"]):has(.explorer-heading) + .tree {
+    border-start-start-radius: $space;
+}
+
 .explorer-heading {
     flex: 1;
     margin: 0;
@@ -194,7 +204,11 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
     flex: 1;
     min-height: 0;
     overflow: auto;
-    padding-bottom: 1rem;
+    padding: 0.35rem 0 1rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $space;
+    border-start-start-radius: var(--tab-card-corner, $space);
+    background: $surface;
     outline: none;
 }
 
@@ -315,9 +329,10 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
 }
 
 .explorer-resizer {
-    width: 4px;
+    width: $space;
     flex-shrink: 0;
     cursor: col-resize;
+    border-radius: $space;
     background: transparent;
 }
 
@@ -330,6 +345,7 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
 .drawer-layer {
     position: absolute;
     inset: 0;
+    inset-inline-start: calc(-1 * $space);
     z-index: 5;
     display: flex;
 }
@@ -337,10 +353,12 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
 .drawer {
     display: flex;
     width: min(18rem, 85%);
+    padding: 0 $space $space;
+    background: $ui-primary;
     box-shadow: 0 4px 24px rgba(0, 0, 0, 0.24);
 }
 
-.drawer > .explorer {
+.drawer > .dock {
     flex: 1;
 }
 
@@ -371,17 +389,18 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
 .group-resizer-stacked {
     position: absolute;
     z-index: 1;
-    background: $raised;
+    border-radius: $space;
+    background: transparent;
     touch-action: none;
 }
 
 .group-resizer {
-    width: 4px;
+    width: $space;
     cursor: col-resize;
 }
 
 .group-resizer-stacked {
-    height: 4px;
+    height: $space;
     cursor: row-resize;
 }
 
@@ -393,8 +412,8 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
     outline: none;
 }
 
-.tab-strip-unfocused .editor-tab-active {
-    color: $muted;
+.tab-strip.tab-strip-unfocused .editor-tab-active {
+    color: $text-primary;
 }
 
 .editor-tab-drop-before::before,
@@ -541,71 +560,51 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
     display: flex;
     align-items: center;
     gap: 0.25rem;
-    height: 2.5rem;
+    height: $stage-menu-height;
     flex-shrink: 0;
-    padding: 0 0.35rem;
-    background: $sidebar;
 }
 
 .tab-list {
     display: flex;
     flex: 1;
+    position: relative;
+    z-index: 1;
     align-self: stretch;
+    margin-bottom: -1px;
+    padding-bottom: 1px;
     align-items: flex-end;
-    gap: 2px;
+    gap: 0.8rem;
     min-width: 0;
     overflow-x: auto;
-    scrollbar-width: thin;
+    overflow-y: hidden;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-weight: 500;
+    scrollbar-width: none;
 }
 
-.editor-tab {
-    position: relative;
-    display: flex;
-    align-items: center;
+.tab-list .editor-tab {
+    flex-grow: 0;
     gap: 0.35rem;
-    height: 2.125rem;
-    max-width: 14rem;
+    max-width: 15rem;
+    overflow: visible;
+}
+
+.tab-list .editor-tab > svg {
     flex-shrink: 0;
-    padding: 0 0.3rem 0 0.65rem;
-    border-radius: 6px 6px 0 0;
-    color: $muted;
-    cursor: pointer;
-    user-select: none;
+    margin: 0;
 }
 
-.scene-button {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    flex-shrink: 0;
-    height: 1.75rem;
-    padding: 0 0.5rem;
-    border: none;
-    border-radius: 6px;
-    background: transparent;
-    color: $muted;
-    font: inherit;
-    cursor: pointer;
+.tab-list .editor-tab:focus:not(:focus-visible) {
+    border-color: $ui-black-transparent;
+    box-shadow: none;
 }
 
-.scene-button:hover {
-    background: $hover;
-    color: $text-primary;
+.tab-list .editor-tab.editor-tab-drop-after::after {
+    display: block;
 }
 
-.scene-button:focus-visible {
-    outline: 2px solid $accent;
-    outline-offset: -2px;
-}
-
-.editor-tab:hover {
-    background: $hover;
-}
-
-.editor-tab-active,
-.editor-tab-active:hover {
-    background: $surface;
-    color: $text-primary;
+.tab-list .editor-tab:focus:not(.editor-tab-drop-after)::after {
+    display: none;
 }
 
 .editor-tab-preview .editor-tab-title {
@@ -635,6 +634,11 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
     flex-shrink: 0;
     border-radius: 50%;
     background: $text-primary;
+}
+
+.tab-close svg {
+    display: block !important;
+    margin: 0 !important;
 }
 
 .tab-close {
@@ -669,6 +673,28 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
     flex: 1;
     min-width: 0;
     min-height: 0;
+    overflow: hidden;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $space;
+    background: $surface;
+}
+
+.editor-area.editor-area-scene {
+    overflow: visible;
+    border: none;
+    background: transparent;
+}
+
+.scene-host {
+    position: absolute;
+    inset: 0;
+    display: flex;
+}
+
+.scene-host-hidden {
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
 }
 
 .empty-editor {
@@ -1150,7 +1176,10 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
     flex-direction: column;
     height: 13rem;
     flex-shrink: 0;
-    background: $sidebar;
+    margin-top: $space;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $space;
+    background: $surface;
 }
 
 .panel-closed {
@@ -1520,7 +1549,6 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
     min-height: 0;
     padding: 1rem;
     overflow: auto;
-    background: $sidebar;
 }
 
 .custom-asset-image {

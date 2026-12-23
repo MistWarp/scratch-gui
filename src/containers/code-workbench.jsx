@@ -69,8 +69,7 @@ import styles from '../components/code-mode/workbench.css';
 import {
     assetEditorActivated,
     consumeReveal,
-    showPaletteBesideCode,
-    showScene
+    showPaletteBesideCode
 } from '../reducers/editor-tab.js';
 import {
     clearExtensionOutput,
@@ -153,7 +152,7 @@ import {
 } from '../modules/block-drop';
 import {lineProblemsExtension} from '../modules/line-problems';
 import {getActiveWorkspace, getScratchBlocks} from '../modules/blocks-registry';
-import {isPaletteBesideCode, isSceneOpen} from '../lib/editor-visibility.js';
+import {isPaletteBesideCode} from '../lib/editor-visibility.js';
 import {
     SCRIPT_FILE,
     describeTab,
@@ -225,20 +224,20 @@ import {
     focusGroup,
     focusedGroup,
     groupById,
-    hasScene,
     keepScene,
     mapGroups,
     mountsAssetEditor,
     moveTab,
     nextGroupId,
     openInLayout,
-    openScene,
+    revealScene,
     openToSide,
     placeTab,
     resizeGroups,
     setGroupTabs,
     singleLayout,
-    splitTab
+    splitTab,
+    withScene
 } from '../lib/code-mode/editor-groups.js';
 import {
     downloadSource,
@@ -289,7 +288,7 @@ const EMPTY = [];
 const keepSelection = event => event.preventDefault();
 
 const EDGE_ZONE = 0.25;
-const TILE_GAP = 4;
+const TILE_GAP = 8;
 const RESIZE_STEP = 0.05;
 
 const percent = share => `${share * 100}%`;
@@ -440,7 +439,7 @@ class CodeWorkbench extends React.Component {
             'handleBlockDropped',
             'handleAddAsset',
             'handleAssetKind',
-            'handleShowScene',
+            'handleGameStarted',
             'handleOpenDebugHelp',
             'handleOutputJump',
             'handleRunUnsandboxed',
@@ -463,7 +462,7 @@ class CodeWorkbench extends React.Component {
         const session = loadSession(projectKey);
         this.state = {
             projectKey,
-            layout: session ? session.layout : singleLayout(),
+            layout: this.fitLayout(session ? session.layout : singleLayout()),
             expanded: session ? session.expanded : {},
             selectedKey: selectedTargetKey(props.editingTarget),
             textsVersion: 0,
@@ -564,6 +563,7 @@ class CodeWorkbench extends React.Component {
         this.assets.attach();
         vm.runtime.on('PROJECT_CHANGED', this.handleProjectChanged);
         vm.runtime.on('PROJECT_LOADED', this.handleProjectLoaded);
+        vm.runtime.on('PROJECT_START', this.handleGameStarted);
         vm.runtime.on('EXTENSION_RELOADED', this.handleRefreshEntries);
         vm.on('EXTENSION_ADDED', this.handleRefreshEntries);
         vm.on('EXTENSION_REMOVED', this.handleRefreshEntries);
@@ -630,7 +630,6 @@ class CodeWorkbench extends React.Component {
         window.addEventListener('pagehide', this.rememberTiles);
         this.startSession();
         this.restoreTiles();
-        this.syncScene();
         this.handleReveal(this.props.reveal);
         this.afterTabsChange({focus: false});
     }
@@ -661,8 +660,8 @@ class CodeWorkbench extends React.Component {
             const known = tab => this.fileTabKnown(tab);
             this.updateLayout(layout => mapGroups(layout, group => pruneTabs(group, known)));
         }
-        if (hasScene(this.state.layout) !== hasScene(prevState.layout) ||
-            this.props.canShowBlocks !== prevProps.canShowBlocks) this.syncScene();
+        if (this.props.canShowBlocks !== prevProps.canShowBlocks) this.updateLayout(layout => layout);
+        if (this.props.isColorPicking && !prevProps.isColorPicking) this.updateLayout(revealScene);
         this.loadExpandedTexts();
         this.syncAssetEditor();
         this.syncActiveView();
@@ -677,6 +676,7 @@ class CodeWorkbench extends React.Component {
         this.assets.detach();
         vm.runtime.off('PROJECT_CHANGED', this.handleProjectChanged);
         vm.runtime.off('PROJECT_LOADED', this.handleProjectLoaded);
+        vm.runtime.off('PROJECT_START', this.handleGameStarted);
         vm.runtime.off('EXTENSION_RELOADED', this.handleRefreshEntries);
         vm.off('EXTENSION_ADDED', this.handleRefreshEntries);
         vm.off('EXTENSION_REMOVED', this.handleRefreshEntries);
@@ -1204,7 +1204,7 @@ class CodeWorkbench extends React.Component {
         this.revealedEarly = false;
         this.restoring = true;
         this.setState(state => {
-            const kept = keepScene(layout, state.layout);
+            const kept = this.fitLayout(keepScene(layout, state.layout));
             return {entries, layout: asked ? openInLayout(kept, asked) : kept};
         }, () => {
             const tab = this.orderedGroups().map(activeTabOf)
@@ -1235,7 +1235,7 @@ class CodeWorkbench extends React.Component {
         this.textExtensions.clear();
         this.setState({
             projectKey,
-            layout: keepScene(session ? session.layout : singleLayout(), this.state.layout),
+            layout: this.fitLayout(keepScene(session ? session.layout : singleLayout(), this.state.layout)),
             expanded: session ? session.expanded : {},
             overlays: {},
             selectedKey: selectedTargetKey(this.props.editingTarget),
@@ -1282,7 +1282,7 @@ class CodeWorkbench extends React.Component {
     }
     updateLayout (fn) {
         this.setState(state => {
-            const layout = fn(state.layout);
+            const layout = this.fitLayout(fn(state.layout));
             return layout === state.layout ? null : {layout};
         });
     }
@@ -1292,17 +1292,11 @@ class CodeWorkbench extends React.Component {
             .map(tab => tab.targetId);
         return Array.from(new Set(ids));
     }
-    handleShowScene () {
-        this.controller.flush();
-        this.updateLayout(openScene);
+    handleGameStarted () {
+        if (!this.props.collaborating) this.updateLayout(revealScene);
     }
-    syncScene () {
-        const open = hasScene(this.state.layout);
-        if (open && !this.props.canShowBlocks) {
-            this.updateLayout(layout => closeEverywhere(layout, SCENE_KEY));
-            return;
-        }
-        this.props.dispatch(showScene(open));
+    fitLayout (layout) {
+        return this.props.canShowBlocks ? withScene(layout) : closeEverywhere(layout, SCENE_KEY);
     }
     updateTabs (tabsState) {
         this.updateLayout(layout => setGroupTabs(layout, layout.focused, tabsState));
@@ -1518,6 +1512,7 @@ class CodeWorkbench extends React.Component {
         this.updateGroup(groupId, group => pinTab(group, key));
     }
     handleCloseTab (key, groupId) {
+        if (key === SCENE_KEY) return;
         this.updateLayout(layout => {
             const focused = focusedGroup(layout);
             const owner = groupId ? groupById(layout, groupId) :
@@ -1534,7 +1529,7 @@ class CodeWorkbench extends React.Component {
         const split = direction => this.updateLayout(current => splitTab(current, groupId, key, direction,
             {copy: true}));
         this.openMenu(event, [
-            {label: intl.formatMessage(messages.close),
+            key === SCENE_KEY ? null : {label: intl.formatMessage(messages.close),
                 icon: X,
                 hint: shortcutHint('closeTab'),
                 onClick: () => this.handleCloseTab(key, groupId)},
@@ -3625,7 +3620,7 @@ class CodeWorkbench extends React.Component {
                 />
             );
         }
-        if (tab.kind === 'scene') return this.props.sceneOpen ? <SceneView vm={vm} /> : null;
+        if (tab.kind === 'scene') return null;
         if (tab.kind === 'extension') return this.renderExtensionTab(tab, resolved.entry, focused);
         if (tab.kind === 'newExtension') {
             return (
@@ -3672,6 +3667,18 @@ class CodeWorkbench extends React.Component {
             />
         );
     }
+    renderScene (group) {
+        if (!this.props.showsStage || !group.tabs.some(tab => tab.key === SCENE_KEY)) return null;
+        const isShown = group.activeKey === SCENE_KEY;
+        return (
+            <div className={classNames(styles.sceneHost, {[styles.sceneHostHidden]: !isShown})}>
+                <SceneView
+                    isShown={isShown}
+                    vm={this.props.vm}
+                />
+            </div>
+        );
+    }
     renderDropTarget (group) {
         const zone = this.state.dropZone && this.state.dropZone.groupId === group.id ? this.state.dropZone.zone : null;
         return (
@@ -3707,7 +3714,6 @@ class CodeWorkbench extends React.Component {
         const ids = Array.from(tiles.keys());
         const [leadingId] = ids;
         const trailingId = ids.filter(id => tiles.get(id).top === 0).pop();
-        const canOpenScene = Boolean(this.props.canShowBlocks) && !hasScene(layout);
         return (
             <div
                 className={styles.editorColumn}
@@ -3742,14 +3748,16 @@ class CodeWorkbench extends React.Component {
                                 onTabDragEnd={this.handleTabDragEnd}
                                 onTabDragStart={key => this.handleTabDragStart(group.id, key)}
                                 onTabDrop={at => this.handleTabDrop(group.id, at)}
-                                onShowScene={canOpenScene && group.id === trailingId ? this.handleShowScene : null}
                                 onToggleExplorer={leading ? this.handleToggleExplorer : null}
                             />
                             <div
-                                className={styles.editorArea}
+                                className={classNames(styles.editorArea, {
+                                    [styles.editorAreaScene]: group.activeKey === SCENE_KEY
+                                })}
                                 ref={this.groupAreaRef(group.id)}
                             >
                                 {this.renderEditor(group)}
+                                {this.renderScene(group)}
                                 {this.state.tabDrag ? this.renderDropTarget(group) : null}
                             </div>
                         </div>
@@ -3826,7 +3834,7 @@ class CodeWorkbench extends React.Component {
         const explorer = explorerVisible ? this.renderDock(rows, drawer) : null;
         return (
             <div
-                className={styles.workbench}
+                className={classNames(styles.workbench, {[styles.workbenchAlone]: !this.props.canShowBlocks})}
                 dir={this.props.isRtl ? 'rtl' : 'ltr'}
                 ref={this.setRoot}
             >
@@ -3913,16 +3921,19 @@ CodeWorkbench.propTypes = {
     dispatch: PropTypes.func.isRequired,
     editingTarget: PropTypes.string,
     intl: intlShape,
+    isColorPicking: PropTypes.bool,
     isRtl: PropTypes.bool,
     paletteBeside: PropTypes.bool,
     projectReady: PropTypes.bool,
     projectTitle: PropTypes.string,
     reveal: PropTypes.object,
-    sceneOpen: PropTypes.bool,
+    showsStage: PropTypes.bool,
     sprites: PropTypes.object,
     stage: PropTypes.object,
     vm: PropTypes.object.isRequired
 };
+
+const isPaintPicking = ({scratchPaint}) => Boolean(scratchPaint && scratchPaint.color.eyeDropper.active);
 
 const mapStateToProps = (state, ownProps) => ({
     collaborating: isCollaborating(state),
@@ -3931,12 +3942,12 @@ const mapStateToProps = (state, ownProps) => ({
     dark: Boolean(state.scratchGui.theme.theme && state.scratchGui.theme.theme.isDark()),
     devState: state.scratchGui.extensionDev,
     editingTarget: state.scratchGui.targets.editingTarget,
+    isColorPicking: state.scratchGui.colorPicker.active && !isPaintPicking(state),
     isRtl: state.locales.isRtl,
     paletteBeside: Boolean(ownProps.canShowBlocks) && isPaletteBesideCode(state),
     projectReady: getIsProjectReady(state.scratchGui.projectState.loadingState),
     reveal: state.scratchGui.editorTab.reveal,
-    sceneOpen: Boolean(ownProps.canShowBlocks) && isSceneOpen(state) &&
-        !(state.scratchGui.mode && state.scratchGui.mode.isFullScreen),
+    showsStage: !(state.scratchGui.mode && state.scratchGui.mode.isFullScreen),
     sprites: state.scratchGui.targets.sprites,
     stage: state.scratchGui.targets.stage,
     vm: state.scratchGui.vm

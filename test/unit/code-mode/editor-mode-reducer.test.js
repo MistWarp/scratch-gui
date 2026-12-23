@@ -13,7 +13,6 @@ import {
     isCostumesTabVisible,
     isPaintEditorActive,
     isPaletteBesideCode,
-    isSceneOpen,
     isSoundEditorActive,
     isSoundsTabVisible
 } from '../../../src/lib/editor-visibility.js';
@@ -93,14 +92,11 @@ describe('editor visibility selectors', () => {
         expect(isCodeMode(wrap(code))).toBe(true);
     });
 
-    test('the palette and the Scene tab only exist in Code mode', () => {
-        const open = {paletteBesideCode: true, sceneOpen: true};
+    test('the palette beside the code only exists in Code mode', () => {
+        const open = {paletteBesideCode: true};
         expect(isPaletteBesideCode(wrap({...code, ...open}))).toBe(true);
-        expect(isSceneOpen(wrap({...code, ...open}))).toBe(true);
         expect(isPaletteBesideCode(wrap(code))).toBe(false);
-        expect(isSceneOpen(wrap(code))).toBe(false);
         expect(isPaletteBesideCode(wrap({...blocks, ...open}))).toBe(false);
-        expect(isSceneOpen(wrap({...blocks, ...open}))).toBe(false);
         expect(isBlocksEditorVisible(wrap({...code, ...open}))).toBe(false);
     });
 
