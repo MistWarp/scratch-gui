@@ -2,7 +2,7 @@ import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 /* eslint-disable max-len */
 import React, {useEffect, useRef, useState} from 'react';
 import {Link} from 'react-router-dom';
-import {Check, GitPullRequest, Import, Pencil, Plus, Users, X, GitFork} from 'lucide-react';
+import {Check, GitPullRequest, Import, Pencil, Users, X, GitFork} from 'lucide-react';
 import api, {projectUrl} from '../api';
 import AiUseSummary from './AiUseSummary.jsx';
 import Avatar from './Avatar.jsx';
@@ -10,10 +10,10 @@ import ClampedText from './ClampedText.jsx';
 import RichText from './RichText.jsx';
 import UnderlineTabs from './UnderlineTabs.jsx';
 import {tabPanelProps} from './SectionTabs.jsx';
-import ProjectCompatibility, {CONTROL_TYPES} from './ProjectCompatibility.jsx';
+import ProjectCompatibility from './ProjectCompatibility.jsx';
+import {ControlEditor, CreditEditor} from './ProjectDetailFields.jsx';
 import Button from './ui/Button.jsx';
 import EmptyState from './ui/EmptyState.jsx';
-import IconButton from './ui/IconButton.jsx';
 import Notice from './ui/Notice.jsx';
 import {parseTags} from '../../modules/project-tags';
 import TagSuggestions from './TagSuggestions.jsx';
@@ -45,7 +45,7 @@ const useRemixParent = parentId => {
 
 const scratchProjectLink = id => (/^\d+$/.test(String(id || '')) ? `https://scratch.mit.edu/projects/${id}/` : null);
 
-const ProjectInfoPanel = ({project, onSaved, embedded = false, facts = null}) => {
+const ProjectInfoPanel = ({project, onSaved, facts = null}) => {
     const {text: communityText} = useCommunityText();
     const [tab, setTab] = useState('About');
     const [editing, setEditing] = useState(false);
@@ -117,14 +117,8 @@ const ProjectInfoPanel = ({project, onSaved, embedded = false, facts = null}) =>
     };
     const save = () => saveDetails();
 
-    const updateCredit = (i, field, value) => {
-        setCredits(list => list.map((c, idx) => (idx === i ? {...c, [field]: value} : c)));
-    };
-    const addCredit = () => setCredits(list => [...list, {who: '', role: '', url: ''}]);
-    const removeCredit = i => setCredits(list => list.filter((c, idx) => idx !== i));
-
     return (
-        <aside className={embedded ? `${styles.sidePanel} ${styles.sidePanelEmbedded}` : styles.sidePanel}>
+        <aside className={styles.sidePanel}>
             <UnderlineTabs
                 items={[
                     {key: 'About', label: communityText('About')},
@@ -240,60 +234,7 @@ const ProjectInfoPanel = ({project, onSaved, embedded = false, facts = null}) =>
                         {(editing || (project.credits && project.credits.length)) ? <section>
                             <h3>{communityText('Credits')}</h3>
                             {editing ? (
-                                <div className={styles.creditEditor}>
-                                    {credits.map((c, i) => (
-                                        <div
-                                            key={i}
-                                            className={styles.creditEditRow}
-                                        >
-                                            <div className={styles.creditFields}>
-                                                <input
-                                                    className={styles.creditWho}
-                                                    value={c.who}
-                                                    disabled={saving}
-                                                    maxLength={60}
-                                                    placeholder={communityText('name or MistWarp username')}
-                                                    aria-label={communityText('Name or MistWarp username')}
-                                                    onChange={e => updateCredit(i, 'who', e.target.value)}
-                                                />
-                                                <input
-                                                    className={styles.creditRole}
-                                                    value={c.role}
-                                                    disabled={saving}
-                                                    maxLength={120}
-                                                    placeholder={communityText('what they did')}
-                                                    aria-label={communityText('Contribution')}
-                                                    onChange={e => updateCredit(i, 'role', e.target.value)}
-                                                />
-                                                <input
-                                                    className={styles.creditUrl}
-                                                    type="url"
-                                                    value={c.url || ''}
-                                                    disabled={saving}
-                                                    maxLength={500}
-                                                    placeholder={communityText('external profile URL (optional)')}
-                                                    aria-label={communityText('External profile URL')}
-                                                    onChange={e => updateCredit(i, 'url', e.target.value)}
-                                                />
-                                            </div>
-                                            <IconButton
-                                                className={styles.creditRemove}
-                                                disabled={saving}
-                                                onClick={() => removeCredit(i)}
-                                                label={communityText('Remove credit for {value1}', {value1: c.who || 'unnamed contributor'})}
-                                            >
-                                                <X size={14} />
-                                            </IconButton>
-                                        </div>
-                                    ))}
-                                    <Button
-                                        variant="secondary"
-                                        className={styles.creditAdd}
-                                        disabled={saving}
-                                        onClick={addCredit}
-                                    >
-                                        <Plus size={14} />{communityText('Add credit')}</Button>
-                                </div>
+                                <CreditEditor credits={credits} disabled={saving} onChange={setCredits} />
                             ) : <ul className={styles.creditList}>
                                 {project.credits.map((c, i) => {
                                     const externalUrl = creditLink(c);
@@ -361,23 +302,7 @@ const ProjectInfoPanel = ({project, onSaved, embedded = false, facts = null}) =>
                         <section>
                             <h3>{communityText('Controls')}</h3>
                             {editing ? (
-                                <div className={styles.controlEditor}>
-                                    {CONTROL_TYPES.map(({key, label, detail, Icon}) => (
-                                        <label key={key} className={compatibility[key] ? styles.controlOptionActive : styles.controlOption}>
-                                            <input
-                                                type="checkbox"
-                                                checked={Boolean(compatibility[key])}
-                                                disabled={saving}
-                                                onChange={event => {
-                                                    const {checked} = event.target;
-                                                    setCompatibility(current => ({...current, [key]: checked}));
-                                                }}
-                                            />
-                                            <Icon size={19} />
-                                            <span><strong>{label}</strong><small>{detail}</small></span>
-                                        </label>
-                                    ))}
-                                </div>
+                                <ControlEditor compatibility={compatibility} disabled={saving} onChange={setCompatibility} />
                             ) : Object.entries(project.compatibility || {}).some(([, supported]) => supported) ? (
                                 <ProjectCompatibility compatibility={project.compatibility} />
                             ) : (

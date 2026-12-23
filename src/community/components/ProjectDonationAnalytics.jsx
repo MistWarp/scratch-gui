@@ -18,7 +18,7 @@ const ProjectDonationAnalytics = ({projectId, donations = {}}) => {
     const donationCount = Number(donations.count) || 0;
     const donorCount = Number(donations.uniqueDonors) || 0;
     return (
-        <section className={styles.card} aria-labelledby="project-donations-title">
+        <section aria-labelledby="project-donations-title">
             <SectionHeading
                 id="project-donations-title"
                 icon={HandCoins}

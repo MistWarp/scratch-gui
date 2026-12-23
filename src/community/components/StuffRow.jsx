@@ -122,23 +122,5 @@ StuffList.propTypes = {
     className: PropTypes.string
 };
 
-// Links and buttons inside a row's menu, styled like Dropdown items.
-const MenuLink = ({children, danger, href, onClick, to}) => {
-    const className = classNames(styles.menuItem, {[styles.menuDanger]: danger});
-    if (href) return <a role="menuitem" className={className} href={href} onClick={onClick}>{children}</a>;
-    if (to) return <Link role="menuitem" className={className} to={to} onClick={onClick}>{children}</Link>;
-    return <button type="button" role="menuitem" className={className} onClick={onClick}>{children}</button>;
-};
-
-MenuLink.propTypes = {
-    children: PropTypes.node,
-    danger: PropTypes.bool,
-    href: PropTypes.string,
-    onClick: PropTypes.func,
-    to: PropTypes.string
-};
-
-const MenuSeparator = () => <span className={styles.menuSeparator} role="separator" />;
-
-export {MenuLink, MenuSeparator, MetaLine, StuffList};
+export {MetaLine, StuffList};
 export default StuffRow;

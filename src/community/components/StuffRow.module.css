@@ -151,50 +151,6 @@ a.title:hover {
     min-width: 220px;
 }
 
-.menuItem {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    padding: 8px 10px;
-    border: 0;
-    border-radius: var(--radius-xs);
-    background: transparent;
-    color: var(--mw-text);
-    font: inherit;
-    font-size: var(--fs-md);
-    text-align: start;
-    cursor: pointer;
-}
-
-.menuItem:hover,
-.menuItem:focus-visible {
-    background: var(--bg-raised);
-    outline: none;
-}
-
-.menuItem > svg {
-    flex-shrink: 0;
-    color: var(--text-dim);
-}
-
-.menuDanger,
-.menuDanger > svg {
-    color: var(--mw-danger);
-}
-
-.menuDanger:hover,
-.menuDanger:focus-visible {
-    background: color-mix(in srgb, var(--mw-danger) 10%, transparent);
-}
-
-.menuSeparator {
-    display: block;
-    height: 1px;
-    margin: 4px 6px;
-    background: var(--border-soft);
-}
-
 @media (max-width: 620px) {
     .thumb {
         width: 56px;
@@ -215,11 +171,6 @@ a.title:hover {
     .more {
         width: 44px;
         height: 44px;
-    }
-
-    .menuItem {
-        min-height: 44px;
-        padding: 10px 12px;
     }
 }
 

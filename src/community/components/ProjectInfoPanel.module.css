@@ -9,13 +9,6 @@
     min-height: 0;
 }
 
-.sidePanelEmbedded {
-    position: static;
-    inset: auto;
-    border: 1px solid var(--border);
-    background: var(--bg-field);
-}
-
 .panelBody {
     padding: 18px;
     overflow-y: auto;
@@ -217,84 +210,6 @@
     margin-bottom: 8px;
 }
 
-.creditEditor {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.creditEditRow {
-    display: flex;
-    gap: 6px;
-    align-items: flex-start;
-}
-
-.creditFields {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    gap: 6px;
-    min-width: 0;
-    flex: 1;
-}
-
-.creditWho,
-.creditRole,
-.creditUrl {
-    border: 1px solid var(--border);
-    border-radius: var(--radius-xs);
-    background: var(--bg-raised);
-    color: var(--mw-text);
-    font: inherit;
-    font-size: var(--fs-sm);
-    padding: 7px 9px;
-    outline: none;
-    width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
-}
-
-.creditUrl {
-    grid-column: 1 / -1;
-}
-
-.creditWho:focus,
-.creditRole:focus,
-.creditUrl:focus {
-    border-color: var(--accent);
-}
-
-.creditRemove {
-    flex-shrink: 0;
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    border: none;
-    border-radius: var(--radius-xs);
-    background: none;
-    color: var(--text-faint);
-    cursor: pointer;
-    margin-top: 1px;
-}
-
-.creditRemove:hover {
-    color: var(--mw-danger);
-}
-
-.creditAdd {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    align-self: flex-start;
-    border: none;
-    background: none;
-    color: var(--accent-strong);
-    font-weight: 600;
-    font-size: var(--fs-sm);
-    padding: 4px 0;
-    cursor: pointer;
-}
-
 .creditList {
     list-style: none;
     margin: 0;
@@ -335,51 +250,6 @@
 
 .tag:hover {
     background: var(--accent-softer);
-}
-
-.controlEditor {
-    display: grid;
-    gap: 8px;
-}
-
-.controlEditor > p {
-    margin: 0 0 5px;
-    color: var(--text-faint);
-    font-size: var(--fs-sm);
-}
-
-.controlOption,
-.controlOptionActive {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px;
-    border: 1px solid var(--border-soft);
-    background: var(--bg-field);
-    border-radius: var(--radius-xs);
-    cursor: pointer;
-}
-
-.controlOptionActive {
-    border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
-    background: var(--accent-soft);
-}
-
-.controlOption span,
-.controlOptionActive span {
-    display: grid;
-    gap: 1px;
-}
-
-.controlOption strong,
-.controlOptionActive strong {
-    font-size: var(--fs-sm);
-}
-
-.controlOption small,
-.controlOptionActive small {
-    color: var(--text-faint);
-    font-size: var(--fs-2xs);
 }
 
 .remixOf {

@@ -3,7 +3,7 @@ import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 /* eslint-disable max-len */
 import React, {useEffect, useState, useMemo, useRef} from 'react';
 import {useParams, Link, Navigate, useLocation, useNavigate} from 'react-router-dom';
-import {Blocks, CalendarDays, History, Trash2, SearchX} from 'lucide-react';
+import {Blocks, CalendarDays, History, SearchX} from 'lucide-react';
 import api, {editorUrl, embedUrl} from '../api';
 import usePlayerIsolation from '../use-player-isolation.js';
 import {useResolvedProjectId, projectBaseUrl} from '../use-resolved-project-id.js';
@@ -20,7 +20,7 @@ import ReportModal from '../components/ReportModal.jsx';
 import AiDisclosureModal, {useShareQuestion} from '../components/AiDisclosureModal.jsx';
 import {canReportAi} from '../../modules/ai-disclosure';
 import Button from '../components/ui/Button.jsx';
-import ConfirmModal from '../components/ui/ConfirmModal.jsx';
+import TrashProjectModal from '../components/TrashProjectModal.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import StatusMessage from '../components/ui/StatusMessage.jsx';
 import setPageMeta from '../page-meta.js';
@@ -32,6 +32,7 @@ import {track} from '../analytics';
 import {trackVisitDepth, visitorActed} from '../visit-analytics';
 import {rememberPlay} from '../recent-plays';
 import {fullTime, isoTime, projectPublishedAt, projectUpdatedAt} from '../project-times.js';
+import {moveProjectToTrash} from '../project-trash.js';
 import {
     activityHash, activityTabForHash, initialActivityTab, initialVersionControlTab, VERSION_CONTROL_HASHES
 } from './project/activity-tabs.js';
@@ -445,10 +446,13 @@ const Project = () => {
         setDeletingProject(true);
         setActionError(null);
         try {
-            await api.deleteProject(id);
+            await moveProjectToTrash(project);
             if (actionContextRef.current === context) navigate(`/users/${project.owner}`);
         } catch (e) {
-            if (actionContextRef.current === context) setActionError(e.message || 'Could not delete this project.');
+            if (actionContextRef.current === context) {
+                setActionError(e.message || communityText('Could not move this project to Trash.'));
+                load();
+            }
         } finally {
             releaseAction(actionKey);
             if (actionContextRef.current === context) setDeletingProject(false);
@@ -753,16 +757,13 @@ const Project = () => {
             {collectionOpen ? <CollectionSaveModal project={project} onClose={() => setCollectionOpen(false)} /> : null}
 
             {deleteConfirm ? (
-                <ConfirmModal
-                    destructive
-                    title={communityText('Delete project?')}
-                    confirmLabel={<React.Fragment><Trash2 size={15} />{communityText('Delete project')}</React.Fragment>}
+                <TrashProjectModal
+                    project={project}
                     busy={deletingProject}
-                    busyLabel={communityText('Deleting…')}
                     error={actionError}
                     onConfirm={removeProject}
                     onCancel={() => setDeleteConfirm(false)}
-                >{communityText('{value1} will be deleted permanently. This cannot be undone.', {value1: project.title})}</ConfirmModal>
+                />
             ) : null}
 
             {forkSetup ? (

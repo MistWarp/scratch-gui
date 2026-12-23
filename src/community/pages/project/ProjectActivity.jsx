@@ -9,6 +9,7 @@ import ProjectFiles from '../../components/ProjectFiles.jsx';
 import Button from '../../components/ui/Button.jsx';
 import UnderlineTabs from '../../components/UnderlineTabs.jsx';
 import {tabPanelProps} from '../../components/SectionTabs.jsx';
+import {manageProjectPath} from '../manage/manage-navigation.js';
 import styles from '../Project.module.css';
 import {activityTabsFor} from './activity-tabs.js';
 import {rememberBountyClaim} from './project-helpers.js';
@@ -126,7 +127,7 @@ const ProjectActivity = ({
                                 remixForBounty(bounty);
                             }
                         }}
-                        onCreate={() => navigate(`/mystuff/project/${id}?section=bounties`)}
+                        onCreate={() => navigate(manageProjectPath(id, 'bounties'))}
                     />
                 )}
                 {tab === 'Contribute' && canViewProjectSource(project) && (

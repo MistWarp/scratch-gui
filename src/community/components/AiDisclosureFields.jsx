@@ -2,6 +2,7 @@ import React, {useRef} from 'react';
 import PropTypes from 'prop-types';
 import {AI_USES, toggleAiUse} from '../../modules/ai-disclosure';
 import {useCommunityIntl} from '../i18n.jsx';
+import ChoiceList from './ui/ChoiceList.jsx';
 import styles from './AiDisclosureFields.module.css';
 
 let nextFieldId = 0;
@@ -49,18 +50,18 @@ const AiDisclosureFields = ({allowSkip = true, disabled = false, label, level, m
     const name = useRef(`ai-disclosure-${++nextFieldId}`).current;
     const options = [
         {
-            level: 'none',
+            value: 'none',
             title: text('No AI'),
             detail: moderating ?
                 text('The project page says a moderator found no AI.') :
                 text('The project page says you didn\'t use AI.')
         },
-        {level: 'assisted', title: text('Some AI'), detail: text('The thumbnail gets an "AI-assisted" tag.')},
-        {level: 'generated', title: text('Mostly AI'), detail: text('The thumbnail gets an "AI-made" tag.')}
+        {value: 'assisted', title: text('Some AI'), detail: text('The thumbnail gets an "AI-assisted" tag.')},
+        {value: 'generated', title: text('Mostly AI'), detail: text('The thumbnail gets an "AI-made" tag.')}
     ];
     if (allowSkip) {
         options.push({
-            level: '',
+            value: '',
             title: moderating ? text('No label') : text('Prefer not to say'),
             detail: moderating ?
                 text('Lets the creator answer for themselves.') :
@@ -69,27 +70,14 @@ const AiDisclosureFields = ({allowSkip = true, disabled = false, label, level, m
     }
     return (
         <div className={styles.fields}>
-            <div className={styles.options} role="radiogroup" aria-label={label}>
-                {options.map(option => (
-                    <label
-                        key={option.level}
-                        className={level === option.level ? `${styles.option} ${styles.optionActive}` : styles.option}
-                    >
-                        <input
-                            type="radio"
-                            name={name}
-                            value={option.level}
-                            checked={level === option.level}
-                            disabled={disabled}
-                            onChange={() => onChange({level: option.level, uses})}
-                        />
-                        <span>
-                            <strong>{option.title}</strong>
-                            <small>{option.detail}</small>
-                        </span>
-                    </label>
-                ))}
-            </div>
+            <ChoiceList
+                disabled={disabled}
+                label={label}
+                name={name}
+                options={options}
+                value={level}
+                onChange={next => onChange({level: next, uses})}
+            />
             {level === 'assisted' || level === 'generated' ? (
                 <AiUsePicker
                     disabled={disabled}

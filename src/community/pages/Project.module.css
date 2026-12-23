@@ -265,50 +265,16 @@ a.remixDelta:hover {
 }
 
 .actionMenu {
-    position: absolute;
-    right: 0;
-    top: calc(100% + 7px);
-    z-index: 5;
-    width: 240px;
-    padding: 5px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-xs);
-    background: var(--bg-card);
-    box-shadow: var(--card-shadow);
-    display: flex;
-    flex-direction: column;
+    width: 284px;
+    padding: 6px;
+    border-radius: var(--radius-sm);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .28);
 }
 
-.actionMenu button,
-.actionMenu a {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    border: none;
-    border-radius: var(--radius-xs);
-    background: transparent;
-    color: var(--mw-text);
-    padding: 8px 10px;
-    text-align: start;
-    font: inherit;
-    cursor: pointer;
-    text-decoration: none;
-}
-
-.actionMenu button:hover,
-.actionMenu a:hover {
-    background: var(--bg-raised);
-}
-
-.menuSeparator {
-    height: 1px;
-    margin: 5px 7px;
-    background: var(--border-soft);
-}
-
-.actionMenu .menuDanger {
-    color: var(--mw-danger);
+@media (max-width: 620px) {
+    .actionMenu {
+        width: auto;
+    }
 }
 
 .sideCol {

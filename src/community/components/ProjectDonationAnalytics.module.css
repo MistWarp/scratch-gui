@@ -1,11 +1,3 @@
-.card {
-    padding: 20px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--bg-card);
-    box-shadow: var(--card-shadow);
-}
-
 .total {
     display: inline-flex;
     align-items: center;

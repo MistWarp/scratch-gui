@@ -3,6 +3,7 @@ import {getCommunityLocale} from '../locale.js';
 import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 import PropTypes from 'prop-types';
 import React, {useEffect, useMemo, useState} from 'react';
+import {Link} from 'react-router-dom';
 import {
     ExternalLink, EyeOff, FolderOpen, Globe, Heart, Library, Pencil, Play, Plus, SlidersHorizontal, Star, Trash2,
     Upload
@@ -12,12 +13,14 @@ import {formatBytes, timeAgoText} from '../format';
 import {CardStats} from './GameCard.jsx';
 import ListSkeleton from './ListSkeleton.jsx';
 import {ExploreSearch} from './ExploreHeader.jsx';
-import StuffRow, {MenuLink, MenuSeparator, MetaLine, StuffList} from './StuffRow.jsx';
+import StuffRow, {MetaLine, StuffList} from './StuffRow.jsx';
+import {MenuLink, MenuSeparator} from './ui/Menu.jsx';
 import Button from './ui/Button.jsx';
 import EmptyState from './ui/EmptyState.jsx';
 import IconButton from './ui/IconButton.jsx';
 import SelectMenu from './ui/SelectMenu.jsx';
 import StatusMessage from './ui/StatusMessage.jsx';
+import {manageProjectPath} from '../pages/manage/manage-navigation.js';
 import styles from './MyStuffProjects.module.css';
 
 const SHOWS = [
@@ -98,8 +101,8 @@ const ProjectMenu = ({close, featured, onCollection, onFeature, onShare, onTrash
             <MenuLink to={projectUrl(project)} onClick={() => close(false)}>
                 <ExternalLink size={15} aria-hidden="true" />{communityText('Project page')}
             </MenuLink>
-            <MenuLink to={`/mystuff/project/${project.id}`} onClick={() => close(false)}>
-                <SlidersHorizontal size={15} aria-hidden="true" />{communityText('Manage & analytics')}
+            <MenuLink to={manageProjectPath(project.id)} onClick={() => close(false)}>
+                <SlidersHorizontal size={15} aria-hidden="true" />{communityText('Manage project')}
             </MenuLink>
             <MenuSeparator />
             {visibility === 'shared' ? (
@@ -337,6 +340,12 @@ const MyStuffProjects = ({
                                                 />
                                             </span>
                                         )}
+                                        <IconButton
+                                            as={Link}
+                                            to={manageProjectPath(project.id)}
+                                            className={`${styles.edit} ${styles.manage}`}
+                                            label={communityText('Manage {value1}', {value1: project.title || communityText('Untitled')})}
+                                        ><SlidersHorizontal size={16} /></IconButton>
                                         <IconButton
                                             as="a"
                                             href={editorUrl({platformProject: project.id})}

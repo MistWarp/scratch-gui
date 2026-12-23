@@ -1,200 +1,84 @@
-import {formatCommunityMessage, getCommunityLocale} from '../locale.js';
-import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 /* eslint-disable max-len */
-import React, {useEffect, useRef, useState, useCallback} from 'react';
-import {useParams, Link, useNavigate, useSearchParams} from 'react-router-dom';
-import {
-    Activity, AlertTriangle, BarChart3, Bookmark, Building2, Check, ClipboardCheck, Clock3, Coins, Eye, FolderOpen, Gift, Heart,
-    Link2, Lock, MessageCircle, Palette, Plus, ShoppingBag, SlidersHorizontal, Trash2, Type, UserCog, Users
-} from 'lucide-react';
-import api, {projectUrl, editorUrl} from '../api';
-import {useUser} from '../UserContext.jsx';
-import usePublishableOrgs from '../use-publishable-orgs.js';
-import {isOrgOwned, ownershipMovable} from '../components/OrgLabel.jsx';
-import OrgMoveRow from '../components/OrgMoveRow.jsx';
-import {aiLabelLocked, aiLevelOf, aiUsesOf, asksBeforeSharing} from '../../modules/ai-disclosure';
-import AiDisclosureFields from '../components/AiDisclosureFields.jsx';
-import VisibilityMenu from '../components/VisibilityMenu.jsx';
-import ProjectInfoPanel from '../components/ProjectInfoPanel.jsx';
-import ProjectDonationAnalytics from '../components/ProjectDonationAnalytics.jsx';
-import StatChart, {historyRows} from '../components/StatChart.jsx';
-import Sidebar from '../components/Sidebar.jsx';
-import UnderlineTabs from '../components/UnderlineTabs.jsx';
-import Button from '../components/ui/Button.jsx';
-import ConfirmModal from '../components/ui/ConfirmModal.jsx';
-import EmptyState, {SignInPrompt} from '../components/ui/EmptyState.jsx';
-import IconButton from '../components/ui/IconButton.jsx';
-import Notice from '../components/ui/Notice.jsx';
-import PageHeader from '../components/ui/PageHeader.jsx';
-import SectionHeading from '../components/ui/SectionHeading.jsx';
-import StatusMessage from '../components/ui/StatusMessage.jsx';
-import UserLink from '../components/UserLink.jsx';
-import {SwitchRow} from '../components/ui/Switch.jsx';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {useParams, useSearchParams} from 'react-router-dom';
+import {Lock} from 'lucide-react';
+
+import api from '../api';
+import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 import useLatest from '../use-latest.js';
-import {formatDate, formatDateTime, formatPlaytime} from '../format.js';
-import {listCommerceBounties, cancelCommerceBounty} from '../credits';
-import styles from './ManageProject.module.css';
+import {useUser} from '../UserContext.jsx';
+import {aiLabelLocked} from '../../modules/ai-disclosure';
+import {parseTags} from '../../modules/project-tags';
+import {tabPanelProps} from '../components/SectionTabs.jsx';
+import UnderlineTabs from '../components/UnderlineTabs.jsx';
+import EmptyState, {SignInPrompt} from '../components/ui/EmptyState.jsx';
+import StatusMessage from '../components/ui/StatusMessage.jsx';
+import DetailsTab from './manage/DetailsTab.jsx';
+import EarningsTab from './manage/EarningsTab.jsx';
+import FeedbackTab from './manage/FeedbackTab.jsx';
+import ManageHeader from './manage/ManageHeader.jsx';
+import OverviewTab from './manage/OverviewTab.jsx';
+import OwnershipTab from './manage/OwnershipTab.jsx';
+import SaveBar from './manage/SaveBar.jsx';
+import SharingTab from './manage/SharingTab.jsx';
+import TeamTab from './manage/TeamTab.jsx';
+import {FORM_SECTIONS, changedFields, formFromProject, projectPatch} from './manage/manage-form.js';
+import {normalizeProjectSectionParam, projectNavigationState, sectionsForRole} from './manage/manage-navigation.js';
+import styles from './manage/Manage.module.css';
 
-const roundCredits = value => Math.round((Number(value) || 0) * 100) / 100;
-const exportAnalyticsCsv = (project, analytics) => {
-    const days = Object.keys(analytics.viewHistory || {}).sort();
-    const rows = ['date,views', ...days.map(day => {
-        const date = new Date(Number(day) * 86400000).toISOString().slice(0, 10);
-        return `${date},${analytics.viewHistory[day] || 0}`;
-    })];
-    const url = URL.createObjectURL(new Blob([rows.join('\n')], {type: 'text/csv'}));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${project.title.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-analytics.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
-};
-const normalizeCollaborators = team => team
-    .filter(member => member.username.trim())
-    .map(member => ({
-        ...member,
-        username: member.username.trim(),
-        share: Math.max(0, Math.min(50, Number(member.share) || 0))
-    }));
-const ROLE_DESCRIPTIONS = {
-    editor: 'Can edit and save anytime, including when you are offline. Can host and join live sessions.',
-    maintainer: 'Can edit, publish, and merge changes. Can host and join live sessions.',
-    contributor: 'Works through pull requests. While in a live session, can edit and save with everyone else.',
-    tester: 'Can open and test private drafts, and watch live sessions without editing.'
-};
-const projectTransferConfirmation = (project, nextOwner, kind = 'person') => {
-    const values = {project: project.title, owner: nextOwner};
-    if (kind === 'org') {
-        return {
-            title: formatCommunityMessage('Move project to an organisation?'),
-            body: formatCommunityMessage('Move "{project}" to @{owner}? Members who can publish for the organisation will manage it.', values),
-            action: formatCommunityMessage('Move to @{owner}', values)
+const SAVED_MESSAGE_TIME = 2500;
+const TABS_ID = 'manage-project';
+
+const usePerks = user => {
+    const [perks, setPerks] = useState(null);
+    useEffect(() => {
+        let active = true;
+        setPerks(null);
+        if (user) {
+            api.perks()
+                .then(data => active && setPerks(data.current || null))
+                .catch(() => active && setPerks(null));
+        }
+        return () => {
+            active = false;
         };
-    }
-    if (kind === 'self') {
-        return {
-            title: formatCommunityMessage('Move project to your account?'),
-            body: formatCommunityMessage('Move "{project}" to your account? The organisation will no longer own it.', values),
-            action: formatCommunityMessage('Move to your account')
+    }, [user]);
+    return perks;
+};
+
+const useLeaveWarning = dirty => {
+    useEffect(() => {
+        if (!dirty) return () => {};
+        const warn = event => {
+            event.preventDefault();
+            event.returnValue = '';
         };
-    }
-    return {
-        title: formatCommunityMessage('Transfer project?'),
-        body: isOrgOwned(project) ?
-            formatCommunityMessage('Transfer "{project}" to @{owner}? The organisation will no longer own it.', values) :
-            formatCommunityMessage('Transfer "{project}" to @{owner}? You will lose owner access.', values),
-        action: formatCommunityMessage('Transfer to @{owner}', values)
-    };
+        window.addEventListener('beforeunload', warn);
+        return () => window.removeEventListener('beforeunload', warn);
+    }, [dirty]);
 };
 
-const transferKind = ({project, nextOwner, viewerName, orgs}) => {
-    const lower = String(nextOwner || '').toLowerCase();
-    if (orgs.some(org => org.username.toLowerCase() === lower)) return 'org';
-    if (isOrgOwned(project) && lower && lower === String(viewerName || '').toLowerCase()) return 'self';
-    return 'person';
-};
-
-const SECTIONS = [
-    {key: 'overview', label: 'Analytics', icon: BarChart3},
-    {key: 'page', label: 'Project page', icon: SlidersHorizontal},
-    {key: 'publishing', label: 'Publishing', icon: Eye},
-    {key: 'products', label: 'In-project products', icon: ShoppingBag},
-    {key: 'collaboration', label: 'Collaboration', icon: Users},
-    {key: 'activity', label: 'Activity', icon: MessageCircle},
-    {key: 'ownership', label: 'Ownership', icon: UserCog}
-];
-
-const SECTION_ALIASES = {
-    settings: 'page',
-    preview: 'publishing',
-    sales: 'products',
-    buyers: 'products',
-    team: 'collaboration',
-    bounties: 'collaboration',
-    feedback: 'activity',
-    diagnostics: 'activity'
-};
-const SUBTAB_ROUTES = new Set(['bounties', 'diagnostics']);
-const resolveSection = value => {
-    const resolved = SECTION_ALIASES[value] || value;
-    return SECTIONS.some(item => item.key === resolved) ? resolved : 'overview';
-};
-const normalizeProjectSectionParam = value => {
-    if (!value) return '';
-    if (SUBTAB_ROUTES.has(value)) return value;
-    const resolved = SECTION_ALIASES[value] || value;
-    return SECTIONS.some(item => item.key === resolved) ? resolved : '';
-};
-const projectNavigationState = value => ({
-    section: resolveSection(value),
-    collaborationTab: value === 'bounties' ? 'bounties' : 'team',
-    activityTab: value === 'diagnostics' ? 'diagnostics' : 'feedback'
-});
-
-const PageHeading = ({icon, title, description}) => (
-    <SectionHeading icon={icon} title={title} lead={description} />
-);
-
-const PageTabs = ({items, value, onChange, label}) => (
-    <UnderlineTabs
-        items={items}
-        value={value}
-        onChange={onChange}
-        className={styles.pageTabs}
-        ariaLabel={label}
-    />
-);
-
-const ManageProject = () => {
+const ManagedProject = ({id, viewerName, perks}) => {
     const {text: communityText} = useCommunityText();
-    const {id} = useParams();
-    const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
     const requestedSection = searchParams.get('section');
-    const {user, loading, login} = useUser();
-    const viewerName = (user && user.username) || '';
-    const loadContext = `${id}\u0000${viewerName}`;
     const [project, setProject] = useState(null);
-    const {orgs: publishOrgs, loaded: orgsLoaded, failed: orgsFailed, retry: retryOrgs} = usePublishableOrgs(project && project.myRole === 'owner' ? viewerName : '');
-    const [projectLoadContext, setProjectLoadContext] = useState('');
-    const [error, setError] = useState(null);
-    const [errorLoadContext, setErrorLoadContext] = useState('');
-    const [saving, setSaving] = useState(false);
-    const [status, setStatus] = useState(null);
-    const initialNavigation = projectNavigationState(requestedSection);
-    const [section, setSection] = useState(initialNavigation.section);
-    const [collaborationTab, setCollaborationTab] = useState(initialNavigation.collaborationTab);
-    const [activityTab, setActivityTab] = useState(initialNavigation.activityTab);
     const [form, setForm] = useState(null);
-    const [diagnostics, setDiagnostics] = useState(null);
-    const [diagnosticsError, setDiagnosticsError] = useState('');
-    const [feedback, setFeedback] = useState(null);
-    const [feedbackError, setFeedbackError] = useState('');
-    const [feedbackBusy, setFeedbackBusy] = useState('');
-    const [preview, setPreview] = useState(null);
-    const [previewBusy, setPreviewBusy] = useState(false);
-    const [team, setTeam] = useState([]);
-    const [teamSaving, setTeamSaving] = useState(false);
-    const [teamStatus, setTeamStatus] = useState('');
-    const [transferOwner, setTransferOwner] = useState('');
-    const [transferBusy, setTransferBusy] = useState(false);
-    const [transferConfirm, setTransferConfirm] = useState('');
-    const [transferConfirmKind, setTransferConfirmKind] = useState('person');
-    const [transferError, setTransferError] = useState('');
-    const [perks, setPerks] = useState(null);
-    const actionLocks = useRef(new Set());
-    const currentLoadContext = useRef(loadContext);
-    currentLoadContext.current = loadContext;
+    const [loadError, setLoadError] = useState('');
+    const [saving, setSaving] = useState(false);
+    const [saved, setSaved] = useState(false);
+    const [saveError, setSaveError] = useState('');
+    const [thumbnail, setThumbnail] = useState({busy: false, error: ''});
+    const locks = useRef(new Set());
     const beginLoad = useLatest();
-    const beginDiagnostics = useLatest();
-    const beginFeedback = useLatest();
-    const beginPreview = useLatest();
+    const beginSave = useLatest();
+    const beginThumbnail = useLatest();
 
-    const setRouteSection = useCallback((value, {replace = false} = {}) => {
+    const setRouteSection = useCallback((value, options) => {
         const next = new URLSearchParams(searchParams);
         if (value) next.set('section', value);
         else next.delete('section');
-        setSearchParams(next, {replace});
+        setSearchParams(next, options);
     }, [searchParams, setSearchParams]);
 
     useEffect(() => {
@@ -202,924 +86,207 @@ const ManageProject = () => {
         if ((requestedSection || '') !== normalized) setRouteSection(normalized, {replace: true});
     }, [requestedSection, setRouteSection]);
 
-    useEffect(() => {
-        const navigation = projectNavigationState(requestedSection);
-        setSection(navigation.section);
-        setCollaborationTab(navigation.collaborationTab);
-        setActivityTab(navigation.activityTab);
-        setStatus(null);
-    }, [requestedSection]);
-
     const load = useCallback(() => {
         const fresh = beginLoad();
-        return api.getProject(id)
-            .then(fresh(data => {
+        setLoadError('');
+        api.getProject(id)
+            .then(data => {
                 if (!data || !data.project) throw new Error('Project response was incomplete.');
-                setProject(data.project);
-                setProjectLoadContext(loadContext);
-                setError(null);
-                setErrorLoadContext('');
+                return data.project;
+            })
+            .then(fresh(loadedProject => {
+                setProject(loadedProject);
+                setForm(formFromProject(loadedProject));
             }))
-            .catch(fresh(e => {
-                setErrorLoadContext(loadContext);
-                setError(e && e.status === 404 ?
-                    communityText('Project not found.') :
-                    communityText('Could not load this project.'));
-            }));
-    }, [beginLoad, id, loadContext]);
-
-    useEffect(() => {
-        beginDiagnostics();
-        beginFeedback();
-        beginPreview();
-        setProject(null);
-        setError(null);
-        setDiagnostics(null);
-        setDiagnosticsError('');
-        setFeedback(null);
-        setFeedbackError('');
-        setFeedbackBusy('');
-        setPreview(null);
-        setPreviewBusy(false);
-        setSaving(false);
-        setTeamSaving(false);
-        setTransferBusy(false);
-        setTransferConfirm('');
-        setTransferError('');
-        setStatus(null);
-        setTeamStatus('');
-        if (loading || !viewerName) return;
-        load();
-    }, [beginDiagnostics, beginFeedback, beginPreview, id, load, loading, viewerName]);
-
-    useEffect(() => {
-        let active = true;
-        if (!user) {
-            setPerks(null);
-            return () => {};
-        }
-        api.perks()
-            .then(data => active && setPerks(data.current || null))
-            .catch(() => active && setPerks(null));
-        return () => {
-            active = false;
-        };
-    }, [user]);
-
-    useEffect(() => {
-        if (!project) return;
-        setForm({
-            title: project.title || '',
-            vanitySlug: project.vanitySlug || project.vanityReserved || '',
-            brandingAccent: project.branding?.accentColor || '#855cd6',
-            brandingTagline: project.branding?.tagline || '',
-            remixShare: project.remixShare || 0,
-            commentsOff: Boolean(project.commentsOff),
-            issuesOff: Boolean(project.issuesOff),
-            remixable: project.remixable !== false,
-            seeInside: project.seeInside !== false,
-            visibility: project.visibility || (project.shared ? 'public' : 'private'),
-            ai: {level: asksBeforeSharing(project) ? null : aiLevelOf(project), uses: aiUsesOf(project)}
-        });
-        setTeam(project.collaborators || []);
-    }, [project]);
-
-    const loadDiagnostics = useCallback(() => {
-        const fresh = beginDiagnostics();
-        setDiagnostics(null);
-        setDiagnosticsError('');
-        api.diagnostics(id)
-            .then(fresh(setDiagnostics))
-            .catch(fresh(() => setDiagnosticsError('Could not load diagnostics.')));
-    }, [beginDiagnostics, id]);
-
-    const loadFeedback = useCallback(() => {
-        const fresh = beginFeedback();
-        setFeedback(null);
-        setFeedbackError('');
-        api.feedback(id)
-            .then(fresh(data => setFeedback(data.feedback || [])))
-            .catch(fresh(() => setFeedbackError('Could not load feedback.')));
-    }, [beginFeedback, id]);
-
-    useEffect(() => {
-        if (section === 'activity' && activityTab === 'diagnostics' && diagnostics === null && !diagnosticsError) loadDiagnostics();
-        if (section === 'activity' && activityTab === 'feedback' && feedback === null && !feedbackError) loadFeedback();
-    }, [section, activityTab, diagnostics, diagnosticsError, feedback, feedbackError, loadDiagnostics, loadFeedback]);
-
-    const set = (key, value) => setForm(current => ({...current, [key]: value}));
-
-    const beginAction = name => {
-        const key = `${loadContext}\u0000${name}`;
-        if (actionLocks.current.has(key)) return null;
-        actionLocks.current.add(key);
-        return key;
-    };
-
-    const releaseAction = key => actionLocks.current.delete(key);
-
-    const save = async () => {
-        const actionKey = beginAction('save');
-        if (!actionKey) return;
-        if (!form.title.trim()) {
-            setStatus(communityText('Project titles cannot be empty.'));
-            releaseAction(actionKey);
-            return;
-        }
-        const savedVisibility = project.visibility || (project.shared ? 'public' : 'private');
-        if (form.visibility !== savedVisibility && form.visibility !== 'private' && form.ai.level === null && !aiLabelLocked(project)) {
-            setStatus(communityText('Say whether you used AI before sharing.'));
-            releaseAction(actionKey);
-            return;
-        }
-        const aiChanged = form.ai.level !== null && (form.ai.level !== aiLevelOf(project) ||
-            (form.ai.level !== 'none' && form.ai.uses.join() !== aiUsesOf(project).join()));
-        setSaving(true);
-        setStatus(null);
-        let data = null;
-        try {
-            data = await api.updateProject(id, {
-                title: form.title.trim(),
-                vanitySlug: form.vanitySlug.trim(),
-                branding: form.brandingTagline.trim() || form.brandingAccent !== '#855cd6' ? {
-                    accentColor: form.brandingAccent,
-                    tagline: form.brandingTagline.trim()
-                } : {},
-                commentsOff: form.commentsOff,
-                issuesOff: form.issuesOff,
-                remixable: form.remixable,
-                seeInside: form.seeInside,
-                remixShare: Math.max(0, Math.min(50, Number(form.remixShare) || 0)),
-                ...(aiChanged ? {aiDisclosure: form.ai} : {})
-            });
-            if (form.visibility !== savedVisibility) {
-                data = await api.setVisibility(id, form.visibility);
-            }
-            if (currentLoadContext.current === loadContext) {
-                setStatus(communityText('Saved.'));
-                setProject(data.project);
-                setProjectLoadContext(loadContext);
-            }
-        } catch (e) {
-            if (currentLoadContext.current === loadContext) {
-                if (data) setProject(data.project);
-                setStatus(e.message || communityText('Could not save changes.'));
-            }
-        } finally {
-            releaseAction(actionKey);
-            if (currentLoadContext.current === loadContext) setSaving(false);
-        }
-    };
-
-    const confirmProjectTransfer = nextOwner => {
-        if (!nextOwner || transferBusy) return;
-        setTransferError('');
-        setTransferConfirmKind(transferKind({project, nextOwner, viewerName, orgs: publishOrgs}));
-        setTransferConfirm(nextOwner);
-    };
-
-    const requestProjectTransfer = () => confirmProjectTransfer(transferOwner.trim().replace(/^@/, ''));
-
-    const transferProject = async () => {
-        const nextOwner = transferConfirm;
-        if (!nextOwner || transferBusy) return;
-        const actionKey = beginAction('transfer');
-        if (!actionKey) return;
-        const context = loadContext;
-        setTransferBusy(true);
-        setTransferError('');
-        try {
-            await api.updateProject(id, {owner: nextOwner});
-            if (currentLoadContext.current === context) navigate(`/project/${id}`);
-        } catch (e) {
-            if (currentLoadContext.current === context) {
-                setTransferError(e.message || 'Could not transfer this project.');
-            }
-        } finally {
-            releaseAction(actionKey);
-            if (currentLoadContext.current === context) setTransferBusy(false);
-        }
-    };
-
-    const saveTeam = async () => {
-        const actionKey = beginAction('team');
-        if (!actionKey) return;
-        const collaborators = normalizeCollaborators(team);
-        setTeamSaving(true);
-        setTeamStatus('');
-        try {
-            const data = await api.updateProject(id, {collaborators});
-            if (currentLoadContext.current === loadContext) {
-                setTeamStatus(communityText('Team saved.'));
-                setProject(data.project);
-                setProjectLoadContext(loadContext);
-            }
-        } catch (e) {
-            if (currentLoadContext.current === loadContext) {
-                setTeamStatus(e.message || communityText('Could not save the team.'));
-            }
-        } finally {
-            releaseAction(actionKey);
-            if (currentLoadContext.current === loadContext) setTeamSaving(false);
-        }
-    };
-
-    const createPreview = async () => {
-        const actionKey = beginAction('preview');
-        if (!actionKey) return;
-        const fresh = beginPreview();
-        setPreviewBusy(true);
-        setStatus(null);
-        try {
-            const result = await api.createPreview(id, 24);
-            fresh(setPreview)(`${location.origin}${projectUrl({id, vanitySlug: project.vanityLapsed ? '' : form.vanitySlug || project.vanitySlug})}?k=${encodeURIComponent(result.key)}`);
-        } catch (e) {
-            fresh(setStatus)(e.message || communityText('Could not create a preview link.'));
-        } finally {
-            releaseAction(actionKey);
-            fresh(setPreviewBusy)(false);
-        }
-    };
-
-    const updateFeedbackStatus = async (item, nextStatus) => {
-        const actionKey = beginAction('feedback');
-        if (!actionKey) return;
-        setFeedbackBusy(item._id);
-        setFeedbackError('');
-        try {
-            await api.updateFeedback(id, item._id, nextStatus);
-            if (currentLoadContext.current === loadContext) {
-                setFeedback(current => current.map(entry => (
-                    entry._id === item._id ? {...entry, status: nextStatus} : entry
-                )));
-            }
-        } catch (e) {
-            if (currentLoadContext.current === loadContext) {
-                setFeedbackError(e.message || 'Could not update this feedback.');
-            }
-        } finally {
-            releaseAction(actionKey);
-            if (currentLoadContext.current === loadContext) setFeedbackBusy('');
-        }
-    };
-
-    if (loading) {
-        return <main className={styles.page}><StatusMessage /></main>;
-    }
-    if (!user) {
-        return (
-            <main className={styles.page}>
-                <SignInPrompt onSignIn={login}>{communityText('Sign in to manage your projects.')}</SignInPrompt>
-            </main>
-        );
-    }
-    if (error && errorLoadContext === loadContext) {
-        return (
-            <main className={styles.page}>
-                <StatusMessage
-                    error
-                    onRetry={() => {
-                        setError(null);
-                        load();
-                    }}
-                >{error}</StatusMessage>
-            </main>
-        );
-    }
-    if (!project || !form || projectLoadContext !== loadContext) {
-        return <main className={styles.page}><StatusMessage /></main>;
-    }
-    if (!project.isOwner) {
-        return (
-            <main className={styles.page}>
-                <EmptyState icon={Lock} title={communityText('This is not your project')}>
-                    {communityText('Only the owner and team of a project can manage it.')}
-                </EmptyState>
-            </main>
-        );
-    }
-
-    const analytics = project.analytics || {};
-    const donations = analytics.donations || {};
-    const views = (project.views || 0).toLocaleString(getCommunityLocale());
-    const hearts = (project.loveCount || 0).toLocaleString(getCommunityLocale());
-    const sections = SECTIONS.filter(item => {
-        if (item.key === 'collaboration' || item.key === 'ownership') return project.myRole === 'owner';
-        return true;
-    });
-    const activeSection = section;
-    const transferKindNow = transferConfirmKind;
-    const movable = ownershipMovable(project);
-    const transferDetails = transferConfirm ? projectTransferConfirmation(project, transferConfirm, transferKindNow) : null;
-
-    return (
-        <main className={styles.page}>
-            <PageHeader
-                compact
-                backTo={projectUrl(project)}
-                backLabel={communityText('Back to project')}
-                title={project.title}
-                lead={communityText('Manage this project and see how it is doing.')}
-                actions={(
-                    <Button as={Link} to="/mystuff?section=projects">
-                        <FolderOpen size={15} />{communityText('My stuff')}</Button>
-                )}
-            />
-
-            {transferDetails ? (
-                <ConfirmModal
-                    destructive={transferKindNow === 'person'}
-                    icon={transferKindNow === 'person' ? UserCog : Building2}
-                    title={transferDetails.title}
-                    confirmLabel={transferDetails.action}
-                    busy={transferBusy}
-                    busyLabel={transferKindNow === 'person' ? communityText('Transferring…') : communityText('Moving…')}
-                    error={transferError}
-                    onConfirm={transferProject}
-                    onCancel={() => setTransferConfirm('')}
-                >
-                    {transferDetails.body}
-                </ConfirmModal>
-            ) : null}
-
-            <div className={styles.layout}>
-                <Sidebar
-                    sections={sections}
-                    active={activeSection}
-                    onChange={nextSection => {
-                        setSection(nextSection);
-                        setStatus(null);
-                        setRouteSection(nextSection === 'overview' ? '' : nextSection);
-                    }}
-                    ariaLabel="Project sections"
-                />
-
-                <div className={styles.content}>
-                    {activeSection === 'overview' ? (
-                        <div className={styles.stack}>
-                            <PageHeading icon={BarChart3} title={communityText('Analytics')} description={communityText('See how your project is doing.')} />
-                            <div className={styles.statGrid}>
-                                <div className={`${styles.stat} ${styles.statViews}`}>
-                                    <span className={styles.statIcon}><Eye size={20} /></span>
-                                    <span className={styles.statNumber}>{views}</span>
-                                    <span className={styles.statLabel}>{communityText('Views')}</span>
-                                </div>
-                                <div className={`${styles.stat} ${styles.statHearts}`}>
-                                    <span className={styles.statIcon}><Heart size={20} /></span>
-                                    <span className={styles.statNumber}>{hearts}</span>
-                                    <span className={styles.statLabel}>{communityText('Hearts')}</span>
-                                </div>
-                                <div className={`${styles.stat} ${styles.statSaves}`}>
-                                    <span className={styles.statIcon}><Bookmark size={20} /></span>
-                                    <span className={styles.statNumber}>{(analytics.saves || 0).toLocaleString(getCommunityLocale())}</span>
-                                    <span className={styles.statLabel}>{communityText('Library saves')}</span>
-                                </div>
-                                <div className={styles.stat}>
-                                    <span className={styles.statIcon}><Clock3 size={20} /></span>
-                                    <span className={styles.statNumber}>{formatPlaytime(analytics.totalPlaytimeMs || 0, false)}</span>
-                                    <span className={styles.statLabel}>{communityText('Total playtime')}</span>
-                                </div>
-                                <div className={`${styles.stat} ${styles.statDonations}`}>
-                                    <span className={styles.statIcon}><Coins size={20} /></span>
-                                    <span className={styles.statNumber}>{roundCredits(donations.total).toLocaleString(getCommunityLocale())}</span>
-                                    <span className={styles.statLabel}>{communityText('Donated credits')}</span>
-                                </div>
-                                <div className={`${styles.stat} ${styles.statDonors}`}>
-                                    <span className={styles.statIcon}><Users size={20} /></span>
-                                    <span className={styles.statNumber}>{(donations.uniqueDonors || 0).toLocaleString(getCommunityLocale())}</span>
-                                    <span className={styles.statLabel}>{communityText('Donors')}</span>
-                                </div>
-                            </div>
-                            {perks?.mistwarp?.analyticsExport ? (
-                                <Notice
-                                    variant="info"
-                                    action={<Button onClick={() => exportAnalyticsCsv(project, analytics)}>{communityText('Export CSV')}</Button>}
-                                >
-                                    {communityText('Advanced analytics are included with your Rotur {value1} membership.', {value1: perks.tier})}
-                                </Notice>
-                            ) : (
-                                <Notice variant="info">
-                                    {communityText('Rotur Plus includes downloadable analytics. Your current membership includes {value1} history.', {
-                                        value1: analytics.historyDays === 0 ? communityText('all-time') : communityText('{value1}-day', {value1: analytics.historyDays})
-                                    })}
-                                </Notice>
-                            )}
-                            <ProjectDonationAnalytics projectId={project.id} donations={donations} />
-                            <StatChart
-                                title={communityText('Views over the last 2 weeks')}
-                                rows={historyRows(analytics.viewHistory)}
-                                accent="#4C97FF"
-                                emptyText="No views in the last two weeks."
-                            />
-                            <div className={styles.card}>
-                                <SectionHeading as="h3" icon={ClipboardCheck} title={communityText('Publish checklist')} />
-                                <ul className={styles.checklist}>
-                                    {[
-                                        [communityText('Project uploaded'), project.hasContent],
-                                        [communityText('Clear title'), project.title && !/^untitled$/i.test(project.title)],
-                                        [communityText('Instructions added'), Boolean(project.instructions)],
-                                        [communityText('Description or notes added'), Boolean(project.description || project.notes)],
-                                        [communityText('Tags added'), Boolean(project.tags && project.tags.length)],
-                                        [communityText('Thumbnail ready'), Boolean(project.thumbUrl)]
-                                    ].map(([label, done]) => (
-                                        <li key={label} className={done ? styles.checkDone : styles.checkTodo}>
-                                            <Check size={15} /> {label}
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-                        </div>
-                    ) : null}
-
-                    {activeSection === 'page' ? (
-                        <div className={styles.stack}>
-                            <PageHeading icon={SlidersHorizontal} title={communityText('Project page')} description={communityText('Edit the name, branding, instructions, and public details people see.')} />
-                            <div className={styles.card}>
-                                <SectionHeading as="h3" icon={Type} title={communityText('Name and address')} />
-                                <div className={styles.form}>
-                                    <label className={styles.field}>
-                                        <span>{communityText('Title')}</span>
-                                        <input
-                                            disabled={saving}
-                                            value={form.title}
-                                            maxLength={100}
-                                            onChange={e => set('title', e.target.value)}
-                                        />
-                                    </label>
-                                    <label className={styles.field}>
-                                        <span>{communityText('Vanity URL')}</span>
-                                        <div className={styles.vanityField}><span>{communityText('/p/')}</span><input disabled={saving || (!perks?.mistwarp?.vanityProjectUrls && !project.vanityLapsed)} maxLength={40} value={form.vanitySlug} placeholder={communityText('my-project')} onChange={e => set('vanitySlug', e.target.value)} /></div>
-                                        <small>{project.vanityLapsed ? communityText('This vanity URL is paused because your plan no longer includes one. It stays yours for 30 days. Clear it to give it up now.') : null}{project.vanitySlug ? <Link to={projectUrl(project)}>{communityText('Open {value1}', {value1: `/p/${project.vanitySlug}`})}</Link> : null}{project.vanitySlug && perks?.mistwarp?.vanityProjectUrls ? '. ' : ''}{project.vanityLapsed ? null : perks?.mistwarp?.vanityProjectUrls ? communityText('Your {value1} membership includes a vanity URL.', {value1: perks.tier}) : communityText('Vanity project URLs are included with Rotur Pro.')}</small>
-                                    </label>
-                                    <div className={styles.formActions}>
-                                        <span className={styles.formStatus} role="status" aria-live="polite">{status}</span>
-                                        <Button
-                                            variant="primary"
-                                            busy={saving}
-                                            busyLabel={communityText('Saving…')}
-                                            onClick={save}
-                                        >
-                                            <Check size={16} />{communityText('Save changes')}</Button>
-                                    </div>
-                                </div>
-                            </div>
-                            <div className={styles.card}>
-                                <SectionHeading as="h3" icon={Palette} title={communityText('Branding')} />
-                                <div className={styles.brandingGrid}>
-                                    <label className={styles.field}>
-                                        <span>{communityText('Brand colour')}</span>
-                                        <input type="color" disabled={saving || !perks?.mistwarp?.customProjectBranding} value={form.brandingAccent} onChange={e => set('brandingAccent', e.target.value)} />
-                                    </label>
-                                    <label className={styles.field}>
-                                        <span>{communityText('Tagline')}</span>
-                                        <input disabled={saving || !perks?.mistwarp?.customProjectBranding} maxLength={120} value={form.brandingTagline} placeholder={communityText('A short line above your project')} onChange={e => set('brandingTagline', e.target.value)} />
-                                    </label>
-                                </div>
-                                <p className={styles.cardHint}>{perks?.mistwarp?.customProjectBranding ? communityText('Included with your Rotur {value1} membership.', {value1: perks.tier}) : communityText('Custom branding is included with Rotur Plus and Pro.')}</p>
-                            </div>
-                            <ProjectInfoPanel
-                                project={project}
-                                onSaved={updated => {
-                                    if (updated) setProject(updated);
-                                }}
-                                embedded
-                            />
-                        </div>
-                    ) : null}
-
-                    {activeSection === 'publishing' ? (
-                        <div className={styles.stack}>
-                            <PageHeading icon={Eye} title={communityText('Publishing')} description={communityText('Control who can open the project and what they can do with it.')} />
-                            <div className={styles.card}>
-                                <SectionHeading as="h3" icon={Lock} title={communityText('Access')} />
-                                <div className={styles.form}>
-                                    <div className={styles.field}>
-                                        <span>{communityText('Visibility')}</span>
-                                        <VisibilityMenu
-                                            disabled={saving || project.contributionOnly}
-                                            value={form.visibility}
-                                            onChange={value => set('visibility', value)}
-                                        />
-                                        {project.contributionOnly ? (
-                                            <p className={styles.cardHint}>{communityText('Classroom projects stay private.')}</p>
-                                        ) : null}
-                                    </div>
-                                    {project.contributionOnly ? null : (
-                                        <div className={styles.field}>
-                                            <span>{project.labelsAiAsModerator ? communityText('AI label') : communityText('Did you use AI to make this project?')}</span>
-                                            {aiLabelLocked(project) ? (
-                                                <p className={styles.cardHint}>{communityText('A moderator labelled this project. Contact support if the label is wrong.')}</p>
-                                            ) : (
-                                                <AiDisclosureFields
-                                                    disabled={saving}
-                                                    label={communityText('Did you use AI to make this project?')}
-                                                    level={form.ai.level}
-                                                    moderating={Boolean(project.labelsAiAsModerator)}
-                                                    uses={form.ai.uses}
-                                                    onChange={value => set('ai', value)}
-                                                />
-                                            )}
-                                        </div>
-                                    )}
-                                    <div className={styles.switches}>
-                                        <SwitchRow checked={form.remixable} disabled={saving} label={communityText('Allow remixes')} onChange={value => set('remixable', value)} />
-                                        <SwitchRow checked={form.seeInside} disabled={saving} label={communityText('Allow people to see inside')} onChange={value => set('seeInside', value)} />
-                                        <p className={styles.cardHint}>{communityText('When enabled, See inside gives access to project files and version history.')}</p>
-                                        <SwitchRow checked={form.commentsOff} disabled={saving} label={communityText('Turn off comments')} onChange={value => set('commentsOff', value)} />
-                                        <SwitchRow checked={form.issuesOff} disabled={saving} label={communityText('Turn off issues')} description={communityText('Stops new comments from being tracked as issues. Existing issues stay readable.')} onChange={value => set('issuesOff', value)} />
-                                    </div>
-                                    <div className={styles.formActions}>
-                                        <span className={styles.formStatus} role="status" aria-live="polite">{status}</span>
-                                        <Button variant="primary" busy={saving} busyLabel={communityText('Saving…')} onClick={save}>
-                                            <Check size={16} />{communityText('Save publishing settings')}</Button>
-                                    </div>
-                                </div>
-                            </div>
-                            {!project.contributionOnly ? <div className={styles.card}>
-                                <SectionHeading as="h3" icon={Link2} title={communityText('Private preview')} lead={communityText('Create a private play link that expires after 24 hours.')} />
-                                <div className={styles.inlineAction}>
-                                    <Button busy={previewBusy} busyLabel={communityText('Creating…')} onClick={createPreview}>
-                                        <Link2 size={16} />{communityText('Create preview link')}</Button>
-                                </div>
-                                {preview ? <div className={styles.previewResult}><input value={preview} readOnly onFocus={event => event.target.select()} /><span>{communityText('Expires in 24 hours.')}</span></div> : null}
-                            </div> : null}
-                        </div>
-                    ) : null}
-
-                    {activeSection === 'products' ? (
-                        <div className={styles.stack}>
-                            <PageHeading icon={ShoppingBag} title={communityText('In-project products')} description={communityText('Products defined for this project that players can purchase while playing using credits.')} />
-                            <div className={styles.card}>
-                                {(project.gameProducts && project.gameProducts.length) ? (
-                                    <div className={styles.buyers}>
-                                        {project.gameProducts.map(prod => (
-                                            <div key={prod.id} className={styles.buyerRow}>
-                                                <div style={{display: 'flex', alignItems: 'center', gap: '10px'}}>
-                                                    {prod.icon ? (
-                                                        <img
-                                                            src={prod.icon}
-                                                            alt={prod.name}
-                                                            style={{
-                                                                width: '32px',
-                                                                height: '32px',
-                                                                borderRadius: '6px',
-                                                                objectFit: 'cover'
-                                                            }}
-                                                        />
-                                                    ) : (
-                                                        <ShoppingBag size={24} />
-                                                    )}
-                                                    <div>
-                                                        <strong>{prod.name}</strong>
-                                                        <div style={{fontSize: '12px', color: 'var(--text-dim)'}}>
-                                                            <code>{prod.id}</code>
-                                                            {prod.description ? <div>{prod.description}</div> : null}
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <span className={styles.buyerMeta}>
-                                                    <span className={styles.buyerAmount}>
-                                                        <Coins size={13} />
-                                                        {communityText('{value1} credits', {value1: prod.price})}</span>
-                                                </span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                ) : (
-                                    <EmptyState compact icon={ShoppingBag} title={communityText('No in-project products yet')}>
-                                        {communityText('No in-project products are configured for this project yet.')}
-                                    </EmptyState>
-                                )}
-                                <div className={styles.formActions}>
-                                    <Button as="a" href={editorUrl({platformProject: project.id})}>{communityText('Open in editor to manage products')}</Button>
-                                </div>
-                            </div>
-                            {project.remixParent ? (
-                                <div className={styles.card}>
-                                    <SectionHeading as="h3" icon={Coins} title={communityText('Original creator share')} />
-                                    <div className={styles.form}>
-                                        <label className={styles.field}>
-                                            <span>{communityText('Share in percent')}</span>
-                                            <input disabled={saving} type="number" min="0" max="50" step="1" value={form.remixShare} onChange={event => set('remixShare', event.target.value)} />
-                                            <small>{communityText('Percentage of each in-project product sale paid to the original project.')}</small>
-                                        </label>
-                                        <div className={styles.formActions}>
-                                            <span className={styles.formStatus} role="status" aria-live="polite">{status}</span>
-                                            <Button variant="primary" busy={saving} busyLabel={communityText('Saving…')} onClick={save}><Check size={16} />{communityText('Save share')}</Button>
-                                        </div>
-                                    </div>
-                                </div>
-                            ) : null}
-                        </div>
-                    ) : null}
-
-                    {activeSection === 'ownership' && project.myRole === 'owner' ? (
-                        <div className={styles.stack}>
-                            <PageHeading icon={UserCog} title={communityText('Ownership')} description={communityText('Move the project to an organisation or transfer it to someone else.')} />
-                            <div className={styles.card}>
-                                {movable ? (
-                                    <>
-                                        <SectionHeading as="h3" icon={Building2} title={isOrgOwned(project) ? communityText('Move this project') : communityText('Move to an organisation')} lead={isOrgOwned(project) ? communityText('Move it to another organisation you publish for, or back to your account.') : communityText('Members of the organisation who can publish for it will manage this project with you.')} />
-                                        <OrgMoveRow className={styles.transferAction} orgs={publishOrgs} owner={project.owner} self={viewerName} ownedByOrg={isOrgOwned(project)} loaded={orgsLoaded} failed={orgsFailed} disabled={transferBusy} onMove={confirmProjectTransfer} onRetry={retryOrgs} />
-                                    </>
-                                ) : (
-                                    <SectionHeading as="h3" icon={Building2} title={communityText('Move this project')} lead={communityText('Only an admin of @{org} can move this project out of the organisation.', {org: project.owner})} />
-                                )}
-                            </div>
-                            {movable ? <div className={`${styles.card} ${styles.dangerCard}`}>
-                                <SectionHeading as="h3" icon={UserCog} title={communityText('Transfer project')} lead={isOrgOwned(project) ? communityText('The new owner gets the project. The organisation will no longer own it.') : communityText('The new owner gets the project. You will lose owner access.')} />
-                                <div className={styles.transferAction}>
-                                    <input disabled={transferBusy} value={transferOwner} placeholder={communityText('Rotur username')} aria-label={communityText('New owner username')} onChange={event => setTransferOwner(event.target.value)} />
-                                    <Button variant="danger" disabled={!transferOwner.trim() || transferBusy} onClick={requestProjectTransfer}>{communityText('Transfer')}</Button>
-                                </div>
-                            </div> : null}
-                        </div>
-                    ) : null}
-
-                    {activeSection === 'activity' && activityTab === 'diagnostics' ? (
-                        <div className={styles.stack}>
-                            <PageHeading icon={MessageCircle} title={communityText('Activity')} description={communityText('Review player feedback and recent runtime health.')} />
-                            <PageTabs
-                                items={[{key: 'feedback', label: 'Feedback'}, {key: 'diagnostics', label: 'Diagnostics'}]}
-                                value={activityTab}
-                                onChange={nextTab => {
-                                    setActivityTab(nextTab);
-                                    setRouteSection(nextTab === 'diagnostics' ? 'diagnostics' : 'activity');
-                                }}
-                                label={communityText('Activity sections')}
-                            />
-                            <div className={styles.card}>
-                                <SectionHeading as="h3" icon={Activity} title={communityText('Player diagnostics')} lead={communityText('Anonymous runtime events from the most recent 500 sessions.')} />
-                                {diagnostics ? (
-                                    <div className={styles.statGrid}>
-                                        <div className={styles.stat}><span className={styles.statNumber}>{diagnostics.counts.load || 0}</span><span className={styles.statLabel}>{communityText('Loads')}</span></div>
-                                        <div className={styles.stat}><span className={styles.statNumber}>{diagnostics.counts.start || 0}</span><span className={styles.statLabel}>{communityText('Green flags')}</span></div>
-                                        <div className={styles.stat}><span className={styles.statNumber}>{diagnostics.counts.crash || 0}</span><span className={styles.statLabel}>{communityText('Errors')}</span></div>
-                                        <div className={styles.stat}><span className={styles.statNumber}>{communityText('{value1} ms', {value1: Math.round(diagnostics.p95LoadMs || 0)})}</span><span className={styles.statLabel}>{communityText('95th percentile load')}</span></div>
-                                        <div className={styles.stat}><span className={styles.statNumber}>{diagnostics.loadSamples || 0}</span><span className={styles.statLabel}>{communityText('Timed loads')}</span></div>
-                                    </div>
-                                ) : diagnosticsError ? (
-                                    <StatusMessage compact error onRetry={loadDiagnostics}>{diagnosticsError}</StatusMessage>
-                                ) : <StatusMessage compact>{communityText('Loading diagnostics…')}</StatusMessage>}
-                            </div>
-                            {diagnostics && diagnostics.recent.some(item => item.error) ? (
-                                <div className={styles.card}>
-                                    <SectionHeading as="h3" icon={AlertTriangle} title={communityText('Recent errors')} />
-                                    <ul className={styles.buyers}>
-                                        {diagnostics.recent.filter(item => item.error).slice(0, 20).map(item => <li key={item._id} className={styles.buyerRow}><span>{item.error}</span><span className={styles.buyerDate}>{formatDateTime(item.created, 'Date unavailable')}</span></li>)}
-                                    </ul>
-                                </div>
-                            ) : null}
-                        </div>
-                    ) : null}
-                    {activeSection === 'activity' && activityTab === 'feedback' ? (
-                        <div className={styles.stack}>
-                            <PageHeading icon={MessageCircle} title={communityText('Activity')} description={communityText('Review player feedback and recent runtime health.')} />
-                            <PageTabs
-                                items={[{key: 'feedback', label: 'Feedback'}, {key: 'diagnostics', label: 'Diagnostics'}]}
-                                value={activityTab}
-                                onChange={nextTab => {
-                                    setActivityTab(nextTab);
-                                    setRouteSection(nextTab === 'diagnostics' ? 'diagnostics' : 'activity');
-                                }}
-                                label={communityText('Activity sections')}
-                            />
-                            <div className={styles.card}>
-                                <SectionHeading as="h3" icon={MessageCircle} title={communityText('Tracked feedback')} />
-                                {!feedback && !feedbackError ? <StatusMessage compact>{communityText('Loading feedback…')}</StatusMessage> : null}
-                                {feedbackError ? <StatusMessage compact error onRetry={loadFeedback}>{feedbackError}</StatusMessage> : null}
-                                {feedback && !feedback.length ? (
-                                    <EmptyState compact icon={MessageCircle} title={communityText('No feedback yet')}>
-                                        {communityText('Feedback players send from inside the project will show up here.')}
-                                    </EmptyState>
-                                ) : null}
-                                {feedback && feedback.length ? (
-                                    <ul className={styles.buyers}>
-                                        {feedback.map(item => (
-                                            <li key={item._id} className={styles.buyerRow}>
-                                                <div><strong>{item.type}</strong><p>{item.message}</p></div>
-                                                <span className={styles.buyerMeta}>
-                                                    <UserLink username={item.author}>{item.author}</UserLink>
-                                                    <span className={styles.buyerDate}>{formatDate(item.created, 'Date unavailable')}</span>
-                                                    <select value={item.status || 'open'} disabled={Boolean(feedbackBusy)} onChange={event => updateFeedbackStatus(item, event.target.value)}>
-                                                        <option value="open">{communityText('Open')}</option>
-                                                        <option value="working">{communityText('Working')}</option>
-                                                        <option value="done">{communityText('Done')}</option>
-                                                        <option value="dismissed">{communityText('Dismissed')}</option>
-                                                    </select>
-                                                </span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                ) : null}
-                            </div>
-                        </div>
-                    ) : null}
-                    {activeSection === 'collaboration' && collaborationTab === 'team' ? (
-                        <div className={styles.stack}>
-                            <PageHeading icon={Users} title={communityText('Collaboration')} description={communityText('Manage project access and funded work.')} />
-                            <PageTabs
-                                items={[{key: 'team', label: 'Team'}, {key: 'bounties', label: 'Bounties'}]}
-                                value={collaborationTab}
-                                onChange={nextTab => {
-                                    setCollaborationTab(nextTab);
-                                    setRouteSection(nextTab === 'bounties' ? 'bounties' : 'collaboration');
-                                }}
-                                label={communityText('Collaboration sections')}
-                            />
-                            <div className={styles.card}>
-                                <SectionHeading
-                                    as="h3"
-                                    icon={Users}
-                                    title={communityText('Project team')}
-                                    lead={communityText('Give other people access without sharing your account.')}
-                                    actions={(
-                                        <Button
-                                            disabled={teamSaving}
-                                            onClick={() => setTeam(current => [
-                                                ...current,
-                                                {username: '', role: 'editor', share: 0}
-                                            ])}
-                                        >
-                                            <Plus size={15} />{communityText('Add teammate')}</Button>
-                                    )}
-                                />
-                                {team.length ? (
-                                    <div className={styles.teamList}>
-                                        {team.map((member, index) => (
-                                            <div key={index} className={styles.teamMember}>
-                                                <label className={styles.teamUser}>
-                                                    <span>{communityText('Username')}</span>
-                                                    <input
-                                                        disabled={teamSaving}
-                                                        value={member.username}
-                                                        placeholder={communityText('Rotur username')}
-                                                        onChange={event => {
-                                                            const {value} = event.target;
-                                                            setTeam(current => current.map((item, itemIndex) => (itemIndex === index ? {...item, username: value} : item)));
-                                                        }}
-                                                    />
-                                                </label>
-                                                <label className={styles.teamRole}>
-                                                    <span>{communityText('Role')}</span>
-                                                    <select
-                                                        disabled={teamSaving}
-                                                        value={member.role}
-                                                        onChange={event => {
-                                                            const {value} = event.target;
-                                                            setTeam(current => current.map((item, itemIndex) => (itemIndex === index ? {...item, role: value} : item)));
-                                                        }}
-                                                    >
-                                                        <option value="editor">{communityText('Editor')}</option>
-                                                        <option value="maintainer">{communityText('Maintainer')}</option>
-                                                        <option value="contributor">{communityText('Contributor')}</option>
-                                                        <option value="tester">{communityText('Tester')}</option>
-                                                    </select>
-                                                    <small>{ROLE_DESCRIPTIONS[member.role]}</small>
-                                                </label>
-                                                <label className={styles.teamShare}>
-                                                    <span>{communityText('Sale share')}</span>
-                                                    <div className={styles.shareInput}>
-                                                        <input
-                                                            disabled={teamSaving}
-                                                            type="number"
-                                                            min="0"
-                                                            max="50"
-                                                            step="1"
-                                                            value={member.share || 0}
-                                                            onChange={event => {
-                                                                const {value} = event.target;
-                                                                setTeam(current => current.map((item, itemIndex) => (
-                                                                    itemIndex === index ? {...item, share: value} : item
-                                                                )));
-                                                            }}
-                                                        />
-                                                        <span>%</span>
-                                                    </div>
-                                                </label>
-                                                <IconButton
-                                                    variant="danger"
-                                                    className={styles.removeTeam}
-                                                    label={communityText('Remove {value1}', {value1: member.username || 'teammate'})}
-                                                    disabled={teamSaving}
-                                                    onClick={() => setTeam(current => current.filter(
-                                                        (item, itemIndex) => itemIndex !== index
-                                                    ))}
-                                                >
-                                                    <Trash2 size={15} />
-                                                </IconButton>
-                                            </div>
-                                        ))}
-                                    </div>
-                                ) : (
-                                    <EmptyState compact icon={Users} title={communityText('No teammates yet')}>
-                                        {communityText('Add someone when you are ready to work together.')}
-                                    </EmptyState>
-                                )}
-                                <div className={styles.teamFooter}>
-                                    <span role="status" aria-live="polite">{teamStatus}</span>
-                                    <Button
-                                        variant="primary"
-                                        busy={teamSaving}
-                                        busyLabel={communityText('Saving…')}
-                                        onClick={saveTeam}
-                                    >
-                                        <Check size={15} />{communityText('Save team')}</Button>
-                                </div>
-                            </div>
-                        </div>
-                    ) : null}
-                    {activeSection === 'collaboration' && collaborationTab === 'bounties' ? (
-                        <div className={styles.stack}>
-                            <PageHeading icon={Users} title={communityText('Collaboration')} description={communityText('Manage project access and funded work.')} />
-                            <PageTabs
-                                items={[{key: 'team', label: 'Team'}, {key: 'bounties', label: 'Bounties'}]}
-                                value={collaborationTab}
-                                onChange={nextTab => {
-                                    setCollaborationTab(nextTab);
-                                    setRouteSection(nextTab === 'bounties' ? 'bounties' : 'collaboration');
-                                }}
-                                label={communityText('Collaboration sections')}
-                            />
-                            <BountiesPanel project={project} />
-                        </div>
-                    ) : null}
-                </div>
-            </div>
-        </main>
-    );
-};
-
-const BountiesPanel = ({project}) => {
-    const {text: communityText} = useCommunityText();
-    const [items, setItems] = useState(null);
-    const [busy, setBusy] = useState(false);
-    const [status, setStatus] = useState('');
-
-    const load = useCallback(() => {
-        setItems(null);
-        listCommerceBounties({source: 'mistwarp', resource_type: 'project', resource_id: project.id, status: ''})
-            .then(data => setItems(data.bounties || []))
-            .catch(error => {
-                setItems([]);
-                setStatus(error.message || communityText('Could not load bounties.'));
-            });
-    }, [project.id]);
+            .catch(fresh(e => setLoadError(e && e.status === 404 ?
+                communityText('Project not found.') :
+                communityText('Could not load this project.'))));
+    }, [beginLoad, id]);
 
     useEffect(load, [load]);
 
-    const cancel = async id => {
-        setBusy(true);
-        setStatus('');
+    const savedForm = useMemo(() => project && formFromProject(project), [project]);
+    const changed = useMemo(() => (savedForm && form ? changedFields(savedForm, form) : []), [savedForm, form]);
+    const dirty = changed.length > 0;
+    useLeaveWarning(dirty);
+
+    useEffect(() => {
+        if (!saved) return () => {};
+        const timer = setTimeout(() => setSaved(false), SAVED_MESSAGE_TIME);
+        return () => clearTimeout(timer);
+    }, [saved]);
+
+    const ready = Boolean(project && form);
+    useEffect(() => {
+        const tab = document.querySelector(`[id^="${TABS_ID}-tab-"][aria-selected="true"]`);
+        if (tab && tab.scrollIntoView) tab.scrollIntoView({block: 'nearest', inline: 'center'});
+    }, [ready, requestedSection]);
+
+    if (loadError && !project) {
+        return <StatusMessage error onRetry={load}>{loadError}</StatusMessage>;
+    }
+    if (!ready) return <StatusMessage />;
+    if (!project.isOwner) {
+        return (
+            <EmptyState icon={Lock} title={communityText('This is not your project')}>
+                {communityText('Only the owner and team of a project can manage it.')}
+            </EmptyState>
+        );
+    }
+
+    const sections = sectionsForRole(project.myRole);
+    const navigation = projectNavigationState(requestedSection);
+    const section = sections.some(item => item.key === navigation.section) ? navigation.section : 'overview';
+    const changedIn = sections
+        .filter(item => changed.some(key => FORM_SECTIONS[key] === item.key))
+        .map(item => communityText(item.label));
+
+    const change = (key, value) => {
+        setForm(current => ({...current, [key]: value}));
+        setSaveError('');
+        setSaved(false);
+    };
+
+    const discard = () => {
+        setForm(savedForm);
+        setSaveError('');
+    };
+
+    const problemWithForm = () => {
+        if (!form.title.trim()) return communityText('Project titles cannot be empty.');
+        if (changed.includes('visibility') && form.visibility !== 'private' && form.ai.level === null && !aiLabelLocked(project)) {
+            return communityText('Say whether you used AI before sharing.');
+        }
+        if (parseTags(form.tagsText).includes('feedback') && !form.notes.trim() &&
+            (changed.includes('tagsText') || changed.includes('notes'))) {
+            return communityText('Add a question to Creator notes so people know what feedback would help.');
+        }
+        return '';
+    };
+
+    const save = async () => {
+        if (locks.current.has('save')) return;
+        const problem = problemWithForm();
+        if (problem) {
+            setSaveError(problem);
+            return;
+        }
+        const fresh = beginSave();
+        const patch = projectPatch(savedForm, form);
+        locks.current.add('save');
+        setSaving(true);
+        setSaveError('');
         try {
-            await cancelCommerceBounty(id);
-            setStatus(communityText('Bounty cancelled and refunded.'));
-            load();
-        } catch (error) {
-            setStatus(error.message || communityText('Could not cancel the bounty.'));
+            let updated = project;
+            if (Object.keys(patch).length) {
+                updated = (await api.updateProject(id, patch)).project;
+                fresh(setProject)(updated);
+            }
+            if (changed.includes('visibility')) {
+                updated = (await api.setVisibility(id, form.visibility)).project;
+                fresh(setProject)(updated);
+            }
+            fresh(setForm)(formFromProject(updated));
+            fresh(setSaved)(true);
+        } catch (e) {
+            fresh(setSaveError)(e.message || communityText('Could not save changes.'));
         } finally {
-            setBusy(false);
+            locks.current.delete('save');
+            fresh(setSaving)(false);
         }
     };
 
+    const uploadThumbnail = async file => {
+        const fresh = beginThumbnail();
+        setThumbnail({busy: true, error: ''});
+        try {
+            await api.setThumbnail(id, file);
+            const data = await api.getProject(id);
+            fresh(setProject)(current => ({...current, thumbUrl: data.project.thumbUrl}));
+            fresh(setThumbnail)({busy: false, error: ''});
+        } catch (e) {
+            fresh(setThumbnail)({busy: false, error: e.message || communityText('Could not set the thumbnail.')});
+        }
+    };
+
+    const refresh = () => {
+        const fresh = beginLoad();
+        api.getProject(id)
+            .then(fresh(data => {
+                if (!data || !data.project) return;
+                setProject(data.project);
+                if (!dirty) setForm(formFromProject(data.project));
+            }))
+            .catch(() => {});
+    };
+
+    const fields = {disabled: saving, form, onChange: change, project};
     return (
-        <div className={styles.stack}>
-            <div className={styles.card}>
-                <SectionHeading as="h3" icon={Gift} title={communityText('Create a bounty')} />
-                <Notice variant="info">
-                    {communityText('New bounties are paused while MistWarp moves payments to Rotur. Bounties already funded still pay out when you merge a linked pull request, and you can cancel them for a refund.')}
-                </Notice>
-                <div className={styles.cardStatus} role="status" aria-live="polite">{status}</div>
+        <React.Fragment>
+            <ManageHeader project={project} />
+            <UnderlineTabs
+                items={sections.map(({key, label, icon: Icon}) => ({
+                    key,
+                    label: <React.Fragment><Icon size={16} aria-hidden="true" />{communityText(label)}</React.Fragment>
+                }))}
+                value={section}
+                onChange={next => setRouteSection(next === 'overview' ? '' : next)}
+                className={styles.tabs}
+                ariaLabel={communityText('Project sections')}
+                idPrefix={TABS_ID}
+            />
+            <div className={styles.panel} {...tabPanelProps(TABS_ID, section)}>
+                {section === 'overview' ? <OverviewTab perks={perks} project={project} /> : null}
+                {section === 'page' ? (
+                    <DetailsTab
+                        {...fields}
+                        perks={perks}
+                        onThumbnail={uploadThumbnail}
+                        thumbnailBusy={thumbnail.busy}
+                        thumbnailError={thumbnail.error}
+                    />
+                ) : null}
+                {section === 'publishing' ? <SharingTab {...fields} /> : null}
+                {section === 'products' ? <EarningsTab {...fields} /> : null}
+                {section === 'collaboration' ? (
+                    <TeamTab
+                        disabled={saving}
+                        focus={navigation.focus}
+                        onChange={change}
+                        project={project}
+                        team={form.team}
+                    />
+                ) : null}
+                {section === 'activity' ? <FeedbackTab focus={navigation.focus} projectId={project.id} /> : null}
+                {section === 'ownership' ? (
+                    <OwnershipTab onReload={refresh} project={project} viewerName={viewerName} />
+                ) : null}
             </div>
-            <div className={styles.card}>
-                <SectionHeading as="h3" icon={Coins} title={communityText('Project bounties')} />
-                {items === null ? <StatusMessage compact /> : items.length ? (
-                    <ul className={styles.buyers}>
-                        {items.map(item => (
-                            <li key={item.id} className={styles.buyerRow}>
-                                <div><strong>{item.title}</strong><p className={styles.itemNote}>{item.description}</p></div>
-                                <span className={styles.buyerMeta}>
-                                    <strong className={styles.buyerAmount}><Coins size={13} />{item.amount}</strong>
-                                    <span>{item.status}</span>
-                                    {item.status === 'open' ? <Button disabled={busy} onClick={() => cancel(item.id)}>{communityText('Cancel')}</Button> : null}
-                                </span>
-                            </li>
-                        ))}
-                    </ul>
-                ) : (
-                    <EmptyState compact icon={Gift} title={communityText('No bounties yet')} />
-                )}
-            </div>
-        </div>
+            <SaveBar
+                changedIn={changedIn}
+                dirty={dirty}
+                error={saveError}
+                saved={saved}
+                saving={saving}
+                onDiscard={discard}
+                onSave={save}
+            />
+        </React.Fragment>
     );
 };
 
-export {
-    SECTIONS,
-    normalizeCollaborators,
-    normalizeProjectSectionParam,
-    projectNavigationState,
-    projectTransferConfirmation,
-    transferKind
+const ManageProject = () => {
+    const {text: communityText} = useCommunityText();
+    const {id} = useParams();
+    const {user, loading, login} = useUser();
+    const perks = usePerks(user);
+    const viewerName = (user && user.username) || '';
+    let content = <ManagedProject key={`${id}:${viewerName}`} id={id} perks={perks} viewerName={viewerName} />;
+    if (loading) content = <StatusMessage />;
+    else if (!user) {
+        content = <SignInPrompt onSignIn={login}>{communityText('Sign in to manage your projects.')}</SignInPrompt>;
+    }
+    return <main className={styles.page}>{content}</main>;
 };
+
 export default ManageProject;

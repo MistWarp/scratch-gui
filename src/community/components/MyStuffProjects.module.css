@@ -128,7 +128,8 @@
         min-width: 0;
     }
 
-    .stats {
+    .stats,
+    .manage {
         display: none;
     }
 }

@@ -1,0 +1,43 @@
+.options {
+    display: grid;
+    gap: 2px;
+}
+
+.option {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+}
+
+.option:hover {
+    background: color-mix(in srgb, var(--bg-raised) 45%, transparent);
+}
+
+.option.optionActive {
+    background: var(--bg-raised);
+}
+
+.option input {
+    flex: none;
+    margin: 3px 0 0;
+    accent-color: var(--accent);
+}
+
+.option > span {
+    display: grid;
+    gap: 1px;
+}
+
+.option strong {
+    color: var(--mw-text);
+    font-size: var(--fs-md);
+    font-weight: 600;
+}
+
+.option small {
+    color: var(--text-dim);
+    font-size: var(--fs-sm);
+}

@@ -14,6 +14,7 @@ import {sameUser} from '../../format';
 import Button from '../../components/ui/Button.jsx';
 import Dropdown from '../../components/ui/Dropdown.jsx';
 import IconButton from '../../components/ui/IconButton.jsx';
+import {MenuLink, MenuSeparator, MenuTile, MenuTiles} from '../../components/ui/Menu.jsx';
 import ViewModeSwitch from '../../components/ViewModeSwitch.jsx';
 import PostToClawModal from '../../components/PostToClawModal.jsx';
 import {postUrl} from '../../following-feed.js';
@@ -21,6 +22,7 @@ import {isPublicProject} from '../../claw-links.js';
 import styles from '../Project.module.css';
 import {track} from '../../analytics';
 import {adminUserPath} from '../admin/admin-links.js';
+import {manageProjectPath} from '../manage/manage-navigation.js';
 
 const ProjectActions = ({
     project, user, visibility, changeVisibility, savingVisibility, remixHref, toggleLibrary, savingLibrary,
@@ -33,6 +35,143 @@ const ProjectActions = ({
     const [clawOpen, setClawOpen] = useState(false);
     const canPostToClaw = Boolean(user && isPublicProject({...project, visibility}));
     const supportHref = payLink(project.owner, {note: `Support for ${project.title}`});
+
+    const manageHref = manageProjectPath(project.id);
+    const visitor = Boolean(user && !sameUser(project.owner, user.username));
+    const isAdmin = Boolean(user && user.isAdmin);
+    const isFeatured = featuredProject === project.id;
+    const shadowBanned = Boolean(project.shadowBan && project.shadowBan.project);
+    const embedCode = `<iframe src="${window.location.origin}/embed?mw=${
+        encodeURIComponent(project.id)
+    }" width="482" height="412" frameborder="0" scrolling="no" allowfullscreen></iframe>`;
+
+    const menu = ({close}) => {
+        const choose = action => () => {
+            close();
+            action();
+        };
+        const groups = [
+            [
+                phone && project.isOwner ? (
+                    <MenuLink key="manage" to={manageHref} onClick={close}>
+                        <SlidersHorizontal size={16} aria-hidden="true" />{communityText('Manage project')}
+                    </MenuLink>
+                ) : null,
+                phone && canViewProjectSource(project) && codeHref ? (
+                    <MenuLink
+                        key="developer"
+                        to={codeHref}
+                        onClick={event => {
+                            close();
+                            if (plainClick(event)) setDeveloperMode(true);
+                        }}
+                    >
+                        <Code size={16} aria-hidden="true" />{communityText('Developer view')}
+                    </MenuLink>
+                ) : null,
+                phone && user && !project.isOwner ? (
+                    <MenuLink
+                        key="support"
+                        href={supportHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={close}
+                    >
+                        <Coins size={16} aria-hidden="true" />{communityText('Support {value1}', {value1: project.owner})}
+                    </MenuLink>
+                ) : null
+            ],
+            project.isOwner ? [
+                <MenuLink key="stage" disabled={thumbnailStatus === 'saving'} onClick={choose(useStageThumbnail)}>
+                    <MonitorPlay size={16} aria-hidden="true" />{communityText('Use stage as thumbnail')}
+                </MenuLink>,
+                <MenuLink key="upload" disabled={thumbnailStatus === 'saving'} onClick={choose(chooseThumbnailUpload)}>
+                    <ImageUp size={16} aria-hidden="true" />{communityText('Upload thumbnail')}
+                </MenuLink>
+            ] : [],
+            project.isOwner ? [
+                <MenuLink key="remix" disabled={!user} onClick={choose(menuRemix)}>
+                    <GitFork size={16} aria-hidden="true" />{communityText('Remix')}
+                </MenuLink>,
+                project.shared ? (
+                    <MenuLink key="feature" disabled={savingFeatured} onClick={choose(toggleFeatured)}>
+                        <Star size={16} fill={isFeatured ? 'currentColor' : 'none'} aria-hidden="true" />
+                        {isFeatured ? communityText('Remove profile feature') : communityText('Feature on profile')}
+                    </MenuLink>
+                ) : null
+            ] : [],
+            visitor ? [
+                <MenuLink key="report" onClick={choose(menuReport)}>
+                    <Flag size={16} aria-hidden="true" />{communityText('Report')}
+                </MenuLink>
+            ] : [],
+            isAdmin ? [
+                <MenuLink
+                    key="hide"
+                    onClick={choose(() => openModeration(project.moderationHidden ? 'restore' : 'hide'))}
+                >
+                    {project.moderationHidden ? <Eye size={16} aria-hidden="true" /> : <EyeOff size={16} aria-hidden="true" />}
+                    {project.moderationHidden ? communityText('Restore project') : communityText('Hide project…')}
+                </MenuLink>,
+                <MenuLink key="shadow" onClick={choose(() => openModeration(shadowBanned ? 'unshadow' : 'shadow'))}>
+                    <Ghost size={16} aria-hidden="true" />
+                    {shadowBanned ? communityText('Lift shadow ban') : communityText('Shadow ban project…')}
+                </MenuLink>,
+                visitor ? (
+                    <MenuLink key="creator" to={adminUserPath(project.owner)} onClick={close}>
+                        <UserCog size={16} aria-hidden="true" />{communityText('Moderate creator')}
+                    </MenuLink>
+                ) : null
+            ] : [],
+            project.isOwner && (project.myRole === 'owner' || isAdmin) ? [
+                <MenuLink
+                    key="trash"
+                    danger
+                    onClick={choose(() => {
+                        setActionError(null);
+                        setDeleteConfirm(true);
+                    })}
+                >
+                    <Trash2 size={16} aria-hidden="true" />{communityText('Move to Trash')}
+                </MenuLink>
+            ] : []
+        ].map(group => group.filter(Boolean)).filter(group => group.length);
+        return (
+            <React.Fragment>
+                <MenuTiles>
+                    <MenuTile onClick={choose(() => copyLink())}>
+                        <Link2 size={18} aria-hidden="true" />{communityText('Copy link')}
+                    </MenuTile>
+                    {project.shared && visibility === 'public' ? (
+                        <MenuTile
+                            onClick={choose(() => {
+                                track('embed_code_copied');
+                                copyLink(embedCode);
+                            })}
+                        >
+                            <Code2 size={18} aria-hidden="true" />{communityText('Copy embed')}
+                        </MenuTile>
+                    ) : null}
+                    {canPostToClaw ? (
+                        <MenuTile onClick={choose(() => setClawOpen(true))}>
+                            <PawPrint size={18} aria-hidden="true" />{communityText('Post to claw')}
+                        </MenuTile>
+                    ) : null}
+                    {user ? (
+                        <MenuTile onClick={choose(() => setCollectionOpen(true))}>
+                            <Library size={18} aria-hidden="true" />{communityText('Add to collection')}
+                        </MenuTile>
+                    ) : null}
+                </MenuTiles>
+                {groups.map(group => (
+                    <React.Fragment key={group[0].key}>
+                        <MenuSeparator />
+                        {group}
+                    </React.Fragment>
+                ))}
+            </React.Fragment>
+        );
+    };
 
     return (
         <React.Fragment>
@@ -75,7 +214,7 @@ const ProjectActions = ({
                     >
                         <GitFork size={16} />{communityText('Remix')}</Button>
                 ) : null}
-                {user && !phone ? (
+                {user && !project.isOwner && !phone ? (
                     <Button
                         variant="secondary"
                         onClick={toggleLibrary}
@@ -85,6 +224,10 @@ const ProjectActions = ({
                         {project.saved ? <BookmarkCheck size={16} /> : <Bookmark size={16} />}
                         {project.saved ? communityText('Remove from library') : communityText('Save to library')}
                     </Button>
+                ) : null}
+                {project.isOwner && !phone ? (
+                    <Button as={Link} variant="secondary" to={manageHref}>
+                        <SlidersHorizontal size={16} />{communityText('Manage')}</Button>
                 ) : null}
                 {canViewProjectSource(project) ? (
                     <Button
@@ -115,185 +258,7 @@ const ProjectActions = ({
                         </IconButton>
                     )}
                 >
-                    {({close}) => (
-                        <React.Fragment>
-                            {canViewProjectSource(project) && codeHref ? (
-                                <Link
-                                    to={codeHref}
-                                    onClick={event => {
-                                        close();
-                                        if (plainClick(event)) setDeveloperMode(true);
-                                    }}
-                                >
-                                    <Code size={15} />{communityText('Developer view')}</Link>
-                            ) : null}
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    close();
-                                    copyLink();
-                                }}
-                            >
-                                <Link2 size={15} />{communityText('Copy link')}</button>
-                            {project.shared && visibility === 'public' ? (
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        close();
-                                        track('embed_code_copied');
-                                        copyLink(`<iframe src="${window.location.origin}/embed?mw=${
-                                            encodeURIComponent(project.id)
-                                        }" width="482" height="412" frameborder="0" scrolling="no" ` +
-                                            'allowfullscreen></iframe>');
-                                    }}
-                                >
-                                    <Code2 size={15} />{communityText('Copy embed code')}</button>
-                            ) : null}
-                            {phone && user && !project.isOwner ? (
-                                <a
-                                    href={supportHref}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    onClick={close}
-                                >
-                                    <Coins size={15} />{communityText('Support {value1}', {value1: project.owner})}</a>
-                            ) : null}
-                            {canPostToClaw ? (
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        close();
-                                        setClawOpen(true);
-                                    }}
-                                >
-                                    <PawPrint size={15} />{communityText('Post to claw')}</button>
-                            ) : null}
-                            {user ? (
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        close();
-                                        setCollectionOpen(true);
-                                    }}
-                                >
-                                    <Library size={15} />{communityText('Save to collection')}</button>
-                            ) : null}
-                            {project.isOwner ? <div className={styles.menuSeparator} role="separator" /> : null}
-                            {project.isOwner ? (
-                                <button
-                                    type="button"
-                                    disabled={thumbnailStatus === 'saving'}
-                                    onClick={() => {
-                                        close();
-                                        useStageThumbnail();
-                                    }}
-                                >
-                                    <MonitorPlay size={15} />{communityText('Use stage as thumbnail')}</button>
-                            ) : null}
-                            {project.isOwner ? (
-                                <button
-                                    type="button"
-                                    disabled={thumbnailStatus === 'saving'}
-                                    onClick={() => {
-                                        close();
-                                        chooseThumbnailUpload();
-                                    }}
-                                >
-                                    <ImageUp size={15} />{communityText('Upload thumbnail')}</button>
-                            ) : null}
-                            {project.isOwner ? (
-                                <Link
-                                    to={`/mystuff/project/${project.id}`}
-                                    onClick={close}
-                                >
-                                    <SlidersHorizontal size={15} />{communityText('Manage & analytics')}</Link>
-                            ) : null}
-                            {project.isOwner ? (
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        close();
-                                        menuRemix();
-                                    }}
-                                    disabled={!user}
-                                >
-                                    <GitFork size={15} />{communityText('Remix')}</button>
-                            ) : null}
-                            {project.isOwner && project.shared ? (
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        close();
-                                        toggleFeatured();
-                                    }}
-                                    disabled={savingFeatured}
-                                >
-                                    <Star
-                                        size={15}
-                                        fill={featuredProject === project.id ? 'currentColor' : 'none'}
-                                    />
-                                    {featuredProject === project.id ?
-                                        communityText('Remove profile feature') : communityText('Feature on profile')}
-                                </button>
-                            ) : null}
-                            {user && !sameUser(project.owner, user.username) ? <div className={styles.menuSeparator} role="separator" /> : null}
-                            {user && !sameUser(project.owner, user.username) ? (
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        close();
-                                        menuReport();
-                                    }}
-                                >
-                                    <Flag size={15} />{communityText('Report')}</button>
-                            ) : null}
-                            {user && user.isAdmin ? <div className={styles.menuSeparator} role="separator" /> : null}
-                            {user && user.isAdmin ? (
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        close();
-                                        openModeration(project.moderationHidden ? 'restore' : 'hide');
-                                    }}
-                                >
-                                    {project.moderationHidden ? <Eye size={15} /> : <EyeOff size={15} />}
-                                    {project.moderationHidden ? communityText('Restore project') : communityText('Hide project…')}
-                                </button>
-                            ) : null}
-                            {user && user.isAdmin ? (
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        close();
-                                        openModeration(project.shadowBan && project.shadowBan.project ? 'unshadow' : 'shadow');
-                                    }}
-                                >
-                                    <Ghost size={15} />
-                                    {project.shadowBan && project.shadowBan.project ? communityText('Lift shadow ban') : communityText('Shadow ban project…')}
-                                </button>
-                            ) : null}
-                            {user && user.isAdmin && !sameUser(project.owner, user.username) ? (
-                                <Link
-                                    to={adminUserPath(project.owner)}
-                                    onClick={close}
-                                >
-                                    <UserCog size={15} />{communityText('Moderate creator')}</Link>
-                            ) : null}
-                            {project.isOwner ? <div className={styles.menuSeparator} role="separator" /> : null}
-                            {project.isOwner ? (
-                                <button
-                                    type="button"
-                                    className={styles.menuDanger}
-                                    onClick={() => {
-                                        close();
-                                        setActionError(null);
-                                        setDeleteConfirm(true);
-                                    }}
-                                >
-                                    <Trash2 size={15} />{communityText('Delete project')}</button>
-                            ) : null}
-                        </React.Fragment>
-                    )}
+                    {menu}
                 </Dropdown>
             </div>
         </React.Fragment>
