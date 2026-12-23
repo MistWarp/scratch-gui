@@ -19,7 +19,12 @@
     position: absolute;
     z-index: -1;
     inset: 0;
-    background: linear-gradient(105deg, var(--tier) 38%, var(--tier-end));
+    background: linear-gradient(var(--wash-angle, 105deg), var(--tier) 50%, var(--tier-end));
+}
+
+[dir='rtl'] .hero,
+[dir='rtl'] .liteFree {
+    --wash-angle: 255deg;
 }
 
 .fresh {
@@ -171,7 +176,7 @@
     margin-top: 72px;
     padding: 40px;
     border-radius: var(--radius);
-    background: linear-gradient(105deg, var(--tier) 45%, var(--tier-end));
+    background: linear-gradient(var(--wash-angle, 105deg), var(--tier) 55%, var(--tier-end));
     color: #ffffff;
     scroll-margin-top: 80px;
 }
@@ -221,7 +226,7 @@
     min-height: calc(410px + var(--step) * 34px);
     padding: 24px 22px 22px;
     border-radius: var(--radius);
-    background: linear-gradient(165deg, var(--tier) 52%, var(--tier-end));
+    background: linear-gradient(170deg, var(--tier) 80%, var(--tier-end));
     color: #ffffff;
     transition: transform 0.35s var(--ease-bounce);
 }
@@ -410,6 +415,17 @@
 }
 
 @media (max-width: 960px) {
+    .hero,
+    .liteFree,
+    [dir='rtl'] .hero,
+    [dir='rtl'] .liteFree {
+        --wash-angle: 180deg;
+    }
+
+    .wash::after {
+        background: var(--tier-end);
+    }
+
     .heroInner {
         grid-template-columns: minmax(0, 1fr);
         gap: 44px;

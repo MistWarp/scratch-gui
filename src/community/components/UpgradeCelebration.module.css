@@ -4,6 +4,7 @@
 
 .banner {
     display: flex;
+    flex-shrink: 0;
     align-items: flex-end;
     gap: 22px;
     margin: -16px -16px 4px;

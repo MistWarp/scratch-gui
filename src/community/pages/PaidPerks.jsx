@@ -1,7 +1,7 @@
 /* eslint-disable max-len */
 import React, {useEffect, useState} from 'react';
 import PropTypes from 'prop-types';
-import {BarChart3, CalendarCheck, Check, ExternalLink, FileSpreadsheet, Gamepad2, HardDrive, Heart, History, Link2, ListChecks, Palette, Plus, RotateCcw, Server, Users, X} from 'lucide-react';
+import {BarChart3, CalendarCheck, Check, ExternalLink, FileSpreadsheet, Gamepad2, HardDrive, Heart, Link2, ListChecks, Palette, Plus, RotateCcw, Server, Users, X} from 'lucide-react';
 import {Link} from 'react-router-dom';
 import api, {editorUrl} from '../api';
 import {getCommunityLocale} from '../locale.js';
@@ -32,7 +32,6 @@ const MISTWARP_ROWS = [
     ['Projects', 'maxProjects', count, 'tools'],
     ['Spaces', 'maxSpaces', count, 'tools'],
     ['Releases per project', 'maxProjectReleases', count, 'tools'],
-    ['Named history checkpoints', 'historyCheckpoints', String, 'tools'],
     ['Deleted project recovery', 'recoveryDays', (value, text) => text('{count} days', {count: value}), 'tools'],
     ['Creator analytics history', 'analyticsDays', (value, text) => (value === 0 ? text('All time') : text('{count} days', {count: value})), 'tools'],
     ['Advanced analytics and CSV exports', 'advancedAnalytics', String, 'tools'],
@@ -218,7 +217,6 @@ const PaidPerks = () => {
                                     <ul>
                                         {plan.tier === 'Free' ? <li><Users size={16} />{communityText('Create, share, and join the community')}</li> : null}
                                         <li><HardDrive size={16} />{communityText('{size} of Rotur storage', {size: unbrokenSize(plan.rotur.storageBytes)})}</li>
-                                        {plan.mistwarp.historyCheckpoints ? <li><History size={16} />{communityText('Named history checkpoints')}</li> : null}
                                         <li><RotateCcw size={16} />{communityText('{count} days to undo a deletion', {count: plan.mistwarp.recoveryDays})}</li>
                                         <li><BarChart3 size={16} />{plan.mistwarp.analyticsDays === 0 ? communityText('All-time analytics history') : communityText('{count} days of analytics history', {count: plan.mistwarp.analyticsDays})}</li>
                                         {plan.mistwarp.advancedAnalytics ? <li><FileSpreadsheet size={16} />{communityText('Advanced analytics and CSV exports')}</li> : null}

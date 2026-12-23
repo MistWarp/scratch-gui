@@ -1,7 +1,9 @@
 import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 import React, {useEffect, useState} from 'react';
 import {Link} from 'react-router-dom';
-import {BarChart3, ChevronRight, Crown, HardDrive, History, Link2, Palette, PartyPopper, RotateCcw} from 'lucide-react';
+import {
+    BarChart3, ChevronRight, Crown, FolderPlus, HardDrive, Link2, Palette, PartyPopper, RotateCcw
+} from 'lucide-react';
 import {useUser} from '../UserContext.jsx';
 import {formatBytes} from '../format';
 import {watchTier} from '../tier-watch.js';
@@ -32,14 +34,14 @@ const newThings = ({mistwarp = {}, rotur = {}}, communityText) => [
         to: PROJECTS,
         title: communityText('Dig into your analytics'),
         detail: mistwarp.analyticsDays === 0 ?
-            communityText('See your whole history and export it as CSV.') :
-            communityText('Look back {count} days and export them as CSV.', {count: mistwarp.analyticsDays})
+            communityText('See your whole view history and export it as CSV.') :
+            communityText('Export up to {count} days of views as CSV.', {count: mistwarp.analyticsDays})
     },
-    !mistwarp.advancedAnalytics && mistwarp.historyCheckpoints && {
-        icon: History,
+    !mistwarp.advancedAnalytics && mistwarp.maxProjects && {
+        icon: FolderPlus,
         to: PROJECTS,
-        title: communityText('Name your history checkpoints'),
-        detail: communityText('Mark the versions you want to find again.')
+        title: communityText('Make more projects'),
+        detail: communityText('You now have room for {count} of them.', {count: mistwarp.maxProjects})
     },
     rotur.storageBytes && {
         icon: HardDrive,

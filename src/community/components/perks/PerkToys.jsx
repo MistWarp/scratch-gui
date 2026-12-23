@@ -170,7 +170,7 @@ const AnalyticsToy = ({plan}) => {
         <Toy
             icon={BarChart3}
             title={communityText('See further back')}
-            copy={communityText('Follow views, hearts, library saves and playtime. A higher power level uncovers more history, and Plus and Pro can export it as CSV.')}
+            copy={communityText('Follow views, hearts, library saves and playtime. A higher power level keeps more history, and Plus and Pro can export views as CSV.')}
             link="/mystuff?section=projects"
             action={communityText('Choose a project to view analytics')}
             className={styles.analytics}

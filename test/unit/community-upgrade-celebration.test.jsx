@@ -52,7 +52,7 @@ test('congratulates a new Pro member and links to everything they can do now', (
     expect(wrapper.text()).toContain('Congratulations, Mist!');
     expect(wrapper.text()).toContain('You have Pro');
     expect(wrapper.text()).toContain('Claim a custom project URL');
-    expect(wrapper.text()).toContain('See your whole history');
+    expect(wrapper.text()).toContain('See your whole view history');
     expect(wrapper.find('li a')).toHaveLength(5);
     expect(acknowledge).not.toHaveBeenCalled();
     wrapper.find('li a').at(0)
@@ -65,7 +65,7 @@ test('congratulates a new Pro member and links to everything they can do now', (
 test('only offers a Plus member what Plus includes', () => {
     const {wrapper} = celebrate({current: plus, upgraded: true});
     expect(wrapper.text()).toContain('Brand a project');
-    expect(wrapper.text()).toContain('Look back 365 days');
+    expect(wrapper.text()).toContain('Export up to 365 days of views');
     expect(wrapper.text()).not.toContain('Claim a custom project URL');
     wrapper.unmount();
 });

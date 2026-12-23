@@ -66,8 +66,7 @@ test('shows actual plan entitlements and keeps checkout on Rotur without marking
         const wrapper = await renderPage();
         const cards = wrapper.find('article').filterWhere(node => node.find('h3').length > 0);
         expect(cards).toHaveLength(4);
-        expect(cards.at(0).text()).not.toContain('Named history checkpoints');
-        expect(cards.at(1).text()).toContain('Named history checkpoints');
+        expect(wrapper.text()).not.toContain('history checkpoints');
         expect(cards.at(0).text()).not.toContain('Custom project branding');
         expect(cards.at(2).text()).toContain('Custom project branding');
         expect(cards.at(2).text()).not.toContain('Custom project URLs');

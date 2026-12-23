@@ -8,6 +8,7 @@ import TierMascot from './TierMascot.jsx';
 import styles from './PerkScript.module.css';
 
 const STEP_MS = 230;
+const RTL_TEXT = /[\u0590-\u08ff]/;
 
 let scratchblocksPromise = null;
 const loadScratchblocks = () => {
@@ -40,8 +41,6 @@ const perkScript = ({tier, mistwarp, rotur}, communityText) => [
         `${communityText('look back over {count} days of analytics', {
             count: `(${mistwarp.analyticsDays})`
         })} :: looks`,
-    mistwarp.historyCheckpoints &&
-        `${communityText('name checkpoint {name}', {name: `[${communityText('before the boss fight')}]`})} :: sound`,
     mistwarp.customProjectBranding &&
         `${communityText('paint my project {colour}', {colour: '[#ff6680]'})} :: pen`,
     mistwarp.advancedAnalytics &&
@@ -49,6 +48,11 @@ const perkScript = ({tier, mistwarp, rotur}, communityText) => [
     mistwarp.vanityProjectUrls &&
         `${communityText('set project URL to {url}', {url: '[/p/star-garden]'})} :: custom`
 ].filter(Boolean);
+
+const markRtl = node => {
+    if (node.info) node.info.isRTL = true;
+    (node.scripts || node.blocks || node.children || []).forEach(markRtl);
+};
 
 const topLevelBlocks = canvas => Array.from(canvas.querySelectorAll('svg > g > g > g'));
 
@@ -67,10 +71,9 @@ const PerkScript = ({plan}) => {
         setStep(-1);
         loadScratchblocks().then(scratchblocks => {
             if (!active || !canvas.current) return;
-            const svg = scratchblocks.render(
-                scratchblocks.parse(source, {languages: ['en']}),
-                {style: 'scratch3', scale: 1}
-            );
+            const script = scratchblocks.parse(source, {languages: ['en']});
+            if (RTL_TEXT.test(source)) markRtl(script);
+            const svg = scratchblocks.render(script, {style: 'scratch3', scale: 1});
             svg.setAttribute('viewBox', `0 0 ${svg.getAttribute('width')} ${svg.getAttribute('height')}`);
             canvas.current.replaceChildren(svg);
             topLevelBlocks(canvas.current).forEach((block, index) => {
