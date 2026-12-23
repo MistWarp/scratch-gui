@@ -7,6 +7,7 @@ import {
     focusGroup,
     focusedGroup,
     hasScene,
+    keepScene,
     mountsAssetEditor,
     moveTab,
     openInLayout,
@@ -83,6 +84,27 @@ describe('editor groups', () => {
         expect(tileIds(opened.tree)[0]).toBe(opened.focused);
         expect(focusedGroup(opened).previewKey).toBe(b.key);
         expect(opened.groups.some(group => group.activeKey === SCENE_KEY)).toBe(true);
+    });
+
+    test('a file kept behind the scene opens in a tile of its own', () => {
+        const scene = openScene(withTabs(a, b));
+        const stacked = moveTab(scene, scene.focused, SCENE_KEY, 'g0');
+        expect(stacked.groups.map(keys)).toEqual([[a.key, b.key, SCENE_KEY]]);
+        const opened = openInLayout(stacked, a, {preview: true});
+        expect(opened.groups.map(keys)).toEqual([[b.key, SCENE_KEY], [a.key]]);
+        expect(opened.groups[0].activeKey).toBe(SCENE_KEY);
+        const both = openInLayout(focusGroup(opened, 'g0'), b);
+        expect(both.groups.map(keys)).toEqual([[SCENE_KEY], [a.key, b.key]]);
+    });
+
+    test('the scene stays open when another project loads', () => {
+        const next = openInLayout(keepScene(singleLayout(), openScene(withTabs(a))), b);
+        expect(next.groups.map(keys)).toEqual([[SCENE_KEY], [b.key]]);
+        const saved = withTabs(c);
+        expect(keepScene(saved, withTabs(a))).toBe(saved);
+        const restored = keepScene(saved, openScene(withTabs(a)));
+        expect(hasScene(restored)).toBe(true);
+        expect(keys(focusedGroup(restored))).toEqual([c.key]);
     });
 
     test('splitting the scene moves it, as there is only one stage', () => {

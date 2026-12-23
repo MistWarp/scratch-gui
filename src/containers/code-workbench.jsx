@@ -220,6 +220,7 @@ import {
     focusedGroup,
     groupById,
     hasScene,
+    keepScene,
     mapGroups,
     mountsAssetEditor,
     moveTab,
@@ -1170,7 +1171,7 @@ class CodeWorkbench extends React.Component {
         this.textExtensions.clear();
         this.setState({
             projectKey,
-            layout: session ? session.layout : singleLayout(),
+            layout: keepScene(session ? session.layout : singleLayout(), this.state.layout),
             expanded: session ? session.expanded : {},
             overlays: {},
             selectedKey: selectedTargetKey(this.props.editingTarget),

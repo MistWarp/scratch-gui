@@ -127,7 +127,13 @@ const fileGroup = layout => {
 
 const openInLayout = (layout, tab, {preview = false} = {}) => {
     const focused = focusedGroup(layout);
-    const holder = [focused].concat(layout.groups).find(group => group.tabs.some(item => item.key === tab.key));
+    const holders = [focused].concat(layout.groups).filter(group => group.tabs.some(item => item.key === tab.key));
+    const holder = holders.find(group => !showsScene(group)) || holders[0];
+    if (holder && showsScene(holder) && tab.key !== SCENE_KEY) {
+        const beside = fileGroup(layout);
+        return beside ? moveTab(layout, holder.id, tab.key, beside.id) :
+            placeTab(layout, {fromId: holder.id, side: 'start', tab, toId: holder.id});
+    }
     const group = holder || fileGroup(layout);
     if (group) return setGroupTabs(focusGroup(layout, group.id), group.id, openTab(group, tab, {preview}));
     const placed = placeBeside(layout, tab, focused.id, 'start');
@@ -211,6 +217,9 @@ const arrangeLayout = (layout, arrangement) => {
     return {...spread, tree: arrangeTiles(tileIds(spread.tree), arrangement)};
 };
 
+const keepScene = (layout, previous) => (hasScene(previous) && !hasScene(layout) ?
+    focusGroup(openScene(layout), layout.focused) : layout);
+
 const resizeGroups = (layout, {index, path}, position) => {
     const tree = moveDivider(layout.tree, path, index, position);
     return tree === layout.tree ? layout : {...layout, tree};
@@ -245,6 +254,7 @@ export {
     focusedGroup,
     groupById,
     hasScene,
+    keepScene,
     mapGroups,
     mountsAssetEditor,
     moveTab,
