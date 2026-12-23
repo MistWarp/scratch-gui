@@ -6,7 +6,7 @@ import openMistWarpShareWindow from '../lib/mw/open-mw-share-window.js';
 import smartSave, {guardSavedCallback} from '../lib/mw/smart-save.js';
 import {setProjectChanged, setProjectUnchanged} from '../reducers/project-changed.js';
 import {availableBranchName, withHistoryWorkspace} from '../modules/project-history';
-import {detachWorkspace} from '../lib/workspace-state.js';
+import {detachWorkspace, withForeignProject} from '../lib/workspace-state.js';
 import PropTypes from 'prop-types';
 import React from 'react';
 import bindAll from 'lodash.bindall';
@@ -99,8 +99,8 @@ export const loadClonedProject = async (vm, projectTitle, {backedUp = false} = {
 
     if (!backedUp) await RestorePointAPI.createSafetyRestorePoint(vm, projectTitle);
     vm.quit();
-    projectSession(vm).openedFrom = null;
-    await vm.loadProject(buffer, {skipGitImport: true, mwPreserveProjectSource: true});
+    await withForeignProject(vm, () =>
+        vm.loadProject(buffer, {skipGitImport: true, mwPreserveProjectSource: true}));
     try {
         vm.renderer.draw();
     } catch (error) {

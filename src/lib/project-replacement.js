@@ -14,7 +14,7 @@ const backupCurrentCode = async (vm, title) => {
     } catch (error) {
         if (!RestorePointAPI.isStorageUnavailableError(error)) throw error;
         const sb3 = await vm.saveProjectSb3('arraybuffer');
-        return () => vm.loadProject(sb3);
+        return () => vm.loadProject(sb3, {mwSameProject: true});
     }
 };
 
@@ -31,7 +31,6 @@ const prepareProjectReplacement = async (vm, title) => {
         await restoreRepo();
         Object.assign(projectSession(vm), {historyHydration: hydration, openedFrom});
         if (shouldRestoreCode) await restoreCode();
-        projectSession(vm).openedFrom = openedFrom;
     };
 };
 

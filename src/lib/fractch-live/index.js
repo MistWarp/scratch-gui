@@ -120,7 +120,7 @@ const startFractchLiveReload = (vm, {dispatch, intl}) => {
                 await parseProjectBuffer(await fetchSb3(data.projectUrl || projectUrl));
             await live.sync(project, {
                 loadProject: async () => vm.loadProject(await fetchSb3(data.projectUrl || projectUrl),
-                    {skipGitImport: true})
+                    {skipGitImport: true, mwSameProject: true})
             });
         });
     });

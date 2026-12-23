@@ -138,7 +138,7 @@ const clearProjectSourceOnForeignLoads = vm => {
         projectSession(vm).canTrustProject = Boolean(options && options.mwCanTrustProject);
         const foreign = !fetchInitiatedLoad && !(options && options.mwPreserveProjectSource);
         fetchInitiatedLoad = false;
-        if (foreign) projectSession(vm).openedFrom = null;
+        if (foreign && !(options && options.mwSameProject)) projectSession(vm).openedFrom = null;
         return Promise.resolve(next()).then(result => {
             if (foreign) {
                 clearProjectSourceFromUrl();

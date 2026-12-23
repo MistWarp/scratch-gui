@@ -432,6 +432,8 @@ describe('ProjectFetcherHOC', () => {
         expect(starter.openedFrom).toBe(`starter:${STARTERS[0].id}`);
         await starter.vm.loadProject('fetched');
         expect(projectSession(starter.vm).openedFrom).toBe(starter.openedFrom);
+        await starter.vm.loadProject('live update', {mwSameProject: true});
+        expect(projectSession(starter.vm).openedFrom).toBe(starter.openedFrom);
         await starter.vm.loadProject('something else');
         expect(projectSession(starter.vm).openedFrom).toBeNull();
         storage.load = originalLoad;

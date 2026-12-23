@@ -14,7 +14,10 @@ import {
 import {inspectHistoryCommit, inspectHistoryWorktree} from '../../../src/lib/git/mwp.js';
 import {buildSb3FromFractchTree} from '../../../src/lib/git/fractch-tree.js';
 
-jest.mock('../../../src/lib/workspace-state.js', () => ({detachWorkspace: jest.fn()}));
+jest.mock('../../../src/lib/workspace-state.js', () => ({
+    ...jest.requireActual('../../../src/lib/workspace-state.js'),
+    detachWorkspace: jest.fn()
+}));
 jest.mock('../../../src/lib/git/mwp.js', () => ({
     inspectHistoryCommit: jest.fn(),
     inspectHistoryWorktree: jest.fn()
