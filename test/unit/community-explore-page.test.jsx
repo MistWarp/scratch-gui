@@ -75,4 +75,41 @@ describe('explore page', () => {
         expect(wrapper.find('h3').map(node => node.text())).toEqual(['Beta']);
         wrapper.unmount();
     });
+
+    test('watches the cards on screen after the first load and after a filter', async () => {
+        const watched = new Set();
+        global.IntersectionObserver = class {
+            constructor () {
+                this.cards = [];
+            }
+            observe (card) {
+                this.cards.push(card);
+                watched.add(card);
+            }
+            unobserve (card) {
+                watched.delete(card);
+            }
+            disconnect () {
+                this.cards.forEach(card => watched.delete(card));
+            }
+        };
+        const quiet = jest.spyOn(console, 'error').mockImplementation(() => {});
+        const settle = () => new Promise(resolve => setTimeout(resolve, 20));
+        const titles = () => [...watched].map(card => card.closest('main') !== null && card.querySelector('h3').textContent);
+        api.explore.mockResolvedValue({projects: [{id: 'a', title: 'Alpha', owner: 'alice'}], total: 1});
+        const wrapper = render();
+        await settle();
+        expect(titles()).toEqual(['Alpha']);
+
+        api.explore.mockResolvedValue({projects: [{id: 'b', title: 'Beta', owner: 'bob'}], total: 1});
+        wrapper.update();
+        const hideGenerated = wrapper.find('aside button').at(1);
+        hideGenerated.simulate('click');
+        await settle();
+        expect(titles()).toEqual(['Beta']);
+        wrapper.unmount();
+        expect(titles()).toEqual([]);
+        quiet.mockRestore();
+        delete global.IntersectionObserver;
+    });
 });

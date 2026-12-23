@@ -1,10 +1,11 @@
 import classNames from 'classnames';
 import PropTypes from 'prop-types';
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useMemo, useState} from 'react';
 import {passesAiFilter, readAiFilter} from '../../modules/ai-disclosure';
 import {passesBuildFilter, readBuildFilter} from '../../modules/build-kind';
 import api from '../api';
 import {useCommunityIntl} from '../i18n.jsx';
+import useProjectExposure from '../use-project-exposure.js';
 import GameCard, {CardSkeleton} from './GameCard.jsx';
 import UnderlineTabs from './UnderlineTabs.jsx';
 import {tabPanelProps} from './SectionTabs.jsx';
@@ -88,7 +89,8 @@ const HomeGames = ({followingGames}) => {
         };
     }, [current, attempt]);
     const loaded = current === 'following' ? followingGames : lists[current];
-    const games = Array.isArray(loaded) ? fitGrid(loaded) : loaded;
+    const games = useMemo(() => (Array.isArray(loaded) ? fitGrid(loaded) : loaded), [loaded]);
+    const exposure = useProjectExposure(current === 'following' ? '' : current, games || null);
     const tabs = [
         {key: 'featured', label: text('Featured')},
         {key: 'trending', label: text('Trending')},
@@ -135,6 +137,7 @@ const HomeGames = ({followingGames}) => {
                 ) : null}
                 {games === false || (games && !games.length) ? null : (
                     <div
+                        {...exposure}
                         key={current}
                         className={classNames(styles.bento, games && games.length === SMALL_COUNT && styles.small)}
                     >
