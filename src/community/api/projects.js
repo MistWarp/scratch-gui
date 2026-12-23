@@ -1,16 +1,19 @@
 /* eslint-disable max-len */
 import {request, createProject, uploadProject, prepareSparseProjectUpload} from '../../lib/community/api.js';
+import {readAiFilter} from '../../modules/ai-disclosure';
 import {projectAccessQuery} from './query.js';
 
+const aiParam = ai => (ai ? `&ai=${encodeURIComponent(ai)}` : '');
+
 export default {
-    explore: ({sort = 'recent', q = '', tag = '', offset = 0, limit = 24} = {}) =>
-        request(`/explore?sort=${sort}&q=${encodeURIComponent(q)}&tag=${encodeURIComponent(tag)}&offset=${offset}&limit=${limit}`),
+    explore: ({sort = 'recent', q = '', tag = '', offset = 0, limit = 24, ai = readAiFilter()} = {}) =>
+        request(`/explore?sort=${sort}&q=${encodeURIComponent(q)}&tag=${encodeURIComponent(tag)}&offset=${offset}&limit=${limit}${aiParam(ai)}`),
     randomProject: exclude => request(
-        exclude ? `/projects/random?exclude=${encodeURIComponent(exclude)}` : '/projects/random',
+        `/projects/random?exclude=${encodeURIComponent(exclude || '')}${aiParam(readAiFilter())}`,
         {cache: false}
     ),
     relatedProjects: (id, {exclude = [], limit = 6} = {}) => request(
-        `/projects/${id}/related?limit=${limit}&exclude=${encodeURIComponent(exclude.join(','))}`
+        `/projects/${id}/related?limit=${limit}&exclude=${encodeURIComponent(exclude.join(','))}${aiParam(readAiFilter())}`
     ),
     featuredProject: () => request('/projects/featured'),
     getProject: id => request(`/projects/${id}${projectAccessQuery()}`, {cache: false}),

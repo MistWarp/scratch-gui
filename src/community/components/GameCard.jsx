@@ -5,6 +5,7 @@ import {Link} from 'react-router-dom';
 import {Heart, Play} from 'lucide-react';
 import {projectUrl} from '../api';
 import {useCommunityIntl} from '../i18n.jsx';
+import AiTag from './AiTag.jsx';
 import Avatar from './Avatar.jsx';
 import ProjectThumbnail from './ProjectThumbnail.jsx';
 import styles from './GameCard.module.css';
@@ -208,6 +209,7 @@ const GameCard = ({project, className, rank, style}) => (
                 fallbackClassName={styles.fallback}
                 lazy
             />
+            <AiTag project={project} />
             {rank ? (
                 <span className={rank === 1 ? `${styles.rank} ${styles.rankFirst}` : styles.rank}>{rank}</span>
             ) : null}

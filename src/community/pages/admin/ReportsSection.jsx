@@ -21,7 +21,7 @@ const roturStatusText = (report, communityText) => {
     return communityText('With Rotur, sent automatically');
 };
 
-const ReportsSection = ({reports, openCount, replyToSupport, act, hideFromReport, warnFromReport, banFromReport, escalateReport}) => {
+const ReportsSection = ({reports, openCount, replyToSupport, act, hideFromReport, warnFromReport, banFromReport, escalateReport, labelReportedAi}) => {
     const {text: communityText} = useCommunityText();
     return (
         <section className={styles.card}>
@@ -74,11 +74,11 @@ const ReportsSection = ({reports, openCount, replyToSupport, act, hideFromReport
                                     )}
                                 </span>
                                 <span className={styles.rowMeta}>
-                                    {communityText('Reported by @{value1}{value2}', {value1: report.reporter, value2: timeAgoText(report.created) ? ` · ${timeAgoText(report.created)}` : ''})}
-                                    {report.type !== 'support' && report.context ? communityText(' · in {value1}', {value1: report.context}) : ''}
+                                    {report.category === 'undisclosed_ai' ? communityText('AI label review{value1}', {value1: timeAgoText(report.created) ? ` · ${timeAgoText(report.created)}` : ''}) : communityText('Reported by @{value1}{value2}', {value1: report.reporter, value2: timeAgoText(report.created) ? ` · ${timeAgoText(report.created)}` : ''})}
+                                    {report.type !== 'support' && report.category !== 'undisclosed_ai' && report.context ? communityText(' · in {value1}', {value1: report.context}) : ''}
                                 </span>
                                 <span className={styles.reason}>{report.reason}</span>
-                                {report.type === 'support' && report.context ? <span className={styles.reason}>{report.context}</span> : null}
+                                {(report.type === 'support' || report.category === 'undisclosed_ai') && report.context ? <span className={styles.reason}>{report.context}</span> : null}
                                 {report.roturEscalated ? (
                                     <span className={styles.roturStatus}>
                                         {report.roturOutcome ? <ShieldCheck size={14} /> : <ShieldAlert size={14} />}
@@ -96,6 +96,12 @@ const ReportsSection = ({reports, openCount, replyToSupport, act, hideFromReport
                                 ) : null}
                                 {report.type === 'support' ? (
                                     <Button onClick={() => replyToSupport(report)}>{communityText('Reply and close')}</Button>
+                                ) : null}
+                                {report.category === 'undisclosed_ai' ? (
+                                    <>
+                                        <Button onClick={() => labelReportedAi(report, 'assisted')}>{communityText('Label AI-assisted')}</Button>
+                                        <Button onClick={() => labelReportedAi(report, 'generated')}>{communityText('Label AI-made')}</Button>
+                                    </>
                                 ) : null}
                                 {report.type === 'project' ? (
                                     <Button onClick={() => hideFromReport(report)}>{communityText('Hide project')}</Button>

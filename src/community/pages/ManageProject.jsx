@@ -12,6 +12,8 @@ import {useUser} from '../UserContext.jsx';
 import usePublishableOrgs from '../use-publishable-orgs.js';
 import {isOrgOwned, ownershipMovable} from '../components/OrgLabel.jsx';
 import OrgMoveRow from '../components/OrgMoveRow.jsx';
+import {aiLabelLocked, aiLevelOf, aiUsesOf, asksBeforeSharing} from '../../modules/ai-disclosure';
+import AiDisclosureFields from '../components/AiDisclosureFields.jsx';
 import VisibilityMenu from '../components/VisibilityMenu.jsx';
 import ProjectInfoPanel from '../components/ProjectInfoPanel.jsx';
 import ProjectDonationAnalytics from '../components/ProjectDonationAnalytics.jsx';
@@ -276,7 +278,8 @@ const ManageProject = () => {
             issuesOff: Boolean(project.issuesOff),
             remixable: project.remixable !== false,
             seeInside: project.seeInside !== false,
-            visibility: project.visibility || (project.shared ? 'public' : 'private')
+            visibility: project.visibility || (project.shared ? 'public' : 'private'),
+            ai: {level: asksBeforeSharing(project) ? null : aiLevelOf(project), uses: aiUsesOf(project)}
         });
         setTeam(project.collaborators || []);
     }, [project]);
@@ -323,10 +326,19 @@ const ManageProject = () => {
             releaseAction(actionKey);
             return;
         }
+        const savedVisibility = project.visibility || (project.shared ? 'public' : 'private');
+        if (form.visibility !== savedVisibility && form.visibility !== 'private' && form.ai.level === null && !aiLabelLocked(project)) {
+            setStatus(communityText('Say whether you used AI before sharing.'));
+            releaseAction(actionKey);
+            return;
+        }
+        const aiChanged = form.ai.level !== null && (form.ai.level !== aiLevelOf(project) ||
+            (form.ai.level !== 'none' && form.ai.uses.join() !== aiUsesOf(project).join()));
         setSaving(true);
         setStatus(null);
+        let data = null;
         try {
-            let data = await api.updateProject(id, {
+            data = await api.updateProject(id, {
                 title: form.title.trim(),
                 vanitySlug: form.vanitySlug.trim(),
                 branding: form.brandingTagline.trim() || form.brandingAccent !== '#855cd6' ? {
@@ -337,9 +349,10 @@ const ManageProject = () => {
                 issuesOff: form.issuesOff,
                 remixable: form.remixable,
                 seeInside: form.seeInside,
-                remixShare: Math.max(0, Math.min(50, Number(form.remixShare) || 0))
+                remixShare: Math.max(0, Math.min(50, Number(form.remixShare) || 0)),
+                ...(aiChanged ? {aiDisclosure: form.ai} : {})
             });
-            if (form.visibility !== (project.visibility || (project.shared ? 'public' : 'private'))) {
+            if (form.visibility !== savedVisibility) {
                 data = await api.setVisibility(id, form.visibility);
             }
             if (currentLoadContext.current === loadContext) {
@@ -349,6 +362,7 @@ const ManageProject = () => {
             }
         } catch (e) {
             if (currentLoadContext.current === loadContext) {
+                if (data) setProject(data.project);
                 setStatus(e.message || communityText('Could not save changes.'));
             }
         } finally {
@@ -690,6 +704,23 @@ const ManageProject = () => {
                                             <p className={styles.cardHint}>{communityText('Classroom projects stay private.')}</p>
                                         ) : null}
                                     </div>
+                                    {project.contributionOnly ? null : (
+                                        <div className={styles.field}>
+                                            <span>{project.labelsAiAsModerator ? communityText('AI label') : communityText('Did you use AI to make this project?')}</span>
+                                            {aiLabelLocked(project) ? (
+                                                <p className={styles.cardHint}>{communityText('A moderator labelled this project. Contact support if the label is wrong.')}</p>
+                                            ) : (
+                                                <AiDisclosureFields
+                                                    disabled={saving}
+                                                    label={communityText('Did you use AI to make this project?')}
+                                                    level={form.ai.level}
+                                                    moderating={Boolean(project.labelsAiAsModerator)}
+                                                    uses={form.ai.uses}
+                                                    onChange={value => set('ai', value)}
+                                                />
+                                            )}
+                                        </div>
+                                    )}
                                     <div className={styles.switches}>
                                         <SwitchRow checked={form.remixable} disabled={saving} label={communityText('Allow remixes')} onChange={value => set('remixable', value)} />
                                         <SwitchRow checked={form.seeInside} disabled={saving} label={communityText('Allow people to see inside')} onChange={value => set('seeInside', value)} />

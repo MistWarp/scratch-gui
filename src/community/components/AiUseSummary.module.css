@@ -1,0 +1,16 @@
+.summary {
+    display: grid;
+    gap: var(--space-1);
+    color: var(--text-dim);
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+}
+
+.summary p {
+    margin: 0;
+}
+
+.edit {
+    justify-self: start;
+    margin-top: var(--space-2);
+}

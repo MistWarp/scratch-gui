@@ -1,0 +1,13 @@
+.tag {
+    position: absolute;
+    top: 8px;
+    inset-inline-end: 8px;
+    z-index: 1;
+    padding: 4px 7px;
+    border-radius: var(--radius-2xs);
+    background: rgba(0, 0, 0, .76);
+    color: #fff;
+    font-size: var(--fs-2xs);
+    font-weight: 700;
+    line-height: 1.2;
+}

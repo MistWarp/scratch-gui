@@ -2,10 +2,11 @@
 import React from 'react';
 import {Link} from 'react-router-dom';
 import {useCommunityIntl as useCommunityText} from '../../i18n.jsx';
-import {EyeOff, Ghost, Link as LinkIcon, Palette, ShieldAlert} from 'lucide-react';
+import {EyeOff, Ghost, Link as LinkIcon, Palette, ShieldAlert, Sparkles} from 'lucide-react';
 import LiveProjectSession from '../../components/LiveProjectSession.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Notice from '../../components/ui/Notice.jsx';
+import {formatDate} from '../../format.js';
 import styles from '../Project.module.css';
 import {restoreUserTheme} from './embed-helpers.js';
 import {adminUserPath} from '../admin/admin-links.js';
@@ -13,7 +14,7 @@ import {adminUserPath} from '../admin/admin-links.js';
 // Status notices above the stage: errors, copy and thumbnail feedback, visibility and the project theme.
 const ProjectNotices = ({
     project, visibility, actionError, setActionError, copied, thumbnailStatus,
-    projectThemeApplied, revertTheme, setRevertTheme, isAdmin, openModeration
+    projectThemeApplied, revertTheme, setRevertTheme, isAdmin, openModeration, answerAiRequest
 }) => {
     const {text: communityText} = useCommunityText();
     const hold = project.moderationHidden;
@@ -34,6 +35,17 @@ const ProjectNotices = ({
             {visibility === 'unlisted' ? (
                 <Notice variant="info" icon={LinkIcon} className={styles.pageNotice}>
                     {communityText('Unlisted. Hidden from search and profiles, but anyone with the link can open it.')}
+                </Notice>
+            ) : null}
+            {project.aiLabelRequest ? (
+                <Notice
+                    variant="warning"
+                    icon={Sparkles}
+                    className={styles.pageNotice}
+                    title={communityText('People think this project uses AI')}
+                    action={<Button onClick={answerAiRequest}>{communityText('Answer')}</Button>}
+                >
+                    {communityText('Add a label, or say it doesn\'t. If you don\'t answer by {value1}, a moderator will take a look.', {value1: formatDate(project.aiLabelRequest.answerBy)})}
                 </Notice>
             ) : null}
             {hold ? (

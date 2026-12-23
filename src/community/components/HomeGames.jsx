@@ -1,6 +1,7 @@
 import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React, {useEffect, useState} from 'react';
+import {passesAiFilter, readAiFilter} from '../../modules/ai-disclosure';
 import api from '../api';
 import {useCommunityIntl} from '../i18n.jsx';
 import GameCard, {CardSkeleton} from './GameCard.jsx';
@@ -16,7 +17,9 @@ const SMALL_COUNT = 5;
 
 const loadFeatured = async () => {
     const pick = await api.featuredProject().catch(() => null);
-    const featured = (pick && (pick.projects || (pick.project ? [pick.project] : []))) || [];
+    const filter = readAiFilter();
+    const featured = ((pick && (pick.projects || (pick.project ? [pick.project] : []))) || [])
+        .filter(game => passesAiFilter(game, filter));
     if (featured.length >= COUNT) return featured.slice(0, COUNT);
     const trending = await api.explore({sort: 'trending', limit: COUNT * 2}).catch(error => {
         if (featured.length) return {};

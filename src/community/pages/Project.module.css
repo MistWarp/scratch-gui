@@ -104,6 +104,16 @@
     white-space: nowrap;
 }
 
+.aiLabel {
+    padding: 4px 7px;
+    border-radius: var(--radius-2xs);
+    background: var(--bg-raised);
+    color: var(--mw-text);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
 .remixRow {
     display: flex;
     flex-wrap: wrap;

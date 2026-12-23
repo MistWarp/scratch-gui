@@ -6,7 +6,7 @@ import {Link, useSearchParams} from 'react-router-dom';
 import {
     AppWindow, AtSign, Bell, ChartColumn, ChevronDown, Coins, Eye, Flag, Gavel, GitFork, GitMerge,
     GitPullRequest, Heart, Layers3, Lightbulb, Megaphone, MessageCircle, PawPrint, Repeat2, RotateCcw, Settings,
-    ShieldAlert, Star, Trash2, UserPlus, Users, GraduationCap
+    ShieldAlert, Sparkles, Star, Trash2, UserPlus, Users, GraduationCap
 } from 'lucide-react';
 import {projectUrl} from '../api';
 import {
@@ -67,6 +67,8 @@ const TYPE_ICON = {
     donation: Coins,
     standing: ShieldAlert,
     moderation: ShieldAlert,
+    ai_label_request: Sparkles,
+    ai_label_added: Sparkles,
     project_hidden: ShieldAlert,
     project_restored: ShieldAlert,
     news: Megaphone,

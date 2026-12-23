@@ -3,6 +3,7 @@ import React from 'react';
 import {Link} from 'react-router-dom';
 import {GitFork, GitPullRequest, Heart, Play, TrendingUp, Users} from 'lucide-react';
 import {projectUrl} from '../api';
+import AiTag from './AiTag.jsx';
 import ProjectThumbnail from './ProjectThumbnail.jsx';
 import UserLink from './UserLink.jsx';
 import OrgLabel, {isOrgOwned} from './OrgLabel.jsx';
@@ -33,6 +34,7 @@ const ProjectCard = ({project, showTrend = false}) => {
                     fallbackClassName={styles.placeholder}
                     lazy
                 />
+                <AiTag project={project} />
             </div>
             <div className={styles.body}>
                 <div

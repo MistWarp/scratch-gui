@@ -3,7 +3,9 @@ import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 import React, {useEffect, useRef, useState} from 'react';
 import {Link, Navigate, useNavigate, useSearchParams} from 'react-router-dom';
 import {Search as SearchIcon} from 'lucide-react';
+import {readAiFilter, writeAiFilter} from '../../modules/ai-disclosure';
 import api from '../api';
+import AiFilterMenu from '../components/AiFilterMenu.jsx';
 import searchPath from '../search-path.js';
 import useLatest from '../use-latest.js';
 import ProjectCard from '../components/ProjectCard.jsx';
@@ -36,9 +38,9 @@ const ITEM_KEYS = {projects: project => project.id, people: person => person.use
 
 // Reads one page of a result type after the first `count` results. People search has
 // no offset, so the next page asks for a longer list and replaces the current one.
-export const fetchSearchSection = (key, {q, sort, count}) => {
+export const fetchSearchSection = (key, {q, sort, ai, count}) => {
     if (key === 'projects') {
-        return api.explore({q, sort, offset: count, limit: PAGE_SIZE})
+        return api.explore({q, sort, ai, offset: count, limit: PAGE_SIZE})
             .then(data => ({items: data.projects || [], total: data.total || 0}));
     }
     if (key === 'people') {
@@ -66,6 +68,7 @@ const Search = () => {
     const tab = TABS.includes(requestedTab) ? requestedTab : 'all';
     const requestedSort = params.get('sort') || 'relevance';
     const sort = SORTS.some(option => option.key === requestedSort) ? requestedSort : 'relevance';
+    const [ai, setAi] = useState(readAiFilter);
     const [draft, setDraft] = useState(q);
     const [results, setResults] = useState({projects: EMPTY_SECTION, people: EMPTY_SECTION, spaces: EMPTY_SECTION});
     const [loading, setLoading] = useState(true);
@@ -87,7 +90,7 @@ const Search = () => {
         setLoading(true);
         setLoadingMore('');
         setLoadMoreError(null);
-        Promise.allSettled(SECTION_KEYS.map(key => fetchSearchSection(key, {q, sort, count: 0}))).then(fresh(settled => {
+        Promise.allSettled(SECTION_KEYS.map(key => fetchSearchSection(key, {q, sort, ai, count: 0}))).then(fresh(settled => {
             const next = {};
             SECTION_KEYS.forEach((key, index) => {
                 const result = settled[index];
@@ -98,7 +101,7 @@ const Search = () => {
             setResults(next);
             setLoading(false);
         }));
-    }, [q, sort, attempt, beginLoad]);
+    }, [q, sort, ai, attempt, beginLoad]);
 
     if (!q) return <Navigate to="/explore" replace />;
 
@@ -135,7 +138,7 @@ const Search = () => {
         setLoadingMore(key);
         setLoadMoreError(null);
         try {
-            const page = await fetchSearchSection(key, {q, sort, count: more ? results[key].items.length : 0});
+            const page = await fetchSearchSection(key, {q, sort, ai, count: more ? results[key].items.length : 0});
             if (loadMoreVersion.current !== version) return;
             setResults(current => {
                 const before = more ? current[key].items : [];
@@ -224,18 +227,31 @@ const Search = () => {
         {key: 'spaces', label: tabLabel(communityText('Spaces'), 'spaces')}
     ];
     const failedSections = SECTION_KEYS.filter(key => results[key].failed);
+    const aiControl = (
+        <AiFilterMenu
+            align="right"
+            value={ai}
+            onChange={value => {
+                writeAiFilter(value);
+                setAi(value);
+            }}
+        />
+    );
     // Sorting reorders the project results in place, so it's a button group, not tabs.
     const sortControl = (
-        <SectionTabs
-            items={SORTS}
-            value={sort}
-            onChange={key => setParam('sort', key, 'relevance')}
-            className={styles.sorts}
-            itemClassName={styles.sort}
-            activeClassName={styles.sortActive}
-            ariaLabel="Project sorting"
-            variant="buttons"
-        />
+        <div className={styles.controls}>
+            <SectionTabs
+                items={SORTS}
+                value={sort}
+                onChange={key => setParam('sort', key, 'relevance')}
+                className={styles.sorts}
+                itemClassName={styles.sort}
+                activeClassName={styles.sortActive}
+                ariaLabel="Project sorting"
+                variant="buttons"
+            />
+            {aiControl}
+        </div>
     );
 
     return (
@@ -271,6 +287,7 @@ const Search = () => {
                     <StatusMessage error onRetry={() => setAttempt(a => a + 1)}>{communityText('Could not load these results.')}</StatusMessage>
                 ) : tab === 'all' ? (
                     <>
+                        {ai ? <div className={styles.controls}>{aiControl}</div> : null}
                         {sections.map(section => (
                             <section key={section.key} className={styles.section}>
                                 <SectionHeading

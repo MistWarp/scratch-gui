@@ -4,6 +4,7 @@ import {Link} from 'react-router-dom';
 import {useCommunityIntl as useCommunityText} from '../../i18n.jsx';
 import {GitFork} from 'lucide-react';
 import {projectUrl} from '../../api';
+import {aiLevelOf} from '../../../modules/ai-disclosure';
 import Avatar from '../../components/Avatar.jsx';
 import OrgLabel, {isOrgOwned} from '../../components/OrgLabel.jsx';
 import {canViewProjectSource} from '../../project-source-access';
@@ -16,6 +17,7 @@ const ProjectHeader = ({
 }) => {
     const {text: communityText} = useCommunityText();
     const publishedAt = projectPublishedAt(project);
+    const aiLevel = aiLevelOf(project);
     const handleTitleKeyDown = event => {
         if (event.key === 'Enter') {
             event.currentTarget.blur();
@@ -62,6 +64,11 @@ const ProjectHeader = ({
                                     communityText('Shared {value1}', {value1: shortTime(publishedAt)}) :
                                     communityText('Uploaded {value1}', {value1: shortTime(publishedAt)})}
                             </time>
+                        ) : null}
+                        {aiLevel === 'assisted' || aiLevel === 'generated' ? (
+                            <span className={styles.aiLabel}>
+                                {aiLevel === 'generated' ? communityText('AI-made') : communityText('AI-assisted')}
+                            </span>
                         ) : null}
                     </div>
                     {project.remixFrom ? (

@@ -3,6 +3,7 @@ import React, {useEffect, useState} from 'react';
 import {ExternalLink, Heart, Play} from 'lucide-react';
 import {Link} from 'react-router-dom';
 import api, {projectUrl} from '../api';
+import AiTag from './AiTag.jsx';
 import Avatar from './Avatar.jsx';
 import FeaturedStage from './FeaturedStage.jsx';
 import ProjectThumbnail from './ProjectThumbnail.jsx';
@@ -74,6 +75,7 @@ const FeaturedProject = ({project}) => {
                             fallbackClassName={styles.thumbnailFallback}
                             lazy
                         />
+                        <AiTag project={displayProject} />
                         <span className={styles.playPrompt}>
                             <span className={styles.playIcon}>
                                 <Play size={24} fill="currentColor" />

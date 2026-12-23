@@ -4,6 +4,8 @@ export default {
     reports: () => request('/admin/reports'),
     reportAction: (id, action, reason) =>
         request('/admin/reports/action', {method: 'POST', body: {id, action, reason}}),
+    labelReportedAi: (id, level, uses) =>
+        request('/admin/reports/action', {method: 'POST', body: {id, action: 'label_ai', level, uses}}),
     escalateReport: (id, note) =>
         request('/admin/reports/escalate', {method: 'POST', body: {id, note}}),
     reportEvidence: id => request(`/admin/reports/evidence/${id}`),

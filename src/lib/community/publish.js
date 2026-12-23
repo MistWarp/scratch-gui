@@ -264,7 +264,7 @@ const startProjectHistory = async (vm, initialize) => {
 const publishWorkspace = async ({
     vm, title, thumbnailBlob, changeMessage = '', commitChanges = true,
     share = false, updateOnly = false, allowLoss = true, titleForNewOnly = false, onProgress = () => {},
-    useSavedHistory = false, onHistoryBackup, shareProject = publishProject, tags = [],
+    useSavedHistory = false, onHistoryBackup, shareProject = publishProject, tags = [], aiDisclosure = null,
     approveHistoryReplacement = () => ''
 }) => {
     const projectTitle = (title && title.trim()) || 'Untitled';
@@ -299,7 +299,10 @@ const publishWorkspace = async ({
     try {
         if (platformId && !platformProject.isOwner && !platformProject.canSaveDirectly) {
             onProgress({phase: 'register', message: 'Creating remix'});
-            const remix = await remixProject(platformId, title && title.trim() ? {title: projectTitle} : {});
+            const remix = await remixProject(platformId, {
+                ...(title && title.trim() ? {title: projectTitle} : {}),
+                ...(share && aiDisclosure ? {aiDisclosure} : {})
+            });
             platformId = remix.id;
             createdNow = true;
             platformProject = (await getProject(platformId, {cache: false})).project;
@@ -311,6 +314,7 @@ const publishWorkspace = async ({
             const payload = {title: projectTitle};
             if (scratchOrigin) payload.scratchOrigin = scratchOrigin;
             if (share && tags.length) payload.tags = tags;
+            if (share && aiDisclosure) payload.aiDisclosure = aiDisclosure;
             const created = await createProject(payload);
             platformId = created.id;
             createdNow = true;

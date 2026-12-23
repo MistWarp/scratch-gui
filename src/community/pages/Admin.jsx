@@ -65,13 +65,13 @@ const Admin = () => {
     const [dialogError, setDialogError] = useState('');
     const actionLocks = useRef(new Set());
 
-    const act = async (id, action, reason) => {
+    const runReportAction = async (id, run) => {
         const actionKey = `report:${id}`;
         if (actionLocks.current.has(actionKey)) return;
         actionLocks.current.add(actionKey);
         try {
             setError('');
-            await api.admin.reportAction(id, action, reason);
+            await run();
             window.dispatchEvent(new Event('mw:reports-updated'));
             load();
         } catch (e) {
@@ -80,6 +80,12 @@ const Admin = () => {
             actionLocks.current.delete(actionKey);
         }
     };
+
+    const act = (id, action, reason) => runReportAction(id, () => api.admin.reportAction(id, action, reason));
+    const labelReportedAi = (report, level) => runReportAction(
+        report.id,
+        () => api.admin.labelReportedAi(report.id, level, report.aiUses || [])
+    );
 
     const replyToSupport = report => {
         setDialogError('');
@@ -359,6 +365,7 @@ const Admin = () => {
                             openCount={openCount}
                             replyToSupport={replyToSupport}
                             act={act}
+                            labelReportedAi={labelReportedAi}
                             hideFromReport={hideFromReport}
                             warnFromReport={warnFromReport}
                             escalateReport={escalateReport}

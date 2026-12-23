@@ -31,6 +31,7 @@ import {isStudentSession} from '../../lib/rotur/student-flag.js';
 import {projectPageUrl} from '../../lib/community/developer-view-url.js';
 import {isCodeMode} from '../../lib/editor-visibility.js';
 import {SUGGESTED_TAGS, toggleTag} from '../../modules/project-tags';
+import {AI_USES, toggleAiUse} from '../../modules/ai-disclosure';
 import {projectSession} from '../../modules/project-session';
 import Button from '../button/button.jsx';
 import styles from './share-window.css';
@@ -235,6 +236,21 @@ const messages = defineMessages({
         description: 'Label above the tag buttons in the save window, shown when the project will be shared',
         id: 'mw.shareWindow.tagsLabel'
     },
+    aiQuestion: {
+        defaultMessage: 'Did you use AI to make this project?',
+        description: 'Question in the save window, shown when the project will be shared',
+        id: 'mw.shareWindow.aiQuestion'
+    },
+    aiUses: {
+        defaultMessage: 'What did AI help with? (optional)',
+        description: 'Label above buttons for the parts of a project AI was used for',
+        id: 'mw.shareWindow.aiUses'
+    },
+    aiUnanswered: {
+        defaultMessage: 'Say whether you used AI before sharing. You can choose "Prefer not to say".',
+        description: 'Error when sharing without answering the AI question. Use the same words as the answer button',
+        id: 'mw.shareWindow.aiUnanswered'
+    },
     remixCredit: {
         defaultMessage: 'Remix of {title} by {owner}.',
         description: 'Line in the remix window naming the original project and its creator',
@@ -310,6 +326,40 @@ const tagMessages = defineMessages({
     tutorial: {defaultMessage: 'Tutorials', description: 'Tag for tutorials', id: 'mw.shareWindow.tag.tutorial'}
 });
 
+const aiLevelMessages = defineMessages({
+    none: {defaultMessage: 'No AI', description: 'Answer: no AI was used', id: 'mw.shareWindow.ai.none'},
+    assisted: {
+        defaultMessage: 'Some AI',
+        description: 'Answer: AI helped with parts',
+        id: 'mw.shareWindow.ai.assisted'
+    },
+    generated: {
+        defaultMessage: 'Mostly AI',
+        description: 'Answer: AI made most of it',
+        id: 'mw.shareWindow.ai.generated'
+    },
+    skip: {
+        defaultMessage: 'Prefer not to say',
+        description: 'Answer: skip the AI question',
+        id: 'mw.shareWindow.ai.skip'
+    }
+});
+
+const aiUseMessages = defineMessages({
+    code: {defaultMessage: 'Code', description: 'Part of a project AI helped with', id: 'mw.shareWindow.aiUse.code'},
+    art: {defaultMessage: 'Art', description: 'Part of a project AI helped with', id: 'mw.shareWindow.aiUse.art'},
+    audio: {
+        defaultMessage: 'Sound and music',
+        description: 'Part of a project AI helped with',
+        id: 'mw.shareWindow.aiUse.audio'
+    },
+    writing: {
+        defaultMessage: 'Writing',
+        description: 'Part of a project AI helped with',
+        id: 'mw.shareWindow.aiUse.writing'
+    }
+});
+
 const REMIX_SUFFIX = ' remix';
 
 const remixTitle = title => {
@@ -358,6 +408,8 @@ class ShareWindow extends React.Component {
             title: props.action === 'remix' ? remixTitle(props.initialTitle) : (props.initialTitle || 'Untitled'),
             share: (props.action === 'remix' || Boolean(this.scratchOrigin)) && !props.student,
             tags: [],
+            aiLevel: null,
+            aiUses: [],
             changeMessage: props.initialMessage || '',
             historyProblem: props.action === 'update' ? historyProblem(props.initialError) : null,
             backup: null,
@@ -413,6 +465,9 @@ class ShareWindow extends React.Component {
     }
     handleToggleTag (tag) {
         this.setState(state => ({tags: toggleTag(state.tags, tag)}));
+    }
+    handleToggleAiUse (use) {
+        this.setState(state => ({aiUses: toggleAiUse(state.aiUses, use)}));
     }
     handleChangeMessage (event) {
         this.setState({changeMessage: event.target.value});
@@ -483,6 +538,10 @@ class ShareWindow extends React.Component {
         const isUpdate = this.props.action === 'update';
         if (isUpdate && !this.state.changeMessage.trim()) {
             this.setState({error: 'Add a short note about what changed.'});
+            return Promise.resolve();
+        }
+        if (!isUpdate && !this.props.student && this.state.share && this.state.aiLevel === null) {
+            this.setState({error: this.props.intl.formatMessage(messages.aiUnanswered), errorCode: null});
             return Promise.resolve();
         }
         return this.runPublish({commitChanges: true, changeMessage: this.state.changeMessage});
@@ -645,6 +704,7 @@ class ShareWindow extends React.Component {
                 thumbnailBlob,
                 share: !isUpdate && !this.props.student && this.state.share,
                 tags: this.state.tags,
+                aiDisclosure: this.state.aiLevel ? {level: this.state.aiLevel, uses: this.state.aiUses} : null,
                 shareProject,
                 approveHistoryReplacement,
                 titleForNewOnly: this.props.action === 'remix',
@@ -742,6 +802,59 @@ class ShareWindow extends React.Component {
                     </a>
                 )}
             </div>
+        );
+    }
+    renderAiQuestion () {
+        const {intl} = this.props;
+        const {aiLevel, aiUses} = this.state;
+        const busy = !!this.state.status;
+        return (
+            <React.Fragment>
+                <div
+                    className={styles.label}
+                    id="mw-share-ai"
+                >{intl.formatMessage(messages.aiQuestion)}</div>
+                <div
+                    className={styles.tags}
+                    role="group"
+                    aria-labelledby="mw-share-ai"
+                >
+                    {['none', 'assisted', 'generated', ''].map(level => (
+                        <button
+                            key={level}
+                            type="button"
+                            className={styles.tag}
+                            aria-pressed={aiLevel === level}
+                            disabled={busy}
+                            onClick={() => this.setState({aiLevel: level, error: null})}
+                        >{intl.formatMessage(aiLevelMessages[level || 'skip'])}</button>
+                    ))}
+                </div>
+                {aiLevel === 'assisted' || aiLevel === 'generated' ? (
+                    <React.Fragment>
+                        <div
+                            className={styles.label}
+                            id="mw-share-ai-uses"
+                        >{intl.formatMessage(messages.aiUses)}</div>
+                        <div
+                            className={styles.tags}
+                            role="group"
+                            aria-labelledby="mw-share-ai-uses"
+                        >
+                            {AI_USES.map(use => (
+                                <button
+                                    key={use}
+                                    type="button"
+                                    className={styles.tag}
+                                    aria-pressed={aiUses.includes(use)}
+                                    disabled={busy}
+                                    onClick={() => this.handleToggleAiUse(use)}
+                                >{intl.formatMessage(aiUseMessages[use])}</button>
+                            ))}
+                        </div>
+                    </React.Fragment>
+                ) : null}
+            </React.Fragment>
         );
     }
     renderDifferences () {
@@ -1143,6 +1256,7 @@ class ShareWindow extends React.Component {
                             </div>
                         </React.Fragment>
                     ) : null}
+                    {this.state.share && !this.props.student ? this.renderAiQuestion() : null}
                     {this.state.notice ? (
                         <div className={styles.notice}>{this.state.notice}</div>
                     ) : null}

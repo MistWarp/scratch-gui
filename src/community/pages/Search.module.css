@@ -22,10 +22,18 @@
     text-decoration: underline;
 }
 
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-bottom: 18px;
+}
+
 .sorts {
     display: flex;
     gap: 2px;
-    margin-bottom: 18px;
     padding: 4px;
     background: var(--bg-card);
     border-radius: var(--radius-sm);

@@ -3,6 +3,7 @@ import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 import React, {useEffect, useState, useCallback, useRef} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
 import {CheckCircle2, HeartHandshake, Image, Package, Plus, Trash2, Upload} from 'lucide-react';
+import {useShareQuestion} from '../components/AiDisclosureModal.jsx';
 import api, {editorUrl, projectUrl} from '../api';
 import {formatDate} from '../format';
 import {useUser} from '../UserContext.jsx';
@@ -842,8 +843,10 @@ const MyStuff = () => {
         }
     };
 
+    const {askThenShare, shareQuestion} = useShareQuestion();
+
     // Share or unshare, then say so with a way back.
-    const toggleShared = async project => {
+    const setShared = async (project, aiDisclosure) => {
         const actionKey = beginAccountAction(`visibility:${project.id}`);
         if (!actionKey) return;
         const context = accountContextRef.current;
@@ -851,6 +854,12 @@ const MyStuff = () => {
         markBusy([project.id], true);
         setActionError('');
         try {
+            if (aiDisclosure && aiDisclosure.level) {
+                const labelled = await api.updateProject(project.id, {aiDisclosure});
+                if (accountContextRef.current === context) {
+                    setProjects(current => replaceProjectById(current, labelled.project));
+                }
+            }
             const data = sharing ? await api.publish(project.id) : await api.unpublish(project.id);
             if (accountContextRef.current !== context) return;
             const updated = data.project || {...project, shared: sharing, visibility: sharing ? 'public' : 'private'};
@@ -862,7 +871,7 @@ const MyStuff = () => {
                 communityText('Unshared “{value1}”. It is a draft again.', {value1: project.title}), {
                 handleAction: () => {
                     setToast(null);
-                    toggleShared(updated);
+                    setShared(updated, null);
                 }
             });
         } catch (e) {
@@ -874,6 +883,10 @@ const MyStuff = () => {
             if (accountContextRef.current === context) markBusy([project.id], false);
         }
     };
+
+    const toggleShared = project => (project.shared ?
+        setShared(project, null) :
+        askThenShare(project, answer => setShared(project, answer)));
 
     // Trash is recoverable, so this acts at once and offers the way back
     // rather than asking first.
@@ -1257,6 +1270,7 @@ const MyStuff = () => {
 
     return (
         <main className={styles.page}>
+            {shareQuestion}
             <PageHeader
                 compact
                 className={styles.header}

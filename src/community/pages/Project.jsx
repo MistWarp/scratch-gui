@@ -17,6 +17,8 @@ import {useUser} from '../UserContext.jsx';
 import useAfterLogin from '../use-after-login.js';
 import useMediaQuery, {PHONE_QUERY} from '../use-media-query.js';
 import ReportModal from '../components/ReportModal.jsx';
+import AiDisclosureModal, {useShareQuestion} from '../components/AiDisclosureModal.jsx';
+import {canReportAi} from '../../modules/ai-disclosure';
 import Button from '../components/ui/Button.jsx';
 import ConfirmModal from '../components/ui/ConfirmModal.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
@@ -97,6 +99,8 @@ const Project = () => {
     const [thumbnailStatus, setThumbnailStatus] = useState('idle');
     const [reporting, setReporting] = useState(false);
     const [moderation, setModeration] = useState(null);
+    const [aiEditing, setAiEditing] = useState(null);
+    const {askThenShare, shareQuestion} = useShareQuestion(id);
     const [copied, setCopied] = useState(false);
     const [collectionOpen, setCollectionOpen] = useState(false);
     const thumbInput = useRef(null);
@@ -192,6 +196,7 @@ const Project = () => {
         setError(null);
         setActionError(null);
         setReporting(false);
+        setAiEditing(null);
         setTab(initialActivityTab());
         setVersionControlTab(initialVersionControlTab());
         setCollectionOpen(false);
@@ -374,12 +379,16 @@ const Project = () => {
         }
     };
 
-    const changeVisibility = async value => {
+    const applyVisibility = async (value, aiDisclosure) => {
         const context = actionContextRef.current;
         const actionKey = beginAction('visibility');
         if (!actionKey) return;
         setSavingVisibility(true);
         try {
+            if (aiDisclosure && aiDisclosure.level) {
+                const labelled = await api.updateProject(id, {aiDisclosure});
+                if (actionContextRef.current === context) setProject(labelled.project);
+            }
             const data = await api.setVisibility(id, value);
             if (actionContextRef.current !== context) return;
             setActionError(null);
@@ -393,6 +402,19 @@ const Project = () => {
             releaseAction(actionKey);
             if (actionContextRef.current === context) setSavingVisibility(false);
         }
+    };
+
+    const changeVisibility = value => (value === 'private' ?
+        applyVisibility(value, null) :
+        askThenShare(project, answer => applyVisibility(value, answer)));
+
+    const saveAiDisclosure = async aiDisclosure => {
+        const context = actionContextRef.current;
+        const data = await api.updateProject(id, {aiDisclosure});
+        if (actionContextRef.current !== context) return;
+        setProject(data.project);
+        setProjectLoadContext(id);
+        setAiEditing(null);
     };
 
     const toggleComments = async () => {
@@ -759,7 +781,17 @@ const Project = () => {
                 <ReportModal
                     type="project"
                     target={id}
+                    canReportAi={canReportAi(project)}
                     onClose={() => setReporting(false)}
+                />
+            ) : null}
+            {shareQuestion}
+            {aiEditing ? (
+                <AiDisclosureModal
+                    kind={aiEditing}
+                    project={project}
+                    onClose={() => setAiEditing(null)}
+                    onSubmit={saveAiDisclosure}
                 />
             ) : null}
             <PlayerPrompts
@@ -779,6 +811,7 @@ const Project = () => {
                 setRevertTheme={setRevertTheme}
                 isAdmin={Boolean(user && user.isAdmin)}
                 openModeration={setModeration}
+                answerAiRequest={() => setAiEditing('answer')}
             />
 
             <div className={styles.stageRow}>

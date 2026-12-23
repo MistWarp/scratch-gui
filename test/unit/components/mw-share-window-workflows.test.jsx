@@ -301,6 +301,7 @@ describe('MistWarp share window workflows', () => {
         expect(wrapper.state('title')).toBe('Project remix');
         expect(wrapper.state('share')).toBe(true);
         expect(wrapper.text()).toContain('Remix of {title} by {owner}.');
+        wrapper.setState({aiLevel: ''});
 
         await wrapper.instance().handlePublish();
 
@@ -323,15 +324,34 @@ describe('MistWarp share window workflows', () => {
 
         wrapper.setState({done: null});
         wrapper.instance().handleShareChange({target: {checked: true}});
+        wrapper.setState({aiLevel: 'none'});
         await wrapper.instance().handlePublish();
         expect(publishToMistWarp).toHaveBeenLastCalledWith(expect.objectContaining({share: true}));
+        wrapper.unmount();
+    });
+
+    test('sharing waits for an answer about AI and saves it with the project', async () => {
+        publishToMistWarp.mockResolvedValue({id: 'p1', remoteWarnings: [], shared: true, url: '/project/p1'});
+        const wrapper = makeWindow('save');
+        wrapper.setState({share: true});
+
+        await wrapper.instance().handlePublish();
+        expect(publishToMistWarp).not.toHaveBeenCalled();
+        expect(wrapper.state('error')).toContain('Say whether you used AI');
+
+        wrapper.setState({aiLevel: 'assisted'});
+        wrapper.instance().handleToggleAiUse('art');
+        await wrapper.instance().handlePublish();
+        expect(publishToMistWarp).toHaveBeenCalledWith(expect.objectContaining({
+            aiDisclosure: {level: 'assisted', uses: ['art']}
+        }));
         wrapper.unmount();
     });
 
     test('sharing uses the full account session', async () => {
         publishToMistWarp.mockResolvedValue({id: 'p1', remoteWarnings: [], shared: true, url: '/project/p1'});
         const wrapper = makeWindow('save');
-        wrapper.setState({share: true});
+        wrapper.setState({share: true, aiLevel: ''});
 
         await wrapper.instance().handlePublish();
 
@@ -348,7 +368,7 @@ describe('MistWarp share window workflows', () => {
         retryProjectShare.mockResolvedValue({...saved, shared: true, shareRetry: null});
         const onResult = jest.fn();
         const wrapper = makeWindow('save', {onResult});
-        wrapper.setState({share: true});
+        wrapper.setState({share: true, aiLevel: ''});
         await wrapper.instance().handlePublish();
         expect(onResult).toHaveBeenCalledTimes(1);
         expect(wrapper.text()).toContain('Your project is saved.');

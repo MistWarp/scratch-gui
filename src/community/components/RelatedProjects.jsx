@@ -6,6 +6,7 @@ import api, {projectUrl} from '../api';
 import {track} from '../analytics';
 import {useCommunityIntl} from '../i18n.jsx';
 import {rememberVisitProject, visitProjects} from '../visit-analytics.js';
+import {isAiLabelled} from '../../modules/ai-disclosure';
 import ProjectThumbnail from './ProjectThumbnail.jsx';
 import SectionHeading from './ui/SectionHeading.jsx';
 import styles from './RelatedProjects.module.css';
@@ -104,6 +105,9 @@ const RelatedProjects = ({id}) => {
                         <span className={styles.body}>
                             <strong>{project.title}</strong>
                             <span>{text('by {value1}', {value1: project.owner})}</span>
+                            {isAiLabelled(project) ? (
+                                <span>{project.aiLevel === 'generated' ? text('AI-made') : text('AI-assisted')}</span>
+                            ) : null}
                         </span>
                     </Link>
                 ))}

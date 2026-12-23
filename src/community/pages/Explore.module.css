@@ -43,6 +43,32 @@
     font-size: var(--fs-md);
 }
 
+button.filter,
+button.filterActive {
+    width: calc(100% + var(--space-2));
+    border: 0;
+    background: transparent;
+    font-family: inherit;
+    line-height: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+button.filterActive {
+    background: var(--bg-card);
+}
+
+.clearAi {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent-strong);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+button.filter:hover,
 .filter:hover {
     color: var(--mw-text);
     background: var(--bg-card);

@@ -8,7 +8,8 @@ import {formatDate} from './format.js';
 // link notifications the same way.
 
 export const SYSTEM_TYPES = [
-    'standing', 'moderation', 'project_hidden', 'project_restored', 'news', 'report_update',
+    'standing', 'moderation', 'ai_label_request', 'ai_label_added',
+    'project_hidden', 'project_restored', 'news', 'report_update',
     'post_milestone', 'claw_weekly_recap', 'claw_teen_lock', 'content_removed', 'content_restored',
     'classroom_retention_warning', 'classroom_turned_in', 'classroom_released', 'classroom_co_teacher',
     'classroom_transferred', 'classroom_returned'
@@ -140,6 +141,7 @@ const reportOutcome = (action, t) => {
     case 'warn_user': return t('Your report was actioned with a warning.');
     case 'ban_user': return t('Your report was actioned with a ban.');
     case 'unshare_project': return t('Your report was actioned; the project was unshared.');
+    case 'label_ai': return t('Your report was actioned; the project got an AI label.');
     case 'hide_project': return t('Your report was actioned; the project was hidden.');
     default: return t('Your report was reviewed.');
     }
@@ -270,6 +272,12 @@ export const describeNotification = (n, t, actor) => {
         return n.reason ?
             t('A moderator hid your project: {reason}', {reason: n.reason}) :
             t('A moderator hid your project.');
+    case 'ai_label_request': return project ?
+        t('People think {project} uses AI. Add a label, or say it doesn\'t.', {project}) :
+        t('People think your project uses AI. Add a label, or say it doesn\'t.');
+    case 'ai_label_added': return project ?
+        t('A moderator added an AI label to {project}.', {project}) :
+        t('A moderator added an AI label to your project.');
     case 'project_restored': return project ?
         t('A moderator restored {project}.', {project}) :
         t('A moderator restored your project.');
