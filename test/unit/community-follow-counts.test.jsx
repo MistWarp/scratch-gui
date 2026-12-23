@@ -146,7 +146,8 @@ describe('follower and following counts', () => {
             .prop('src')).toBe('https://cdn.test/stars.mp4');
         expect(card.textContent).toContain('making a game');
         expect(card.textContent).toContain('Do not disturb');
-        expect(wrapper.find('ProfileWearing').text()).toContain('alice is hacking');
+        expect(wrapper.find('ProfileWearing').find('span[role="img"]')
+            .prop('aria-label')).toContain('alice is hacking');
         expect(links(wrapper)).toContain('/shop?item=moon');
         expect(links(wrapper)).not.toContain('/shop?item=old');
         wrapper.unmount();
@@ -189,18 +190,14 @@ describe('follower and following counts', () => {
         wrapper.unmount();
     });
 
-    test('a comment link opens comments and the owner can switch to projects', async () => {
+    test('the owner sees projects and can turn off comments on one page', async () => {
         setMockUser({username: 'alice'});
         const wrapper = render('/users/alice#comment-id-14');
         await settle(wrapper);
-        expect(wrapper.find('#profile-tab-comments').prop('aria-selected')).toBe(true);
         expect(wrapper.text()).toContain('Turn off comments');
         expect(links(wrapper)).toEqual(expect.arrayContaining([
             'https://rotur.dev/account/profile?app=mistwarp#apps', 'https://rotur.dev/account/profile'
         ]));
-        wrapper.find('#profile-tab-projects').simulate('click');
-        await settle(wrapper);
-        expect(wrapper.find('#profile-tab-projects').prop('aria-selected')).toBe(true);
         expect(wrapper.text()).toContain('No shared projects yet');
         wrapper.unmount();
     });

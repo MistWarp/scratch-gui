@@ -160,12 +160,13 @@ ProfileReplies.propTypes = {
     editable: PropTypes.bool
 };
 
-const ProfilePosts = ({posts, username, viewer, editable, onChange}) => {
+const ProfilePosts = ({posts, username, viewer, editable, limit, onChange}) => {
     const {text: communityText} = useCommunityText();
     const [view, setView] = useState('posts');
     const sorted = useMemo(() => sortProfilePosts(posts).map(post => (
         post.user ? post : {...post, user: username}
     )), [posts, username]);
+    const shown = limit > 0 ? sorted.slice(0, limit) : sorted;
     const latestPosts = useRef(posts);
     latestPosts.current = posts;
     const removed = useRef(new Set());
@@ -241,19 +242,21 @@ const ProfilePosts = ({posts, username, viewer, editable, onChange}) => {
                     onPosted={post => change([post, ...latestPosts.current])}
                 />
             ) : null}
-            <SelectMenu
-                align="right"
-                compact
-                className={styles.view}
-                ariaLabel={communityText('Show posts or replies')}
-                value={view}
-                onChange={setView}
-                options={[
-                    {value: 'posts', label: communityText('Posts')},
-                    {value: 'replies', label: communityText('Replies')}
-                ]}
-            />
-            {view === 'replies' ? <ProfileReplies username={username} editable={editable} /> : null}
+            {limit > 0 ? null : (
+                <SelectMenu
+                    align="right"
+                    compact
+                    className={styles.view}
+                    ariaLabel={communityText('Show posts or replies')}
+                    value={view}
+                    onChange={setView}
+                    options={[
+                        {value: 'posts', label: communityText('Posts')},
+                        {value: 'replies', label: communityText('Replies')}
+                    ]}
+                />
+            )}
+            {view === 'replies' && !limit ? <ProfileReplies username={username} editable={editable} /> : null}
             {view === 'posts' && !sorted.length ? (
                 <EmptyState compact icon={MessageSquare} title={communityText('No posts yet')}>
                     {editable ?
@@ -261,11 +264,11 @@ const ProfilePosts = ({posts, username, viewer, editable, onChange}) => {
                         communityText('{value1} has not posted anything yet.', {value1: username})}
                 </EmptyState>
             ) : null}
-            {view === 'posts' ? (
+            {view === 'posts' || limit > 0 ? (
                 <div className={styles.list}>
-                    {sorted.length > VIRTUALIZATION_THRESHOLD ? (
-                        <VirtualPostList posts={sorted} renderPost={renderPost} onReach={reach} />
-                    ) : sorted.map(post => renderPost(post))}
+                    {shown.length > VIRTUALIZATION_THRESHOLD ? (
+                        <VirtualPostList posts={shown} renderPost={renderPost} onReach={reach} />
+                    ) : shown.map(post => renderPost(post))}
                 </div>
             ) : null}
         </div>
@@ -277,6 +280,7 @@ ProfilePosts.propTypes = {
     username: PropTypes.string.isRequired,
     viewer: PropTypes.object,
     editable: PropTypes.bool,
+    limit: PropTypes.number,
     onChange: PropTypes.func.isRequired
 };
 

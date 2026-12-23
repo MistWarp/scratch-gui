@@ -1,26 +1,36 @@
 .list {
     display: flex;
-    flex-direction: column;
-    gap: 2px;
+    flex-wrap: wrap;
+    gap: 6px;
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
+.list li {
+    min-width: 0;
+}
+
 .row {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 6px 8px;
-    margin: 0 -8px;
+    gap: 6px;
+    min-height: 30px;
+    padding: 0 10px;
     border-radius: var(--radius-sm);
+    background: var(--bg-raised);
     color: var(--mw-text);
     text-decoration: none;
 }
 
+.row svg {
+    flex: 0 0 auto;
+    color: var(--text-dim);
+}
+
 @media (hover: hover) {
     a.row:hover {
-        background: var(--bg-raised);
+        text-decoration: underline;
     }
 }
 
@@ -29,37 +39,9 @@ a.row:focus-visible {
     outline-offset: 1px;
 }
 
-.icon {
-    display: grid;
-    flex: 0 0 auto;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    border-radius: var(--radius-sm);
-    background: var(--bg-raised);
-    color: var(--text-dim);
-}
-
-.text {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-width: 0;
-}
-
 .name {
     overflow: hidden;
     font-size: var(--fs-sm);
     text-overflow: ellipsis;
     white-space: nowrap;
-}
-
-.provider {
-    color: var(--text-faint);
-    font-size: var(--fs-2xs);
-}
-
-.external {
-    flex: 0 0 auto;
-    color: var(--text-faint);
 }

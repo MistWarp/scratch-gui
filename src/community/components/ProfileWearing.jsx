@@ -31,25 +31,20 @@ const ProfileWearing = ({className, displayName, items}) => {
                 {items.map(item => {
                     const still = stillOf(item);
                     const phrase = item.type === 'typing_indicator' && item.typingText;
+                    const label = `${phrase ? `${displayName} ${phrase}` : item.name} (${kinds[item.type]})`;
                     const row = (
-                        <>
-                            <span className={styles.preview} data-type={item.type}>
-                                {still ? (
-                                    <img src={still} alt="" loading="lazy" />
-                                ) : <MessageSquareText size={18} aria-hidden="true" />}
-                            </span>
-                            <span className={styles.words}>
-                                <strong>{phrase ? `${displayName} ${phrase}` : item.name}</strong>
-                                <span>{kinds[item.type]}</span>
-                            </span>
-                        </>
+                        <span className={styles.preview} data-type={item.type}>
+                            {still ? (
+                                <img src={still} alt="" loading="lazy" />
+                            ) : <MessageSquareText size={18} aria-hidden="true" />}
+                        </span>
                     );
                     const link = `/shop?item=${encodeURIComponent(item.id)}`;
                     return (
                         <li key={item.type}>
                             {inShop(item) ? (
-                                <Link className={styles.row} to={link}>{row}</Link>
-                            ) : <span className={styles.row}>{row}</span>}
+                                <Link className={styles.row} to={link} title={label} aria-label={label}>{row}</Link>
+                            ) : <span className={styles.row} role="img" title={label} aria-label={label}>{row}</span>}
                         </li>
                     );
                 })}

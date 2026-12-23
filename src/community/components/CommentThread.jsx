@@ -374,7 +374,8 @@ const InlineComposer = ({
 
 const CommentThread = ({
     source, canModerate, canPin = false, disabled, disabledReason, reportContext, projectComments = false,
-    composerAction, onCountChange = null, donationRecipient = '', draftKey = '', authorBadges = null, issues = null
+    composerAction, onCountChange = null, donationRecipient = '', draftKey = '', authorBadges = null, issues = null,
+    firstRoots = ROOT_PAGE
 }) => {
     const {text: communityText} = useCommunityText();
     const {user} = useUser();
@@ -406,7 +407,7 @@ const CommentThread = ({
     const [reactingIds, setReactingIds] = useState({});
     const [pinningIds, setPinningIds] = useState({});
     const [issueIds, setIssueIds] = useState({});
-    const [rootLimit, setRootLimit] = useState(ROOT_PAGE);
+    const [rootLimit, setRootLimit] = useState(firstRoots);
     const [totalRoots, setTotalRoots] = useState(0);
     const [nextOffset, setNextOffset] = useState(0);
     const [loadingMore, setLoadingMore] = useState(false);
@@ -525,7 +526,7 @@ const CommentThread = ({
     // A new sort order or viewer only reloads the list.
     useEffect(() => {
         setComments([]);
-        setRootLimit(ROOT_PAGE);
+        setRootLimit(firstRoots);
         setTotalRoots(0);
         setNextOffset(0);
         setLoadingMore(false);

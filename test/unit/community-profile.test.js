@@ -3,7 +3,7 @@ import {
     profileThemeStyle,
     profileLoadMessage,
     scrollToCommentAnchor,
-    profileTabFromHash
+    profileSectionFromHash
 } from '../../src/community/pages/Profile.jsx';
 import {badgePercent, badgeTooltipPosition} from '../../src/community/components/ProfileBadges.jsx';
 import {
@@ -18,13 +18,12 @@ jest.mock('../../src/lib/themes/custom-themes.js', () => ({
 }));
 
 describe('Profile loading', () => {
-    test('uses URL hashes for profile tabs', () => {
-        expect(profileTabFromHash('#posts')).toBe('posts');
-        expect(profileTabFromHash('#themes')).toBe('themes');
-        expect(profileTabFromHash('#comments')).toBe('comments');
-        expect(profileTabFromHash('#comment-id-52')).toBe('comments');
-        expect(profileTabFromHash('#activity')).toBe('activity');
-        expect(profileTabFromHash('#invalid')).toBe('projects');
+    test('links can point at a section of the profile', () => {
+        expect(profileSectionFromHash('#posts')).toBe('posts');
+        expect(profileSectionFromHash('#Themes')).toBe('themes');
+        expect(profileSectionFromHash('#comments')).toBe('comments');
+        expect(profileSectionFromHash('#comment-id-52')).toBe(null);
+        expect(profileSectionFromHash('')).toBe(null);
     });
     test('merges later project pages without duplicating a featured project', () => {
         expect(mergeProjects(
