@@ -60,10 +60,10 @@ const shapeOnStage = (vm, target) => {
     return spriteShapeOf(target, {rotationCenter, size, visiblePixels: drawable._convexHullPoints});
 };
 
-const useEditingShape = (vm, isRunning) => {
+const useEditingShape = (vm, isPaused) => {
     const [state, setState] = useState(null);
     useEffect(() => {
-        if (isRunning) {
+        if (isPaused) {
             setState(null);
             return;
         }
@@ -80,7 +80,7 @@ const useEditingShape = (vm, isRunning) => {
         };
         follow();
         return () => cancelAnimationFrame(frame);
-    }, [isRunning, vm]);
+    }, [isPaused, vm]);
     return state;
 };
 
@@ -159,12 +159,12 @@ const turnLine = (shape, distance, stageSize) => {
         {from: handlePoint(shape, 0), to: above};
 };
 
-const SceneView = ({customStageSize, intl, isColorPicking, isRunning, vm}) => {
+const SceneView = ({customStageSize, intl, isColorPicking, isRunning, isShown, vm}) => {
     const isIdle = !isRunning && !isColorPicking;
     const {height, width} = customStageSize;
     const [hostRef, stageWidth] = useFittedWidth(customStageSize);
     const frameRef = useRef(null);
-    const editing = useEditingShape(vm, isRunning);
+    const editing = useEditingShape(vm, isRunning || !isShown);
     const {endNudge, nudge, start: startDrag} = useSpriteDrag(vm, isIdle);
     const isReady = stageWidth > 0;
     const unit = stageWidth ? width / stageWidth : 1;
@@ -333,7 +333,12 @@ SceneView.propTypes = {
     intl: intlShape,
     isColorPicking: PropTypes.bool,
     isRunning: PropTypes.bool,
+    isShown: PropTypes.bool,
     vm: PropTypes.object.isRequired
+};
+
+SceneView.defaultProps = {
+    isShown: true
 };
 
 const mapStateToProps = state => ({

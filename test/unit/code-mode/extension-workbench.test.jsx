@@ -50,7 +50,12 @@ jest.mock('../../../src/lib/code-mode/text-controller.js', () => {
 });
 
 jest.mock('../../../src/components/code-mode/dock-tabs.jsx', () => () => null);
-jest.mock('../../../src/components/code-mode/scene-view.jsx', () => () => <div data-mw-region="scene" />);
+jest.mock('../../../src/components/code-mode/scene-view.jsx', () => ({isShown}) => (
+    <div
+        data-mw-region="scene"
+        data-shown={isShown}
+    />
+));
 
 jest.mock('../../../src/lib/extension-dev/lint-client.js', () => ({
     createLinter: () => ({lint: () => Promise.resolve([]), dispose: () => {}})
@@ -451,7 +456,10 @@ describe('running script markers', () => {
         await flush();
         wrapper.update();
         const tabs = () => wrapper.find(EditorTabs).find('[role="tab"]');
-        const scenes = () => wrapper.find('[data-mw-region="scene"]').length;
+        const scenes = () => {
+            expect(wrapper.find('[data-mw-region="scene"]')).toHaveLength(1);
+            return wrapper.find('[data-shown=true]').length;
+        };
         expect(wrapper.find(EditorTabs)).toHaveLength(1);
         expect(tabs().first()
             .text()).toBe('Scene');
@@ -465,6 +473,11 @@ describe('running script markers', () => {
             .simulate('click');
         expect(scenes()).toBe(0);
         wrapper.instance().handleGameStarted();
+        wrapper.update();
+        expect(scenes()).toBe(1);
+        tabs().last()
+            .simulate('click');
+        wrapper.setProps({isColorPicking: true});
         wrapper.update();
         expect(scenes()).toBe(1);
         wrapper.instance().handleCloseTab('scene');

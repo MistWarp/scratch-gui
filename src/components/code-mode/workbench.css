@@ -650,6 +650,18 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
     min-height: 0;
 }
 
+.scene-host {
+    position: absolute;
+    inset: 0;
+    display: flex;
+}
+
+.scene-host-hidden {
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
+}
+
 .empty-editor {
     display: flex;
     flex: 1;

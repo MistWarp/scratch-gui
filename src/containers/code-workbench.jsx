@@ -661,6 +661,7 @@ class CodeWorkbench extends React.Component {
             this.updateLayout(layout => mapGroups(layout, group => pruneTabs(group, known)));
         }
         if (this.props.canShowBlocks !== prevProps.canShowBlocks) this.updateLayout(layout => layout);
+        if (this.props.isColorPicking && !prevProps.isColorPicking) this.showSceneForPicking();
         this.loadExpandedTexts();
         this.syncAssetEditor();
         this.syncActiveView();
@@ -1293,6 +1294,10 @@ class CodeWorkbench extends React.Component {
     }
     handleGameStarted () {
         if (!this.props.collaborating) this.updateLayout(revealScene);
+    }
+    showSceneForPicking () {
+        const tab = this.activeTab();
+        if (!tab || tab.kind !== 'costume') this.updateLayout(revealScene);
     }
     fitLayout (layout) {
         return this.props.canShowBlocks ? withScene(layout) : closeEverywhere(layout, SCENE_KEY);
@@ -3619,7 +3624,7 @@ class CodeWorkbench extends React.Component {
                 />
             );
         }
-        if (tab.kind === 'scene') return this.props.showsStage ? <SceneView vm={vm} /> : null;
+        if (tab.kind === 'scene') return null;
         if (tab.kind === 'extension') return this.renderExtensionTab(tab, resolved.entry, focused);
         if (tab.kind === 'newExtension') {
             return (
@@ -3664,6 +3669,18 @@ class CodeWorkbench extends React.Component {
                     if (tab.targetId !== this.props.editingTarget) vm.setEditingTarget(tab.targetId);
                 }}
             />
+        );
+    }
+    renderScene (group) {
+        if (!this.props.showsStage || !group.tabs.some(tab => tab.key === SCENE_KEY)) return null;
+        const isShown = group.activeKey === SCENE_KEY;
+        return (
+            <div className={classNames(styles.sceneHost, {[styles.sceneHostHidden]: !isShown})}>
+                <SceneView
+                    isShown={isShown}
+                    vm={this.props.vm}
+                />
+            </div>
         );
     }
     renderDropTarget (group) {
@@ -3742,6 +3759,7 @@ class CodeWorkbench extends React.Component {
                                 ref={this.groupAreaRef(group.id)}
                             >
                                 {this.renderEditor(group)}
+                                {this.renderScene(group)}
                                 {this.state.tabDrag ? this.renderDropTarget(group) : null}
                             </div>
                         </div>
@@ -3905,6 +3923,7 @@ CodeWorkbench.propTypes = {
     dispatch: PropTypes.func.isRequired,
     editingTarget: PropTypes.string,
     intl: intlShape,
+    isColorPicking: PropTypes.bool,
     isRtl: PropTypes.bool,
     paletteBeside: PropTypes.bool,
     projectReady: PropTypes.bool,
@@ -3923,6 +3942,7 @@ const mapStateToProps = (state, ownProps) => ({
     dark: Boolean(state.scratchGui.theme.theme && state.scratchGui.theme.theme.isDark()),
     devState: state.scratchGui.extensionDev,
     editingTarget: state.scratchGui.targets.editingTarget,
+    isColorPicking: state.scratchGui.colorPicker.active,
     isRtl: state.locales.isRtl,
     paletteBeside: Boolean(ownProps.canShowBlocks) && isPaletteBesideCode(state),
     projectReady: getIsProjectReady(state.scratchGui.projectState.loadingState),
