@@ -10,7 +10,7 @@ import Button from '../ui/Button.jsx';
 import {tierStyle} from './tiers.js';
 import styles from './PerkToys.module.css';
 
-const BRAND_COLORS = ['#ff99aa', '#ffbe4c', '#7ece7e', '#80b5ff', '#ccb3ff'];
+const BRAND_COLORS = ['#ff6680', '#ffab19', '#59c059', '#4c97ff', '#b07cff'];
 const BAR_COUNT = 40;
 const MAX_LOG_DAYS = 1000;
 const BARS = Array.from({length: BAR_COUNT}, (_, index) => (

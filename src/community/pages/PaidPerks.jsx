@@ -94,6 +94,7 @@ const PaidPerks = () => {
     const [error, setError] = useState('');
     const [comparison, setComparison] = useState('tools');
     const [picked, setPicked] = useState(null);
+    const [previous, setPrevious] = useState(null);
 
     useEffect(() => {
         let active = true;
@@ -114,6 +115,10 @@ const PaidPerks = () => {
     const showLiteFree = dailyCredits > 0 && Boolean(litePlan?.rotur?.storageBytes) &&
         TIERS.indexOf(currentTier) <= TIERS.indexOf('Lite');
     const selected = picked || (currentTier === 'Free' ? 'Plus' : currentTier);
+    const pick = tier => {
+        setPrevious(selected);
+        setPicked(tier);
+    };
     const selectedPlan = plans.find(plan => plan.tier === selected) || freePlan;
     if (!selectedPlan) return <main className={styles.status}><StatusMessage error>{communityText('Membership benefits are not available right now.')}</StatusMessage></main>;
     const claimDays = dailyCredits > 0 ? Math.ceil(LITE_CREDITS / dailyCredits) : 0;
@@ -141,11 +146,13 @@ const PaidPerks = () => {
     return (
         <div><main style={tierStyle(selected)}>
             <section className={styles.hero}>
+                <div className={styles.wash} style={tierStyle(previous || selected)} />
+                <div key={`wash-${selected}`} className={`${styles.wash} ${previous ? styles.fresh : ''}`} />
                 <div className={styles.heroInner}>
                     <div className={styles.pitch}>
                         <h1>{communityText('Power up your projects')}</h1>
                         <p>{communityText('Creating on MistWarp is free. A Rotur membership gives you more room and more tools, and helps keep the servers on.')}</p>
-                        <PowerPicker value={selected} onChange={setPicked} />
+                        <PowerPicker value={selected} onChange={pick} />
                         <div className={styles.buy}>
                             <strong key={selected}>{priceOf(selected)}</strong>
                             {joinButton(selected)}
@@ -161,7 +168,7 @@ const PaidPerks = () => {
                         <h2 id="perks-toys-title" className={styles.title}><Gamepad2 size={34} aria-hidden="true" />{communityText('Play with the perks')}</h2>
                         <div className={styles.levels} role="group" aria-label={communityText('Pick a power level')}>
                             {TIERS.map(tier => (
-                                <button key={tier} type="button" aria-pressed={tier === selected} onClick={() => setPicked(tier)}>{tier}</button>
+                                <button key={tier} type="button" aria-pressed={tier === selected} onClick={() => pick(tier)}>{tier}</button>
                             ))}
                         </div>
                     </div>

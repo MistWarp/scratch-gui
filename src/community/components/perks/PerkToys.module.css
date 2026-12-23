@@ -67,17 +67,17 @@
 }
 
 .storage {
-    --toy: #ffd966;
+    --toy: #ffcc00;
     grid-column: span 5;
 }
 
 .recovery {
-    --toy: #13ecaf;
+    --toy: #00dc96;
     grid-column: span 5;
 }
 
 .analytics {
-    --toy: #85c4e0;
+    --toy: #ff8c1a;
     grid-column: span 7;
 }
 
@@ -94,8 +94,7 @@
     width: 200px;
     aspect-ratio: 4 / 3;
     border-radius: var(--radius-sm);
-    background: color-mix(in srgb, var(--brand) 45%, #17102b);
-    transition: background-color 0.35s ease;
+    background: #17102b;
 }
 
 .art img {
@@ -256,7 +255,7 @@
     width: 112px;
     aspect-ratio: 4 / 3;
     border-radius: var(--radius-xs);
-    background: #6a35d9;
+    background: linear-gradient(135deg, #5b16f5, #d01cf5);
     transition: transform 0.5s cubic-bezier(0.5, -0.3, 0.6, 1), opacity 0.2s 0.35s;
 }
 

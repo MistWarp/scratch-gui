@@ -12,18 +12,27 @@
 .hero {
     position: relative;
     z-index: 1;
-    background: var(--tier);
     color: #ffffff;
-    transition: background-color 0.45s ease;
 }
 
-.hero::after {
+.wash {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: linear-gradient(105deg, var(--tier) 38%, var(--tier-end));
+}
+
+.fresh {
+    animation: wipe 0.7s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+
+.wash::after {
     position: absolute;
     top: calc(100% - 1px);
     inset-inline-start: max(24px, calc((100% - var(--maxw)) / 2 + 24px));
     width: 132px;
     height: 24px;
-    background: inherit;
+    background: var(--tier);
     clip-path: polygon(0 0, 100% 0, 82% 100%, 18% 100%);
     content: '';
 }
@@ -32,10 +41,10 @@
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
     gap: 56px;
-    align-items: start;
+    align-items: center;
     max-width: var(--maxw);
     margin: 0 auto;
-    padding: 56px 24px 40px;
+    padding: 48px 24px 48px;
 }
 
 .pitch h1 {
@@ -162,7 +171,7 @@
     margin-top: 72px;
     padding: 40px;
     border-radius: var(--radius);
-    background: var(--tier);
+    background: linear-gradient(105deg, var(--tier) 45%, var(--tier-end));
     color: #ffffff;
     scroll-margin-top: 80px;
 }
@@ -212,7 +221,7 @@
     min-height: calc(410px + var(--step) * 34px);
     padding: 24px 22px 22px;
     border-radius: var(--radius);
-    background: var(--tier);
+    background: linear-gradient(165deg, var(--tier) 52%, var(--tier-end));
     color: #ffffff;
     transition: transform 0.35s var(--ease-bounce);
 }
@@ -384,6 +393,16 @@
     color: #ffffff;
 }
 
+@keyframes wipe {
+    from {
+        clip-path: circle(0 at 22% 62%);
+    }
+
+    to {
+        clip-path: circle(120% at 22% 62%);
+    }
+}
+
 @keyframes pop {
     from {
         transform: scale(0.8);
@@ -474,7 +493,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .buy strong {
+    .buy strong,
+    .fresh {
         animation: none;
     }
 }

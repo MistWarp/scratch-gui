@@ -1,91 +1,96 @@
 import PropTypes from 'prop-types';
-import React, {useEffect, useState} from 'react';
-import {
-    BarChart3, Crown, FileSpreadsheet, Flag, FolderPlus, HardDrive, History, Link2, Palette, RotateCcw
-} from 'lucide-react';
-import logo from '../../assets/mistwarp-logo.png';
+import React, {useEffect, useRef, useState} from 'react';
+import {Flag} from 'lucide-react';
 import {formatBytes} from '../../../lib/utils/bytes.js';
 import {useCommunityIntl} from '../../i18n.jsx';
-import {getCommunityLocale} from '../../locale.js';
 import Confetti from '../Confetti.jsx';
+import TierMascot from './TierMascot.jsx';
 import styles from './PerkScript.module.css';
 
 const STEP_MS = 230;
 
-const planBlocks = ({mistwarp, rotur}, communityText, communityRich) => {
-    const value = content => <b key={content} className={styles.value}>{content}</b>;
-    const days = count => value(communityText('{count} days', {count}));
-    return [
-        {
-            key: 'projects',
-            icon: FolderPlus,
-            tone: styles.motion,
-            label: communityRich('make up to {count} projects', {
-                count: value(mistwarp.maxProjects.toLocaleString(getCommunityLocale()))
-            })
-        },
-        {
-            key: 'storage',
-            icon: HardDrive,
-            tone: styles.variables,
-            label: communityRich('fill up {size} of storage', {
-                size: value(formatBytes(rotur.storageBytes, {decimal: true}))
-            })
-        },
-        {
-            key: 'recovery',
-            icon: RotateCcw,
-            tone: styles.operators,
-            label: communityRich('rescue deleted projects for {days}', {days: days(mistwarp.recoveryDays)})
-        },
-        {
-            key: 'analytics',
-            icon: BarChart3,
-            tone: styles.looks,
-            label: communityRich('look back over {days} of analytics', {
-                days: mistwarp.analyticsDays === 0 ? value(communityText('All time')) : days(mistwarp.analyticsDays)
-            })
-        },
-        mistwarp.historyCheckpoints && {
-            key: 'checkpoints',
-            icon: History,
-            tone: styles.sensing,
-            label: communityText('name my history checkpoints')
-        },
-        mistwarp.customProjectBranding && {
-            key: 'branding',
-            icon: Palette,
-            tone: styles.custom,
-            label: communityText('paint projects in my own colours')
-        },
-        mistwarp.advancedAnalytics && {
-            key: 'csv',
-            icon: FileSpreadsheet,
-            tone: styles.pen,
-            label: communityText('export analytics as CSV')
-        },
-        mistwarp.vanityProjectUrls && {
-            key: 'url',
-            icon: Link2,
-            tone: styles.control,
-            label: communityText('claim a custom project URL')
-        }
-    ].filter(Boolean);
+let scratchblocksPromise = null;
+const loadScratchblocks = () => {
+    if (!scratchblocksPromise) {
+        scratchblocksPromise = import('scratchblocks').then(module => module.default || module);
+        scratchblocksPromise.catch(() => {
+            scratchblocksPromise = null;
+        });
+    }
+    return scratchblocksPromise;
 };
 
+const perkScript = ({tier, mistwarp, rotur}, communityText) => [
+    `${communityText('when {flag} clicked', {flag: '@greenFlag'})} :: events hat`,
+    `${communityText('set {variable} to {value}', {
+        variable: `[${communityText('power level')} v]`,
+        value: `[${tier}]`
+    })} :: variables`,
+    `${communityText('make up to {count} projects', {count: `(${mistwarp.maxProjects})`})} :: motion`,
+    `${communityText('fill up {size} of storage', {
+        size: `[${formatBytes(rotur.storageBytes, {decimal: true})}]`
+    })} :: sensing`,
+    `${communityText('if {condition} then', {
+        condition: `<${communityText('project deleted?')} :: sensing>`
+    })} {\n${communityText('keep it safe for {count} days', {
+        count: `(${mistwarp.recoveryDays})`
+    })} :: operators\n} :: control`,
+    mistwarp.analyticsDays === 0 ?
+        `${communityText('look back over every day of analytics')} :: looks` :
+        `${communityText('look back over {count} days of analytics', {
+            count: `(${mistwarp.analyticsDays})`
+        })} :: looks`,
+    mistwarp.historyCheckpoints &&
+        `${communityText('name checkpoint {name}', {name: `[${communityText('before the boss fight')}]`})} :: sound`,
+    mistwarp.customProjectBranding &&
+        `${communityText('paint my project {colour}', {colour: '[#ff6680]'})} :: pen`,
+    mistwarp.advancedAnalytics &&
+        `${communityText('export analytics as {format}', {format: '[CSV v]'})} :: list`,
+    mistwarp.vanityProjectUrls &&
+        `${communityText('set project URL to {url}', {url: '[/p/star-garden]'})} :: custom`
+].filter(Boolean);
+
+const topLevelBlocks = canvas => Array.from(canvas.querySelectorAll('svg > g > g > g'));
+
 const PerkScript = ({plan}) => {
-    const {text: communityText, rich: communityRich} = useCommunityIntl();
+    const {text: communityText} = useCommunityIntl();
+    const canvas = useRef(null);
     const [step, setStep] = useState(-1);
     const [burst, setBurst] = useState(0);
-    const blocks = planBlocks(plan, communityText, communityRich);
+    const lines = perkScript(plan, communityText);
+    const source = lines.join('\n');
     const running = step >= 0;
-
-    useEffect(() => setStep(-1), [plan.tier]);
+    const run = () => setStep(0);
 
     useEffect(() => {
+        let active = true;
+        setStep(-1);
+        loadScratchblocks().then(scratchblocks => {
+            if (!active || !canvas.current) return;
+            const svg = scratchblocks.render(
+                scratchblocks.parse(source, {languages: ['en']}),
+                {style: 'scratch3', scale: 1}
+            );
+            svg.setAttribute('viewBox', `0 0 ${svg.getAttribute('width')} ${svg.getAttribute('height')}`);
+            canvas.current.replaceChildren(svg);
+            topLevelBlocks(canvas.current).forEach((block, index) => {
+                block.classList.add(styles.block);
+                block.style.setProperty('--index', index);
+            });
+        })
+            .catch(() => {});
+        return () => {
+            active = false;
+        };
+    }, [source]);
+
+    useEffect(() => {
+        topLevelBlocks(canvas.current).forEach((block, index) => {
+            block.classList.toggle(styles.active, index === step);
+        });
         if (step < 0) return;
         const timer = setTimeout(() => {
-            if (step < blocks.length) {
+            if (step < lines.length - 1) {
                 setStep(step + 1);
             } else {
                 setStep(-1);
@@ -93,45 +98,26 @@ const PerkScript = ({plan}) => {
             }
         }, STEP_MS);
         return () => clearTimeout(timer);
-    }, [step, blocks.length]);
+    }, [step, lines.length]);
 
     return (
         <div className={styles.script}>
             <Confetti burst={burst} />
-            <div className={`${styles.sprite} ${running ? styles.dancing : ''}`} aria-hidden="true">
-                <div key={plan.tier} className={styles.hop}>
-                    {plan.tier === 'Pro' ? <Crown className={styles.crown} size={52} /> : null}
-                    <img src={logo} alt="" />
-                </div>
-            </div>
-            <div className={`${styles.block} ${styles.hat} ${step === 0 ? styles.active : ''}`}>
-                <span>
-                    {communityRich('when {flag} clicked with {tier}', {
-                        flag: (
-                            <button
-                                key="flag"
-                                type="button"
-                                className={styles.flag}
-                                aria-label={communityText('Run the script')}
-                                onClick={() => setStep(0)}
-                            ><Flag size={20} /></button>
-                        ),
-                        tier: <b key={plan.tier} className={styles.value}>{plan.tier}</b>
+            <TierMascot className={styles.mascot} tier={plan.tier} dancing={running} />
+            <div className={styles.workspace}>
+                <button type="button" className={styles.run} onClick={run}>
+                    <Flag size={20} aria-hidden="true" />{communityText('Run the script')}
+                </button>
+                <div
+                    ref={canvas}
+                    className={styles.canvas}
+                    role="img"
+                    aria-label={communityText('A Scratch script that shows what you get with {tier}', {
+                        tier: plan.tier
                     })}
-                </span>
+                    onClick={run}
+                />
             </div>
-            <ul className={styles.stack} aria-label={communityText('What you get with {tier}', {tier: plan.tier})}>
-                {blocks.map(({key, icon: Icon, tone, label}, index) => (
-                    <li
-                        key={key}
-                        className={`${styles.block} ${tone} ${step === index + 1 ? styles.active : ''}`}
-                        style={{'--index': index, 'zIndex': blocks.length - index}}
-                    >
-                        <Icon size={18} aria-hidden="true" />
-                        <span>{label}</span>
-                    </li>
-                ))}
-            </ul>
         </div>
     );
 };

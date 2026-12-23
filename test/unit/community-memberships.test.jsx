@@ -11,6 +11,14 @@ jest.mock('../../src/community/api', () => ({
     default: {perks: jest.fn()},
     editorUrl: () => 'https://editor.mistwarp.org/'
 }));
+const mockParse = jest.fn();
+jest.mock('scratchblocks', () => ({
+    __esModule: true,
+    default: {
+        parse: source => mockParse(source),
+        render: () => global.document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    }
+}));
 jest.mock('../../src/community/UserContext.jsx', () => ({useUser: jest.fn()}));
 
 const plans = ['Free', 'Lite', 'Plus', 'Pro'].map((tier, index) => ({
@@ -128,16 +136,23 @@ test('marks only the authenticated current membership', async () => {
 
 test('picking a power level rebuilds the script and updates the toys', async () => {
     const wrapper = await renderPage();
-    const script = () => wrapper.find('PerkScript ul').text();
+    const pick = async tier => {
+        await act(async () => {
+            wrapper.find(`input[value="${tier}"]`).simulate('change');
+            await Promise.resolve();
+        });
+        wrapper.update();
+        return mockParse.mock.calls[mockParse.mock.calls.length - 1][0];
+    };
     expect(wrapper.find('input[value="Plus"]').prop('checked')).toBe(true);
-    expect(script()).toContain('paint projects in my own colours');
-    expect(script()).not.toContain('claim a custom project URL');
-    wrapper.find('input[value="Pro"]').simulate('change');
-    expect(script()).toContain('claim a custom project URL');
-    expect(script()).toContain('10,000');
+    const pro = await pick('Pro');
+    expect(pro).toContain('set project URL to [/p/star-garden]');
+    expect(pro).toContain('make up to (10000) projects');
     expect(wrapper.find('button[aria-pressed=true]').filterWhere(node => node.text() === 'Pro')).toHaveLength(1);
-    wrapper.find('input[value="Free"]').simulate('change');
-    expect(wrapper.find('PerkScript li')).toHaveLength(4);
+    const plus = await pick('Plus');
+    expect(plus).toContain('paint my project');
+    expect(plus).not.toContain('set project URL');
+    expect(await pick('Free')).not.toContain('paint my project');
     expect(wrapper.find('PerkToys').text()).toContain('7 days to undo a deletion');
     wrapper.unmount();
 });
