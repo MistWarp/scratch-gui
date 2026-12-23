@@ -8,6 +8,7 @@ import * as bundledModule1 from '../addons/entry';
 
 /* eslint-disable max-len */
 import './import-first';
+import restoreProjectData from './embed-project-data.js';
 
 import React from 'react';
 import {prepareLocale} from '../lib/editor-locales';
@@ -222,7 +223,7 @@ if (publicEmbedId && !urlParams.get('project_url')) {
         onVmInit={onVmInit}
         onProjectLoaded={onProjectLoaded}
         routingStyle="none"
-    />, prepareLocale);
+    />, () => Promise.all([prepareLocale(), restoreProjectData()]));
 }
 
 window.addEventListener('message', event => {

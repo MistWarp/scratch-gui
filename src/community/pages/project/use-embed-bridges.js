@@ -2,6 +2,7 @@ import {useEffect} from 'react';
 import {cachedFetchBuffer, isContentAddressedFile, preloadContent} from '../../../lib/community/cached-fetch.js';
 import {isBlockedProjectStorageKey} from './embed-helpers.js';
 import {createProjectStorage} from '../../embed-storage.js';
+import {answerPlayer, createProjectDataStore} from '../../../modules/project-data';
 import {warmProjectAssets} from '../../project-assets.js';
 
 const parseUrl = url => {
@@ -103,12 +104,18 @@ export const useEmbedStorageBridge = (project, stageFrame) => {
         if (!project || !project.id) return;
         const projectId = String(project.id);
         const storage = createProjectStorage(projectId);
+        const databases = createProjectDataStore(projectId);
         const onMessage = event => {
             const frame = stageFrame.current;
             if (!frame || event.source !== frame.contentWindow) return;
             const data = event.data;
             if (!data || typeof data.type !== 'string') return;
             if (data.storageProject && String(data.storageProject) !== projectId) return;
+            if (data.type.startsWith('mw:data-')) {
+                answerPlayer(databases, data, message => event.source.postMessage(message, '*'))
+                    .catch(() => null);
+                return;
+            }
             if (data.type === 'mw:storage-clear') {
                 storage.clear();
                 return;
