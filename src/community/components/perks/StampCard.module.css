@@ -1,0 +1,49 @@
+.card {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+    width: 100%;
+    max-width: 420px;
+    margin-inline-start: auto;
+}
+
+.card i {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.2);
+    color: transparent;
+}
+
+.card.stamping i {
+    background: #ffd966;
+    color: #17102b;
+    animation: stamp 0.4s calc(var(--index) * 110ms) var(--ease-bounce) backwards;
+}
+
+@keyframes stamp {
+    0% {
+        background: rgba(0, 0, 0, 0.2);
+        color: transparent;
+    }
+
+    1% {
+        background: #ffd966;
+        color: #17102b;
+        transform: scale(1.5) rotate(-24deg);
+    }
+}
+
+@media (max-width: 960px) {
+    .card {
+        gap: 8px;
+        margin-inline-start: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .card.stamping i {
+        animation: none;
+    }
+}

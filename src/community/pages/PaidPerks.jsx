@@ -1,7 +1,7 @@
 /* eslint-disable max-len */
 import React, {useEffect, useState} from 'react';
 import PropTypes from 'prop-types';
-import {BarChart3, CalendarCheck, Check, Crown, ExternalLink, FileSpreadsheet, Heart, History, Link2, Palette, Plus, RotateCcw, Server, Users, X} from 'lucide-react';
+import {BarChart3, CalendarCheck, Check, ExternalLink, FileSpreadsheet, Gamepad2, HardDrive, Heart, History, Link2, ListChecks, Palette, Plus, RotateCcw, Server, Users, X} from 'lucide-react';
 import {Link} from 'react-router-dom';
 import api, {editorUrl} from '../api';
 import {getCommunityLocale} from '../locale.js';
@@ -9,15 +9,17 @@ import {formatBytes} from '../../lib/utils/bytes.js';
 import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 import {useUser} from '../UserContext.jsx';
 import Button from '../components/ui/Button.jsx';
-import PageHeader from '../components/ui/PageHeader.jsx';
 import SectionHeading from '../components/ui/SectionHeading.jsx';
 import StatusMessage from '../components/ui/StatusMessage.jsx';
 import UnderlineTabs from '../components/UnderlineTabs.jsx';
 import {tabPanelProps} from '../components/SectionTabs.jsx';
-import {AnalyticsPreview, BrandingPreview, RecoveryPreview} from '../components/MembershipPreviews.jsx';
+import PerkScript from '../components/perks/PerkScript.jsx';
+import PerkToys from '../components/perks/PerkToys.jsx';
+import StampCard from '../components/perks/StampCard.jsx';
+import PowerPicker from '../components/perks/PowerPicker.jsx';
+import {TIERS, tierStyle} from '../components/perks/tiers.js';
 import styles from './PaidPerks.module.css';
 
-const TIERS = ['Free', 'Lite', 'Plus', 'Pro'];
 const LITE_CREDITS = 15;
 const PRICES = {Plus: '£1.75/month', Pro: '£5.75/month'};
 
@@ -55,17 +57,17 @@ const Cell = ({value, format}) => {
     return format ? format(value, communityText) : String(value);
 };
 
-const Comparison = ({plans, rows, source}) => {
+const Comparison = ({plans, rows, selected, source}) => {
     const {text: communityText} = useCommunityText();
     return (<div className={styles.tableWrap}>
         <table>
-            <thead><tr><th scope="col">{communityText('Benefit')}</th>{TIERS.map(tier => <th scope="col" key={tier}>{tier}</th>)}</tr></thead>
+            <thead><tr><th scope="col">{communityText('Benefit')}</th>{TIERS.map(tier => <th scope="col" key={tier} className={tier === selected ? styles.picked : null}>{tier}</th>)}</tr></thead>
             <tbody>{rows.map(([label, key, format, , rowSource]) => (
                 <tr key={key}>
                     <th scope="row">{communityText(label)}</th>
                     {TIERS.map(tier => {
                         const plan = plans.find(item => item.tier === tier);
-                        return <td key={tier}><Cell format={format} value={plan?.[rowSource || source]?.[key]} /></td>;
+                        return <td key={tier} className={tier === selected ? styles.picked : null}><Cell format={format} value={plan?.[rowSource || source]?.[key]} /></td>;
                     })}
                 </tr>
             ))}</tbody>
@@ -81,6 +83,7 @@ Cell.propTypes = {
 Comparison.propTypes = {
     plans: PropTypes.arrayOf(PropTypes.object).isRequired,
     rows: PropTypes.arrayOf(PropTypes.array).isRequired,
+    selected: PropTypes.oneOf(TIERS).isRequired,
     source: PropTypes.string.isRequired
 };
 
@@ -90,6 +93,7 @@ const PaidPerks = () => {
     const [data, setData] = useState(null);
     const [error, setError] = useState('');
     const [comparison, setComparison] = useState('tools');
+    const [picked, setPicked] = useState(null);
 
     useEffect(() => {
         let active = true;
@@ -99,8 +103,8 @@ const PaidPerks = () => {
         };
     }, [user?.username, user?.subscription]);
 
-    if (error) return <main className={styles.page}><StatusMessage error>{error}</StatusMessage></main>;
-    if (!data) return <main className={styles.page}><StatusMessage>{communityText('Loading membership benefits…')}</StatusMessage></main>;
+    if (error) return <main className={styles.status}><StatusMessage error>{error}</StatusMessage></main>;
+    if (!data) return <main className={styles.status}><StatusMessage>{communityText('Loading membership benefits…')}</StatusMessage></main>;
 
     const currentTier = data.current?.tier || 'Free';
     const plans = data.plans || [];
@@ -109,32 +113,22 @@ const PaidPerks = () => {
     const dailyCredits = freePlan?.rotur?.dailyCreditMultiplier;
     const showLiteFree = dailyCredits > 0 && Boolean(litePlan?.rotur?.storageBytes) &&
         TIERS.indexOf(currentTier) <= TIERS.indexOf('Lite');
-    const features = [
-        {
-            icon: BarChart3,
-            title: communityText('Get to know your audience'),
-            description: communityText('Explore how your projects are doing: views, hearts, library saves and playtime. Plus and Pro add CSV exports and a longer analytics history.'),
-            preview: <AnalyticsPreview />,
-            link: '/mystuff?section=projects',
-            action: communityText('Choose a project to view analytics')
-        },
-        {
-            icon: Palette,
-            title: communityText('Give your project its own identity'),
-            description: communityText('Set an accent colour and a tagline with Plus or Pro. Pro also includes a custom project URL that is easier to share.'),
-            preview: <BrandingPreview />,
-            link: '/mystuff?section=projects',
-            action: communityText('Choose a project to customise')
-        },
-        {
-            icon: RotateCcw,
-            title: communityText('Give yourself more time to recover work'),
-            description: communityText('Changed your mind about deleting a project? Every account includes recovery from Trash. Memberships give you a longer window to restore projects you chose to delete. This is separate from keeping older projects online.'),
-            preview: <RecoveryPreview />,
-            link: '/mystuff?section=trash',
-            action: communityText('Open your Trash')
-        }
-    ];
+    const selected = picked || (currentTier === 'Free' ? 'Plus' : currentTier);
+    const selectedPlan = plans.find(plan => plan.tier === selected) || freePlan;
+    if (!selectedPlan) return <main className={styles.status}><StatusMessage error>{communityText('Membership benefits are not available right now.')}</StatusMessage></main>;
+    const claimDays = dailyCredits > 0 ? Math.ceil(LITE_CREDITS / dailyCredits) : 0;
+    const priceOf = tier => {
+        if (tier === 'Free') return communityText('Always free');
+        if (tier === 'Lite') return communityText('{count, plural, one {# credit/month} other {# credits/month}}', {count: LITE_CREDITS});
+        return PRICES[tier];
+    };
+    const joinButton = tier => (tier === 'Free' ? (
+        <Button as="a" href={editorUrl()} className={styles.join}><Plus size={16} />{communityText('Start creating')}</Button>
+    ) : (
+        <Button as="a" href={data.roturMembershipUrl} target="_blank" rel="noopener noreferrer" className={styles.join}>
+            <ExternalLink size={16} />{communityText('View {tier} on Rotur', {tier})}
+        </Button>
+    ));
     const rows = MISTWARP_ROWS.filter(([, , , group]) => group === comparison);
     const planDescriptions = {
         Free: communityText('Start creating and find your community.'),
@@ -145,116 +139,117 @@ const PaidPerks = () => {
         Pro: communityText('More flexibility for an established creator.')
     };
     return (
-        <main className={styles.page}>
-            <PageHeader
-                icon={Crown}
-                title={communityText('More tools for your next project')}
-                lead={communityText('Get more from creating on MistWarp with a Rotur membership. Your support helps cover the real costs of running the platform we share.')}
-                actions={<Button as="a" href="#memberships" variant="primary"><Heart size={16} />{communityText('Find your membership')}</Button>}
-            >
-                <p className={styles.freeNote}>
-                    {communityText('You can create, share, and take part with a free account. Membership is an optional way to support MistWarp and get extra tools.')}{' '}
-                    <a href={editorUrl()}>{communityText('Start creating for free')}</a>
-                </p>
-            </PageHeader>
+        <div><main style={tierStyle(selected)}>
+            <section className={styles.hero}>
+                <div className={styles.heroInner}>
+                    <div className={styles.pitch}>
+                        <h1>{communityText('Power up your projects')}</h1>
+                        <p>{communityText('Creating on MistWarp is free. A Rotur membership gives you more room and more tools, and helps keep the servers on.')}</p>
+                        <PowerPicker value={selected} onChange={setPicked} />
+                        <div className={styles.buy}>
+                            <strong key={selected}>{priceOf(selected)}</strong>
+                            {joinButton(selected)}
+                        </div>
+                    </div>
+                    <PerkScript plan={selectedPlan} />
+                </div>
+            </section>
 
-            {showLiteFree ? (
-                <section id="lite-free" className={styles.liteFree} aria-labelledby="lite-free-title">
-                    <SectionHeading id="lite-free-title" icon={CalendarCheck} title={communityText('Get Lite free by showing up')} />
-                    <p className={styles.liteFreeCopy}>
-                        {communityText('Claim your free Rotur credit once a day from your wallet. At {daily, plural, one {# credit} other {# credits}} a day, {days, plural, one {# day} other {# days}} of claims pays for a month of Lite, which raises your Rotur storage from {free} to {lite}.', {
-                            daily: dailyCredits,
-                            days: Math.ceil(LITE_CREDITS / dailyCredits),
-                            lite: unbrokenSize(litePlan.rotur.storageBytes),
-                            free: unbrokenSize(freePlan.rotur.storageBytes)
+            <div className={styles.page}>
+                <section aria-labelledby="perks-toys-title">
+                    <div className={styles.toysHeading}>
+                        <h2 id="perks-toys-title" className={styles.title}><Gamepad2 size={34} aria-hidden="true" />{communityText('Play with the perks')}</h2>
+                        <div className={styles.levels} role="group" aria-label={communityText('Pick a power level')}>
+                            {TIERS.map(tier => (
+                                <button key={tier} type="button" aria-pressed={tier === selected} onClick={() => setPicked(tier)}>{tier}</button>
+                            ))}
+                        </div>
+                    </div>
+                    <PerkToys plan={selectedPlan} plans={plans} />
+                </section>
+
+                {showLiteFree ? (
+                    <section id="lite-free" className={styles.liteFree} aria-labelledby="lite-free-title" style={tierStyle('Lite')}>
+                        <div className={styles.liteCopy}>
+                            <h2 id="lite-free-title" className={styles.title}><CalendarCheck size={34} aria-hidden="true" />{communityText('Get Lite free by showing up')}</h2>
+                            <p>
+                                {communityText('Claim your free Rotur credit once a day from your wallet. At {daily, plural, one {# credit} other {# credits}} a day, {days, plural, one {# day} other {# days}} of claims pays for a month of Lite, which raises your Rotur storage from {free} to {lite}.', {
+                                    daily: dailyCredits,
+                                    days: claimDays,
+                                    lite: unbrokenSize(litePlan.rotur.storageBytes),
+                                    free: unbrokenSize(freePlan.rotur.storageBytes)
+                                })}
+                            </p>
+                            <p className={styles.liteNote}>
+                                {communityText('Lite renews from your credits each month until you cancel. If you have fewer than {count, plural, one {# credit} other {# credits}} when it renews, you go back to Free and can get Lite again once you have enough.', {count: LITE_CREDITS})}
+                            </p>
+                            <div className={styles.liteActions}>
+                                <Button as={Link} to="/wallet" className={styles.join}><CalendarCheck size={16} />{communityText('Claim daily credits')}</Button>
+                                <Button as="a" href={data.roturMembershipUrl} target="_blank" rel="noopener noreferrer" className={styles.quiet}><ExternalLink size={16} />{communityText('Get Lite with credits')}</Button>
+                            </div>
+                        </div>
+                        <StampCard days={claimDays} />
+                    </section>
+                ) : null}
+
+                <section id="memberships" className={styles.section} aria-labelledby="perks-plans-title">
+                    <div className={styles.sectionHeading}>
+                        <h2 id="perks-plans-title" className={styles.title}><Heart size={34} aria-hidden="true" />{communityText('Choose how you support MistWarp')}</h2>
+                        {user ? null : <Button onClick={login}>{communityText('Sign in to view your membership')}</Button>}
+                    </div>
+                    <div className={styles.plans}>
+                        {plans.map((plan, index) => {
+                            const isCurrent = Boolean(user) && plan.tier === currentTier;
+                            return (
+                                <article className={styles.plan} key={plan.tier} style={{...tierStyle(plan.tier), '--step': index}}>
+                                    <div className={styles.planTitle}>
+                                        <h3>{plan.tier}</h3>
+                                        {isCurrent ? <span>{communityText('Your membership')}</span> : plan.tier === 'Plus' ? <span>{communityText('Recommended')}</span> : null}
+                                    </div>
+                                    <strong>{priceOf(plan.tier)}</strong>
+                                    <p>{planDescriptions[plan.tier]}</p>
+                                    <ul>
+                                        {plan.tier === 'Free' ? <li><Users size={16} />{communityText('Create, share, and join the community')}</li> : null}
+                                        <li><HardDrive size={16} />{communityText('{size} of Rotur storage', {size: unbrokenSize(plan.rotur.storageBytes)})}</li>
+                                        {plan.mistwarp.historyCheckpoints ? <li><History size={16} />{communityText('Named history checkpoints')}</li> : null}
+                                        <li><RotateCcw size={16} />{communityText('{count} days to undo a deletion', {count: plan.mistwarp.recoveryDays})}</li>
+                                        <li><BarChart3 size={16} />{plan.mistwarp.analyticsDays === 0 ? communityText('All-time analytics history') : communityText('{count} days of analytics history', {count: plan.mistwarp.analyticsDays})}</li>
+                                        {plan.mistwarp.advancedAnalytics ? <li><FileSpreadsheet size={16} />{communityText('Advanced analytics and CSV exports')}</li> : null}
+                                        {plan.mistwarp.customProjectBranding ? <li><Palette size={16} />{communityText('Custom project branding')}</li> : null}
+                                        {plan.mistwarp.vanityProjectUrls ? <li><Link2 size={16} />{communityText('Custom project URLs')}</li> : null}
+                                    </ul>
+                                    {joinButton(plan.tier)}
+                                </article>
+                            );
                         })}
-                    </p>
-                    <p className={styles.liteFreeNote}>
-                        {communityText('Lite renews from your credits each month until you cancel. If you have fewer than {count, plural, one {# credit} other {# credits}} when it renews, you go back to Free and can get Lite again once you have enough.', {count: LITE_CREDITS})}
-                    </p>
-                    <div className={styles.liteFreeActions}>
-                        <Button as={Link} to="/wallet" variant="primary"><CalendarCheck size={15} />{communityText('Claim daily credits')}</Button>
-                        <Button as="a" href={data.roturMembershipUrl} target="_blank" rel="noopener noreferrer"><ExternalLink size={15} />{communityText('Get Lite with credits')}</Button>
+                    </div>
+                    <p className={styles.note}>{communityText('Prices are monthly. Rotur shows the billing options and payment terms before you join.')}</p>
+                </section>
+
+                <section className={styles.section}>
+                    <SectionHeading icon={ListChecks} title={communityText('Compare the details')} />
+                    <UnderlineTabs
+                        items={[{key: 'tools', label: communityText('Creator tools')}, {key: 'storage', label: communityText('Storage')}, {key: 'games', label: communityText('Projects')}]}
+                        value={comparison}
+                        onChange={setComparison}
+                        ariaLabel={communityText('Membership comparison')}
+                        idPrefix="perks-compare"
+                    />
+                    <div {...tabPanelProps('perks-compare', comparison)}>
+                        <Comparison plans={plans} rows={rows} selected={selected} source="mistwarp" />
+                        {comparison === 'storage' ? <p className={styles.note}>{communityText('Storage covers every project you own, including its assets, version history and anything in the trash. Deleting a project and emptying it from the trash frees its space.')}</p> : null}
                     </div>
                 </section>
-            ) : null}
 
-            <section className={styles.features} aria-label={communityText('Explore membership features')}>
-                {features.map(feature => (
-                    <div className={styles.feature} key={feature.link + feature.action}>
-                        <div className={styles.featureCopy}>
-                            <SectionHeading icon={feature.icon} title={feature.title} />
-                            <p>{feature.description}</p>
-                            <Link className={styles.featureLink} to={feature.link}>{feature.action}</Link>
-                        </div>
-                        <div className={styles.featurePreview}>{feature.preview}</div>
+                <section className={styles.section}>
+                    <SectionHeading icon={Server} title={communityText('Help keep MistWarp running')} />
+                    <div className={styles.support}>
+                        <p>{communityText('Keeping projects available has an ongoing cost, including storing older work. Memberships help cover storage, hosting, and the work of maintaining MistWarp. Projects do not expire just because they are old or their creator is inactive.')}</p>
+                        <p>{communityText('Rotur runs MistWarp, so support goes through your Rotur membership. Use the same Rotur account here to receive your benefits. You do not need a separate MistWarp subscription.')}</p>
                     </div>
-                ))}
-            </section>
-
-            <section className={styles.support}>
-                <SectionHeading icon={Server} title={communityText('Help keep MistWarp running')} />
-                <div className={styles.supportCopy}>
-                    <p>{communityText('Keeping projects available has an ongoing cost, including storing older work. Memberships help cover storage, hosting, and the work of maintaining MistWarp. Projects do not expire just because they are old or their creator is inactive.')}</p>
-                    <p>{communityText('Rotur runs MistWarp, so support goes through your Rotur membership. Use the same Rotur account here to receive your benefits. You do not need a separate MistWarp subscription.')}</p>
-                </div>
-            </section>
-
-            <section id="memberships" className={styles.section}>
-                <SectionHeading
-                    icon={Heart}
-                    title={communityText('Choose how you support MistWarp')}
-                    lead={communityText('Keep creating for free, or choose the extra tools that fit you.')}
-                    actions={user ? null : <Button onClick={login}>{communityText('Sign in to view your membership')}</Button>}
-                />
-                <div className={styles.plans}>
-                    {plans.map(plan => {
-                        const isCurrent = Boolean(user) && plan.tier === currentTier;
-                        const isFeatured = plan.tier === 'Plus';
-                        return (
-                            <article className={`${styles.plan} ${isFeatured ? styles.featured : ''} ${isCurrent ? styles.current : ''}`} key={plan.tier}>
-                                <div className={styles.planTitle}>
-                                    <h3>{plan.tier}</h3>
-                                    {isCurrent ? <span>{communityText('Your membership')}</span> : isFeatured ? <span>{communityText('Recommended')}</span> : null}
-                                </div>
-                                <strong>{plan.tier === 'Free' ? communityText('Always free') : plan.tier === 'Lite' ? communityText('{count, plural, one {# credit/month} other {# credits/month}}', {count: LITE_CREDITS}) : PRICES[plan.tier]}</strong>
-                                <p>{planDescriptions[plan.tier]}</p>
-                                <ul>
-                                    {plan.tier === 'Free' ? <li><Users size={15} />{communityText('Create, share, and join the community')}</li> : null}
-                                    {plan.mistwarp.historyCheckpoints ? <li><History size={15} />{communityText('Named history checkpoints')}</li> : null}
-                                    <li><RotateCcw size={15} />{communityText('{count} days to undo a deletion', {count: plan.mistwarp.recoveryDays})}</li>
-                                    <li><BarChart3 size={15} />{plan.mistwarp.analyticsDays === 0 ? communityText('All-time analytics history') : communityText('{count} days of analytics history', {count: plan.mistwarp.analyticsDays})}</li>
-                                    {plan.mistwarp.advancedAnalytics ? <li><FileSpreadsheet size={15} />{communityText('Advanced analytics and CSV exports')}</li> : null}
-                                    {plan.mistwarp.customProjectBranding ? <li><Palette size={15} />{communityText('Custom project branding')}</li> : null}
-                                    {plan.mistwarp.vanityProjectUrls ? <li><Link2 size={15} />{communityText('Custom project URLs')}</li> : null}
-                                </ul>
-                                {plan.tier === 'Free' ? <Button as="a" href={editorUrl()}><Plus size={15} />{communityText('Start creating')}</Button> : (
-                                    <Button as="a" href={data.roturMembershipUrl} target="_blank" rel="noopener noreferrer" variant={isFeatured ? 'primary' : 'secondary'}>
-                                        <ExternalLink size={15} />{communityText('View {tier} on Rotur', {tier: plan.tier})}
-                                    </Button>
-                                )}
-                            </article>
-                        );
-                    })}
-                </div>
-                <p className={styles.plansNote}>{communityText('Prices are monthly. Rotur shows the billing options and payment terms before you join.')}</p>
-            </section>
-
-            <section className={styles.section}>
-                <SectionHeading icon={Check} title={communityText('Compare the details')} lead={communityText('Check the tools and allowances included with each membership.')} />
-                <UnderlineTabs
-                    items={[{key: 'tools', label: communityText('Creator tools')}, {key: 'storage', label: communityText('Storage')}, {key: 'games', label: communityText('Projects')}]}
-                    value={comparison}
-                    onChange={setComparison}
-                    ariaLabel={communityText('Membership comparison')}
-                    idPrefix="perks-compare"
-                />
-                <div {...tabPanelProps('perks-compare', comparison)}>
-                    <Comparison plans={plans} rows={rows} source="mistwarp" />
-                    {comparison === 'storage' ? <p className={styles.detailNote}>{communityText('Storage covers every project you own, including its assets, version history and anything in the trash. Deleting a project and emptying it from the trash frees its space.')}{' '}<Link to="/mystuff?section=uploads">{communityText('View your storage')}</Link></p> : null}
-                </div>
-            </section>
-        </main>
+                </section>
+            </div>
+        </main></div>
     );
 };
 

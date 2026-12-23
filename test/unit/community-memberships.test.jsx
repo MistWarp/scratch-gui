@@ -64,7 +64,7 @@ test('shows actual plan entitlements and keeps checkout on Rotur without marking
         expect(cards.at(2).text()).toContain('Custom project branding');
         expect(cards.at(2).text()).not.toContain('Custom project URLs');
         expect(cards.at(3).text()).toContain('Custom project URLs');
-        expect(wrapper.find('a[href="https://rotur.dev/premium"]')).toHaveLength(4);
+        expect(wrapper.find('a[href="https://rotur.dev/premium"]')).toHaveLength(5);
         expect(wrapper.text()).not.toContain('Your membership');
         expect(wrapper.find('a[href="https://editor.mistwarp.org/"]').length).toBeGreaterThan(0);
         expect(wrapper.text()).not.toContain('project sales fee');
@@ -123,5 +123,37 @@ test('marks only the authenticated current membership', async () => {
     const selected = wrapper.find('article').filterWhere(node => node.text().includes('Your membership'));
     expect(selected).toHaveLength(1);
     expect(selected.find('h3').text()).toBe('Plus');
+    wrapper.unmount();
+});
+
+test('picking a power level rebuilds the script and updates the toys', async () => {
+    const wrapper = await renderPage();
+    const script = () => wrapper.find('PerkScript ul').text();
+    expect(wrapper.find('input[value="Plus"]').prop('checked')).toBe(true);
+    expect(script()).toContain('paint projects in my own colours');
+    expect(script()).not.toContain('claim a custom project URL');
+    wrapper.find('input[value="Pro"]').simulate('change');
+    expect(script()).toContain('claim a custom project URL');
+    expect(script()).toContain('10,000');
+    expect(wrapper.find('button[aria-pressed=true]').filterWhere(node => node.text() === 'Pro')).toHaveLength(1);
+    wrapper.find('input[value="Free"]').simulate('change');
+    expect(wrapper.find('PerkScript li')).toHaveLength(4);
+    expect(wrapper.find('PerkToys').text()).toContain('7 days to undo a deletion');
+    wrapper.unmount();
+});
+
+test('starts on the membership someone already has', async () => {
+    useUser.mockReturnValue({user: {username: 'Member', subscription: 'Pro'}, login: jest.fn()});
+    api.perks.mockResolvedValue({plans, current: plans[3], roturMembershipUrl: 'https://rotur.dev/premium'});
+    const wrapper = await renderPage();
+    expect(wrapper.find('input[value="Pro"]').prop('checked')).toBe(true);
+    wrapper.unmount();
+});
+
+test('the branding toy turns a project name into a custom URL', async () => {
+    const wrapper = await renderPage();
+    wrapper.find('BrandingToy input').at(0)
+        .simulate('change', {target: {value: 'Cat vs. Moon!'}});
+    expect(wrapper.find('BrandingToy code').text()).toBe('mistwarp.org/p/cat-vs-moon');
     wrapper.unmount();
 });
