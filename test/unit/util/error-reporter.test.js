@@ -109,6 +109,29 @@ test('skips errors thrown by browser extensions', () => {
     expect(request).not.toHaveBeenCalled();
 });
 
+test.each([
+    ['U25 is not defined', 'ReferenceError: U25 is not defined\n    at <anonymous>:1:55\n    at <anonymous>:1:565'],
+    ['Node.removeChild: The node to be removed is not a child of this node',
+        'closeOverlay/<@mistwarp-extension:///13.js:1275:64\n'],
+    ['The object can not be found here.',
+        'removeChild@[native code]\n@blob:https://mistwarp.org/4ee4a308-afe7-4df7-b3d0-0a9323672027:1275:75'],
+    ['boom', 'Error: boom\n    at Ext.run (mistwarp-extension:///2.js:4:9)\n    at _.stepThread (https://mistwarp.org/assets/api.js:1:2)']
+])('skips errors from injected scripts and project extensions: %s', (message, stack) => {
+    const {reportSiteError, request} = load();
+    reportSiteError({message, stack});
+    expect(request).not.toHaveBeenCalled();
+});
+
+test.each([
+    ['called from an extension', 'Error: boom\n    at Runtime.emit (https://mistwarp.org/assets/api.js:1:2)\n    at Ext.run (mistwarp-extension:///2.js:4:9)'],
+    ['compiled by MistWarp', 'Error: boom\n    at eval (eval at F (https://mistwarp.org/assets/api.js:1340:234), <anonymous>:99:54)'],
+    ['called from injected code', 'Error: boom\n    at run (https://mistwarp.org/assets/api.js:1:2)\n    at <anonymous>:1:55']
+])('still reports MistWarp code %s', (_, stack) => {
+    const {reportSiteError, request} = load();
+    reportSiteError({message: 'boom', stack});
+    expect(request).toHaveBeenCalledTimes(1);
+});
+
 test('still reports site errors that pass through a browser extension', () => {
     const {reportSiteError, request} = load();
     reportSiteError({
