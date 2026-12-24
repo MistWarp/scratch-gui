@@ -145,6 +145,10 @@ const isCrawler = () => {
 
 const BROWSER_EXTENSION_FRAME = /(?:chrome|moz|safari|safari-web)-extension:\/\//;
 
+const NAMED_OR_SAFARI_BLOB_EXTENSION_FRAME = /mistwarp-extension:\/\/\/|(?:^|[@(\s])blob:https?:\/\//;
+
+const INJECTED_CHROMIUM_FRAME = /^\s*at (?:[^()]* \()?<anonymous>:\d+:\d+\)?\s*$/;
+
 const ERROR_PREFIX = /^(?:Uncaught\s+)?(?:[A-Za-z]*Error:\s*)?/;
 
 const withoutErrorPrefixes = message => {
@@ -165,7 +169,10 @@ const isUnactionable = (message, stack) => {
     const frames = String(stack || '')
         .split('\n')
         .filter(line => /:\d+:\d+\)?\s*$/.test(line));
-    return frames.length > 0 && BROWSER_EXTENSION_FRAME.test(frames[0]);
+    if (frames.length === 0) return false;
+    return BROWSER_EXTENSION_FRAME.test(frames[0]) ||
+        NAMED_OR_SAFARI_BLOB_EXTENSION_FRAME.test(frames[0]) ||
+        frames.every(frame => INJECTED_CHROMIUM_FRAME.test(frame));
 };
 
 // The URL this bundle was actually loaded from, taken from the first stack frame at module load.
