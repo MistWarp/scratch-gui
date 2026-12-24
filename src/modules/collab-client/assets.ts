@@ -2,6 +2,7 @@ const PARALLEL_UPLOADS = 4;
 const RETRY_BASE_MS = 1000;
 const RETRY_MAX_MS = 15 * 1000;
 const STALLED_MS = 3 * 60 * 1000;
+const LAST_ATTEMPTS = 8;
 
 export type AssetSource = (id: string) => Uint8Array | null;
 export type AssetProgress = (loaded: number, total: number) => void;
@@ -22,6 +23,8 @@ export class AssetTransfer {
     private active = 0;
     private lastArrival = 0;
     private closed = false;
+    private stopped = false;
+    private credential: string | null = null;
 
     constructor (private readonly options: AssetOptions) {}
 
@@ -92,15 +95,25 @@ export class AssetTransfer {
         }
     }
 
+    finishUploads (): void {
+        this.credential = this.options.authorization();
+        this.end();
+    }
+
     close (): void {
-        this.closed = true;
+        this.stopped = true;
         this.uploads.clear();
+        this.end();
+    }
+
+    private end (): void {
+        this.closed = true;
         for (const wakeups of this.wakeups.values()) for (const wakeup of wakeups) wakeup();
         this.cache.clear();
     }
 
     private pump (): void {
-        while (!this.closed && this.active < PARALLEL_UPLOADS) {
+        while (!this.stopped && this.active < PARALLEL_UPLOADS) {
             const next = Array.from(this.uploads).find(([id]) => !this.uploading.has(id));
             if (!next) return;
             const [id, bytes] = next;
@@ -118,8 +131,9 @@ export class AssetTransfer {
     private readonly uploading = new Set<string>();
 
     private async uploadUntilStored (id: string, bytes: Uint8Array): Promise<void> {
-        for (let attempt = 0; !this.closed; attempt++) {
-            const authorization = this.options.authorization();
+        for (let attempt = 0; !this.stopped; attempt++) {
+            if (this.closed && attempt >= LAST_ATTEMPTS) return;
+            const authorization = this.credential ?? this.options.authorization();
             if (authorization) {
                 try {
                     const response = await fetch(`${this.options.url}/${id}`, {
@@ -136,6 +150,7 @@ export class AssetTransfer {
                     }
                     if (response.status === 413) this.options.onTooLarge(id);
                     if (response.status === 413 || response.status === 403) return;
+                    if (response.status === 401 && this.closed) return;
                 } catch {
                     this.uploaded.delete(id);
                 }
@@ -153,13 +168,14 @@ export class AssetTransfer {
                         headers: {Authorization: `Bearer ${authorization}`}
                     });
                     if (response.ok) {
-                        const bytes = new Uint8Array(await response.arrayBuffer());
+                        const bytes = await this.readBody(response);
                         if (bytes.byteLength === Number(response.headers.get('X-Asset-Size') ?? bytes.byteLength)) {
                             this.cache.set(id, bytes);
                             this.uploaded.add(id);
                             return bytes;
                         }
                     }
+                    if (response.headers.get('X-Files-Arriving')) this.lastArrival = Date.now();
                 } catch {
                     this.uploaded.delete(id);
                 }
@@ -169,6 +185,25 @@ export class AssetTransfer {
             if (local) return local;
         }
         throw new Error('The live session ended');
+    }
+
+    private async readBody (response: Response): Promise<Uint8Array> {
+        const reader = response.body?.getReader();
+        if (!reader) return new Uint8Array(await response.arrayBuffer());
+        const parts: Uint8Array[] = [];
+        let size = 0;
+        for (let next = await reader.read(); !next.done; next = await reader.read()) {
+            parts.push(next.value);
+            size += next.value.byteLength;
+            this.lastArrival = Date.now();
+        }
+        const bytes = new Uint8Array(size);
+        let offset = 0;
+        for (const part of parts) {
+            bytes.set(part, offset);
+            offset += part.byteLength;
+        }
+        return bytes;
     }
 
     private pause (id: string, attempt: number): Promise<void> {

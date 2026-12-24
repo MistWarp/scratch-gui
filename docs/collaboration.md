@@ -39,6 +39,7 @@ copy.
 The room survives Durable Object restarts because commits and a snapshot are in its SQLite storage. If the server
 lost the room, an editor opens it again from their own copy, and the others join that one with the editor key they
 were given. That key works for ten minutes and stops working when the host kicks someone or changes a role.
+People who leave while they are still uploading files can finish that within ten minutes.
 
 A room remembers the epochs it has had. Someone who comes back from an epoch it does not know is turned away, because
 the code now belongs to other people and their project must not replace the one in the editor. Only the owner secret,
@@ -56,11 +57,14 @@ keeps an owner secret. A room that has been empty for 15 minutes is deleted with
 The server checks every message. Roles are `edit` and `watch`, and only the host can approve requests, change roles,
 kick people, open another project for everyone or end the session. The invite link carries a key, so people who use
 it skip the request. Project sessions send the MistWarp token to the server, which asks the API for the person's role
-on that project. A person who was kicked cannot come back for 10 minutes.
+on that project, and again every few minutes while they are connected. Someone removed from the project is dropped,
+and someone whose role changed gets the new one. The owner secret of a project session is worth nothing without a
+role on the project. A person who was kicked cannot come back for 10 minutes.
 
 Until someone has joined, the server accepts only small messages from them, drops them after 20 seconds of silence and
-keeps at most 32 such connections per room. A message can be 24 MB, a project's code 32 MB and all files together
-400 MB.
+keeps at most 32 such connections per room. A message can be 24 MB, a project's code 24 MB and all files together
+400 MB. A project that is full still takes edits that make it smaller. Files that nothing uses are dropped once a room
+holds more than 250 MB.
 
 ## The project itself
 
@@ -71,6 +75,9 @@ pulls whatever changed since.
 Costumes, sounds and the base files travel over HTTP and are named by their md5. When someone asks for a file the
 server does not have, the server asks the room for it (`wanted`), and anyone who has it uploads it. A file whose content
 does not match its md5 is kept only until a matching one arrives.
+
+When someone declines an extension, or the server never heard where one comes from, the editor records it as an
+unloaded extension. Without that the VM could not open the saved project again.
 
 Variable values, sprite positions and other things a running project changes are shared only when someone edits them
 in the editor, never while the project runs.

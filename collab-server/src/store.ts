@@ -5,6 +5,8 @@ import type {RoomRecord, RoomStore} from './room';
 const TEXT_PART = 500 * 1000;
 const ASSET_PART = 1536 * 1024;
 const MAX_ROOM_ASSET_BYTES = 400 * 1024 * 1024;
+const TIDY_ASSET_BYTES = 250 * 1024 * 1024;
+const KEEP_NEW_ASSETS_MS = 5 * 60 * 1000;
 const TABLES = ['texts', 'commits', 'files', 'asset_parts'];
 
 type Storage = DurableObjectState['storage'];
@@ -33,12 +35,12 @@ export class SqlStore implements RoomStore {
     private arriving = 0;
     private cleared = 0;
 
-    constructor (private readonly storage: Storage) {
+    constructor (private readonly storage: Storage, private readonly assetsInUse: () => Set<string>) {
         const {sql} = storage;
         sql.exec('CREATE TABLE IF NOT EXISTS texts (name TEXT, part INTEGER, body TEXT, PRIMARY KEY (name, part))');
         sql.exec('CREATE TABLE IF NOT EXISTS commits (seq INTEGER, part INTEGER, body TEXT, PRIMARY KEY (seq, part))');
         sql.exec('CREATE TABLE IF NOT EXISTS files ' +
-            '(id TEXT PRIMARY KEY, size INTEGER, upload TEXT, verified INTEGER)');
+            '(id TEXT PRIMARY KEY, size INTEGER, upload TEXT, verified INTEGER, stored INTEGER)');
         sql.exec('CREATE TABLE IF NOT EXISTS asset_parts ' +
             '(id TEXT, upload TEXT, part INTEGER, body BLOB, PRIMARY KEY (id, upload, part))');
     }
@@ -93,6 +95,7 @@ export class SqlStore implements RoomStore {
             await body.cancel();
             return 'exists';
         }
+        this.dropUnused();
         const upload = crypto.randomUUID();
         const {cleared} = this;
         const digest = new crypto.DigestStream('MD5');
@@ -137,8 +140,8 @@ export class SqlStore implements RoomStore {
             this.storage.transactionSync(() => {
                 this.storage.sql.exec('DELETE FROM asset_parts WHERE id = ? AND upload = ?', id,
                     existing?.upload ?? '');
-                this.storage.sql.exec('INSERT OR REPLACE INTO files VALUES (?, ?, ?, ?)', id, size, upload,
-                    verified ? 1 : 0);
+                this.storage.sql.exec('INSERT OR REPLACE INTO files VALUES (?, ?, ?, ?, ?)', id, size, upload,
+                    verified ? 1 : 0, Date.now());
             });
             return 'stored';
         } finally {
@@ -171,6 +174,27 @@ export class SqlStore implements RoomStore {
         const [row] = this.storage.sql.exec<{size: number; upload: string; verified: number}>(
             'SELECT size, upload, verified FROM files WHERE id = ?', id).toArray();
         return row ?? null;
+    }
+
+    get isReceiving (): boolean {
+        return this.arriving > 0;
+    }
+
+    private dropUnused (): void {
+        let used = this.assetBytes();
+        if (used < TIDY_ASSET_BYTES) return;
+        const inUse = this.assetsInUse();
+        const old = this.storage.sql.exec<{id: string; size: number}>(
+            'SELECT id, size FROM files WHERE stored < ? ORDER BY stored', Date.now() - KEEP_NEW_ASSETS_MS).toArray();
+        this.storage.transactionSync(() => {
+            for (const {id, size} of old) {
+                if (used < TIDY_ASSET_BYTES) return;
+                if (inUse.has(id)) continue;
+                this.storage.sql.exec('DELETE FROM files WHERE id = ?', id);
+                this.storage.sql.exec('DELETE FROM asset_parts WHERE id = ?', id);
+                used -= size;
+            }
+        });
     }
 
     private assetBytes (): number {

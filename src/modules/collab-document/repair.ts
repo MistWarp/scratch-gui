@@ -7,6 +7,8 @@ import type {JsonRecord} from './types';
 
 const MAX_ROUNDS = 200;
 const DETACHED_OFFSET = 48;
+const NOTHING: ReadonlySet<string> = new Set();
+const RESERVED_NAMES: ReadonlySet<string> = new Set(['_mouse_', '_stage_', '_edge_', '_myself_', '_random_']);
 
 class TargetRepair {
     constructor (private readonly tx: Transaction, private readonly targetId: string) {}
@@ -145,28 +147,53 @@ class TargetRepair {
     }
 }
 
-const fixTargetName = (tx: Transaction, id: string): void => {
-    const target = tx.state.targets.get(id);
-    if (!target || target.isStage) return;
-    const name = nameOf(target.props.name);
-    const used = new Set<string>();
-    for (const [other, {isStage, props}] of tx.state.targets) {
-        if (other !== id && !isStage) used.add(nameOf(props.name));
+class NameList {
+    private readonly counts = new Map<string, number>();
+    private readonly tried = new Map<string, number>();
+
+    constructor (names: Iterable<string>) {
+        for (const name of names) this.count(name, 1);
     }
-    const next = unusedName(name, used);
-    if (next !== name) tx.setProps(id, {name: next});
+
+    rename (name: string, reserved: ReadonlySet<string> = NOTHING): string {
+        this.count(name, -1);
+        const next = unusedName(name, wanted => reserved.has(wanted) || Boolean(this.counts.get(wanted)), this.tried);
+        this.count(next, 1);
+        return next;
+    }
+
+    private count (name: string, by: number): void {
+        this.counts.set(name, (this.counts.get(name) ?? 0) + by);
+    }
+}
+
+const fixTargetNames = (tx: Transaction, ids: Set<string>): void => {
+    if (!ids.size) return;
+    const sprites = Array.from(tx.state.targets.values()).filter(({isStage}) => !isStage);
+    const names = new NameList(sprites.map(({props}) => nameOf(props.name)));
+    for (const id of Array.from(ids).sort()) {
+        const target = tx.state.targets.get(id);
+        if (!target || target.isStage) continue;
+        const name = nameOf(target.props.name);
+        const next = names.rename(name, RESERVED_NAMES);
+        if (next !== name) tx.setProps(id, {name: next});
+    }
 };
 
-const fixAssetName = (tx: Transaction, seed: string): void => {
-    const [targetId = '', kind, id = ''] = seed.split('\n');
-    if (kind !== 'costumes' && kind !== 'sounds') return;
-    const records = tx.state.targets.get(targetId)?.[kind];
-    const record = records?.get(id);
-    if (!records || !record) return;
-    const used = new Set<string>();
-    for (const [other, value] of records) if (other !== id) used.add(nameOf(value.name));
-    const next = unusedName(nameOf(record.name), used);
-    if (next !== record.name) tx.setRecord(targetId, kind, id, {...record, name: next});
+const fixAssetNames = (tx: Transaction, seeds: Set<string>): void => {
+    const lists = new Map<string, NameList>();
+    for (const seed of Array.from(seeds).sort()) {
+        const [targetId = '', kind, id = ''] = seed.split('\n');
+        if (kind !== 'costumes' && kind !== 'sounds') continue;
+        const records = tx.state.targets.get(targetId)?.[kind];
+        const record = records?.get(id);
+        if (!records || !record) continue;
+        const key = `${targetId}\n${kind}`;
+        const names = lists.get(key) ?? new NameList(Array.from(records.values(), ({name}) => nameOf(name)));
+        lists.set(key, names);
+        const next = names.rename(nameOf(record.name));
+        if (next !== record.name) tx.setRecord(targetId, kind, id, {...record, name: next});
+    }
 };
 
 const fixCurrentCostume = (tx: Transaction, id: string): void => {
@@ -201,8 +228,8 @@ export const repair = (tx: Transaction): void => {
             const [targetId = '', id = ''] = seed.split('\n');
             fixVariable(tx, targetId, id, isNew);
         }
-        for (const id of Array.from(seeds.names).sort()) fixTargetName(tx, id);
-        for (const seed of Array.from(seeds.assetNames).sort()) fixAssetName(tx, seed);
+        fixTargetNames(tx, seeds.names);
+        fixAssetNames(tx, seeds.assetNames);
         for (const id of seeds.costumes) fixCurrentCostume(tx, id);
     }
 };

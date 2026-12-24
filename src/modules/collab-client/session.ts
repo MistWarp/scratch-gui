@@ -11,6 +11,7 @@ import {
 
 const FIRST_CONNECT_ATTEMPTS = 5;
 const GIVE_UP_MS = 10 * 60 * 1000;
+const VERIFY_MS = 4 * 60 * 1000;
 
 export type SessionErrorCode = DenialCode | 'RECONNECT_FAILED' | 'SERVER_UNREACHABLE';
 
@@ -54,7 +55,7 @@ export interface SessionOptions {
     invite?: string;
     viewer?: boolean;
     scope?: CollabScope;
-    create?: CreateRoom;
+    create?: Omit<CreateRoom, 'key'>;
     authorization?: () => Promise<string | null>;
     rebuild: () => ProjectBase;
     localAsset: AssetSource;
@@ -66,6 +67,9 @@ interface Member {
     secret: string;
     epoch: string;
 }
+
+const newKey = (): string => Array.from(crypto.getRandomValues(new Uint8Array(16)),
+    byte => byte.toString(16).padStart(2, '0')).join('');
 
 export class Session extends Emitter<SessionEvents> {
     readonly replica: Replica;
@@ -90,7 +94,8 @@ export class Session extends Emitter<SessionEvents> {
     private caughtUp = false;
     private includedInCreation = 0;
     private isReopening = false;
-    private isReclaiming = false;
+    private reclaiming: string | null = null;
+    private verifyTimer: ReturnType<typeof setInterval> | null = null;
     private sentUpTo = 0;
     private rebasing: {key: string; base: ProjectBase} | null = null;
     private rebases = 0;
@@ -98,7 +103,7 @@ export class Session extends Emitter<SessionEvents> {
 
     constructor (private readonly options: SessionOptions) {
         super();
-        this.creation = options.create ?? null;
+        this.creation = options.create ? {...options.create, key: newKey()} : null;
         this.replica = new Replica(options.create?.base.snapshot);
         const url = `${options.server}/rooms/${roomKey(options.roomId)}`;
         this.assets = new AssetTransfer({
@@ -144,6 +149,11 @@ export class Session extends Emitter<SessionEvents> {
     start (): Promise<string | null> {
         return new Promise((resolve, reject) => {
             this.starting = {resolve, reject};
+            if (this.options.scope) {
+                this.verifyTimer = setInterval(() => {
+                    void this.verify();
+                }, VERIFY_MS);
+            }
             this.connection.start();
         });
     }
@@ -163,7 +173,7 @@ export class Session extends Emitter<SessionEvents> {
     }
 
     replaceProject (base: ProjectBase): void {
-        this.replica.load(base.snapshot, this.replica.seq, Infinity);
+        this.replica.open(base.snapshot);
         this.rebasing = {key: '', base};
         if (this.connected) this.sendRebase();
     }
@@ -191,14 +201,26 @@ export class Session extends Emitter<SessionEvents> {
 
     leave (): void {
         if (this.closed) return;
-        this.finish();
+        this.finish(true);
         void this.connection.closeAfterSending({type: 'leave'});
     }
 
-    private finish (): void {
+    private async verify (): Promise<void> {
+        const authorization = await this.options.authorization?.();
+        if (authorization && this.connected) this.command({type: 'verify', authorization});
+    }
+
+    private stopVerifying (): void {
+        if (this.verifyTimer !== null) clearInterval(this.verifyTimer);
+        this.verifyTimer = null;
+    }
+
+    private finish (keepUploading = false): void {
         this.closed = true;
         this.connected = false;
-        this.assets.close();
+        this.stopVerifying();
+        if (keepUploading) this.assets.finishUploads();
+        else this.assets.close();
         this.clear();
         this.starting?.reject(Object.assign(new Error('Connecting was cancelled.'), {cancelled: true}));
         this.starting = null;
@@ -221,7 +243,7 @@ export class Session extends Emitter<SessionEvents> {
             if (this.isTooLarge(this.creation.base)) return;
             hello.create = this.creation;
         }
-        if (this.isReclaiming) hello.reclaim = true;
+        if (this.reclaiming !== null) hello.reclaim = this.reclaiming;
         if (this.former) hello.former = this.former;
         await this.connection.send(hello);
     }
@@ -248,6 +270,7 @@ export class Session extends Emitter<SessionEvents> {
         this.starting = null;
         this.connection.close();
         this.connected = false;
+        this.stopVerifying();
         if (starting) starting.reject(error);
         else this.emit('connection-failed', error);
     }
@@ -338,8 +361,8 @@ export class Session extends Emitter<SessionEvents> {
             return;
         }
         if (code === 'ROOM_TAKEN' && this.creation) {
+            this.reclaiming = this.creation.key;
             this.creation = null;
-            this.isReclaiming = true;
             this.connection.retry();
             return;
         }
@@ -355,7 +378,7 @@ export class Session extends Emitter<SessionEvents> {
         this.includedInCreation = this.replica.lastMade;
         this.isReopening = true;
         this.rebasing = null;
-        this.creation = {base, privacy: this.privacy, inviteRole: this.inviteRole};
+        this.creation = {key: newKey(), base, privacy: this.privacy, inviteRole: this.inviteRole};
         this.assets.startOver();
     }
 
@@ -370,7 +393,7 @@ export class Session extends Emitter<SessionEvents> {
         this.member = {id: me, secret: message.secret, epoch: message.epoch};
         this.creation = null;
         this.former = null;
-        this.isReclaiming = false;
+        this.reclaiming = null;
         this.connected = true;
         this.failures = 0;
         this.downSince = null;
@@ -378,14 +401,14 @@ export class Session extends Emitter<SessionEvents> {
         this.sentUpTo = 0;
         this.connection.settled();
         if (message.created) {
-            this.replica.settle(this.includedInCreation, message.seq);
+            this.replica.settle(this.includedInCreation, message.seq - (message.commits?.length ?? 0));
             this.isReopening = false;
             this.loadedEpoch = message.epoch;
         }
         if (this.rebasing) {
             this.sendRebase();
         } else if (message.commits) {
-            if (sameProject) {
+            if (sameProject || message.created) {
                 for (const commit of message.commits) if (commit.seq > this.replica.seq) this.takeCommit(commit);
                 for (const {n} of this.replica.waiting) {
                     if (n <= message.acknowledged) this.emit('changed', this.replica.refuse(n));

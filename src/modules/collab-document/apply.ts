@@ -3,7 +3,7 @@ import {repair} from './repair';
 import {shapeExtension, shapeLayout, shapeProps, shapeRecord, shapeTarget} from './shape';
 import {Transaction} from './transaction';
 import {recordOf} from './values';
-import type {Change, Edit, Json, JsonRecord, PatchEdit, ProjectState} from './types';
+import type {Change, Edit, Json, JsonRecord, PatchEdit, ProjectSnapshot, ProjectState} from './types';
 
 const patchedNested = (current: Json | undefined, patch: JsonRecord): JsonRecord => {
     const merged = {...recordOf(current), ...patch};
@@ -41,7 +41,17 @@ export const applyEdits = (state: ProjectState, edits: Edit[]): Change => {
     const tx = new Transaction(state);
     for (const edit of edits) applyEdit(tx, edit);
     repair(tx);
+    tx.lookup.forget();
     return {undo: tx.undo, touched: tx.touched};
+};
+
+export const openProject = (snapshot: ProjectSnapshot): ProjectState => {
+    const state = createState(snapshot);
+    const tx = new Transaction(state);
+    for (const [id, target] of state.targets) tx.seedCode(id, target);
+    repair(tx);
+    tx.lookup.forget();
+    return state;
 };
 
 export const revertChange = (change: Change): void => {

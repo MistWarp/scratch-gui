@@ -4,7 +4,7 @@ import {projectSession} from '../../modules/project-session';
 import {getActiveWorkspace, getScratchBlocks, onActiveWorkspace} from '../../modules/blocks-registry';
 import {local as localStore} from '../../modules/storage';
 import {
-    adoptBase, captureBase, localAsset, Session, VmBridge, WorkspaceView, zipBase
+    adoptBase, captureBase, localAsset, Session, VmBridge, WorkspaceView, zipBase, NO_EXTENSION_URL
 } from '../../modules/collab-client';
 import {loadSession, refreshSession} from '../community/api.js';
 import Emitter from './emitter.js';
@@ -319,7 +319,8 @@ class CollabService extends Emitter {
     async _loadExtension (id, {url}) {
         const manager = this.vm.extensionManager;
         const builtin = manager.isBuiltinExtension(id);
-        const skip = () => {
+        const skip = details => {
+            if (!builtin) manager.recordUnloadedExtension(id, url || NO_EXTENSION_URL, details);
             this._skipped.add(id);
             clearTimeout(this._skippedTimer);
             this._skippedTimer = setTimeout(() => {
@@ -328,16 +329,16 @@ class CollabService extends Emitter {
             }, SKIPPED_NOTICE_MS);
             return false;
         };
-        if (!builtin && (!url || (isStudentSession() && !isGalleryExtensionUrl(url)))) return skip();
+        if (!builtin && (!url || (isStudentSession() && !isGalleryExtensionUrl(url)))) return skip({denied: true});
         try {
             const checked = builtin ? (id === 'patching' ? 'builtin:patching' : null) : url;
             if (checked && this.vm.securityManager &&
-                !(await this.vm.securityManager.canLoadExtensionFromProject(checked))) return skip();
+                !(await this.vm.securityManager.canLoadExtensionFromProject(checked))) return skip({denied: true});
             await this.vm.editingCommands.extensions.loadExtensionURL(builtin ? id : url);
             return true;
         } catch (error) {
             log.warn(`Could not load extension ${id} for collaboration`, error);
-            return skip();
+            return skip({error});
         }
     }
 

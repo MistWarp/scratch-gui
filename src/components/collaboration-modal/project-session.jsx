@@ -277,6 +277,7 @@ class ProjectSession extends React.Component {
                 {action: 'host', roomId: lease.roomId, public: true} : {action: 'presence'};
         }
         const isMine = listed.host === this.username();
+        if (isMine && !service.isHost && !lease.host) return {action: 'presence'};
         if (isMine) return {action: service.isHost ? 'host' : 'end', sessionId: listed.id, roomId: lease.roomId};
         const peerId = service.getCurrentUserId();
         const isMember = (listed.members || []).some(member =>
@@ -299,7 +300,7 @@ class ProjectSession extends React.Component {
         const members = session.members || [];
         const isListed = Boolean(session.id) && session.roomId === lease.roomId;
         const isMine = isListed && session.host === this.username();
-        if (isListed) this.lease = {...lease, ...session, host: isMine};
+        if (isListed) this.lease = {...lease, ...session, host: isMine && (lease.host || service.isHost)};
         const current = getRememberedPlatformProjectState();
         if (current && String(current.id) === lease.projectId && !current.isOwner) {
             const member = members.find(item => item.username === this.username());

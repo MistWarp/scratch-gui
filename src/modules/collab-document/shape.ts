@@ -117,6 +117,7 @@ const PROPS: Fixes = {
     y: optional(number(undefined)),
     direction: optional(number(undefined)),
     size: optional(number(undefined)),
+    volume: optional(number(undefined)),
     visible: optional(value => value !== false),
     draggable: optional(flag),
     rotationStyle: optional(value => (ROTATION_STYLES.has(value) ? value : undefined)),

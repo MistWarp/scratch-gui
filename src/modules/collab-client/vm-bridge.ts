@@ -3,6 +3,7 @@ import {
     type JsonRecord, type ProjectState, type RecordKind, type TargetState, type Touched, type TouchedTarget
 } from '../collab-document';
 import {isEdit, reconcileEvent} from './block-events';
+import {recordMissingExtension} from './missing-extensions';
 import {decodeAsset, releaseSkins, restoreItem} from './vm-assets';
 import {
     ASSET_KINDS, assetIds, assetList, captureTarget, editIds, engineState, liveRecords, loadedExtensions, ORDER_PROPS,
@@ -126,6 +127,9 @@ export class VmBridge {
         vm.editingCommands.assignEditIds();
         for (const target of originalTargets(vm)) this.mirror.set(target.id, toTargetState(target));
         for (const id of loadedExtensions(vm).keys()) this.extensions.add(id);
+        for (const id of this.state.extensions.keys()) {
+            if (vm.extensionManager.isExtensionUnloaded(id)) this.refusedExtensions.add(id);
+        }
         this.suspended = false;
         vm.editingCommands.loadingSnapshot = false;
         this.pullEverything();
@@ -574,13 +578,22 @@ export class VmBridge {
             if (after) known[kind].set(id, after);
             else known[kind].delete(id);
             if (before && after && sameValue(before, after)) continue;
-            if (kind === 'blocks') view.blockChanged(target.id, id, before, after);
-            else if (kind === 'comments') view.commentChanged(target.id, id, before, after);
+            if (kind === 'blocks') {
+                view.blockChanged(target.id, id, before, after);
+                this.noteExtension(after);
+            } else if (kind === 'comments') view.commentChanged(target.id, id, before, after);
             else if (this.isDrawn(target, kind, before, after)) view.redrawEverything();
             if (kind === 'variables') this.pullVariable(target, id, changes, before, after);
             else changes[id] = after ? plainCopy(after) as JsonRecord : null;
         }
         return Object.keys(changes).length ? changes : null;
+    }
+
+    private noteExtension (block?: JsonRecord): void {
+        const opcode = textOf(block?.opcode);
+        if (!opcode) return;
+        const isLoading = (id: string): boolean => this.loadingExtensions.has(id);
+        recordMissingExtension(this.options.vm, opcode, isLoading, this.state.extensions);
     }
 
     private isDrawn (target: VmTarget, kind: CodeKind, before?: JsonRecord, after?: JsonRecord): boolean {
@@ -791,6 +804,8 @@ export class VmBridge {
         }
         await engine.applyState(target, {...state, costumes: undefined, sounds: undefined}, () => null);
         keepSize(target, state.props.size);
+        if (typeof wanted.props.volume === 'number') target.volume = wanted.props.volume;
+        for (const block of wanted.blocks.values()) this.noteExtension(block);
         this.mirror.set(id, mirror);
     }
 }

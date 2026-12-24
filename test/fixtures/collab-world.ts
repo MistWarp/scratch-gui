@@ -1,7 +1,8 @@
-import {createFrameDecoder, encodeFrames, NO_MESSAGE, type Frame} from '../../src/modules/collab-protocol';
+import * as webStreams from 'node:stream/web';
+import {createFrameDecoder, encodeFrames, NO_MESSAGE, type CollabRole, type CollabScope, type Frame} from '../../src/modules/collab-protocol';
 import {Session, type SessionEvents, type SessionOptions} from '../../src/modules/collab-client';
 import type {JsonRecord, ProjectSnapshot, TargetSnapshot} from '../../src/modules/collab-document';
-import {Room, type Connection, type RoomOptions, type RoomStore} from '../../collab-server/src/room';
+import {Room, type Connection, type RoomStore} from '../../collab-server/src/room';
 
 export const makeBlock = (id: string, extra: JsonRecord = {}): JsonRecord => ({
     id, opcode: 'motion_movesteps', inputs: {}, fields: {}, next: null, parent: null, topLevel: true, shadow: false,
@@ -53,11 +54,14 @@ export const wait = (ms = 0): Promise<void> => new Promise(resolve => {
     setTimeout(resolve, ms);
 });
 
+const {CompressionStream, DecompressionStream, ReadableStream} = webStreams;
+Object.assign(globalThis, {CompressionStream, DecompressionStream, ReadableStream});
+
 export class World {
     now = 1_000_000;
     alarm: number | null = null;
     online = true;
-    team: RoomOptions['checkTeam'] = () => Promise.resolve(null);
+    team: (scope: CollabScope, authorization: string) => Promise<CollabRole | null> = () => Promise.resolve(null);
     store = memoryStore();
     room: Room;
     private made = 0;
@@ -82,7 +86,10 @@ export class World {
             schedule: at => {
                 this.alarm = at;
             },
-            checkTeam: (scope, authorization) => this.team(scope, authorization)
+            checkTeam: async (scope, authorization) => {
+                const role = await this.team(scope, authorization);
+                return role && {role, account: authorization};
+            }
         });
     }
 

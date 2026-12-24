@@ -7,7 +7,7 @@ import {
     type CollabScope, type FrameDecoder,
     type HelloMessage
 } from '../../src/modules/collab-protocol';
-import {Room, type Connection} from './room';
+import {Room, type Connection, type TeamMember} from './room';
 import {SqlStore} from './store';
 
 declare const WebSocketPair: new () => {0: WebSocket; 1: RoomSocket};
@@ -43,6 +43,7 @@ const API_TIMEOUT_MS = 10000;
 const HELLO_TIMEOUT_MS = 20 * 1000;
 const HELLO_CHECK_MS = 5 * 1000;
 const MAX_STRANGERS = 32;
+const MAX_HELD_BYTES = 32 * 1024 * 1024;
 const STRANGER_LIMIT = 64 * 1024;
 
 const reply = (status: number, body: BodyInit | null = null, headers: Record<string, string> = {}): Response =>
@@ -51,7 +52,7 @@ const reply = (status: number, body: BodyInit | null = null, headers: Record<str
 const secret = (): string => Array.from(crypto.getRandomValues(new Uint8Array(24)),
     byte => byte.toString(16).padStart(2, '0')).join('');
 
-const checkTeam = async (apiUrl: string, scope: CollabScope, authorization: string): Promise<CollabRole | null> => {
+const checkTeam = async (apiUrl: string, scope: CollabScope, authorization: string): Promise<TeamMember | null> => {
     const response = await fetch(`${apiUrl}/projects/${encodeURIComponent(scope.projectId)}/live`, {
         method: 'POST',
         headers: {'Authorization': authorization, 'Content-Type': 'application/json'},
@@ -62,7 +63,9 @@ const checkTeam = async (apiUrl: string, scope: CollabScope, authorization: stri
     if (!response.ok) throw new Error(`The project check failed with ${String(response.status)}`);
     const {myRole} = await response.json() as {myRole?: string};
     if (!myRole) return null;
-    return WATCH_ROLES.has(myRole) ? 'watch' : 'edit';
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(authorization));
+    const account = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+    return {role: WATCH_ROLES.has(myRole) ? 'watch' : 'edit', account};
 };
 
 export class CollabRoom extends DurableObject<Env> {
@@ -73,7 +76,7 @@ export class CollabRoom extends DurableObject<Env> {
 
     constructor (ctx: DurableObjectState, env: Env) {
         super(ctx, env);
-        this.store = new SqlStore(ctx.storage);
+        this.store = new SqlStore(ctx.storage, () => this.room.assetsInUse());
         this.room = new Room({
             store: this.store,
             now: Date.now,
@@ -104,7 +107,9 @@ export class CollabRoom extends DurableObject<Env> {
         const found = this.store.readAsset(asset);
         if (!found) {
             this.room.assetMissing(asset);
-            return reply(404);
+            return reply(404, null, this.store.isReceiving ? {
+                'X-Files-Arriving': '1', 'Access-Control-Expose-Headers': 'X-Files-Arriving'
+            } : {});
         }
         return reply(200, found.body, {
             'Content-Type': 'application/octet-stream',
@@ -119,7 +124,7 @@ export class CollabRoom extends DurableObject<Env> {
         line.incoming = line.incoming.then(async () => {
             if (this.room.hasGone(line.connection)) return;
             const message = await line.decoder.push(frame);
-            if (this.heldByStrangers() > MAX_MESSAGE_BYTES) throw new Error('Too much is waiting from new connections');
+            if (this.held() > MAX_HELD_BYTES) throw new Error('Too much is waiting to arrive');
             if (message === NO_MESSAGE) return;
             await this.room.receive(line.connection, this.attachment(socket).member, message);
         }).catch((error: unknown) => {
@@ -129,6 +134,7 @@ export class CollabRoom extends DurableObject<Env> {
                 return;
             }
             console.error('Closing a connection after a message failed', error);
+            line.decoder = createFrameDecoder(() => ({packed: 0, text: 0}));
             socket.close(1011, 'message failed');
         });
         await line.incoming;
@@ -162,8 +168,8 @@ export class CollabRoom extends DurableObject<Env> {
         });
     }
 
-    private heldByStrangers (): number {
-        return this.strangers().reduce((sum, [, {decoder}]) => sum + decoder.held, 0);
+    private held (): number {
+        return Array.from(this.lines.values()).reduce((sum, {decoder}) => sum + decoder.held, 0);
     }
 
     private turnAway (socket: RoomSocket): void {
@@ -246,10 +252,11 @@ export class CollabRoom extends DurableObject<Env> {
                 socket.serializeAttachment(waiting ? {...attachment, waiting} : attachment);
             }
         };
-        const decoder = createFrameDecoder(() => (
-            this.attachment(socket).member !== null || !this.room.isInUse ?
-                {packed: MAX_MESSAGE_BYTES, text: MAX_MESSAGE_BYTES} : {packed: STRANGER_LIMIT, text: STRANGER_LIMIT}
-        ));
+        const decoder = createFrameDecoder(() => {
+            const {member, waiting} = this.attachment(socket);
+            const limit = member !== null || (!waiting && !this.room.isInUse) ? MAX_MESSAGE_BYTES : STRANGER_LIMIT;
+            return {packed: limit, text: limit};
+        });
         const line: SocketLine = {connection, decoder, incoming: Promise.resolve(), heard: Date.now()};
         this.lines.set(socket, line);
         return line;

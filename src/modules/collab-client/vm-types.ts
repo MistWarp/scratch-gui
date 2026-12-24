@@ -42,6 +42,7 @@ export interface VmTarget {
     frames?: Record<string, object>;
     currentCostume: number;
     size?: number;
+    volume?: number;
     updateAllDrawableProperties?(): void;
     getName(): string;
     setCostume(index: number): void;
@@ -110,6 +111,9 @@ export interface EditorVm {
         _loadedExtensions: Map<string, unknown>;
         setExtensionOrder(ids: string[]): Promise<unknown>;
         getExtensionURLs?: () => Record<string, string>;
+        isExtensionUnloaded(id: string): boolean;
+        isBuiltinExtension(id: string): boolean;
+        recordUnloadedExtension(id: string, url: string, details?: {denied?: boolean; error?: unknown}): void;
     };
     runtime: {
         targets: VmTarget[];

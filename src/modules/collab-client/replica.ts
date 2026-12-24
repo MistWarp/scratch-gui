@@ -1,7 +1,7 @@
 import {isTooLong} from '../collab-protocol';
 import {
-    applyEdits, createState, createTouched, hashOf, mergeTouched, revertChange, touchEverything,
-    type Change, type Edit, type ProjectSnapshot, type ProjectState, type Touched
+    applyEdits, createState, createTouched, hashOf, mergeTouched, openProject, revertChange, toSnapshot,
+    touchEverything, type Change, type Edit, type ProjectSnapshot, type ProjectState, type Touched
 } from '../collab-document';
 
 export interface Commit {
@@ -29,8 +29,12 @@ export class Replica {
     private counter = 0;
 
     constructor (snapshot?: ProjectSnapshot, seq = 0) {
-        this.state = createState(snapshot);
+        this.state = snapshot ? openProject(snapshot) : createState();
         this.seq = seq;
+    }
+
+    open (snapshot: ProjectSnapshot): void {
+        this.load(toSnapshot(openProject(snapshot)), this.seq, Infinity);
     }
 
     get waiting (): PendingEdits[] {

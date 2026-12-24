@@ -61,7 +61,7 @@ export const readProp = (target: VmTarget, key: string): Json => {
 
 const allProps = (target: VmTarget): string[] => {
     const common = ['name', 'currentCostume', 'costumeOrder', 'soundOrder'];
-    return target.isStage ? common : [...common, ...SPRITE_PROPS];
+    return target.isStage ? common : [...common, ...SPRITE_PROPS, 'volume'];
 };
 
 export const captureTarget = (target: VmTarget): TargetSnapshot => {
@@ -86,6 +86,9 @@ export const captureProject = (vm: EditorVm): ProjectSnapshot => {
     vm.editingCommands.assignEditIds();
     const targets = originalTargets(vm);
     const extensions = loadedExtensions(vm);
+    for (const [id, url] of Object.entries(vm.extensionManager.getExtensionURLs?.() ?? {})) {
+        if (!extensions.has(id)) extensions.set(id, {url});
+    }
     return {
         targets: Object.fromEntries(targets.map(target => [target.id, captureTarget(target)])),
         extensions: Object.fromEntries(extensions),

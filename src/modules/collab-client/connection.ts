@@ -2,6 +2,7 @@ import {createFrameDecoder, encodeFrames, NO_MESSAGE, type ClientMessage, type S
 
 const HEARTBEAT_MS = 10 * 1000;
 const PONG_TIMEOUT_MS = 10 * 1000;
+const SLOWEST_BYTES_PER_MS = 30;
 const OPEN_TIMEOUT_MS = 15 * 1000;
 const RETRY_BASE_MS = 500;
 const RETRY_MAX_MS = 10 * 1000;
@@ -20,6 +21,7 @@ export class Connection {
     private openTimer: ReturnType<typeof setTimeout> | null = null;
     private pingSentAt: number | null = null;
     private attempt = 0;
+    private unanswered = 0;
     private closed = false;
     private readonly wake = (): void => {
         if (this.retryTimer === null) this.beat();
@@ -48,7 +50,10 @@ export class Connection {
         this.outgoing = this.outgoing.then(async () => {
             const frames = await encodeFrames(message);
             if (this.socket !== socket || socket.readyState !== WebSocket.OPEN) return;
-            for (const frame of frames) socket.send(frame);
+            for (const frame of frames) {
+                this.unanswered += typeof frame === 'string' ? frame.length : frame.byteLength;
+                socket.send(frame);
+            }
         }).catch(() => {
             this.drop(socket);
         });
@@ -71,7 +76,7 @@ export class Connection {
 
     async closeAfterSending (message: ClientMessage): Promise<void> {
         await Promise.race([this.send(message), new Promise(resolve => {
-            setTimeout(resolve, OPEN_TIMEOUT_MS);
+            setTimeout(resolve, this.patience());
         })]);
         this.close();
     }
@@ -84,6 +89,11 @@ export class Connection {
         this.heartbeat = null;
         this.openTimer = null;
         this.pingSentAt = null;
+        this.unanswered = 0;
+    }
+
+    private patience (): number {
+        return PONG_TIMEOUT_MS + (this.unanswered / SLOWEST_BYTES_PER_MS);
     }
 
     private open (): void {
@@ -110,7 +120,10 @@ export class Connection {
         socket.onmessage = event => {
             if (this.socket !== socket) return;
             this.pingSentAt = null;
-            if (event.data === 'pong') return;
+            if (event.data === 'pong') {
+                this.unanswered = 0;
+                return;
+            }
             const frame = event.data as ArrayBuffer | string;
             incoming = incoming.then(async () => {
                 const message = await decoder.push(frame);
@@ -139,7 +152,7 @@ export class Connection {
         if (this.pingSentAt === null) {
             this.pingSentAt = now;
             socket.send('ping');
-        } else if (now - this.pingSentAt >= PONG_TIMEOUT_MS) {
+        } else if (now - this.pingSentAt >= this.patience()) {
             this.drop(socket);
         }
     }

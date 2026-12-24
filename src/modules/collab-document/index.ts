@@ -1,4 +1,4 @@
-export {applyEdits, copyState, revertChange} from './apply';
+export {applyEdits, copyState, openProject, revertChange} from './apply';
 export {isEditList, isProjectSnapshot} from './check';
 export {diffRecord} from './diff';
 export {

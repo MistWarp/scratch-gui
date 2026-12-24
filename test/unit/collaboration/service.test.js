@@ -235,6 +235,29 @@ test('a damaged record from someone else does not stop anyone from saving', asyn
     expect(host.vm.editingTarget.x).toBe(0);
 });
 
+test('declining an extension keeps the project openable', async () => {
+    const {host, guest} = await joinPair();
+    const t = host.vm.editingTarget.id;
+    guest.vm.securityManager.canLoadExtensionFromProject = () => Promise.resolve(false);
+    host.service._session.submit([
+        {k: 'extension', i: 'foo', v: {url: 'https://example.com/foo.js'}},
+        {k: 'blocks', t, i: 'f', v: {opcode: 'foo_bar'}},
+        {k: 'blocks', t, i: 'g', v: {opcode: 'ghost_bar'}}
+    ]);
+    await until(() => guest.vm.editingTarget.blocks.getBlock('g'));
+    await until(() => guest.vm.extensionManager.isExtensionUnloaded('foo'));
+    const saved = await guest.vm.saveProjectSb3('arraybuffer');
+    expect(JSON.parse(guest.vm.toJSON()).extensionURLs).toEqual({
+        foo: 'https://example.com/foo.js', ghost: 'data:text/javascript,'
+    });
+    const other = makeVM();
+    other.securityManager.canLoadExtensionFromProject = () => Promise.resolve(false);
+    await other.loadProject(saved);
+    const opcodes = Object.values(other.runtime.targets[1].blocks._blocks).map(block => block.opcode);
+    expect(opcodes).toEqual(expect.arrayContaining(['foo_bar', 'ghost_bar']));
+    other.quit();
+});
+
 test('someone waiting to be let in can still work on their own project', async () => {
     const host = editor();
     const guest = editor();
@@ -310,13 +333,15 @@ test('class accounts cannot use room codes and only load gallery extensions', as
     }
     expect(service._session).toBeNull();
     const load = jest.fn(() => Promise.resolve());
+    const recordUnloadedExtension = jest.fn();
     const loader = new CollabService();
     loader.vm = {
-        extensionManager: {isBuiltinExtension: id => id === 'pen'},
+        extensionManager: {isBuiltinExtension: id => id === 'pen', recordUnloadedExtension},
         editingCommands: {extensions: {loadExtensionURL: load}}
     };
     expect(await loader._loadExtension('pen', {})).toBe(true);
     expect(await loader._loadExtension('gallery', {url: 'https://extensions.turbowarp.org/Lily/Skins.js'})).toBe(true);
     expect(await loader._loadExtension('custom', {url: 'https://example.com/tracker.js'})).toBe(false);
     expect(load.mock.calls.map(([url]) => url)).toEqual(['pen', 'https://extensions.turbowarp.org/Lily/Skins.js']);
+    expect(recordUnloadedExtension.mock.calls).toEqual([['custom', 'https://example.com/tracker.js', {denied: true}]]);
 });

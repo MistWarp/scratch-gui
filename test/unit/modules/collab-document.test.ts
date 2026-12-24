@@ -1,8 +1,8 @@
 import {describe, expect, test} from '@jest/globals';
 import {
-    applyEdits, createState, diffRecord, hashOf, isEditList, isProjectSnapshot, recordOf, revertChange, stageOf,
-    targetOrder, textOf, toSnapshot, type Edit, type JsonRecord, type ProjectSnapshot, type ProjectState,
-    type TargetSnapshot, type TargetState
+    applyEdits, createState, diffRecord, hashOf, isEditList, isProjectSnapshot, openProject, recordOf,
+    revertChange, stageOf, targetOrder, textOf, toSnapshot, type Edit, type JsonRecord, type ProjectSnapshot,
+    type ProjectState, type TargetSnapshot, type TargetState
 } from '../../../src/modules/collab-document';
 import {Replica, type Commit} from '../../../src/modules/collab-client/replica';
 
@@ -524,4 +524,37 @@ test('a very long script is checked quickly', () => {
     })));
     expect(performance.now() - started).toBeLessThan(3000);
     expect(state.targets.get('a')?.blocks.size).toBe(count);
+});
+
+test('a looping script inside a new sprite or an opened project is taken apart', () => {
+    const blocks = {
+        h: block('h', {next: 'p'}),
+        p: block('p', {parent: 'h', topLevel: false, next: 'q'}),
+        q: block('q', {parent: 'p', topLevel: false, next: 'p'})
+    };
+    const state = createState(project({}));
+    applyEdits(state, [{k: 'target', t: 'evil', v: sprite('Evil', {blocks})}]);
+    expectSoundTree(state);
+    const opened = openProject(project({a: sprite('Evil', {blocks})}));
+    expectSoundTree(opened);
+    expect(hashOf(openProject(toSnapshot(opened)))).toBe(hashOf(opened));
+});
+
+test('sprites cannot take a reserved name', () => {
+    const state = createState(project({a: sprite('Cat')}));
+    applyEdits(state, [{k: 'props', t: 'a', p: {name: '_stage_'}}]);
+    expect(targetOf(state).props.name).toBe('_stage_2');
+});
+
+test.each(['costumes', 'variables', 'target'] as const)('thousands of %s with one name are renamed quickly', kind => {
+    const state = createState(project({a: sprite('Cat')}));
+    const ids = Array.from({length: 8000}, (_, index) => `i${String(index)}`);
+    const started = performance.now();
+    if (kind === 'target') applyEdits(state, ids.map(t => ({k: kind, t, v: sprite('Same')})));
+    else applyEdits(state, ids.map(i => ({k: kind, t: 'a', i, v: {name: 'same', type: '', value: 0}})));
+    expect(performance.now() - started).toBeLessThan(3000);
+    const target = targetOf(state);
+    const names = kind === 'target' ? Array.from(state.targets.values(), ({props}) => props.name) :
+        Array.from(target[kind].values(), ({name}) => name);
+    expect(new Set(names).size).toBe(names.length);
 });

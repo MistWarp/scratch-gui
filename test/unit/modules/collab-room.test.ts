@@ -1,5 +1,5 @@
 import {afterEach, beforeEach, describe, expect, test} from '@jest/globals';
-import {hashOf, toSnapshot} from '../../../src/modules/collab-document';
+import {hashOf, toSnapshot, type Edit} from '../../../src/modules/collab-document';
 import type {SessionOptions} from '../../../src/modules/collab-client';
 import type {ProjectBase, RoomPrivacy} from '../../../src/modules/collab-protocol';
 import {makeProject, makeSprite, Person, wait, World} from '../../fixtures/collab-world';
@@ -580,4 +580,118 @@ test('an edit too large to send is taken back without holding up later ones', as
     expect(ann.saw('edit-refused')).toEqual([{reason: 'too-large'}]);
     expect(bob.blocks).toEqual(['a1']);
     expectSame(ann, bob);
+});
+
+describe('keeping the room usable', () => {
+    const big = (id: string, size: number): Edit => ({
+        k: 'variables', t: 'a', i: id, v: {id, name: id, type: '', isCloud: false, value: 'x'.repeat(size)}
+    });
+
+    test('a full project refuses more, but still takes deletions', async () => {
+        const ann = await host();
+        ann.session.submit([big('one', 15e6)]);
+        ann.session.submit([big('two', 15e6)]);
+        ann.session.submit([{k: 'variables', t: 'a', i: 'one', v: null}]);
+        ann.addBlock('a1');
+        for (let round = 0; round < 60 && ann.session.hasUnsentEdits; round++) await wait(50);
+        expect(ann.saw('edit-refused')).toEqual([{reason: 'too-large'}]);
+        expect(Array.from(ann.session.replica.state.targets.get('a')?.variables.keys() ?? [])).toEqual([]);
+        expectSame(ann);
+    }, 20000);
+
+    test('a host who took over keeps their own role when the link changes', async () => {
+        const ann = await host();
+        ann.session.command({type: 'invite', role: 'edit'});
+        await settle();
+        const bob = await join('bob', {invite: ann.session.inviteKey ?? ''});
+        ann.session.leave();
+        await settle();
+        bob.session.command({type: 'invite', role: 'watch'});
+        await settle();
+        expect(bob.session.isHost).toBe(true);
+        expect(bob.session.role).toBe('edit');
+    });
+
+    test('someone who leaves can finish uploading, someone kicked cannot', async () => {
+        const ann = await host();
+        const bob = await join('bob');
+        const cat = await join('cat');
+        const secrets = [bob, cat].map(({session}) => (
+            (session as unknown as {member: {id: string; secret: string}}).member
+        ));
+        bob.session.leave();
+        ann.session.command({type: 'kick', id: idOf(ann, 'cat')});
+        await settle();
+        expect(secrets.map(({id, secret}) => world.room.memberAccess(id, secret))).toEqual(['edit', null]);
+        world.now += 11 * MINUTE;
+        expect(world.room.memberAccess(secrets[0]?.id ?? '', secrets[0]?.secret ?? '')).toBeNull();
+    });
+
+    test('a welcome that never arrived does not cost the host their edits', async () => {
+        const ann = person('ann', {
+            ownerSecret: 'ann-owns-it',
+            create: {base: {files: {}, targets: [], snapshot: makeProject()}, privacy: 'public', inviteRole: 'edit'}
+        });
+        const internals = ann.session as unknown as {receive(message: {type: string}): void};
+        const receive = internals.receive.bind(ann.session);
+        let lost = 0;
+        internals.receive = message => {
+            if (message.type === 'welcome' && !lost++) ann.drop();
+            else if (lost !== 1 || message.type === 'welcome') receive(message);
+            if (message.type === 'welcome' && lost === 1) lost = 1;
+        };
+        void ann.session.start();
+        await settle();
+        ann.addBlock('a1');
+        for (let round = 0; round < 60 && !ann.saw('admitted').length; round++) await wait(50);
+        await settle();
+        expect(ann.saw('admitted')).toEqual([{created: true}]);
+        expect(ann.saw('project')).toHaveLength(0);
+        expect(ann.blocks).toEqual(['a1']);
+        expect(ann.session.users.size).toBe(1);
+        expectSame(ann, await join('bob'));
+    }, 15000);
+});
+
+describe('project roles that change during a session', () => {
+    const roleOf: Record<string, 'edit' | 'watch'> = {};
+    const as = (name: string): Partial<SessionOptions> => ({scope, authorization: () => Promise.resolve(name)});
+    const verify = async (one: Person): Promise<void> => {
+        await (one.session as unknown as {verify(): Promise<void>}).verify();
+        await settle();
+    };
+
+    beforeEach(() => {
+        Object.assign(roleOf, {ann: 'edit', bob: 'edit', cat: 'edit'});
+        world.team = (_scope, authorization) => Promise.resolve(roleOf[authorization] ?? null);
+    });
+
+    test('are followed for editors, viewers and the host', async () => {
+        const ann = await host('private', as('ann'));
+        const bob = await join('bob', as('bob'));
+        const cat = await join('cat', as('cat'));
+        roleOf.bob = 'watch';
+        delete roleOf.ann;
+        await verify(bob);
+        expect(bob.session.role).toBe('watch');
+        await verify(ann);
+        expect(ann.saw('connection-failed')).toHaveLength(1);
+        expect(cat.session.isHost).toBe(true);
+        const base = {files: {}, targets: [], snapshot: makeProject()};
+        const create = {base, privacy: 'private' as const, inviteRole: 'watch' as const};
+        expect(await refusal('ann', {...as('ann'), ownerSecret: 'ann-owns-it', create})).toBe('NOT_ALLOWED');
+    });
+
+    test('cannot be dodged with another name after a kick, or by never checking in', async () => {
+        const ann = await host('private', as('ann'));
+        await join('bob', as('bob'));
+        const cat = await join('cat', as('cat'));
+        ann.session.command({type: 'kick', id: idOf(ann, 'bob')});
+        await settle();
+        expect(await refusal('not-bob', as('bob'))).toBe('BANNED');
+        world.now += 31 * MINUTE;
+        cat.addBlock('late');
+        await settle();
+        expect(cat.saw('edit-refused')).toEqual([{reason: 'watching'}]);
+    });
 });

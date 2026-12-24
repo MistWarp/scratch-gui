@@ -1,6 +1,7 @@
 import {
     createTouched, mixChange, mixTarget, recordKey, stageOf, targetFromSnapshot, touchTarget
 } from './state';
+import {VariableLookup} from './lookup';
 import {recordOf, sameValue, textOf} from './values';
 import type {Change, JsonRecord, ProjectState, RecordKind, TargetSnapshot, TargetState} from './types';
 
@@ -56,8 +57,11 @@ export class Transaction implements Change {
     readonly undo: (() => void)[] = [];
     readonly touched = createTouched();
     seeds = createSeeds();
+    readonly lookup: VariableLookup;
 
-    constructor (readonly state: ProjectState) {}
+    constructor (readonly state: ProjectState) {
+        this.lookup = new VariableLookup(state);
+    }
 
     setRecord (targetId: string, kind: RecordKind, id: string, value: JsonRecord | null): void {
         const target = this.state.targets.get(targetId);
@@ -135,6 +139,7 @@ export class Transaction implements Change {
             } else {
                 targets.delete(id);
             }
+            this.lookup.targetChanged(id, from, to);
         };
         apply(before, after);
         this.undo.push(() => {
@@ -145,7 +150,13 @@ export class Transaction implements Change {
         if (after) {
             this.seeds.names.add(id);
             this.seeds.costumes.add(id);
+            this.seedCode(id, after);
         }
+    }
+
+    seedCode (id: string, {blocks, comments}: TargetState): void {
+        for (const block of blocks.keys()) seedSet(this.seeds.blocks, id).add(block);
+        for (const comment of comments.keys()) seedSet(this.seeds.comments, id).add(comment);
     }
 
     private write (
@@ -155,6 +166,8 @@ export class Transaction implements Change {
         if (to) target[kind].set(id, to);
         else target[kind].delete(id);
         mixChange(this.state, recordKey(targetId, kind, id), from, to);
+        if (kind === 'blocks') this.lookup.blockChanged(targetId, id, from, to);
+        else if (kind === 'variables') this.lookup.variableChanged(targetId, id, from, to);
     }
 
     private noteSeeds (
@@ -202,12 +215,11 @@ export class Transaction implements Change {
     }
 
     private restoreUsedBroadcast (targetId: string, id: string, variable: JsonRecord): void {
-        for (const target of this.state.targets.values()) {
-            for (const block of target.blocks.values()) {
-                if (recordOf(recordOf(block.fields).BROADCAST_OPTION).id === id) {
-                    this.setRecord(targetId, 'variables', id, variable);
-                    return;
-                }
+        for (const [user, {blocks}] of this.state.targets) {
+            for (const block of this.lookup.blocksUsing(id, user)) {
+                if (recordOf(recordOf(blocks.get(block)?.fields).BROADCAST_OPTION).id !== id) continue;
+                this.setRecord(targetId, 'variables', id, variable);
+                return;
             }
         }
     }

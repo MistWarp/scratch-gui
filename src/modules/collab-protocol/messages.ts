@@ -40,6 +40,7 @@ export interface ProjectBase {
 }
 
 export interface CreateRoom {
+    key: string;
     base: ProjectBase;
     privacy: RoomPrivacy;
     inviteRole: CollabRole;
@@ -56,7 +57,7 @@ export interface HelloMessage {
     scope?: CollabScope;
     authorization?: string;
     create?: CreateRoom;
-    reclaim?: boolean;
+    reclaim?: string;
     former?: {key: string};
     member?: {id: string; secret: string; epoch: string; seq: number};
 }
@@ -75,7 +76,8 @@ export type ClientMessage =
     {type: 'rebase'; key: string; base: ProjectBase} |
     {type: 'rename'; username: string} |
     {type: 'resync'} |
-    {type: 'role'; id: string; role: CollabRole};
+    {type: 'role'; id: string; role: CollabRole} |
+    {type: 'verify'; authorization: string};
 
 export interface ProjectMessage {
     type: 'project';
