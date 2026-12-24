@@ -103,7 +103,7 @@ describe('CollaborationContainer', () => {
             'user-joined',
             'user-left',
             'users-updated',
-            'username-changed',
+           
             'kicked-from-room',
             'host-left',
             'connected-to-host',

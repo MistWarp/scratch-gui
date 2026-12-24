@@ -607,13 +607,12 @@ describe('CollaborationModal', () => {
             .onClick();
         wrapper.update();
         expect(wrapper.text()).toContain('Connecting to room "room"');
-        expect(serviceState.handlers['awaiting-approval']).toBeUndefined();
 
         serviceState.handlers['join-pending']();
         wrapper.update();
         expect(wrapper.text()).toContain('Waiting for the host');
 
-        serviceState.handlers['approval-resolved']();
+        serviceState.handlers['join-approved']();
         wrapper.setProps({isConnected: true, roomId: 'room'});
         expect(modalOf(wrapper).state.connectionStep).toBe('connected');
 

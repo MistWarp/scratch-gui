@@ -282,11 +282,8 @@ class CollaborationModal extends Component {
                 if (service) {
                     service.on('join-request-received', this.handleJoinRequestEvent);
                     service.on('join-request-cancelled', this.handleJoinRequestsChanged);
-                    // 'awaiting-approval' fires for every hello, including
-                    // invite links and reconnects; only 'join-pending' means
-                    // the host really has to let us in.
                     service.on('join-pending', this.handleAwaitingApproval);
-                    service.on('approval-resolved', this.handleApprovalResolved);
+                    service.on('join-approved', this.handleApprovalResolved);
                     service.on('join-denied', this.handleJoinDenied);
                 }
             } catch (error) {
@@ -364,7 +361,7 @@ class CollaborationModal extends Component {
                     service.off('join-request-received', this.handleJoinRequestEvent);
                     service.off('join-request-cancelled', this.handleJoinRequestsChanged);
                     service.off('join-pending', this.handleAwaitingApproval);
-                    service.off('approval-resolved', this.handleApprovalResolved);
+                    service.off('join-approved', this.handleApprovalResolved);
                     service.off('join-denied', this.handleJoinDenied);
                 }
             } catch (error) {

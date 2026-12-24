@@ -224,7 +224,6 @@ class CollaborationContainer extends Component {
         this.handleChangeUsername = this.handleChangeUsername.bind(this);
         this.handleUserJoined = this.handleUserJoined.bind(this);
         this.handleUserLeft = this.handleUserLeft.bind(this);
-        this.handleUsernameChanged = this.handleUsernameChanged.bind(this);
         this.handleKickedFromRoom = this.handleKickedFromRoom.bind(this);
         this.handleHostLeft = this.handleHostLeft.bind(this);
         this.handleConnectedToHost = this.handleConnectedToHost.bind(this);
@@ -276,7 +275,6 @@ class CollaborationContainer extends Component {
         this.collaborationService.on('user-joined', this.handleUserJoined);
         this.collaborationService.on('user-left', this.handleUserLeft);
         this.collaborationService.on('users-updated', this.handleUsersUpdated);
-        this.collaborationService.on('username-changed', this.handleUsernameChanged);
         this.collaborationService.on('kicked-from-room', this.handleKickedFromRoom);
         this.collaborationService.on('host-left', this.handleHostLeft);
         this.collaborationService.on('connected-to-host', this.handleConnectedToHost);
@@ -327,7 +325,6 @@ class CollaborationContainer extends Component {
         this.collaborationService.off('user-joined', this.handleUserJoined);
         this.collaborationService.off('user-left', this.handleUserLeft);
         this.collaborationService.off('users-updated', this.handleUsersUpdated);
-        this.collaborationService.off('username-changed', this.handleUsernameChanged);
         this.collaborationService.off('kicked-from-room', this.handleKickedFromRoom);
         this.collaborationService.off('host-left', this.handleHostLeft);
         this.collaborationService.off('connected-to-host', this.handleConnectedToHost);
@@ -575,18 +572,6 @@ class CollaborationContainer extends Component {
         this.announceEnd('error', message);
     }
 
-    handleUsernameChanged (user) {
-        // If this is our own username change from another client, update local state.
-        // When signed into Rotur the two names are separate, so don't clobber the project name.
-        if (
-            !this.props.roturHandle &&
-            user.id === this.getCurrentUserId() &&
-            user.username !== this.props.currentUsername
-        ) this.props.onSetUsername(user.username);
-
-        this.updateUsersList();
-    }
-
     handleKickedFromRoom () {
         const message = this.props.intl.formatMessage(messages.kicked);
         this.endNoticeShown = true;
@@ -643,7 +628,6 @@ class CollaborationContainer extends Component {
         this.props.onSetConnected(true);
         this.syncViewerState();
 
-        // Sync username with collaboration service (guests only; see handleUsernameChanged)
         const serviceUsername = this.collaborationService.username;
         if (
             !this.props.roturHandle &&

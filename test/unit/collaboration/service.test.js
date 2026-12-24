@@ -261,8 +261,12 @@ test('declining an extension keeps the project openable', async () => {
 test('someone waiting to be let in can still work on their own project', async () => {
     const host = editor();
     const guest = editor();
+    const events = [];
+    guest.service.on('join-pending', () => events.push('pending'));
+    guest.service.on('join-approved', () => events.push('approved'));
     await host.service.connectToRoom('test', 'host', true, 'private');
     await guest.service.connectToRoom('test', 'guest', false);
+    expect(events).toEqual(['pending']);
     await guest.vm.renameSprite(guest.vm.editingTarget.id, 'Mine');
     addBlock(guest.vm, 'mine');
     expect(guest.vm.editingTarget.getName()).toBe('Mine');
@@ -271,6 +275,7 @@ test('someone waiting to be let in can still work on their own project', async (
     const [request] = host.service._session.requests.keys();
     host.service._session.command({type: 'approve', id: request, role: 'edit'});
     await same(host, guest);
+    expect(events).toEqual(['pending', 'approved']);
 });
 
 test('leaving stops watching project loads', async () => {

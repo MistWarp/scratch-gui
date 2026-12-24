@@ -227,7 +227,7 @@ class CollabService extends Emitter {
             requesterId: id, requesterUsername: username, requesterHandle: handle || null
         }));
         session.on('request-cancelled', ({id}) => this.emit('join-request-cancelled', {requesterId: id}));
-        session.on('waiting', () => this.emit('awaiting-approval'));
+        session.on('waiting', () => this.emit('join-pending'));
         session.on('reconnecting', info => this.emit('reconnecting', info));
         session.on('reconnected', () => this.emit('reconnected'));
         session.on('edit-refused', ({reason}) => this._reportEditError(
