@@ -157,7 +157,7 @@ export class Room {
     constructor (private readonly options: RoomOptions) {
         const saved = options.store.read();
         if (!saved) return;
-        this.room = saved.room;
+        this.room = Object.assign({departed: []}, saved.room);
         this.seq = saved.seq;
         this.state = createState(JSON.parse(saved.snapshot) as ProjectSnapshot);
         this.snapshotChars = saved.snapshot.length;
@@ -421,23 +421,29 @@ export class Room {
     }
 
     private async admitOwner (connection: Connection, hello: HelloMessage, room: RoomRecord): Promise<void> {
+        let account: string | undefined;
+        if (room.scope) {
+            const team = await this.teamMember(connection, room.scope, hello);
+            if (team === undefined) return;
+            if (this.room !== room) {
+                this.deny(connection, 'ROOM_NOT_FOUND');
+                return;
+            }
+            if (team?.role !== 'edit') {
+                this.deny(connection, 'NOT_ALLOWED');
+                return;
+            }
+            ({account} = team);
+        }
         const key = hello.create?.key ?? hello.reclaim;
         const {creation} = room;
         if (creation && key === creation.key && this.commitsSince(0)) {
             const earlier = this.member(creation.member);
             if (earlier) this.remove(earlier);
-            this.admit(connection, hello, 'edit', 'owner', {created: true, account: earlier?.account});
+            this.admit(connection, hello, 'edit', 'owner', {created: true, account});
             return;
         }
-        if (!room.scope) {
-            this.admit(connection, hello, 'edit', 'owner');
-            return;
-        }
-        const team = await this.teamMember(connection, room.scope, hello);
-        if (team === undefined) return;
-        if (this.room !== room) this.deny(connection, 'ROOM_NOT_FOUND');
-        else if (team?.role === 'edit') this.admit(connection, hello, 'edit', 'owner', {account: team.account});
-        else this.deny(connection, 'NOT_ALLOWED');
+        this.admit(connection, hello, 'edit', 'owner', {account});
     }
 
     private isInScope (room: RoomRecord, {scope}: HelloMessage): boolean {
@@ -737,8 +743,11 @@ export class Room {
             this.leave(member);
             break;
         default:
-            if (member.id === this.record.ownerId) this.ownerCommand(connection, member, message);
-            else if (message.type === 'rebase') this.refuseRebase(connection, message.key);
+            if (member.id === this.record.ownerId && !this.isOverdue(member)) {
+                this.ownerCommand(connection, member, message);
+            } else if (message.type === 'rebase') {
+                this.refuseRebase(connection, message.key);
+            }
         }
     }
 
@@ -775,7 +784,7 @@ export class Room {
     private refusalOf (member: MemberRecord, edits: unknown): RefusalReason | null {
         if (member.role !== 'edit') return 'watching';
         if (!isEditList(edits)) return 'invalid';
-        if (this.mustVerify(member) && this.options.now() - member.verified > VERIFIED_FOR_MS) return 'watching';
+        if (this.isOverdue(member)) return 'watching';
         const added = JSON.stringify(edits).length;
         if (this.snapshotChars + this.uncompactedChars + added <= MAX_PROJECT_CHARS) return null;
         if (this.uncompacted) {
@@ -808,6 +817,10 @@ export class Room {
 
     private mustVerify ({via}: MemberRecord): boolean {
         return Boolean(this.room?.scope) && (via === 'team' || via === 'owner');
+    }
+
+    private isOverdue (member: MemberRecord): boolean {
+        return this.mustVerify(member) && this.options.now() - member.verified > VERIFIED_FOR_MS;
     }
 
     private async verify (member: MemberRecord, authorization: unknown): Promise<void> {

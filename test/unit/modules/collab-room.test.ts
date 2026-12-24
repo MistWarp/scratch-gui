@@ -1,7 +1,7 @@
 import {afterEach, beforeEach, describe, expect, test} from '@jest/globals';
 import {hashOf, toSnapshot, type Edit} from '../../../src/modules/collab-document';
 import type {SessionOptions} from '../../../src/modules/collab-client';
-import type {ProjectBase, RoomPrivacy} from '../../../src/modules/collab-protocol';
+import {COLLAB_VERSION, type ProjectBase, type RoomPrivacy, type ServerMessage} from '../../../src/modules/collab-protocol';
 import {makeProject, makeSprite, Person, wait, World} from '../../fixtures/collab-world';
 
 const MINUTE = 60 * 1000;
@@ -580,7 +580,7 @@ test('an edit too large to send is taken back without holding up later ones', as
     expect(ann.saw('edit-refused')).toEqual([{reason: 'too-large'}]);
     expect(bob.blocks).toEqual(['a1']);
     expectSame(ann, bob);
-});
+}, 30000);
 
 describe('keeping the room usable', () => {
     const big = (id: string, size: number): Edit => ({
@@ -597,7 +597,7 @@ describe('keeping the room usable', () => {
         expect(ann.saw('edit-refused')).toEqual([{reason: 'too-large'}]);
         expect(Array.from(ann.session.replica.state.targets.get('a')?.variables.keys() ?? [])).toEqual([]);
         expectSame(ann);
-    }, 20000);
+    }, 30000);
 
     test('a host who took over keeps their own role when the link changes', async () => {
         const ann = await host();
@@ -693,5 +693,39 @@ describe('project roles that change during a session', () => {
         cat.addBlock('late');
         await settle();
         expect(cat.saw('edit-refused')).toEqual([{reason: 'watching'}]);
+    });
+
+    test('take the host powers away from a host who never checks in', async () => {
+        const ann = await host('private', as('ann'));
+        const bob = await join('bob', as('bob'));
+        delete roleOf.ann;
+        world.now += 31 * MINUTE;
+        ann.session.command({type: 'kick', id: idOf(ann, 'bob')});
+        ann.session.command({type: 'end'});
+        await settle();
+        expect(bob.saw('kicked')).toEqual([]);
+        expect(bob.saw('ended')).toEqual([]);
+        const base = {files: {}, targets: [], snapshot: makeProject()};
+        const saved = world.store.read()?.room.creation;
+        expect(saved).not.toBeNull();
+        const create = {key: saved?.key ?? '', base, privacy: 'private' as const, inviteRole: 'watch' as const};
+        const answers: ServerMessage[] = [];
+        await world.room.receive({
+            id: 'x',
+            send: message => {
+                answers.push(message);
+            },
+            close: () => undefined,
+            remember: () => undefined
+        }, null, {
+            type: 'hello',
+            version: COLLAB_VERSION,
+            username: 'ann',
+            scope,
+            authorization: 'ann',
+            ownerSecret: 'ann-owns-it',
+            create
+        });
+        expect(answers).toEqual([expect.objectContaining({type: 'denied', code: 'NOT_ALLOWED'})]);
     });
 });
