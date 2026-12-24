@@ -56,7 +56,7 @@ beforeEach(() => {
 });
 
 describe('CollaborationModal', () => {
-    test('live project sessions show participants and an explicit end control', () => {
+    test('live project sessions show participants and an explicit leave control', () => {
         const wrapper = mountModal({
             ...defaultProps(),
             projectSessionActive: true,
@@ -64,7 +64,7 @@ describe('CollaborationModal', () => {
             connectedUsers: [{id: 'user-1', username: 'Mist'}, {id: 'user-2', username: 'MistWarp'}]
         });
         expect(wrapper.text()).toContain('Project collaboration');
-        expect(wrapper.text()).toContain('End live session for everyone');
+        expect(wrapper.text()).toContain('Leave live session');
         expect(wrapper.text()).toContain('MistWarp');
         expect(wrapper.text()).toContain('You');
         expect(wrapper.text()).not.toContain('Join room');
@@ -215,7 +215,7 @@ describe('CollaborationModal', () => {
         expect(wrapper.text()).toContain('Join room');
     });
 
-    test('joining a room nobody hosts says what to do', async () => {
+    test('joining a room that is not open says what to do', async () => {
         const props = defaultProps();
         const notFound = new Error('nope');
         notFound.collabCode = 'ROOM_NOT_FOUND';
@@ -227,8 +227,8 @@ describe('CollaborationModal', () => {
         await buttonWithText(wrapper, 'Join room').props()
             .onClick();
 
-        expect(modalOf(wrapper).state.error).toContain('Nobody is hosting room "test-room" right now');
-        expect(modalOf(wrapper).state.error).toContain('ask the host for a new invite link');
+        expect(modalOf(wrapper).state.error).toContain('Room "test-room" is not open right now');
+        expect(modalOf(wrapper).state.error).toContain('ask for a new invite link');
     });
 
     test('a room in the url auto-joins with the pending invite key', async () => {
@@ -362,11 +362,11 @@ describe('CollaborationModal', () => {
             expect(wrapper.text()).not.toContain('experimental');
         });
 
-        test('a host with guests confirms before ending the session for everyone', () => {
+        test('a host with guests chooses between leaving alone and ending it for everyone', () => {
             const props = connectedProps();
+            props.connectedUsers[1].role = 'edit';
             const wrapper = mountModal(props);
 
-            expect(wrapper.text()).toContain('End live session for everyone');
             modalOf(wrapper).handleLeaveRoom();
 
             expect(props.onLeaveRoom).not.toHaveBeenCalled();
@@ -378,8 +378,12 @@ describe('CollaborationModal', () => {
             dialog.onCancel();
             expect(props.onLeaveRoom).not.toHaveBeenCalled();
 
-            dialog.onOk();
-            expect(props.onLeaveRoom).toHaveBeenCalled();
+            expect(dialog.choices.map(choice => choice.label)).toEqual(['Just me', 'End for everyone']);
+            dialog.onOk(dialog.choices[1].value);
+            expect(props.onLeaveRoom).toHaveBeenLastCalledWith({forEveryone: true});
+            modalOf(wrapper).handleLeaveRoom();
+            props.openSimpleDialog.mock.calls[1][0].onOk(dialog.choices[0].value);
+            expect(props.onLeaveRoom).toHaveBeenLastCalledWith({forEveryone: false});
             expect(modalOf(wrapper).state.connectionStep).toBe('join');
         });
 
@@ -628,7 +632,7 @@ describe('CollaborationModal', () => {
             connectedUsers: [{id: 'user-1', username: 'Mist', isHost: true}, {id: 'user-2', username: 'Alex'}]
         };
         const wrapper = mountModal(props);
-        buttonWithText(wrapper, 'End live session for everyone').props()
+        buttonWithText(wrapper, 'Leave live session').props()
             .onClick();
         expect(onLeave).not.toHaveBeenCalled();
         props.openSimpleDialog.mock.calls[0][0].onOk();
@@ -674,38 +678,6 @@ describe('CollaborationModal', () => {
         expect(modalOf(wrapper).state.error).toContain('Could not reach the collaboration server');
         expect(modalOf(wrapper).state.connectionStep).toBe('join');
         wrapper.unmount();
-    });
-
-    test('reclaiming a room from a previous page is explained while creating', async () => {
-        const props = {...defaultProps(), onCreateRoom: jest.fn(() => new Promise(() => {}))};
-        const wrapper = mountModal(props);
-        buttonWithText(wrapper, 'Create new room').props()
-            .onClick();
-        wrapper.setProps({isReclaimingRoom: true});
-        wrapper.update();
-        expect(wrapper.text()).toContain('Reclaiming the room from your previous session');
-        expect(wrapper.text()).toContain('up to a minute');
-        wrapper.unmount();
-    });
-
-    test('a host who dropped out reads as waiting, not as our connection failing', () => {
-        const wrapper = mountModal({
-            ...defaultProps(),
-            isConnected: true,
-            roomId: 'abc',
-            isReconnecting: true,
-            reconnectReason: 'ROOM_NOT_FOUND',
-            connectedUsers: [{id: 'user-1', username: 'TestUser'}, {id: 'h', username: 'Host', isHost: true}]
-        });
-        expect(wrapper.text()).toContain('Waiting for the host to come back');
-        expect(wrapper.text()).not.toContain('Connection lost');
-        wrapper.unmount();
-
-        const project = mountModal({...defaultProps(),
-            reconnectReason: 'ROOM_NOT_FOUND',
-            projectSession: {active: true, phase: 'reconnecting', editors: [], onLeave: jest.fn()}});
-        expect(project.text()).toContain('Waiting for the host to come back');
-        project.unmount();
     });
 
     test('the room id field is labelled and errors are announced', async () => {

@@ -5,7 +5,7 @@ import {createStore, combineReducers} from 'redux';
 import {mountWithIntl} from '../../helpers/intl-helpers.jsx';
 import CollaborationContainer from '../../../src/containers/collaboration-container.jsx';
 import collaborationReducer from '../../../src/reducers/collaboration';
-import {resetBlocksRegistryForTests, setActiveWorkspace} from '../../../src/modules/blocks-registry';
+import {resetBlocksRegistryForTests} from '../../../src/modules/blocks-registry';
 
 jest.mock('../../../src/lib/collaboration/index.js');
 jest.mock('../../../src/lib/notification-manager.js');
@@ -27,7 +27,6 @@ const mockCollaborationService = {
     approveJoinRequest: jest.fn(() => Promise.resolve()),
     denyJoinRequest: jest.fn(() => Promise.resolve()),
     changeRoomPrivacy: jest.fn(() => Promise.resolve()),
-    attachToWorkspace: jest.fn(),
     disconnect: jest.fn(),
     cancelJoinRequest: jest.fn(),
     getInviteLink: jest.fn(() => null),
@@ -88,64 +87,6 @@ describe('CollaborationContainer', () => {
 
     afterEach(() => {
         resetBlocksRegistryForTests();
-    });
-
-    test('re-attaches the active workspace when the service asks after a project load', () => {
-        mountContainer();
-        const workspace = {id: 'workspace'};
-        setActiveWorkspace(workspace);
-        const [, reattach] = mockCollaborationService.on.mock.calls
-            .find(([event]) => event === 'request-workspace-reattach');
-        reattach();
-        expect(mockCollaborationService.attachToWorkspace).toHaveBeenCalledWith(workspace);
-    });
-
-    describe('attaching to the blocks workspace', () => {
-        const startSession = async () => {
-            const wrapper = mountContainer();
-            await instanceOf(wrapper).handleCreateRoom('test-room', 'Alice', 'private');
-            return wrapper;
-        };
-
-        test('attaches a workspace that is already there when the session starts', async () => {
-            const workspace = {id: 'present'};
-            setActiveWorkspace(workspace);
-            await startSession();
-            expect(mockCollaborationService.attachToWorkspace).toHaveBeenCalledTimes(1);
-            expect(mockCollaborationService.attachToWorkspace).toHaveBeenCalledWith(workspace);
-        });
-
-        test('attaches a workspace that only appears after the session starts', async () => {
-            await startSession();
-            expect(mockCollaborationService.attachToWorkspace).not.toHaveBeenCalled();
-            const workspace = {id: 'later'};
-            setActiveWorkspace(workspace);
-            expect(mockCollaborationService.attachToWorkspace).toHaveBeenCalledWith(workspace);
-        });
-
-        test('follows the workspace when the blocks pane is remounted', async () => {
-            const first = {id: 'first'};
-            const second = {id: 'second'};
-            setActiveWorkspace(first);
-            await startSession();
-            setActiveWorkspace(null);
-            setActiveWorkspace(second);
-            expect(mockCollaborationService.attachToWorkspace.mock.calls).toEqual([[first], [second]]);
-        });
-
-        test('stops listening for workspaces on unmount', async () => {
-            const wrapper = await startSession();
-            wrapper.unmount();
-            setActiveWorkspace({id: 'after-unmount'});
-            expect(mockCollaborationService.attachToWorkspace).not.toHaveBeenCalled();
-        });
-
-        test('stops listening for workspaces when the session ends', async () => {
-            const wrapper = await startSession();
-            instanceOf(wrapper).handleLeaveRoom();
-            setActiveWorkspace({id: 'after-leave'});
-            expect(mockCollaborationService.attachToWorkspace).not.toHaveBeenCalled();
-        });
     });
 
     test('initializes the collaboration service with the vm on mount', () => {
@@ -371,25 +312,21 @@ describe('CollaborationContainer', () => {
         expect(NotificationSystem.warning).toHaveBeenCalledWith('Nope.', 8000);
     });
 
-    test('reconnecting lasts until reconnected, through a host restart, and keeps its reason', () => {
+    test('reconnecting lasts until reconnected, even if the project is replaced', () => {
         const container = instanceOf(mountContainer());
-        container.handleReconnecting({attempt: 1, delayMs: 1000, reason: 'ROOM_NOT_FOUND'});
+        container.handleReconnecting({attempt: 1, delayMs: 1000});
         expect(collaborationState().isReconnecting).toBe(true);
-        expect(collaborationState().reconnectReason).toBe('ROOM_NOT_FOUND');
         container.handleHostRestarted();
         expect(collaborationState().isReconnecting).toBe(true);
         container.handleReconnected();
         expect(collaborationState().isReconnecting).toBe(false);
-        expect(collaborationState().reconnectReason).toBe(null);
     });
 
     test.each([
-        ['ROOM_NOT_FOUND', /Nobody is hosting room "room-1"/, true],
+        ['ROOM_NOT_FOUND', /Room "room-1" is not open/, true],
         ['SERVER_UNREACHABLE', /Could not reach the collaboration server/, true],
-        ['DIAL_TIMEOUT', /Could not connect to the host/, true],
         ['RECONNECT_FAILED', /could not be restored/, true],
-        ['SNAPSHOT_FAILED', /could not be downloaded/, true],
-        ['ASSET_FAILED', /costume or sound/, true],
+        ['SNAPSHOT_FAILED', /could not be loaded/, true],
         ['ROOM_TAKEN', /already in use/, false],
         [null, /^engine text$/, false]
     ])('connection-failed %s explains itself and offers a retry only when it can help',
@@ -431,7 +368,7 @@ describe('CollaborationContainer', () => {
 
         await expect(container.handleJoinRoom('room-1', 'Alice', null, {invite: 'key'}))
             .rejects.toMatchObject({collabCode: 'ROOM_NOT_FOUND'});
-        expect(collaborationState().connectionError).toMatch(/ask the host for a new invite link/);
+        expect(collaborationState().connectionError).toMatch(/ask for a new invite link/);
         wrapper.update();
         expect(wrapper.find('CollaborationModal').prop('canRetry')).toBe(true);
         expect(confirms).toBe(1);
@@ -472,23 +409,6 @@ describe('CollaborationContainer', () => {
         await expect(container.handleCreateRoom('r', 'Alice', 'private', {projectId: '1', branch: 'main'}))
             .rejects.toThrow();
         expect(container.state.canRetry).toBe(false);
-    });
-
-    test('reclaiming a held room id is shown until hosting settles', async () => {
-        let resolve;
-        mockCollaborationService.connectToRoom.mockImplementationOnce(() => new Promise(done => {
-            resolve = done;
-        }));
-        const wrapper = mountContainer();
-        const container = instanceOf(wrapper);
-        const hosting = container.handleCreateRoom('mine', 'Alice');
-        container.handleHostIdTaken({attempt: 1, delayMs: 2000});
-        wrapper.update();
-        expect(wrapper.find('CollaborationModal').prop('isReclaimingRoom')).toBe(true);
-        resolve('id');
-        await hosting;
-        wrapper.update();
-        expect(wrapper.find('CollaborationModal').prop('isReclaimingRoom')).toBe(false);
     });
 
     test('a download that will not be retried drops the loader at once', () => {

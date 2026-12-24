@@ -1,33 +1,38 @@
 import Emitter from './emitter.js';
-import {PRESENCE, makePresence} from './protocol.js';
+
+const PRESENCE = {
+    CURSOR: 'cursor',
+    CURSOR_LEAVE: 'cursor-leave',
+    CURSOR_CHAT: 'cursor-chat',
+    EDITING_TARGET: 'editing-target',
+    VIEWPORT: 'viewport'
+};
 
 const CURSOR_MIN_INTERVAL_MS = 50; // 20Hz
 const VIEWPORT_MIN_INTERVAL_MS = 100;
+
+const isFiniteNumber = value => typeof value === 'number' && Number.isFinite(value);
+const isOptionalText = value => value === null || typeof value === 'undefined' || typeof value === 'string';
+
+const CHECKS = {
+    [PRESENCE.CURSOR]: ({x, y, targetId}) => isFiniteNumber(x) && isFiniteNumber(y) && isOptionalText(targetId),
+    [PRESENCE.CURSOR_LEAVE]: () => true,
+    [PRESENCE.CURSOR_CHAT]: ({text}) => isOptionalText(text),
+    [PRESENCE.EDITING_TARGET]: ({targetId}) => isOptionalText(targetId),
+    [PRESENCE.VIEWPORT]: ({scrollX, scrollY, scale, targetId}) => (
+        isFiniteNumber(scrollX) && isFiniteNumber(scrollY) && isFiniteNumber(scale) &&
+        scale >= 0.05 && scale <= 20 && isOptionalText(targetId)
+    )
+};
+
+const isSound = ({type, payload}) => Object.hasOwn(CHECKS, type) && Boolean(payload) && CHECKS[type](payload);
 
 const sameActivity = (a, b) => (
     a === b ||
     Boolean(a && b && a.targetId === b.targetId && a.tab === b.tab && a.assetIndex === b.assetIndex)
 );
 
-/**
- * The unsequenced presence channel: live cursors, cursor chat, and
- * which-sprite-is-being-edited badges. Latest state wins per peer; no
- * ordering, no persistence. The host relays presence and stamps the
- * originating userId (see host-session).
- *
- * Events (all about REMOTE peers; userId first):
- *  - 'cursor-move' (userId, {x, y, targetId, isStage})
- *  - 'cursor-leave' (userId)
- *  - 'cursor-chat' (userId, text|null)
- *  - 'editing-changed' (userId, activity|null, previousActivity|null) where
- *    an activity is {targetId, tab, assetIndex}
- *  - 'user-gone' (userId) — peer left; drop all their presence state
- */
 class PresenceChannel extends Emitter {
-    /**
-     * @param {object} options Options.
-     * @param {HostSession|ClientSession} options.session The session.
-     */
     constructor ({session, silent = false}) {
         super();
         this.session = session;
@@ -42,7 +47,7 @@ class PresenceChannel extends Emitter {
         this._viewportTimer = null;
 
         this._onPresence = (userId, envelope) => {
-            if (!userId || userId === this.session.id) return;
+            if (!userId || userId === this.session.id || !isSound(envelope)) return;
             const payload = envelope.payload;
             switch (envelope.type) {
             case PRESENCE.CURSOR:
@@ -113,7 +118,7 @@ class PresenceChannel extends Emitter {
 
     _send (type, payload) {
         if (this.silent) return;
-        this.session.submitLocalPresence(makePresence(type, payload));
+        this.session.submitLocalPresence({type, payload});
     }
 
     sendViewport (payload) {

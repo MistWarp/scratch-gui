@@ -1,0 +1,273 @@
+import VM from 'scratch-vm';
+import {CollabService} from '../../../src/lib/collaboration';
+import {projectSession} from '../../../src/modules/project-session';
+import {World} from '../../fixtures/collab-world';
+const Storage = require('@turbowarp/scratch-storage');
+const Sprite = require('scratch-vm/src/sprites/sprite');
+const RenderedTarget = require('scratch-vm/src/sprites/rendered-target');
+const Renderer = require('../../fixtures/fake-renderer');
+
+jest.mock('../../../src/lib/api/restore-points', () => ({
+    createRestorePoint: jest.fn(() => Promise.resolve()),
+    createSafetyRestorePoint: jest.fn(() => Promise.resolve())
+}));
+jest.mock('../../../src/lib/git/browser-git.js', () => ({
+    createRepoBackup: jest.fn(async () => jest.fn())
+}));
+
+const makeVM = () => {
+    const vm = new VM();
+    vm.attachStorage(new Storage());
+    const renderer = new Renderer();
+    renderer.destroyDrawable = () => {};
+    renderer.destroySkin = () => {};
+    vm.attachRenderer(renderer);
+    const asset = vm.runtime.storage.get(vm.runtime.storage.defaultAssetId.ImageVector);
+    for (const [name, stage] of [['Stage', true], ['Sprite', false]]) {
+        const sprite = new Sprite(null, vm.runtime);
+        sprite.name = name;
+        sprite.costumes = [{
+            name: 'costume',
+            asset,
+            assetId: asset.assetId,
+            bitmapResolution: 1,
+            rotationCenterX: 0,
+            rotationCenterY: 0,
+            dataFormat: asset.dataFormat,
+            md5: `${asset.assetId}.${asset.dataFormat}`,
+            skinId: 1
+        }];
+        const target = new RenderedTarget(sprite, vm.runtime);
+        target.isStage = stage;
+        target.isOriginal = true;
+        vm.runtime.addTarget(target);
+    }
+    vm.editingTarget = vm.runtime.targets[1];
+    vm.runtime.setEditingTarget(vm.editingTarget);
+    return vm;
+};
+
+const wait = ms => new Promise(resolve => {
+    setTimeout(resolve, ms);
+});
+
+const until = async predicate => {
+    for (let round = 0; round < 1500; round++) {
+        if (predicate()) return;
+        await wait(2);
+    }
+    throw new Error('Collaboration did not settle');
+};
+
+const originalFetch = global.fetch;
+let world;
+let assets;
+let open;
+
+beforeEach(() => {
+    localStorage.clear();
+    world = new World();
+    assets = new Map();
+    open = [];
+    global.fetch = async (url, {method, body} = {}) => {
+        const id = String(url).split('/')
+            .pop();
+        if (method === 'PUT') {
+            const isNew = !assets.has(id);
+            assets.set(id, body);
+            if (isNew) world.room.assetStored(id);
+            return {ok: true, status: 204};
+        }
+        const bytes = assets.get(id);
+        if (!bytes) {
+            world.room.assetMissing(id);
+            return {ok: false, status: 404};
+        }
+        return {ok: true, status: 200, headers: new Map(), arrayBuffer: async () => bytes.slice().buffer};
+    };
+});
+
+afterEach(async () => {
+    for (const {service, vm} of open) {
+        service.disconnect();
+        vm.quit();
+    }
+    await wait(20);
+    world.close();
+    global.fetch = originalFetch;
+});
+
+const editor = () => {
+    const service = new CollabService();
+    const vm = makeVM();
+    service.init(vm);
+    const failures = [];
+    service.on('connection-failed', reason => failures.push(reason));
+    service.on('join-denied', reason => failures.push(reason));
+    service.on('edit-error', reason => failures.push(reason));
+    const made = {service, vm, failures, snapshot: () => vm.editingCommands.snapshot()};
+    open.push(made);
+    return made;
+};
+
+const pair = async (options = {}) => {
+    const host = editor();
+    const guest = editor();
+    await host.service.connectToRoom('test', 'host', true, 'public');
+    await until(() => host.service.getInviteLink());
+    let ready = false;
+    guest.service.on('session-ready', () => {
+        ready = true;
+    });
+    await guest.service.connectToRoom('test', 'guest', false, 'private', null, null, options(host));
+    await until(() => ready);
+    return {host, guest};
+};
+
+const joinPair = () => pair(() => ({}));
+const joinByLink = () => pair(({service}) => ({invite: service._session.inviteKey}));
+
+const same = (one, other) => until(() => (
+    JSON.stringify(one.snapshot()) === JSON.stringify(other.snapshot()) &&
+    !one.service._session.hasUnsentEdits && !other.service._session.hasUnsentEdits
+)).catch(() => {
+    expect(one.snapshot()).toEqual(other.snapshot());
+});
+
+const addBlock = (vm, id) => vm.blockListener({
+    type: 'create',
+    blockId: id,
+    ids: [id],
+    workspaceId: 'w',
+    xml: {outerHTML: `<block type="motion_ifonedgebounce" id="${id}" x="10" y="10"></block>`}
+});
+
+test('a guest loads the project, and edits go both ways', async () => {
+    const {host, guest} = await joinPair();
+    expect(guest.snapshot()).toEqual(host.snapshot());
+    const {id} = guest.vm.editingTarget;
+    await guest.vm.renameSprite(id, 'Together');
+    await host.vm.postSpriteInfo({x: 73});
+    addBlock(guest.vm, 'from-guest');
+    addBlock(host.vm, 'from-host');
+    await until(() => host.vm.editingTarget.blocks.getBlock('from-guest'));
+    await same(host, guest);
+    expect(host.vm.runtime.getTargetById(id).getName()).toBe('Together');
+    expect(guest.vm.runtime.getTargetById(id).x).toBe(73);
+    expect([...host.failures, ...guest.failures]).toEqual([]);
+});
+
+test('sprites added at the same time reach everyone with one id each', async () => {
+    const {host, guest} = await joinPair();
+    const bytes = await guest.vm.exportSprite(guest.vm.editingTarget.id, 'arraybuffer');
+    await Promise.all([guest.vm.addSprite(bytes), host.vm.addSprite(bytes.slice(0))]);
+    await until(() => host.vm.runtime.targets.length === 4 && guest.vm.runtime.targets.length === 4);
+    await same(host, guest);
+    const names = host.vm.runtime.targets.map(target => target.getName());
+    expect(new Set(names).size).toBe(4);
+});
+
+test('the open project is let go while a guest loads the shared one', async () => {
+    const host = editor();
+    const guest = editor();
+    projectSession(host.vm).openedFrom = 'project:1';
+    projectSession(guest.vm).openedFrom = 'project:2';
+    await host.service.connectToRoom('test', 'host', true, 'public');
+    await guest.service.connectToRoom('test', 'guest');
+    await until(() => guest.vm.runtime.targets[1].id === host.vm.runtime.targets[1].id);
+    expect(projectSession(guest.vm).openedFrom).toBeNull();
+    expect(projectSession(host.vm).openedFrom).toBe('project:1');
+});
+
+test('a guest who opens another project leaves the session first', async () => {
+    const {host, guest} = await joinPair();
+    const left = jest.fn();
+    guest.service.on('left-for-other-project', left);
+    await guest.vm.loadProject(await guest.vm.saveProjectSb3('arraybuffer'));
+    expect(left).toHaveBeenCalledTimes(1);
+    expect(guest.service.isConnected).toBe(false);
+    expect(host.service.isConnected).toBe(true);
+});
+
+test('a host who opens another project sends it to everyone', async () => {
+    const {host, guest} = await joinPair();
+    const other = makeVM();
+    other.runtime.targets[1].sprite.name = 'Replacement';
+    const project = await other.saveProjectSb3('arraybuffer');
+    other.quit();
+    await host.vm.loadProject(project);
+    expect(host.service.isConnected).toBe(true);
+    await until(() => guest.vm.runtime.targets.some(target => target.getName() === 'Replacement'));
+    await same(host, guest);
+});
+
+test('leaving stops watching project loads', async () => {
+    const {host} = await joinPair();
+    expect(host.vm._loadProjectInterceptors).toHaveLength(1);
+    host.service.disconnect();
+    host.service.disconnect();
+    expect(host.vm._loadProjectInterceptors).toHaveLength(0);
+});
+
+test('a guest from the invite link watches until the host lets them edit', async () => {
+    const {host, guest} = await joinByLink();
+    expect(guest.service.getMyRole()).toBe('watch');
+    await expect(guest.vm.renameSprite(guest.vm.editingTarget.id, 'Nope')).rejects.toThrow(/watching/);
+    addBlock(guest.vm, 'nope');
+    expect(guest.vm.editingTarget.blocks.getBlock('nope')).toBeUndefined();
+    host.service.setUserRole(guest.service.getCurrentUserId(), 'edit');
+    await until(() => guest.service.getMyRole() === 'edit');
+    await guest.vm.renameSprite(guest.vm.editingTarget.id, 'Allowed');
+    await same(host, guest);
+    expect(host.vm.editingTarget.getName()).toBe('Allowed');
+});
+
+test('work done while reconnecting arrives once the guest is back', async () => {
+    const {host, guest} = await joinPair();
+    const bytes = await guest.vm.exportSprite(guest.vm.editingTarget.id, 'arraybuffer');
+    world.online = false;
+    const {connection} = guest.service._session;
+    connection.drop(connection.socket);
+    await guest.vm.addSprite(bytes);
+    addBlock(guest.vm, 'offline');
+    await wait(20);
+    expect(host.vm.runtime.targets).toHaveLength(2);
+    world.online = true;
+    window.dispatchEvent(new Event('online'));
+    await until(() => host.vm.runtime.targets.length === 3);
+    await same(host, guest);
+});
+
+test('leaving right after an edit still delivers it', async () => {
+    const {host, guest} = await joinPair();
+    addBlock(guest.vm, 'last');
+    guest.service.disconnect();
+    await until(() => host.vm.editingTarget.blocks.getBlock('last'));
+});
+
+test('an abandoned connection attempt rejects as cancelled', async () => {
+    const {service} = editor();
+    const attempt = service.connectToRoom('test', 'host', true);
+    service.disconnect();
+    await expect(attempt).rejects.toMatchObject({cancelled: true});
+});
+
+test('class accounts cannot use room codes and only load gallery extensions', async () => {
+    localStorage.setItem('mw:classroom-student', '1');
+    const {service} = editor();
+    for (const isHost of [true, false]) {
+        await expect(service.connectToRoom('cool-cat-123', 'ada~k7p2q', isHost))
+            .rejects.toMatchObject({collabCode: 'CLASSROOM_ROOM_CODE'});
+    }
+    expect(service._session).toBeNull();
+    const load = jest.fn(() => Promise.resolve());
+    const loader = new CollabService();
+    loader.vm = {
+        extensionManager: {isBuiltinExtension: id => id === 'pen'},
+        editingCommands: {extensions: {loadExtensionURL: load}}
+    };
+    expect(await loader._loadExtension('pen', {})).toBe(true);
+    expect(await loader._loadExtension('gallery', {url: 'https://extensions.turbowarp.org/Lily/Skins.js'})).toBe(true);
+    expect(await loader._loadExtension('custom', {url: 'https://example.com/tracker.js'})).toBe(false);
+    expect(load.mock.calls.map(([url]) => url)).toEqual(['pen', 'https://extensions.turbowarp.org/Lily/Skins.js']);
+});

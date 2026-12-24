@@ -18,6 +18,9 @@ const isPlanRequired = error => Boolean(error) && error.code === 'plan_required'
 
 const memberRole = member => (member.access === 'watch' || member.viewer ? 'watch' : 'edit');
 
+const PERMANENT_EDITORS = ['owner', 'maintainer', 'editor'];
+const REMOVED_AFTER_POLLS = 6;
+
 // The API authenticates requests. Peer display names never confer save access.
 class ProjectSession extends React.Component {
     constructor (props) {
@@ -40,6 +43,7 @@ class ProjectSession extends React.Component {
         this.presence = null;
         this.polling = false;
         this.disposed = false;
+        this.unlisted = new Map();
         this.sessionReady = () => {
             if (!this.disposed) this.setState({phase: 'live'});
         };
@@ -181,7 +185,7 @@ class ProjectSession extends React.Component {
         if (!this.disposed && lease) this.setState({phase: '', session: null});
         const current = getRememberedPlatformProjectState();
         if (lease && current && current.id === lease.projectId && !current.isOwner) {
-            const permanentEditor = ['owner', 'maintainer', 'editor'].includes(this.state.project?.myRole);
+            const permanentEditor = PERMANENT_EDITORS.includes(this.state.project?.myRole);
             rememberPlatformProject({...current, canSaveDirectly: permanentEditor});
         }
         if (lease) {
@@ -224,58 +228,18 @@ class ProjectSession extends React.Component {
             if (!context || !this.state.project || !this.state.project.myRole) return;
             if (this.planBlocked === context) return;
             const lease = this.lease;
-            const body = lease ? {
-                action: lease.host ? 'host' : 'heartbeat',
-                sessionId: lease.id,
-                roomId: lease.roomId
-            } : {action: 'presence'};
             this.presence = {projectId: platform.id, branch};
-            const {session, myRole, editors = []} = await this.call(platform.id, body);
+            const {session, myRole, editors = []} = await this.poll(platform.id, lease);
             if (this.disposed || this.contextKey !== context || lease !== this.lease || this.operating) return;
             this.lastVerifiedAt = Date.now();
             if (myRole && myRole !== this.state.project.myRole) {
                 this.setState({project: {...this.state.project, myRole}});
             }
-            if (lease && lease.host) {
-                for (const previous of this.state.session?.members || []) {
-                    if (!(session.members || []).some(member => member.peerId === previous.peerId)) {
-                        this.props.service.kickUser(previous.peerId);
-                    }
-                }
-            }
-            this.setState({session: session.id ? session : null, editors, discoveryError: '', checked: true});
-            if (lease && lease.host) {
-                this.props.service.setViewerPeers((session.members || [])
-                    .filter(member => member.viewer && member.peerId)
-                    .map(member => member.peerId));
-            }
-            if (lease && lease.host) {
-                const pending = this.props.service.getPendingJoinRequests();
-                for (const member of session.members || []) {
-                    if (member.approved && pending.some(item => item.id === member.peerId)) {
-                        this.props.service.approveJoinRequest(member.peerId, memberRole(member));
-                    }
-                }
-            }
-            if (lease && !lease.host) {
-                const member = (session.members || []).find(item =>
-                    item.username === this.props.username.toLowerCase());
-                const current = getRememberedPlatformProjectState();
-                if (current && current.id === platform.id) {
-                    rememberPlatformProject({...current,
-                        canSaveDirectly:
-                        ['owner', 'maintainer', 'editor'].includes(this.state.project.myRole) || Boolean(
-                            member && member.approved && memberRole(member) === 'edit' &&
-                            this.props.service.isConnected && this.props.service.roomId === lease.roomId)});
-                }
-                if (!member || !session.id) {
-                    this.release();
-                    this.props.onLeaveRoom();
-                    this.setState({error: 'Your session access ended. Your local work is still here.'});
-                }
-            }
+            const listed = session && session.id ? session : null;
+            this.setState({session: listed, editors, discoveryError: '', checked: true});
+            if (lease) this.followListing(lease, session || {});
             const role = (this.state.project && this.state.project.myRole) || myRole;
-            if (!lease && role === 'viewer' && session.id && session.public && !this.props.service.isConnected &&
+            if (!lease && role === 'viewer' && listed && listed.public && !this.props.service.isConnected &&
                 this.autoJoinedSession !== session.id) {
                 this.autoJoinedSession = session.id;
                 this.run(() => this.join(), 'joining');
@@ -298,6 +262,67 @@ class ProjectSession extends React.Component {
         } finally {
             this.polling = false;
         }
+    }
+
+    username () {
+        return this.props.username.toLowerCase();
+    }
+
+    nextAction (lease) {
+        const {service} = this.props;
+        const session = this.state.session;
+        const listed = session && session.roomId === lease.roomId ? session : null;
+        if (!listed) {
+            return service.isHost && !session ?
+                {action: 'host', roomId: lease.roomId, public: true} : {action: 'presence'};
+        }
+        const isMine = listed.host === this.username();
+        if (isMine) return {action: service.isHost ? 'host' : 'end', sessionId: listed.id, roomId: lease.roomId};
+        const peerId = service.getCurrentUserId();
+        const isMember = (listed.members || []).some(member =>
+            member.username === this.username() && member.peerId === peerId);
+        return {action: isMember ? 'heartbeat' : 'request', sessionId: listed.id, peerId};
+    }
+
+    async poll (projectId, lease) {
+        if (!lease) return this.call(projectId, {action: 'presence'});
+        try {
+            return await this.call(projectId, this.nextAction(lease));
+        } catch (error) {
+            if (error.status !== 409) throw error;
+            return this.call(projectId, {action: 'presence'});
+        }
+    }
+
+    followListing (lease, session) {
+        const {service} = this.props;
+        const members = session.members || [];
+        const isListed = Boolean(session.id) && session.roomId === lease.roomId;
+        const isMine = isListed && session.host === this.username();
+        if (isListed) this.lease = {...lease, ...session, host: isMine};
+        const current = getRememberedPlatformProjectState();
+        if (current && String(current.id) === lease.projectId && !current.isOwner) {
+            const member = members.find(item => item.username === this.username());
+            rememberPlatformProject({...current,
+                canSaveDirectly: PERMANENT_EDITORS.includes(this.state.project.myRole) || Boolean(
+                    member && member.approved && memberRole(member) === 'edit' &&
+                    service.isConnected && service.roomId === lease.roomId)});
+        }
+        if (service.isHost && isMine) this.removeUnlisted(members);
+    }
+
+    removeUnlisted (members) {
+        const {service} = this.props;
+        const listed = new Set(members.map(member => member.peerId));
+        const me = service.getCurrentUserId();
+        const counts = new Map();
+        for (const {id, team} of service.getConnectedUsers()) {
+            if (!team || id === me || listed.has(id)) continue;
+            const polls = (this.unlisted.get(id) || 0) + 1;
+            if (polls >= REMOVED_AFTER_POLLS) service.kickUser(id);
+            else counts.set(id, polls);
+        }
+        this.unlisted = counts;
     }
 
     async run (action, phase) {
@@ -336,7 +361,7 @@ class ProjectSession extends React.Component {
     async host () {
         const project = this.state.project;
         if (!this.props.isReady || this.paused || this.props.service.isConnected || this.state.session ||
-            !['owner', 'maintainer', 'editor'].includes(project?.myRole)) {
+            !PERMANENT_EDITORS.includes(project?.myRole)) {
             throw new Error('This project or session changed. Check the current status and try again.');
         }
         const context = this.contextKey;
@@ -417,22 +442,22 @@ class ProjectSession extends React.Component {
             active: Boolean(this.lease),
             isHost: Boolean(this.lease?.host),
             username: this.props.username,
-            canHost: ['owner', 'maintainer', 'editor'].includes(project?.myRole) &&
+            canHost: PERMANENT_EDITORS.includes(project?.myRole) &&
                 !this.props.service.isConnected,
             canJoin: Boolean(project?.myRole) && !this.props.service.isConnected,
             joinsAsWatcher: project?.myRole === 'tester',
             onHost: () => this.run(() => this.host(), 'opening'),
             onJoin: () => this.run(() => this.join(), 'joining'),
-            onLeave: () => this.run(async () => {
+            onLeave: ({forEveryone = false} = {}) => this.run(async () => {
                 const lease = this.lease;
                 // Stop syncing immediately, even if the directory cannot be reached.
                 this.lease = null;
                 const current = getRememberedPlatformProjectState();
                 if (lease && current && String(current.id) === lease.projectId && !current.isOwner) {
                     rememberPlatformProject({...current,
-                        canSaveDirectly: ['owner', 'maintainer', 'editor'].includes(project?.myRole)});
+                        canSaveDirectly: PERMANENT_EDITORS.includes(project?.myRole)});
                 }
-                this.props.onLeaveRoom();
+                this.props.onLeaveRoom({forEveryone});
                 this.setState({session: null});
                 try {
                     if (lease) {

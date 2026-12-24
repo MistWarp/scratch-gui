@@ -1,0 +1,15 @@
+{
+    "name": "mistwarp-collab",
+    "main": "src/worker.ts",
+    "compatibility_date": "2026-08-23",
+    "workers_dev": false,
+    "routes": [{"pattern": "collab.mistwarp.org", "custom_domain": true}],
+    "observability": {"enabled": true},
+    "vars": {
+        "API_URL": "https://api.mistwarp.org/v1"
+    },
+    "durable_objects": {
+        "bindings": [{"name": "ROOMS", "class_name": "CollabRoom"}]
+    },
+    "migrations": [{"tag": "v1", "new_sqlite_classes": ["CollabRoom"]}]
+}

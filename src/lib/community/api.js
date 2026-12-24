@@ -328,6 +328,7 @@ export {
     setSessionProvider,
     uploadXhr,
     loadSession,
+    refreshSession,
     storeSession,
     exchangeValidator,
     requestValidator,

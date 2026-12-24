@@ -159,7 +159,7 @@ const messages = defineMessages({
     },
     reconnecting: {
         defaultMessage: 'Connection lost. Reconnecting…',
-        description: 'Status in the collaboration window while the connection to the host is being restored',
+        description: 'Status in the collaboration window while the connection to the live session is being restored',
         id: 'mw.collaboration.reconnecting'
     },
     connectingToRoom: {
@@ -172,26 +172,32 @@ const messages = defineMessages({
         description: 'Hint shown to a collaboration host while nobody else is in the room',
         id: 'mw.collaboration.aloneHint'
     },
-    endForEveryone: {
-        defaultMessage: 'End live session for everyone',
-        description: 'Button the collaboration host uses to end the session for all collaborators',
-        id: 'mw.collaboration.endForEveryone'
-    },
     leaveSession: {
         defaultMessage: 'Leave live session',
         description: 'Button a collaboration guest uses to leave the session',
         id: 'mw.collaboration.leaveSession'
     },
     endConfirmTitle: {
-        defaultMessage: 'End the live session?',
-        description: 'Title of the dialog confirming that the host wants to end a collaboration session',
-        id: 'mw.collaboration.endConfirmTitle'
+        defaultMessage: 'Leave the live session?',
+        description: 'Title of the dialog asking how the host wants to leave a collaboration session',
+        id: 'mw.collaboration.leaveConfirmTitle'
     },
     endConfirmMessage: {
         // eslint-disable-next-line max-len
         defaultMessage: '{count, plural, one {# person is} other {# people are}} still here. Ending the session disconnects everyone. They keep their own copy of the project.',
         description: 'Message of the dialog confirming that the host wants to end a collaboration session with guests',
         id: 'mw.collaboration.endConfirmMessage'
+    },
+    leaveConfirmMessage: {
+        // eslint-disable-next-line max-len
+        defaultMessage: '{count, plural, one {# person is} other {# people are}} still here. They can keep working together without you, or you can end the session for everyone. Everyone keeps their own copy of the project.',
+        description: 'Message of the dialog asking whether the host leaves a session or ends it for everyone',
+        id: 'mw.collaboration.leaveConfirmMessage'
+    },
+    leaveConfirmButton: {
+        defaultMessage: 'Just me',
+        description: 'Button with which the collaboration host leaves while everyone else keeps working together',
+        id: 'mw.collaboration.leaveConfirmButton'
     },
     endConfirmButton: {
         defaultMessage: 'End for everyone',
@@ -207,21 +213,6 @@ const messages = defineMessages({
         defaultMessage: 'Enter room ID…',
         description: 'Placeholder of the collaboration room ID field',
         id: 'mw.collaboration.roomIdPlaceholder'
-    },
-    waitingForHost: {
-        defaultMessage: 'Waiting for the host to come back…',
-        description: 'Status in the collaboration window while the host has dropped out and may return',
-        id: 'mw.collaboration.waitingForHost'
-    },
-    reclaimingRoom: {
-        defaultMessage: 'Reclaiming the room from your previous session…',
-        description: 'Shown while creating a collaboration room whose code is still held by an earlier page',
-        id: 'mw.collaboration.reclaimingRoom'
-    },
-    reclaimingRoomHint: {
-        defaultMessage: 'After reloading the page this can take up to a minute.',
-        description: 'Explains the wait while a collaboration room code is reclaimed',
-        id: 'mw.collaboration.reclaimingRoomHint'
     },
     tryAgain: {
         defaultMessage: 'Try again',
@@ -468,25 +459,24 @@ class CollaborationModal extends Component {
         }
     }
 
-    /**
-     * Run `leave` straight away, or after confirming when we host people
-     * who would all be disconnected by it.
-     * @param {boolean} isHost Whether we host the session.
-     * @param {Function} leave Ends or leaves the session.
-     */
-    confirmEndForEveryone (isHost, leave) {
+    confirmLeave (isHost, leave) {
         const others = (this.props.connectedUsers || []).filter(user => user.id !== this.props.currentUserId);
         if (!isHost || others.length === 0) {
             leave();
             return;
         }
         const {intl} = this.props;
+        const canContinue = others.some(user => user.role !== 'watch');
         this.props.openSimpleDialog({
             type: 'confirm',
             title: intl.formatMessage(messages.endConfirmTitle),
-            message: intl.formatMessage(messages.endConfirmMessage, {count: others.length}),
-            choices: [{value: 'end', label: intl.formatMessage(messages.endConfirmButton)}],
-            onOk: leave,
+            message: intl.formatMessage(canContinue ? messages.leaveConfirmMessage : messages.endConfirmMessage,
+                {count: others.length}),
+            choices: [
+                ...(canContinue ? [{value: 'leave', label: intl.formatMessage(messages.leaveConfirmButton)}] : []),
+                {value: 'end', label: intl.formatMessage(messages.endConfirmButton)}
+            ],
+            onOk: choice => leave({forEveryone: choice === 'end'}),
             onCancel: () => {}
         });
     }
@@ -497,11 +487,11 @@ class CollaborationModal extends Component {
     }
 
     handleLeaveRoom () {
-        this.confirmEndForEveryone(this.isHosting(), this.leaveRoom);
+        this.confirmLeave(this.isHosting(), this.leaveRoom);
     }
 
-    leaveRoom () {
-        this.props.onLeaveRoom();
+    leaveRoom (options) {
+        this.props.onLeaveRoom(options);
         this.setState({
             connectionStep: 'join',
             roomId: '',
@@ -514,7 +504,7 @@ class CollaborationModal extends Component {
         if (!project.onLeave) return;
         // Cancelling a join or a leave already under way needs no confirmation.
         const ending = project.isHost && !project.busy && project.phase !== 'joining';
-        this.confirmEndForEveryone(ending, project.onLeave);
+        this.confirmLeave(ending, project.onLeave);
     }
 
     handleKickUser (user) {
@@ -1000,9 +990,10 @@ class CollaborationModal extends Component {
                             </div>
                             <div>
                                 <FormattedMessage
-                                    defaultMessage="The host can see your IP address. Other members cannot."
+                                    // eslint-disable-next-line max-len
+                                    defaultMessage="The project is stored on MistWarp's server while people work on it, and removed 15 minutes after everyone leaves."
                                     description="Privacy notice shown before joining a collaboration room"
-                                    id="gui.collaboration.joinPrivacyNotice"
+                                    id="gui.collaboration.joinStorageNotice"
                                 />
                             </div>
                         </div>
@@ -1045,9 +1036,10 @@ class CollaborationModal extends Component {
                             </div>
                             <div>
                                 <FormattedMessage
-                                    defaultMessage="People who join can see your IP address, and you theirs."
+                                    // eslint-disable-next-line max-len
+                                    defaultMessage="Your project is stored on MistWarp's server while people work on it, and removed 15 minutes after everyone leaves."
                                     description="Privacy notice shown before hosting a collaboration room"
-                                    id="gui.collaboration.hostPrivacyNotice"
+                                    id="gui.collaboration.hostStorageNotice"
                                 />
                             </div>
                         </div>
@@ -1066,14 +1058,7 @@ class CollaborationModal extends Component {
                     aria-live="polite"
                 >
                     <div className={styles.spinner} />
-                    {this.props.isReclaimingRoom ? (
-                        <React.Fragment>
-                            <div>{this.props.intl.formatMessage(messages.reclaimingRoom)}</div>
-                            <div className={styles.statusHint}>
-                                {this.props.intl.formatMessage(messages.reclaimingRoomHint)}
-                            </div>
-                        </React.Fragment>
-                    ) : this.state.roomId.trim() ?
+                    {this.state.roomId.trim() ?
                         this.props.intl.formatMessage(messages.connectingToRoom, {roomId: this.state.roomId.trim()}) :
                         (
                             <FormattedMessage
@@ -1272,10 +1257,7 @@ class CollaborationModal extends Component {
                                 [styles.statusIndicatorReconnecting]: this.props.isReconnecting
                             })}
                         />
-                        {this.props.isReconnecting ? this.props.intl.formatMessage(
-                            this.props.reconnectReason === 'ROOM_NOT_FOUND' ?
-                                messages.waitingForHost : messages.reconnecting
-                        ) : (
+                        {this.props.isReconnecting ? this.props.intl.formatMessage(messages.reconnecting) : (
                             <FormattedMessage
                                 // eslint-disable-next-line max-len
                                 defaultMessage="Connected - {userCount} {userCount, plural, one {user} other {users}} online"
@@ -1323,7 +1305,7 @@ class CollaborationModal extends Component {
                         className={styles.dangerButton}
                         onClick={this.handleLeaveRoom}
                     >
-                        {this.props.intl.formatMessage(isHost ? messages.endForEveryone : messages.leaveSession)}
+                        {this.props.intl.formatMessage(messages.leaveSession)}
                     </Button>
                 </div>
             </Box>
@@ -1390,12 +1372,10 @@ class CollaborationModal extends Component {
         const disabled = pending || project.checking || project.viewingCommit || Boolean(project.discoveryError);
         const {intl} = this.props;
         const progress = {
-            opening: this.props.isReclaimingRoom ?
-                intl.formatMessage(messages.reclaimingRoom) : 'Opening your session…',
+            opening: 'Opening your session…',
             joining: "Joining and loading the host's project…",
             leaving: 'Disconnecting and updating the online listing…',
-            reconnecting: intl.formatMessage(this.props.reconnectReason === 'ROOM_NOT_FOUND' ?
-                messages.waitingForHost : messages.reconnecting)
+            reconnecting: intl.formatMessage(messages.reconnecting)
         }[project.phase];
         let status = 'Working independently. Your live edits are not shared.';
         if (project.active) {
@@ -1409,7 +1389,7 @@ class CollaborationModal extends Component {
         const others = (project.editors || []).filter(editor =>
             editor.username !== project.username?.toLowerCase());
         const otherNames = others.map(editor => editor.username).join(', ');
-        let leaveLabel = project.isHost ? 'End live session for everyone' : 'Leave live session';
+        let leaveLabel = 'Leave live session';
         if (project.phase === 'joining') leaveLabel = 'Cancel joining';
         if (project.busy) leaveLabel = 'Disconnecting…';
         return (
@@ -1547,8 +1527,6 @@ CollaborationModal.propTypes = {
     currentUserId: PropTypes.string,
     isConnected: PropTypes.bool,
     isReconnecting: PropTypes.bool,
-    reconnectReason: PropTypes.string,
-    isReclaimingRoom: PropTypes.bool,
     canRetry: PropTypes.bool,
     onRetry: PropTypes.func,
     roomId: PropTypes.string,

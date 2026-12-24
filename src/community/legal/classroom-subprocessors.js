@@ -8,13 +8,13 @@ This page lists every company that handles student data for MistWarp Classroom, 
 
 ## Sub-processors
 
-- **Cloudflare, Inc.**, United States, with a global network. It hosts the MistWarp website, carries and encrypts all traffic to MistWarp, stores project files in Cloudflare R2, and runs the connection server that lets browsers in a live group project or presentation find each other. It handles all student data while it travels, and project files while they are stored. Transfers are covered by Cloudflare's Data Processing Addendum, including the UK International Data Transfer Addendum.
+- **Cloudflare, Inc.**, United States, with a global network. It hosts the MistWarp website, carries and encrypts all traffic to MistWarp, stores project files in Cloudflare R2, and runs the live collaboration server for group projects and presentations. It handles all student data while it travels, and project files while they are stored. A live session's project, and the names of the people in it, are kept on the live collaboration server while the session is open and are deleted 15 minutes after everyone has left. Transfers are covered by Cloudflare's Data Processing Addendum, including the UK International Data Transfer Addendum.
 
 ## Run by MistWarp
 
 - **Rotur** (rotur.dev), MistWarp's parent service, run by the same operator. It provides teachers' accounts, sign-in and notifications outside Classroom. It receives no student data: student accounts are not Rotur accounts, and classroom notifications stay inside MistWarp.
 - **The MistWarp API and database**, on MistWarp's own server in the United Kingdom. It stores accounts, classes, assignments, submissions and project records.
-- **The live collaboration server** at collab_warp.mistium.com. It passes connection details between browsers in the same live session. In live group work and presentations, the browsers in a session then usually connect directly to each other, so they can see each other's IP addresses. When a network blocks a direct connection, this server relays the session between the browsers instead: it forwards the project changes and cursors as they happen and does not store them. Only students in the class and its teachers can join.
+- **The live collaboration server** at collab.mistwarp.org, which runs on Cloudflare. In live group work and presentations, each browser connects only to this server, so people in a session never see each other's IP addresses. It passes on project changes and cursors as they happen, and keeps a copy of the open project so that nobody's work is lost when a connection drops. That copy is deleted 15 minutes after everyone has left. Only students in the class and its teachers can join.
 
 ## Public services the editor contacts
 
