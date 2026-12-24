@@ -1,3 +1,4 @@
+import {isTooLong} from '../collab-protocol';
 import {
     applyEdits, createState, createTouched, hashOf, mergeTouched, revertChange, touchEverything,
     type Change, type Edit, type ProjectSnapshot, type ProjectState, type Touched
@@ -13,6 +14,7 @@ export interface Commit {
 
 export interface PendingEdits {
     n: number;
+    tooLong: boolean;
     edits: Edit[];
 }
 
@@ -32,13 +34,14 @@ export class Replica {
     }
 
     get waiting (): PendingEdits[] {
-        return this.pending.map(({n, edits}) => ({n, edits}));
+        return this.pending.map(({n, edits, tooLong}) => ({n, edits, tooLong}));
     }
 
     submit (made: Edit[]): Touched {
-        const edits = JSON.parse(JSON.stringify(made)) as Edit[];
+        const text = JSON.stringify(made);
+        const edits = JSON.parse(text) as Edit[];
         const change = applyEdits(this.state, edits);
-        this.pending.push({n: ++this.counter, edits, change});
+        this.pending.push({n: ++this.counter, tooLong: isTooLong(text), edits, change});
         return change.touched;
     }
 

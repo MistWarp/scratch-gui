@@ -1,8 +1,8 @@
 import {afterEach, beforeEach, describe, expect, test} from '@jest/globals';
 import {hashOf, toSnapshot} from '../../../src/modules/collab-document';
 import type {SessionOptions} from '../../../src/modules/collab-client';
-import type {RoomPrivacy} from '../../../src/modules/collab-protocol';
-import {makeProject, Person, wait, World} from '../../fixtures/collab-world';
+import type {ProjectBase, RoomPrivacy} from '../../../src/modules/collab-protocol';
+import {makeProject, makeSprite, Person, wait, World} from '../../fixtures/collab-world';
 
 const MINUTE = 60 * 1000;
 const scope = {projectId: 'p1', branch: 'main'};
@@ -255,7 +255,7 @@ describe('who can come in', () => {
         const bob = await join('bob');
         bob.session.command({type: 'kick', id: idOf(bob, 'ann')});
         bob.session.command({type: 'role', id: idOf(bob, 'ann'), role: 'watch'});
-        bob.session.command({type: 'rebase', base: {files: {}, targets: [], snapshot: makeProject({})}});
+        bob.session.command({type: 'rebase', key: 'k', base: {files: {}, targets: [], snapshot: makeProject({})}});
         bob.session.command({type: 'end'});
         await settle();
         expect(roles(ann)).toEqual({ann: 'edit', bob: 'edit'});
@@ -424,4 +424,160 @@ describe('coming and going', () => {
         expect(ann.blocks).toHaveLength(31);
         expectSame(ann, ...others);
     });
+});
+
+const emptyBase = (): ProjectBase => (
+    {files: {}, targets: [], snapshot: makeProject({a: makeSprite('Evil')})}
+);
+const creating = (extra: Partial<SessionOptions> = {}): Partial<SessionOptions> => ({
+    ownerSecret: 'mallory', create: {base: emptyBase(), privacy: 'public', inviteRole: 'edit'}, ...extra
+});
+const vanish = async (...group: Person[]): Promise<void> => {
+    world.online = false;
+    for (const one of group) one.drop();
+    await settle();
+};
+const spriteName = ({session}: Person): unknown => session.replica.state.targets.get('a')?.props.name;
+
+describe('keeping strangers out', () => {
+    test.each([['a room code', undefined, 'ROOM_TAKEN'], ['a project', scope, 'NOT_ALLOWED']])(
+        'an empty room for %s cannot be taken over by someone else', async (_label, own, code) => {
+            world.team = (_scope, authorization) => Promise.resolve(authorization === 'ann' ? 'edit' : null);
+            const ann = await host('private', own ? {scope: own, authorization: () => Promise.resolve('ann')} : {});
+            ann.addBlock('a1');
+            await settle();
+            await vanish(ann);
+            world.pass(61 * 1000);
+            ann.addBlock('a2');
+            world.online = true;
+            expect(await refusal('mallory', creating())).toBe(code);
+            await reconnect();
+            expect(ann.blocks).toEqual(['a1', 'a2']);
+            expect(ann.session.isHost).toBe(true);
+        });
+
+    test('someone returning to an expired room that a stranger reopened is not given their project', async () => {
+        const ann = await host('public', {ownerSecret: 'ann'});
+        const bob = await join('bob');
+        await vanish(ann, bob);
+        world.pass(16 * MINUTE);
+        world.online = true;
+        const mallory = person('mallory', creating());
+        await mallory.session.start();
+        await reconnect();
+        for (let round = 0; round < 200; round++) {
+            if ([ann, bob].every(one => one.saw('connection-failed').length)) break;
+            await wait(50);
+        }
+        await settle();
+        for (const one of [ann, bob]) {
+            expect(one.saw('project').filter(detail => (
+                (detail as {base: {snapshot: {targets: {a: {props: {name: string}}}}}})
+                    .base.snapshot.targets.a.props.name === 'Evil'
+            ))).toHaveLength(0);
+            expect(spriteName(one)).toBe('Cat');
+            expect(one.saw('connection-failed')).toHaveLength(1);
+        }
+    }, 15000);
+
+    test('the key from before a kick stops working', async () => {
+        const ann = await host();
+        const bob = await join('bob');
+        const {editorKey} = bob.session as unknown as {editorKey: string};
+        world.forgetEverything();
+        await settle();
+        for (let round = 0; round < 80 && ann.saw('reconnected').length + bob.saw('reconnected').length < 2; round++) {
+            await wait(100);
+        }
+        const [owner, other] = ann.session.isHost ? [ann, bob] : [bob, ann];
+        owner.session.command({type: 'kick', id: other.session.id ?? never()});
+        await settle();
+        const again = person('someone-new');
+        Object.assign(again.session, {former: {key: editorKey}});
+        await expect(again.session.start()).rejects.toMatchObject({collabCode: 'ROOM_NOT_FOUND'});
+    }, 15000);
+
+    test('closing the tab while the project is checked leaves nobody behind', async () => {
+        let answer: (role: 'edit') => void = never;
+        world.team = () => new Promise(resolve => {
+            answer = resolve;
+        });
+        const ann = person('ann', creating({scope, authorization: () => Promise.resolve('ann')}));
+        ann.session.start().catch(() => undefined);
+        await settle();
+        ann.session.leave();
+        await settle();
+        answer('edit');
+        await settle();
+        expect(world.room.exists).toBe(false);
+    });
+
+    test('a host who reloads gets the running session back, not their old copy', async () => {
+        const ann = await host();
+        const bob = await join('bob');
+        bob.addBlock('b1');
+        await vanish(ann);
+        world.online = true;
+        const again = await host();
+        expect(again.blocks).toEqual(['b1']);
+        expect(again.session.isHost).toBe(true);
+    });
+});
+
+describe('a host who opens another project', () => {
+    test('while offline still brings everyone along', async () => {
+        const ann = await host();
+        const bob = await join('bob');
+        ann.addBlock('old');
+        await settle();
+        await vanish(ann);
+        ann.session.replaceProject({files: {}, targets: [], snapshot: makeProject({a: makeSprite('Dog')})});
+        ann.addBlock('new');
+        bob.addBlock('b1');
+        await reconnect();
+        for (const one of [ann, bob]) {
+            expect(spriteName(one)).toBe('Dog');
+            expect(one.blocks).toEqual(['new']);
+        }
+        expect(ann.saw('project')).toHaveLength(0);
+        expectSame(ann, bob);
+        ann.addBlock('later');
+        await settle();
+        expectSame(ann, bob);
+    });
+
+    test('twice in a row ends on the second one', async () => {
+        const ann = await host();
+        const bob = await join('bob');
+        for (const name of ['Dog', 'Fish']) {
+            ann.session.replaceProject({files: {}, targets: [], snapshot: makeProject({a: makeSprite(name)})});
+            ann.addBlock(`in-${name}`);
+        }
+        await settle();
+        expect(spriteName(bob)).toBe('Fish');
+        expect(bob.blocks).toEqual(['in-Fish']);
+        expectSame(ann, bob);
+    });
+
+    test('is told when they are no longer the host', async () => {
+        const ann = await host();
+        const bob = await join('bob');
+        bob.session.replaceProject({files: {}, targets: [], snapshot: makeProject()});
+        await settle();
+        expect(bob.saw('rebase-refused')).toHaveLength(1);
+        expect(ann.saw('project')).toHaveLength(0);
+    });
+});
+
+test('an edit too large to send is taken back without holding up later ones', async () => {
+    const ann = await host();
+    const bob = await join('bob');
+    ann.session.submit([{
+        k: 'variables', t: 'a', i: 'v', v: {id: 'v', name: 'v', type: '', isCloud: false, value: 'x'.repeat(26e6)}
+    }]);
+    ann.addBlock('a1');
+    await settle();
+    expect(ann.saw('edit-refused')).toEqual([{reason: 'too-large'}]);
+    expect(bob.blocks).toEqual(['a1']);
+    expectSame(ann, bob);
 });

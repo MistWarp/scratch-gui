@@ -2054,6 +2054,7 @@
   "mw.collaboration.error.connectionLost": "The connection to the live session was lost and could not be restored. Your copy of the project is still here.",
   "mw.collaboration.error.projectFailed": "The shared project could not be loaded. Try joining again.",
   "mw.collaboration.error.updateNeeded": "This page is running an older version of MistWarp than the live session. Reload the page, then join again.",
+  "mw.collaboration.error.tooLarge": "This project is too large for a live session.",
   "mw.collaboration.error.roomFull": "This live session is full.",
   "mw.collaboration.error.notAllowed": "You cannot join this live session. Only the project's collaborators can.",
   "mw.collaboration.error.unverified": "Could not check whether you can join this project. Try again in a moment.",

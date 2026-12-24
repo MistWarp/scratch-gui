@@ -206,7 +206,7 @@ export class FakeSocket {
     }
 }
 
-const EVENTS: (keyof SessionEvents)[] = ['admitted', 'connection-failed', 'edit-refused', 'ended', 'joined', 'kicked',
+const EVENTS: (keyof SessionEvents)[] = ['admitted', 'rebase-refused', 'connection-failed', 'edit-refused', 'ended', 'joined', 'kicked',
     'left', 'presence', 'project', 'reconnected', 'reconnecting', 'request', 'request-cancelled', 'waiting'];
 
 export class Person {

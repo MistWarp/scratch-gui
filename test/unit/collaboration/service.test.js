@@ -201,6 +201,55 @@ test('a host who opens another project sends it to everyone', async () => {
     await same(host, guest);
 });
 
+test('a host who opens another project while offline sends it once they are back', async () => {
+    const {host, guest} = await joinPair();
+    const other = makeVM();
+    other.runtime.targets[1].sprite.name = 'Replacement';
+    const project = await other.saveProjectSb3('arraybuffer');
+    other.quit();
+    world.online = false;
+    const {connection} = host.service._session;
+    connection.drop(connection.socket);
+    await host.vm.loadProject(project);
+    addBlock(host.vm, 'made-offline');
+    world.online = true;
+    window.dispatchEvent(new Event('online'));
+    await until(() => guest.vm.runtime.targets.some(target => target.getName() === 'Replacement'));
+    await same(host, guest);
+    await until(() => guest.vm.runtime.targets[1].blocks.getBlock('made-offline'));
+    expect(host.service.isConnected).toBe(true);
+});
+
+test('a damaged record from someone else does not stop anyone from saving', async () => {
+    const {host, guest} = await joinPair();
+    const t = host.vm.editingTarget.id;
+    guest.service._session.submit([
+        {k: 'variables', t, i: 'v', v: {}},
+        {k: 'comments', t, i: 'c', v: {}},
+        {k: 'blocks', t, i: 'b', v: {opcode: 'event_broadcast'}},
+        {k: 'props', t, p: {x: {}, size: 'big'}}
+    ]);
+    await until(() => host.vm.editingTarget.blocks.getBlock('b'));
+    expect(() => host.vm.toJSON()).not.toThrow();
+    expect(() => host.vm.emitWorkspaceUpdate()).not.toThrow();
+    expect(host.vm.editingTarget.x).toBe(0);
+});
+
+test('someone waiting to be let in can still work on their own project', async () => {
+    const host = editor();
+    const guest = editor();
+    await host.service.connectToRoom('test', 'host', true, 'private');
+    await guest.service.connectToRoom('test', 'guest', false);
+    await guest.vm.renameSprite(guest.vm.editingTarget.id, 'Mine');
+    addBlock(guest.vm, 'mine');
+    expect(guest.vm.editingTarget.getName()).toBe('Mine');
+    expect(guest.vm.editingTarget.blocks.getBlock('mine')).toBeDefined();
+    expect(host.vm.editingTarget.getName()).toBe('Sprite');
+    const [request] = host.service._session.requests.keys();
+    host.service._session.command({type: 'approve', id: request, role: 'edit'});
+    await same(host, guest);
+});
+
 test('leaving stops watching project loads', async () => {
     const {host} = await joinPair();
     expect(host.vm._loadProjectInterceptors).toHaveLength(1);

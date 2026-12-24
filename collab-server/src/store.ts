@@ -5,18 +5,40 @@ import type {RoomRecord, RoomStore} from './room';
 const TEXT_PART = 500 * 1000;
 const ASSET_PART = 1536 * 1024;
 const MAX_ROOM_ASSET_BYTES = 400 * 1024 * 1024;
-const TABLES = ['texts', 'commits', 'assets', 'asset_parts'];
+const TABLES = ['texts', 'commits', 'files', 'asset_parts'];
 
 type Storage = DurableObjectState['storage'];
+
+const textParts = (text: string): string[] => {
+    const parts: string[] = [];
+    for (let start = 0; start < text.length;) {
+        let end = Math.min(text.length, start + TEXT_PART);
+        const last = text.charCodeAt(end - 1);
+        if (end < text.length && last >= 0xd800 && last <= 0xdbff) end--;
+        parts.push(text.slice(start, end));
+        start = end;
+    }
+    return parts;
+};
+
+interface Digest extends WritableStream<Uint8Array> {
+    readonly digest: Promise<ArrayBuffer>;
+}
+
+declare const crypto: Crypto & {DigestStream: new (algorithm: 'MD5') => Digest};
 
 export type StoreResult = 'exists' | 'stored' | 'too-large';
 
 export class SqlStore implements RoomStore {
+    private arriving = 0;
+    private cleared = 0;
+
     constructor (private readonly storage: Storage) {
         const {sql} = storage;
         sql.exec('CREATE TABLE IF NOT EXISTS texts (name TEXT, part INTEGER, body TEXT, PRIMARY KEY (name, part))');
         sql.exec('CREATE TABLE IF NOT EXISTS commits (seq INTEGER, part INTEGER, body TEXT, PRIMARY KEY (seq, part))');
-        sql.exec('CREATE TABLE IF NOT EXISTS assets (id TEXT PRIMARY KEY, size INTEGER)');
+        sql.exec('CREATE TABLE IF NOT EXISTS files ' +
+            '(id TEXT PRIMARY KEY, size INTEGER, upload TEXT, verified INTEGER)');
         sql.exec('CREATE TABLE IF NOT EXISTS asset_parts ' +
             '(id TEXT, upload TEXT, part INTEGER, body BLOB, PRIMARY KEY (id, upload, part))');
     }
@@ -53,34 +75,33 @@ export class SqlStore implements RoomStore {
     appendCommit (commit: CollabCommit): void {
         const body = JSON.stringify(commit);
         this.storage.transactionSync(() => {
-            for (let part = 0; part * TEXT_PART < body.length; part++) {
-                this.storage.sql.exec('INSERT OR REPLACE INTO commits VALUES (?, ?, ?)', commit.seq, part,
-                    body.slice(part * TEXT_PART, (part + 1) * TEXT_PART));
-            }
+            textParts(body).forEach((text, part) => {
+                this.storage.sql.exec('INSERT OR REPLACE INTO commits VALUES (?, ?, ?)', commit.seq, part, text);
+            });
         });
     }
 
     clear (): void {
+        this.cleared++;
         this.storage.transactionSync(() => {
             for (const table of TABLES) this.storage.sql.exec(`DELETE FROM ${table}`);
         });
     }
 
-    hasAsset (id: string): boolean {
-        return this.assetSize(id) !== null;
-    }
-
     async storeAsset (id: string, body: ReadableStream<Uint8Array>, limit: number): Promise<StoreResult> {
-        if (this.hasAsset(id)) {
+        if (this.asset(id)?.verified) {
             await body.cancel();
             return 'exists';
         }
         const upload = crypto.randomUUID();
-        const [used] = this.storage.sql.exec<{total: number | null}>('SELECT SUM(size) AS total FROM assets').toArray();
-        const allowed = Math.min(limit, MAX_ROOM_ASSET_BYTES - (used?.total ?? 0));
+        const {cleared} = this;
+        const digest = new crypto.DigestStream('MD5');
+        const hasher = digest.getWriter();
+        const reader = body.getReader();
         let size = 0;
         let part = 0;
         let filled = 0;
+        let kept = false;
         let buffer = new Uint8Array(ASSET_PART);
         const flush = (): void => {
             this.storage.sql.exec('INSERT INTO asset_parts VALUES (?, ?, ?, ?)', id, upload, part++,
@@ -88,18 +109,15 @@ export class SqlStore implements RoomStore {
             buffer = new Uint8Array(ASSET_PART);
             filled = 0;
         };
-        const discard = (): void => {
-            this.storage.sql.exec('DELETE FROM asset_parts WHERE id = ? AND upload = ?', id, upload);
-        };
-        const reader = body.getReader();
         try {
             for (let next = await reader.read(); !next.done; next = await reader.read()) {
                 size += next.value.byteLength;
-                if (size > allowed) {
+                this.arriving += next.value.byteLength;
+                if (size > limit || this.assetBytes() + this.arriving > MAX_ROOM_ASSET_BYTES) {
                     await reader.cancel();
-                    discard();
                     return 'too-large';
                 }
+                await hasher.write(next.value);
                 for (let offset = 0; offset < next.value.byteLength;) {
                     const chunk = next.value.subarray(offset, offset + ASSET_PART - filled);
                     buffer.set(chunk, filled);
@@ -108,25 +126,31 @@ export class SqlStore implements RoomStore {
                     if (filled === ASSET_PART) flush();
                 }
             }
-        } catch (error) {
-            discard();
-            throw error;
+            if (filled) flush();
+            await hasher.close();
+            const md5 = Array.from(new Uint8Array(await digest.digest), byte => byte.toString(16).padStart(2, '0'))
+                .join('');
+            const verified = id.toLowerCase().startsWith(`${md5}.`);
+            const existing = this.asset(id);
+            if (this.cleared !== cleared || (existing && (existing.verified || !verified))) return 'exists';
+            kept = true;
+            this.storage.transactionSync(() => {
+                this.storage.sql.exec('DELETE FROM asset_parts WHERE id = ? AND upload = ?', id,
+                    existing?.upload ?? '');
+                this.storage.sql.exec('INSERT OR REPLACE INTO files VALUES (?, ?, ?, ?)', id, size, upload,
+                    verified ? 1 : 0);
+            });
+            return 'stored';
+        } finally {
+            this.arriving -= size;
+            if (!kept) this.storage.sql.exec('DELETE FROM asset_parts WHERE id = ? AND upload = ?', id, upload);
         }
-        if (filled) flush();
-        if (this.hasAsset(id)) {
-            discard();
-            return 'exists';
-        }
-        this.storage.transactionSync(() => {
-            this.storage.sql.exec('DELETE FROM asset_parts WHERE id = ? AND upload <> ?', id, upload);
-            this.storage.sql.exec('INSERT INTO assets VALUES (?, ?)', id, size);
-        });
-        return 'stored';
     }
 
     readAsset (id: string): {size: number; body: ReadableStream<Uint8Array>} | null {
-        const size = this.assetSize(id);
-        if (size === null) return null;
+        const asset = this.asset(id);
+        if (!asset) return null;
+        const {size, upload} = asset;
         const {sql} = this.storage;
         let part = 0;
         return {
@@ -134,7 +158,8 @@ export class SqlStore implements RoomStore {
             body: new ReadableStream<Uint8Array>({
                 pull (controller) {
                     const [row] = sql.exec<{body: ArrayBuffer}>(
-                        'SELECT body FROM asset_parts WHERE id = ? AND part = ?', id, part++).toArray();
+                        'SELECT body FROM asset_parts WHERE id = ? AND upload = ? AND part = ?', id, upload,
+                        part++).toArray();
                     if (row) controller.enqueue(new Uint8Array(row.body));
                     else controller.close();
                 }
@@ -142,9 +167,15 @@ export class SqlStore implements RoomStore {
         };
     }
 
-    private assetSize (id: string): number | null {
-        const [row] = this.storage.sql.exec<{size: number}>('SELECT size FROM assets WHERE id = ?', id).toArray();
-        return row ? row.size : null;
+    private asset (id: string): {size: number; upload: string; verified: number} | null {
+        const [row] = this.storage.sql.exec<{size: number; upload: string; verified: number}>(
+            'SELECT size, upload, verified FROM files WHERE id = ?', id).toArray();
+        return row ?? null;
+    }
+
+    private assetBytes (): number {
+        const [used] = this.storage.sql.exec<{total: number | null}>('SELECT SUM(size) AS total FROM files').toArray();
+        return used?.total ?? 0;
     }
 
     private readText (name: string): string | null {
@@ -156,10 +187,9 @@ export class SqlStore implements RoomStore {
     private writeText (name: string, text: string): void {
         this.storage.transactionSync(() => {
             this.storage.sql.exec('DELETE FROM texts WHERE name = ?', name);
-            for (let part = 0; part * TEXT_PART < text.length; part++) {
-                this.storage.sql.exec('INSERT INTO texts VALUES (?, ?, ?)', name, part,
-                    text.slice(part * TEXT_PART, (part + 1) * TEXT_PART));
-            }
+            textParts(text).forEach((body, part) => {
+                this.storage.sql.exec('INSERT INTO texts VALUES (?, ?, ?)', name, part, body);
+            });
         });
     }
 }

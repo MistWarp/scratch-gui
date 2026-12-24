@@ -1,4 +1,5 @@
 import {entryHash} from './hash';
+import {shapeExtension, shapeLayout, shapeTarget} from './shape';
 import {listOf} from './values';
 import {
     RECORD_KINDS, type JsonRecord, type ProjectSnapshot, type ProjectState, type RecordKind, type TargetSnapshot,
@@ -48,10 +49,11 @@ export const createState = (snapshot?: ProjectSnapshot): ProjectState => {
     const state: ProjectState = {targets: new Map(), extensions: new Map(), layout: {}, hash: [0, 0]};
     if (snapshot) {
         for (const [id, target] of Object.entries(snapshot.targets)) {
-            state.targets.set(id, targetFromSnapshot(target));
+            state.targets.set(id, targetFromSnapshot(shapeTarget(target)));
         }
-        state.extensions = new Map(Object.entries(snapshot.extensions));
-        state.layout = snapshot.layout;
+        state.extensions = new Map(Object.entries(snapshot.extensions)
+            .map(([id, record]) => [id, shapeExtension(record)]));
+        state.layout = shapeLayout(snapshot.layout);
     }
     for (const [id, target] of state.targets) mixTarget(state, id, target);
     for (const [id, value] of state.extensions) mix(state, recordKey('', 'extension', id), value);

@@ -56,6 +56,7 @@ export interface HelloMessage {
     scope?: CollabScope;
     authorization?: string;
     create?: CreateRoom;
+    reclaim?: boolean;
     former?: {key: string};
     member?: {id: string; secret: string; epoch: string; seq: number};
 }
@@ -71,7 +72,7 @@ export type ClientMessage =
     {type: 'leave'} |
     {type: 'presence'; kind: string; payload: JsonRecord} |
     {type: 'privacy'; privacy: RoomPrivacy} |
-    {type: 'rebase'; base: ProjectBase} |
+    {type: 'rebase'; key: string; base: ProjectBase} |
     {type: 'rename'; username: string} |
     {type: 'resync'} |
     {type: 'role'; id: string; role: CollabRole};
@@ -82,6 +83,7 @@ export interface ProjectMessage {
     seq: number;
     acknowledged: number;
     replaced?: boolean;
+    rebased?: string;
     base: ProjectBase;
 }
 
@@ -105,6 +107,8 @@ export interface RoomMessage {
     editorKey: string | null;
 }
 
+export type RefusalReason = 'invalid' | 'too-large' | 'watching';
+
 export type DenialCode = 'BANNED' | 'DENIED' | 'NOT_ALLOWED' | 'ROOM_FULL' | 'ROOM_NOT_FOUND' | 'ROOM_TAKEN' |
     'TOO_LARGE' | 'UNVERIFIED' | 'VERSION';
 
@@ -119,7 +123,8 @@ export type ServerMessage =
     {type: 'kicked'} |
     {type: 'left'; user: CollabUser} |
     {type: 'presence'; from: string; kind: string; payload: JsonRecord} |
-    {type: 'refused'; n: number; reason: 'invalid' | 'watching'} |
+    {type: 'rebase-refused'; key: string} |
+    {type: 'refused'; n: number; reason: RefusalReason} |
     {type: 'request-cancelled'; id: string; username: string} |
     {type: 'request'; id: string; username: string; handle?: string} |
     {type: 'waiting'} |
@@ -127,7 +132,14 @@ export type ServerMessage =
 
 export const ASSET_ID = /^[a-f0-9]{32}\.[a-z0-9]{1,10}$/i;
 export const MAX_ASSET_BYTES = 90 * 1024 * 1024;
-export const MAX_MESSAGE_CHARS = 48 * 1024 * 1024;
+export const MAX_MESSAGE_BYTES = 24 * 1024 * 1024;
+
+const ENVELOPE_BYTES = 64 * 1024;
+
+export const isTooLong = (text: string): boolean => {
+    const limit = MAX_MESSAGE_BYTES - ENVELOPE_BYTES;
+    return text.length > limit || (text.length * 3 > limit && new TextEncoder().encode(text).byteLength > limit);
+};
 
 export const roomKey = (roomId: string): string => (
     roomId.slice(0, 256).replace(/[^a-zA-Z0-9]/g, '')

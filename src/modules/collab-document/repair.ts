@@ -111,13 +111,13 @@ class TargetRepair {
         }
     }
 
-    fixCycle (id: string): void {
-        const path: string[] = [];
+    fixCycle (id: string, safe: Set<string>): void {
+        const path = new Set<string>();
         let current: string | null = id;
-        while (current !== null) {
-            const start = path.indexOf(current);
-            if (start !== -1) {
-                const [breakAt] = path.slice(start).sort();
+        while (current !== null && !safe.has(current)) {
+            if (path.has(current)) {
+                const order = Array.from(path);
+                const [breakAt] = order.slice(order.indexOf(current)).sort();
                 if (breakAt === undefined) return;
                 const parent = textOf(this.block(breakAt)?.parent);
                 const holder = this.block(parent);
@@ -129,9 +129,10 @@ class TargetRepair {
                 }
                 return;
             }
-            path.push(current);
+            path.add(current);
             current = textOf(this.block(current)?.parent);
         }
+        for (const seen of path) safe.add(seen);
     }
 
     fixComment (id: string): void {
@@ -188,7 +189,8 @@ export const repair = (tx: Transaction): void => {
             const sorted = Array.from(ids).sort();
             for (const id of sorted) target.fixSlots(id);
             for (const id of sorted) target.fixParent(id);
-            for (const id of sorted) target.fixCycle(id);
+            const safe = new Set<string>();
+            for (const id of sorted) target.fixCycle(id, safe);
             for (const id of sorted) fixVariableFields(tx, targetId, id);
         }
         for (const [targetId, ids] of seeds.comments) {

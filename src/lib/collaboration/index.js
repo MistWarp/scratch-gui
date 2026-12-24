@@ -24,6 +24,7 @@ const SKIPPED_NOTICE_MS = 1000;
 const ACTIVITY_MS = 5000;
 
 const EDIT_REFUSED = {
+    tooLarge: 'That change is too large to share, so it was taken back.',
     watching: 'You are watching this session, so your changes were not kept. Ask the host to let you edit.',
     invalid: 'The live session could not accept your last change, so it was undone.'
 };
@@ -179,7 +180,6 @@ class CollabService extends Emitter {
             loadExtension: (id, record) => this._loadExtension(id, record)
         });
         if (create) this._bridge.resume();
-        else this._bridge.suspend();
         this._listen(session);
         this._setupPresence(session);
         this._attachWorkspace(getActiveWorkspace());
@@ -230,7 +230,8 @@ class CollabService extends Emitter {
         session.on('waiting', () => this.emit('awaiting-approval'));
         session.on('reconnecting', info => this.emit('reconnecting', info));
         session.on('reconnected', () => this.emit('reconnected'));
-        session.on('edit-refused', ({reason}) => this._reportEditError(EDIT_REFUSED[reason]));
+        session.on('edit-refused', ({reason}) => this._reportEditError(
+            reason === 'too-large' ? EDIT_REFUSED.tooLarge : EDIT_REFUSED[reason]));
         session.on('connection-failed', error => {
             if (['BANNED', 'DENIED'].includes(error.collabCode)) {
                 this.emit('join-denied', error.message === error.collabCode ? '' : error.message);
@@ -238,6 +239,10 @@ class CollabService extends Emitter {
                 this.emit('connection-failed', {error: error.message, code: error.collabCode});
             }
             this.disconnect();
+        });
+        session.on('rebase-refused', () => {
+            this.disconnect();
+            this.emit('left-for-other-project');
         });
         session.on('kicked', () => {
             this.emit('kicked-from-room', {});
@@ -255,7 +260,8 @@ class CollabService extends Emitter {
         const wasHost = this.isHost;
         this.isHost = session.isHost;
         if (this._follow) {
-            this._follow.shareView(this.isHost && this.getConnectedUsers().some(user => user.role === 'watch'));
+            this._follow.shareView(this.isHost ?
+                this.getConnectedUsers().filter(user => user.role === 'watch').length : 0);
         }
         if (this._privacy !== session.privacy) {
             this._privacy = session.privacy;
@@ -389,6 +395,7 @@ class CollabService extends Emitter {
             this._ownLoads--;
             if (this._session) this.emit('project-sync-apply-complete');
         }
+        this._follow.targetShown();
         this.emit('session-ready');
         this.setActivity();
     }
@@ -415,9 +422,9 @@ class CollabService extends Emitter {
             if (this._session === session) {
                 if (this.vm.runtime.getTargetForStage() !== stage) {
                     session.replaceProject(this._captureBase());
-                    this._provideAssets();
+                    if (this._session === session) this._provideAssets();
                 }
-                this._bridge.resume();
+                if (this._session === session) this._bridge.resume();
             }
         }
     }

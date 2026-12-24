@@ -50,6 +50,11 @@ const messages = defineMessages({
         description: 'Live collaboration error when the page and the server run different versions',
         id: 'mw.collaboration.error.updateNeeded'
     },
+    tooLarge: {
+        defaultMessage: 'This project is too large for a live session.',
+        description: 'Live collaboration error when the code of the project is over the size the server accepts',
+        id: 'mw.collaboration.error.tooLarge'
+    },
     roomFull: {
         defaultMessage: 'This live session is full.',
         description: 'Live collaboration error when no more people fit in the room',
@@ -115,6 +120,8 @@ const describeCollabError = (code, fallback, {roomId} = {}) => {
         return {message: messages.serverUnreachable, values: {}};
     case 'VERSION':
         return {message: messages.updateNeeded, values: {}};
+    case 'TOO_LARGE':
+        return {message: messages.tooLarge, values: {}};
     case 'ROOM_FULL':
         return {message: messages.roomFull, values: {}};
     case 'NOT_ALLOWED':

@@ -1,5 +1,5 @@
 import {
-    createTouched, mixChange, mixTarget, recordKey, targetFromSnapshot, touchTarget
+    createTouched, mixChange, mixTarget, recordKey, stageOf, targetFromSnapshot, touchTarget
 } from './state';
 import {recordOf, sameValue, textOf} from './values';
 import type {Change, JsonRecord, ProjectState, RecordKind, TargetSnapshot, TargetState} from './types';
@@ -126,7 +126,7 @@ export class Transaction implements Change {
         const {targets} = this.state;
         const before = targets.get(id);
         const after = snapshot ? targetFromSnapshot(snapshot) : undefined;
-        if (before?.isStage || (after?.isStage && !before && Array.from(targets.values()).some(t => t.isStage))) return;
+        if (before?.isStage || (after?.isStage && (before || stageOf(this.state) !== null))) return;
         const apply = (from: TargetState | undefined, to: TargetState | undefined): void => {
             if (from) mixTarget(this.state, id, from);
             if (to) {

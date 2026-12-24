@@ -1,6 +1,7 @@
 const PARALLEL_UPLOADS = 4;
 const RETRY_BASE_MS = 1000;
 const RETRY_MAX_MS = 15 * 1000;
+const STALLED_MS = 3 * 60 * 1000;
 
 export type AssetSource = (id: string) => Uint8Array | null;
 export type AssetProgress = (loaded: number, total: number) => void;
@@ -19,6 +20,7 @@ export class AssetTransfer {
     private readonly uploaded = new Set<string>();
     private readonly wakeups = new Map<string, Set<() => void>>();
     private active = 0;
+    private lastArrival = 0;
     private closed = false;
 
     constructor (private readonly options: AssetOptions) {}
@@ -39,6 +41,7 @@ export class AssetTransfer {
 
     announced (id: string): void {
         this.uploaded.add(id);
+        this.lastArrival = Date.now();
         for (const wakeup of this.wakeups.get(id) ?? []) wakeup();
     }
 
@@ -68,13 +71,25 @@ export class AssetTransfer {
 
     async downloadAll (ids: string[], onProgress?: AssetProgress): Promise<Map<string, Uint8Array>> {
         let loaded = 0;
-        const entries = await Promise.all(Array.from(new Set(ids), async id => {
+        this.lastArrival = Date.now();
+        const all = Promise.all(Array.from(new Set(ids), async id => {
             const bytes = await this.download(id);
             loaded++;
+            this.lastArrival = Date.now();
             onProgress?.(loaded, ids.length);
             return [id, bytes] as const;
         }));
-        return new Map(entries);
+        let check: ReturnType<typeof setInterval> | undefined;
+        const stalled = new Promise<never>((_resolve, reject) => {
+            check = setInterval(() => {
+                if (Date.now() - this.lastArrival >= STALLED_MS) reject(new Error('The project stopped arriving.'));
+            }, RETRY_BASE_MS);
+        });
+        try {
+            return new Map(await Promise.race([all, stalled]));
+        } finally {
+            clearInterval(check);
+        }
     }
 
     close (): void {

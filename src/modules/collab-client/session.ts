@@ -4,9 +4,9 @@ import {Connection} from './connection';
 import {Emitter} from './emitter';
 import {Replica} from './replica';
 import {
-    COLLAB_VERSION, roomKey, type ClientMessage, type CollabCommit, type CollabRole, type CollabScope,
+    COLLAB_VERSION, isTooLong, roomKey, type ClientMessage, type CollabCommit, type CollabRole, type CollabScope,
     type CollabUser, type CreateRoom, type DenialCode, type HelloMessage, type ProjectBase, type ProjectMessage,
-    type RoomPrivacy, type ServerMessage, type WelcomeMessage
+    type RefusalReason, type RoomPrivacy, type ServerMessage, type WelcomeMessage
 } from '../collab-protocol';
 
 const FIRST_CONNECT_ATTEMPTS = 5;
@@ -29,13 +29,14 @@ export interface SessionEvents {
     'admitted': {created: boolean};
     'changed': Touched;
     'connection-failed': SessionError;
-    'edit-refused': {reason: 'invalid' | 'watching'};
+    'edit-refused': {reason: RefusalReason};
     'ended': null;
     'joined': CollabUser;
     'kicked': null;
     'left': CollabUser;
     'presence': {from: string; envelope: PresenceEnvelope};
     'project': {base: ProjectBase; replaced: boolean};
+    'rebase-refused': null;
     'reconnected': null;
     'reconnecting': {attempt: number; delayMs: number};
     'request': {id: string; username: string};
@@ -89,7 +90,10 @@ export class Session extends Emitter<SessionEvents> {
     private caughtUp = false;
     private includedInCreation = 0;
     private isReopening = false;
+    private isReclaiming = false;
     private sentUpTo = 0;
+    private rebasing: {key: string; base: ProjectBase} | null = null;
+    private rebases = 0;
     private starting: {resolve: (id: string | null) => void; reject: (error: Error) => void} | null = null;
 
     constructor (private readonly options: SessionOptions) {
@@ -160,7 +164,24 @@ export class Session extends Emitter<SessionEvents> {
 
     replaceProject (base: ProjectBase): void {
         this.replica.load(base.snapshot, this.replica.seq, Infinity);
-        this.command({type: 'rebase', base});
+        this.rebasing = {key: '', base};
+        if (this.connected) this.sendRebase();
+    }
+
+    private sendRebase (): void {
+        if (!this.rebasing) return;
+        const base = {...this.rebasing.base, snapshot: this.currentSnapshot()};
+        if (this.isTooLarge(base)) return;
+        this.replica.settle(Infinity, this.replica.seq);
+        this.rebasing = {key: `rebase-${String(++this.rebases)}`, base};
+        this.command({type: 'rebase', ...this.rebasing});
+        this.catchUp();
+    }
+
+    private isTooLarge (base: ProjectBase): boolean {
+        if (!isTooLong(JSON.stringify(base))) return false;
+        this.fail(new SessionError('TOO_LARGE'));
+        return true;
     }
 
     rename (username: string): void {
@@ -196,7 +217,11 @@ export class Session extends Emitter<SessionEvents> {
             if (authorization) hello.authorization = authorization;
         }
         if (this.member) hello.member = {...this.member, seq: this.replica.seq};
-        if (this.creation) hello.create = this.creation;
+        if (this.creation) {
+            if (this.isTooLarge(this.creation.base)) return;
+            hello.create = this.creation;
+        }
+        if (this.isReclaiming) hello.reclaim = true;
         if (this.former) hello.former = this.former;
         await this.connection.send(hello);
     }
@@ -242,9 +267,11 @@ export class Session extends Emitter<SessionEvents> {
         case 'ack':
             if (!this.replica.acknowledge(message.n, message.seq, message.hash)) this.resync();
             break;
+        case 'rebase-refused':
+            if (this.rebasing?.key === message.key) this.emit('rebase-refused', null);
+            break;
         case 'refused':
-            this.emit('changed', this.replica.refuse(message.n));
-            this.emit('edit-refused', {reason: message.reason});
+            this.refuse(message.n, message.reason);
             break;
         case 'room':
             this.users = new Map(message.users.map(user => [user.id, user]));
@@ -307,13 +334,19 @@ export class Session extends Emitter<SessionEvents> {
             this.former = this.editorKey ? {key: this.editorKey} : null;
             this.member = null;
             this.reopen();
+            this.connection.retry();
             return;
         }
-        if (code === 'ROOM_TAKEN' && this.former && this.creation) {
+        if (code === 'ROOM_TAKEN' && this.creation) {
             this.creation = null;
+            this.isReclaiming = true;
+            this.connection.retry();
             return;
         }
-        if (code === 'UNVERIFIED' && this.member) return;
+        if (code === 'UNVERIFIED' && this.member) {
+            this.connection.retry();
+            return;
+        }
         this.fail(new SessionError(code, reason));
     }
 
@@ -321,6 +354,7 @@ export class Session extends Emitter<SessionEvents> {
         const base = {...this.options.rebuild(), snapshot: this.currentSnapshot()};
         this.includedInCreation = this.replica.lastMade;
         this.isReopening = true;
+        this.rebasing = null;
         this.creation = {base, privacy: this.privacy, inviteRole: this.inviteRole};
         this.assets.startOver();
     }
@@ -336,6 +370,7 @@ export class Session extends Emitter<SessionEvents> {
         this.member = {id: me, secret: message.secret, epoch: message.epoch};
         this.creation = null;
         this.former = null;
+        this.isReclaiming = false;
         this.connected = true;
         this.failures = 0;
         this.downSince = null;
@@ -347,7 +382,9 @@ export class Session extends Emitter<SessionEvents> {
             this.isReopening = false;
             this.loadedEpoch = message.epoch;
         }
-        if (message.commits) {
+        if (this.rebasing) {
+            this.sendRebase();
+        } else if (message.commits) {
             if (sameProject) {
                 for (const commit of message.commits) if (commit.seq > this.replica.seq) this.takeCommit(commit);
                 for (const {n} of this.replica.waiting) {
@@ -369,16 +406,30 @@ export class Session extends Emitter<SessionEvents> {
 
     private sendEdits (): void {
         if (!this.connected || !this.caughtUp) return;
-        for (const {n, edits} of this.replica.waiting) {
+        for (const {n, edits, tooLong} of this.replica.waiting) {
             if (n <= this.sentUpTo) continue;
             this.sentUpTo = n;
+            if (tooLong) {
+                queueMicrotask(() => {
+                    this.refuse(n, 'too-large');
+                });
+                continue;
+            }
             this.command({type: 'edit', n, edits});
         }
     }
 
+    private refuse (n: number, reason: RefusalReason): void {
+        if (this.closed) return;
+        this.emit('changed', this.replica.refuse(n));
+        this.emit('edit-refused', {reason});
+    }
+
     private takeProject (message: ProjectMessage): void {
+        if (this.rebasing && message.rebased !== this.rebasing.key) return;
+        this.rebasing = null;
         const {base, seq, acknowledged, epoch, replaced = false} = message;
-        const known = this.loadedEpoch === epoch || message.replaced === false;
+        const known = this.loadedEpoch === epoch || message.rebased !== undefined;
         if (this.member) this.member.epoch = epoch;
         this.resyncing = false;
         const isKept = known || this.isReopening;
@@ -395,7 +446,7 @@ export class Session extends Emitter<SessionEvents> {
     }
 
     private takeCommit (commit: CollabCommit): void {
-        if (commit.seq <= this.replica.seq) return;
+        if (this.rebasing || commit.seq <= this.replica.seq) return;
         if (commit.by === this.id) {
             if (!this.replica.acknowledge(commit.n, commit.seq, commit.hash)) this.resync();
             return;

@@ -1,5 +1,6 @@
 import {createState} from './state';
 import {repair} from './repair';
+import {shapeExtension, shapeLayout, shapeProps, shapeRecord, shapeTarget} from './shape';
 import {Transaction} from './transaction';
 import {recordOf} from './values';
 import type {Change, Edit, Json, JsonRecord, PatchEdit, ProjectState} from './types';
@@ -19,18 +20,20 @@ const patched = (record: JsonRecord, edit: PatchEdit): JsonRecord => {
 
 const applyEdit = (tx: Transaction, edit: Edit): void => {
     if (edit.k === 'target') {
-        tx.setTarget(edit.t, edit.v);
+        tx.setTarget(edit.t, edit.v && shapeTarget(edit.v));
     } else if (edit.k === 'props') {
-        tx.setProps(edit.t, edit.p);
+        tx.setProps(edit.t, shapeProps(edit.p));
     } else if (edit.k === 'layout') {
-        tx.setLayout(edit.p);
+        tx.setLayout(shapeLayout(edit.p));
     } else if (edit.k === 'extension') {
-        tx.setExtension(edit.i, edit.v);
-    } else if ('v' in edit) {
-        tx.setRecord(edit.t, edit.k, edit.i, edit.v);
+        tx.setExtension(edit.i, edit.v && shapeExtension(edit.v));
+    } else if ('v' in edit && edit.v === null) {
+        tx.setRecord(edit.t, edit.k, edit.i, null);
     } else {
         const record = tx.state.targets.get(edit.t)?.[edit.k].get(edit.i);
-        if (record) tx.setRecord(edit.t, edit.k, edit.i, patched(record, edit));
+        const next = 'v' in edit ? edit.v : record && patched(record, edit);
+        const shaped = next && shapeRecord(edit.k, edit.i, next);
+        if (shaped) tx.setRecord(edit.t, edit.k, edit.i, shaped);
     }
 };
 

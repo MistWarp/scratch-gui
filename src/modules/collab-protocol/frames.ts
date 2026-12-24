@@ -1,9 +1,9 @@
-import {MAX_MESSAGE_CHARS} from './messages';
-
 const PLAIN_LIMIT = 16 * 1024;
 const PART_BYTES = 256 * 1024;
 const LAST_PART = 0;
 const MORE_PARTS = 1;
+
+export class MessageTooLarge extends Error {}
 
 export type Frame = ArrayBuffer | string;
 
@@ -15,7 +15,7 @@ const readAll = async (stream: ReadableStream<Uint8Array>, limit: number): Promi
         size += part.value.byteLength;
         if (size > limit) {
             await reader.cancel();
-            throw new Error('Message is too large');
+            throw new MessageTooLarge();
         }
         parts.push(part.value);
     }
@@ -55,22 +55,37 @@ export const encodeFrames = async (message: unknown): Promise<Frame[]> => {
     return frames;
 };
 
+export interface FrameLimits {
+    packed: number;
+    text: number;
+}
+
 export interface FrameDecoder {
+    readonly held: number;
     push(frame: Frame): Promise<unknown>;
 }
 
 export const NO_MESSAGE = Symbol('no message');
 
-export const createFrameDecoder = (): FrameDecoder => {
+const NO_LIMITS: FrameLimits = {packed: Infinity, text: Infinity};
+
+export const createFrameDecoder = (limits = (): FrameLimits => NO_LIMITS): FrameDecoder => {
     let parts: Uint8Array[] = [];
     let size = 0;
     return {
+        get held () {
+            return size;
+        },
         async push (frame) {
-            if (typeof frame === 'string') return JSON.parse(frame) as unknown;
+            const limit = limits();
+            if (typeof frame === 'string') {
+                if (frame.length > limit.text) throw new MessageTooLarge();
+                return JSON.parse(frame) as unknown;
+            }
             const bytes = new Uint8Array(frame);
             parts.push(bytes.subarray(1));
             size += bytes.byteLength - 1;
-            if (size > MAX_MESSAGE_CHARS) throw new Error('Message is too large');
+            if (size > limit.packed) throw new MessageTooLarge();
             if (bytes[0] === MORE_PARTS) return NO_MESSAGE;
             const packed = new Uint8Array(size);
             let offset = 0;
@@ -80,7 +95,7 @@ export const createFrameDecoder = (): FrameDecoder => {
             }
             parts = [];
             size = 0;
-            const text = await through(packed, new DecompressionStream('gzip'), MAX_MESSAGE_CHARS);
+            const text = await through(packed, new DecompressionStream('gzip'), limit.text);
             return JSON.parse(new TextDecoder().decode(text)) as unknown;
         }
     };

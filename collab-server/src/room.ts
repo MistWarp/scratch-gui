@@ -5,7 +5,7 @@ import {
 import {
     ASSET_ID, COLLAB_VERSION, type BaseTarget, type ClientMessage, type CollabCommit, type CollabRole, type CollabScope,
     type CollabUser, type CreateRoom, type DenialCode, type HelloMessage, type ProjectBase, type ProjectMessage,
-    type RoomPrivacy, type ServerMessage
+    type RefusalReason, type RoomPrivacy, type ServerMessage
 } from '../../src/modules/collab-protocol';
 
 export const LEAVE_GRACE_MS = 20 * 1000;
@@ -18,6 +18,13 @@ const PRESENCE_PER_SECOND = 45;
 const MAX_NAME = 60;
 const BAN_MS = 10 * 60 * 1000;
 const TAKEOVER_MS = 60 * 1000;
+const REOPEN_MS = 10 * 60 * 1000;
+const MAX_WAITING = 20;
+const MAX_REMEMBERED = 200;
+const MAX_EPOCHS = 50;
+const RESYNC_WINDOW_MS = 10 * 1000;
+const RESYNCS_PER_WINDOW = 5;
+const MAX_PROJECT_CHARS = 32 * 1024 * 1024;
 
 export interface Connection {
     readonly id: string;
@@ -41,8 +48,9 @@ export interface MemberRecord {
 
 export interface RoomRecord {
     epoch: string;
+    epochs: string[];
     editorKey: string;
-    reopenedFrom: string | null;
+    reopened: {key: string; until: number} | null;
     ownerId: string | null;
     ownerSecret: string;
     inviteKey: string;
@@ -122,9 +130,12 @@ export class Room {
     private commits: CollabCommit[] = [];
     private uncompacted = 0;
     private uncompactedChars = 0;
+    private snapshotChars = 0;
     private readonly connections = new Map<string, Connection>();
     private readonly waiting = new Map<string, Waiting>();
     private readonly presence = new Map<string, {start: number; count: number}>();
+    private readonly resyncs = new Map<string, {start: number; count: number}>();
+    private readonly gone = new WeakSet<Connection>();
 
     constructor (private readonly options: RoomOptions) {
         const saved = options.store.read();
@@ -132,19 +143,38 @@ export class Room {
         this.room = saved.room;
         this.seq = saved.seq;
         this.state = createState(JSON.parse(saved.snapshot) as ProjectSnapshot);
+        this.snapshotChars = saved.snapshot.length;
         for (const commit of saved.commits) {
             if (commit.seq <= this.seq) continue;
             applyEdits(this.state, commit.edits);
             this.seq = commit.seq;
             this.commits.push(commit);
             this.uncompacted++;
+            this.uncompactedChars += JSON.stringify(commit.edits).length;
             const author = this.member(commit.by);
             if (author) author.acknowledged = Math.max(author.acknowledged, commit.n);
         }
     }
 
+    get isInUse (): boolean {
+        return this.connections.size > 0;
+    }
+
     get exists (): boolean {
         return this.room !== null;
+    }
+
+    hasGone (connection: Connection): boolean {
+        return this.gone.has(connection);
+    }
+
+    refuseNewRoom (connection: Connection): void {
+        this.deny(connection, 'ROOM_TAKEN');
+        this.abandon(connection);
+    }
+
+    abandon (connection: Connection): void {
+        this.gone.add(connection);
     }
 
     restoreConnection (connection: Connection, memberId: string | null, waiting?: HelloMessage): void {
@@ -181,6 +211,7 @@ export class Room {
 
     async receive (connection: Connection, memberId: string | null, message: unknown): Promise<void> {
         if (memberId === null) {
+            if (this.gone.has(connection)) return;
             await this.hello(connection, message);
             return;
         }
@@ -195,6 +226,7 @@ export class Room {
     }
 
     disconnect (connection: Connection, memberId: string | null): void {
+        this.abandon(connection);
         const request = this.waiting.get(connection.id);
         if (request) {
             this.waiting.delete(connection.id);
@@ -254,6 +286,7 @@ export class Room {
         if (!room) return;
         const now = this.options.now();
         room.emptySince = this.connections.size ? null : room.emptySince ?? now;
+        this.forgetOldest(room);
         this.options.store.writeRoom(room);
         const deadlines = room.members.flatMap(({leftAt, announced}) => {
             if (leftAt === null) return [];
@@ -264,6 +297,15 @@ export class Room {
         });
         if (room.emptySince !== null) deadlines.push(room.emptySince + EMPTY_ROOM_MS);
         this.options.schedule(deadlines.length ? Math.max(now + 1000, Math.min(...deadlines)) : null);
+    }
+
+    private forgetOldest (room: RoomRecord): void {
+        const extra = room.members.length - MAX_REMEMBERED;
+        if (extra <= 0) return;
+        const oldest = new Set(room.members.filter(({leftAt, announced}) => leftAt !== null && announced)
+            .sort((a, b) => (a.leftAt ?? 0) - (b.leftAt ?? 0))
+            .slice(0, extra));
+        room.members = room.members.filter(member => !oldest.has(member));
     }
 
     private destroy (): void {
@@ -277,6 +319,7 @@ export class Room {
         this.seq = 0;
         this.uncompacted = 0;
         this.uncompactedChars = 0;
+        this.snapshotChars = 0;
         this.options.store.clear();
         this.options.schedule(null);
     }
@@ -323,37 +366,57 @@ export class Room {
         }
         if (message.member && this.resume(connection, message)) return;
         const owns = Boolean(this.room && message.ownerSecret && message.ownerSecret === this.room.ownerSecret);
-        if (message.create && this.canReplace(owns)) {
+        if (message.create && this.canReplace(message, owns)) {
             await this.create(connection, message, message.create);
             return;
         }
-        if (!this.room) {
+        if (!this.room || this.isAnotherRoom(this.room, message)) {
             this.deny(connection, 'ROOM_NOT_FOUND');
+            return;
+        }
+        if (message.scope && !this.isInScope(this.room, message)) {
+            this.deny(connection, 'NOT_ALLOWED', 'Open the same project and branch before joining this session.');
             return;
         }
         if (owns) {
             this.admit(connection, message, 'edit', 'owner');
             return;
         }
-        if (message.former && message.former.key === this.room.reopenedFrom) {
-            this.admit(connection, message, 'edit', 'code');
-            return;
-        }
-        if (message.create) {
+        const wantsOwnRoom = Boolean(message.create) || (message.reclaim === true && !this.room.scope);
+        if (wantsOwnRoom && !this.returnsTo(this.room, message)) {
             this.deny(connection, 'ROOM_TAKEN');
             return;
         }
         await this.join(connection, message);
     }
 
-    private canReplace (owns: boolean): boolean {
-        if (!this.room) return true;
+    private isInScope (room: RoomRecord, {scope}: HelloMessage): boolean {
+        return scope?.projectId === room.scope?.projectId && scope?.branch === room.scope?.branch;
+    }
+
+    private returnsTo (room: RoomRecord, {former}: HelloMessage): boolean {
+        return Boolean(former && !room.scope && room.reopened && former.key === room.reopened.key &&
+            this.options.now() < room.reopened.until);
+    }
+
+    private isAnotherRoom (room: RoomRecord, hello: HelloMessage): boolean {
+        if (hello.create || room.scope) return false;
+        if (hello.member) return !room.epochs.includes(hello.member.epoch);
+        return Boolean(hello.former) && !this.returnsTo(room, hello);
+    }
+
+    private canReplace (hello: HelloMessage, owns: boolean): boolean {
+        const {room} = this;
+        if (!room) return true;
         if (this.connections.size) return false;
-        return owns || this.options.now() - (this.room.emptySince ?? Infinity) >= TAKEOVER_MS;
+        if (owns) return true;
+        const emptyFor = this.options.now() - (room.emptySince ?? Infinity);
+        return room.scope !== null && emptyFor >= TAKEOVER_MS && this.isInScope(room, hello);
     }
 
     private async create (connection: Connection, hello: HelloMessage, create: CreateRoom): Promise<void> {
-        const previous = this.room?.epoch;
+        const previous = this.room;
+        const epoch = previous?.epoch;
         if (hello.scope) {
             const role = await this.teamRole(connection, hello.scope, hello);
             if (role === undefined) return;
@@ -362,15 +425,17 @@ export class Room {
                 return;
             }
         }
-        if (this.room?.epoch !== previous) {
+        if (this.room?.epoch !== epoch || this.connections.size) {
             this.deny(connection, 'ROOM_TAKEN');
             return;
         }
         if (this.room) this.destroy();
+        const next = this.options.secret();
         this.room = {
-            epoch: this.options.secret(),
+            epoch: next,
+            epochs: [...previous?.epochs ?? [], next].slice(-MAX_EPOCHS),
             editorKey: this.options.secret(),
-            reopenedFrom: hello.former?.key ?? null,
+            reopened: hello.former ? {key: hello.former.key, until: this.options.now() + REOPEN_MS} : null,
             ownerId: null,
             ownerSecret: hello.ownerSecret ?? this.options.secret(),
             inviteKey: this.options.secret(),
@@ -393,7 +458,8 @@ export class Room {
         connection: Connection, scope: CollabScope, hello: HelloMessage
     ): Promise<CollabRole | null | undefined> {
         try {
-            return await this.options.checkTeam(scope, hello.authorization ?? '');
+            const role = await this.options.checkTeam(scope, hello.authorization ?? '');
+            return this.gone.has(connection) ? undefined : role;
         } catch {
             this.deny(connection, 'UNVERIFIED');
             return undefined;
@@ -430,9 +496,13 @@ export class Room {
             this.admit(connection, hello, room.inviteRole, 'link');
             return;
         }
+        if (this.returnsTo(room, hello)) {
+            this.admit(connection, hello, 'edit', 'code');
+            return;
+        }
         if (room.scope) {
             const {scope} = room;
-            if (hello.scope?.projectId !== scope.projectId || hello.scope.branch !== scope.branch) {
+            if (!this.isInScope(room, hello)) {
                 this.deny(connection, 'NOT_ALLOWED', 'Open the same project and branch before joining this session.');
                 return;
             }
@@ -451,6 +521,10 @@ export class Room {
         }
         if (room.privacy === 'public') {
             this.admit(connection, hello, 'edit', 'code');
+            return;
+        }
+        if (this.waiting.size >= MAX_WAITING) {
+            this.deny(connection, 'ROOM_FULL');
             return;
         }
         const request: HelloMessage = {type: 'hello', version: hello.version, username: hello.username};
@@ -538,7 +612,9 @@ export class Room {
     }
 
     private compact (): void {
-        this.options.store.writeSnapshot(this.seq, JSON.stringify(toSnapshot(this.state)));
+        const snapshot = JSON.stringify(toSnapshot(this.state));
+        this.snapshotChars = snapshot.length;
+        this.options.store.writeSnapshot(this.seq, snapshot);
         this.commits = this.commits.slice(-COMPACT_COMMITS);
         this.uncompacted = 0;
         this.uncompactedChars = 0;
@@ -579,13 +655,18 @@ export class Room {
             this.save();
             break;
         case 'resync':
-            connection.send(this.projectMessage(member));
+            if (this.isWithin(this.resyncs, member.id, RESYNCS_PER_WINDOW, RESYNC_WINDOW_MS)) {
+                connection.send(this.projectMessage(member));
+            } else {
+                connection.close();
+            }
             break;
         case 'leave':
             this.leave(member);
             break;
         default:
-            if (member.id === this.record.ownerId) this.ownerCommand(member, message);
+            if (member.id === this.record.ownerId) this.ownerCommand(connection, member, message);
+            else if (message.type === 'rebase') this.refuseRebase(connection, message.key);
         }
     }
 
@@ -595,10 +676,11 @@ export class Room {
             connection.send({type: 'ack', n, seq: this.seq, hash: hashOf(this.state)});
             return;
         }
-        if (member.role !== 'edit' || !isEditList(edits)) {
+        const refusal = this.refusalOf(member, edits);
+        if (refusal || !isEditList(edits)) {
             member.acknowledged = n;
             this.save();
-            connection.send({type: 'refused', n, reason: member.role === 'edit' ? 'invalid' : 'watching'});
+            connection.send({type: 'refused', n, reason: refusal ?? 'invalid'});
             return;
         }
         applyEdits(this.state, edits);
@@ -616,18 +698,40 @@ export class Room {
         this.broadcast({type: 'commit', commit}, member.id);
     }
 
+    private refusalOf (member: MemberRecord, edits: unknown): RefusalReason | null {
+        if (member.role !== 'edit') return 'watching';
+        if (!isEditList(edits)) return 'invalid';
+        const known = this.snapshotChars + this.uncompactedChars;
+        if (known <= MAX_PROJECT_CHARS) return null;
+        if (this.uncompacted) this.compact();
+        return this.snapshotChars + JSON.stringify(edits).length > MAX_PROJECT_CHARS ? 'too-large' : null;
+    }
+
+    private isWithin (
+        budgets: Map<string, {start: number; count: number}>, id: string, limit: number, windowMs: number
+    ): boolean {
+        const now = this.options.now();
+        const budget = budgets.get(id);
+        if (budget && now - budget.start < windowMs) return ++budget.count <= limit;
+        budgets.set(id, {start: now, count: 1});
+        return true;
+    }
+
+    private refuseRebase (connection: Connection, key: unknown): void {
+        if (isShortText(key, 128)) connection.send({type: 'rebase-refused', key});
+    }
+
     private sharePresence (member: MemberRecord, kind: unknown, payload: unknown): void {
         if (!isShortText(kind, 40) || !isObject(payload) || JSON.stringify(payload).length > 4096) return;
-        const now = this.options.now();
-        const budget = this.presence.get(member.id);
-        if (!budget || now - budget.start >= 1000) this.presence.set(member.id, {start: now, count: 1});
-        else if (++budget.count > PRESENCE_PER_SECOND) return;
+        if (!this.isWithin(this.presence, member.id, PRESENCE_PER_SECOND, 1000)) return;
         this.broadcast({type: 'presence', from: member.id, kind, payload: payload as never}, member.id);
     }
 
     private remove (member: MemberRecord): void {
         const room = this.record;
         room.members = room.members.filter(item => item !== member);
+        this.presence.delete(member.id);
+        this.resyncs.delete(member.id);
         const connection = this.connections.get(member.id);
         this.connections.delete(member.id);
         connection?.remember(null);
@@ -662,7 +766,7 @@ export class Room {
         this.destroy();
     }
 
-    private ownerCommand (owner: MemberRecord, message: ClientMessage): void {
+    private ownerCommand (connection: Connection, owner: MemberRecord, message: ClientMessage): void {
         const room = this.record;
         switch (message.type) {
         case 'approve':
@@ -686,7 +790,7 @@ export class Room {
             }];
             this.connections.get(member.id)?.send({type: 'kicked'});
             if (member.via === 'link') room.inviteKey = this.options.secret();
-            room.editorKey = this.options.secret();
+            this.changeEditorKey(room);
             this.remove(member);
             break;
         }
@@ -695,28 +799,32 @@ export class Room {
             if (!member || member === owner || !isRole(message.role)) return;
             member.role = message.role;
             if (member.via === 'link') member.via = 'host';
-            room.editorKey = this.options.secret();
+            this.changeEditorKey(room);
             break;
         }
         case 'invite':
             if (!isRole(message.role)) return;
             room.inviteRole = message.role;
-            room.editorKey = this.options.secret();
+            this.changeEditorKey(room);
             for (const member of room.members) if (member.via === 'link') member.role = message.role;
             break;
         case 'privacy':
             if (!isPrivacy(message.privacy)) return;
             room.privacy = message.privacy;
+            room.reopened = null;
             if (message.privacy === 'public') {
-                for (const [id, {connection, hello}] of Array.from(this.waiting)) {
+                for (const [id, request] of Array.from(this.waiting)) {
                     this.waiting.delete(id);
-                    this.admit(connection, hello, 'edit', 'code');
+                    this.admit(request.connection, request.hello, 'edit', 'code');
                 }
             }
             break;
         case 'rebase':
-            if (!isBase(message.base)) return;
-            this.replaceProject(owner, message.base);
+            if (!isShortText(message.key, 128) || !isBase(message.base)) {
+                this.refuseRebase(connection, message.key);
+                return;
+            }
+            this.replaceProject(owner, message.base, message.key);
             break;
         case 'end':
             this.end();
@@ -728,9 +836,15 @@ export class Room {
         this.save();
     }
 
-    private replaceProject (owner: MemberRecord, base: ProjectBase): void {
+    private changeEditorKey (room: RoomRecord): void {
+        room.editorKey = this.options.secret();
+        room.reopened = null;
+    }
+
+    private replaceProject (owner: MemberRecord, base: ProjectBase, key: string): void {
         const room = this.record;
         room.epoch = this.options.secret();
+        room.epochs = [...room.epochs, room.epoch].slice(-MAX_EPOCHS);
         room.files = base.files;
         room.targets = base.targets;
         this.state = createState(base.snapshot);
@@ -739,7 +853,9 @@ export class Room {
         this.compact();
         for (const [id, connection] of this.connections) {
             const member = this.member(id);
-            if (member) connection.send({...this.projectMessage(member), replaced: member !== owner});
+            if (!member) continue;
+            const note = member === owner ? {rebased: key} : {replaced: true};
+            connection.send({...this.projectMessage(member), ...note});
         }
     }
 }

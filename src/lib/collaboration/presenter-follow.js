@@ -2,6 +2,7 @@ const POINTER_EVENTS = ['mousedown', 'touchstart', 'pointerdown'];
 const EDITABLE = '.blocklyDraggable, .blocklyFlyout, .blocklyToolboxDiv, .blocklyBubbleCanvas';
 const OWN_SCROLL_CHECK_MS = 250;
 const SHARE_VIEW_MS = 100;
+const SETTLE_MS = 800;
 
 const readViewport = workspace => (workspace && typeof workspace.scrollX === 'number' ?
     {scrollX: workspace.scrollX, scrollY: workspace.scrollY, scale: workspace.scale} : null);
@@ -23,12 +24,14 @@ class PresenterFollow {
         this.viewport = null;
         this.activity = null;
         this.applied = null;
+        this.settleUntil = 0;
         this.lastShared = null;
         this.sharing = null;
+        this.watchers = 0;
         this.onViewport = (userId, viewport) => {
             if (userId !== this.getHostId()) return;
             this.viewport = viewport;
-            if (this.following) this.apply();
+            if (this.following) this.show();
         };
         this.onEditing = (userId, activity) => {
             if (userId !== this.getHostId() || !activity) return;
@@ -56,7 +59,7 @@ class PresenterFollow {
     destroy () {
         this.detach();
         clearInterval(this.scrollTimer);
-        this.shareView(false);
+        this.shareView(0);
         this.presence.off('viewport', this.onViewport);
         this.presence.off('editing-changed', this.onEditing);
     }
@@ -91,11 +94,19 @@ class PresenterFollow {
         for (const name of POINTER_EVENTS) container.removeEventListener(name, block, {capture: true});
     }
 
+    show () {
+        const {targetId} = this.viewport || {};
+        const target = this.vm.editingTarget;
+        if (targetId && target && target.id !== targetId) this.onActivity({...this.activity, targetId});
+        this.apply();
+    }
+
     apply () {
         const {workspace, viewport} = this;
         const target = this.vm.editingTarget;
-        if (!workspace || !viewport) return;
-        if (viewport.targetId && target && target.id !== viewport.targetId) return;
+        if (!workspace || !viewport || !target) return;
+        if (viewport.targetId && target.id !== viewport.targetId) return;
+        if (!this.applied || this.applied.targetId !== target.id) this.settleUntil = Date.now() + SETTLE_MS;
         try {
             workspace.scale = viewport.scale;
             workspace.scrollX = viewport.scrollX;
@@ -104,13 +115,19 @@ class PresenterFollow {
         } catch {
             return;
         }
-        this.applied = readViewport(workspace);
+        this.applied = {...readViewport(workspace), targetId: target.id};
     }
 
     checkOwnScroll () {
-        if (!this.following || !this.applied) return;
+        if (!this.following) return;
+        const target = this.vm.editingTarget;
         const current = readViewport(this.workspace);
-        if (!current || sameViewport(current, this.applied)) return;
+        const isShown = this.applied && target && this.applied.targetId === target.id;
+        if (isShown && (!current || sameViewport(current, this.applied))) return;
+        if (!isShown || Date.now() < this.settleUntil) {
+            this.apply();
+            return;
+        }
         this.following = false;
         this.onFollowChanged(false);
     }
@@ -119,15 +136,19 @@ class PresenterFollow {
         if (!this.watching) return;
         this.following = true;
         if (this.activity) this.onActivity(this.activity);
-        this.apply();
+        this.show();
         this.onFollowChanged(true);
     }
 
     targetShown () {
+        this.applied = null;
         if (this.following) this.apply();
     }
 
-    shareView (wanted) {
+    shareView (watchers) {
+        if (watchers > this.watchers) this.lastShared = null;
+        this.watchers = watchers;
+        const wanted = watchers > 0;
         if (wanted === (this.sharing !== null)) return;
         clearInterval(this.sharing);
         this.sharing = null;
@@ -137,10 +158,11 @@ class PresenterFollow {
 
     share () {
         const current = readViewport(this.workspace);
-        if (!current || sameViewport(current, this.lastShared)) return;
-        this.lastShared = current;
         const target = this.vm.editingTarget;
-        this.presence.sendViewport({...current, ...(target ? {targetId: target.id} : {})});
+        const targetId = target ? target.id : null;
+        if (!current || (sameViewport(current, this.lastShared) && this.lastShared.targetId === targetId)) return;
+        this.lastShared = {...current, targetId};
+        this.presence.sendViewport({...current, ...(target ? {targetId} : {})});
     }
 }
 

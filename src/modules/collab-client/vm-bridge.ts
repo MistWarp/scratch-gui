@@ -87,10 +87,6 @@ export class VmBridge {
     private readonly stopListening: () => void;
 
     constructor (private readonly options: BridgeOptions) {
-        const engine = options.vm.editingCommands;
-        engine.deferRefresh = false;
-        engine.handler = command => this.run(command);
-        engine.captureEvent = event => this.capture(event);
         this.stopListening = options.session.on('changed', touched => {
             if (this.suspended) return;
             this.flush();
@@ -102,7 +98,15 @@ export class VmBridge {
         return this.suspended;
     }
 
+    private takeOver (): void {
+        const engine = this.options.vm.editingCommands;
+        engine.deferRefresh = false;
+        engine.handler = command => this.run(command);
+        engine.captureEvent = event => this.capture(event);
+    }
+
     suspend (): void {
+        this.takeOver();
         this.suspended = true;
         this.options.vm.editingCommands.loadingSnapshot = true;
         if (this.sweepTimer !== null) clearInterval(this.sweepTimer);
@@ -111,6 +115,7 @@ export class VmBridge {
 
     resume (): void {
         const {vm} = this.options;
+        this.takeOver();
         this.mirror.clear();
         this.extensions.clear();
         this.refusedExtensions.clear();
@@ -512,8 +517,9 @@ export class VmBridge {
 
     private removeTarget (id: string): boolean {
         const {vm, view} = this.options;
-        this.mirror.delete(id);
         const target = this.vmTarget(id);
+        if (target?.isStage) return false;
+        this.mirror.delete(id);
         if (!target) return false;
         view.finishEvents();
         const wasEditing = vm.editingTarget === target;

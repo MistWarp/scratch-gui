@@ -429,3 +429,99 @@ describe('concurrent editing', () => {
         expect(hashOf(createState(toSnapshot(server)))).toBe(hashOf(server));
     });
 });
+
+describe('records of the wrong shape', () => {
+    const start = (): ReturnType<typeof createState> => createState(project({a: sprite('Cat')}));
+
+    test('are put right the same way everywhere, or left out', () => {
+        const state = start();
+        applyEdits(state, [
+            {k: 'blocks', t: 'a', i: 'bare', v: {opcode: 'event_broadcast'}},
+            {k: 'blocks', t: 'a', i: 'nothing', v: {}},
+            {k: 'blocks',
+                t: 'a',
+                i: 'odd',
+                v: {
+                    ...block('other'),
+                    inputs: {A: 3, B: {block: 5}},
+                    fields: {F: {value: {}}},
+                    x: '12',
+                    y: {},
+                    mutation: {'tagName': 'a b', 'x="': '1', 'list': ['"><b>'], 'children': [1, {}]}
+                }},
+            {k: 'variables', t: 'a', i: 'vv', v: {}},
+            {k: 'variables', t: 'a', i: 'list', v: {id: 'list', name: 'l', type: 'list', value: 'text'}},
+            {k: 'comments', t: 'a', i: 'c', v: {}},
+            {k: 'comments', t: 'a', i: '"><x', v: {}},
+            {k: 'props', t: 'a', p: {x: {}, size: 'a', direction: '45', name: 'Cat', costumeOrder: 'no'}}
+        ]);
+        const target = toSnapshot(state).targets.a;
+        expect(target?.blocks).toEqual({
+            bare: {
+                id: 'bare',
+                opcode: 'event_broadcast',
+                inputs: {},
+                fields: {},
+                next: null,
+                parent: null,
+                topLevel: true,
+                shadow: false,
+                x: 0,
+                y: 0
+            },
+            odd: {
+                ...block('odd'),
+                inputs: {B: {name: 'B', block: null, shadow: null}},
+                fields: {F: {name: 'F', value: ''}},
+                x: 12,
+                y: 0,
+                mutation: {tagName: 'mutation', children: [{tagName: 'mutation', children: []}]}
+            }
+        });
+        expect(target?.variables).toEqual({
+            vv: {id: 'vv', name: 'vv', type: '', isCloud: false, value: 0},
+            list: {id: 'list', name: 'l', type: 'list', isCloud: false, value: []}
+        });
+        expect(target?.comments).toEqual({
+            c: {id: 'c', x: 0, y: 0, width: 200, height: 200, text: '', blockId: null, minimized: false}
+        });
+        expect(target?.props).toEqual({name: 'Cat', direction: 45});
+        expect(hashOf(createState(toSnapshot(state)))).toBe(hashOf(state));
+    });
+
+    test('patches cannot take away what a record needs', () => {
+        const state = start();
+        applyEdits(state, [
+            {k: 'blocks', t: 'a', i: 'b', v: block('b')},
+            {k: 'blocks', t: 'a', i: 'b', d: ['inputs', 'fields', 'next', 'parent'], p: {topLevel: 'yes'}},
+            {k: 'blocks', t: 'a', i: 'b', d: ['opcode']}
+        ]);
+        expect(state.targets.get('a')?.blocks.get('b')).toEqual({...block('b'), x: 0, y: 0});
+    });
+
+    test('no edit makes a second stage', () => {
+        const state = start();
+        const before = hashOf(state);
+        applyEdits(state, [{k: 'target', t: 'a', v: sprite('Stage 2', {isStage: true})}]);
+        applyEdits(state, [{k: 'target', t: 'b', v: sprite('Stage 3', {isStage: true})}]);
+        expect(hashOf(state)).toBe(before);
+    });
+});
+
+test('a very long script is checked quickly', () => {
+    const count = 8000;
+    const state = createState(project({a: sprite('Cat')}));
+    const started = performance.now();
+    applyEdits(state, Array.from({length: count}, (_, index) => ({
+        k: 'blocks' as const,
+        t: 'a',
+        i: `b${String(index)}`,
+        v: block(`b${String(index)}`, {
+            next: index + 1 < count ? `b${String(index + 1)}` : null,
+            parent: index ? `b${String(index - 1)}` : null,
+            topLevel: index === 0
+        })
+    })));
+    expect(performance.now() - started).toBeLessThan(3000);
+    expect(state.targets.get('a')?.blocks.size).toBe(count);
+});

@@ -21,6 +21,10 @@ copy runs the same `repair` after applying edits, which keeps scripts as trees, 
 keeps names unique and keeps used variables and broadcasts. Repair has to be deterministic. Never let it depend on
 the order of a `Map`, on time or on anything outside the document.
 
+Records from other people are never trusted to have the right shape. `shape.ts` puts missing or wrong fields right, or
+leaves the record out, before it enters the document, so nobody can send something that stops others from saving. Add
+new record fields the VM relies on there.
+
 Each commit carries a hash of the whole document. A client whose hash differs, or that missed a number, asks for the
 project again (`resync`). That should not happen: it means `applyEdits` gave two answers, so treat the console
 warning as a bug.
@@ -34,7 +38,14 @@ copy.
 
 The room survives Durable Object restarts because commits and a snapshot are in its SQLite storage. If the server
 lost the room, an editor opens it again from their own copy, and the others join that one with the editor key they
-were given.
+were given. That key works for ten minutes and stops working when the host kicks someone or changes a role.
+
+A room remembers the epochs it has had. Someone who comes back from an epoch it does not know is turned away, because
+the code now belongs to other people and their project must not replace the one in the editor. Only the owner secret,
+or for project sessions another editor of that project, can replace a room that is still remembered.
+
+When the host opens another project, the client keeps it until the server confirms it, and sends it again after a
+reconnect.
 
 People who drop out stay in the list for 20 seconds. If the host is gone for that long, the editor who has been
 there longest becomes the host. The person who opened the room gets it back when they return, because their browser
@@ -47,6 +58,10 @@ kick people, open another project for everyone or end the session. The invite li
 it skip the request. Project sessions send the MistWarp token to the server, which asks the API for the person's role
 on that project. A person who was kicked cannot come back for 10 minutes.
 
+Until someone has joined, the server accepts only small messages from them, drops them after 20 seconds of silence and
+keeps at most 32 such connections per room. A message can be 24 MB, a project's code 32 MB and all files together
+400 MB.
+
 ## The project itself
 
 The person who opens a room uploads their project as files with the code taken out, and the code as a snapshot of the
@@ -54,7 +69,8 @@ document. Joining loads those files with the normal project loader, takes over t
 pulls whatever changed since.
 
 Costumes, sounds and the base files travel over HTTP and are named by their md5. When someone asks for a file the
-server does not have, the server asks the room for it (`wanted`), and anyone who has it uploads it.
+server does not have, the server asks the room for it (`wanted`), and anyone who has it uploads it. A file whose content
+does not match its md5 is kept only until a matching one arrives.
 
 Variable values, sprite positions and other things a running project changes are shared only when someone edits them
 in the editor, never while the project runs.

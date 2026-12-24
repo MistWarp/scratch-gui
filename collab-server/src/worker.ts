@@ -2,7 +2,8 @@ import {
     DurableObject, type DurableObjectState, type RoomSocket, type WebSocketRequestResponsePair
 } from 'cloudflare:workers';
 import {
-    ASSET_ID, createFrameDecoder, encodeFrames, MAX_ASSET_BYTES, NO_MESSAGE, roomKey, type CollabRole,
+    ASSET_ID, createFrameDecoder, encodeFrames, MAX_ASSET_BYTES, MAX_MESSAGE_BYTES, MessageTooLarge,
+    NO_MESSAGE, roomKey, type CollabRole,
     type CollabScope, type FrameDecoder,
     type HelloMessage
 } from '../../src/modules/collab-protocol';
@@ -15,6 +16,7 @@ declare const WebSocketRequestResponsePair: new (request: string, response: stri
 interface Env {
     API_URL: string;
     ROOMS: {getByName(name: string): {fetch(request: Request): Promise<Response>}};
+    CONNECTS?: {limit(options: {key: string}): Promise<{success: boolean}>};
 }
 
 interface Attachment {
@@ -27,6 +29,7 @@ interface SocketLine {
     connection: Connection;
     decoder: FrameDecoder;
     incoming: Promise<void>;
+    heard: number;
 }
 
 const CORS = {
@@ -37,6 +40,10 @@ const CORS = {
 };
 const WATCH_ROLES = new Set(['tester', 'viewer']);
 const API_TIMEOUT_MS = 10000;
+const HELLO_TIMEOUT_MS = 20 * 1000;
+const HELLO_CHECK_MS = 5 * 1000;
+const MAX_STRANGERS = 32;
+const STRANGER_LIMIT = 64 * 1024;
 
 const reply = (status: number, body: BodyInit | null = null, headers: Record<string, string> = {}): Response =>
     new Response(body, {status, headers: {...CORS, 'Cache-Control': 'no-store', ...headers}});
@@ -62,6 +69,7 @@ export class CollabRoom extends DurableObject<Env> {
     private readonly store: SqlStore;
     private readonly room: Room;
     private readonly lines = new Map<RoomSocket, SocketLine>();
+    private strangerCheck: ReturnType<typeof setTimeout> | null = null;
 
     constructor (ctx: DurableObjectState, env: Env) {
         super(ctx, env);
@@ -107,27 +115,74 @@ export class CollabRoom extends DurableObject<Env> {
 
     async webSocketMessage (socket: RoomSocket, frame: ArrayBuffer | string): Promise<void> {
         const line = this.line(socket);
+        line.heard = Date.now();
         line.incoming = line.incoming.then(async () => {
+            if (this.room.hasGone(line.connection)) return;
             const message = await line.decoder.push(frame);
+            if (this.heldByStrangers() > MAX_MESSAGE_BYTES) throw new Error('Too much is waiting from new connections');
             if (message === NO_MESSAGE) return;
             await this.room.receive(line.connection, this.attachment(socket).member, message);
         }).catch((error: unknown) => {
+            if (error instanceof MessageTooLarge && this.attachment(socket).member === null) {
+                this.room.refuseNewRoom(line.connection);
+                line.decoder = createFrameDecoder();
+                return;
+            }
             console.error('Closing a connection after a message failed', error);
             socket.close(1011, 'message failed');
         });
         await line.incoming;
     }
 
-    webSocketClose (socket: RoomSocket): void {
-        this.drop(socket);
+    webSocketClose (socket: RoomSocket): Promise<void> {
+        return this.finish(socket);
     }
 
-    webSocketError (socket: RoomSocket): void {
-        this.drop(socket);
+    webSocketError (socket: RoomSocket): Promise<void> {
+        return this.finish(socket);
     }
 
     alarm (): void {
         this.room.tick();
+    }
+
+    private async finish (socket: RoomSocket): Promise<void> {
+        const line = this.line(socket);
+        if (this.attachment(socket).member === null) this.room.abandon(line.connection);
+        line.incoming = line.incoming.then(() => {
+            this.drop(socket);
+        });
+        await line.incoming;
+    }
+
+    private strangers (): [RoomSocket, SocketLine][] {
+        return Array.from(this.lines).filter(([socket, line]) => {
+            const {member, waiting} = this.attachment(socket);
+            return member === null && !waiting && !this.room.hasGone(line.connection);
+        });
+    }
+
+    private heldByStrangers (): number {
+        return this.strangers().reduce((sum, [, {decoder}]) => sum + decoder.held, 0);
+    }
+
+    private turnAway (socket: RoomSocket): void {
+        const line = this.line(socket);
+        this.room.abandon(line.connection);
+        line.decoder = createFrameDecoder();
+        socket.close(1008, 'no hello');
+    }
+
+    private watchStrangers (): void {
+        if (this.strangerCheck !== null) return;
+        this.strangerCheck = setTimeout(() => {
+            this.strangerCheck = null;
+            const now = Date.now();
+            for (const [socket, {heard}] of this.strangers()) {
+                if (now - heard >= HELLO_TIMEOUT_MS) this.turnAway(socket);
+            }
+            if (this.strangers().length) this.watchStrangers();
+        }, HELLO_CHECK_MS);
     }
 
     private drop (socket: RoomSocket): void {
@@ -147,6 +202,10 @@ export class CollabRoom extends DurableObject<Env> {
         this.ctx.acceptWebSocket(pair[1]);
         const attachment: Attachment = {id: secret(), member: null};
         pair[1].serializeAttachment(attachment);
+        const [oldest, ...others] = this.strangers();
+        if (oldest && others.length >= MAX_STRANGERS - 1) this.turnAway(oldest[0]);
+        this.line(pair[1]);
+        this.watchStrangers();
         return new Response(null, {status: 101, webSocket: pair[0]} as ResponseInit);
     }
 
@@ -187,20 +246,28 @@ export class CollabRoom extends DurableObject<Env> {
                 socket.serializeAttachment(waiting ? {...attachment, waiting} : attachment);
             }
         };
-        const line: SocketLine = {connection, decoder: createFrameDecoder(), incoming: Promise.resolve()};
+        const decoder = createFrameDecoder(() => (
+            this.attachment(socket).member !== null || !this.room.isInUse ?
+                {packed: MAX_MESSAGE_BYTES, text: MAX_MESSAGE_BYTES} : {packed: STRANGER_LIMIT, text: STRANGER_LIMIT}
+        ));
+        const line: SocketLine = {connection, decoder, incoming: Promise.resolve(), heard: Date.now()};
         this.lines.set(socket, line);
         return line;
     }
 }
 
 export default {
-    fetch (request: Request, env: Env): Promise<Response> | Response {
+    async fetch (request: Request, env: Env): Promise<Response> {
         const {pathname} = new URL(request.url);
         if (request.method === 'OPTIONS') return reply(204);
         if (pathname === '/health') return reply(200, 'ok');
-        const [, area, room = ''] = pathname.split('/');
+        const [, area, room = '', action] = pathname.split('/');
         const name = roomKey(room);
         if (area !== 'rooms' || !name) return reply(404);
+        if (action === 'socket' && env.CONNECTS) {
+            const {success} = await env.CONNECTS.limit({key: request.headers.get('CF-Connecting-IP') ?? ''});
+            if (!success) return reply(429);
+        }
         return env.ROOMS.getByName(name).fetch(request);
     }
 };

@@ -8,6 +8,9 @@
     "vars": {
         "API_URL": "https://api.mistwarp.org/v1"
     },
+    "ratelimits": [
+        {"name": "CONNECTS", "namespace_id": "8791", "simple": {"limit": 300, "period": 60}}
+    ],
     "durable_objects": {
         "bindings": [{"name": "ROOMS", "class_name": "CollabRoom"}]
     },

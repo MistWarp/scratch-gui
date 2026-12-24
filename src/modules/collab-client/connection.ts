@@ -55,6 +55,10 @@ export class Connection {
         return this.outgoing;
     }
 
+    retry (): void {
+        if (this.socket) this.drop(this.socket);
+    }
+
     close (): void {
         this.closed = true;
         window.removeEventListener('online', this.wake);
