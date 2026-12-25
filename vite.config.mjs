@@ -386,6 +386,7 @@ export default defineConfig(async ({mode, command}) => {
         MW_BUILD_TIME: env.MW_BUILD_TIME || '',
         MW_STATUS_URL: env.MW_STATUS_URL || 'https://status.warp.mistium.com',
         MW_API_BASE: apiBase,
+        MW_COLLAB_SERVER: (env.MW_COLLAB_SERVER || 'https://collab.mistwarp.org').replace(/\/$/, ''),
         MW_ACCOUNT_ORIGIN: env.MW_ACCOUNT_ORIGIN || 'https://mistwarp.org',
         MW_EDITOR_ORIGIN: env.MW_EDITOR_ORIGIN || 'https://editor.mistwarp.org',
         MW_PLAYER_ORIGIN: env.MW_PLAYER_ORIGIN || 'https://play.mistwarp.org',
@@ -422,7 +423,7 @@ export default defineConfig(async ({mode, command}) => {
             scratchCompatibility(),
             react({jsxRuntime: 'classic'}),
             // The packager is ESM. Its require() calls are text inside generated Electron scripts.
-            viteCommonjs({exclude: ['/node_modules/.vite/', '/peerjs/dist/', '/generated/scratch-blocks.js',
+            viteCommonjs({exclude: ['/node_modules/.vite/', '/generated/scratch-blocks.js',
                 '/src/packager/packager/packager.js']}),
             nodePolyfills(),
             pagesAndAssets(env, root, library, generatedInputs),
@@ -457,7 +458,7 @@ export default defineConfig(async ({mode, command}) => {
                 'vite-plugin-node-polyfills/shims/global',
                 'vite-plugin-node-polyfills/shims/process',
                 'scratch-vm', 'scratch-render', 'scratch-render-fonts',
-                '@turbowarp/scratch-svg-renderer', 'peerjs', 'fs'],
+                '@turbowarp/scratch-svg-renderer', 'fs'],
             exclude: ['scratch-paint'],
             rolldownOptions: {moduleTypes: {'.js': 'jsx'}, plugins: [scratchCompatibility({workers: 'blob'})]}
         },

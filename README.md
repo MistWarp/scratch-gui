@@ -112,6 +112,7 @@ Set these in `.env` or in the shell.
 | `MW_DOCS_ORIGIN` | Docs deployment that Cloudflare Pages builds download `/docs` from. Defaults to `https://docs.warp.mistium.com`. |
 | `MW_STATUS_URL` | Status service used by the community status page. Defaults to `https://status.warp.mistium.com`. |
 | `MW_API_BASE` | MistWarp API for the community site, project embeds and Rotur thumbnails. Defaults to `https://api.mistwarp.org/v1`. |
+| `MW_COLLAB_SERVER` | Live collaboration server. Defaults to `https://collab.mistwarp.org`. Run your own copy with `npx wrangler dev` in `collab-server`. |
 | `MW_API_WS` | Realtime socket. Defaults to `MW_API_BASE` with `http` replaced by `ws`, plus `/ws`. |
 | `MW_WARPTHEME_API` | WarpTheme API for the theme gallery. Defaults to `https://warptheme.mistium.com/api`. |
 | `GOOGLE_FONTS_API_KEY` | Google Fonts API key for the theme font picker. |

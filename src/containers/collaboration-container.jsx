@@ -44,7 +44,6 @@ import {
 } from '../reducers/modals';
 import {isCodeMode} from '../lib/editor-visibility.js';
 import {hasUnappliedCode} from '../lib/code-mode/text-store.js';
-import {getActiveWorkspace, onActiveWorkspace} from '../modules/blocks-registry';
 
 /* eslint-disable max-len */
 const messages = defineMessages({
@@ -163,10 +162,20 @@ const messages = defineMessages({
         description: 'Error when downloading the host\'s project kept failing',
         id: 'mw.collaboration.downloadGaveUp'
     },
-    hostRestarted: {
-        defaultMessage: 'The host reopened the live session, so their project is loading again.',
-        description: 'Notification when the host reloaded and their project is being downloaded again',
-        id: 'mw.collaboration.hostRestarted'
+    projectReplaced: {
+        defaultMessage: 'The host opened another project, so it is loading here too.',
+        description: 'Notification when the host of a live session opened another project',
+        id: 'mw.collaboration.projectReplaced'
+    },
+    nowHosting: {
+        defaultMessage: 'The host left, so you are the host now.',
+        description: 'Notification when the previous host left and you became the host of the live session',
+        id: 'mw.collaboration.nowHosting'
+    },
+    newHost: {
+        defaultMessage: '{name} is the host now.',
+        description: 'Notification when another collaborator became the host of the live session',
+        id: 'mw.collaboration.newHost'
     },
     leftForOtherProject: {
         defaultMessage: 'You opened another project, so you left the live session.',
@@ -178,31 +187,6 @@ const messages = defineMessages({
         description: 'Warning when extensions of the host\'s project were not loaded. {extensions} lists their IDs.',
         id: 'mw.collaboration.extensionsSkipped'
     },
-    snapshotUploadFailed: {
-        defaultMessage: 'The project could not be sent to {name}. They will try again automatically.',
-        description: 'Warning for the host when their project could not be sent to someone joining. {name} is their name.',
-        id: 'mw.collaboration.snapshotUploadFailed'
-    },
-    snapshotUploadFailedUnnamed: {
-        defaultMessage: 'The project could not be sent to someone joining. They will try again automatically.',
-        description: 'Warning for the host when their project could not be sent to someone joining whose name is unknown',
-        id: 'mw.collaboration.snapshotUploadFailedUnnamed'
-    },
-    brokerBack: {
-        defaultMessage: 'New people can join the room again.',
-        description: 'Notification for the host when the collaboration server is reachable again',
-        id: 'mw.collaboration.brokerBack'
-    },
-    brokerLostRelayed: {
-        defaultMessage: 'Lost the collaboration server. Anyone connected through it will rejoin when it is back.',
-        description: 'Warning for the host when the collaboration server is lost and some guests depended on it',
-        id: 'mw.collaboration.brokerLostRelayed'
-    },
-    brokerLost: {
-        defaultMessage: 'New people cannot join right now. Everyone already in the room can keep editing.',
-        description: 'Warning for the host when the collaboration server is lost',
-        id: 'mw.collaboration.brokerLost'
-    },
     reconnected: {
         defaultMessage: 'Reconnected to the live session.',
         description: 'Notification when the connection to the live session is back',
@@ -211,7 +195,6 @@ const messages = defineMessages({
 });
 /* eslint-enable max-len */
 
-const BROKER_OFFLINE_NOTICE_DELAY_MS = 5000;
 // After a failed project download the snapshot service retries on its own;
 // if nothing more is heard by then, stop covering the editor.
 const SYNC_RETRY_GIVE_UP_MS = 30000;
@@ -226,10 +209,7 @@ class CollaborationContainer extends Component {
             inviteRole: null,
             myRole: null,
             // The last join/host can be tried again with the same settings.
-            canRetry: false,
-            // Creating a room whose id the broker still holds from our
-            // previous page (e.g. after a reload).
-            reclaimingRoom: false
+            canRetry: false
         };
         // How the last room join/host was started, for "Try again".
         this.lastConnect = null;
@@ -244,7 +224,6 @@ class CollaborationContainer extends Component {
         this.handleChangeUsername = this.handleChangeUsername.bind(this);
         this.handleUserJoined = this.handleUserJoined.bind(this);
         this.handleUserLeft = this.handleUserLeft.bind(this);
-        this.handleUsernameChanged = this.handleUsernameChanged.bind(this);
         this.handleKickedFromRoom = this.handleKickedFromRoom.bind(this);
         this.handleHostLeft = this.handleHostLeft.bind(this);
         this.handleConnectedToHost = this.handleConnectedToHost.bind(this);
@@ -260,8 +239,6 @@ class CollaborationContainer extends Component {
         this.handleJoinApproved = this.handleJoinApproved.bind(this);
         this.handleJoinDenied = this.handleJoinDenied.bind(this);
         this.handleRoomPrivacyChanged = this.handleRoomPrivacyChanged.bind(this);
-        this.handleWorkspaceReattach = this.handleWorkspaceReattach.bind(this);
-        this.handleActiveWorkspace = this.handleActiveWorkspace.bind(this);
         this.handleProjectSyncDownloadStart = this.handleProjectSyncDownloadStart.bind(this);
         this.handleProjectSyncDownloadProgress = this.handleProjectSyncDownloadProgress.bind(this);
         this.handleProjectSyncDownloadComplete = this.handleProjectSyncDownloadComplete.bind(this);
@@ -271,16 +248,14 @@ class CollaborationContainer extends Component {
         this.handleHostRestarted = this.handleHostRestarted.bind(this);
         this.handleLeftForOtherProject = this.handleLeftForOtherProject.bind(this);
         this.handleExtensionsSkipped = this.handleExtensionsSkipped.bind(this);
-        this.handleSnapshotUploadFailed = this.handleSnapshotUploadFailed.bind(this);
-        this.handleBrokerStatus = this.handleBrokerStatus.bind(this);
         this.handleRoleChanged = this.handleRoleChanged.bind(this);
+        this.handleHostChanged = this.handleHostChanged.bind(this);
         this.handleChangeInviteRole = this.handleChangeInviteRole.bind(this);
         this.handleChangeUserRole = this.handleChangeUserRole.bind(this);
         this.syncSessionInfo = this.syncSessionInfo.bind(this);
         this.handlePresenceEditingChanged = this.handlePresenceEditingChanged.bind(this);
         this.handleReconnecting = this.handleReconnecting.bind(this);
         this.handleReconnected = this.handleReconnected.bind(this);
-        this.handleHostIdTaken = this.handleHostIdTaken.bind(this);
         this.handleRetry = this.handleRetry.bind(this);
         this.handlePresenterActivity = this.handlePresenterActivity.bind(this);
         this.handleFollowChanged = this.handleFollowChanged.bind(this);
@@ -300,7 +275,6 @@ class CollaborationContainer extends Component {
         this.collaborationService.on('user-joined', this.handleUserJoined);
         this.collaborationService.on('user-left', this.handleUserLeft);
         this.collaborationService.on('users-updated', this.handleUsersUpdated);
-        this.collaborationService.on('username-changed', this.handleUsernameChanged);
         this.collaborationService.on('kicked-from-room', this.handleKickedFromRoom);
         this.collaborationService.on('host-left', this.handleHostLeft);
         this.collaborationService.on('connected-to-host', this.handleConnectedToHost);
@@ -311,7 +285,6 @@ class CollaborationContainer extends Component {
         this.collaborationService.on('join-approved', this.handleJoinApproved);
         this.collaborationService.on('join-denied', this.handleJoinDenied);
         this.collaborationService.on('room-privacy-changed', this.handleRoomPrivacyChanged);
-        this.collaborationService.on('request-workspace-reattach', this.handleWorkspaceReattach);
         this.collaborationService.on('project-sync-download-start', this.handleProjectSyncDownloadStart);
         this.collaborationService.on('project-sync-download-progress', this.handleProjectSyncDownloadProgress);
         this.collaborationService.on('project-sync-download-complete', this.handleProjectSyncDownloadComplete);
@@ -321,14 +294,12 @@ class CollaborationContainer extends Component {
         this.collaborationService.on('host-restarted', this.handleHostRestarted);
         this.collaborationService.on('left-for-other-project', this.handleLeftForOtherProject);
         this.collaborationService.on('extensions-skipped', this.handleExtensionsSkipped);
-        this.collaborationService.on('snapshot-upload-failed', this.handleSnapshotUploadFailed);
-        this.collaborationService.on('broker-status', this.handleBrokerStatus);
         this.collaborationService.on('role-changed', this.handleRoleChanged);
+        this.collaborationService.on('host-changed', this.handleHostChanged);
         this.collaborationService.on('invite-changed', this.syncSessionInfo);
         this.collaborationService.on('presence-editing-changed', this.handlePresenceEditingChanged);
         this.collaborationService.on('reconnecting', this.handleReconnecting);
         this.collaborationService.on('reconnected', this.handleReconnected);
-        this.collaborationService.on('host-id-taken', this.handleHostIdTaken);
         this.collaborationService.on('presenter-activity', this.handlePresenterActivity);
         this.collaborationService.on('follow-changed', this.handleFollowChanged);
 
@@ -354,7 +325,6 @@ class CollaborationContainer extends Component {
         this.collaborationService.off('user-joined', this.handleUserJoined);
         this.collaborationService.off('user-left', this.handleUserLeft);
         this.collaborationService.off('users-updated', this.handleUsersUpdated);
-        this.collaborationService.off('username-changed', this.handleUsernameChanged);
         this.collaborationService.off('kicked-from-room', this.handleKickedFromRoom);
         this.collaborationService.off('host-left', this.handleHostLeft);
         this.collaborationService.off('connected-to-host', this.handleConnectedToHost);
@@ -365,7 +335,6 @@ class CollaborationContainer extends Component {
         this.collaborationService.off('join-approved', this.handleJoinApproved);
         this.collaborationService.off('join-denied', this.handleJoinDenied);
         this.collaborationService.off('room-privacy-changed', this.handleRoomPrivacyChanged);
-        this.collaborationService.off('request-workspace-reattach', this.handleWorkspaceReattach);
         this.collaborationService.off('project-sync-download-start', this.handleProjectSyncDownloadStart);
         this.collaborationService.off('project-sync-download-progress', this.handleProjectSyncDownloadProgress);
         this.collaborationService.off('project-sync-download-complete', this.handleProjectSyncDownloadComplete);
@@ -375,20 +344,16 @@ class CollaborationContainer extends Component {
         this.collaborationService.off('host-restarted', this.handleHostRestarted);
         this.collaborationService.off('left-for-other-project', this.handleLeftForOtherProject);
         this.collaborationService.off('extensions-skipped', this.handleExtensionsSkipped);
-        this.collaborationService.off('snapshot-upload-failed', this.handleSnapshotUploadFailed);
-        this.collaborationService.off('broker-status', this.handleBrokerStatus);
         this.collaborationService.off('role-changed', this.handleRoleChanged);
+        this.collaborationService.off('host-changed', this.handleHostChanged);
         this.collaborationService.off('invite-changed', this.syncSessionInfo);
         this.collaborationService.off('presence-editing-changed', this.handlePresenceEditingChanged);
         this.collaborationService.off('reconnecting', this.handleReconnecting);
         this.collaborationService.off('reconnected', this.handleReconnected);
-        this.collaborationService.off('host-id-taken', this.handleHostIdTaken);
         this.collaborationService.off('presenter-activity', this.handlePresenterActivity);
         this.collaborationService.off('follow-changed', this.handleFollowChanged);
         clearTimeout(this.presenterTargetTimer);
 
-        this.stopWatchingWorkspace();
-        clearTimeout(this.brokerOfflineTimer);
         clearTimeout(this.syncRetryTimer);
         this.dismissJoinRequestNotices();
         // The notification manager is app-wide; its other subscribers (the
@@ -448,13 +413,10 @@ class CollaborationContainer extends Component {
             // Don't set connected immediately - wait for connected-to-host event
             this.props.onSetRoomId(roomId);
 
-            // Try to attach to workspace if it exists
-            this.tryAttachToWorkspace();
-
         } catch (error) {
             this.throwIfAbandoned(attempt);
             console.error('Failed to join room:', error);
-            throw this.connectFailed(error, {roomId, scope, hosting: false});
+            throw this.connectFailed(error, {roomId, scope});
         }
     }
 
@@ -478,35 +440,22 @@ class CollaborationContainer extends Component {
                 {inviteRole: 'watch', classroom: Boolean(options && options.classroom)}
             );
             this.throwIfAbandoned(attempt);
-            this.setSessionState({reclaimingRoom: false});
 
             this.props.onSetConnected(true);
             this.props.onSetRoomId(roomId);
             this.props.onSetRoomPrivacy('private');
             this.updateUsersList();
 
-            // Try to attach to workspace if it exists
-            this.tryAttachToWorkspace();
-
         } catch (error) {
             this.throwIfAbandoned(attempt);
-            this.setSessionState({reclaimingRoom: false});
             console.error('Failed to create room:', error);
-            throw this.connectFailed(error, {roomId, scope, hosting: true});
+            throw this.connectFailed(error, {roomId, scope});
         }
     }
 
-    /**
-     * Report a failed join/host: an actionable message for the window, and
-     * whether "Try again" makes sense. Room sessions only — project
-     * sessions have their own controls.
-     * @param {Error} error What connectToRoom threw.
-     * @param {object} context {roomId, scope, hosting}.
-     * @returns {Error} An error carrying the display message and the code.
-     */
-    connectFailed (error, {roomId, scope, hosting}) {
+    connectFailed (error, {roomId, scope}) {
         const code = (error && error.collabCode) || null;
-        const message = formatCollabError(this.props.intl, code, error && error.message, {roomId, hosting});
+        const message = formatCollabError(this.props.intl, code, error && error.message, {roomId});
         this.props.onSetError(message);
         this.setSessionState({canRetry: !scope && isRetryableCollabError(code)});
         const failure = new Error(message);
@@ -535,7 +484,7 @@ class CollaborationContainer extends Component {
 
     beginConnectAttempt () {
         this.connectAttempt = (this.connectAttempt || 0) + 1;
-        this.setSessionState({canRetry: false, reclaimingRoom: false});
+        this.setSessionState({canRetry: false});
         return this.connectAttempt;
     }
 
@@ -551,28 +500,10 @@ class CollaborationContainer extends Component {
         throw cancelled;
     }
 
-    tryAttachToWorkspace () {
-        this.handleActiveWorkspace(getActiveWorkspace());
-        if (!this.unwatchWorkspace) this.unwatchWorkspace = onActiveWorkspace(this.handleActiveWorkspace);
-    }
-
-    stopWatchingWorkspace () {
-        if (!this.unwatchWorkspace) return;
-        this.unwatchWorkspace();
-        this.unwatchWorkspace = null;
-    }
-
-    handleActiveWorkspace (workspace) {
-        if (workspace) this.collaborationService.attachToWorkspace(workspace);
-    }
-
-    handleWorkspaceReattach () {
-        this.tryAttachToWorkspace();
-    }
-
-    handleLeaveRoom () {
+    handleLeaveRoom ({forEveryone = false} = {}) {
         this.beginConnectAttempt();
         this.endNoticeShown = true;
+        if (forEveryone) this.collaborationService.endForEveryone();
         this.collaborationService.disconnect();
         this.resetSessionState();
         this.props.onSetRoomPrivacy('public');
@@ -608,7 +539,6 @@ class CollaborationContainer extends Component {
     }
 
     resetSessionState () {
-        this.stopWatchingWorkspace();
         clearTimeout(this.syncRetryTimer);
         this.dismissJoinRequestNotices();
         this.props.onSetConnected(false);
@@ -632,27 +562,14 @@ class CollaborationContainer extends Component {
     handleConnectionFailed (data) {
         const code = (data && typeof data === 'object' && data.code) || null;
         const text = data && (typeof data === 'string' ? data : data.error);
-        const service = this.collaborationService;
         const message = formatCollabError(this.props.intl, code, text,
-            {roomId: this.props.roomId, hosting: service.isHost});
+            {roomId: this.props.roomId});
         const last = this.lastConnect;
         this.endNoticeShown = true;
         this.resetSessionState();
         this.props.onSetError(message);
         this.setSessionState({canRetry: Boolean(last && !last.scope && isRetryableCollabError(code))});
         this.announceEnd('error', message);
-    }
-
-    handleUsernameChanged (user) {
-        // If this is our own username change from another client, update local state.
-        // When signed into Rotur the two names are separate, so don't clobber the project name.
-        if (
-            !this.props.roturHandle &&
-            user.id === this.getCurrentUserId() &&
-            user.username !== this.props.currentUsername
-        ) this.props.onSetUsername(user.username);
-
-        this.updateUsersList();
     }
 
     handleKickedFromRoom () {
@@ -711,7 +628,6 @@ class CollaborationContainer extends Component {
         this.props.onSetConnected(true);
         this.syncViewerState();
 
-        // Sync username with collaboration service (guests only; see handleUsernameChanged)
         const serviceUsername = this.collaborationService.username;
         if (
             !this.props.roturHandle &&
@@ -730,7 +646,6 @@ class CollaborationContainer extends Component {
         this.syncSessionInfo();
         if (!this.endNoticeShown) NotificationSystem.info(this.props.intl.formatMessage(messages.youLeft), 3000);
         this.endNoticeShown = false;
-        clearTimeout(this.brokerOfflineTimer);
         this.resetSessionState();
         this.props.onSetRoomPrivacy('public');
     }
@@ -863,6 +778,13 @@ class CollaborationContainer extends Component {
             messages.nowEditing : messages.nowWatching), 5000);
     }
 
+    handleHostChanged ({isHost, username}) {
+        this.updateUsersList();
+        const {intl} = this.props;
+        if (isHost) NotificationSystem.info(intl.formatMessage(messages.nowHosting), 5000);
+        else if (username) NotificationSystem.info(intl.formatMessage(messages.newHost, {name: username}), 5000);
+    }
+
     handleChangeInviteRole (role) {
         this.collaborationService.setInviteRole(role);
         this.syncSessionInfo();
@@ -919,9 +841,6 @@ class CollaborationContainer extends Component {
             this.props.onSetCollabLoading(false);
             return;
         }
-        // The download is retried automatically, so say so instead of
-        // dropping the loader over a half-loaded project. The timer only
-        // guards against a retry that never starts.
         this.props.onSetCollabLoading(true, 'retrying');
         this.props.onSetHostLoadingProgress(0);
         this.syncRetryTimer = setTimeout(() => {
@@ -931,9 +850,7 @@ class CollaborationContainer extends Component {
     }
 
     handleHostRestarted () {
-        // The reconnecting state stays until 'reconnected', which follows
-        // once the reloaded project is in.
-        NotificationSystem.info(this.props.intl.formatMessage(messages.hostRestarted), 5000);
+        NotificationSystem.info(this.props.intl.formatMessage(messages.projectReplaced), 5000);
     }
 
     handleLeftForOtherProject () {
@@ -946,35 +863,8 @@ class CollaborationContainer extends Component {
             {extensions: ids.join(', ')}), 8000);
     }
 
-    handleSnapshotUploadFailed ({username}) {
-        NotificationSystem.warning(username ?
-            this.props.intl.formatMessage(messages.snapshotUploadFailed, {name: username}) :
-            this.props.intl.formatMessage(messages.snapshotUploadFailedUnnamed), 6000);
-    }
-
-    handleBrokerStatus ({online}) {
-        clearTimeout(this.brokerOfflineTimer);
-        if (online) {
-            if (this.brokerOfflineShown) {
-                NotificationSystem.info(this.props.intl.formatMessage(messages.brokerBack), 3000);
-            }
-            this.brokerOfflineShown = false;
-            return;
-        }
-        if (!this.collaborationService.isHost) return;
-        this.brokerOfflineTimer = setTimeout(() => {
-            this.brokerOfflineShown = true;
-            NotificationSystem.warning(this.props.intl.formatMessage(this.collaborationService.hasRelayedGuests() ?
-                messages.brokerLostRelayed : messages.brokerLost), 6000);
-        }, BROKER_OFFLINE_NOTICE_DELAY_MS);
-    }
-
-    handleReconnecting (info) {
-        this.props.onSetReconnecting(true, (info && info.reason) || null);
-    }
-
-    handleHostIdTaken () {
-        this.setSessionState({reclaimingRoom: true});
+    handleReconnecting () {
+        this.props.onSetReconnecting(true);
     }
 
     handleReconnected () {
@@ -1022,8 +912,6 @@ class CollaborationContainer extends Component {
                         roturHandle={this.props.roturHandle}
                         isConnected={!projectSessionActive && this.props.isConnected}
                         isReconnecting={this.props.isReconnecting}
-                        reconnectReason={this.props.reconnectReason}
-                        isReclaimingRoom={this.state.reclaimingRoom}
                         canRetry={!projectSessionActive && this.state.canRetry}
                         onRetry={this.handleRetry}
                         roomId={projectSessionActive ? null : this.props.roomId}
@@ -1066,7 +954,6 @@ CollaborationContainer.propTypes = {
     isConnected: PropTypes.bool.isRequired,
     intl: intlShape.isRequired,
     isReconnecting: PropTypes.bool,
-    reconnectReason: PropTypes.string,
     isStudent: PropTypes.bool,
     roomId: PropTypes.string,
     roomPrivacy: PropTypes.string,
@@ -1109,7 +996,6 @@ const mapStateToProps = state => ({
     isVisible: state.scratchGui.collaboration.modalVisible,
     isConnected: state.scratchGui.collaboration.isConnected,
     isReconnecting: state.scratchGui.collaboration.isReconnecting,
-    reconnectReason: state.scratchGui.collaboration.reconnectReason,
     isStudent: Boolean(state.scratchGui.rotur && state.scratchGui.rotur.isStudent),
     roomId: state.scratchGui.collaboration.roomId,
     roomPrivacy: state.scratchGui.collaboration.roomPrivacy,

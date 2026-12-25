@@ -1,108 +1,104 @@
-# Collaboration editing commands
+# Live collaboration
 
-Collaboration protocol 5 requires the updated scratch-vm and GUI together. A
-guest on an older protocol is told to reload instead of joining.
+Everyone in a live session talks to one server, and nobody's browser is special. The server is
+`collab-server`, a Cloudflare Worker with one Durable Object per room. It keeps the project and puts everybody's
+edits in one order.
+
+## How an edit travels
+
+1. An edit changes the VM straight away. `VmBridge` compares the VM with its last known copy (the mirror), turns the
+   difference into small JSON edits and submits them to the `Session`.
+2. The session applies them to its copy of the shared document, remembers them as waiting, and sends them.
+3. The room applies them, gives them the next sequence number, stores them and sends them to everyone.
+4. Another editor takes back its own waiting edits, applies the commit, puts its waiting edits on top again, and
+   passes only the records that changed to its VM and workspace.
+
+Edits are patches to records such as one block or one costume, so people can change different parts of one script
+at the same time. The last write wins when two people change the same value.
+
+Edits made at the same time can still disagree: one person deletes the block another person is attaching to. Every
+copy runs the same `repair` after applying edits, which keeps scripts as trees, moves orphans to the top level,
+keeps names unique and keeps used variables and broadcasts. Repair has to be deterministic. Never let it depend on
+the order of a `Map`, on time or on anything outside the document.
+
+Records from other people are never trusted to have the right shape. `shape.ts` puts missing or wrong fields right, or
+leaves the record out, before it enters the document, so nobody can send something that stops others from saving. Add
+new record fields the VM relies on there.
+
+Each commit carries a hash of the whole document. A client whose hash differs, or that missed a number, asks for the
+project again (`resync`). That should not happen: it means `applyEdits` gave two answers, so treat the console
+warning as a bug.
 
 ## Connections
 
-Peers find each other through the PeerJS broker at `collab_warp.mistium.com`.
-A guest first tries a direct WebRTC data channel using public STUN servers. If
-that channel has not opened after three seconds, or fails sooner, the guest
-relays through the broker instead: messages ride the broker's WebSocket as
-candidate messages addressed to the other peer. A guest who needed the relay
-uses it first when it reconnects, and goes back to trying a direct channel
-first if that relay attempt fails. The host keeps a guest's relay when the
-abandoned direct channel opens on its side later.
+A client that loses its connection keeps working. It reconnects with its member id and secret, gets the commits it
+missed, and then sends its waiting edits in the order they were made. If it missed too many, it gets the whole
+project and keeps its waiting edits. After ten minutes without a connection it gives up and the person keeps their
+copy.
 
-Both paths carry the same frames. Envelopes without binary fields are JSON
-text; snapshot and asset chunks are one binary body with a JSON header. Frames
-larger than the channel's SCTP message limit (or 96 KB on the relay) are split
-and joined in order. Encoding is synchronous, so messages arrive in the order
-they were sent. Relay frames are numbered, and a gap closes the link so the
-guest rejoins and replays what it missed.
+The room survives Durable Object restarts because commits and a snapshot are in its SQLite storage. If the server
+lost the room, an editor opens it again from their own copy, and the others join that one with the editor key they
+were given. That key works for ten minutes and stops working when the host kicks someone or changes a role.
+People who leave while they are still uploading files can finish that within ten minutes.
 
-The broker relay carries about 1 MB/s, so a large project takes a few seconds
-to load over it; edits are small and unaffected. Relay traffic answers with
-broker heartbeats, since a background tab's own timers slow to once a minute.
+A room remembers the epochs it has had. Someone who comes back from an epoch it does not know is turned away, because
+the code now belongs to other people and their project must not replace the one in the editor. Only the owner secret,
+or for project sessions another editor of that project, can replace a room that is still remembered.
 
-A host whose room id the broker still holds, usually its own page from before
-a reload or crash, registers again with backoff for up to 75 seconds before
-reporting that the room is taken.
+When the host opens another project, the client keeps it until the server confirms it, and sends it again after a
+reconnect.
 
-Each peer sends itself a probe through the broker every 15 seconds. A probe
-that does not come back within 10 seconds means the WebSocket is half open,
-so the peer reconnects with the same id and token and the broker hands it the
-old registration. A guest who loses the host redials with a new peer, retrying
-at once when the browser comes back online. It reports that the host closed the
-room only after the broker has said the host is missing for 20 seconds, and
-gives up after five minutes of attempts; time the computer spent asleep does
-not count. Each `reconnecting` event carries the attempt number, the delay and
-the reason the last attempt failed (`ROOM_NOT_FOUND` while the broker has no
-host). Edits made while reconnecting wait and go out once the host readmits
-the guest.
+People who drop out stay in the list for 20 seconds. If the host is gone for that long, the editor who has been
+there longest becomes the host. The person who opened the room gets it back when they return, because their browser
+keeps an owner secret. A room that has been empty for 15 minutes is deleted with its project.
 
-Asset requests made while a guest is reconnecting are sent again when the host
-readmits it, and do not count as failed downloads. A restarted host is not
-asked for assets from before the restart. Partial transfers from a peer that
-went away are dropped after a minute.
+## Who may do what
 
-The VM exposes `editingCommands`. Without a handler, its normal editing methods
-retain their existing behavior. During a session, the GUI installs a handler
-which sends editing requests before those methods mutate the project.
+The server checks every message. Roles are `edit` and `watch`, and only the host can approve requests, change roles,
+kick people, open another project for everyone or end the session. The invite link carries a key, so people who use
+it skip the request. Project sessions send the MistWarp token to the server, which asks the API for the person's role
+on that project, and again every few minutes while they are connected. Someone removed from the project is dropped,
+and someone whose role changed gets the new one. The owner secret of a project session is worth nothing without a
+role on the project. A person who was kicked cannot come back for 10 minutes.
 
-The host executes each request through native VM methods in one awaited queue.
-It broadcasts the resulting mutations, including IDs generated during sprite
-imports and script sharing. Clients apply these concrete mutations through the
-VM, then refresh the editor from VM state. A client's own request takes the same
-path as another person's request. Runtime animation events are not commands.
+Until someone has joined, the server accepts only small messages from them, drops them after 20 seconds of silence and
+keeps at most 32 such connections per room. A message can be 24 MB, a project's code 24 MB and all files together
+400 MB. A project that is full still takes edits that make it smaller. Files that nothing uses are dropped once a room
+holds more than 250 MB.
 
-Requests address sprites and costume/sound entries by stable IDs. Reorders also
-identify their destination. Shared asset bytes do not identify a list entry:
-importing the same sound twice creates two entries.
+## The project itself
 
-The VM command context supplies an explicit editing target to native methods
-without changing the user's selected sprite. Blockly events go through the VM's
-block listener before mutation; the receiver does not need a Blockly workspace.
-Workspace rendering disables synthetic events at their source. Field editing and
-dragging finish before a collaboration refresh rebuilds the visible workspace.
+The person who opens a room uploads their project as files with the code taken out, and the code as a snapshot of the
+document. Joining loads those files with the normal project loader, takes over the shared ids (`adoptBase`), and then
+pulls whatever changed since.
 
-Binary arguments travel through the asset channel. Sound commands retain the
-encoded audio used by project serialization. Bitmap encoding returns a promise
-so a commit cannot precede the new image asset. Asset transfers retry when
-progress stops and end the connection with an error after repeated failure.
+Costumes, sounds and the base files travel over HTTP and are named by their md5. When someone asks for a file the
+server does not have, the server asks the room for it (`wanted`), and anyone who has it uploads it. A file whose content
+does not match its md5 is kept only until a matching one arrives.
 
-A command that misses the host's 20 second deadline is reported to its sender,
-but the applier keeps running it. If it finishes, the host publishes it then,
-so the host never keeps a change its guests lack. Later commands wait behind it
-in the applier, so sequence order still matches the order of mutation.
+When someone declines an extension, or the server never heard where one comes from, the editor records it as an
+unloaded extension. Without that the VM could not open the saved project again.
 
-When the applied selection moves because the edited sprite was deleted, the
-editor refreshes the workspace on every peer.
+Variable values, sprite positions and other things a running project changes are shared only when someone edits them
+in the editor, never while the project runs.
 
-Snapshots share the host command queue. Their bytes, sequence number and editing
-IDs describe the same completed state. Saves disable ID optimization, and
-snapshot metadata restores IDs which the project importer otherwise regenerates.
-Snapshot reception retries failures and cancels superseded loads. A guest stops
-applying ops as soon as any snapshot begins, including one it did not request,
-and buffers them until the snapshot sets a new base. Remapping target IDs also
-renames sprite-specific monitors (`<targetId>_xposition`) so palette checkboxes
-still match, and keeps the sprite that was being edited when it still exists.
+`WorkspaceView` redraws the scripts that changed, waits while someone is dragging a block, and leaves a script alone
+while its text field is open. Undo still works afterwards because blocks keep their ids.
 
-When the host opens another project it skips a sequence number. A guest that
-missed the reload can then never look caught up from the log, and reloads the
-new project instead of replaying ops onto the old one. Gap recovery stops as
-soon as the missing op arrives, even if later ops are still applying.
+## Running and deploying the server
 
-Unacknowledged requests keep their request IDs when retried. The host keeps
-receipts to prevent duplicate execution; old receipts discard their large
-mutation bodies after the replay window expires. Session destruction invalidates
-queued work, and asynchronous VM imports check the session lifetime before
-installing their results.
+```sh
+cd collab-server
+npx wrangler dev --port 8791
+npx wrangler deploy
+```
 
-Regression coverage lives in `test/unit/collaboration`. Session tests use an
-asynchronous transport simulator; VM tests exercise native block, comment,
-sprite, sharing and asset operations. `command-recovery.test.js` covers delayed
-completion, retries, duplicate requests and snapshot capture boundaries.
-`service-vm.test.js` connects two real VMs through the service and simulated
-transport, covering snapshot onboarding, edits from both peers and binary
-sprite imports. Real WebRTC connections still need a cross-device check.
+Build the editor with `MW_COLLAB_SERVER=http://localhost:8791` to use it. The development server ignores
+that variable, because a polyfill replaces `process.env` there. Raise `COLLAB_VERSION` when an old editor could
+not work with the new server. Old editors are then told to reload.
+
+## Tests
+
+`collab-document.test.ts` applies random simultaneous edits and checks that every copy ends up the same.
+`collab-room.test.ts` runs real sessions against the real room over fake sockets. `service.test.js` connects two VMs
+through the whole service.

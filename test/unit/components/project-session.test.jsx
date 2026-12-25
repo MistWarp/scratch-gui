@@ -19,10 +19,10 @@ const makeCoordinator = (role = 'owner') => {
         scope: null,
         on: jest.fn(),
         off: jest.fn(),
-        getPendingJoinRequests: jest.fn(() => []),
-        approveJoinRequest: jest.fn(() => true),
-        kickUser: jest.fn(),
-        setViewerPeers: jest.fn()
+        isHost: false,
+        getCurrentUserId: jest.fn(() => 'me'),
+        getConnectedUsers: jest.fn(() => []),
+        kickUser: jest.fn()
     };
     const props = {
         service,
@@ -117,43 +117,35 @@ describe('opt-in project collaboration', () => {
         expect(instance.join).not.toHaveBeenCalled();
     });
 
-    test('automatically admits only peers verified by the API', async () => {
+    test('someone who lost access to the project is removed, but never an invited guest', async () => {
         const instance = makeCoordinator();
+        const {service} = instance.props;
         instance.lease = {id: 'live', projectId: 'p1', branch: 'main', roomId: 'room', host: true};
-        instance.props.service.isConnected = true;
-        instance.props.service.getPendingJoinRequests.mockReturnValue([{id: 'verified'}, {id: 'unverified'}]);
-        api.request.mockResolvedValue({session: {id: 'live',
-            members: [
-                {username: 'friend', peerId: 'verified', approved: true}
-            ]}});
-        await instance.tick();
-        expect(instance.props.service.approveJoinRequest.mock.calls).toEqual([['verified', 'edit']]);
+        Object.assign(service, {isConnected: true, isHost: true, roomId: 'room'});
+        service.getConnectedUsers.mockReturnValue([
+            {id: 'me', team: true}, {id: 'friend', team: true}, {id: 'gone', team: true}, {id: 'guest'}
+        ]);
+        api.request.mockResolvedValue({session: {
+            id: 'live', roomId: 'room', host: 'mist', members: [{username: 'friend', peerId: 'friend', approved: true}]
+        }});
+        for (let poll = 0; poll < 5; poll++) await instance.tick();
+        expect(service.kickUser).not.toHaveBeenCalled();
+        for (let poll = 0; poll < 5; poll++) await instance.tick();
+        expect(new Set(service.kickUser.mock.calls.flat())).toEqual(new Set(['gone']));
     });
 
-    test('admits testers verified by the API as watchers', async () => {
-        const instance = makeCoordinator();
-        instance.lease = {id: 'live', projectId: 'p1', branch: 'main', roomId: 'room', host: true};
-        instance.props.service.isConnected = true;
-        instance.props.service.getPendingJoinRequests.mockReturnValue([{id: 'tester-peer'}]);
-        api.request.mockResolvedValue({session: {id: 'live',
-            members: [
-                {username: 'qa', peerId: 'tester-peer', approved: true, access: 'watch'}
-            ]}});
+    test('whoever takes over as host lists the session again', async () => {
+        const instance = makeCoordinator('editor');
+        const {service} = instance.props;
+        instance.lease = {id: 'live', projectId: 'p1', branch: 'main', roomId: 'room', host: false};
+        instance.state.session = null;
+        Object.assign(service, {isConnected: true, isHost: true, roomId: 'room'});
+        api.request.mockResolvedValue({session: {id: 'next', roomId: 'room', host: 'mist', members: []}});
         await instance.tick();
-        expect(instance.props.service.approveJoinRequest.mock.calls).toEqual([['tester-peer', 'watch']]);
-    });
-
-    test('tells the host which approved peers are only watching', async () => {
-        const instance = makeCoordinator();
-        instance.lease = {id: 'live', projectId: 'p1', branch: 'main', roomId: 'room', host: true};
-        instance.props.service.isConnected = true;
-        api.request.mockResolvedValue({session: {id: 'live',
-            members: [
-                {username: 'friend', peerId: 'editor-peer', approved: true},
-                {username: 'student', peerId: 'viewer-peer', approved: true, viewer: true}
-            ]}});
-        await instance.tick();
-        expect(instance.props.service.setViewerPeers).toHaveBeenCalledWith(['viewer-peer']);
+        expect(api.request).toHaveBeenLastCalledWith('/projects/p1/live', expect.objectContaining({
+            body: expect.objectContaining({action: 'host', roomId: 'room', public: true})
+        }));
+        expect(instance.lease).toMatchObject({id: 'next', host: true});
     });
 
     test('provides explicit project controls in the room window', () => {
@@ -213,22 +205,6 @@ describe('opt-in project collaboration', () => {
         api.request.mockClear();
         await instance.tick();
         expect(api.request).not.toHaveBeenCalled();
-    });
-
-    test('viewers in a class presentation are admitted as watchers', async () => {
-        const instance = makeCoordinator();
-        instance.lease = {host: true, id: 'live', roomId: 'room', projectId: 'p1', branch: 'main'};
-        instance.props.service.isConnected = true;
-        instance.props.service.getPendingJoinRequests.mockReturnValue([{id: 'peer-ada'}]);
-        api.request.mockResolvedValue({session: {
-            id: 'live',
-            roomId: 'room',
-            public: true,
-            members: [{peerId: 'peer-ada', username: 'ada~k7p2q', approved: true, viewer: true, access: 'watch'}]
-        }});
-        await instance.tick();
-        expect(instance.props.service.approveJoinRequest).toHaveBeenCalledWith('peer-ada', 'watch');
-        expect(instance.props.service.setViewerPeers).toHaveBeenCalledWith(['peer-ada']);
     });
 
     test('directory failures keep discovery uncertain and do not clear action errors', async () => {

@@ -11,14 +11,14 @@ import {defineMessages} from 'react-intl';
 /* eslint-disable max-len */
 const messages = defineMessages({
     roomNotFound: {
-        defaultMessage: 'Nobody is hosting room "{roomId}" right now. Check the code, or ask the host for a new invite link.',
+        defaultMessage: 'Room "{roomId}" is not open right now. Check the code, or ask for a new invite link.',
         description: 'Live collaboration error when nobody hosts the room. {roomId} is the room code.',
-        id: 'mw.collaboration.error.roomNotFound'
+        id: 'mw.collaboration.error.roomNotOpen'
     },
     roomNotFoundUnnamed: {
-        defaultMessage: 'Nobody is hosting this room right now. Check the code, or ask the host for a new invite link.',
+        defaultMessage: 'This room is not open right now. Check the code, or ask for a new invite link.',
         description: 'Live collaboration error when nobody hosts the room and its code is unknown',
-        id: 'mw.collaboration.error.roomNotFoundUnnamed'
+        id: 'mw.collaboration.error.roomNotOpenUnnamed'
     },
     roomTaken: {
         defaultMessage: 'The code for room "{roomId}" is already in use. Pick another code, or create a new room.',
@@ -35,35 +35,45 @@ const messages = defineMessages({
         description: 'Live collaboration error when the collaboration server cannot be reached',
         id: 'mw.collaboration.error.serverUnreachable'
     },
-    openTimeout: {
-        defaultMessage: 'Could not finish opening the room. Check your internet connection, then try again.',
-        description: 'Live collaboration error when opening (hosting) a room timed out',
-        id: 'mw.collaboration.error.openTimeout'
-    },
-    dialTimeout: {
-        defaultMessage: 'Could not connect to the host. One of your networks may be blocking the connection. Try again, or try a different network.',
-        description: 'Live collaboration error when a guest could not connect to the host in time',
-        id: 'mw.collaboration.error.dialTimeout'
-    },
-    noAnswer: {
-        defaultMessage: 'The host did not answer. If this keeps happening, reload the page on both computers so you use the same version of MistWarp.',
-        description: 'Live collaboration error when the host does not answer a join',
-        id: 'mw.collaboration.error.noAnswer'
-    },
     connectionLost: {
         defaultMessage: 'The connection to the live session was lost and could not be restored. Your copy of the project is still here.',
         description: 'Live collaboration error when the connection dropped and reconnecting failed',
         id: 'mw.collaboration.error.connectionLost'
     },
     snapshotFailed: {
-        defaultMessage: 'The host\'s project could not be downloaded. Try joining again.',
+        defaultMessage: 'The shared project could not be loaded. Try joining again.',
         description: 'Live collaboration error when the host\'s project could not be downloaded',
-        id: 'mw.collaboration.error.snapshotFailed'
+        id: 'mw.collaboration.error.projectFailed'
     },
-    assetFailed: {
-        defaultMessage: 'A costume or sound from the host would not download. Try joining again.',
-        description: 'Live collaboration error when a costume or sound could not be downloaded from the host',
-        id: 'mw.collaboration.error.assetFailed'
+    updateNeeded: {
+        defaultMessage: 'This page is running an older version of MistWarp than the live session. Reload the page, then join again.',
+        description: 'Live collaboration error when the page and the server run different versions',
+        id: 'mw.collaboration.error.updateNeeded'
+    },
+    tooLarge: {
+        defaultMessage: 'This project is too large for a live session.',
+        description: 'Live collaboration error when the code of the project is over the size the server accepts',
+        id: 'mw.collaboration.error.tooLarge'
+    },
+    roomFull: {
+        defaultMessage: 'This live session is full.',
+        description: 'Live collaboration error when no more people fit in the room',
+        id: 'mw.collaboration.error.roomFull'
+    },
+    notAllowed: {
+        defaultMessage: 'You cannot join this live session. Only the project\'s collaborators can.',
+        description: 'Live collaboration error when someone who is not a collaborator joins a project session',
+        id: 'mw.collaboration.error.notAllowed'
+    },
+    unverified: {
+        defaultMessage: 'Could not check whether you can join this project. Try again in a moment.',
+        description: 'Live collaboration error when the project access check failed',
+        id: 'mw.collaboration.error.unverified'
+    },
+    denied: {
+        defaultMessage: 'The host did not let you in.',
+        description: 'Shown when the host denied a request to join the live session',
+        id: 'mw.collaboration.joinDenied'
     },
     hostGone: {
         defaultMessage: 'The host ended the live session. Your copy of the project is still here.',
@@ -82,11 +92,10 @@ const messages = defineMessages({
 const RETRYABLE = new Set([
     'RECONNECT_FAILED',
     'ROOM_NOT_FOUND',
-    'DIAL_TIMEOUT',
     'SERVER_UNREACHABLE',
-    'NO_ANSWER',
     'SNAPSHOT_FAILED',
-    'ASSET_FAILED',
+    'UNVERIFIED',
+    'ROOM_FULL',
     'CONNECTION_LOST'
 ]);
 
@@ -95,11 +104,10 @@ const RETRYABLE = new Set([
  * @param {string} [fallback] The engine's own text, used for unknown codes.
  * @param {object} [context] Context.
  * @param {string} [context.roomId] The room involved.
- * @param {boolean} [context.hosting] Whether we were creating/hosting the room.
  * @returns {{message: object, values: object}|{text: string}} A message
  * descriptor and its values, or the engine's untranslated text.
  */
-const describeCollabError = (code, fallback, {roomId, hosting} = {}) => {
+const describeCollabError = (code, fallback, {roomId} = {}) => {
     const named = (withRoom, withoutRoom) => (roomId ?
         {message: withRoom, values: {roomId}} :
         {message: withoutRoom, values: {}});
@@ -110,17 +118,24 @@ const describeCollabError = (code, fallback, {roomId, hosting} = {}) => {
         return named(messages.roomTaken, messages.roomTakenUnnamed);
     case 'SERVER_UNREACHABLE':
         return {message: messages.serverUnreachable, values: {}};
-    case 'DIAL_TIMEOUT':
-        return {message: hosting ? messages.openTimeout : messages.dialTimeout, values: {}};
-    case 'NO_ANSWER':
-        return {message: messages.noAnswer, values: {}};
+    case 'VERSION':
+        return {message: messages.updateNeeded, values: {}};
+    case 'TOO_LARGE':
+        return {message: messages.tooLarge, values: {}};
+    case 'ROOM_FULL':
+        return {message: messages.roomFull, values: {}};
+    case 'NOT_ALLOWED':
+        return fallback && fallback !== code ? {text: fallback} : {message: messages.notAllowed, values: {}};
+    case 'UNVERIFIED':
+        return {message: messages.unverified, values: {}};
+    case 'BANNED':
+    case 'DENIED':
+        return {message: messages.denied, values: {}};
     case 'RECONNECT_FAILED':
     case 'CONNECTION_LOST':
         return {message: messages.connectionLost, values: {}};
     case 'SNAPSHOT_FAILED':
         return {message: messages.snapshotFailed, values: {}};
-    case 'ASSET_FAILED':
-        return {message: messages.assetFailed, values: {}};
     case 'HOST_GONE':
         return {message: messages.hostGone, values: {}};
     default:

@@ -808,3 +808,21 @@
     line-height: 1.4;
     color: $text-primary-transparent;
 }
+
+@media (max-width: 480px) {
+    .userItem,
+    .requestItem {
+        flex-wrap: wrap;
+        row-gap: 0.625rem;
+    }
+
+    .username {
+        min-width: 0;
+    }
+
+    .userActions,
+    .requestActions {
+        flex-basis: 100%;
+        padding-left: 2rem;
+    }
+}

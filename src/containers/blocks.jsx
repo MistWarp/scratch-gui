@@ -347,12 +347,6 @@ class Blocks extends React.Component {
             this.setLocale();
         }
 
-        // Attach collaboration service to workspace if connected
-        const collaborationService = CollaborationService.getInstance();
-        if (collaborationService.isConnected) {
-            collaborationService.attachToWorkspace(this.workspace);
-        }
-
         // tw: Handle when extensions are added when Blocks isn't mounted
         for (const category of this.props.vm.runtime._blockInfo) {
             this.handleExtensionAdded(category);
@@ -511,9 +505,6 @@ class Blocks extends React.Component {
         // Clear the flyout blocks so that they can be recreated on mount.
         this.props.vm.clearFlyoutBlocks();
 
-        // Detach collaboration service from workspace
-        const collaborationService = CollaborationService.getInstance();
-        collaborationService.detachFromWorkspace();
     }
     isSuspended ({editorMode, paletteBesideCode}) {
         return editorMode === CODE_MODE && !paletteBesideCode;
