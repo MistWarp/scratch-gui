@@ -5,9 +5,11 @@ import blockCountStyles from '../../components/menu-bar/block-count.module.css';
 import ProjectAnalysis from '../../components/menu-bar/project-analysis.jsx';
 import WindowManager from '../../addons/window-system/window-manager.js';
 import Utils from '../find-bar/Utils.js';
-import {analyzeProject} from './project-analysis-data.js';
+import {analyzeProject, countProject} from './project-analysis-data.js';
 
 export {analyzeProject};
+
+const SETTLE_MS = 500;
 
 /**
  * @param {object} options Native menu bar integration.
@@ -19,6 +21,7 @@ export default function (options) {
     let analysisRoot = null;
     let navigation = null;
     let refreshTimer = null;
+    let changedAt = 0;
 
     const showScript = async script => {
         const Blockly = await getBlockly();
@@ -64,13 +67,14 @@ export default function (options) {
     };
 
     const updateDisplay = () => {
-        const metrics = analyzeProject(vm.runtime);
+        const showComplexity = getSetting('show_complexity_score');
+        const metrics = showComplexity ? analyzeProject(vm.runtime) : countProject(vm.runtime);
         if (display) {
             const parts = [];
             if (getSetting('show_block_count')) parts.push(msg('blocks', {num: metrics.blockCount}));
             if (getSetting('show_costume_count')) parts.push(msg('costumes', {num: metrics.costumeCount}));
             if (getSetting('show_sound_count')) parts.push(msg('sounds', {num: metrics.soundCount}));
-            if (getSetting('show_complexity_score')) {
+            if (showComplexity) {
                 parts.push(msg('complexity-menu', {score: metrics.complexityScore}));
             }
             display.textContent = parts.length ? parts.join(' · ') : msg('analysis-short');
@@ -85,9 +89,19 @@ export default function (options) {
         }
     };
 
+    const settleThenRun = () => {
+        const wait = changedAt + SETTLE_MS - Date.now();
+        if (wait > 0) {
+            refreshTimer = setTimeout(settleThenRun, wait);
+            return;
+        }
+        refreshTimer = null;
+        runWhenIdle();
+    };
+
     const scheduleUpdate = () => {
-        clearTimeout(refreshTimer);
-        refreshTimer = setTimeout(runWhenIdle, 500);
+        changedAt = Date.now();
+        if (!refreshTimer) refreshTimer = setTimeout(settleThenRun, SETTLE_MS);
     };
 
     vm.on('PROJECT_CHANGED', scheduleUpdate);

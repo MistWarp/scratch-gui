@@ -1,4 +1,5 @@
-import {analyzeProject} from '../../../src/lib/menu-bar/block-count-analysis';
+import initBlockCount, {analyzeProject} from '../../../src/lib/menu-bar/block-count-analysis';
+import {countProject} from '../../../src/lib/menu-bar/project-analysis-data';
 
 const block = (id, opcode, extra = {}) => ({
     id,
@@ -71,6 +72,7 @@ test('analyzes original targets, nested substacks, and cyclic references once', 
         longestScript: 5
     });
     expect(result.scripts[0]).toMatchObject({targetName: 'Cat', length: 5, maxDepth: 2, controlCount: 2});
+    expect(countProject({targets: [stage, sprite, clone]})).toEqual({blockCount: 5, costumeCount: 3, soundCount: 1});
     expect(result.complexityScore).toBeGreaterThanOrEqual(0);
     expect(result.complexityScore).toBeLessThanOrEqual(100);
 });
@@ -156,4 +158,37 @@ test('recommendations name the sprite to look at', () => {
     expect(byId.nesting).toEqual({id: 'nesting', count: 2, sprite: 'Deep'});
     expect(byId.length).toEqual({id: 'length', count: 1, sprite: 'Long'});
     expect(byId.scripts).toEqual({id: 'scripts', count: 45, sprite: 'Busy'});
+});
+
+test('the menu bar count waits for edits to stop before counting again', () => {
+    jest.useFakeTimers();
+    const listeners = {};
+    const sprite = makeSprite('Cat', {scripts: 1, length: 2});
+    const vm = {
+        on: (name, listener) => {
+            listeners[name] = listener;
+        },
+        off: () => {},
+        runtime: {targets: [sprite], on: () => {}, off: () => {}}
+    };
+    const display = {addEventListener: () => {}, removeEventListener: () => {}};
+    const controller = initBlockCount({
+        vm,
+        display,
+        getSetting: id => id === 'show_block_count',
+        msg: (id, values) => `${id} ${values ? values.num : ''}`
+    });
+    expect(display.textContent).toBe('blocks 3');
+
+    sprite.blocks._blocks.extra = block('extra', 'motion_movesteps');
+    listeners.PROJECT_CHANGED();
+    jest.advanceTimersByTime(400);
+    listeners.PROJECT_CHANGED();
+    jest.advanceTimersByTime(400);
+    expect(display.textContent).toBe('blocks 3');
+    jest.advanceTimersByTime(2100);
+    expect(display.textContent).toBe('blocks 4');
+
+    controller.destroy();
+    jest.useRealTimers();
 });
