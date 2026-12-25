@@ -122,6 +122,51 @@ test.each([
     expect(request).not.toHaveBeenCalled();
 });
 
+const EXTENSION_SOURCE = `https://api.mistwarp.org/v1/projects/p17/extensions/${'b1'.repeat(32)}/source`;
+
+test.each([
+    ['Safari', `browserDisclaimer@${EXTENSION_SOURCE}:5346:30\nglobal code@${EXTENSION_SOURCE}:8076:3`],
+    ['Chromium with an access key',
+        `ReferenceError: ScratchBlocks is not defined\n    at new Ext (${EXTENSION_SOURCE}?k=secret:5346:30)`]
+])('skips errors from an extension saved with a project: %s', (_, stack) => {
+    const {reportSiteError, request} = load();
+    reportSiteError({message: 'Can\'t find variable: ScratchBlocks', name: 'ReferenceError', stack, kind: 'rejection'});
+    expect(request).not.toHaveBeenCalled();
+});
+
+test('still reports MistWarp code called from an extension saved with a project', () => {
+    const {reportSiteError, request} = load();
+    reportSiteError({
+        message: 'boom',
+        stack: `emit@https://mistwarp.org/assets/api.js:1:2\nrun@${EXTENSION_SOURCE}:4:9`
+    });
+    expect(request).toHaveBeenCalledTimes(1);
+});
+
+test.each(['Load failed', 'Failed to fetch'])('skips a rejected request nothing can be traced to: %s', message => {
+    const {reportSiteError, request} = load();
+    reportSiteError({message, name: 'TypeError', stack: `TypeError: ${message}`, kind: 'rejection'});
+    expect(request).not.toHaveBeenCalled();
+});
+
+test('still reports a missing MistWarp chunk that arrives without a stack', () => {
+    const {reportSiteError, request} = load();
+    const message = 'Failed to fetch dynamically imported module: https://mistwarp.org/assets/Project-C1T5GCNh.js';
+    reportSiteError({message, name: 'TypeError', stack: `TypeError: ${message}`, kind: 'rejection'});
+    expect(request).toHaveBeenCalledTimes(1);
+});
+
+test('still reports a rejected request made by a MistWarp bundle', () => {
+    const {reportSiteError, request} = load();
+    reportSiteError({
+        message: 'Load failed',
+        name: 'TypeError',
+        stack: 'load@https://mistwarp.org/assets/api-Dkeazk7Z.js:1:2',
+        kind: 'rejection'
+    });
+    expect(request).toHaveBeenCalledTimes(1);
+});
+
 test.each([
     ['called from an extension', 'Error: boom\n    at Runtime.emit (https://mistwarp.org/assets/api.js:1:2)\n    at Ext.run (mistwarp-extension:///2.js:4:9)'],
     ['compiled by MistWarp', 'Error: boom\n    at eval (eval at F (https://mistwarp.org/assets/api.js:1340:234), <anonymous>:99:54)'],

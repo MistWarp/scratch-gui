@@ -147,6 +147,8 @@ const BROWSER_EXTENSION_FRAME = /(?:chrome|moz|safari|safari-web)-extension:\/\/
 
 const NAMED_OR_SAFARI_BLOB_EXTENSION_FRAME = /mistwarp-extension:\/\/\/|(?:^|[@(\s])blob:https?:\/\//;
 
+const PROJECT_EXTENSION_SOURCE_FRAME = /\/projects\/[^/\s]+\/extensions\/[0-9a-f]{64}\/source(?:\?\S*)?:\d+:\d+/;
+
 const INJECTED_CHROMIUM_FRAME = /^\s*at (?:[^()]* \()?<anonymous>:\d+:\d+\)?\s*$/;
 
 const ERROR_PREFIX = /^(?:Uncaught\s+)?(?:[A-Za-z]*Error:\s*)?/;
@@ -163,15 +165,18 @@ const withoutErrorPrefixes = message => {
 
 const SANDBOXED_EXTENSION_ERROR = /^(?:[A-Za-z]*Error:\s*)+Uncaught\s/;
 
+const stackFrames = stack => String(stack || '')
+    .split('\n')
+    .filter(line => /:\d+:\d+\)?\s*$/.test(line));
+
 const isUnactionable = (message, stack) => {
     if (withoutErrorPrefixes(message) === 'Script error.') return true;
     if (/unsandboxed/i.test(message) || SANDBOXED_EXTENSION_ERROR.test(message)) return true;
-    const frames = String(stack || '')
-        .split('\n')
-        .filter(line => /:\d+:\d+\)?\s*$/.test(line));
+    const frames = stackFrames(stack);
     if (frames.length === 0) return false;
     return BROWSER_EXTENSION_FRAME.test(frames[0]) ||
         NAMED_OR_SAFARI_BLOB_EXTENSION_FRAME.test(frames[0]) ||
+        PROJECT_EXTENSION_SOURCE_FRAME.test(frames[0]) ||
         frames.every(frame => INJECTED_CHROMIUM_FRAME.test(frame));
 };
 
@@ -233,10 +238,19 @@ const isMachineTranslated = () => {
     }
 };
 
+const NETWORK_FAILURE_MESSAGE = /^(failed to fetch|load failed|networkerror when attempting to fetch resource|network error|the internet connection appears to be offline)/i;
+
+const isUntraceableNetworkFailure = (message, stack) => (
+    NETWORK_FAILURE_MESSAGE.test(message) &&
+    !message.includes('dynamically imported module') &&
+    stackFrames(stack).length === 0
+);
+
 const isOutsideMistWarp = (message, name, stack, kind) => (
     BROWSER_NOISE.test(message) ||
     name === 'AbortError' ||
     (kind === 'rejection' && message === 'Unhandled promise rejection' && !stack) ||
+    (kind === 'rejection' && isUntraceableNetworkFailure(message, stack)) ||
     (DETACHED_NODE.test(message) && isMachineTranslated())
 );
 
@@ -271,8 +285,6 @@ const NON_ACTIONABLE_CODES = new Set([
 ]);
 
 const EXPECTED_CAUGHT_MESSAGES = /^(Your live editing access ended\.|The (?:open )?workspace changed\.|Upload cancelled$|Add a short note)/;
-
-const NETWORK_FAILURE_MESSAGE = /^(failed to fetch|load failed|networkerror when attempting to fetch resource|network error|the internet connection appears to be offline)/i;
 
 const FIRST_PARTY_EXTENSION_HOST = /(?:^|\.)(?:mistwarp\.org|mistium\.com|rotur\.dev)$/i;
 
