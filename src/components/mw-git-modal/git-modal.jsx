@@ -1030,8 +1030,8 @@ class GitModalComponent extends React.Component {
                                     />
                                 )}
                             </Button>
-                            <a
-                                className={styles.primaryButton}
+                            <Button
+                                variant="primary"
                                 href={roturGitCode.verificationUri}
                                 rel="noopener noreferrer"
                                 target="_blank"
@@ -1042,7 +1042,7 @@ class GitModalComponent extends React.Component {
                                     description="Link to the page where the Rotur Git code is entered"
                                     id="mw.git.rotur.connectOpen"
                                 />
-                            </a>
+                            </Button>
                             <Button
                                 variant="secondary"
                                 onClick={this.props.onRoturCancelConnect}

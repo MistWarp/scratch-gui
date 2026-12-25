@@ -3,21 +3,27 @@
   inset: 0;
   z-index: 8000;
   overflow-y: auto;
-  background-color: var(--ui-modal-overlay);
-  color: var(--ui-modal-foreground);
+  background-color: rgba(0, 0, 0, 0.2);
+  color: var(--text-primary);
 }
 
 .modal {
   box-sizing: border-box;
+  width: fit-content;
   max-width: calc(100vw - 2rem);
   margin: 100px auto;
   outline: none;
-  border: 4px solid var(--ui-white-transparent);
-  padding: 0;
+  border: 1px solid var(--ui-black-transparent);
   border-radius: 0.5rem;
+  background: var(--ui-modal-background);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16), 0 2px 8px rgba(0, 0, 0, 0.08);
   user-select: none;
   font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
   overflow: hidden;
+}
+
+.modal.dialog {
+  width: 440px;
 }
 
 .modal * {
@@ -26,49 +32,50 @@
 
 .header {
   display: flex;
-  flex-wrap: nowrap;
-  width: 100%;
-  height: 3.125rem;
-  background-color: var(--ui-modal-header-background);
-  color: var(--ui-modal-header-foreground);
-  font-size: 1rem;
-  font-weight: normal;
-}
-
-.header-item {
-  display: flex;
   align-items: center;
-  padding: 1rem;
-  user-select: none;
+  height: 44px;
+  padding-inline: 16px 6px;
+  border-bottom: 1px solid var(--ui-black-transparent);
+  background-color: var(--ui-primary);
 }
 
 .header-title {
-  flex-grow: 1;
+  flex: 1;
   min-width: 0;
-  justify-content: center;
-  letter-spacing: 0.4px;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: default;
 }
 
-[dir="ltr"] .header-title {
-  padding-left: 3.5rem;
-}
-
-[dir="rtl"] .header-title {
-  padding-right: 3.5rem;
-}
-
 .header-close {
+  display: flex;
   flex-shrink: 0;
-  justify-content: flex-end;
-  z-index: 1;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.header-close:hover {
+  background: var(--red-primary);
+  color: white;
+}
+
+.header-close:focus-visible {
+  outline: 2px solid var(--looks-secondary);
+  outline-offset: -2px;
 }
 
 .modal-content {
   background-color: var(--ui-modal-background);
-  color: var(--ui-modal-foreground);
-}
-
-.close-icon {
-  transform: rotate(45deg);
+  color: var(--text-primary);
 }

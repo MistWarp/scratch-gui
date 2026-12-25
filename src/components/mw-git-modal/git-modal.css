@@ -891,7 +891,7 @@
         padding-block: $history-gutter;
     }
 
-    .branches form .primaryButton {
+    .branches form button {
         width: 100%;
         justify-content: center;
     }

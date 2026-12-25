@@ -378,6 +378,11 @@
         overflow: visible;
     }
 
+    .preview {
+        border-inline-start: 0;
+        border-top: 1px solid $ui-black-transparent;
+    }
+
     .folder-row,
     .file {
         min-height: 40px;
@@ -391,9 +396,4 @@
 
 .preview-buttons > * {
     flex: 1;
-
-    .preview {
-        border-inline-start: 0;
-        border-top: 1px solid $ui-black-transparent;
-    }
 }

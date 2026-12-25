@@ -52,7 +52,7 @@ const PromptComponent = props => (
         onRequestClose={props.onCancel}
         id="promptModal"
     >
-        <Box className={windowStyles.body}>
+        <Box className={classNames(styles.body, windowStyles.body)}>
             <label className={windowStyles.field}>
                 {props.label}
                 <input
@@ -68,7 +68,7 @@ const PromptComponent = props => (
             {props.showVariableOptions ?
                 <React.Fragment>
                     {props.isStage ?
-                        <div className={windowStyles.hint}>
+                        <div className={classNames(styles.infoMessage, windowStyles.hint)}>
                             {props.showListMessage ? (
                                 <FormattedMessage
                                     {...messages.listAvailableToAllSpritesMessage}
@@ -111,7 +111,7 @@ const PromptComponent = props => (
                             </label>
                         </Box>}
                     {props.showCloudOption ?
-                        <Box>
+                        <Box className={styles.cloudOption}>
                             <label
                                 className={classNames(windowStyles.choice, {
                                     [styles.disabledLabel]: !props.canAddCloudVariable
@@ -131,7 +131,7 @@ const PromptComponent = props => (
                 </React.Fragment> : null}
 
             {props.cloudSelected && !props.isAddingCloudVariableScratchSafe && (
-                <Box className={windowStyles.hint}>
+                <Box className={classNames(styles.infoMessage, windowStyles.hint)}>
                     <FormattedMessage
                         // eslint-disable-next-line max-len
                         defaultMessage="If you make this cloud variable, the project will exceed Scratch's limit of {number} variables, and some variables will not function if you upload the project to Scratch."
@@ -146,7 +146,7 @@ const PromptComponent = props => (
             )}
 
             {props.cloudSelected && props.canAddCloudVariable && (
-                <Box className={windowStyles.hint}>
+                <Box className={classNames(styles.infoMessage, windowStyles.hint)}>
                     {isScratchDesktop() ? (
                         <FormattedMessage
                             // eslint-disable-next-line max-len

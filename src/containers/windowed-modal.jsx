@@ -163,8 +163,9 @@ class WindowedModal extends React.Component {
             if (!this.fittedToContent && !this.window.isMaximized) {
                 this.fittedToContent = true;
                 this.window.y = Math.max(16, Math.round((window.innerHeight - desiredHeight) / 2));
-                this.window.element.style.top = `${this.window.y}px`;
             }
+            this.window.y = Math.max(16, Math.min(this.window.y, window.innerHeight - desiredHeight - 16));
+            this.window.element.style.top = `${this.window.y}px`;
         });
     }
     

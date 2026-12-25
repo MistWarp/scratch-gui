@@ -89,6 +89,7 @@ const PlaybackStep = props => (
         </Box>
         <Box className={styles.buttonRow}>
             <Button
+                className={styles.rerecordButton}
                 variant="secondary"
                 onClick={props.onBack}
             >

@@ -1,7 +1,31 @@
+.body {
+    overflow-wrap: anywhere;
+}
+
+.info-message {
+    font-weight: 400;
+}
+
 .options-row {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem 1.25rem;
+}
+
+.options-row label,
+.cloud-option label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+}
+
+.cloud-option {
+    margin: 0;
+}
+
+.options-row + .cloud-option {
+    margin-top: 0.75rem;
 }
 
 .disabled-label {

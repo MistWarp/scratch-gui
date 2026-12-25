@@ -26,7 +26,7 @@ describe('addon modals', () => {
         expect(overlay.querySelector('.addon-modal .addon-header .addon-headerTitle').innerText).toBe('Create Folder');
         const input = overlay.querySelector('input');
         input.value = 'Enemies';
-        overlay.querySelectorAll('button')[1].click();
+        overlay.querySelectorAll('.addon-modalContent button')[1].click();
         await expect(answer).resolves.toBe('Enemies');
         expect(document.querySelector('.addon-overlay')).toBeNull();
     });
