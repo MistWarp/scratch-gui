@@ -28,11 +28,11 @@
     min-width: 0;
     padding: 0 0.75rem 0 2.25rem;
     font-family: inherit;
-    font-size: 0.75rem;
+    font-size: $text-small;
     color: $text-primary;
     background: $ui-tertiary;
     border: 1px solid $ui-black-transparent;
-    border-radius: 10px;
+    border-radius: $radius;
     outline: none;
     transition: border-color 0.2s ease;
 }
@@ -50,20 +50,20 @@
     width: 100%;
     padding: 1.25rem 1rem;
     text-align: center;
-    font-size: 0.75rem;
+    font-size: $text-small;
     color: $text-primary;
 }
 
 .status-hint {
     margin-top: calc($space / 2);
-    font-size: 0.75rem;
+    font-size: $text-small;
     color: $text-primary-transparent;
 }
 
 .error-message {
     margin-top: calc($space / 2);
     font-family: monospace;
-    font-size: 0.75rem;
+    font-size: $text-small;
     word-break: break-word;
 }
 
@@ -75,11 +75,11 @@
     margin: calc($space / 2);
     padding: 0 0.75rem;
     border: 1px solid $ui-black-transparent;
-    border-radius: 10px;
+    border-radius: $radius;
     background: $ui-white;
     color: $text-primary;
     font-family: inherit;
-    font-size: 0.75rem;
+    font-size: $text-small;
     cursor: pointer;
     transition: border-color 0.15s ease;
 }

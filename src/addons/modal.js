@@ -1,8 +1,17 @@
 // Based on
 // https://github.com/ScratchAddons/ScratchAddons/blob/master/addon-api/content-script/modal.js
 
-import closeIcon from '../components/close-button/icon--close.svg';
+import buttonStyles from '../components/button/button.css';
+import windowStyles from '../css/window.css';
 import styles from './modal.css';
+
+const CLOSE_ICON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M18 6 6 18"/>
+        <path d="m6 6 12 12"/>
+    </svg>`;
+
+const BUTTON_CLASS = `${buttonStyles.outlinedButton} ${buttonStyles.variantButton} ${buttonStyles.sizeMedium}`;
 
 export const createEditorModal = (tab, title, {isOpen = false} = {}) => {
     const container = Object.assign(document.createElement('div'), {
@@ -22,24 +31,18 @@ export const createEditorModal = (tab, title, {isOpen = false} = {}) => {
     modal.appendChild(header);
     header.appendChild(
         Object.assign(document.createElement('div'), {
-            className: `${styles.headerItem} ${styles.headerTitle}`,
+            className: styles.headerTitle,
             innerText: title
         })
     );
-    const closeContainer = Object.assign(document.createElement('div'), {
-        className: `${styles.headerItem} ${styles.headerClose}`
+    const closeButton = Object.assign(document.createElement('button'), {
+        type: 'button',
+        className: styles.headerClose,
+        title: 'Close',
+        innerHTML: CLOSE_ICON
     });
-    header.appendChild(closeContainer);
-    const closeButton = Object.assign(document.createElement('div'), {
-        className: tab.scratchClass('close-button_close-button', 'close-button_large')
-    });
-    closeContainer.appendChild(closeButton);
-    closeButton.appendChild(
-        Object.assign(document.createElement('img'), {
-            className: `${tab.scratchClass('close-button_close-icon')} ${styles.closeIcon}`,
-            src: closeIcon
-        })
-    );
+    closeButton.setAttribute('aria-label', 'Close');
+    header.appendChild(closeButton);
     const content = Object.assign(document.createElement('div'), {
         className: styles.modalContent
     });
@@ -61,15 +64,17 @@ export const createEditorModal = (tab, title, {isOpen = false} = {}) => {
 
 const createButtonRow = tab => {
     const buttonRow = Object.assign(document.createElement('div'), {
-        className: tab.scratchClass('prompt_button-row')
+        className: windowStyles.footer
     });
     const cancelButton = Object.assign(document.createElement('button'), {
-        className: tab.scratchClass('prompt_cancel-button'),
+        type: 'button',
+        className: `${BUTTON_CLASS} ${buttonStyles.variantSecondary}`,
         innerText: tab.scratchMessage('gui.prompt.cancel')
     });
     buttonRow.appendChild(cancelButton);
     const okButton = Object.assign(document.createElement('button'), {
-        className: tab.scratchClass('prompt_ok-button'),
+        type: 'button',
+        className: `${BUTTON_CLASS} ${buttonStyles.variantPrimary}`,
         innerText: tab.scratchMessage('gui.prompt.ok')
     });
     buttonRow.appendChild(okButton);
@@ -84,12 +89,11 @@ export const confirm = (tab, title, message, {useEditorClasses = false} = {}) =>
     });
     const mode = tab.editorMode !== null && useEditorClasses ? 'editor' : tab.clientVersion;
     if (mode === 'editor') {
-        container.classList.add(tab.scratchClass('prompt_modal-content'));
-        content.classList.add(tab.scratchClass('prompt_body'));
+        container.classList.add(styles.dialog);
+        content.classList.add(windowStyles.body);
     }
     content.appendChild(
         Object.assign(document.createElement('div'), {
-            className: tab.scratchClass('prompt_label'),
             innerText: message
         })
     );
@@ -110,7 +114,7 @@ export const confirm = (tab, title, message, {useEditorClasses = false} = {}) =>
         cancelButton.addEventListener('click', cancel);
         okButton.addEventListener('click', ok);
         container.addEventListener('keydown', e => {
-            if (e.key === 'Enter') ok();
+            if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') ok();
             if (e.key === 'Escape') cancel();
         });
     });
@@ -122,16 +126,16 @@ export const prompt = (tab, title, message, defaultValue = '', {useEditorClasses
         useEditorClasses: useEditorClasses,
         useSizesClass: true
     });
-    container.classList.add(tab.scratchClass('prompt_modal-content'));
-    content.classList.add(tab.scratchClass('prompt_body'));
+    container.classList.add(styles.dialog);
+    content.classList.add(windowStyles.body);
     content.appendChild(
         Object.assign(document.createElement('div'), {
-            className: tab.scratchClass('prompt_label'),
+            className: windowStyles.field,
             innerText: message
         })
     );
     const input = Object.assign(document.createElement('input'), {
-        className: tab.scratchClass('prompt_variable-name-text-input'),
+        className: windowStyles.input,
         value: defaultValue
     });
     content.appendChild(input);
@@ -153,7 +157,7 @@ export const prompt = (tab, title, message, defaultValue = '', {useEditorClasses
         cancelButton.addEventListener('click', cancel);
         okButton.addEventListener('click', ok);
         container.addEventListener('keydown', e => {
-            if (e.key === 'Enter') ok();
+            if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') ok();
             if (e.key === 'Escape') cancel();
         });
     });

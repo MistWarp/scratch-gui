@@ -6,7 +6,6 @@ import {defineMessages, injectIntl, intlShape} from 'react-intl';
 
 import LibraryItem from '../../containers/library-item.jsx';
 import Modal from '../../containers/windowed-modal.jsx';
-import Divider from '../divider/divider.jsx';
 import Filter from '../filter/filter.jsx';
 import TagButton from '../../containers/tag-button.jsx';
 import Spinner from '../spinner/spinner.jsx';
@@ -282,31 +281,20 @@ class LibraryComponent extends React.Component {
                         <div className={styles.filterBar}>
                             {this.props.filterable && (
                                 <Filter
-                                    className={classNames(
-                                        styles.filterBarItem,
-                                        styles.filter
-                                    )}
+                                    className={styles.filter}
                                     filterQuery={this.state.filterQuery}
-                                    inputClassName={styles.filterInput}
                                     inputRef={this.setFilterInputRef}
                                     placeholderText={this.props.intl.formatMessage(messages.filterPlaceholder)}
                                     onChange={this.handleFilterChange}
                                     onClear={this.handleFilterClear}
                                 />
                             )}
-                            {this.props.filterable && this.props.tags && (
-                                <Divider className={classNames(styles.filterBarItem, styles.divider)} />
-                            )}
                             {this.props.tags &&
                                 <div className={styles.tagWrapper}>
                                     {tagListPrefix.concat(this.props.tags).map((tagProps, id) => (
                                         <TagButton
                                             active={this.state.selectedTag === tagProps.tag.toLowerCase()}
-                                            className={classNames(
-                                                styles.filterBarItem,
-                                                styles.tagButton,
-                                                tagProps.className
-                                            )}
+                                            className={tagProps.className}
                                             key={`tag-button-${id}`}
                                             onClick={this.handleTagClick}
                                             {...tagProps}

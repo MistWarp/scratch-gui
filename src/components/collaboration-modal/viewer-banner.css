@@ -1,3 +1,4 @@
+@import "../../css/units.css";
 @import "../../css/colors.css";
 
 .banner {
@@ -9,11 +10,11 @@
     align-items: center;
     gap: 0.5rem;
     padding: 0.4rem 0.75rem 0.4rem 0.875rem;
-    border-radius: 0.5rem;
+    border-radius: $radius;
     background: $looks-secondary;
     color: $accent-foreground;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-    font-size: 0.8125rem;
+    font-size: $text-body;
     font-weight: 600;
     transform: translateX(-50%);
     pointer-events: auto;
@@ -42,7 +43,7 @@
     gap: 0.3rem;
     padding: 0.25rem 0.6rem;
     border: 0;
-    border-radius: 0.375rem;
+    border-radius: $radius;
     background: rgba(255, 255, 255, 0.92);
     color: #333333;
     font: inherit;

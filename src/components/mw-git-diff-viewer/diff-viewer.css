@@ -1,10 +1,11 @@
+@import "../../css/units.css";
 @import "../../css/colors.css";
 
 .viewer {
     display: flex;
     flex-direction: column;
     border: 1px solid $ui-black-transparent;
-    border-radius: 8px;
+    border-radius: $radius;
     overflow: hidden;
     background: $ui-primary;
 }
@@ -14,7 +15,7 @@
     text-align: center;
     color: $text-primary;
     opacity: 0.7;
-    font-size: 0.85rem;
+    font-size: $text-body;
 }
 
 .fileHeader {
@@ -24,7 +25,7 @@
     padding: 0.5rem 0.75rem;
     background: $ui-tertiary;
     border-bottom: 1px solid $ui-black-transparent;
-    font-size: 0.8rem;
+    font-size: $text-small;
 }
 
 .filePath {
@@ -53,7 +54,7 @@
 .code {
     overflow-x: auto;
     font-family: monospace;
-    font-size: 0.8rem;
+    font-size: $text-small;
     line-height: 1.5;
 }
 
@@ -65,7 +66,7 @@
     padding: 0.15rem 0.5rem;
     color: #5b6b9e;
     background: color-mix(in srgb, $looks-secondary 12%, transparent);
-    font-size: 0.75rem;
+    font-size: $text-small;
     white-space: pre;
 }
 

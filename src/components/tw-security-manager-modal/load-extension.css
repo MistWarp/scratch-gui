@@ -1,4 +1,5 @@
 @import "../../css/colors.css";
+@import "../../css/units.css";
 
 .code,
 .unsandboxed-container,
@@ -15,10 +16,9 @@
     margin-right: 8px;
 }
 .unsandboxed-warning {
-    padding: 0.5rem;
-    border-radius: 0.25rem;
-    background-color: rgba(255, 81, 81, 0.25);
-    border: 1px solid red;
+    padding: 0.5rem 0.75rem;
+    border-radius: $radius;
+    background-color: color-mix(in srgb, $status-danger 12%, transparent);
 }
 
 .host {

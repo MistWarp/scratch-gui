@@ -26,15 +26,13 @@ const PHASES = keyMirror({
 
 const ConnectionModalComponent = props => (
     <Modal
-        className={styles.modalContent}
         contentLabel={props.name}
-        headerClassName={styles.header}
         headerImage={props.connectionSmallIconURL}
         id="connectionModal"
         onHelp={props.onHelp}
         onRequestClose={props.onCancel}
+        fitContent
         width={500}
-        height={400}
     >
         <Box className={styles.body}>
             {props.phase === PHASES.scanning && !props.useAutoScan && <ScanningStep {...props} />}

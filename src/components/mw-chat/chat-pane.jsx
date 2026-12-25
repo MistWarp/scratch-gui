@@ -3,6 +3,7 @@ import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React, {useEffect, useRef, useState} from 'react';
 import {defineMessages, injectIntl, intlShape} from 'react-intl';
+import Button from '../button/button.jsx';
 import {
     ArrowLeft,
     Blocks,
@@ -417,14 +418,13 @@ const SignedOut = ({intl, onSignIn}) => (
         <span className={styles.emptyIcon}><MessagesSquare size={22} /></span>
         <p className={styles.emptyTitle}>{intl.formatMessage(messages.signedOutTitle)}</p>
         <p className={styles.emptyBody}>{intl.formatMessage(messages.signedOutBody)}</p>
-        <button
-            type="button"
-            className={styles.primary}
+        <Button
+            variant="primary"
             onClick={onSignIn}
         >
             <LogIn size={16} />
             {intl.formatMessage(messages.signIn)}
-        </button>
+        </Button>
     </div>
 );
 
@@ -436,11 +436,10 @@ SignedOut.propTypes = {
 const Failed = ({error, intl, onRetry}) => (
     <div className={classNames(styles.empty, styles.fill)}>
         <p className={styles.emptyTitle}>{error || intl.formatMessage(messages.connectFailed)}</p>
-        <button
-            type="button"
-            className={styles.primary}
+        <Button
+            variant="primary"
             onClick={onRetry}
-        >{intl.formatMessage(messages.retry)}</button>
+        >{intl.formatMessage(messages.retry)}</Button>
     </div>
 );
 

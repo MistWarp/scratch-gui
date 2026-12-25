@@ -1,8 +1,11 @@
+import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React from 'react';
+import Button from '../button/button.jsx';
 import Box from '../box/box.jsx';
 import Modal from '../../containers/windowed-modal.jsx';
 import {describePermission, categoryLabel} from '../../lib/rotur/permission-descriptions.js';
+import windowStyles from '../../css/window.css';
 import styles from '../tw-security-manager-modal/security-manager-modal.css';
 
 const groupScopes = scopes => {
@@ -19,47 +22,43 @@ const RoturConsentBody = props => {
     const groups = groupScopes(data.scopes || []);
     if (type === 'share') {
         return (
-            <Box className={styles.body}>
+            <Box className={classNames(windowStyles.body, styles.body)}>
                 <h2>{'Show activity on your profile?'}</h2>
                 <p>
                     {`"${data.name || 'This project'}" wants to show that you're using it on your Rotur profile`}
                     {data.username ? ` (@${data.username}).` : '.'}
                 </p>
                 <Box className={styles.buttons}>
-                    <button
-                        type="button"
-                        className={styles.blockButton}
+                    <Button
+                        variant="dangerOutline"
                         onClick={props.onBlocked}
                     >
                         {'Block this project'}
-                    </button>
-                    <button
-                        type="button"
-                        className={styles.denyButton}
+                    </Button>
+                    <Button
+                        variant="secondary"
                         onClick={props.onShareNo}
                     >
                         {'Not now'}
-                    </button>
-                    <button
-                        type="button"
-                        className={styles.allowButton}
+                    </Button>
+                    <Button
+                        variant="primary"
                         onClick={props.onShareAll}
                     >
                         {'Allow all projects'}
-                    </button>
-                    <button
-                        type="button"
-                        className={styles.allowButton}
+                    </Button>
+                    <Button
+                        variant="primary"
                         onClick={props.onShareThis}
                     >
                         {'Just this project'}
-                    </button>
+                    </Button>
                 </Box>
             </Box>
         );
     }
     return (
-        <Box className={styles.body}>
+        <Box className={classNames(windowStyles.body, styles.body)}>
             {type === 'confirm' ? (
                 <React.Fragment>
                     <h2>{'Confirm account action'}</h2>
@@ -95,27 +94,24 @@ const RoturConsentBody = props => {
             )}
 
             <Box className={styles.buttons}>
-                <button
-                    type="button"
-                    className={styles.blockButton}
+                <Button
+                    variant="dangerOutline"
                     onClick={props.onBlocked}
                 >
                     {'Block this project'}
-                </button>
-                <button
-                    type="button"
-                    className={styles.denyButton}
+                </Button>
+                <Button
+                    variant="secondary"
                     onClick={props.onDenied}
                 >
                     {type === 'confirm' ? 'Cancel' : 'Not now'}
-                </button>
-                <button
-                    type="button"
-                    className={styles.allowButton}
+                </Button>
+                <Button
+                    variant="primary"
                     onClick={props.onAllowed}
                 >
                     {type === 'confirm' ? 'Allow once' : 'Connect'}
-                </button>
+                </Button>
             </Box>
         </Box>
     );
@@ -124,7 +120,8 @@ const RoturConsentBody = props => {
 const RoturConsentModal = props => (
     <Modal
         modal
-        className={styles.modalContent}
+        fitContent
+        width={480}
         onRequestClose={props.type === 'share' ? props.onShareNo : props.onDenied}
         contentLabel="Rotur"
         id="roturconsentmodal"

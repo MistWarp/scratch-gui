@@ -211,7 +211,7 @@ const installBlocklyContextMenuIcons = ScratchBlocks => {
             const item = menu.getChildAt(i);
             if (!item) continue;
             const icon = createContextMenuIconElement(iconForBlocklyOption(options[i], ScratchBlocks, targetBlock));
-            item.setContent([icon, document.createTextNode(String(options[i].text))]);
+            item.setContent([icon, document.createTextNode(item.getCaption())]);
         }
         return menu;
     };

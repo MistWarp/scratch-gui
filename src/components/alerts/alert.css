@@ -8,7 +8,7 @@
     flex-direction: row;
     overflow: hidden;
     justify-content: flex-start;
-    border-radius: $space;
+    border-radius: $radius;
     padding-top: .875rem;
     padding-bottom: .875rem;
     padding-left: 1rem;
@@ -44,7 +44,7 @@
 .alert-message {
     color: $text-primary;
     font-weight: 600;
-    font-size: .8125rem;
+    font-size: $text-body;
     line-height: .875rem;
     display: flex;
     align-items: center;
@@ -71,7 +71,7 @@
     min-height: 2rem;
     width: 6.5rem;
     padding: 0.55rem 0.9rem;
-    border-radius: 6px;
+    border-radius: $radius;
     background: $looks-secondary;
     color: $accent-foreground;
     border: none;
@@ -81,7 +81,7 @@
     align-items: center;
     align-self: stretch;
     outline-style:none;
-    font-size: 0.875rem;
+    font-size: $text-body;
     font-weight: 700;
 }
 

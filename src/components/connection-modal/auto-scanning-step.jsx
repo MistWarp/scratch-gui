@@ -1,6 +1,7 @@
 import {FormattedMessage} from 'react-intl';
 import PropTypes from 'prop-types';
 import React from 'react';
+import Button from '../button/button.jsx';
 import keyMirror from 'keymirror';
 import classNames from 'classnames';
 
@@ -113,9 +114,8 @@ const AutoScanningStep = props => {
             />
             <Box className={classNames(styles.bottomAreaItem, styles.buttonRow)}>
                 {props.phase === PHASES.prescan && (
-                    <button
-                        type="button"
-                        className={styles.connectionButton}
+                    <Button
+                        variant="primary"
                         onClick={props.onStartScan}
                     >
                         <FormattedMessage
@@ -123,24 +123,22 @@ const AutoScanningStep = props => {
                             description="Button in prompt for starting a search"
                             id="gui.connection.auto-scanning.start-search"
                         />
-                    </button>
+                    </Button>
                 )}
                 {props.phase === PHASES.pressbutton && (
                     <div className={styles.segmentedButton}>
-                        <button
-                            type="button"
+                        <Button
                             disabled
-                            className={styles.connectionButton}
+                            variant="primary"
                         >
                             <FormattedMessage
                                 defaultMessage="Searching..."
                                 description="Label indicating that search is in progress"
                                 id="gui.connection.connecting-searchbutton"
                             />
-                        </button>
-                        <button
-                            type="button"
-                            className={styles.connectionButton}
+                        </Button>
+                        <Button
+                            variant="primary"
                             onClick={props.onRefresh}
                         >
                             <img
@@ -148,17 +146,15 @@ const AutoScanningStep = props => {
                                 src={closeIcon}
                                 draggable={false}
                             />
-                        </button>
+                        </Button>
                     </div>
                 )}
                 {props.phase === PHASES.notfound && (
-                    <button
-                        type="button"
-                        className={styles.connectionButton}
+                    <Button
+                        variant="primary"
                         onClick={props.onRefresh}
                     >
                         <img
-                            className={styles.buttonIconLeft}
                             src={backIcon}
                             draggable={false}
                         />
@@ -167,12 +163,12 @@ const AutoScanningStep = props => {
                             description="Button in prompt for trying a device search again"
                             id="gui.connection.auto-scanning.try-again"
                         />
-                    </button>
+                    </Button>
                 )}
                 {showUpdate && (
-                    <button
-                        type="button"
-                        className={classNames(styles.bottomAreaItem, styles.connectionButton)}
+                    <Button
+                        className={styles.bottomAreaItem}
+                        variant="primary"
                         onClick={props.onUpdatePeripheral}
                     >
                         <FormattedMessage
@@ -181,11 +177,10 @@ const AutoScanningStep = props => {
                             id="gui.connection.auto-scanning.updatePeripheralButton"
                         />
                         <img
-                            className={styles.buttonIconRight}
                             src={enterUpdateIcon}
                             draggable={false}
                         />
-                    </button>
+                    </Button>
                 )}
             </Box>
         </Box>

@@ -7,7 +7,8 @@ import styles from './button.css';
 const variantClassNames = {
     primary: styles.variantPrimary,
     secondary: styles.variantSecondary,
-    danger: styles.variantDanger
+    danger: styles.variantDanger,
+    dangerOutline: styles.variantDangerOutline
 };
 
 const sizeClassNames = {
@@ -15,7 +16,7 @@ const sizeClassNames = {
     medium: styles.sizeMedium
 };
 
-const ButtonComponent = ({
+const ButtonComponent = React.forwardRef(({
     className,
     disabled,
     href,
@@ -28,7 +29,7 @@ const ButtonComponent = ({
     variant,
     children,
     ...props
-}) => {
+}, ref) => {
     const Icon = iconElem;
     const iconClass = classNames(iconClassName, styles.icon);
     const content = (
@@ -57,6 +58,7 @@ const ButtonComponent = ({
     if (href) {
         return (
             <a
+                ref={ref}
                 className={controlClassName}
                 href={disabled ? null : href}
                 aria-disabled={disabled}
@@ -70,6 +72,7 @@ const ButtonComponent = ({
 
     return (
         <button
+            ref={ref}
             className={controlClassName}
             type={type}
             disabled={disabled}
@@ -79,7 +82,9 @@ const ButtonComponent = ({
             {content}
         </button>
     );
-};
+});
+
+ButtonComponent.displayName = 'ButtonComponent';
 
 ButtonComponent.propTypes = {
     children: PropTypes.node,
@@ -92,7 +97,7 @@ ButtonComponent.propTypes = {
     onClick: PropTypes.func,
     size: PropTypes.oneOf(['small', 'medium']),
     type: PropTypes.oneOf(['button', 'reset', 'submit']),
-    variant: PropTypes.oneOf(['primary', 'secondary', 'danger'])
+    variant: PropTypes.oneOf(['primary', 'secondary', 'danger', 'dangerOutline'])
 };
 
 ButtonComponent.defaultProps = {

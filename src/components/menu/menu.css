@@ -135,7 +135,7 @@
     min-width: 186px;
     height: max-content;
     overflow: hidden;
-    border-radius: 8px;
+    border-radius: $radius;
 }
 
 .submenu.right {
@@ -152,7 +152,7 @@
     overflow-x: hidden;
     scrollbar-width: thin;
     scrollbar-color: $menu-bar-foreground $menu-bar-background;
-    border-radius: 8px;
+    border-radius: $radius;
     border: 1px solid $ui-black-transparent;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
 }
@@ -177,7 +177,7 @@
 
 .submenu>.menu::-webkit-scrollbar-thumb {
     background-color: $ui-black-transparent;
-    border-radius: 8px;
+    border-radius: $radius;
     border: 2px solid transparent;
     background-clip: content-box;
 }
@@ -193,7 +193,7 @@
         max-height: 70vh;
         overflow-y: auto;
         overflow-x: hidden;
-        border-radius: 12px;
+        border-radius: $radius;
         padding-bottom: 0.25rem;
         -webkit-overflow-scrolling: touch;
     }
@@ -234,7 +234,7 @@
         width: 100%;
         min-width: 0;
         max-height: none;
-        border-radius: 8px;
+        border-radius: $radius;
         box-shadow: none;
     }
 }
@@ -250,7 +250,7 @@
         max-height: calc(100dvh - $menu-bar-height - 1rem);
         padding: 0.35rem;
         border: 1px solid $ui-black-transparent;
-        border-radius: 12px;
+        border-radius: $radius;
         overflow-x: hidden;
         overflow-y: auto;
         overscroll-behavior: contain;
@@ -310,7 +310,7 @@
         width: min(22rem, calc(100vw - 1rem));
         max-height: calc(100dvh - $menu-bar-height - 1rem);
         border: 1px solid $ui-black-transparent;
-        border-radius: 12px;
+        border-radius: $radius;
         box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
     }
 

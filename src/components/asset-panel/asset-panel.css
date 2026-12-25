@@ -8,7 +8,7 @@
     border: 1px solid $ui-black-transparent;
     background: $assets-background;
     font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-    font-size: 0.85rem;
+    font-size: $text-body;
 }
 
 [dir="ltr"] .wrapper {

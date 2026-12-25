@@ -5,7 +5,7 @@ import {defineMessages, injectIntl, intlShape} from 'react-intl';
 import RecordingStep from '../../containers/recording-step.jsx';
 import PlaybackStep from '../../containers/playback-step.jsx';
 import Modal from '../../containers/windowed-modal.jsx';
-import styles from './record-modal.css';
+import windowStyles from '../../css/window.css';
 
 const messages = defineMessages({
     title: {
@@ -18,11 +18,13 @@ const messages = defineMessages({
 const RecordModal = props => (
     <Modal
         modal
-        className={styles.modalContent}
+        id="recordModal"
+        fitContent
+        width={600}
         contentLabel={props.intl.formatMessage(messages.title)}
         onRequestClose={props.onCancel}
     >
-        <Box className={styles.body}>
+        <Box className={windowStyles.body}>
             {props.samples ? (
                 <PlaybackStep
                     encoding={props.encoding}

@@ -2,6 +2,7 @@
 import PropTypes from 'prop-types';
 import React from 'react';
 import {FormattedMessage, defineMessages, injectIntl, intlShape} from 'react-intl';
+import Button from '../button/button.jsx';
 import VM from 'scratch-vm';
 import {
     Backpack,
@@ -360,9 +361,8 @@ class GameItemsModalComponent extends React.Component {
                             type="file"
                             onChange={this.handleImageFileChange}
                         />
-                        <button
-                            className={styles.buttonSecondary}
-                            type="button"
+                        <Button
+                            variant="secondary"
                             onClick={() => this.fileInputRef.current && this.fileInputRef.current.click()}
                         >
                             <Upload size={14} />
@@ -379,11 +379,10 @@ class GameItemsModalComponent extends React.Component {
                                     id="mw.gameItemsModal.uploadImage"
                                 />
                             )}
-                        </button>
+                        </Button>
                         {formImage ? (
-                            <button
-                                className={styles.buttonDanger}
-                                type="button"
+                            <Button
+                                variant="dangerOutline"
                                 onClick={this.handleRemoveImage}
                             >
                                 <X size={14} />
@@ -392,7 +391,7 @@ class GameItemsModalComponent extends React.Component {
                                     description="Button to remove item image"
                                     id="mw.gameItemsModal.removeImage"
                                 />
-                            </button>
+                            </Button>
                         ) : null}
                     </div>
                 </div>
@@ -424,8 +423,8 @@ class GameItemsModalComponent extends React.Component {
                 ) : null}
 
                 <div style={{display: 'flex', gap: '0.5rem', marginTop: '0.5rem'}}>
-                    <button
-                        className={styles.buttonPrimary}
+                    <Button
+                        variant="primary"
                         type="submit"
                     >
                         <PackagePlus size={15} />
@@ -442,10 +441,9 @@ class GameItemsModalComponent extends React.Component {
                                 id="mw.gameItemsModal.submitNewItem"
                             />
                         )}
-                    </button>
-                    <button
-                        className={styles.buttonSecondary}
-                        type="button"
+                    </Button>
+                    <Button
+                        variant="secondary"
                         onClick={this.handleCancelForm}
                     >
                         <FormattedMessage
@@ -453,7 +451,7 @@ class GameItemsModalComponent extends React.Component {
                             description="Button to cancel item editing"
                             id="mw.gameItemsModal.cancel"
                         />
-                    </button>
+                    </Button>
                 </div>
             </form>
         );
@@ -501,19 +499,17 @@ class GameItemsModalComponent extends React.Component {
                             </h3>
                             <div style={{display: 'flex', gap: '0.5rem'}}>
                                 {this.isOnline() ? (
-                                    <button
-                                        className={styles.buttonSecondary}
-                                        type="button"
+                                    <Button
+                                        variant="secondary"
                                         disabled={publishing}
                                         onClick={this.handlePublishItems}
                                     >
                                         <Upload size={15} />
                                         {publishing ? 'Publishing…' : 'Publish to live'}
-                                    </button>
+                                    </Button>
                                 ) : null}
-                                <button
-                                    className={styles.buttonPrimary}
-                                    type="button"
+                                <Button
+                                    variant="primary"
                                     onClick={this.handleStartAdd}
                                 >
                                     <Plus size={15} />
@@ -522,7 +518,7 @@ class GameItemsModalComponent extends React.Component {
                                         description="Button to open add item form"
                                         id="mw.gameItemsModal.addItemButton"
                                     />
-                                </button>
+                                </Button>
                             </div>
                         </div>
                         <p style={{margin: 0, fontSize: '0.85rem'}}>
@@ -591,9 +587,8 @@ class GameItemsModalComponent extends React.Component {
                                                 </div>
                                             </div>
                                             <div className={styles.productActions}>
-                                                <button
-                                                    className={styles.buttonSecondary}
-                                                    type="button"
+                                                <Button
+                                                    variant="secondary"
                                                     onClick={() => this.handleStartEdit(item)}
                                                 >
                                                     <Edit2 size={13} />
@@ -602,10 +597,9 @@ class GameItemsModalComponent extends React.Component {
                                                         description="Button to edit an item"
                                                         id="mw.gameItemsModal.edit"
                                                     />
-                                                </button>
-                                                <button
-                                                    className={styles.buttonDanger}
-                                                    type="button"
+                                                </Button>
+                                                <Button
+                                                    variant="dangerOutline"
                                                     onClick={() => this.handleDeleteItem(item.id)}
                                                 >
                                                     <Trash2 size={13} />
@@ -614,7 +608,7 @@ class GameItemsModalComponent extends React.Component {
                                                         description="Button to delete an item"
                                                         id="mw.gameItemsModal.delete"
                                                     />
-                                                </button>
+                                                </Button>
                                             </div>
                                         </div>
                                     );

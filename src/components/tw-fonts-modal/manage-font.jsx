@@ -1,6 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import {injectIntl, intlShape, defineMessages, FormattedMessage} from 'react-intl';
+import Button from '../button/button.jsx';
 import bindAll from 'lodash.bindall';
 import {formatBytes} from '../../lib/utils/bytes';
 import downloadBlob from '../../lib/utils/download-blob';
@@ -68,26 +69,24 @@ class ManageFont extends React.Component {
                             ) : null}
                         </div>
                         <div className={styles.manageFontConfirmButtons}>
-                            <button
-                                type="button"
-                                className={styles.manageFontCancel}
+                            <Button
+                                variant="secondary"
                                 onClick={this.handleCancelDelete}
                             >
                                 <FormattedMessage
                                     defaultMessage="Cancel"
                                     id="general.cancel"
                                 />
-                            </button>
-                            <button
-                                type="button"
-                                className={styles.manageFontDelete}
+                            </Button>
+                            <Button
+                                variant="danger"
                                 onClick={this.handleConfirmDelete}
                             >
                                 <FormattedMessage
                                     defaultMessage="Delete font"
                                     id="tw.fonts.delete.action"
                                 />
-                            </button>
+                            </Button>
                         </div>
                     </div>
                 ) : <React.Fragment>

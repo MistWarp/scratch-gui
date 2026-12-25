@@ -1,3 +1,5 @@
+@import "../../css/units.css";
+
 .bell-wrap {
     position: relative;
     display: inline-flex;
@@ -15,7 +17,7 @@
     min-width: 16px;
     height: 16px;
     padding: 0 4px;
-    border-radius: 5px;
+    border-radius: $radius-small;
     background: #e25555;
     color: #fff;
     font-size: 10px;

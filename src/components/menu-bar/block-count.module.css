@@ -1,8 +1,10 @@
+@import "../../css/units.css";
+
 .sa-block-count-display {
   appearance: none;
   padding: 0.3rem 0.5rem;
   border: 0;
-  border-radius: 6px;
+  border-radius: $radius-small;
   background: transparent;
   color: inherit;
   font: inherit;

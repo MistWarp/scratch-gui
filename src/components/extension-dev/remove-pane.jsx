@@ -2,6 +2,7 @@
 import PropTypes from 'prop-types';
 import React, {useEffect, useMemo, useState} from 'react';
 import {injectIntl, intlShape} from 'react-intl';
+import Button from '../button/button.jsx';
 import {Download, Loader2, Trash2} from 'lucide-react';
 
 import messages from './messages.js';
@@ -195,18 +196,16 @@ const RemovePane = props => {
                     </button>
                 ) : null}
                 <span className={styles.tabSpacer} />
-                <button
-                    className={styles.secondaryButton}
+                <Button
+                    variant="secondary"
                     disabled={busy}
-                    type="button"
                     onClick={props.onCancel}
                 >
                     {intl.formatMessage(messages.cancel)}
-                </button>
-                <button
-                    className={styles.dangerButton}
+                </Button>
+                <Button
+                    variant="danger"
                     disabled={busy || !usage}
-                    type="button"
                     onClick={confirm}
                 >
                     {busy ? <Loader2
@@ -214,7 +213,7 @@ const RemovePane = props => {
                         className={styles.spin}
                     /> : <Trash2 size={15} />}
                     <span>{intl.formatMessage(busy ? messages.removing : messages.removeConfirm)}</span>
-                </button>
+                </Button>
             </div>
         </div>
     );

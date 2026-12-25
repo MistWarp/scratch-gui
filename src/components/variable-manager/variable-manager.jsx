@@ -937,14 +937,14 @@ const VariableManager = props => {
                     }
                     footer={
                         <ModalSidebarFooter>
-                            <button
-                                type="button"
+                            <Button
                                 className={styles.sidebarRefresh}
+                                variant="secondary"
                                 onClick={refresh}
                             >
                                 <RefreshCw size={15} />
                                 {intl.formatMessage(messages.refresh)}
-                            </button>
+                            </Button>
                         </ModalSidebarFooter>
                     }
                 >

@@ -1,6 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import {defineMessages, FormattedMessage, injectIntl, intlShape} from 'react-intl';
+import Button from '../button/button.jsx';
 import Box from '../box/box.jsx';
 import {
     BUILD_ID,
@@ -149,9 +150,8 @@ class UpdateToast extends React.Component {
                         />
                     )}
                 </div>
-                <button
-                    type="button"
-                    className={styles.laterButton}
+                <Button
+                    variant="secondary"
                     onClick={this.handleDismiss}
                 >
                     <FormattedMessage
@@ -159,10 +159,9 @@ class UpdateToast extends React.Component {
                         description="Button that hides the update notice without reloading"
                         id="mw.updateToast.later"
                     />
-                </button>
-                <button
-                    type="button"
-                    className={styles.reloadButton}
+                </Button>
+                <Button
+                    variant="primary"
                     onClick={this.handleReload}
                 >
                     <FormattedMessage
@@ -170,7 +169,7 @@ class UpdateToast extends React.Component {
                         description="Button to reload the page and get the latest version"
                         id="mw.updateToast.reload"
                     />
-                </button>
+                </Button>
             </Box>
         );
     }

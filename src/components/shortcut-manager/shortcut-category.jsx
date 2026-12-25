@@ -17,7 +17,6 @@ const ShortcutCategory = ({
         <h3 className={styles.sectionHeader}>
             {Icon && <Icon className={styles.sectionIcon} />}
             <span>{category}</span>
-            <div className={styles.sectionDivider} />
         </h3>
         {shortcuts.map(shortcut => (
             <ShortcutItem

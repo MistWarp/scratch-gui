@@ -58,11 +58,11 @@
     height: calc(2rem + 2px);
     padding: 0 $space;
     border: 1px solid transparent;
-    border-radius: 10px;
+    border-radius: $radius;
     background: transparent;
     color: $text-primary;
     font-family: inherit;
-    font-size: 0.75rem;
+    font-size: $text-small;
     font-weight: bold;
     cursor: pointer;
     user-select: none;
@@ -118,7 +118,7 @@
     height: calc(2rem + 2px);
     padding: 0;
     border: 1px solid $ui-black-transparent;
-    border-radius: 10px;
+    border-radius: $radius;
     background: none;
     color: $text-primary;
     cursor: pointer;

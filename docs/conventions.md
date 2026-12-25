@@ -81,6 +81,17 @@ Code outside `src/modules/storage` must not touch `localStorage` or `sessionStor
 - Write new components as function components with hooks. Class components remain in older editor code; convert them only when you are changing them substantially anyway.
 - Editor state that several components share lives in Redux (`src/reducers`). Community state lives in React context (`UserContext.jsx`) and component state.
 
+## Windows and dialogs
+
+Windows share one look with the editor panels, so build new ones from the shared pieces instead of styling them again:
+
+- `src/containers/windowed-modal.jsx` draws the frame. Pass `fitContent` for dialogs; leave it off only for windows with their own scrolling area.
+- `src/css/window.css` has the body, footer, field, input, textarea, choice, tabs, warning and error styles. Import it as `windowStyles`, above the component's own stylesheet.
+- `src/components/button/button.jsx` with a `variant` (`primary`, `secondary`, `danger`, `dangerOutline`) is the only text button. Use one primary button per view.
+- `src/components/modal-sidebar` is the sidebar for windows with several pages.
+- Sizes come from `src/css/units.css`: `$radius` for controls and panels, `$radius-small` for key caps and badges, `$radius-round` for pills, `$control-height`, `$window-padding`, and `$text-small`, `$text-body`, `$text-title` and `$text-large`.
+- A selected tab, sidebar item or row has an accent outline, never a filled block.
+
 ## Tests
 
 - Unit tests live in `test/unit` and run with Jest and jsdom. Name them after what they cover (`community-comment-thread.test.jsx`, `lib/starter-projects.test.js`).

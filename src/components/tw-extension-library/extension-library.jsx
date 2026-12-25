@@ -2,6 +2,7 @@ import PropTypes from 'prop-types';
 import React from 'react';
 import classNames from 'classnames';
 import {defineMessages, FormattedMessage, injectIntl, intlShape} from 'react-intl';
+import Button from '../button/button.jsx';
 import {PackagePlus, Search} from 'lucide-react';
 
 import Modal from '../../containers/windowed-modal.jsx';
@@ -211,14 +212,13 @@ ExtensionCard.propTypes = {
 const CustomExtensionButton = ({item, label, onSelect}) => {
     const handleClick = React.useCallback(() => onSelect(item), [onSelect, item]);
     return (
-        <button
-            className={styles.emptyStateButton}
+        <Button
+            variant="primary"
             onClick={handleClick}
-            type="button"
         >
             <PackagePlus size={16} />
             {label}
-        </button>
+        </Button>
     );
 };
 

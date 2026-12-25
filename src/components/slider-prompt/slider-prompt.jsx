@@ -1,11 +1,12 @@
 import {defineMessages, FormattedMessage, intlShape, injectIntl} from 'react-intl';
 import PropTypes from 'prop-types';
 import React from 'react';
+import Button from '../button/button.jsx';
 
 import Box from '../box/box.jsx';
 import Modal from '../../containers/windowed-modal.jsx';
 
-import styles from './slider-prompt.css';
+import windowStyles from '../../css/window.css';
 
 
 const messages = defineMessages({
@@ -31,18 +32,15 @@ const SliderPromptComponent = props => (
         fitContent
         width={440}
         modal
-        className={styles.modalContent}
         contentLabel={props.intl.formatMessage(messages.title)}
         id="sliderPrompt"
         onRequestClose={props.onCancel}
     >
-        <Box className={styles.body}>
-            <Box className={styles.label}>
+        <Box className={windowStyles.body}>
+            <label className={windowStyles.field}>
                 {props.intl.formatMessage(messages.minValue)}
-            </Box>
-            <Box>
                 <input
-                    className={styles.minInput}
+                    className={windowStyles.input}
                     name={props.intl.formatMessage(messages.minValue)}
                     pattern="-?[0-9]*(\.[0-9]+)?"
                     type="text"
@@ -50,13 +48,11 @@ const SliderPromptComponent = props => (
                     onChange={props.onChangeMin}
                     onKeyPress={props.onKeyPress}
                 />
-            </Box>
-            <Box className={styles.label}>
+            </label>
+            <label className={windowStyles.field}>
                 {props.intl.formatMessage(messages.maxValue)}
-            </Box>
-            <Box>
                 <input
-                    className={styles.maxInput}
+                    className={windowStyles.input}
                     name={props.intl.formatMessage(messages.maxValue)}
                     pattern="-?[0-9]*(\.[0-9]+)?"
                     type="text"
@@ -64,11 +60,10 @@ const SliderPromptComponent = props => (
                     onChange={props.onChangeMax}
                     onKeyPress={props.onKeyPress}
                 />
-            </Box>
-            <Box className={styles.buttonRow}>
-                <button
-                    type="button"
-                    className={styles.cancelButton}
+            </label>
+            <Box className={windowStyles.footer}>
+                <Button
+                    variant="secondary"
                     onClick={props.onCancel}
                 >
                     <FormattedMessage
@@ -76,10 +71,9 @@ const SliderPromptComponent = props => (
                         description="Button in prompt for cancelling the dialog"
                         id="gui.sliderPrompt.cancel"
                     />
-                </button>
-                <button
-                    type="button"
-                    className={styles.okButton}
+                </Button>
+                <Button
+                    variant="primary"
                     disabled={!props.valid}
                     onClick={props.onOk}
                 >
@@ -88,7 +82,7 @@ const SliderPromptComponent = props => (
                         description="Button in prompt for confirming the dialog"
                         id="gui.sliderPrompt.ok"
                     />
-                </button>
+                </Button>
             </Box>
         </Box>
     </Modal>

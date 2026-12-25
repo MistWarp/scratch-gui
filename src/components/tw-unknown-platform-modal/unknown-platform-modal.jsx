@@ -1,8 +1,10 @@
 import {defineMessages, FormattedMessage, intlShape, injectIntl} from 'react-intl';
 import PropTypes from 'prop-types';
 import React from 'react';
+import Button from '../button/button.jsx';
 import {APP_NAME} from '../../lib/constants/brand.js';
 import Modal from '../../containers/windowed-modal.jsx';
+import windowStyles from '../../css/window.css';
 import styles from './unknown-platform-modal.css';
 
 const messages = defineMessages({
@@ -30,12 +32,13 @@ const platformToString = platform => {
 const UnknownPlatformModal = props => (
     <Modal
         modal
-        className={styles.modalContent}
+        fitContent
+        width={480}
         onRequestClose={props.onClose}
         contentLabel={props.intl.formatMessage(messages.title)}
         id="unknownPlatformModal"
     >
-        <div className={styles.body}>
+        <div className={windowStyles.body}>
             <p>
                 <FormattedMessage
                     defaultMessage="The project was made using a different platform:"
@@ -62,19 +65,20 @@ const UnknownPlatformModal = props => (
                 />
             </p>
 
-            <button
-                type="button"
-                className={styles.button}
-                onClick={props.onClose}
-                disabled={!props.canClose}
-            >
-                <FormattedMessage
-                    defaultMessage="I understand"
-                    // eslint-disable-next-line max-len
-                    description="Button in modal that appears when loading a project made with another mod. Allows ignoring the warning."
-                    id="tw.unknownPlatform.continue"
-                />
-            </button>
+            <div className={windowStyles.footer}>
+                <Button
+                    variant="primary"
+                    onClick={props.onClose}
+                    disabled={!props.canClose}
+                >
+                    <FormattedMessage
+                        defaultMessage="I understand"
+                        // eslint-disable-next-line max-len
+                        description="Button in modal that appears when loading a project made with another mod. Allows ignoring the warning."
+                        id="tw.unknownPlatform.continue"
+                    />
+                </Button>
+            </div>
         </div>
     </Modal>
 );

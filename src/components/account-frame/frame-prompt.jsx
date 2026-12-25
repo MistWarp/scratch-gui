@@ -1,6 +1,9 @@
+import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React from 'react';
+import Button from '../button/button.jsx';
 import {RoturConsentBody} from '../mw-rotur-consent-modal/consent-modal.jsx';
+import windowStyles from '../../css/window.css';
 import styles from './frame-prompt.css';
 import modalStyles from '../tw-security-manager-modal/security-manager-modal.css';
 
@@ -72,7 +75,7 @@ class FramePrompt extends React.Component {
 
     renderSignOut () {
         return (
-            <div className={modalStyles.body}>
+            <div className={classNames(windowStyles.body, modalStyles.body)}>
                 <h2>{'Sign out of MistWarp?'}</h2>
                 <p>
                     {this.props.data.username ?
@@ -80,20 +83,18 @@ class FramePrompt extends React.Component {
                         'This signs you out of MistWarp in every tab in this browser.'}
                 </p>
                 <div className={modalStyles.buttons}>
-                    <button
-                        type="button"
-                        className={modalStyles.denyButton}
+                    <Button
+                        variant="secondary"
                         onClick={this.handleDenied}
                     >
                         {'Cancel'}
-                    </button>
-                    <button
-                        type="button"
-                        className={modalStyles.allowButton}
+                    </Button>
+                    <Button
+                        variant="primary"
                         onClick={this.handleAllowed}
                     >
                         {'Sign out'}
-                    </button>
+                    </Button>
                 </div>
             </div>
         );
@@ -102,7 +103,7 @@ class FramePrompt extends React.Component {
     renderReplaceHistory () {
         const {id, title, created} = this.props.data;
         return (
-            <div className={modalStyles.body}>
+            <div className={classNames(windowStyles.body, modalStyles.body)}>
                 <h2>{'Replace all commits and branches?'}</h2>
                 <p>
                     {'The file you opened will replace the code, commits and branches saved in this project:'}
@@ -120,20 +121,18 @@ class FramePrompt extends React.Component {
                 <p>{'Titles can be changed from the editor, so check the address and date too.'}</p>
                 <p>{'You cannot undo this. Save a copy of the project first if you might need its history.'}</p>
                 <div className={modalStyles.buttons}>
-                    <button
-                        type="button"
-                        className={modalStyles.denyButton}
+                    <Button
+                        variant="secondary"
                         onClick={this.handleDenied}
                     >
                         {'Cancel'}
-                    </button>
-                    <button
-                        type="button"
-                        className={modalStyles.allowButton}
+                    </Button>
+                    <Button
+                        variant="primary"
                         onClick={this.handleAllowed}
                     >
                         {'Replace history'}
-                    </button>
+                    </Button>
                 </div>
             </div>
         );
@@ -148,27 +147,25 @@ class FramePrompt extends React.Component {
 
     renderGrant () {
         return (
-            <div className={modalStyles.body}>
+            <div className={classNames(windowStyles.body, modalStyles.body)}>
                 <h2>{'Sign your chat messages?'}</h2>
                 <p>
                     {'MistWarp registers a signing key for this browser with your Rotur account, ' +
                         'so people can check that your chat messages really came from you.'}
                 </p>
                 <div className={modalStyles.buttons}>
-                    <button
-                        type="button"
-                        className={modalStyles.denyButton}
+                    <Button
+                        variant="secondary"
                         onClick={this.handleDenied}
                     >
                         {'Not now'}
-                    </button>
-                    <button
-                        type="button"
-                        className={modalStyles.allowButton}
+                    </Button>
+                    <Button
+                        variant="primary"
                         onClick={this.handleAllowed}
                     >
                         {'Allow'}
-                    </button>
+                    </Button>
                 </div>
             </div>
         );
@@ -185,27 +182,25 @@ class FramePrompt extends React.Component {
 
     renderReview () {
         return (
-            <div className={modalStyles.body}>
+            <div className={classNames(windowStyles.body, modalStyles.body)}>
                 <h2>{'Review this request'}</h2>
                 <p>
                     {`${this.reviewSummary()} Open a MistWarp window to see the request and answer it.`}
                 </p>
                 {this.props.reviewError ? <p>{this.props.reviewError}</p> : null}
                 <div className={modalStyles.buttons}>
-                    <button
-                        type="button"
-                        className={modalStyles.denyButton}
+                    <Button
+                        variant="secondary"
                         onClick={this.handleDenied}
                     >
                         {'Not now'}
-                    </button>
-                    <button
-                        type="button"
-                        className={modalStyles.allowButton}
+                    </Button>
+                    <Button
+                        variant="primary"
                         onClick={this.handleReview}
                     >
                         {'Review in a MistWarp window'}
-                    </button>
+                    </Button>
                 </div>
             </div>
         );

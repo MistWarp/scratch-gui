@@ -1,10 +1,11 @@
+@import "../../css/units.css";
 @import "../../css/colors.css";
 
 .checkbox {
     appearance: none;
     width: 18px;
     height: 18px;
-    border-radius: 4px;
+    border-radius: $radius-small;
     transition: .2s;
     background-color: $ui-white;
     transition-property: background-color;

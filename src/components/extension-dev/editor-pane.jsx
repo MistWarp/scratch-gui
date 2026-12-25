@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import ReactDOM from 'react-dom';
 import {injectIntl, intlShape} from 'react-intl';
+import Button from '../button/button.jsx';
 import {
     BookOpen,
     Check,
@@ -612,17 +613,16 @@ const EditorPane = props => {
                     {statusText ? <span className={styles.statusText}>{statusText}</span> : null}
                 </span>
                 {hasSource && !readOnlyReason ? (
-                    <button
-                        className={styles.primaryButton}
+                    <Button
+                        variant="primary"
                         disabled={status === 'applying' || typeof source !== 'string' ||
                             (text === source && entry.status === 'loaded')}
                         title={`${intl.formatMessage(messages.apply)}${applyHint}`}
-                        type="button"
                         onClick={onApplyKey}
                     >
                         <Check size={15} />
                         <span>{intl.formatMessage(messages.apply)}</span>
-                    </button>
+                    </Button>
                 ) : null}
                 <ActionMenu
                     items={overflowItems}

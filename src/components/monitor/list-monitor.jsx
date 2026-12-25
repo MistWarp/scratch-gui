@@ -13,8 +13,13 @@ const ListMonitor = ({draggable, label, width, height, value, onResizeMouseDown,
             height: `${height}px`
         }}
     >
-        <div className={styles.listHeader}>
-            {label}
+        <div
+            className={styles.listHeader}
+            title={label}
+        >
+            <div className={styles.listHeaderText}>
+                {label}
+            </div>
         </div>
         <div className={styles.listBody}>
             <ListMonitorScroller

@@ -14,6 +14,10 @@ const css = `
   background: var(--ui-black-transparent, rgba(0, 0, 0, 0.08));
 }
 
+.addon-window {
+  accent-color: var(--looks-secondary, #855cd6);
+}
+
 .addon-window:focus {
   outline: none;
 }
@@ -260,10 +264,11 @@ class AddonWindow {
             z-index: ${this.zIndex};
             background: var(--ui-modal-background, #ffffff);
             border: 1px solid var(--ui-black-transparent, rgba(0, 0, 0, 0.08));
-            border-radius: 12px;
+            border-radius: 0.5rem;
             box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16),
                         0 2px 8px rgba(0, 0, 0, 0.08);
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+            color: var(--text-primary, #575e75);
+            font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
             display: none;
             flex-direction: column;
             overflow: hidden;
@@ -278,7 +283,7 @@ class AddonWindow {
         this.headerElement.style.cssText = `
             background: var(--ui-primary, #f8f9fa);
             border-bottom: 1px solid var(--ui-black-transparent, rgba(0, 0, 0, 0.08));
-            padding: 8px 16px;
+            padding: 0 6px 0 16px;
             cursor: move;
             user-select: none;
             touch-action: none;
@@ -296,7 +301,7 @@ class AddonWindow {
         titleElement.className = 'addon-window-title';
         titleElement.textContent = this.title;
         titleElement.style.cssText = `
-            font-weight: 600;
+            font-weight: 700;
             font-size: 14px;
             color: var(--text-primary, #2d3748);
             flex: 1;
@@ -311,7 +316,7 @@ class AddonWindow {
         controlsElement.className = 'addon-window-controls';
         controlsElement.style.cssText = `
             display: flex;
-            gap: 6px;
+            gap: 2px;
             align-items: center;
             z-index: 1;
         `;
@@ -345,7 +350,7 @@ class AddonWindow {
             padding: 0;
             box-sizing: border-box;
             background: transparent;
-            border-radius: 0 0 12px 12px;
+            border-radius: 0 0 0.5rem 0.5rem;
             overscroll-behavior: contain;
             -webkit-overflow-scrolling: touch;
             min-height: 0;
@@ -393,26 +398,26 @@ class AddonWindow {
         let svgIcon = '';
         switch (type) {
         case 'minimize':
-            svgIcon = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none"
+            svgIcon = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"
                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="5" y1="12" x2="19" y2="12"/>
                 </svg>`;
             break;
         case 'maximize':
-            svgIcon = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none"
+            svgIcon = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"
                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
                 </svg>`;
             break;
         case 'restore':
-            svgIcon = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none"
+            svgIcon = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"
                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
                     <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
                 </svg>`;
             break;
         case 'close':
-            svgIcon = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none"
+            svgIcon = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"
                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M18 6 6 18"/>
                     <path d="m6 6 12 12"/>
@@ -426,12 +431,12 @@ class AddonWindow {
         button.style.cssText = `
             border: none;
             cursor: pointer;
-            width: 28px;
-            height: 28px;
+            width: 32px;
+            height: 32px;
             display: flex;
             align-items: center;
             justify-content: center;
-            border-radius: 6px;
+            border-radius: 0.5rem;
             font-size: 0;
             margin: 0;
             padding: 0;
@@ -452,12 +457,12 @@ class AddonWindow {
     updateMaximizeButton () {
         if (this.maximizeBtn) {
             const svgIcon = this.isMaximized ?
-                `<svg width="12" height="12" viewBox="0 0 24 24" fill="none"
+                `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"
                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
                         <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
                     </svg>` :
-                `<svg width="12" height="12" viewBox="0 0 24 24" fill="none"
+                `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"
                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
                     </svg>`;

@@ -1,3 +1,5 @@
+@import "../../css/units.css";
+
   .sa-debugger-window :global(.addon-window-content) {
     overflow: hidden;
     padding: 0;
@@ -5,36 +7,39 @@
 
   .mw-debugger-tabs {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.25rem;
-    padding: 0.5rem 0.75rem 0;
-    background: var(--ui-primary);
-  }
+}
 
   .mw-debugger-tab {
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
-    padding: 0.4375rem 0.75rem;
+    padding: 0 0.75rem;
     border: 1px solid transparent;
-    border-radius: 8px 8px 0 0;
+    border-radius: $radius;
     background: transparent;
-    color: var(--text-primary-transparent, rgba(0, 0, 0, 0.5));
-    font-size: 0.8125rem;
+    color: var(--text-primary);
+    font-size: $text-body;
     font-weight: 600;
     cursor: pointer;
     transition: background-color 0.15s ease, color 0.15s ease;
-  }
+    height: $control-height;
+    box-sizing: border-box;
+    font-family: inherit;
+}
 
-  .mw-debugger-tab:hover {
+  .mw-debugger-tab:hover:not(.mw-debugger-tab-active) {
     background: var(--ui-black-transparent);
     color: var(--text-primary);
   }
 
   .mw-debugger-tab-active {
-    background: var(--ui-secondary);
-    color: var(--text-primary);
-  }
+    background: var(--ui-modal-background);
+    color: var(--accent-text, var(--looks-secondary));
+    border-color: var(--looks-secondary);
+}
 
   .mw-debugger-tab-icon {
     width: 14px;
@@ -50,35 +55,32 @@
 
   .mw-debugger-toolbar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.375rem;
-    padding: 0.5rem 0.75rem;
-    background: var(--ui-secondary);
-    border-bottom: 1px solid var(--ui-black-transparent);
-  }
-
-  .mw-debugger-toolbar-spacer {
-    flex: 1;
-  }
+}
 
   .mw-debugger-toolbar-btn {
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
-    padding: 0.375rem 0.625rem;
+    padding: 0 0.75rem;
     border: 1px solid var(--ui-black-transparent);
-    border-radius: 8px;
-    background: var(--input-background, #fff);
+    border-radius: $radius;
+    background: transparent;
     color: var(--text-primary);
-    font-size: 0.8125rem;
+    font-size: $text-body;
     font-weight: 600;
     cursor: pointer;
     transition: border-color 0.15s ease, background-color 0.15s ease;
-  }
+    box-sizing: border-box;
+    height: $control-height;
+    font-family: inherit;
+}
 
   .mw-debugger-toolbar-btn:hover {
-    border-color: var(--looks-secondary);
-  }
+    background: var(--ui-black-transparent);
+}
 
   .mw-debugger-toolbar-icon {
     width: 12px;
@@ -108,7 +110,7 @@
     align-items: center;
     gap: 0.375rem;
     margin-right: 0.25rem;
-    font-size: 0.8125rem;
+    font-size: $text-body;
     font-weight: 600;
     color: var(--extensions-primary, #e6a100);
   }
@@ -124,7 +126,7 @@
     flex: 1;
     min-height: 0;
     overflow: hidden;
-    background: var(--ui-primary);
+    background: var(--ui-modal-background);
     display: flex;
     flex-direction: column;
   }
@@ -138,33 +140,38 @@
     display: flex;
     flex-direction: column;
     height: 100%;
-    background: var(--ui-primary);
+    background: var(--ui-modal-background);
   }
 
   .sa-debugger-filter-bar {
     display: flex;
     align-items: center;
     gap: 0.375rem;
-    padding: 0.5rem 0.625rem;
+    padding: 0.5rem 0.75rem;
     border-bottom: 1px solid var(--ui-black-transparent);
     flex-shrink: 0;
-  }
+    flex-wrap: wrap;
+}
 
   .sa-debugger-search {
-    flex: 1;
+    flex: 1 1 10rem;
     min-width: 0;
-    padding: 0.3125rem 0.5rem;
+    padding: 0 0.625rem;
     border: 1px solid var(--ui-black-transparent);
-    border-radius: 6px;
+    border-radius: $radius;
     background: var(--input-background, #fff);
     color: var(--text-primary);
-    font-size: 0.8125rem;
-  }
+    font-size: $text-body;
+    box-sizing: border-box;
+    height: $control-height;
+    font-family: inherit;
+}
 
   .sa-debugger-search:focus {
     outline: none;
     border-color: var(--looks-secondary);
-  }
+    box-shadow: 0 0 0 0.1875rem var(--looks-transparent);
+}
 
   .sa-debugger-severity-group {
     display: flex;
@@ -172,18 +179,21 @@
   }
 
   .sa-debugger-severity {
-    padding: 0.25rem 0.5rem;
+    padding: 0 0.625rem;
     border: 1px solid var(--ui-black-transparent);
-    border-radius: 6px;
+    border-radius: $radius;
     background: transparent;
-    color: var(--text-primary-transparent);
-    font-size: 0.6875rem;
+    color: var(--text-primary);
+    font-size: $text-small;
     font-weight: 600;
     text-transform: capitalize;
     cursor: pointer;
     opacity: 0.55;
     transition: opacity 0.15s ease;
-  }
+    box-sizing: border-box;
+    height: $control-height;
+    font-family: inherit;
+}
 
   .sa-debugger-severity-active {
     opacity: 1;
@@ -205,21 +215,24 @@
   }
 
   .sa-debugger-sprite-select {
-    padding: 0.3125rem 0.5rem;
+    padding: 0 0.625rem;
     border: 1px solid var(--ui-black-transparent);
-    border-radius: 6px;
+    border-radius: $radius;
     background: var(--input-background, #fff);
     color: var(--text-primary);
-    font-size: 0.8125rem;
+    font-size: $text-body;
     max-width: 140px;
-  }
+    box-sizing: border-box;
+    height: $control-height;
+    font-family: inherit;
+}
 
   .sa-debugger-log-outer {
     flex: 1;
     display: flex;
     flex-direction: column;
     min-height: 0;
-    background: var(--ui-primary);
+    background: var(--ui-modal-background);
   }
 
   .sa-debugger-log-inner {
@@ -229,7 +242,7 @@
     min-height: 0;
     padding: 0.25rem;
     font-family: "SF Mono", Monaco, Inconsolata, "Fira Code", monospace;
-    font-size: 0.75rem;
+    font-size: $text-small;
     line-height: 1.4;
   }
 
@@ -239,9 +252,8 @@
     justify-content: center;
     width: 100%;
     height: 100%;
-    color: var(--text-primary-transparent);
-    font-style: italic;
-    font-size: 0.875rem;
+    color: color-mix(in srgb, var(--text-primary) 80%, transparent);
+    font-size: $text-body;
   }
 
   .sa-debugger-log-end {
@@ -338,8 +350,8 @@
     margin-left: auto;
     padding: 0.125rem 0.375rem;
     border: 1px solid transparent;
-    border-radius: 4px;
-    background: var(--ui-secondary);
+    border-radius: $radius;
+    background: var(--ui-primary);
     color: var(--text-primary);
     font-size: 0.625rem;
     text-decoration: none;
@@ -365,14 +377,14 @@
     padding: 0.125rem 0.375rem;
     background-color: var(--sa-block-colored-background, var(--looks-secondary));
     color: var(--sa-block-text, white);
-    border-radius: 4px;
+    border-radius: $radius;
     font-size: 0.625rem;
     font-weight: 600;
     white-space: nowrap;
   }
 
   .sa-debugger-block-preview[data-shape="round"] {
-    border-radius: 12px;
+    border-radius: $radius;
   }
 
   .sa-debugger-thread-indent {
@@ -401,13 +413,13 @@
     flex-shrink: 0;
     color: var(--accent-text, var(--looks-secondary));
     font-weight: 700;
-    font-size: 0.75rem;
+    font-size: $text-small;
   }
 
   .sa-debugger-thread-id {
     flex-shrink: 0;
     padding: 0.0625rem 0.3125rem;
-    border-radius: 4px;
+    border-radius: $radius;
     background: var(--ui-tertiary);
     color: var(--text-primary-transparent);
     font-size: 0.625rem;
@@ -422,7 +434,7 @@
   .sa-debugger-thread-compiled {
     font-style: italic;
     opacity: 0.75;
-    font-size: 0.6875rem;
+    font-size: $text-small;
   }
 
   .sa-performance-tab-content,
@@ -434,7 +446,7 @@
     padding: 0.75rem;
     overflow-y: auto;
     box-sizing: border-box;
-    background: var(--ui-primary);
+    background: var(--ui-modal-background);
   }
 
   .sa-debugger-chart-card {
@@ -443,8 +455,8 @@
     gap: 0.5rem;
     padding: 0.75rem;
     border: 1px solid var(--ui-black-transparent);
-    border-radius: 8px;
-    background: var(--ui-secondary);
+    border-radius: $radius;
+    background: transparent;
     flex-shrink: 0;
   }
 
@@ -457,13 +469,13 @@
 
   .sa-debugger-chart-header h2 {
     margin: 0;
-    font-size: 0.75rem;
+    font-size: $text-small;
     font-weight: 700;
     color: var(--text-primary-transparent);
   }
 
   .sa-debugger-chart-value {
-    font-size: 0.8125rem;
+    font-size: $text-body;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: var(--accent-text, var(--looks-secondary));
@@ -495,19 +507,19 @@
     min-height: 56px;
     text-align: center;
     border: 1px solid var(--ui-black-transparent);
-    border-radius: 8px;
-    background: var(--ui-secondary);
+    border-radius: $radius;
+    background: transparent;
   }
 
   .sa-memory-info-title {
     margin: 0;
-    font-size: 0.75rem;
+    font-size: $text-small;
     font-weight: 700;
     color: var(--text-primary-transparent);
   }
 
   .sa-memory-info-value {
-    font-size: 1rem;
+    font-size: $text-title;
     font-weight: 700;
     color: var(--text-primary);
     font-variant-numeric: tabular-nums;
@@ -535,7 +547,7 @@
 
   .sa-memory-section-title {
     margin: 0;
-    font-size: 0.75rem;
+    font-size: $text-small;
     font-weight: 700;
     color: var(--text-primary-transparent);
     flex-shrink: 0;
@@ -546,7 +558,7 @@
     flex-direction: column;
     gap: 1px;
     border: 1px solid var(--ui-black-transparent);
-    border-radius: 8px;
+    border-radius: $radius;
     overflow: hidden;
     flex-shrink: 0;
   }
@@ -556,8 +568,8 @@
     align-items: center;
     gap: 0.5rem;
     padding: 0.3125rem 0.5rem;
-    background: var(--ui-secondary);
-    font-size: 0.75rem;
+    background: transparent;
+    font-size: $text-small;
   }
 
   .sa-memory-variable-scope {
@@ -594,9 +606,7 @@
   .sa-memory-variables-empty {
     padding: 0.75rem;
     text-align: center;
-    font-style: italic;
-    color: var(--text-primary-transparent);
-    background: var(--ui-secondary);
+    color: color-mix(in srgb, var(--text-primary) 80%, transparent);
   }
 
   .sa-debugger-log-inner::-webkit-scrollbar,
@@ -610,5 +620,17 @@
   .sa-performance-tab-content::-webkit-scrollbar-thumb,
   .sa-memory-tab-content::-webkit-scrollbar-thumb {
     background-color: var(--ui-black-transparent);
-    border-radius: 4px;
+    border-radius: $radius-small;
   }
+
+.mw-debugger-header {
+    display: flex;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--ui-black-transparent);
+    background: var(--ui-primary);
+}

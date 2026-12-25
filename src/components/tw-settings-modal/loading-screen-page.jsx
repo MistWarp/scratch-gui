@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types';
 import React, {useCallback, useState} from 'react';
 import {FormattedMessage} from 'react-intl';
+import Button from '../button/button.jsx';
 
 import Box from '../box/box.jsx';
 import {BooleanSetting} from './setting.jsx';
@@ -10,6 +11,7 @@ import {
     setLoaderSettings
 } from '../../lib/mw/loader-settings';
 
+import windowStyles from '../../css/window.css';
 import styles from './settings-modal.css';
 
 const TOGGLES = [
@@ -182,7 +184,6 @@ const LoadingScreenPage = () => {
                     description="Loading screen settings sub-menu"
                     id="mw.settings.loadingScreen"
                 />
-                <div className={styles.divider} />
             </div>
 
             {TOGGLES.map(toggle => (
@@ -205,14 +206,14 @@ const LoadingScreenPage = () => {
                     />
                 </div>
                 <textarea
+                    className={windowStyles.textarea}
                     disabled={!settings.showQuotes}
                     rows={8}
                     value={settings.customQuotes.join('\n')}
                     onChange={handleQuotesChange}
                 />
-                <button
-                    className={styles.button}
-                    type="button"
+                <Button
+                    variant="primary"
                     onClick={handleReset}
                 >
                     <FormattedMessage
@@ -220,7 +221,7 @@ const LoadingScreenPage = () => {
                         description="Button that restores the default loading screen settings"
                         id="mw.settings.loader.reset"
                     />
-                </button>
+                </Button>
             </div>
         </Box>
     );

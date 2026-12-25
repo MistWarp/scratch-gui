@@ -1,6 +1,8 @@
+import classNames from 'classnames';
 import {defineMessages, FormattedMessage, intlShape, injectIntl} from 'react-intl';
 import PropTypes from 'prop-types';
 import React from 'react';
+import Button from '../button/button.jsx';
 import Box from '../box/box.jsx';
 import Modal from '../../containers/windowed-modal.jsx';
 import SecurityModals from '../../lib/constants/security-manager.js';
@@ -17,6 +19,7 @@ import Embed from './embed.jsx';
 import Download from './download.jsx';
 import UnsandboxedFromFile from './unsandboxed-from-file.jsx';
 import DelayedMountPropertyHOC from './delayed-mount-property-hoc.jsx';
+import windowStyles from '../../css/window.css';
 import styles from './security-manager-modal.css';
 
 const messages = defineMessages({
@@ -33,12 +36,13 @@ const noop = () => {};
 const SecurityManagerModalComponent = props => (
     <Modal
         modal
-        className={styles.modalContent}
+        fitContent
+        width={480}
         onRequestClose={props.enableButtons ? props.onDenied : noop}
         contentLabel={props.intl.formatMessage(messages.title)}
         id="securitymanagermodal"
     >
-        <Box className={styles.body}>
+        <Box className={classNames(windowStyles.body, styles.body)}>
             {props.type === SecurityModals.LoadExtension ? (
                 <LoadExtensionModal {...props.data} />
             ) : props.type === SecurityModals.Fetch ? (
@@ -90,9 +94,8 @@ const SecurityManagerModalComponent = props => (
                     )}
                 </div>
                 <Box className={styles.projectButtons}>
-                    <button
-                        type="button"
-                        className={styles.blockButton}
+                    <Button
+                        variant="dangerOutline"
                         onClick={props.onBlocked}
                         disabled={!props.enableButtons}
                     >
@@ -101,11 +104,10 @@ const SecurityManagerModalComponent = props => (
                             description="Button permanently denying future permission prompts from the current project"
                             id="mw.securityManager.blockProject"
                         />
-                    </button>
+                    </Button>
                     {props.showLoadAll ? (
-                        <button
-                            type="button"
-                            className={styles.loadAllButton}
+                        <Button
+                            variant="secondary"
                             onClick={props.onLoadAll}
                             disabled={!props.enableButtons}
                         >
@@ -115,15 +117,14 @@ const SecurityManagerModalComponent = props => (
                                 description="Button allowing all permission requests from a trusted project for this session"
                                 id="mw.securityManager.ownerBypass"
                             />
-                        </button>
+                        </Button>
                     ) : null}
                 </Box>
             </Box>}
 
             <Box className={styles.buttons}>
-                <button
-                    type="button"
-                    className={styles.denyButton}
+                <Button
+                    variant="secondary"
                     onClick={props.onDenied}
                     disabled={!props.enableButtons}
                 >
@@ -140,10 +141,9 @@ const SecurityManagerModalComponent = props => (
                             id="tw.securityManager.deny"
                         />
                     )}
-                </button>
-                <button
-                    type="button"
-                    className={styles.allowButton}
+                </Button>
+                <Button
+                    variant="primary"
                     onClick={props.onAllowed}
                     disabled={!props.enableButtons}
                 >
@@ -174,7 +174,7 @@ const SecurityManagerModalComponent = props => (
                             id="tw.securityManager.allow"
                         />
                     )}
-                </button>
+                </Button>
             </Box>
         </Box>
     </Modal>

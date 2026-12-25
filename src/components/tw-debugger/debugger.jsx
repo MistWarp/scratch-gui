@@ -13,7 +13,7 @@ import playIcon from './icons/play.svg';
 import stepIcon from './icons/step.svg';
 
 
-const INITIAL_WIDTH = 640;
+const INITIAL_WIDTH = 680;
 const INITIAL_HEIGHT = 460;
 
 export class Debugger extends React.Component {
@@ -148,90 +148,94 @@ export class Debugger extends React.Component {
                 onClose={this.props.onClose}
                 onMinimize={this.props.onClose}
             >
-                <div
-                    className={debuggerStyles['mw-debugger-tabs']}
-                    role="tablist"
-                >
-                    {this.tabs.map(tab => (
-                        <button
-                            type="button"
-                            key={tab.id}
-                            role="tab"
-                            data-tab-id={tab.id}
-                            aria-selected={tab.id === this.state.activeTabId}
-                            tabIndex={tab.id === this.state.activeTabId ? 0 : -1}
-                            className={
-                                tab.id === this.state.activeTabId ?
-                                    `${debuggerStyles['mw-debugger-tab']} ${debuggerStyles['mw-debugger-tab-active']}` :
-                                    debuggerStyles['mw-debugger-tab']
-                            }
-                            onClick={this.handleTabClick}
-                            onKeyDown={this.handleTabKeyDown}
-                        >
-                            <span
-                                className={debuggerStyles['mw-debugger-tab-icon']}
-                                style={{maskImage: `url("${tab.icon}")`, WebkitMaskImage: `url("${tab.icon}")`}}
-                            />
-                            {tab.label}
-                        </button>
-                    ))}
-                </div>
+                <div className={debuggerStyles['mw-debugger-header']}>
+                    <div
+                        className={debuggerStyles['mw-debugger-tabs']}
+                        role="tablist"
+                    >
+                        {this.tabs.map(tab => (
+                            <button
+                                type="button"
+                                key={tab.id}
+                                role="tab"
+                                data-tab-id={tab.id}
+                                aria-selected={tab.id === this.state.activeTabId}
+                                tabIndex={tab.id === this.state.activeTabId ? 0 : -1}
+                                className={
+                                    [
+                                        debuggerStyles['mw-debugger-tab'],
+                                        tab.id === this.state.activeTabId ?
+                                            debuggerStyles['mw-debugger-tab-active'] :
+                                            ''
+                                    ].join(' ')
+                                }
+                                onClick={this.handleTabClick}
+                                onKeyDown={this.handleTabKeyDown}
+                            >
+                                <span
+                                    className={debuggerStyles['mw-debugger-tab-icon']}
+                                    style={{maskImage: `url("${tab.icon}")`, WebkitMaskImage: `url("${tab.icon}")`}}
+                                />
+                                {tab.label}
+                            </button>
+                        ))}
+                    </div>
 
-                <div className={debuggerStyles['mw-debugger-toolbar']}>
-                    {paused && (
-                        <div className={debuggerStyles['mw-debugger-paused']}>
-                            <span className={debuggerStyles['mw-debugger-paused-dot']} />
-                            {'Paused'}
-                        </div>
-                    )}
-                    {paused && (
-                        <button
-                            type="button"
-                            className={[debuggerStyles['mw-debugger-toolbar-btn'],
-                                debuggerStyles['mw-debugger-resume']].join(' ')}
-                            onClick={this.handleResume}
-                        >
-                            <span
-                                className={debuggerStyles['mw-debugger-toolbar-icon']}
-                                style={{maskImage: `url("${playIcon}")`, WebkitMaskImage: `url("${playIcon}")`}}
-                            />
-                            {'Resume'}
-                        </button>
-                    )}
-                    {paused && (
-                        <button
-                            type="button"
-                            className={debuggerStyles['mw-debugger-toolbar-btn']}
-                            onClick={this.handleStep}
-                        >
-                            <span
-                                className={debuggerStyles['mw-debugger-toolbar-icon']}
-                                style={{maskImage: `url("${stepIcon}")`, WebkitMaskImage: `url("${stepIcon}")`}}
-                            />
-                            {'Step'}
-                        </button>
-                    )}
-                    <div className={debuggerStyles['mw-debugger-toolbar-spacer']} />
-                    {activeTab.buttons.map((button, index) => (
-                        <button
-                            type="button"
-                            key={index}
-                            className={debuggerStyles['mw-debugger-toolbar-btn']}
-                            data-index={index}
-                            onClick={this.handleToolbarButtonClick}
-                        >
-                            {button.icon && (
+                    <div className={debuggerStyles['mw-debugger-toolbar']}>
+                        {paused && (
+                            <div className={debuggerStyles['mw-debugger-paused']}>
+                                <span className={debuggerStyles['mw-debugger-paused-dot']} />
+                                {'Paused'}
+                            </div>
+                        )}
+                        {paused && (
+                            <button
+                                type="button"
+                                className={[debuggerStyles['mw-debugger-toolbar-btn'],
+                                    debuggerStyles['mw-debugger-resume']].join(' ')}
+                                onClick={this.handleResume}
+                            >
                                 <span
                                     className={debuggerStyles['mw-debugger-toolbar-icon']}
-                                    style={{
-                                        maskImage: `url("${button.icon}")`,
-                                        WebkitMaskImage: `url("${button.icon}")`
-                                    }}
+                                    style={{maskImage: `url("${playIcon}")`, WebkitMaskImage: `url("${playIcon}")`}}
                                 />
-                            )}
-                            {button.label}
-                        </button>
-                    ))}
+                                {'Resume'}
+                            </button>
+                        )}
+                        {paused && (
+                            <button
+                                type="button"
+                                className={debuggerStyles['mw-debugger-toolbar-btn']}
+                                onClick={this.handleStep}
+                            >
+                                <span
+                                    className={debuggerStyles['mw-debugger-toolbar-icon']}
+                                    style={{maskImage: `url("${stepIcon}")`, WebkitMaskImage: `url("${stepIcon}")`}}
+                                />
+                                {'Step'}
+                            </button>
+                        )}
+                        {activeTab.buttons.map((button, index) => (
+                            <button
+                                type="button"
+                                key={index}
+                                className={debuggerStyles['mw-debugger-toolbar-btn']}
+                                data-index={index}
+                                onClick={this.handleToolbarButtonClick}
+                            >
+                                {button.icon && (
+                                    <span
+                                        className={debuggerStyles['mw-debugger-toolbar-icon']}
+                                        style={{
+                                            maskImage: `url("${button.icon}")`,
+                                            WebkitMaskImage: `url("${button.icon}")`
+                                        }}
+                                    />
+                                )}
+                                {button.label}
+                            </button>
+                        ))}
+                    </div>
                 </div>
 
                 <div

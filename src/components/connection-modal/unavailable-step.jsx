@@ -2,6 +2,7 @@ import {FormattedMessage} from 'react-intl';
 import PropTypes from 'prop-types';
 import classNames from 'classnames';
 import React from 'react';
+import Button from '../button/button.jsx';
 
 import Box from '../box/box.jsx';
 import Dots from './dots.jsx';
@@ -63,13 +64,12 @@ const UnavailableStep = props => (
                 total={3}
             />
             <Box className={classNames(styles.bottomAreaItem, styles.buttonRow)}>
-                <button
-                    type="button"
-                    className={styles.connectionButton}
+                <Button
+                    variant="primary"
                     onClick={props.onScanning}
                 >
                     <img
-                        className={classNames(styles.buttonIconLeft, styles.buttonIconBack)}
+                        className={styles.buttonIconBack}
                         src={backIcon}
                         draggable={false}
                     />
@@ -78,14 +78,12 @@ const UnavailableStep = props => (
                         description="Button to initiate trying the device connection again after an error"
                         id="gui.connection.unavailable.tryagainbutton"
                     />
-                </button>
-                <button
-                    type="button"
-                    className={styles.connectionButton}
+                </Button>
+                <Button
+                    variant="primary"
                     onClick={props.onHelp}
                 >
                     <img
-                        className={styles.buttonIconLeft}
                         src={helpIcon}
                         draggable={false}
                     />
@@ -94,7 +92,7 @@ const UnavailableStep = props => (
                         description="Button to view help content"
                         id="gui.connection.unavailable.helpbutton"
                     />
-                </button>
+                </Button>
             </Box>
         </Box>
     </Box>
