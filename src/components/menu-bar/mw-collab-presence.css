@@ -17,10 +17,22 @@
     background-color: $ui-black-transparent;
 }
 
-/* Transitional states (joining, reconnecting...) read as in progress. */
 .busy {
-    font-style: italic;
     opacity: 0.85;
+}
+
+.dot {
+    flex-shrink: 0;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-inline-end: 0.375rem;
+    border-radius: 50%;
+    background: $status-success;
+    box-shadow: 0 0 0 2px $menu-bar-foreground;
+}
+
+.dotBusy {
+    background: $status-warning;
 }
 
 .faces {
@@ -29,7 +41,7 @@
 }
 
 .face + .face {
-    margin-left: -8px;
+    margin-left: 2px;
 }
 
 .face {
@@ -40,11 +52,6 @@
     flex-shrink: 0;
 }
 
-.face:not(:last-child) {
-    -webkit-mask-image: radial-gradient(circle 14px at 28px 50%, transparent 99%, black 100%);
-    mask-image: radial-gradient(circle 14px at 28px 50%, transparent 99%, black 100%);
-}
-
 .initial {
     display: flex;
     align-items: center;
@@ -53,6 +60,10 @@
     line-height: 1;
     color: $menu-bar-background;
     background: $menu-bar-foreground;
+}
+
+.person {
+    color: white;
 }
 
 

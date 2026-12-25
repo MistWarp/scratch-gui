@@ -56,7 +56,7 @@ test('sprite presence uses the collaborator avatar with a named tooltip', () => 
 test.each([
     [{editors: [{username: 'Alex'}]}, '1 on this branch'],
     [{isPublic: true}, 'Live session available'],
-    [{isPublic: true, hosting: true}, 'Session open'],
+    [{isPublic: true, hosting: true}, 'Live'],
     [{phase: 'joining'}, 'Joining session…'],
     [{unavailable: true}, 'Online status unavailable']
 ])('presence shows discovery and connection progress accurately: %s', (projectPresence, label) => {
@@ -69,7 +69,7 @@ test.each([
 
 test.each([
     [{isConnected: true, isReconnecting: true}, 'Reconnecting…'],
-    [{isConnected: true, connectedUsers: [{id: 'me', username: 'Mist'}]}, 'Session open']
+    [{isConnected: true, connectedUsers: [{id: 'me', username: 'Mist'}]}, 'Live']
 ])('a room session shows its own state in the menu bar: %j', (collab, label) => {
     const state = {...reducer(undefined, {}), ...collab};
     const store = createStore(() => ({scratchGui: {collaboration: state}}));
@@ -111,13 +111,13 @@ test('the host sees how many people are waiting to join, also as an accessible l
     mockService.pending = [{id: 'a', username: 'Ann'}, {id: 'b', username: 'Ben'}];
     act(() => mockService.handlers['join-request-received']({requesterId: 'b'}));
     wrapper.update();
-    expect(wrapper.find('button').prop('aria-label')).toBe('Session open, 2 people waiting to join');
-    expect(wrapper.find('button [aria-hidden="true"]').text()).toBe('2');
+    expect(wrapper.find('button').prop('aria-label')).toBe('Live, 2 people waiting to join');
+    expect(wrapper.find('span[title="2 people waiting to join"]').text()).toBe('2');
 
     mockService.pending = [];
     act(() => mockService.handlers['join-request-cancelled']({requesterId: 'a'}));
     wrapper.update();
-    expect(wrapper.find('button [aria-hidden="true"]').exists()).toBe(false);
+    expect(wrapper.find('span[title]').exists()).toBe(false);
     wrapper.unmount();
     expect(mockService.handlers).toEqual({});
 });

@@ -2,8 +2,8 @@
 
 .banner {
     position: fixed;
-    top: calc(3rem + 0.625rem);
-    left: 50%;
+    bottom: 4rem;
+    left: 40%;
     z-index: 600;
     display: flex;
     align-items: center;
@@ -11,12 +11,19 @@
     padding: 0.4rem 0.75rem 0.4rem 0.875rem;
     border-radius: 0.5rem;
     background: $looks-secondary;
-    color: #ffffff;
+    color: $accent-foreground;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
     font-size: 0.8125rem;
     font-weight: 600;
     transform: translateX(-50%);
     pointer-events: auto;
+    white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+    .banner {
+        left: 50%;
+    }
 }
 
 .text {
@@ -37,7 +44,7 @@
     border: 0;
     border-radius: 0.375rem;
     background: rgba(255, 255, 255, 0.92);
-    color: $accent-text;
+    color: #333333;
     font: inherit;
     font-weight: 700;
     cursor: pointer;

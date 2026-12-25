@@ -86,10 +86,10 @@ describe('room codes for class accounts', () => {
             isStudent
         />);
         const text = wrapper.text();
-        expect(text).not.toContain('Join a room');
-        expect(text).not.toContain('Create a room');
+        expect(text).not.toContain('Join a session');
+        expect(text).not.toContain('Start live session');
         expect(wrapper.find('input')).toHaveLength(0);
-        expect(text).toContain('Project collaboration');
+        expect(text).toContain('Open one of your class projects');
         wrapper.unmount();
     });
 
@@ -108,8 +108,8 @@ describe('room codes for class accounts', () => {
 
     test('everyone else still gets the room code controls', () => {
         const wrapper = mountWithIntl(<CollaborationModal {...modalProps()} />);
-        expect(wrapper.text()).toContain('Join a room');
-        expect(wrapper.text()).toContain('Create a room');
+        expect(wrapper.text()).toContain('Join a session');
+        expect(wrapper.text()).toContain('Start live session');
         wrapper.unmount();
     });
 });

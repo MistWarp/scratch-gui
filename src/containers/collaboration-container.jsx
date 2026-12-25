@@ -7,6 +7,7 @@ import {defineMessages, injectIntl, intlShape} from 'react-intl';
 
 import CollaborationModal from '../components/collaboration-modal/collaboration-modal.jsx';
 import ProjectSession from '../components/collaboration-modal/project-session.jsx';
+import WatcherBanner from '../components/collaboration-modal/watcher-banner.jsx';
 import ViewerBanner from '../components/collaboration-modal/viewer-banner.jsx';
 import CollaborationService from '../lib/collaboration/index.js';
 import NotificationSystem from '../lib/notification-manager.js';
@@ -97,15 +98,25 @@ const messages = defineMessages({
         description: 'Notification when a collaborator leaves. {name} is their name.',
         id: 'mw.collaboration.userLeft'
     },
+    userJoined: {
+        defaultMessage: '{name} joined the live session.',
+        description: 'Notification when a collaborator joins. {name} is their name.',
+        id: 'mw.collaboration.userJoined'
+    },
+    joinedSession: {
+        defaultMessage: 'You joined the live session. Your changes reach everyone.',
+        description: 'Notification after joining a live session as someone who can edit',
+        id: 'mw.collaboration.joinedSession'
+    },
     someoneLeft: {
         defaultMessage: 'Someone left the live session.',
         description: 'Notification when a collaborator whose name is unknown leaves',
         id: 'mw.collaboration.someoneLeft'
     },
     kicked: {
-        defaultMessage: 'The host removed you from the room. Your copy of the project is still here.',
+        defaultMessage: 'The host removed you from the session. Your copy of the project is still here.',
         description: 'Shown to a collaborator the host removed from the live session',
-        id: 'mw.collaboration.kicked'
+        id: 'mw.collaboration.removedFromSession'
     },
     youLeft: {
         defaultMessage: 'You left the live session.',
@@ -221,7 +232,6 @@ class CollaborationContainer extends Component {
         this.handleCreateRoom = this.handleCreateRoom.bind(this);
         this.handleLeaveRoom = this.handleLeaveRoom.bind(this);
         this.handleKickUser = this.handleKickUser.bind(this);
-        this.handleChangeUsername = this.handleChangeUsername.bind(this);
         this.handleUserJoined = this.handleUserJoined.bind(this);
         this.handleUserLeft = this.handleUserLeft.bind(this);
         this.handleKickedFromRoom = this.handleKickedFromRoom.bind(this);
@@ -237,6 +247,7 @@ class CollaborationContainer extends Component {
         this.handleJoinRequestReceived = this.handleJoinRequestReceived.bind(this);
         this.handleJoinRequestCancelled = this.handleJoinRequestCancelled.bind(this);
         this.handleJoinApproved = this.handleJoinApproved.bind(this);
+        this.handleSessionReady = this.handleSessionReady.bind(this);
         this.handleJoinDenied = this.handleJoinDenied.bind(this);
         this.handleRoomPrivacyChanged = this.handleRoomPrivacyChanged.bind(this);
         this.handleProjectSyncDownloadStart = this.handleProjectSyncDownloadStart.bind(this);
@@ -283,6 +294,7 @@ class CollaborationContainer extends Component {
         this.collaborationService.on('join-request-received', this.handleJoinRequestReceived);
         this.collaborationService.on('join-request-cancelled', this.handleJoinRequestCancelled);
         this.collaborationService.on('join-approved', this.handleJoinApproved);
+        this.collaborationService.on('session-ready', this.handleSessionReady);
         this.collaborationService.on('join-denied', this.handleJoinDenied);
         this.collaborationService.on('room-privacy-changed', this.handleRoomPrivacyChanged);
         this.collaborationService.on('project-sync-download-start', this.handleProjectSyncDownloadStart);
@@ -333,6 +345,7 @@ class CollaborationContainer extends Component {
         this.collaborationService.off('join-request-received', this.handleJoinRequestReceived);
         this.collaborationService.off('join-request-cancelled', this.handleJoinRequestCancelled);
         this.collaborationService.off('join-approved', this.handleJoinApproved);
+        this.collaborationService.off('session-ready', this.handleSessionReady);
         this.collaborationService.off('join-denied', this.handleJoinDenied);
         this.collaborationService.off('room-privacy-changed', this.handleRoomPrivacyChanged);
         this.collaborationService.off('project-sync-download-start', this.handleProjectSyncDownloadStart);
@@ -370,10 +383,10 @@ class CollaborationContainer extends Component {
     }
 
     async handleJoinRoom (roomId, username, scope = null, options = {}) {
-        // A retry repeats a join the user already agreed to.
         const {intl} = this.props;
         const viewer = Boolean(options && options.viewer);
-        const accepted = options.retry || await new Promise(resolve => this.props.openSimpleDialog(viewer ? {
+        const hasAgreed = options.retry || options.confirmed;
+        const accepted = hasAgreed || await new Promise(resolve => this.props.openSimpleDialog(viewer ? {
             type: 'confirm',
             title: intl.formatMessage(messages.watchConfirmTitle),
             message: intl.formatMessage(messages.watchConfirmMessage),
@@ -425,7 +438,9 @@ class CollaborationContainer extends Component {
         if (!roomId) throw new Error('Room ID is required to create a room');
 
         const attempt = this.beginConnectAttempt();
-        this.lastConnect = {kind: 'create', roomId, username, scope, classroom: Boolean(options && options.classroom)};
+        const classroom = Boolean(options && options.classroom);
+        const inviteRole = (options && options.inviteRole) || 'watch';
+        this.lastConnect = {kind: 'create', roomId, username, scope, classroom, inviteRole};
         try {
             this.endNoticeShown = false;
             this.props.onSetError(null);
@@ -437,7 +452,7 @@ class CollaborationContainer extends Component {
                 'private',
                 this.props.roturHandle,
                 scope,
-                {inviteRole: 'watch', classroom: Boolean(options && options.classroom)}
+                {inviteRole, classroom}
             );
             this.throwIfAbandoned(attempt);
 
@@ -467,12 +482,12 @@ class CollaborationContainer extends Component {
      * Try the last room join/host again with the same settings.
      * @returns {Promise} Settles like the join/host it repeats.
      */
-    handleRetry () {
+    handleRetry ({inviteRole} = {}) {
         const last = this.lastConnect;
         if (!last) return Promise.reject(new Error('There is nothing to try again.'));
         if (last.kind === 'create') {
             return this.handleCreateRoom(last.roomId, last.username, 'private', last.scope,
-                {classroom: last.classroom});
+                {classroom: last.classroom, inviteRole: inviteRole || last.inviteRole});
         }
         return this.handleJoinRoom(last.roomId, last.username, last.scope,
             {invite: last.invite, viewer: last.viewer, classroom: last.classroom, retry: true});
@@ -515,18 +530,17 @@ class CollaborationContainer extends Component {
         this.updateUsersList();
     }
 
-    handleChangeUsername (newUsername) {
-        this.collaborationService.changeUsername(newUsername);
-        this.updateUsersList();
-    }
-
-    handleUserJoined () {
+    handleUserJoined (user) {
+        if (user && user.username && !this.props.isVisible) {
+            NotificationSystem.info(
+                this.props.intl.formatMessage(messages.userJoined, {name: user.username}), 3000);
+        }
         this.updateUsersList();
     }
 
     handleUserLeft (user) {
         const name = user.username || user.id;
-        if (!user.rejoined) {
+        if (!this.props.isVisible) {
             NotificationSystem.info(name ?
                 this.props.intl.formatMessage(messages.userLeft, {name}) :
                 this.props.intl.formatMessage(messages.someoneLeft), 3000);
@@ -539,6 +553,7 @@ class CollaborationContainer extends Component {
     }
 
     resetSessionState () {
+        this.isEntering = false;
         clearTimeout(this.syncRetryTimer);
         this.dismissJoinRequestNotices();
         this.props.onSetConnected(false);
@@ -735,9 +750,16 @@ class CollaborationContainer extends Component {
     }
 
     handleJoinApproved () {
-        // The user has been approved to join the room
+        this.isEntering = true;
         this.props.onSetConnected(true);
         this.updateUsersList();
+    }
+
+    handleSessionReady () {
+        const isEntering = this.isEntering;
+        this.isEntering = false;
+        if (!isEntering || this.collaborationService.getMyRole() !== 'edit') return;
+        NotificationSystem.success(this.props.intl.formatMessage(messages.joinedSession), 4000);
     }
 
     handleJoinDenied (data) {
@@ -901,7 +923,11 @@ class CollaborationContainer extends Component {
                             onFollow={this.handleFollowPresenter}
                         />
                     ) : null}
+                    {this.props.isConnected && !this.props.viewer && this.state.myRole === 'watch' ? (
+                        <WatcherBanner onOpen={this.props.onOpen} />
+                    ) : null}
                     <CollaborationModal
+                        hasUnsavedChanges={this.props.hasUnsavedChanges}
                         projectSessionActive={projectSessionActive}
                         projectSession={projectSession}
                         onOpenBranches={this.props.onOpenBranches}
@@ -915,7 +941,6 @@ class CollaborationContainer extends Component {
                         canRetry={!projectSessionActive && this.state.canRetry}
                         onRetry={this.handleRetry}
                         roomId={projectSessionActive ? null : this.props.roomId}
-                        roomPrivacy={this.props.roomPrivacy}
                         connectedUsers={this.props.connectedUsers}
                         inviteLink={this.state.inviteLink}
                         inviteRole={this.state.inviteRole}
@@ -931,14 +956,11 @@ class CollaborationContainer extends Component {
                         onCreateRoom={this.handleCreateRoom}
                         onLeaveRoom={this.handleLeaveRoom}
                         onKickUser={this.handleKickUser}
-                        onChangeUsername={this.handleChangeUsername}
                         onCancelConnection={this.handleCancelConnection}
                         onApproveJoinRequest={this.handleApproveJoinRequest}
                         onDenyJoinRequest={this.handleDenyJoinRequest}
                         onCancelJoinRequest={this.handleCancelJoinRequest}
                         onOpenChangeUsername={this.props.onOpenChangeUsername}
-                        onShowToast={this.props.onShowToast}
-                        openSimpleDialog={this.props.openSimpleDialog}
                     />
                 </React.Fragment>)}
             </ProjectSession>
@@ -956,7 +978,6 @@ CollaborationContainer.propTypes = {
     isReconnecting: PropTypes.bool,
     isStudent: PropTypes.bool,
     roomId: PropTypes.string,
-    roomPrivacy: PropTypes.string,
     connectedUsers: PropTypes.array.isRequired,
     connectionError: PropTypes.string,
     pendingInvite: PropTypes.string,
@@ -965,7 +986,7 @@ CollaborationContainer.propTypes = {
     roturHandle: PropTypes.string,
     isProjectReady: PropTypes.bool,
     openSimpleDialog: PropTypes.func.isRequired,
-    onShowToast: PropTypes.func.isRequired,
+    hasUnsavedChanges: PropTypes.bool,
     vm: PropTypes.object.isRequired,
     onRequestClose: PropTypes.func.isRequired,
     onSetConnected: PropTypes.func.isRequired,
@@ -994,11 +1015,11 @@ CollaborationContainer.propTypes = {
 const mapStateToProps = state => ({
     isProjectReady: getIsShowingProject(state.scratchGui.projectState?.loadingState),
     isVisible: state.scratchGui.collaboration.modalVisible,
+    hasUnsavedChanges: Boolean(state.scratchGui.projectChanged),
     isConnected: state.scratchGui.collaboration.isConnected,
     isReconnecting: state.scratchGui.collaboration.isReconnecting,
     isStudent: Boolean(state.scratchGui.rotur && state.scratchGui.rotur.isStudent),
     roomId: state.scratchGui.collaboration.roomId,
-    roomPrivacy: state.scratchGui.collaboration.roomPrivacy,
     pendingInvite: state.scratchGui.collaboration.pendingInvite,
     connectedUsers: state.scratchGui.collaboration.connectedUsers,
     userActivity: state.scratchGui.collaboration.activity,
@@ -1038,12 +1059,7 @@ const mapDispatchToProps = dispatch => ({
     onRemoveUserActivity: userId => dispatch(removeUserActivity(userId)),
     onOpenChangeUsername: () => dispatch(openUsernameModal()),
     onSetViewer: viewer => dispatch(setCollaborationViewer(viewer)),
-    onActivateTab: tab => dispatch(activateTab(tab)),
-    onShowToast: (message, type) => dispatch({
-        type: 'scratch-gui/SHOW_TOAST',
-        message,
-        toastType: type
-    })
+    onActivateTab: tab => dispatch(activateTab(tab))
 });
 
 export default compose(

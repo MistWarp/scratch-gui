@@ -11,9 +11,9 @@ const format = (code, fallback, context) => formatCollabError(intl, code, fallba
 describe('describeCollabError', () => {
     test('names the room and says what to do', () => {
         expect(format('ROOM_NOT_FOUND', 'raw', {roomId: 'cool-cat-001'}))
-            .toBe('Room "cool-cat-001" is not open right now. Check the code, or ask for a new invite link.');
-        expect(format('ROOM_NOT_FOUND')).toMatch(/^This room is not open/);
-        expect(format('ROOM_TAKEN', 'raw', {roomId: 'x'})).toMatch(/already in use\. Pick another/);
+            .toBe('No session with the code "cool-cat-001" is open right now. Check the code, or ask for a new invite link.');
+        expect(format('ROOM_NOT_FOUND')).toMatch(/^This session is not open/);
+        expect(format('ROOM_TAKEN', 'raw', {roomId: 'x'})).toMatch(/already in use\. Start a new session/);
         expect(format('SERVER_UNREACHABLE')).toMatch(/collaboration server/);
     });
 
@@ -32,7 +32,7 @@ describe('describeCollabError', () => {
 
     test('known codes are translatable descriptors, engine text is passed through', () => {
         expect(describeCollabError('ROOM_NOT_FOUND', 'raw', {roomId: 'r'})).toEqual({
-            message: expect.objectContaining({id: 'mw.collaboration.error.roomNotOpen'}),
+            message: expect.objectContaining({id: 'mw.collaboration.error.codeNotOpen'}),
             values: {roomId: 'r'}
         });
         expect(describeCollabError('SOMETHING_NEW', 'Engine text')).toEqual({text: 'Engine text'});

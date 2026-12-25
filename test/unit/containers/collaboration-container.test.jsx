@@ -103,7 +103,6 @@ describe('CollaborationContainer', () => {
             'user-joined',
             'user-left',
             'users-updated',
-           
             'kicked-from-room',
             'host-left',
             'connected-to-host',
@@ -240,7 +239,7 @@ describe('CollaborationContainer', () => {
         expect(collaborationState().isConnected).toBe(false);
         expect(collaborationState().roomId).toBe(null);
         expect(collaborationState().connectionError)
-            .toBe('The host removed you from the room. Your copy of the project is still here.');
+            .toBe('The host removed you from the session. Your copy of the project is still here.');
     });
 
     test('handleHostLeft closes the room and warns the user', () => {
@@ -323,7 +322,7 @@ describe('CollaborationContainer', () => {
     });
 
     test.each([
-        ['ROOM_NOT_FOUND', /Room "room-1" is not open/, true],
+        ['ROOM_NOT_FOUND', /"room-1" is open right now/, true],
         ['SERVER_UNREACHABLE', /Could not reach the collaboration server/, true],
         ['RECONNECT_FAILED', /could not be restored/, true],
         ['SNAPSHOT_FAILED', /could not be loaded/, true],

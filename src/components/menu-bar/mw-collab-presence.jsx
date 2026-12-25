@@ -5,7 +5,7 @@ import classNames from 'classnames';
 import {defineMessages, injectIntl, intlShape} from 'react-intl';
 
 import {openCollaborationModal} from '../../reducers/collaboration';
-import {avatarForCollabUser} from '../../lib/collaboration/avatar.js';
+import {avatarForCollabUser, colorForCollabUser} from '../../lib/collaboration/avatar.js';
 import CollaborationService from '../../lib/collaboration/index.js';
 
 import styles from './mw-collab-presence.css';
@@ -39,8 +39,8 @@ const messages = defineMessages({
         description: 'Menu bar collaboration status when presence could not be loaded'
     },
     sessionOpen: {
-        id: 'mw.collabPresence.sessionOpen',
-        defaultMessage: 'Session open',
+        id: 'mw.collabPresence.live',
+        defaultMessage: 'Live',
         description: 'Menu bar collaboration status when you are hosting a public live session'
     },
     sessionAvailable: {
@@ -133,7 +133,15 @@ const CollabPresence = ({intl, isConnected, isReconnecting, users, onOpen, proje
             onClick={onOpen}
             aria-label={waiting ? withWaiting(label) : null}
             title={editors.map(editor => editor.username).join(', ') || null}
-        >{label}{badge}</button>);
+        >
+            {(isConnected || projectPresence?.isPublic || progress) && (
+                <span
+                    className={classNames(styles.dot, {[styles.dotBusy]: Boolean(progress)})}
+                    aria-hidden="true"
+                />
+            )}
+            {label}{badge}
+        </button>);
     }
 
     const currentUserId = CollaborationService.getInstance().getCurrentUserId();
@@ -150,6 +158,10 @@ const CollabPresence = ({intl, isConnected, isReconnecting, users, onOpen, proje
             aria-label={withWaiting(intl.formatMessage(messages.showCollaborators))}
             title={ordered.map(user => user.username).join(', ')}
         >
+            <span
+                className={styles.dot}
+                aria-hidden="true"
+            />
             <span className={styles.faces}>
                 {faces.map(user => {
                     const avatarUrl = avatarForCollabUser(user);
@@ -164,7 +176,8 @@ const CollabPresence = ({intl, isConnected, isReconnecting, users, onOpen, proje
                     ) : (
                         <span
                             key={user.id}
-                            className={classNames(styles.face, styles.initial)}
+                            className={classNames(styles.face, styles.initial, styles.person)}
+                            style={{backgroundColor: colorForCollabUser(user.username)}}
                         >
                             {initialFor(user.username)}
                         </span>
