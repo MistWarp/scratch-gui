@@ -1,6 +1,6 @@
 {
   "name": "scratch-gui",
-  "version": "3.45.0",
+  "version": "3.45.1",
   "private": true,
   "description": "MistWarp editor, player, and community site",
   "author": "MistWarp contributors",
@@ -126,7 +126,7 @@
     "redux-throttle": "0.1.1",
     "rotur-sdk": "3.9.1",
     "scratch-audio": "https://codeload.github.com/MistWarp/scratch-audio/tar.gz/2ba255fc0083a6c70e4004401a9a1f460106b922",
-    "scratch-blocks": "https://codeload.github.com/MistWarp/scratch-blocks/tar.gz/99f032f1382e649ccc13b657e169ee291c7f93d6",
+    "scratch-blocks": "https://codeload.github.com/MistWarp/scratch-blocks/tar.gz/a71d14d77a6a965dab028b6f6cc036988853cf62",
     "scratch-paint": "https://codeload.github.com/MistWarp/scratch-paint/tar.gz/2cc24f8841618c86601b29bb8e67846dc308d1e7",
     "scratch-render": "https://codeload.github.com/MistWarp/scratch-render/tar.gz/6a6e3522b51cf608424f4492b7788966eaa48fc7",
     "scratch-render-fonts": "https://codeload.github.com/PenguinMod/penguinmod-render-fonts/tar.gz/4dda62c707f64505266aa62f7a6cc84f0e5812fd",

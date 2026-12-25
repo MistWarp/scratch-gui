@@ -26,6 +26,9 @@ const makeWorkspace = () => {
         },
         addChangeListener: fn => listeners.add(fn),
         removeChangeListener: fn => listeners.delete(fn),
+        translate (x, y) {
+            this.metrics = {viewLeft: -x, viewTop: -y};
+        },
         fireChange: () => listeners.forEach(fn => fn({})),
         listenerCount: () => listeners.size
     };
@@ -117,6 +120,13 @@ describe('CursorOverlay', () => {
         vm.emit('workspaceUpdate', {});
         await nextFrame();
         expect(remoteCursor(overlay).style.display).toBe('none');
+    });
+
+    test('remote cursors stay on their blocks while the workspace pans', () => {
+        presence.emit('cursor-move', 'a', {x: 100, y: 50, targetId: 's1'});
+        workspace.translate(-30, -20);
+        expect(remoteCursor(overlay).style.left).toBe('70px');
+        expect(remoteCursor(overlay).style.top).toBe('30px');
     });
 
     test('detaching removes the layer, listeners and an open chat bubble', () => {
