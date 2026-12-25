@@ -8,7 +8,11 @@ const useAddonEnabled = addonId => {
         const update = () => setEnabled(SettingsStore.getAddonEnabled(addonId));
         update();
         SettingsStore.addEventListener('setting-changed', update);
-        return () => SettingsStore.removeEventListener('setting-changed', update);
+        SettingsStore.addEventListener('addon-changed', update);
+        return () => {
+            SettingsStore.removeEventListener('setting-changed', update);
+            SettingsStore.removeEventListener('addon-changed', update);
+        };
     }, [addonId]);
     return enabled;
 };

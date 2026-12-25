@@ -226,7 +226,10 @@ const StageHeaderComponent = function (props) {
             );
         header = (
             <Box
-                className={classNames(styles.stageHeaderWrapper, {[styles.docked]: isDocked})}
+                className={classNames(styles.stageHeaderWrapper, {
+                    [styles.docked]: isDocked,
+                    [styles.player]: isPlayerOnly
+                })}
                 onClick={releasePointerFocus}
                 onContextMenu={releasePointerFocus}
                 // + 2 px because the stage will have 2 pixels of border around it

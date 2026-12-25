@@ -114,3 +114,10 @@ img.stage-button-icon {
 :global([data-editor-arrangement="phone"]) .variable-manager-button {
     display: none;
 }
+
+@media only screen and (max-width: 900px) {
+    .player .variable-manager-button,
+    .player :global(.sa-gamepad-container) {
+        display: none !important;
+    }
+}

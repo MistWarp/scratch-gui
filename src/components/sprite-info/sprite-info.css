@@ -88,6 +88,10 @@
     gap: 0.375rem 0.75rem;
 }
 
+:global(body:not(.sa-hide-sprite-properties)) .sprite-info.compact.compact {
+    height: auto;
+}
+
 .compact-name {
     display: flex;
     grid-column: 1 / -1;

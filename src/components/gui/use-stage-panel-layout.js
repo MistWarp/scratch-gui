@@ -168,6 +168,7 @@ const useStagePanelLayout = ({
                 customStageSizeRef.current
             ));
             if (isStageHiddenRef.current && typeof onSetStageSize === 'function') {
+                lastSyncedWidthRef.current = null;
                 syncingModeRef.current = true;
                 onSetStageSize(STAGE_SIZE_MODES.small);
             }
@@ -239,6 +240,7 @@ const useStagePanelLayout = ({
         if (!isStageHiddenRef.current) return;
         isStageHiddenRef.current = false;
         autoHiddenRef.current = false;
+        lastSyncedWidthRef.current = null;
         syncingModeRef.current = true;
         onSetStageSize(STAGE_SIZE_MODES.small);
     }, [onSetStageSize]);
@@ -414,6 +416,7 @@ const useStagePanelLayout = ({
                 if (!autoHiddenRef.current) return;
                 autoHiddenRef.current = false;
                 isStageHiddenRef.current = false;
+                lastSyncedWidthRef.current = null;
                 syncingModeRef.current = true;
                 onSetStageSize(STAGE_SIZE_MODES.small);
             }

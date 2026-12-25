@@ -32,9 +32,9 @@ describe('attachWorkspacePinch', () => {
     let seen: string[];
     let detach: () => void;
 
-    const touch = (type: string, points: {x: number; y: number}[], target = canvas): Event => {
+    const touch = (type: string, points: {x: number; y: number; on?: Element}[], target = canvas): Event => {
         const event = new Event(type, {bubbles: true, cancelable: true});
-        const touches = points.map(({x, y}) => ({clientX: x, clientY: y, target}));
+        const touches = points.map(({x, y, on = target}) => ({clientX: x, clientY: y, target: on}));
         Object.assign(event, {touches});
         target.dispatchEvent(event);
         return event;
@@ -86,6 +86,30 @@ describe('attachWorkspacePinch', () => {
         expect(wheels).toHaveLength(sent);
         expect(seen).toEqual([]);
         touch('touchend', []);
+        touch('touchstart', [{x: 100, y: 200}]);
+        touch('touchmove', [{x: 120, y: 200}]);
+        expect(seen).toEqual(['touchmove']);
+    });
+
+    test('a finger resting outside the workspace is not part of the gesture', () => {
+        const thumb = {x: 5, y: 5, on: document.body};
+        touch('touchstart', [thumb, {x: 100, y: 200}]);
+        touch('touchmove', [thumb, {x: 120, y: 200}]);
+        expect(wheels).toEqual([]);
+        expect(seen).toEqual(['touchmove']);
+
+        touch('touchstart', [thumb, {x: 100, y: 200}, {x: 200, y: 200}]);
+        touch('touchmove', [thumb, {x: 90, y: 200}, {x: 210, y: 200}]);
+        expect(wheels.at(-1)).toMatchObject({ctrlKey: true, clientX: 150, clientY: 200});
+
+        touch('touchend', [thumb]);
+        touch('touchstart', [thumb, {x: 100, y: 200}]);
+        touch('touchmove', [thumb, {x: 120, y: 200}]);
+        expect(seen).toEqual(['touchmove', 'touchmove']);
+    });
+
+    test('a new finger works even when the end of the last pinch was missed', () => {
+        touch('touchstart', [{x: 100, y: 200}, {x: 200, y: 200}]);
         touch('touchstart', [{x: 100, y: 200}]);
         touch('touchmove', [{x: 120, y: 200}]);
         expect(seen).toEqual(['touchmove']);

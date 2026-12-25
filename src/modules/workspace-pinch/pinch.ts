@@ -50,7 +50,7 @@ const isDraggingBlock = (workspace: PinchableWorkspace): boolean => Boolean(
     workspace.currentGesture_?.isDraggingBlock_
 );
 
-const startsInPalette = (touches: TouchList): boolean => Array.from(touches).some(({target}) => (
+const startsInPalette = (touches: Touch[]): boolean => touches.some(({target}) => (
     target instanceof Element && target.closest(PALETTE_SELECTOR) !== null
 ));
 
@@ -72,19 +72,28 @@ export const attachWorkspacePinch = (workspace: PinchableWorkspace): (() => void
         }));
     };
 
+    const getWorkspaceTouches = (event: TouchEvent): Touch[] => Array.from(event.touches).filter(({target}) => (
+        target instanceof Node && svg.contains(target)
+    ));
+
     const claim = (event: TouchEvent): void => {
         event.stopPropagation();
         if (event.cancelable) event.preventDefault();
     };
 
     const handleStart = (event: TouchEvent): void => {
+        const touches = getWorkspaceTouches(event);
+        if (touches.length === 1) {
+            isHoldingTouches = false;
+            pinch = null;
+        }
         if (isHoldingTouches) {
             claim(event);
             return;
         }
-        const [first, second] = Array.from(event.touches);
-        if (event.touches.length !== 2 || !first || !second) return;
-        if (isDraggingBlock(workspace) || startsInPalette(event.touches)) return;
+        const [first, second] = touches;
+        if (touches.length !== 2 || !first || !second) return;
+        if (isDraggingBlock(workspace) || startsInPalette(touches)) return;
         claim(event);
         isHoldingTouches = true;
         pinch = readPinch(first, second);
@@ -94,7 +103,7 @@ export const attachWorkspacePinch = (workspace: PinchableWorkspace): (() => void
     const handleMove = (event: TouchEvent): void => {
         if (!isHoldingTouches) return;
         claim(event);
-        const [first, second] = Array.from(event.touches);
+        const [first, second] = getWorkspaceTouches(event);
         if (!pinch || !first || !second) return;
         const next = readPinch(first, second);
         const {panX, panY, zoom} = getPinchWheelDeltas(pinch, next, workspace.options?.zoomOptions?.scaleSpeed);
@@ -106,8 +115,9 @@ export const attachWorkspacePinch = (workspace: PinchableWorkspace): (() => void
     const handleEnd = (event: TouchEvent): void => {
         if (!isHoldingTouches) return;
         claim(event);
-        if (event.touches.length < 2) pinch = null;
-        if (event.touches.length === 0) isHoldingTouches = false;
+        const remaining = getWorkspaceTouches(event).length;
+        if (remaining < 2) pinch = null;
+        if (remaining === 0) isHoldingTouches = false;
     };
 
     const options = {capture: true, passive: false};

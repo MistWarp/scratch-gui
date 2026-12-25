@@ -350,7 +350,7 @@ describe('useStagePanelLayout on tablets', () => {
 
     test('a narrow split view hides the stage behind tabs and widening shows it again', async () => {
         setSpace(820, 1052);
-        await mountEditor();
+        const props = await mountEditor();
         await resizeTo(507, 1052);
         expect(layout.arrangement).toBe('phone');
         expect(layout.isStageHidden).toBe(true);
@@ -358,6 +358,7 @@ describe('useStagePanelLayout on tablets', () => {
         expect(layout.arrangement).toBe('stacked');
         expect(layout.isStageHidden).toBe(false);
         expect(layout.stageContainerWidth).toBe(412);
+        expect(props.stageSizeMode).toBe('full');
     });
 
     test('a stage the user hid stays hidden after rotating', async () => {
