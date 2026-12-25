@@ -1,3 +1,4 @@
+import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React, {useMemo} from 'react';
 import {injectIntl, intlShape} from 'react-intl';
@@ -17,7 +18,7 @@ import {resolveStageSize} from '../../lib/utils/screen';
 import {Theme} from '../../lib/themes';
 import {CODE_MODE} from '../../reducers/editor-tab';
 import {setStageSize} from '../../reducers/stage-size';
-import {getPageMinDimensions, getStagePanelStyle, getUnconstrainedEditorWidth} from '../../modules/editor-layout';
+import {getPageMinHeight, getStagePanelStyle, getUnconstrainedEditorWidth} from '../../modules/editor-layout';
 
 import StarterGuide from './starter-guide.jsx';
 import EditorPane from './editor-pane.jsx';
@@ -29,12 +30,14 @@ import AssetLibraryWindows from './asset-library-windows.jsx';
 import BlocksWorkspace from './blocks-workspace.jsx';
 import StagePanelResizer from './stage-panel-resizer.jsx';
 import StagePanel from './stage-panel.jsx';
+import useAddonEnabled from './use-addon-enabled.js';
 import useStagePanelLayout from './use-stage-panel-layout.js';
 import useMobileEditorView from './use-mobile-editor-view.js';
 import useEditorViewportHeight from './use-editor-viewport-height.js';
 import usePlayerStageWidth from './use-player-stage-width.js';
 import usePreloadEditorWindowsWhenIdle from './use-preload-editor-windows.js';
 import useShortcutCallbacks from './use-shortcut-callbacks.js';
+import useWorkspacePinch from './use-workspace-pinch.js';
 import styles from './gui.css';
 import {getGuiComponents} from './gui-components';
 
@@ -63,11 +66,11 @@ const GUIComponent = props => {
         ExtensionLibrary
     } = getGuiComponents();
     const {
+        arrangement,
         editorWrapperRef,
         handleStagePanelResizeDoubleClick,
         handleStagePanelResizeKeyDown,
         handleStagePanelResizePointerDown,
-        isNarrowLayout,
         isStageHidden,
         stageAndTargetWrapperRef,
         stageContainerWidth,
@@ -80,7 +83,9 @@ const GUIComponent = props => {
         stageSizeMode: props.stageSizeMode,
         stageSizeRequestId: props.stageSizeRequestId
     });
-    const isMobileEditor = isNarrowLayout && isStageHidden;
+    const isMobileEditor = arrangement === 'phone' && isStageHidden;
+    const isStacked = arrangement === 'stacked';
+    const isStageFirst = useAddonEnabled('editor-stage-left');
     const {handleSelectMobileTab, handleSelectMobileView, mobileEditorView} = useMobileEditorView({
         isMobileEditor,
         onActivateTab: props.onActivateTab
@@ -88,6 +93,7 @@ const GUIComponent = props => {
     const playerStageWidth = usePlayerStageWidth(props.isPlayerOnly, props.customStageSize);
     const viewportHeight = useEditorViewportHeight(props.isPlayerOnly);
     usePreloadEditorWindowsWhenIdle(props.isPlayerOnly);
+    useWorkspacePinch(props.isPlayerOnly);
 
     const {
         accountNavOpen,
@@ -195,13 +201,13 @@ const GUIComponent = props => {
         () => getUnconstrainedEditorWidth(customStageSize.width),
         [customStageSize.width]
     );
-    const minDimensions = useMemo(
-        () => getPageMinDimensions({isNarrowLayout, isStageHidden, viewportHeight}),
-        [isStageHidden, isNarrowLayout, viewportHeight]
+    const pageStyle = useMemo(
+        () => ({minHeight: getPageMinHeight(arrangement, viewportHeight)}),
+        [arrangement, viewportHeight]
     );
     const stagePanelStyle = useMemo(
-        () => getStagePanelStyle(stagePanelWidth, isStageHidden),
-        [stagePanelWidth, isStageHidden]
+        () => (isStacked ? null : getStagePanelStyle(stagePanelWidth, isStageHidden)),
+        [isStacked, stagePanelWidth, isStageHidden]
     );
     if (children) {
         return <Box {...componentProps}>{children}</Box>;
@@ -252,9 +258,10 @@ const GUIComponent = props => {
             <React.Suspense fallback={<Loader isFullScreen />}>
                 <Box
                     className={styles.pageWrapper}
+                    data-editor-arrangement={arrangement}
                     data-mobile-editor={isMobileEditor ? 'true' : null}
                     dir={isRtl ? 'rtl' : 'ltr'}
-                    style={minDimensions}
+                    style={pageStyle}
                     {...componentProps}
                 >
                     {windows}
@@ -329,7 +336,12 @@ const GUIComponent = props => {
                         onImport={onStartSelectingFileUpload}
                     />
                     <Box className={styles.bodyWrapper}>
-                        <Box className={styles.flexWrapper}>
+                        <Box
+                            className={classNames(styles.flexWrapper, {
+                                [styles.stacked]: isStacked,
+                                [styles.stageFirst]: isStageFirst
+                            })}
+                        >
                             <EditorPane
                                 activeTabIndex={activeTabIndex}
                                 backpackHost={backpackHost}
@@ -351,6 +363,7 @@ const GUIComponent = props => {
                                 }
                                 codeMode={codeMode}
                                 costumesTabVisible={costumesTabVisible}
+                                customStageSize={customStageSize}
                                 isFullScreen={isFullScreen}
                                 isMobileEditor={isMobileEditor}
                                 isRtl={isRtl}
@@ -369,6 +382,7 @@ const GUIComponent = props => {
                                 <React.Fragment>
                                     {codeMode && !isFullScreen ? null : (
                                         <StagePanelResizer
+                                            isStacked={isStacked}
                                             onDoubleClick={handleStagePanelResizeDoubleClick}
                                             onKeyDown={handleStagePanelResizeKeyDown}
                                             onPointerDown={handleStagePanelResizePointerDown}
@@ -378,6 +392,7 @@ const GUIComponent = props => {
                                         isCodeMode={codeMode}
                                         isFullScreen={isFullScreen}
                                         isRtl={isRtl}
+                                        isStacked={isStacked}
                                         isStageHidden={isStageHidden}
                                         panelRef={stageAndTargetWrapperRef}
                                         panelStyle={stagePanelStyle}

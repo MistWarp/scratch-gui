@@ -11,7 +11,7 @@ import {isRendererSupported} from '../../lib/utils/tw-environment-support-prober
 import {getMobileStageWidth} from '../../modules/editor-layout';
 import styles from './gui.css';
 
-const useFittedStageWidth = paneRef => {
+const useFittedStageWidth = (paneRef, customStageSize) => {
     const [stageContainerWidth, setStageContainerWidth] = useState(null);
     useEffect(() => {
         const element = paneRef.current;
@@ -24,7 +24,13 @@ const useFittedStageWidth = paneRef => {
                 const style = window.getComputedStyle(element);
                 const horizontalPadding = (Number.parseFloat(style.paddingLeft) || 0) +
                     (Number.parseFloat(style.paddingRight) || 0);
-                const nextWidth = getMobileStageWidth(Math.max(0, element.clientWidth - horizontalPadding));
+                const verticalPadding = (Number.parseFloat(style.paddingTop) || 0) +
+                    (Number.parseFloat(style.paddingBottom) || 0);
+                const nextWidth = getMobileStageWidth(
+                    Math.max(0, element.clientWidth - horizontalPadding),
+                    Math.max(0, element.clientHeight - verticalPadding),
+                    customStageSize
+                );
                 setStageContainerWidth(prev => (
                     typeof prev === 'number' && Math.abs(prev - nextWidth) < 1 ? prev : nextWidth
                 ));
@@ -44,13 +50,13 @@ const useFittedStageWidth = paneRef => {
             observer.disconnect();
             if (fitRaf) cancelAnimationFrame(fitRaf);
         };
-    }, [paneRef]);
+    }, [customStageSize, paneRef]);
     return stageContainerWidth;
 };
 
-const MobileStagePane = ({isFullScreen, isRtl, vm}) => {
+const MobileStagePane = ({customStageSize, isFullScreen, isRtl, vm}) => {
     const paneRef = useRef(null);
-    const stageContainerWidth = useFittedStageWidth(paneRef);
+    const stageContainerWidth = useFittedStageWidth(paneRef, customStageSize);
     return (
         <Box
             className={classNames(styles.mobileEditorPane, styles.mobileStagePane)}
@@ -74,6 +80,10 @@ const MobileStagePane = ({isFullScreen, isRtl, vm}) => {
 };
 
 MobileStagePane.propTypes = {
+    customStageSize: PropTypes.shape({
+        width: PropTypes.number,
+        height: PropTypes.number
+    }),
     isFullScreen: PropTypes.bool,
     isRtl: PropTypes.bool,
     vm: PropTypes.instanceOf(VM).isRequired

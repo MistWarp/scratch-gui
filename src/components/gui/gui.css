@@ -111,6 +111,82 @@
     opacity: 1;
 }
 
+.flex-wrapper.stacked {
+    flex-direction: column-reverse;
+}
+
+.flex-wrapper.stacked > .editor-wrapper {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+}
+
+.flex-wrapper.stacked > .stage-pane-resizer {
+    flex-basis: 14px;
+    width: 100%;
+    cursor: row-resize;
+    opacity: 1;
+}
+
+.flex-wrapper.stacked > .stage-pane-resizer::before {
+    inset: 5px 0;
+    width: 3rem;
+    height: 4px;
+    margin: 0 auto;
+    border-radius: $radius-round;
+    opacity: 1;
+}
+
+.flex-wrapper.stacked:has(> .stage-hidden) > .stage-pane-resizer {
+    position: absolute;
+    top: 0;
+    height: 8px;
+}
+
+.flex-wrapper.stacked:has(> .stage-hidden) > .stage-pane-resizer::before {
+    inset: 1px 0 auto;
+}
+
+.flex-wrapper.stacked.stage-first > .stage-and-target-wrapper {
+    flex-direction: row;
+}
+
+.flex-wrapper.stage-first:has(> .stage-hidden) .tab-list {
+    padding-inline: 20rem 0;
+}
+
+.flex-wrapper:has(> .stage-hidden) .tab-list {
+    padding-inline-end: 20rem;
+}
+
+.flex-wrapper.stacked > .stage-and-target-wrapper {
+    position: relative;
+    flex: 0 0 auto;
+    flex-direction: row-reverse;
+    gap: $space;
+    min-height: 14rem;
+}
+
+.flex-wrapper.stacked > .stage-and-target-wrapper.stage-hidden {
+    position: static;
+    min-height: 0;
+    padding: 0;
+}
+
+.stacked .stage-and-target-wrapper > :first-child {
+    min-width: 19rem;
+}
+
+.stacked .stage-and-target-wrapper [class*="stage-wrapper_stage-canvas-wrapper"] {
+    display: flex;
+    justify-content: center;
+}
+
+.stacked .stage-and-target-wrapper .target-wrapper {
+    contain: size;
+    padding-top: $space;
+}
+
 .tab-list {
     composes: react-tabs__tab-list from "react-tabs/style/react-tabs.css";
     position: relative;
@@ -435,7 +511,8 @@
 }
 
 .mobile-editor-desktop-tabs-hidden,
-.mobile-editor-content-hidden {
+.mobile-editor-content-hidden,
+.editor-panes.mobile-editor-content-hidden {
     display: none;
 }
 
@@ -659,45 +736,26 @@ $fade-out-distance: 15px;
     /* overridden by JS; this will be used if the browser can't understand that color */
     background-color: white;
 }
-@media only screen and (max-width: 900px) {
-    [class*="gui_tab_"] span {
-        display: none;
-    }
+.page-wrapper[data-editor-arrangement="phone"] .editor-wrapper {
+    flex-basis: auto;
+    flex-shrink: 1;
+    min-width: 0;
+}
 
-    [class*="gui_tab_"] svg {
-        margin-right: 0;
-    }
+.page-wrapper[data-editor-arrangement="phone"] :global(.sa-screenshot-container),
+.page-wrapper[data-editor-arrangement="phone"] :global(.sa-gamepad-container) {
+    display: none !important;
+}
 
-    .editor-wrapper {
-        flex-basis: auto;
-        flex-shrink: 1;
-        min-width: 0;
-    }
+.page-wrapper[data-editor-arrangement="phone"] .palette-search-button {
+    display: flex;
+}
 
-    :global(.sa-screenshot-container),
-    :global(.sa-gamepad-container) {
-        display: none !important;
-    }
-
-    .palette-search-button {
-        display: flex;
-    }
-
-    .stage-and-target-wrapper.stage-hidden {
-        width: auto;
-        min-width: 0;
-        flex-basis: auto;
-        flex-grow: 0;
-        flex-shrink: 1;
-        padding-inline: 0.1rem !important;
-    }
+.page-wrapper[data-editor-arrangement="phone"] .stage-pane-resizer {
+    display: none;
 }
 
 @media only screen and (max-width: 720px) {
-    .stage-pane-resizer {
-        display: none;
-    }
-
     .palette-button {
         min-height: 3.25rem;
     }
@@ -727,7 +785,70 @@ $fade-out-distance: 15px;
 }
 
 @media (pointer: coarse) {
-    .palette-button {
+    .page-wrapper {
         touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .stage-pane-resizer::after {
+        content: "";
+        position: absolute;
+        inset: 0 -8px;
+    }
+
+    .stage-pane-resizer {
+        opacity: 1;
+    }
+
+    .stage-pane-resizer::before {
+        inset: calc(50% - 1.5rem) 1px auto;
+        height: 3rem;
+        border-radius: $radius-round;
+        opacity: 1;
+    }
+
+    .flex-wrapper.stacked > .stage-pane-resizer::after {
+        inset: -6px 0;
+    }
+
+    .flex-wrapper.stacked:has(> .stage-hidden) > .stage-pane-resizer::after {
+        inset: 0;
+    }
+
+    .mobile-editor-pane input {
+        font-size: 1rem;
+    }
+}
+
+@media only screen and (max-height: 520px) {
+    .page-wrapper[data-editor-arrangement="phone"] .mobile-editor-nav {
+        flex-basis: 2.5rem;
+    }
+
+    .page-wrapper[data-editor-arrangement="phone"] .mobile-editor-nav-button {
+        height: 2rem;
+    }
+
+    .page-wrapper[data-editor-arrangement="phone"] .palette-button {
+        height: 2.25rem;
+        min-height: 0;
+    }
+
+    .page-wrapper[data-editor-arrangement="phone"] .mobile-stage-pane {
+        flex-direction: row;
+        gap: 1rem;
+        justify-content: center;
+    }
+
+    .page-wrapper[data-editor-arrangement="phone"] .mobile-stage-pane > * {
+        flex: 1 1 0;
+        width: auto;
+        max-width: 26rem;
+    }
+
+    .page-wrapper[data-editor-arrangement="phone"] .mobile-stage-pane > .mobile-stage-display {
+        flex: 0 0 auto;
+        max-width: none;
+        align-self: flex-start;
     }
 }

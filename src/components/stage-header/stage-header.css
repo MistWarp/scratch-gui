@@ -110,9 +110,7 @@ img.stage-button-icon {
     display: flex;
 }
 
-@media only screen and (max-width: 900px) {
-    .stage-size-toggle-group,
-    .variable-manager-button {
-        display: none;
-    }
+:global([data-editor-arrangement="phone"]) .stage-size-toggle-group,
+:global([data-editor-arrangement="phone"]) .variable-manager-button {
+    display: none;
 }

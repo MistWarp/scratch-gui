@@ -3,6 +3,10 @@
  * Provides a unified API for creating and managing draggable, resizable windows
  */
 
+import {FILLED_WINDOW_MAX_WIDTH, windowsFillScreen} from '../../modules/editor-layout';
+
+const WINDOW_FILLS_SCREEN_QUERY = `(max-width: ${FILLED_WINDOW_MAX_WIDTH}px)`;
+
 const css = `
 .addon-window-btn {
   background: transparent;
@@ -70,7 +74,7 @@ const css = `
   background: transparent;
 }
 
-@media only screen and (max-width: 900px) {
+@media ${WINDOW_FILLS_SCREEN_QUERY} {
   .addon-window {
     left: 0 !important;
     top: 0 !important;
@@ -116,6 +120,20 @@ const css = `
     border-radius: 0 !important;
     -webkit-overflow-scrolling: touch;
     padding-bottom: env(safe-area-inset-bottom) !important;
+  }
+}
+
+@media (pointer: coarse) {
+  .addon-window-btn {
+    width: 44px !important;
+    height: 44px !important;
+  }
+
+  .addon-window .resize-se::after,
+  .addon-window .resize-sw::after {
+    content: "";
+    position: absolute;
+    inset: -20px;
   }
 }
 `;
@@ -814,7 +832,7 @@ class AddonWindow {
     }
 
     fitToViewport () {
-        if (!this.element || this.isMaximized || this.isDragging || window.innerWidth <= 900) return this;
+        if (!this.element || this.isMaximized || this.isDragging || windowsFillScreen()) return this;
 
         const margin = 16;
         const availableWidth = Math.max(0, window.innerWidth - (margin * 2));

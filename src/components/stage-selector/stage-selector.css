@@ -138,3 +138,12 @@ $header-height: calc($stage-menu-height - 2px);
     90% { box-shadow: 0 0 10px #7fff1e; }
     100% { box-shadow: none; }
 }
+
+:global([data-editor-arrangement="stacked"]) .stage-selector {
+    border-bottom: 1px solid $ui-black-transparent;
+    border-radius: $space;
+}
+
+:global([data-editor-arrangement="stacked"]) .stage-selector.is-selected {
+    border-color: $looks-secondary;
+}

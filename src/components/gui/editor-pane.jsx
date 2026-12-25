@@ -1,3 +1,4 @@
+import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React from 'react';
 import VM from 'scratch-vm';
@@ -21,6 +22,7 @@ const EditorPane = ({
     blocksPanel,
     codeMode,
     costumesTabVisible,
+    customStageSize,
     isFullScreen,
     isMobileEditor,
     isRtl,
@@ -56,7 +58,11 @@ const EditorPane = ({
                     onSelectView={onSelectMobileView}
                 />
             ) : null}
-            <div className={styles.editorPanes}>
+            <div
+                className={classNames(styles.editorPanes, {
+                    [styles.mobileEditorContentHidden]: mobileContentHidden
+                })}
+            >
                 <div className={paletteOnly ? styles.paletteDock : styles.editorTabsHost}>
                     {paletteOnly ? <DockTabs /> : null}
                     <EditorTabs
@@ -83,6 +89,7 @@ const EditorPane = ({
             {isMobileEditor && mobileEditorView === MOBILE_EDITOR_VIEWS.sprites ? (
                 <Box className={styles.mobileEditorPane}>
                     <TargetPane
+                        compactSpriteInfo
                         stageSize={stageSize}
                         vm={vm}
                     />
@@ -90,6 +97,7 @@ const EditorPane = ({
             ) : null}
             {isMobileEditor && mobileEditorView === MOBILE_EDITOR_VIEWS.stage ? (
                 <MobileStagePane
+                    customStageSize={customStageSize}
                     isFullScreen={isFullScreen}
                     isRtl={isRtl}
                     vm={vm}
@@ -107,6 +115,10 @@ EditorPane.propTypes = {
     blocksPanel: PropTypes.node.isRequired,
     codeMode: PropTypes.bool,
     costumesTabVisible: PropTypes.bool,
+    customStageSize: PropTypes.shape({
+        width: PropTypes.number,
+        height: PropTypes.number
+    }),
     isFullScreen: PropTypes.bool,
     isMobileEditor: PropTypes.bool,
     isRtl: PropTypes.bool,

@@ -3,20 +3,29 @@ import {
     MIN_EDITOR_PANE_WIDTH,
     MIN_EDITOR_PANE_WIDTH_WITH_CHAT,
     MIN_STAGE_PANEL_WIDTH,
+    chooseEditorArrangement,
+    clampStackedStageWidth,
     canFitStagePanel,
+    fitsCompactSpriteInfo,
+    getComfortableStagePanelWidth,
+    getDefaultStackedStageWidth,
     getKeyboardStagePanelWidth,
     getMinEditorHeight,
     getMobileStageWidth,
-    getPageMinDimensions,
+    getPageMinHeight,
     getPlayerStageWidth,
+    getStackedStageBounds,
+    getStackedStageWidthForDrag,
     getStageContentWidthForMode,
     getStageDragBounds,
     getStagePanelStyle,
     getUnconstrainedEditorWidth,
-    isNarrowLayoutWidth,
+    isEditorSpaceMeasurable,
+    isSmallStackedStageWidth,
     isSmallStageWidth,
     maxStagePanelWidth,
     minEditorPaneWidth,
+    shouldHideStackedStageOnDrag,
     shouldHideStageOnDrag,
     stageContentWidthForPanel,
     stageInnerWidth,
@@ -38,18 +47,11 @@ describe('editor page layout', () => {
         expect(minEditorPaneWidth(true)).toBe(MIN_EDITOR_PANE_WIDTH_WITH_CHAT);
     });
 
-    test('narrow layouts start below 900 pixels', () => {
-        expect(isNarrowLayoutWidth(899)).toBe(true);
-        expect(isNarrowLayoutWidth(900)).toBe(false);
-    });
-
-    test('page minimum size depends on the stage and layout', () => {
-        expect(getPageMinDimensions({isNarrowLayout: true, isStageHidden: false, viewportHeight: 800}))
-            .toEqual({minWidth: 0, minHeight: 0});
-        expect(getPageMinDimensions({isNarrowLayout: false, isStageHidden: true, viewportHeight: 800}))
-            .toEqual({minWidth: 614, minHeight: 640});
-        expect(getPageMinDimensions({isNarrowLayout: false, isStageHidden: false, viewportHeight: 500}))
-            .toEqual({minWidth: 598 + 258 + 6 + 16, minHeight: 500});
+    test('only the side by side layout asks for a minimum height', () => {
+        expect(getPageMinHeight('phone', 800)).toBe(0);
+        expect(getPageMinHeight('stacked', 800)).toBe(0);
+        expect(getPageMinHeight('side', 800)).toBe(640);
+        expect(getPageMinHeight('side', 500)).toBe(500);
     });
 
     test('the unconstrained breakpoint grows with wide project stages', () => {
@@ -135,8 +137,105 @@ describe('stage panel sizing', () => {
         expect(getPlayerStageWidth(300, 800, {width: 480, height: 360}, reserved)).toBe(300);
     });
 
-    test('phone stages fit the available width', () => {
-        expect(getMobileStageWidth(1000)).toBe(482);
-        expect(getMobileStageWidth(300)).toBe(300);
+    test('phone stages fit the width and leave room for the gamepad below', () => {
+        const stage = {width: 480, height: 360};
+        expect(getMobileStageWidth(374, 610, stage)).toBe(374);
+        expect(getMobileStageWidth(660, 900, stage)).toBe(642);
+        expect(getMobileStageWidth(374, 520, stage)).toBe(Math.floor((520 - 44 - 210) * 4 / 3));
+        expect(getMobileStageWidth(374, 610, {width: 360, height: 480})).toBe(Math.floor((610 - 44 - 210) * 0.75));
+        expect(getMobileStageWidth(300, 610, null)).toBe(300);
+    });
+
+    test('phone stages fit the height in landscape', () => {
+        const stage = {width: 480, height: 360};
+        expect(getMobileStageWidth(828, 340, stage)).toBe(Math.floor((340 - 44) * 4 / 3));
+        expect(getMobileStageWidth(828, 160, stage)).toBe(240);
+        expect(getMobileStageWidth(500, 410, stage)).toBe(300);
+    });
+});
+
+describe('editor arrangement', () => {
+    const editor = {canStack: true, chatDocked: false};
+
+    test.each([
+        ['iPad portrait', 820, 1132, 'stacked'],
+        ['iPad mini portrait', 744, 1085, 'stacked'],
+        ['iPad Pro portrait', 1024, 1318, 'stacked'],
+        ['Android tablet portrait', 800, 1180, 'stacked'],
+        ['iPad landscape', 1180, 740, 'side'],
+        ['iPad mini landscape', 1133, 650, 'side'],
+        ['older iPad landscape', 1024, 640, 'side'],
+        ['laptop', 1440, 800, 'side'],
+        ['short laptop window', 1280, 380, 'side'],
+        ['portrait monitor', 1200, 1870, 'side'],
+        ['iPad half split view', 507, 1000, 'phone'],
+        ['phone portrait', 390, 750, 'phone'],
+        ['phone landscape', 932, 380, 'phone'],
+        ['small landscape window', 800, 552, 'phone']
+    ])('%s uses the right layout', (_name, width, height, expected) => {
+        expect(chooseEditorArrangement({width, height}, editor)).toBe(expected);
+    });
+
+    test('code mode never stacks', () => {
+        expect(chooseEditorArrangement({width: 820, height: 1132}, {canStack: false, chatDocked: false})).toBe('phone');
+        expect(chooseEditorArrangement({width: 1024, height: 1318}, {canStack: false, chatDocked: false})).toBe('side');
+    });
+
+    test('a docked chat lowers the width the side by side layout needs', () => {
+        expect(chooseEditorArrangement({width: 740, height: 640}, editor)).toBe('phone');
+        expect(chooseEditorArrangement({width: 740, height: 640}, {canStack: true, chatDocked: true})).toBe('side');
+    });
+
+    test('space has to be measured before it is used', () => {
+        expect(isEditorSpaceMeasurable({width: 820, height: 0})).toBe(false);
+        expect(isEditorSpaceMeasurable({width: Number.NaN, height: 900})).toBe(false);
+        expect(isEditorSpaceMeasurable({width: 820, height: 900})).toBe(true);
+    });
+});
+
+describe('stacked stage sizing', () => {
+    const space = {width: 820, height: 1132};
+    const stage = {width: 480, height: 360};
+
+    test('the stage starts at half the width and stays within the space', () => {
+        expect(getDefaultStackedStageWidth(space, stage)).toBe(410);
+        expect(getDefaultStackedStageWidth({width: 1080, height: 1800}, stage)).toBe(480);
+        expect(getDefaultStackedStageWidth({width: 640, height: 720}, stage)).toBe(320);
+    });
+
+    test('the stage leaves room for the sprites beside it and the scripts below it', () => {
+        expect(getStackedStageBounds(space, stage)).toEqual({minWidth: 304, maxWidth: 500});
+        expect(getStackedStageBounds({width: 1080, height: 740}, stage).maxWidth)
+            .toBe(Math.floor((740 - 44 - 340) * 4 / 3));
+        expect(clampStackedStageWidth(900, space, stage)).toBe(500);
+        expect(clampStackedStageWidth(100, space, stage)).toBe(304);
+    });
+
+    test('tall stages are limited by their height', () => {
+        const tall = {width: 360, height: 640};
+        const {maxWidth} = getStackedStageBounds(space, tall);
+        expect(maxWidth).toBe(Math.floor((1132 - 44 - 340) * 360 / 640));
+        expect(getDefaultStackedStageWidth(space, tall)).toBeLessThan(maxWidth);
+    });
+
+    test('dragging down changes the width by the stage ratio and hides the stage well below its minimum', () => {
+        expect(getStackedStageWidthForDrag(400, 30, stage)).toBe(440);
+        expect(getStackedStageWidthForDrag(400, -30, null)).toBe(360);
+        expect(shouldHideStackedStageOnDrag(230, 304, stage)).toBe(false);
+        expect(shouldHideStackedStageOnDrag(220, 304, stage)).toBe(true);
+    });
+
+    test('small stages and compact sprite details have their own thresholds', () => {
+        expect(isSmallStackedStageWidth(304)).toBe(true);
+        expect(isSmallStackedStageWidth(400)).toBe(false);
+        expect(fitsCompactSpriteInfo(null)).toBe(false);
+        expect(fitsCompactSpriteInfo(300)).toBe(false);
+        expect(fitsCompactSpriteInfo(340)).toBe(true);
+    });
+
+    test('an untouched stage panel gives way before the workspace does', () => {
+        expect(getComfortableStagePanelWidth(1024, 420)).toBe(358);
+        expect(getComfortableStagePanelWidth(1440, 836)).toBe(774);
+        expect(getComfortableStagePanelWidth(900, 296)).toBe(MIN_STAGE_PANEL_WIDTH);
     });
 });

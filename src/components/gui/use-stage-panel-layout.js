@@ -4,9 +4,15 @@ import ReactDOM from 'react-dom';
 import {STAGE_SIZE_MODES} from '../../lib/constants/layout-constants';
 import {
     canFitStagePanel,
+    chooseEditorArrangement,
+    clampStackedStageWidth,
+    getComfortableStagePanelWidth,
+    getDefaultStackedStageWidth,
     getKeyboardStagePanelWidth,
+    getStackedStageWidthForDrag,
     getStageContentWidthForMode,
-    isNarrowLayoutWidth,
+    isEditorSpaceMeasurable,
+    isSmallStackedStageWidth,
     isSmallStageWidth,
     maxStagePanelWidth,
     MIN_STAGE_PANEL_WIDTH,
@@ -20,7 +26,29 @@ import {
     readPanelChrome,
     readPanelChromeOrDefault
 } from './stage-panel-measure.js';
+import useStackedStageDrag from './use-stacked-stage-drag.js';
 import useStagePanelDrag from './use-stage-panel-drag.js';
+
+const MENU_BAR_HEIGHT = 48;
+const STAGE_BORDER_WIDTH = 2;
+const STACKED_KEYBOARD_STEP = 16;
+const STACKED_KEYBOARD_LARGE_STEP = 64;
+
+const measureEditorSpace = containerEl => {
+    const rect = containerEl.getBoundingClientRect();
+    return {width: Math.min(rect.width, window.innerWidth), height: Math.min(rect.height, window.innerHeight)};
+};
+
+const isTypingWithTouchKeyboard = () => {
+    const element = document.activeElement;
+    return Boolean(element && element.matches && element.matches('input, textarea, [contenteditable="true"]') &&
+        window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+};
+
+const chooseInitialArrangement = canStack => chooseEditorArrangement(
+    {width: window.innerWidth, height: window.innerHeight - MENU_BAR_HEIGHT},
+    {canStack, chatDocked: false}
+);
 
 const useWindowResizeOnStageWidthChange = stageContainerWidth => {
     const stageResizeRafRef = useRef(null);
@@ -65,7 +93,20 @@ const useStagePanelLayout = ({
     const autoHiddenRef = useRef(false);
     const [stagePanelWidth, setStagePanelWidth] = useState(null);
     const [stageContainerWidth, setStageContainerWidth] = useState(null);
-    const [isNarrowLayout, setIsNarrowLayout] = useState(false);
+    const canStack = !isStageElsewhere;
+    const [arrangement, setArrangement] = useState(() => chooseInitialArrangement(canStack));
+    const arrangementRef = useRef(arrangement);
+    const editorSpaceRef = useRef({width: 0, height: 0});
+    const stackedStageWidthRef = useRef(null);
+    const requestedStageModeRef = useRef(stageSizeMode);
+    const hasChosenStageSizeRef = useRef(false);
+    const naturalPanelWidthRef = useRef(0);
+    const needsSideLayoutRef = useRef(false);
+    const stagePanelWidthRef = useRef(stagePanelWidth);
+    stagePanelWidthRef.current = stagePanelWidth;
+    const fitRef = useRef(null);
+    const customStageSizeRef = useRef(customStageSize);
+    customStageSizeRef.current = customStageSize;
 
     const isStageHidden = stageSizeMode === STAGE_SIZE_MODES.hidden && !isFullScreen;
     const preferredPanelWidthRef = useRef(null);
@@ -74,19 +115,62 @@ const useStagePanelLayout = ({
     const isStageElsewhereRef = useRef(isStageElsewhere);
     isStageElsewhereRef.current = isStageElsewhere;
 
+    const layOutStackedStage = useCallback(() => {
+        const space = editorSpaceRef.current;
+        if (!isEditorSpaceMeasurable(space)) return;
+        const stage = customStageSizeRef.current;
+        const contentWidth = stackedStageWidthRef.current === null ?
+            getDefaultStackedStageWidth(space, stage) :
+            clampStackedStageWidth(stackedStageWidthRef.current, space, stage);
+        setStagePanelWidth(null);
+        setStageContainerWidth(contentWidth + STAGE_BORDER_WIDTH);
+    }, []);
+
+    const resizeStackedStage = useCallback(contentWidth => {
+        stackedStageWidthRef.current = clampStackedStageWidth(
+            contentWidth,
+            editorSpaceRef.current,
+            customStageSizeRef.current
+        );
+        layOutStackedStage();
+    }, [layOutStackedStage]);
+
     const handleStagePanelResizeDoubleClick = useCallback(() => {
         preferredPanelWidthRef.current = null;
-        setStagePanelWidth(null);
-        setStageContainerWidth(null);
-        if (isStageHiddenRef.current && typeof onSetStageSize === 'function') {
+        stackedStageWidthRef.current = null;
+        requestedStageModeRef.current = STAGE_SIZE_MODES.full;
+        hasChosenStageSizeRef.current = false;
+        if (arrangementRef.current === 'stacked') {
+            layOutStackedStage();
+        } else {
+            setStagePanelWidth(null);
+            setStageContainerWidth(null);
+        }
+        if (stageSizeMode !== STAGE_SIZE_MODES.full && typeof onSetStageSize === 'function') {
+            syncingModeRef.current = true;
             onSetStageSize(STAGE_SIZE_MODES.full);
         }
-    }, [onSetStageSize]);
+    }, [layOutStackedStage, onSetStageSize, stageSizeMode]);
 
     const handleStagePanelResizeKeyDown = useCallback(event => {
         if (event.key === 'Home') {
             event.preventDefault();
             handleStagePanelResizeDoubleClick();
+            return;
+        }
+        if (arrangementRef.current === 'stacked') {
+            if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+            event.preventDefault();
+            const step = event.shiftKey ? STACKED_KEYBOARD_LARGE_STEP : STACKED_KEYBOARD_STEP;
+            resizeStackedStage(getStackedStageWidthForDrag(
+                stageContainerWidth - STAGE_BORDER_WIDTH,
+                event.key === 'ArrowUp' ? -step : step,
+                customStageSizeRef.current
+            ));
+            if (isStageHiddenRef.current && typeof onSetStageSize === 'function') {
+                syncingModeRef.current = true;
+                onSetStageSize(STAGE_SIZE_MODES.small);
+            }
             return;
         }
         if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
@@ -100,7 +184,13 @@ const useStagePanelLayout = ({
         if (isStageHiddenRef.current && typeof onSetStageSize === 'function') {
             onSetStageSize(STAGE_SIZE_MODES.small);
         }
-    }, [handleStagePanelResizeDoubleClick, onSetStageSize, stagePanelWidth]);
+    }, [
+        handleStagePanelResizeDoubleClick,
+        onSetStageSize,
+        resizeStackedStage,
+        stageContainerWidth,
+        stagePanelWidth
+    ]);
 
     const measureStageContainerWidth = useCallback(() => {
         if (measureRafRef.current) return;
@@ -109,7 +199,7 @@ const useStagePanelLayout = ({
             measureRafRef.current = null;
 
             const el = stageAndTargetWrapperRef.current;
-            if (!el || isStageElsewhereRef.current) return;
+            if (!el || isStageElsewhereRef.current || arrangementRef.current === 'stacked') return;
 
             const rect = el.getBoundingClientRect();
             if (!Number.isFinite(rect.width)) return;
@@ -177,6 +267,16 @@ const useStagePanelLayout = ({
         onDragStart: handleDragStart
     });
 
+    const handleStackedStagePointerDown = useStackedStageDrag({
+        canHideStage: typeof onSetStageSize === 'function',
+        customStageSizeRef,
+        editorSpaceRef,
+        onDragHide: handleDragHide,
+        onDragResize: resizeStackedStage,
+        onDragShow: handleDragShow,
+        stageAndTargetWrapperRef
+    });
+
     const setStageWidth = useCallback(contentWidth => {
         if (contentWidth === null) {
             setStagePanelWidth(null);
@@ -216,22 +316,37 @@ const useStagePanelLayout = ({
         if (stageSizeMode === STAGE_SIZE_MODES.hidden) {
             return;
         }
-        setStageWidth(getStageContentWidthForMode(stageSizeMode));
-    }, [stageSizeMode, stageSizeRequestId, isFullScreen, setStageWidth]);
+        requestedStageModeRef.current = stageSizeMode;
+        hasChosenStageSizeRef.current = true;
+        preferredPanelWidthRef.current = null;
+        const contentWidth = getStageContentWidthForMode(stageSizeMode);
+        if (arrangementRef.current === 'stacked') {
+            resizeStackedStage(contentWidth === null ? customStageSizeRef.current.width : contentWidth);
+            return;
+        }
+        setStageWidth(contentWidth);
+    }, [stageSizeMode, stageSizeRequestId, isFullScreen, resizeStackedStage, setStageWidth]);
 
     useEffect(() => {
         const previousSize = prevCustomStageSizeRef.current;
         prevCustomStageSizeRef.current = customStageSize;
+        naturalPanelWidthRef.current = 0;
 
         if (previousSize.width === customStageSize.width &&
             previousSize.height === customStageSize.height) return;
-        if (isFullScreen || stageSizeMode !== STAGE_SIZE_MODES.full) return;
+        if (isFullScreen) return;
+        if (arrangementRef.current === 'stacked') {
+            layOutStackedStage();
+            return;
+        }
+        if (stageSizeMode !== STAGE_SIZE_MODES.full) return;
         if (preferredPanelWidthRef.current !== null) return;
 
         setStageWidth(null);
     }, [
         customStageSize,
         isFullScreen,
+        layOutStackedStage,
         stageSizeMode,
         setStageWidth
     ]);
@@ -245,7 +360,9 @@ const useStagePanelLayout = ({
         if (typeof stageContainerWidth !== 'number') return;
         if (typeof onSetStageSize !== 'function') return;
 
-        const isSmall = isSmallStageWidth(stageContainerWidth, customStageSize && customStageSize.width);
+        const isSmall = arrangementRef.current === 'stacked' ?
+            isSmallStackedStageWidth(stageContainerWidth) :
+            isSmallStageWidth(stageContainerWidth, customStageSize && customStageSize.width);
 
         if (isSmall && stageSizeMode !== STAGE_SIZE_MODES.small) {
             syncingModeRef.current = true;
@@ -269,14 +386,21 @@ const useStagePanelLayout = ({
         const fit = () => {
             if (isFullScreen || typeof onSetStageSize !== 'function') return;
 
-            const measuredWidth = containerEl.getBoundingClientRect().width;
-            if (!Number.isFinite(measuredWidth) || measuredWidth <= 0) return;
+            const space = measureEditorSpace(containerEl);
+            if (!isEditorSpaceMeasurable(space)) return;
 
-            const containerWidth = Math.min(measuredWidth, window.innerWidth);
-            setIsNarrowLayout(isNarrowLayoutWidth(containerWidth));
-            const available = maxStagePanelWidth(containerWidth, hasChatDockAfter(containerEl));
+            const chatDocked = hasChatDockAfter(containerEl);
+            const keyboardResized = space.width === editorSpaceRef.current.width && isTypingWithTouchKeyboard();
+            const nextArrangement = keyboardResized ?
+                arrangementRef.current :
+                chooseEditorArrangement(space, {canStack, chatDocked});
+            if (!keyboardResized) editorSpaceRef.current = space;
+            if (nextArrangement !== 'side') needsSideLayoutRef.current = true;
+            arrangementRef.current = nextArrangement;
+            setArrangement(nextArrangement);
+            const available = maxStagePanelWidth(space.width, chatDocked);
 
-            if (!canFitStagePanel(available)) {
+            if (nextArrangement === 'phone') {
                 if (!isStageHiddenRef.current) {
                     autoHiddenRef.current = true;
                     isStageHiddenRef.current = true;
@@ -290,26 +414,47 @@ const useStagePanelLayout = ({
                 if (!autoHiddenRef.current) return;
                 autoHiddenRef.current = false;
                 isStageHiddenRef.current = false;
+                syncingModeRef.current = true;
                 onSetStageSize(STAGE_SIZE_MODES.small);
+            }
+
+            if (nextArrangement === 'stacked') {
+                layOutStackedStage();
                 return;
             }
 
             const stageEl = stageAndTargetWrapperRef.current;
-            if (!stageEl || isStageElsewhereRef.current) return;
+            if (!stageEl || isStageElsewhereRef.current || !canFitStagePanel(available)) return;
 
             const outerWidth = stageEl.getBoundingClientRect().width;
             if (!Number.isFinite(outerWidth) || outerWidth <= 0) return;
 
+            const chrome = readPanelChrome(stageEl);
             const preferred = preferredPanelWidthRef.current;
-            const target = Math.min(
-                typeof preferred === 'number' ? preferred : outerWidth,
-                available
-            );
-            if (Math.abs(outerWidth - target) <= 1) return;
+            const hasPreferredWidth = typeof preferred === 'number';
+            const limit = hasPreferredWidth || hasChosenStageSizeRef.current ?
+                available :
+                getComfortableStagePanelWidth(space.width, available);
+            const fixedContentWidth = getStageContentWidthForMode(requestedStageModeRef.current);
+            const isNaturalWidth = stagePanelWidthRef.current === null && !needsSideLayoutRef.current;
+            if (!hasPreferredWidth && fixedContentWidth === null && isNaturalWidth) {
+                naturalPanelWidthRef.current = outerWidth;
+                if (outerWidth <= limit) return;
+            }
+            const desired = hasPreferredWidth ?
+                preferred :
+                Math.max(
+                    fixedContentWidth === null ? naturalPanelWidthRef.current : 0,
+                    stagePanelOuterWidth(fixedContentWidth || customStageSizeRef.current.width, chrome)
+                );
+            const target = Math.min(Math.max(desired, MIN_STAGE_PANEL_WIDTH), limit);
+            if (!needsSideLayoutRef.current && Math.abs(outerWidth - target) <= 1) return;
 
-            setStageWidth(stageContentWidthForPanel(target, readPanelChrome(stageEl)));
+            needsSideLayoutRef.current = false;
+            setStageWidth(stageContentWidthForPanel(target, chrome));
         };
 
+        fitRef.current = fit;
         fit();
         const observer = new ResizeObserver(fit);
         observer.observe(containerEl);
@@ -318,7 +463,11 @@ const useStagePanelLayout = ({
             observer.disconnect();
             window.removeEventListener('resize', fit);
         };
-    }, [isFullScreen, onSetStageSize, setStageWidth]);
+    }, [canStack, isFullScreen, layOutStackedStage, onSetStageSize, setStageWidth]);
+
+    useEffect(() => {
+        if (fitRef.current) fitRef.current();
+    }, [arrangement, isStageHidden]);
 
     useEffect(() => {
         measureStageContainerWidth();
@@ -338,11 +487,13 @@ const useStagePanelLayout = ({
     }, [measureStageContainerWidth]);
 
     return {
+        arrangement,
         editorWrapperRef,
         handleStagePanelResizeDoubleClick,
         handleStagePanelResizeKeyDown,
-        handleStagePanelResizePointerDown,
-        isNarrowLayout,
+        handleStagePanelResizePointerDown: arrangement === 'stacked' ?
+            handleStackedStagePointerDown :
+            handleStagePanelResizePointerDown,
         isStageHidden,
         stageAndTargetWrapperRef,
         stageContainerWidth,

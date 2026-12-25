@@ -16,6 +16,7 @@ import styles from './target-pane.css';
  * @returns {React.Component} rendered component
  */
 const TargetPane = ({
+    compactSpriteInfo,
     editingTarget,
     fileInputRef,
     hoveredTarget,
@@ -57,6 +58,7 @@ const TargetPane = ({
             spriteFileInput={fileInputRef}
             sprites={sprites}
             stageSize={stageSize}
+            compactSpriteInfo={compactSpriteInfo}
             onChangeSpriteDirection={onChangeSpriteDirection}
             onChangeSpriteName={onChangeSpriteName}
             onChangeSpriteRotationStyle={onChangeSpriteRotationStyle}
@@ -114,6 +116,7 @@ const spriteShape = PropTypes.shape({
 });
 
 TargetPane.propTypes = {
+    compactSpriteInfo: PropTypes.bool,
     editingTarget: PropTypes.string,
     extensionLibraryVisible: PropTypes.bool,
     fileInputRef: PropTypes.func,

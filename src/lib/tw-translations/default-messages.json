@@ -605,6 +605,7 @@
   "gui.gui.addExtension": "Add Extension",
   "gui.gui.findBlocks": "Find Blocks",
   "gui.gui.resizeStagePanel": "Resize stage panel. Use left and right arrow keys.",
+  "gui.gui.resizeStackedStagePanel": "Resize stage panel. Use up and down arrow keys.",
   "mw.starterGuide.label": "Starter project guide",
   "mw.starterGuide.dismiss": "Dismiss starter guide",
   "mw.starterGuide.run": "Run project",

@@ -6,6 +6,7 @@ import ReactDOM from 'react-dom';
 import {IntlProvider} from 'react-intl';
 
 import WindowManager from '../../addons/window-system/window-manager';
+import {windowsFillScreen} from '../../modules/editor-layout';
 import {openProjectMetadataModal} from '../../reducers/modals';
 import {isStudentSession} from '../rotur/student-flag.js';
 import {track} from '../../community/analytics.js';
@@ -82,7 +83,7 @@ const openMistWarpShareWindow = ({vm, initialTitle, initialError, initialMessage
                     student: isStudentSession(),
                     onClose: cleanup,
                     onResult: () => {
-                        if (!shareWindow?.fitToViewport || shareWindow.isMaximized || window.innerWidth <= 900) return;
+                        if (!shareWindow?.fitToViewport || shareWindow.isMaximized || windowsFillScreen()) return;
                         const headerHeight = shareWindow.element.clientHeight - container.clientHeight;
                         container.style.height = 'auto';
                         const height = headerHeight + container.scrollHeight;

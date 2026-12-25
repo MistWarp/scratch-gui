@@ -152,10 +152,8 @@
     overflow-y: auto;
 }
 
-@media only screen and (max-width: 900px) {
-    .blocks :global(.scratchCategoryMenu) {
-        padding-bottom: 6.8rem;
-    }
+:global([data-editor-arrangement="phone"]) .blocks :global(.scratchCategoryMenu) {
+    padding-bottom: 6.8rem;
 }
 
 .blocks :global(.mwCategoryReordering .scratchCategoryMenuItem) {

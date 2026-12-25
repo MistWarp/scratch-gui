@@ -12,6 +12,7 @@ const listenForStagePanelDrag = (onMove, onFinish) => {
         active = false;
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', handlers.finish);
+        window.removeEventListener('pointercancel', handlers.finish);
         window.removeEventListener('mousemove', onMove);
         window.removeEventListener('mouseup', handlers.finish);
     };
@@ -21,6 +22,7 @@ const listenForStagePanelDrag = (onMove, onFinish) => {
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', handlers.finish);
+    window.addEventListener('pointercancel', handlers.finish);
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', handlers.finish);
     return cleanup;

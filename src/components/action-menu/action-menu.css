@@ -113,6 +113,7 @@ button::-moz-focus-inner {
 }
 
 .more-button {
+    color: $accent-foreground;
     width: $more-button-size;
     height: $more-button-size;
     background: $looks-secondary-dark;

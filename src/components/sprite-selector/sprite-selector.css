@@ -3,6 +3,9 @@
 @import "../../css/z-index.css";
 
 .sprite-selector {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
     flex-grow: 1;
     position: relative;
     font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -51,7 +54,8 @@
               also introduces a new bug in Chrome when vertically resizing window down,
               then back up, introduces white space in the outside the page container.
     */
-    height: calc(100% - $sprite-info-height);
+    flex: 1 1 0;
+    min-height: 0;
     overflow-y: auto;
 }
 
@@ -124,4 +128,9 @@
 .placeholder > .sprite {
     background: black;
     filter: opacity(15%) brightness(0%);
+}
+
+:global([data-editor-arrangement="stacked"]) .sprite-selector {
+    border-bottom: 1px solid $ui-black-transparent;
+    border-radius: $space;
 }

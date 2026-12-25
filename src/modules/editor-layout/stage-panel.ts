@@ -14,6 +14,12 @@ const STAGE_CANVAS_BORDER = 2;
 const KEYBOARD_STEP = 24;
 const KEYBOARD_LARGE_STEP = 80;
 const DEFAULT_ASPECT_RATIO = 4 / 3;
+const STAGE_CONTROLS_HEIGHT = 44;
+const MOBILE_GAMEPAD_HEIGHT = 210;
+const MIN_MOBILE_STAGE_WIDTH = 240;
+const MAX_MOBILE_STAGE_WIDTH = 640;
+const MAX_LANDSCAPE_PHONE_HEIGHT = 420;
+const LANDSCAPE_STAGE_WIDTH_SHARE = 0.6;
 
 const widthOrNative = (projectStageWidth: number): number => projectStageWidth || FIXED_WIDTH;
 
@@ -162,6 +168,23 @@ export const getPlayerStageWidth = (
     return Math.max(0, Math.floor(contentWidth)) + STAGE_CANVAS_BORDER;
 };
 
-export const getMobileStageWidth = (availableWidth: number): number => (
-    Math.min(FIXED_WIDTH + STAGE_CANVAS_BORDER, availableWidth)
-);
+export const getMobileStageWidth = (
+    availableWidth: number,
+    availableHeight: number,
+    projectStageSize: ProjectStageSize | null | undefined
+): number => {
+    const isLandscape = availableHeight < MAX_LANDSCAPE_PHONE_HEIGHT && availableWidth > availableHeight;
+    const widthPerHeight = projectStageSize && projectStageSize.height > 0 ?
+        projectStageSize.width / projectStageSize.height :
+        DEFAULT_ASPECT_RATIO;
+    const reservedHeight = STAGE_CONTROLS_HEIGHT + (isLandscape ? 0 : MOBILE_GAMEPAD_HEIGHT);
+    const widthByHeight = Math.max(
+        MIN_MOBILE_STAGE_WIDTH,
+        Math.floor((availableHeight - reservedHeight) * widthPerHeight)
+    );
+    return Math.min(
+        isLandscape ? availableWidth * LANDSCAPE_STAGE_WIDTH_SHARE : availableWidth,
+        MAX_MOBILE_STAGE_WIDTH + STAGE_CANVAS_BORDER,
+        widthByHeight
+    );
+};
