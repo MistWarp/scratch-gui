@@ -32,7 +32,7 @@ class CursorOverlay {
         this._listeners = [];
         this._vmListener = null;
         this._repositionFrame = null;
-        this._origScrollbarSet = null;
+        this._origTranslate = null;
         this._origSetScale = null;
 
         this._onCursorMove = (userId, payload) => this._renderRemoteCursor(userId, payload);
@@ -112,9 +112,9 @@ class CursorOverlay {
                 }
                 this._workspaceChangeListener = null;
             }
-            if (this.workspace.scrollbar && this._origScrollbarSet) {
-                this.workspace.scrollbar.set = this._origScrollbarSet;
-                this._origScrollbarSet = null;
+            if (this._origTranslate) {
+                this.workspace.translate = this._origTranslate;
+                this._origTranslate = null;
             }
             if (this._origSetScale) {
                 this.workspace.setScale = this._origSetScale;
@@ -273,11 +273,10 @@ class CursorOverlay {
             this.vm.on('workspaceUpdate', this._vmListener);
         }
 
-        if (this.workspace.scrollbar && this.workspace.scrollbar.set) {
-            const scrollbar = this.workspace.scrollbar;
-            this._origScrollbarSet = scrollbar.set.bind(scrollbar);
-            scrollbar.set = (x, y) => {
-                this._origScrollbarSet(x, y);
+        if (this.workspace.translate) {
+            this._origTranslate = this.workspace.translate;
+            this.workspace.translate = (...args) => {
+                this._origTranslate.apply(this.workspace, args);
                 this._repositionAll();
             };
         }
