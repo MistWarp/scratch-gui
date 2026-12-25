@@ -45,7 +45,8 @@ import normalizeStyles from '../../lib/normalize.module.css';
 /* eslint-disable react/no-multi-comp */
 /* eslint-disable react/jsx-no-bind */
 
-const locale = detectLocale(Object.keys(messagesByLocale));
+const englishAndTranslations = ['en', ...Object.keys(messagesByLocale)];
+const locale = detectLocale(englishAndTranslations);
 document.documentElement.classList.add(normalizeStyles.root);
 document.documentElement.lang = locale;
 

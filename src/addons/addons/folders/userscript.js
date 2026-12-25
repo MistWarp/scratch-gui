@@ -1,4 +1,5 @@
 import { isCostumesTabVisible, isSoundsTabVisible } from "../../../lib/editor-visibility.js";
+import { replaceReorder } from "./reorder.js";
 const DIVIDER = "//";
 
 /**
@@ -1160,7 +1161,7 @@ export default async function ({ addon, console, msg }) {
       return true;
     };
 
-    vm.constructor.prototype.reorderTarget = function (targetIndex, newIndex) {
+    replaceReorder(vm, "reorderTarget", function (targetIndex, newIndex) {
       return abstractReorder(
         {
           getAll: () => {
@@ -1185,7 +1186,9 @@ export default async function ({ addon, console, msg }) {
         targetIndex,
         newIndex
       );
-    };
+    });
+    replaceReorder(vm, "reorderCostume");
+    replaceReorder(vm, "reorderSound");
 
     RenderedTarget.prototype.reorderCostume = function (costumeIndex, newIndex) {
       return abstractReorder(

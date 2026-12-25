@@ -61,7 +61,7 @@ const SearchBox = ({className, containerRef, inputRef, query, onQuery, onFocus, 
                     <>
                         <Avatar username={person.username} size={26} />
                         <span>{person.username}</span>
-                        <span className={styles.suggestionMeta}>{person.followers ?? 0}{communityText(' followers, ')}{person.projects}{communityText(' projects')}</span>
+                        <span className={styles.suggestionMeta}>{typeof person.followers === 'number' && <>{person.followers}{communityText(' followers, ')}</>}{person.projects}{communityText(' projects')}</span>
                     </>
                 )
             }))

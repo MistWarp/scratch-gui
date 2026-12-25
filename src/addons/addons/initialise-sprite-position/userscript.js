@@ -1,8 +1,9 @@
 export default async function ({ addon }) {
   const vm = addon.tab.traps.vm;
 
-  const oldAddSprite = vm.constructor.prototype.addSprite;
-  vm.constructor.prototype.addSprite = function (input) {
+  // The VM captures its own addSprite when it is created, so this has to replace the instance's method.
+  const oldAddSprite = vm.addSprite;
+  vm.addSprite = function (input) {
     let spriteObj = null;
     if (typeof input === "string") {
       spriteObj = JSON.parse(input);
@@ -13,7 +14,7 @@ export default async function ({ addon }) {
     const shouldPositionSprite = isEmpty || !spriteObj?.tags || !addon.settings.get("library");
     return oldAddSprite.call(this, input).then((result) => {
       if (!addon.self.disabled && shouldPositionSprite) {
-        this.editingTarget?.setXY(addon.settings.get("x"), addon.settings.get("y"));
+        this.postSpriteInfo({ x: addon.settings.get("x"), y: addon.settings.get("y") });
       }
       return result;
     });

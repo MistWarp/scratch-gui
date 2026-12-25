@@ -70,3 +70,11 @@ test('URL overrides the stored editor language', () => {
     expect(detectLocale(supportedLocales)).toBe('pt-br');
     localStorage.clear();
 });
+
+test('prefers a primary language of English over a later translated one', () => {
+    setSearch('');
+    setLanguage('en-GB');
+    Object.defineProperty(window.navigator, 'languages', {value: ['en-GB', 'zh-CN'], configurable: true});
+    expect(detectLocale(['en', 'zh-cn'])).toBe('en');
+    delete window.navigator.languages;
+});

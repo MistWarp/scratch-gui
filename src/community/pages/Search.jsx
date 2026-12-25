@@ -175,8 +175,12 @@ const Search = () => {
                     <div className={styles.personInfo}>
                         <span className={styles.personName}>{person.username}</span>
                         <span className={styles.personMeta}>
-                            {communityText('{count, plural, one {# follower} other {# followers}}', {count: person.followers ?? 0})}
-                            {', '}
+                            {typeof person.followers === 'number' && (
+                                <>
+                                    {communityText('{count, plural, one {# follower} other {# followers}}', {count: person.followers})}
+                                    {', '}
+                                </>
+                            )}
                             {communityText('{count, plural, one {# project} other {# projects}}', {count: person.projects || 0})}
                         </span>
                     </div>

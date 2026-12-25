@@ -40,21 +40,20 @@ const addBlock = (vm, procedureCode, {args, displayName, callback, yields}) => {
     });
 };
 
-const patchBlockly = () => {
+const patchBlockly = vm => {
     if (window.__mwDebuggerBlocklyPatched) return;
     const ScratchBlocks = getScratchBlocks();
     if (!ScratchBlocks) {
-        setTimeout(patchBlockly, 500);
+        setTimeout(patchBlockly, 500, vm);
         return;
     }
     window.__mwDebuggerBlocklyPatched = true;
 
-    const vm = window.vm;
     const BlockSvg = ScratchBlocks.BlockSvg;
     const oldUpdateColour = BlockSvg.prototype.updateColour;
     BlockSvg.prototype.updateColour = function (...args) {
         if (!this.isInsertionMarker() && this.type === 'procedures_call') {
-            const block = this.procCode_ && vm && vm.runtime.getAddonBlock(this.procCode_);
+            const block = this.procCode_ && vm.runtime.getAddonBlock(this.procCode_);
             if (block) {
                 const theme = window.ReduxStore &&
                     window.ReduxStore.getState().scratchGui.theme.theme;
@@ -73,7 +72,7 @@ const patchBlockly = () => {
 
     const originalCreateAllInputs = ScratchBlocks.Blocks.procedures_call.createAllInputs_;
     ScratchBlocks.Blocks.procedures_call.createAllInputs_ = function (...args) {
-        const block = this.procCode_ && vm && vm.runtime.getAddonBlock(this.procCode_);
+        const block = this.procCode_ && vm.runtime.getAddonBlock(this.procCode_);
         if (block && block.displayName) {
             const originalProcCode = this.procCode_;
             this.procCode_ = block.displayName;
@@ -84,7 +83,7 @@ const patchBlockly = () => {
         return originalCreateAllInputs.call(this, ...args);
     };
 
-    if (vm && vm.editingTarget) {
+    if (vm.editingTarget) {
         vm.emitWorkspaceUpdate();
     }
 };
@@ -123,7 +122,7 @@ const registerDebuggerBlocks = (vm, handlers) => {
         callback: ({content}, thread) => onLog(content, thread, 'error')
     });
 
-    patchBlockly();
+    patchBlockly(vm);
 
     vm.runtime.on('PROJECT_START', () => {
         if (getSetting('log_clear_greenflag')) {
