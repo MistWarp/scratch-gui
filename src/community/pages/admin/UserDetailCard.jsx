@@ -1,4 +1,5 @@
 /* eslint-disable max-len */
+import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React, {useEffect, useRef, useState} from 'react';
 import {Link} from 'react-router-dom';
@@ -21,6 +22,8 @@ import {formatBytes, formatDate, formatDateTime, timeAgoText} from '../../format
 import styles from '../Admin.module.css';
 import AdminActionDialog from './AdminActionDialog.jsx';
 import ProjectModerationDialog from './ProjectModerationDialog.jsx';
+import ReasonPicker from './ReasonPicker.jsx';
+import {accountReasons} from './reason-templates.js';
 import {reportTypeLabel, standingLabel} from './labels.js';
 import {commentLocation} from './admin-links.js';
 
@@ -595,15 +598,25 @@ const UserDetailCard = ({username, onBack, onChanged}) => {
                     <div className={styles.dossierGrid}>
                         <section className={styles.panel}>
                             <SectionHeading as="h3" icon={Gavel} title={communityText('Account standing')} />
+                            {level === 'good' ? null : (
+                                <ReasonPicker
+                                    reasons={accountReasons(communityText)}
+                                    value={reasonText}
+                                    disabled={busyAction === 'standing'}
+                                    onChange={setReasonText}
+                                />
+                            )}
                             <div className={styles.field}>
                                 <select className={styles.select} value={level} onChange={e => setLevel(e.target.value)} aria-label={communityText('Standing')}>
                                     {STANDING_LEVELS.map(l => (
                                         <option key={l} value={l}>{standingLabel(l, communityText)}</option>
                                     ))}
                                 </select>
-                                <input
-                                    className={styles.input}
+                                <textarea
+                                    className={classNames(styles.textarea, styles.standingReason)}
                                     placeholder={communityText('Reason (shown to the user)')}
+                                    aria-label={communityText('Reason (shown to the user)')}
+                                    maxLength={1000}
                                     value={reasonText}
                                     onChange={e => setReasonText(e.target.value)}
                                 />

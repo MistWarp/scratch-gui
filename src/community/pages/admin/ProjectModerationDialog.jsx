@@ -5,6 +5,7 @@ import {Eye, EyeOff, Ghost} from 'lucide-react';
 import {useCommunityIntl as useCommunityText} from '../../i18n.jsx';
 import api from '../../api';
 import AdminActionDialog from './AdminActionDialog.jsx';
+import {projectReasons} from './reason-templates.js';
 
 const dialogFor = (kind, title, communityText) => {
     if (kind === 'hide') {
@@ -14,7 +15,7 @@ const dialogFor = (kind, title, communityText) => {
             action: communityText('Hide project'),
             danger: true,
             icon: EyeOff,
-            fields: [{key: 'reason', label: communityText('Reason for the creator'), value: '', multiline: true, maxLength: 1000}]
+            fields: [{key: 'reason', label: communityText('Reason for the creator'), value: '', multiline: true, maxLength: 1000, reasons: projectReasons(communityText)}]
         };
     }
     if (kind === 'restore') {
