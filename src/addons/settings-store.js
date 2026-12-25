@@ -19,7 +19,8 @@ import upstreamMeta from './generated/upstream-meta.json';
 import EventTargetShim from './event-target';
 import {local, readLegacyAddonSettings} from '../modules/storage';
 
-const NARROW_SCREEN_WIDTH = 900;
+const NARROW_SCREEN_WIDTH = 720;
+const SHORT_SCREEN_HEIGHT = 500;
 
 const NARROW_SCREEN_ADDONS = ['hide-flyout'];
 
@@ -32,7 +33,7 @@ const NARROW_SCREEN_SETTINGS = {
 const isNarrowScreen = () => (
     typeof window !== 'undefined' &&
     typeof window.innerWidth === 'number' &&
-    window.innerWidth < NARROW_SCREEN_WIDTH
+    (window.innerWidth < NARROW_SCREEN_WIDTH || window.innerHeight < SHORT_SCREEN_HEIGHT)
 );
 
 const SETTINGS_KEY = 'tw:addons';

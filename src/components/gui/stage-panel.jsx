@@ -8,7 +8,9 @@ import Inspector from '../code-mode/inspector.jsx';
 import StageHeader from '../../containers/stage-header.jsx';
 import StageRenderer from '../../containers/stage-renderer.jsx';
 import StageWrapper from '../../containers/stage-wrapper.jsx';
+import {STAGE_SIZE_MODES} from '../../lib/constants/layout-constants';
 import {isRendererSupported} from '../../lib/utils/tw-environment-support-prober.js';
+import {fitsCompactSpriteInfo} from '../../modules/editor-layout';
 import styles from './gui.css';
 import {getGuiComponents} from './gui-components';
 
@@ -16,6 +18,7 @@ const StagePanel = ({
     isCodeMode,
     isFullScreen,
     isRtl,
+    isStacked,
     isStageHidden,
     panelRef,
     panelStyle,
@@ -24,6 +27,8 @@ const StagePanel = ({
     vm
 }) => {
     const {TargetPane} = getGuiComponents();
+    const hasCompactSpriteInfo = isStacked ||
+        (stageSize === STAGE_SIZE_MODES.small && fitsCompactSpriteInfo(stageContainerWidth));
     if (isCodeMode && !isFullScreen) {
         return (
             <Box
@@ -67,6 +72,7 @@ const StagePanel = ({
                         <Inspector vm={vm} />
                     ) : (
                         <TargetPane
+                            compactSpriteInfo={hasCompactSpriteInfo}
                             stageSize={stageSize}
                             vm={vm}
                         />
@@ -81,6 +87,7 @@ StagePanel.propTypes = {
     isCodeMode: PropTypes.bool,
     isFullScreen: PropTypes.bool,
     isRtl: PropTypes.bool,
+    isStacked: PropTypes.bool,
     isStageHidden: PropTypes.bool,
     panelRef: PropTypes.shape({current: PropTypes.instanceOf(Element)}).isRequired,
     panelStyle: PropTypes.shape({

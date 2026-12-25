@@ -8,12 +8,9 @@ if (!isInternetExplorer) {
     /**
      * AudioContext can be initialized only when user interaction event happens
      */
-    const event =
-        typeof document.ontouchstart === 'undefined' ?
-            'mousedown' :
-            'touchstart';
+    const events = ['mousedown', 'touchstart'];
     const initAudioContext = () => {
-        document.removeEventListener(event, initAudioContext);
+        events.forEach(event => document.removeEventListener(event, initAudioContext));
 
         try {
             AUDIO_CONTEXT = new (window.AudioContext || window.webkitAudioContext)();
@@ -22,7 +19,7 @@ if (!isInternetExplorer) {
             log.error('could not create shared audio context; sound-related features will not be available', e);
         }
     };
-    document.addEventListener(event, initAudioContext);
+    events.forEach(event => document.addEventListener(event, initAudioContext));
 }
 
 /**

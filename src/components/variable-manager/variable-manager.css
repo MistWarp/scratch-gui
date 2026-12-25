@@ -564,7 +564,7 @@
     font-size: $text-small;
 }
 
-@media only screen and (max-width: 900px) {
+@media only screen and (max-width: 720px) {
     .mobile-back-button {
         display: flex;
         align-items: center;

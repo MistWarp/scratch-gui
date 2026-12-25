@@ -468,7 +468,7 @@ MenuItemLink.propTypes = {
 const shortcutHint = (shortcutId, customShortcuts) =>
     formatShortcutDisplay(getShortcutKey(shortcutId, customShortcuts));
 
-const COLLAPSE_MENU_WIDTH = 900;
+const COLLAPSE_MENU_WIDTH = 700;
 const addonMessage = (intl, addonId) => (id, values) => intl.formatMessage({
     id: `${addonId}/${id}`,
     defaultMessage: addonEnglish[`${addonId}/${id}`] || id

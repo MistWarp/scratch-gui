@@ -15,7 +15,7 @@
     min-height: 0;
 }
 
-@media only screen and (max-width: 900px) {
+@media only screen and (max-width: 720px) {
     .windowed-modal-body {
         overflow: auto !important;
         overscroll-behavior: contain;

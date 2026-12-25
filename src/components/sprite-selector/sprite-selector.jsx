@@ -40,6 +40,7 @@ const messages = defineMessages({
 
 const SpriteSelectorComponent = function (props) {
     const {
+        compactSpriteInfo,
         editingTarget,
         hoveredTarget,
         intl,
@@ -87,6 +88,7 @@ const SpriteSelectorComponent = function (props) {
                 size={selectedSprite.size}
                 stageSize={stageSize}
                 visible={selectedSprite.visible}
+                compact={compactSpriteInfo}
                 x={selectedSprite.x}
                 y={selectedSprite.y}
                 onChangeDirection={onChangeSpriteDirection}
@@ -145,6 +147,7 @@ const SpriteSelectorComponent = function (props) {
 };
 
 SpriteSelectorComponent.propTypes = {
+    compactSpriteInfo: PropTypes.bool,
     editingTarget: PropTypes.string,
     hoveredTarget: PropTypes.shape({
         hoveredSprite: PropTypes.string,

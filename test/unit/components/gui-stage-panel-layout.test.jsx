@@ -273,3 +273,135 @@ describe('useStagePanelDrag through useStagePanelLayout', () => {
         expect(layout.stageContainerWidth).toBe(478);
     });
 });
+
+describe('useStagePanelLayout on tablets', () => {
+    const originalContainer = {...LAYOUT.container};
+    const originalViewport = {innerWidth: window.innerWidth, innerHeight: window.innerHeight};
+    let wrapper = null;
+
+    const setSpace = (width, height) => {
+        LAYOUT.container.width = width;
+        LAYOUT.container.height = height;
+        window.innerWidth = width;
+        window.innerHeight = height + 48;
+    };
+
+    const resizeTo = async (width, height) => {
+        setSpace(width, height);
+        act(() => {
+            window.dispatchEvent(new Event('resize'));
+        });
+        await act(flushFrames);
+    };
+
+    const mountEditor = async () => {
+        const props = defaultProps();
+        props.onSetStageSize.mockImplementation(mode => {
+            props.stageSizeRequestId++;
+            props.stageSizeMode = mode;
+            if (wrapper) wrapper.setProps({stageSizeMode: mode, stageSizeRequestId: props.stageSizeRequestId});
+        });
+        wrapper = mount(<Harness {...props} />, {
+            attachTo: document.body.appendChild(document.createElement('div'))
+        });
+        wrapper.setProps({stageSizeMode: props.stageSizeMode, stageSizeRequestId: props.stageSizeRequestId});
+        await act(flushFrames);
+        return props;
+    };
+
+    beforeEach(() => {
+        global.ResizeObserver = class {
+            observe () {}
+            disconnect () {}
+        };
+    });
+
+    afterEach(() => {
+        const node = wrapper.getDOMNode().parentNode;
+        wrapper.detach();
+        node.remove();
+        wrapper = null;
+        layout = null;
+        delete global.ResizeObserver;
+        Object.assign(LAYOUT.container, originalContainer);
+        Object.assign(window, originalViewport);
+        delete window.matchMedia;
+    });
+
+    test('portrait stacks the stage above the scripts at half the width', async () => {
+        setSpace(820, 1052);
+        await mountEditor();
+        expect(layout.arrangement).toBe('stacked');
+        expect(layout.isStageHidden).toBe(false);
+        expect(layout.stageContainerWidth).toBe(412);
+        expect(layout.stagePanelWidth).toBeNull();
+    });
+
+    test('rotating moves between the layouts and brings the stage size back', async () => {
+        setSpace(820, 1052);
+        await mountEditor();
+        await resizeTo(1180, 692);
+        expect(layout.arrangement).toBe('side');
+        expect(layout.stagePanelWidth).toBe(484);
+        await resizeTo(820, 1052);
+        expect(layout.arrangement).toBe('stacked');
+        expect(layout.stageContainerWidth).toBe(412);
+    });
+
+    test('a narrow split view hides the stage behind tabs and widening shows it again', async () => {
+        setSpace(820, 1052);
+        const props = await mountEditor();
+        await resizeTo(507, 1052);
+        expect(layout.arrangement).toBe('phone');
+        expect(layout.isStageHidden).toBe(true);
+        await resizeTo(820, 1052);
+        expect(layout.arrangement).toBe('stacked');
+        expect(layout.isStageHidden).toBe(false);
+        expect(layout.stageContainerWidth).toBe(412);
+        expect(props.stageSizeMode).toBe('full');
+    });
+
+    test('a stage the user hid stays hidden after rotating', async () => {
+        setSpace(820, 1052);
+        const props = await mountEditor();
+        act(() => props.onSetStageSize('hidden'));
+        await resizeTo(1180, 692);
+        await resizeTo(820, 1052);
+        expect(layout.isStageHidden).toBe(true);
+    });
+
+    test('up and down arrows resize the stacked stage and Home resets it', async () => {
+        setSpace(820, 1052);
+        await mountEditor();
+        const press = init => act(() => {
+            wrapper.find('.resizer').simulate('keydown', init);
+        });
+        press({key: 'ArrowDown'});
+        expect(layout.stageContainerWidth).toBeGreaterThan(412);
+        press({key: 'ArrowUp', shiftKey: true});
+        expect(layout.stageContainerWidth).toBeLessThan(412);
+        press({key: 'Home'});
+        expect(layout.stageContainerWidth).toBe(412);
+    });
+
+    test('the on-screen keyboard shrinking the page does not change the layout', async () => {
+        window.matchMedia = () => ({matches: true});
+        setSpace(820, 1052);
+        await mountEditor();
+        const input = wrapper.getDOMNode().parentNode.appendChild(document.createElement('input'));
+        input.focus();
+        await resizeTo(820, 600);
+        expect(layout.arrangement).toBe('stacked');
+        expect(layout.stageContainerWidth).toBe(412);
+        input.blur();
+        await resizeTo(820, 600);
+        expect(layout.arrangement).toBe('phone');
+    });
+
+    test('an older iPad in landscape keeps a comfortable workspace beside the stage', async () => {
+        setSpace(1024, 640);
+        await mountEditor();
+        expect(layout.arrangement).toBe('side');
+        expect(layout.stagePanelWidth).toBe(358);
+    });
+});

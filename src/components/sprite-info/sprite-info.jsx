@@ -57,6 +57,7 @@ class SpriteInfo extends React.Component {
     }
     render () {
         const {
+            compact,
             stageSize
         } = this.props;
 
@@ -82,7 +83,7 @@ class SpriteInfo extends React.Component {
             />
         );
 
-        const labelAbove = isWideLocale(this.props.intl.locale);
+        const labelAbove = !compact && isWideLocale(this.props.intl.locale);
 
         const spriteNameInput = (
             <BufferedInput
@@ -104,7 +105,7 @@ class SpriteInfo extends React.Component {
         const xPosition = (
             <div className={styles.group}>
                 {
-                    (stageSize === STAGE_DISPLAY_SIZES.full || stageSize === STAGE_DISPLAY_SIZES.large) ?
+                    !compact && (stageSize === STAGE_DISPLAY_SIZES.full || stageSize === STAGE_DISPLAY_SIZES.large) ?
                         <div className={styles.iconWrapper}>
                             <ChevronsLeftRight size={20} />
                         </div> :
@@ -127,7 +128,7 @@ class SpriteInfo extends React.Component {
         const yPosition = (
             <div className={styles.group}>
                 {
-                    (stageSize === STAGE_DISPLAY_SIZES.full || stageSize === STAGE_DISPLAY_SIZES.large) ?
+                    !compact && (stageSize === STAGE_DISPLAY_SIZES.full || stageSize === STAGE_DISPLAY_SIZES.large) ?
                         <div className={styles.iconWrapper}>
                             <ChevronsUpDown size={20} />
                         </div> :
@@ -146,6 +147,70 @@ class SpriteInfo extends React.Component {
                 </Label>
             </div>
         );
+
+        const visibilityToggle = (
+            <ToggleButtons
+                buttons={[
+                    {
+                        handleClick: this.props.onClickVisible,
+                        icon: Eye,
+                        isSelected: this.props.visible && !this.props.disabled,
+                        title: this.props.intl.formatMessage(messages.showSpriteAction)
+                    },
+                    {
+                        handleClick: this.props.onClickNotVisible,
+                        icon: EyeClosed,
+                        isSelected: !this.props.visible && !this.props.disabled,
+                        title: this.props.intl.formatMessage(messages.hideSpriteAction)
+                    }
+                ]}
+                disabled={this.props.disabled}
+            />
+        );
+
+        const sizeInput = (
+            <Label
+                secondary
+                above={labelAbove}
+                text={sizeLabel}
+            >
+                <BufferedInput
+                    small
+                    disabled={this.props.disabled}
+                    label={sizeLabel}
+                    tabIndex="0"
+                    type="number"
+                    value={this.props.disabled ? '' : Math.round(this.props.size)}
+                    onSubmit={this.props.onChangeSize}
+                />
+            </Label>
+        );
+
+        const directionInput = (
+            <DirectionPicker
+                direction={Math.round(this.props.direction)}
+                disabled={this.props.disabled}
+                labelAbove={labelAbove}
+                rotationStyle={this.props.rotationStyle}
+                onChangeDirection={this.props.onChangeDirection}
+                onChangeRotationStyle={this.props.onChangeRotationStyle}
+            />
+        );
+
+        if (compact) {
+            return (
+                <Box className={classNames(styles.spriteInfo, styles.compact)}>
+                    <div className={styles.compactName}>
+                        {spriteNameInput}
+                        {visibilityToggle}
+                    </div>
+                    {xPosition}
+                    {yPosition}
+                    <div className={styles.group}>{sizeInput}</div>
+                    <div className={styles.group}>{directionInput}</div>
+                </Box>
+            );
+        }
 
         if (stageSize === STAGE_DISPLAY_SIZES.small) {
             return (
@@ -187,50 +252,13 @@ class SpriteInfo extends React.Component {
                                 /> :
                                 null
                         }
-                        <ToggleButtons
-                            buttons={[
-                                {
-                                    handleClick: this.props.onClickVisible,
-                                    icon: Eye,
-                                    isSelected: this.props.visible && !this.props.disabled,
-                                    title: this.props.intl.formatMessage(messages.showSpriteAction)
-                                },
-                                {
-                                    handleClick: this.props.onClickNotVisible,
-                                    icon: EyeClosed,
-                                    isSelected: !this.props.visible && !this.props.disabled,
-                                    title: this.props.intl.formatMessage(messages.hideSpriteAction)
-                                }
-                            ]}
-                            disabled={this.props.disabled}
-                        />
+                        {visibilityToggle}
                     </div>
                     <div className={classNames(styles.group, styles.largerInput)}>
-                        <Label
-                            secondary
-                            above={labelAbove}
-                            text={sizeLabel}
-                        >
-                            <BufferedInput
-                                small
-                                disabled={this.props.disabled}
-                                label={sizeLabel}
-                                tabIndex="0"
-                                type="number"
-                                value={this.props.disabled ? '' : Math.round(this.props.size)}
-                                onSubmit={this.props.onChangeSize}
-                            />
-                        </Label>
+                        {sizeInput}
                     </div>
                     <div className={classNames(styles.group, styles.largerInput)}>
-                        <DirectionPicker
-                            direction={Math.round(this.props.direction)}
-                            disabled={this.props.disabled}
-                            labelAbove={labelAbove}
-                            rotationStyle={this.props.rotationStyle}
-                            onChangeDirection={this.props.onChangeDirection}
-                            onChangeRotationStyle={this.props.onChangeRotationStyle}
-                        />
+                        {directionInput}
                     </div>
                 </div>
             </Box>
@@ -239,6 +267,7 @@ class SpriteInfo extends React.Component {
 }
 
 SpriteInfo.propTypes = {
+    compact: PropTypes.bool,
     direction: PropTypes.oneOfType([
         PropTypes.string,
         PropTypes.number
