@@ -13,7 +13,7 @@ const getCommandPaletteShortcut = () => {
 const formatShortcutKey = (key, platform = isMac ? 'mac' : 'windows') => {
     if (!key) return '';
     return formatKeyCombo(parseKeyCombo(key), platform)
-        .replace(/\+([a-z])$/, (match, letter) => `+${letter.toUpperCase()}`);
+        .replace(/\+([a-z])[a-z]*$/, (match, letter) => `+${letter.toUpperCase()}${match.slice(2)}`);
 };
 
 const getCommandPaletteKey = () => {

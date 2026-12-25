@@ -310,14 +310,14 @@ const HELP_ENTRIES = [
     },
     {
         id: 'find-bar',
-        title: 'Find bar',
+        title: 'Search and the find bar',
         category: 'Editor',
-        keywords: ['search blocks', 'jump', 'definition'],
-        short: 'The find bar searches your scripts and jumps straight to a block, variable, or custom block definition.',
+        keywords: ['search blocks', 'jump', 'definition', 'command palette', 'spotlight'],
+        short: 'Ctrl+K searches everything in the editor. The find bar finds blocks, variables, costumes and sounds in your project.',
         howTo: [
-            'Click Find next to the Scripts, Costumes, and Sounds tabs, or press Ctrl+F, and type part of a block or variable name.',
-            'Select a result to scroll the workspace to it.',
-            'Use it to jump to a custom block definition quickly.'
+            'Press Ctrl+K and type what you want: a block to add, a sprite to open, something in your project, or a command such as save.',
+            'Press Ctrl+F, or click the search box next to the Scripts, Costumes and Sounds tabs, to look only through your project.',
+            'Press Enter to go to a result, and Enter again for the next place it is used.'
         ],
         docsPath: '/editor/find-bar'
     },

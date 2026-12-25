@@ -120,6 +120,7 @@ const isTypingTarget = target => {
 };
 
 const PLAYER_SHORTCUTS = ['greenFlag', 'stopAll', 'fullScreen', 'stageFullScreen'];
+const TYPING_SHORTCUTS = ['save', 'spotlightSearch'];
 const EMBED_SHORTCUTS = ['greenFlag', 'stopAll'];
 
 const isAllowedInMode = shortcut => {
@@ -169,6 +170,7 @@ const TEXT_TAB_GLOBALS = [
     'toggleExplorer',
     'togglePanel',
     'quickOpen',
+    'spotlightSearch',
     'openReferenceTab',
     'save',
     'extensionManager',
@@ -437,7 +439,7 @@ const handleKeyDown = event => {
     if (!matchingShortcut || !isAllowedInMode(matchingShortcut)) return;
 
     if (isTypingTarget(event.target)) {
-        if (matchingShortcut.id !== 'save') return;
+        if (!TYPING_SHORTCUTS.includes(matchingShortcut.id)) return;
         event.preventDefault();
         event.stopImmediatePropagation();
         event.target.blur();

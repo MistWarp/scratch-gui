@@ -4,8 +4,7 @@ import VM from 'scratch-vm';
 
 import Box from '../box/box.jsx';
 import DockTabs from '../code-mode/dock-tabs.jsx';
-import NativeFindBar from '../find-bar/find-bar.jsx';
-import NativeSpotlight from '../../containers/spotlight.jsx';
+import EditorSearch from '../../containers/editor-search.jsx';
 import {BLOCKS_TAB_INDEX, COSTUMES_TAB_INDEX} from '../../reducers/editor-tab';
 import EditorTabs from './editor-tabs.jsx';
 import MobileEditorNav from './mobile-editor-nav.jsx';
@@ -20,14 +19,11 @@ const EditorPane = ({
     backpackHost,
     backpackVisible,
     blocksPanel,
-    blocksTabVisible,
     codeMode,
     costumesTabVisible,
     isFullScreen,
     isMobileEditor,
-    isPlayerOnly,
     isRtl,
-    locale,
     mobileEditorView,
     paletteBesideCode,
     paneRef,
@@ -49,18 +45,7 @@ const EditorPane = ({
             className={styles.editorWrapper}
             ref={paneRef}
         >
-            <NativeFindBar
-                activeTabIndex={codeMode ? -1 : activeTabIndex}
-                isPlayerOnly={isPlayerOnly}
-                locale={locale}
-                vm={vm}
-            />
-            <NativeSpotlight
-                blocksEditorVisible={Boolean(blocksTabVisible)}
-                isPlayerOnly={isPlayerOnly}
-                locale={locale}
-                vm={vm}
-            />
+            <EditorSearch vm={vm} />
             {isMobileEditor ? (
                 <MobileEditorNav
                     activeTabIndex={activeTabIndex}
@@ -120,14 +105,11 @@ EditorPane.propTypes = {
     backpackHost: PropTypes.string,
     backpackVisible: PropTypes.bool,
     blocksPanel: PropTypes.node.isRequired,
-    blocksTabVisible: PropTypes.bool,
     codeMode: PropTypes.bool,
     costumesTabVisible: PropTypes.bool,
     isFullScreen: PropTypes.bool,
     isMobileEditor: PropTypes.bool,
-    isPlayerOnly: PropTypes.bool,
     isRtl: PropTypes.bool,
-    locale: PropTypes.string,
     mobileEditorView: PropTypes.oneOf(Object.values(MOBILE_EDITOR_VIEWS)).isRequired,
     paletteBesideCode: PropTypes.bool,
     paneRef: PropTypes.shape({current: PropTypes.instanceOf(Element)}).isRequired,

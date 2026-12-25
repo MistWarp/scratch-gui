@@ -1,0 +1,229 @@
+@import "../../css/colors.css";
+
+.overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9100;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: min(12vh, 6rem) 1rem 1rem;
+    box-sizing: border-box;
+    background: rgba(0, 0, 0, 0.35);
+    animation: fade-in 0.1s ease-out;
+}
+
+.palette,
+.picker {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 12px;
+    background: $ui-modal-background;
+    box-shadow: 0 0 0 1px $ui-black-transparent, 0 16px 48px rgba(0, 0, 0, 0.3);
+    color: $text-primary;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 0.8125rem;
+}
+
+.palette {
+    width: min(42rem, 100%);
+    max-height: min(36rem, 100%);
+}
+
+.picker {
+    position: fixed;
+    z-index: 9100;
+    width: min(26rem, calc(100vw - 1rem));
+    max-height: min(24rem, calc(100vh - 1rem));
+}
+
+.search {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0 1rem;
+}
+
+.search-icon {
+    flex: none;
+    color: $text-primary-transparent;
+}
+
+.field {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.input,
+.completion {
+    height: 3.25rem;
+    padding: 0;
+    font: inherit;
+    font-size: 1rem;
+    line-height: 3.25rem;
+    letter-spacing: normal;
+}
+
+.picker .input,
+.picker .completion {
+    height: 2.75rem;
+    font-size: 0.875rem;
+    line-height: 2.75rem;
+}
+
+.input {
+    position: relative;
+    width: 100%;
+    border: none;
+    outline: none;
+    box-sizing: border-box;
+    background: transparent;
+    color: $text-primary;
+}
+
+.input::placeholder {
+    color: $text-primary-transparent;
+    opacity: 1;
+}
+
+.completion {
+    position: absolute;
+    inset: 0;
+    color: $text-primary-transparent;
+    white-space: pre;
+    pointer-events: none;
+}
+
+.typed {
+    visibility: hidden;
+}
+
+.filters {
+    display: flex;
+    flex: none;
+    gap: 0.25rem;
+    padding: 0 0.75rem 0.5rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.filter {
+    flex: none;
+    height: 1.75rem;
+    padding: 0 0.625rem;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: $text-primary-transparent;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.filter:hover {
+    background: $ui-modal-inset;
+    color: $text-primary;
+}
+
+.filter-on,
+.filter-on:hover {
+    background: $looks-light-transparent;
+    color: $accent-text;
+}
+
+.filter:focus-visible,
+.show-all:focus-visible {
+    outline: 2px solid $looks-secondary;
+    outline-offset: -2px;
+}
+
+.answer {
+    display: block;
+    flex: none;
+    padding: 0.25rem 1rem 0.625rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.show-all {
+    flex: none;
+    height: 1.5rem;
+    padding: 0 0.375rem;
+    border: none;
+    border-radius: 5px;
+    background: none;
+    color: $accent-text;
+    font: inherit;
+    font-size: 0.75rem;
+    cursor: pointer;
+}
+
+.show-all:hover {
+    background: $ui-modal-inset;
+}
+
+.empty {
+    margin: 0;
+    padding: 1.5rem 1rem;
+    color: $text-primary-transparent;
+    line-height: 1.5;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.footer {
+    display: flex;
+    flex: none;
+    gap: 1rem;
+    padding: 0.5rem 1rem;
+    border-top: 1px solid $ui-black-transparent;
+    color: $text-primary-transparent;
+    font-size: 0.75rem;
+}
+
+.hint {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+}
+
+.hint-key {
+    min-width: 1.25rem;
+    padding: 0.125rem 0.25rem;
+    border-radius: 4px;
+    box-sizing: border-box;
+    background: $ui-modal-inset;
+    font: inherit;
+    font-size: 0.6875rem;
+    text-align: center;
+}
+
+@keyframes fade-in {
+    from { opacity: 0; }
+}
+
+@media (max-width: 600px) {
+    .overlay {
+        padding: 0.5rem;
+    }
+
+    .palette {
+        max-height: 100%;
+    }
+
+    .footer {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .overlay {
+        animation: none;
+    }
+}

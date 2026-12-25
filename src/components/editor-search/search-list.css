@@ -1,0 +1,141 @@
+@import "../../css/colors.css";
+
+.list {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 0.25rem 0.375rem 0.375rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+}
+
+.section + .section {
+    margin-top: 0.25rem;
+}
+
+.heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 1.75rem;
+    padding: 0 0.5rem;
+}
+
+.heading-text {
+    margin: 0;
+    overflow: hidden;
+    color: $text-primary-transparent;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 2.125rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 6px;
+    box-sizing: border-box;
+    color: $text-primary;
+    font-size: 0.8125rem;
+    line-height: 1.3;
+    cursor: pointer;
+    user-select: none;
+}
+
+.row:hover {
+    background: $ui-modal-inset;
+}
+
+.row-active,
+.row-active:hover {
+    background: $looks-light-transparent;
+}
+
+.row-of-block {
+    min-height: 2.625rem;
+}
+
+.icon {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 6px;
+    background: $ui-modal-inset;
+    color: $text-primary;
+}
+
+.icon-coloured {
+    color: white;
+}
+
+.icon-block {
+    width: 0.625rem;
+    height: 0.625rem;
+    margin: 0 0.4375rem;
+    border-radius: 3px;
+}
+
+.thumbnail {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 4px;
+    background: $ui-modal-inset;
+    object-fit: contain;
+}
+
+.title {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.detail {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    color: $text-primary-transparent;
+    font-size: 0.75rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mark {
+    border-radius: 2px;
+    background: $looks-transparent;
+    color: inherit;
+}
+
+.key {
+    flex: none;
+    margin-inline-start: auto;
+    padding: 0.125rem 0.375rem;
+    border-radius: 4px;
+    background: $ui-modal-inset;
+    color: $text-primary-transparent;
+    font-family: inherit;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.key + .key {
+    margin-inline-start: 0.25rem;
+}

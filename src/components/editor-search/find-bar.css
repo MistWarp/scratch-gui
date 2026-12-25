@@ -1,0 +1,194 @@
+@import "../../css/colors.css";
+@import "../../css/units.css";
+
+.container {
+    position: relative;
+    display: flex;
+    flex: 0 1 18rem;
+    align-self: center;
+    align-items: center;
+    min-width: 3rem;
+    margin-inline-start: 0.25rem;
+    list-style: none;
+}
+
+.field {
+    position: relative;
+    display: flex;
+    flex: 1;
+    align-items: center;
+    min-width: 0;
+    height: min(2.2rem, calc($stage-menu-height - 0.55rem));
+}
+
+.search-icon {
+    position: absolute;
+    inset-inline-start: 0.6rem;
+    color: $text-primary-transparent;
+    pointer-events: none;
+}
+
+.input {
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    padding: 0 2rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: 10px;
+    outline: none;
+    box-sizing: border-box;
+    background: $ui-tertiary;
+    color: $text-primary;
+    font: inherit;
+    font-size: 0.75rem;
+    text-overflow: ellipsis;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.input::placeholder {
+    color: $text-primary-transparent;
+    opacity: 1;
+}
+
+.input:hover {
+    border-color: $looks-secondary;
+}
+
+.input:focus {
+    border-color: $looks-secondary;
+    background: $ui-white;
+    box-shadow: 0 0 0 2px $looks-transparent;
+}
+
+.shortcut {
+    position: absolute;
+    inset-inline-end: 0.6rem;
+    color: $text-primary-transparent;
+    font-family: inherit;
+    font-size: 0.6875rem;
+    pointer-events: none;
+}
+
+.input:focus ~ .shortcut {
+    display: none;
+}
+
+.clear {
+    position: absolute;
+    inset-inline-end: 0.35rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: $text-primary-transparent;
+    cursor: pointer;
+}
+
+.clear:hover {
+    background: $ui-black-transparent;
+    color: $text-primary;
+}
+
+.panel {
+    position: absolute;
+    top: calc(100% + 0.375rem);
+    inset-inline-start: 0;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    width: max(100%, 23rem);
+    max-width: calc(100vw - 1rem);
+    max-height: min(32rem, 70vh);
+    border-radius: 10px;
+    background: $ui-modal-background;
+    box-shadow: 0 0 0 1px $ui-black-transparent, 0 8px 28px rgba(0, 0, 0, 0.22);
+    color: $text-primary;
+    font-weight: 400;
+}
+
+.empty {
+    margin: 0;
+    padding: 1.5rem 1rem;
+    color: $text-primary-transparent;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.places,
+.stepper {
+    flex: none;
+    margin-inline-start: auto;
+    color: $text-primary-transparent;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.stepper {
+    display: flex;
+    align-items: center;
+    gap: 0.125rem;
+    color: $text-primary;
+}
+
+.step-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.375rem;
+    height: 1.375rem;
+    padding: 0;
+    border: none;
+    border-radius: 5px;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+}
+
+.step-button:hover {
+    background: $ui-black-transparent;
+}
+
+[dir="rtl"] .step-button svg {
+    transform: scaleX(-1);
+}
+
+.options {
+    display: flex;
+    flex: none;
+    gap: 0.25rem;
+    padding: 0.375rem;
+    border-top: 1px solid $ui-black-transparent;
+}
+
+.option {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    height: 1.75rem;
+    padding: 0 0.5rem;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: $text-primary-transparent;
+    font: inherit;
+    font-size: 0.75rem;
+    cursor: pointer;
+}
+
+.option:hover {
+    background: $ui-modal-inset;
+}
+
+.option-on,
+.option-on:hover {
+    background: $looks-light-transparent;
+    color: $accent-text;
+}
