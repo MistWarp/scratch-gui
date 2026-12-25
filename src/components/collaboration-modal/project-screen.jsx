@@ -17,6 +17,12 @@ const PROGRESS = {
     leaving: messages.projectLeaving
 };
 
+const progressOf = ({phase, busy, active, session}) => {
+    if (PROGRESS[phase]) return PROGRESS[phase];
+    if (!busy || active) return null;
+    return session && session.public ? PROGRESS.joining : PROGRESS.opening;
+};
+
 const statusOf = project => {
     if (project.loadingProject) return messages.projectLoading;
     if (project.viewingCommit) return messages.projectOldCommit;
@@ -24,7 +30,7 @@ const statusOf = project => {
 };
 
 const ProjectScreen = ({project, error, hasDrafts, onCancelJoin, onOpenBranches}) => {
-    const progress = PROGRESS[project.phase];
+    const progress = progressOf(project);
     if (progress) {
         return (
             <ProgressScreen title={<FormattedMessage {...progress} />}>
@@ -115,7 +121,7 @@ const ProjectScreen = ({project, error, hasDrafts, onCancelJoin, onOpenBranches}
             <p className={styles.footnote}>
                 <FormattedMessage {...messages.storageNote} />
             </p>
-            {project.canJoin && (
+            {(project.canJoin || project.viewingCommit) && (
                 <div className={styles.footer}>
                     {project.branch && (
                         <span className={styles.footerText}>

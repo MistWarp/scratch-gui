@@ -112,13 +112,12 @@ test('the host sees how many people are waiting to join, also as an accessible l
     act(() => mockService.handlers['join-request-received']({requesterId: 'b'}));
     wrapper.update();
     expect(wrapper.find('button').prop('aria-label')).toBe('Live, 2 people waiting to join');
-    expect(wrapper.find('button [aria-hidden="true"]').last()
-        .text()).toBe('2');
+    expect(wrapper.find('span[title="2 people waiting to join"]').text()).toBe('2');
 
     mockService.pending = [];
     act(() => mockService.handlers['join-request-cancelled']({requesterId: 'a'}));
     wrapper.update();
-    expect(wrapper.find('button [aria-hidden="true"]').exists()).toBe(false);
+    expect(wrapper.find('span[title]').exists()).toBe(false);
     wrapper.unmount();
     expect(mockService.handlers).toEqual({});
 });

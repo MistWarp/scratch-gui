@@ -187,18 +187,36 @@ describe('before a session', () => {
 
     test('a retryable failure offers Try again, which repeats the attempt and shows a new reason', async () => {
         const onRetry = failWith('raw', 'SERVER_UNREACHABLE');
-        const wrapper = mountModal({...defaultProps(), canRetry: true, onRetry});
-        expect(buttonWithText(wrapper, 'Try again').exists()).toBe(false);
-        wrapper.setProps({connectionError: 'It broke.'});
+        const wrapper = mountModal({...defaultProps(), canRetry: true, onRetry, onCreateRoom: failWith('no')});
+        await click(wrapper, 'Start live session');
+        wrapper.setProps({canRetry: false});
         wrapper.update();
+        expect(buttonWithText(wrapper, 'Try again').exists()).toBe(false);
+        wrapper.setProps({canRetry: true, connectionError: 'It broke.'});
+        wrapper.update();
+        wrapper.find('button[data-role="watch"]').simulate('click');
         await click(wrapper, 'Try again');
-        expect(onRetry).toHaveBeenCalledTimes(1);
+        expect(onRetry).toHaveBeenCalledWith({inviteRole: 'watch'});
         expect(wrapper.find('[role="alert"]').text()).toContain('Could not reach the collaboration server');
         wrapper.setProps({canRetry: false});
         wrapper.update();
         expect(buttonWithText(wrapper, 'Try again').exists()).toBe(false);
         wrapper.unmount();
     });
+});
+
+test('trying to join again asks first when there is unsaved work by then', async () => {
+    const props = {...defaultProps(), canRetry: true, onJoinRoom: failWith('raw', 'SERVER_UNREACHABLE')};
+    const wrapper = mountModal(props);
+    typeCode(wrapper, 'room');
+    await submitCode(wrapper);
+    await click(wrapper, 'Try again');
+    expect(props.onJoinRoom).toHaveBeenCalledTimes(2);
+    wrapper.setProps({hasUnsavedChanges: true});
+    await click(wrapper, 'Try again');
+    expect(props.onJoinRoom).toHaveBeenCalledTimes(2);
+    expect(wrapper.text()).toContain('Join "room"?');
+    wrapper.unmount();
 });
 
 describe('invite links', () => {
@@ -362,6 +380,17 @@ describe('during a session', () => {
         wrapper.unmount();
     });
 
+    test('requests do not carry over into the next session', () => {
+        serviceState.pendingRequests = [{id: 'req-1', username: 'Bob'}];
+        const wrapper = mountModal(liveProps());
+        serviceState.pendingRequests = [];
+        wrapper.setProps({isConnected: false, roomId: null});
+        wrapper.setProps({isConnected: true, roomId: 'next'});
+        wrapper.update();
+        expect(wrapper.text()).not.toContain('wants to join');
+        wrapper.unmount();
+    });
+
     test('a dropped connection shows as reconnecting', () => {
         const wrapper = mountModal({...liveProps(), isReconnecting: true});
         expect(wrapper.text()).toContain('Reconnecting…');
@@ -498,6 +527,31 @@ describe('sessions of a MistWarp project', () => {
         wrapper.setProps({projectSession: project({active: true, phase: 'reconnecting'})});
         wrapper.setProps({projectSession: project({active: true, phase: 'live'})});
         expect(onRequestClose).toHaveBeenCalledTimes(1);
+        wrapper.unmount();
+    });
+
+    test('joining still closes the window when the project arrives before the listing', () => {
+        const onRequestClose = jest.fn();
+        const wrapper = mountProject({busy: true, phase: 'joining'}, {onRequestClose});
+        wrapper.setProps({projectSession: project({busy: true, phase: 'live'})});
+        expect(onRequestClose).not.toHaveBeenCalled();
+        wrapper.setProps({projectSession: project({active: true, phase: 'live'})});
+        expect(onRequestClose).toHaveBeenCalledTimes(1);
+        wrapper.unmount();
+    });
+
+    test('starting keeps showing progress until the session is listed', () => {
+        const wrapper = mountProject({busy: true, phase: 'live'});
+        expect(wrapper.text()).toContain('Starting your session');
+        wrapper.unmount();
+    });
+
+    test('an old commit leads to the branches', () => {
+        const onOpenBranches = jest.fn();
+        const wrapper = mountProject({viewingCommit: true, branch: null}, {onOpenBranches});
+        buttonWithText(wrapper, 'separate branch').find('button')
+            .simulate('click');
+        expect(onOpenBranches).toHaveBeenCalled();
         wrapper.unmount();
     });
 

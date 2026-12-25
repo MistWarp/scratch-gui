@@ -41,6 +41,8 @@ class CollaborationModal extends Component {
         };
         this.offeredRoom = null;
         this.closesWhenJoined = false;
+        this.isJoiningProject = false;
+        this.lastJoined = null;
         for (const name of [
             'handleApproval', 'handleApprove', 'handleCancel', 'handleChangeCode', 'handleChangeLinkRole',
             'handleDecline', 'handleDeny', 'handleDenied', 'handleEnd', 'handleJoinCode', 'handleJoinInvitation',
@@ -68,7 +70,7 @@ class CollaborationModal extends Component {
             if (!isConnected) this.showStart();
         }
         if (previous.connectionError !== connectionError && connectionError) this.showStart();
-        if (this.hasJoinedProject(previous.projectSession)) this.closeAfterJoining();
+        this.followProjectJoin();
         this.offerInvitation();
         if (visible && !previous.visible) this.handleRequests();
         if (this.state.isLeaving && !this.others().length) this.handleStay();
@@ -91,6 +93,7 @@ class CollaborationModal extends Component {
             ...NO_ERROR,
             error: isConnected ? null : (connectionError || null)
         });
+        this.handleRequests();
         if (isConnected && this.closesWhenJoined) this.closeAfterJoining();
     }
 
@@ -99,10 +102,16 @@ class CollaborationModal extends Component {
         this.props.onRequestClose();
     }
 
-    hasJoinedProject (previous) {
-        const project = this.props.projectSession;
-        return Boolean(project && project.active && !project.isHost && project.phase === 'live' &&
-            previous && previous.phase === 'joining');
+    followProjectJoin () {
+        const {active, busy, isHost, phase} = this.props.projectSession || {};
+        if (phase === 'joining') {
+            this.isJoiningProject = true;
+        } else if (this.isJoiningProject && active && !isHost && phase === 'live') {
+            this.isJoiningProject = false;
+            this.closeAfterJoining();
+        } else if (!active && !busy) {
+            this.isJoiningProject = false;
+        }
     }
 
     showStart () {
@@ -145,7 +154,9 @@ class CollaborationModal extends Component {
         }
     }
 
-    joinRoom ({roomId, invite, isInvited}) {
+    joinRoom (room) {
+        const {roomId, invite, isInvited} = room;
+        this.lastJoined = room;
         this.offeredRoom = roomId;
         this.closesWhenJoined = true;
         return this.attempt(() => this.props.onJoinRoom(
@@ -154,6 +165,7 @@ class CollaborationModal extends Component {
     }
 
     startRoom (roomId) {
+        this.lastJoined = null;
         this.offeredRoom = roomId;
         this.closesWhenJoined = false;
         return this.attempt(() => this.props.onCreateRoom(
@@ -187,12 +199,12 @@ class CollaborationModal extends Component {
         }
         const {invitation} = this.state;
         const known = invitation && invitation.roomId === typed.roomId ? invitation.invite : null;
-        const next = {roomId: typed.roomId, invite: typed.invite || known, isInvited: false};
-        if (this.props.hasUnsavedChanges || hasUnappliedCode()) {
-            this.setState({step: 'invitation', invitation: next, ...NO_ERROR});
-            return;
-        }
-        return this.joinRoom(next);
+        return this.joinSafely({roomId: typed.roomId, invite: typed.invite || known, isInvited: false});
+    }
+
+    joinSafely (room) {
+        if (!this.props.hasUnsavedChanges && !hasUnappliedCode()) return this.joinRoom(room);
+        this.setState({step: 'invitation', invitation: room, ...NO_ERROR});
     }
 
     handleJoinInvitation () {
@@ -204,9 +216,8 @@ class CollaborationModal extends Component {
     }
 
     handleRetry () {
-        const {isJoinError, connectingTo} = this.state;
-        this.closesWhenJoined = Boolean(connectingTo);
-        return this.attempt(() => this.props.onRetry(), {roomId: connectingTo, isJoinError});
+        if (this.lastJoined) return this.joinSafely(this.lastJoined);
+        return this.attempt(() => this.props.onRetry({inviteRole: this.state.linkRole}));
     }
 
     handleCancel () {

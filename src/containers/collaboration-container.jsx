@@ -482,12 +482,12 @@ class CollaborationContainer extends Component {
      * Try the last room join/host again with the same settings.
      * @returns {Promise} Settles like the join/host it repeats.
      */
-    handleRetry () {
+    handleRetry ({inviteRole} = {}) {
         const last = this.lastConnect;
         if (!last) return Promise.reject(new Error('There is nothing to try again.'));
         if (last.kind === 'create') {
             return this.handleCreateRoom(last.roomId, last.username, 'private', last.scope,
-                {classroom: last.classroom, inviteRole: last.inviteRole});
+                {classroom: last.classroom, inviteRole: inviteRole || last.inviteRole});
         }
         return this.handleJoinRoom(last.roomId, last.username, last.scope,
             {invite: last.invite, viewer: last.viewer, classroom: last.classroom, retry: true});
@@ -553,6 +553,7 @@ class CollaborationContainer extends Component {
     }
 
     resetSessionState () {
+        this.isEntering = false;
         clearTimeout(this.syncRetryTimer);
         this.dismissJoinRequestNotices();
         this.props.onSetConnected(false);
