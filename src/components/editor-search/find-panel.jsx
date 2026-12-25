@@ -36,8 +36,8 @@ Option.propTypes = {
     onToggle: PropTypes.func.isRequired
 };
 
-const Places = injectIntl(({count, intl, kind, place, onShow}) => {
-    if (count === 1 || (count === 0 && kind === 'script')) return null;
+const Places = injectIntl(({count, intl, isCounting, kind, place, onShow}) => {
+    if (count === 1 || (count === 0 && isCounting) || (count === 0 && kind === 'script')) return null;
     if (count === 0 || place === null) {
         return <span className={styles.places}>{intl.formatMessage(findMessages.places, {count})}</span>;
     }
@@ -73,6 +73,7 @@ const FindPanel = ({
     emptyText,
     intl,
     isCaseSensitive,
+    isCounting,
     isRegex,
     listId,
     matcher,
@@ -85,7 +86,7 @@ const FindPanel = ({
     onToggleRegex
 }) => {
     const handleOpen = row => {
-        const isNextPlace = shown.rowId === row.id && row.getPlaces && shown.place + 1 < row.getPlaces().length;
+        const isNextPlace = shown.rowId === row.id && row.getPlaces && shown.place + 1 < row.countPlaces();
         onShowPlace(row, isNextPlace ? shown.place + 1 : 0);
     };
     return (
@@ -102,7 +103,8 @@ const FindPanel = ({
                     matcher={matcher}
                     renderTrailing={row => (row.getPlaces ? (
                         <Places
-                            count={row.getPlaces().length}
+                            count={row.countPlaces()}
+                            isCounting={isCounting}
                             kind={row.kind}
                             place={shown.rowId === row.id ? shown.place : null}
                             onShow={place => onShowPlace(row, place)}
@@ -138,6 +140,7 @@ FindPanel.propTypes = {
     emptyText: PropTypes.string.isRequired,
     intl: intlShape.isRequired,
     isCaseSensitive: PropTypes.bool.isRequired,
+    isCounting: PropTypes.bool.isRequired,
     isRegex: PropTypes.bool.isRequired,
     listId: PropTypes.string.isRequired,
     matcher: PropTypes.shape({ranges: PropTypes.func}).isRequired,

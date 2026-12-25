@@ -27,6 +27,7 @@ export {
     onFindBlockClick,
     onWorkspacePickClick,
     type ClickedBlock,
+    type DropWorkspace,
     type PointerPosition,
     type SearchGestureLibrary
 } from './workspace-gestures';

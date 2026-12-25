@@ -66,13 +66,13 @@ const EditorSearch = props => {
     return opened.kind === 'palette' ? (
         <SearchPalette
             {...props}
-            pointer={pointerRef.current}
+            pointerRef={pointerRef}
             onClose={close}
         />
     ) : (
         <BlockPicker
             {...props}
-            pointer={pointerRef.current}
+            pointerRef={pointerRef}
             position={opened.position}
             onClose={close}
         />

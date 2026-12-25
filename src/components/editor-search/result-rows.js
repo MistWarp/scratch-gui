@@ -31,6 +31,7 @@ const projectRow = ({entry, homeTargetId, index, intl, isElsewhere, vm}) => {
         title: entry.text,
         detail: details.join(' \u00b7 '),
         colour: entry.colour,
+        countPlaces: () => index.countPlaces(entry),
         getPlaces: () => index.placesOf(entry, homeTargetId)
     };
 };

@@ -15,6 +15,7 @@ import {
     searchable,
     type BlockDefinitions,
     type ClickedBlock,
+    type DropWorkspace,
     type ProjectBlock,
     type SearchGestureLibrary,
     type SearchTarget
@@ -298,6 +299,30 @@ describe('reading blocks as text', () => {
         }
     });
 
+    test('text deep inside other blocks is kept, and loops of blocks end', () => {
+        const nested = byId(Array.from({length: 30}, (unused, level) => ({
+            id: `j${String(level)}`,
+            opcode: level === 29 ? 'math_number' : 'operator_add',
+            shadow: level === 29,
+            fields: level === 29 ? {NUM: field('needle')} : {},
+            inputs: level === 29 ? {} : {NUM1: input(`j${String(level + 1)}`)}
+        })));
+        const top = nested.j0;
+        if (!top) throw new Error('missing block');
+        expect(reader.textOf(top, nested)).toContain('needle');
+        const loop: ProjectBlock = {
+            id: 'loop', opcode: 'operator_add', inputs: {NUM1: input('loop'), NUM2: input('loop')}
+        };
+        expect(reader.textOf(loop, {loop})).toContain('+');
+    });
+
+    test('ids named after object members are not blocks', () => {
+        const odd: ProjectBlock = {
+            id: 'odd', opcode: 'data_setvariableto', next: 'constructor', inputs: {VALUE: input('constructor')}
+        };
+        expect(reader.textOf(odd, {odd})).toBe('set to');
+    });
+
     test('takes colours from the category', () => {
         expect(reader.shapeOf('data_setvariableto').colour).toBe('#orange');
     });
@@ -344,7 +369,10 @@ describe('the project index', () => {
 
     test('finds uses of shared variables and messages in every sprite, starting here', () => {
         const {index, indexEverything} = makeProject();
+        const score = index.outline('dog').find(({text}) => text === 'score');
+        expect(score && index.countPlaces(score)).toBe(2);
         indexEverything();
+        expect(score && index.countPlaces(score)).toBe(3);
         const places = (query: string) => {
             const [hit] = index.search(createMatcher(query), 'dog').here;
             return hit ? index.placesOf(hit.entry, 'dog').map(place => place.blockId) : [];
@@ -441,8 +469,7 @@ describe('workspace gestures', () => {
                     doBlockClick_: () => calls.push('block'),
                     doWorkspaceClick_: () => calls.push('workspace')
                 }
-            },
-            WorkspaceSvg: {prototype: {isDeleteArea: () => null}}
+            }
         };
         return {calls, library};
     };
@@ -480,10 +507,12 @@ describe('workspace gestures', () => {
     test('blocks dropped on the open picker are deleted', () => {
         const {library} = makeLibrary();
         let area: {left: number; right: number; top: number; bottom: number} | null = null;
-        deleteBlocksDroppedOn(library, () => area);
-        const {prototype} = library.WorkspaceSvg;
-        expect(prototype.isDeleteArea.call(null, event)).toBeNull();
+        const workspace: DropWorkspace = {isDeleteArea: () => null};
+        const remove = deleteBlocksDroppedOn(library, workspace, () => area);
+        expect(workspace.isDeleteArea(event)).toBeNull();
         area = {left: 0, right: 10, top: 0, bottom: 10};
-        expect(prototype.isDeleteArea.call(null, event)).toBe('toolbox');
+        expect(workspace.isDeleteArea(event)).toBe('toolbox');
+        remove();
+        expect(workspace.isDeleteArea(event)).toBeNull();
     });
 });

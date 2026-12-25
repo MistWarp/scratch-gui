@@ -32,7 +32,7 @@ KeyHint.propTypes = {
     keys: PropTypes.string.isRequired
 };
 
-const SearchPalette = ({codeMode, dispatch, intl, isBlocksVisible, isRtl, locale, pointer, theme, vm, onClose}) => {
+const SearchPalette = ({codeMode, dispatch, intl, isBlocksVisible, isRtl, locale, pointerRef, theme, vm, onClose}) => {
     const inputRef = useRef(null);
     const previousFocus = useRef(document.activeElement);
     const [query, setQuery] = useState('');
@@ -72,7 +72,8 @@ const SearchPalette = ({codeMode, dispatch, intl, isBlocksVisible, isRtl, locale
         if (row.run) {
             row.run();
         } else if (row.kind === 'add') {
-            const position = event && event.type === 'mousedown' ? {x: event.clientX, y: event.clientY} : pointer;
+            const position = event && event.type === 'mousedown' ? {x: event.clientX, y: event.clientY} :
+                pointerRef.current;
             insertBlock({dispatch, intl, isBlocksVisible, pointer: position, row, vm});
         } else if (row.kind === 'sprite') {
             openSprite({codeMode, dispatch, targetId: row.targetId, vm});
@@ -82,7 +83,7 @@ const SearchPalette = ({codeMode, dispatch, intl, isBlocksVisible, isRtl, locale
             const [place] = row.getPlaces();
             if (place) openPlace({codeMode, dispatch, place, vm});
         }
-    }, [close, codeMode, dispatch, intl, isBlocksVisible, pointer, vm]);
+    }, [close, codeMode, dispatch, intl, isBlocksVisible, pointerRef, vm]);
 
     const handleKeyDown = useResultKeys({
         activate, activeRow, findNow, isPending, neighbour, onOpen: open, onClose: query ? () => setQuery('') : close
@@ -195,7 +196,7 @@ SearchPalette.propTypes = {
     isRtl: PropTypes.bool,
     locale: PropTypes.string,
     onClose: PropTypes.func.isRequired,
-    pointer: PropTypes.shape({x: PropTypes.number, y: PropTypes.number}),
+    pointerRef: PropTypes.shape({current: PropTypes.object}).isRequired,
     theme: PropTypes.object, // eslint-disable-line react/forbid-prop-types
     vm: PropTypes.shape({editingTarget: PropTypes.shape({id: PropTypes.string})}).isRequired
 };

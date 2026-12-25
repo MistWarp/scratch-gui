@@ -13,6 +13,7 @@ import {local} from '../../modules/storage';
 import {formatShortcutKey, openCommandPalette} from '../../lib/shortcuts/command-palette.js';
 import {assetSections, pinnedSections, scriptSections, targetName, withRows} from './result-rows.js';
 import FindPanel from './find-panel.jsx';
+import isComposing from './is-composing.js';
 import {limitRows, NOTHING_SHOWN, stepThrough} from './find-places.js';
 import {findMessages} from './messages.js';
 import {openAsset, scrollToPlace} from './open-result.js';
@@ -137,6 +138,7 @@ const FindBar = ({activeTabIndex, dispatch, intl, isAvailable, locale, theme, vm
     };
 
     const handleKeyDown = event => {
+        if (isComposing(event)) return;
         const distances = {ArrowDown: [1, true], ArrowUp: [-1, true], PageDown: [8, false], PageUp: [-8, false]};
         if (distances[event.key]) {
             move(...distances[event.key]);
@@ -272,6 +274,7 @@ const FindBar = ({activeTabIndex, dispatch, intl, isAvailable, locale, theme, vm
                     activeId={activeRow ? activeRow.id : null}
                     emptyText={emptyText()}
                     isCaseSensitive={isCaseSensitive}
+                    isCounting={isIndexing}
                     isRegex={isRegex}
                     listId={LIST_ID}
                     matcher={matcher}

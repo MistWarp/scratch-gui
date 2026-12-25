@@ -1,4 +1,4 @@
-import {procedureCodeOf, type BlockTextReader, type ProjectBlock, type ProjectBlocks} from './block-text';
+import {blockAt, procedureCodeOf, type BlockTextReader, type ProjectBlock, type ProjectBlocks} from './block-text';
 import {searchable, type SearchableText, type TextMatcher} from './text-match';
 
 export interface SearchTarget {
@@ -44,6 +44,7 @@ export interface ProjectIndex {
     search: (matcher: TextMatcher, homeTargetId: string) => ProjectHits;
     outline: (targetId: string) => ProjectEntry[];
     placesOf: (entry: ProjectEntry, homeTargetId: string) => BlockPlace[];
+    countPlaces: (entry: ProjectEntry) => number;
     entryForBlock: (targetId: string, blockId: string) => ProjectEntry | null;
 }
 
@@ -58,6 +59,7 @@ const OUTLINE_ORDER: readonly ProjectEntryKind[] = ['script', 'procedure', 'broa
 const BROADCAST_FIELD = 'BROADCAST_OPTION';
 const BROADCAST_VARIABLE_TYPE = 'broadcast_msg';
 const OPCODE_SCORE = 400;
+const MAX_DETAIL_LENGTH = 400;
 
 const append = (map: Map<string, string[]>, key: string, value: string): void => {
     const list = map.get(key);
@@ -96,7 +98,7 @@ export const createProjectIndex = (
     );
 
     const isNested = (block: ProjectBlock, blocks: ProjectBlocks): boolean => {
-        const parent = blocks[block.parent ?? ''];
+        const parent = blockAt(blocks, block.parent);
         if (block.topLevel || !parent || parent.next === block.id) return false;
         const statements = reader.shapeOf(parent.opcode).statements;
         return !Object.entries(parent.inputs ?? {}).some(([name, input]) => (
@@ -141,7 +143,7 @@ export const createProjectIndex = (
     const topLevelEntry = (
         block: ProjectBlock, blocks: ProjectBlocks, targetId: string, kind: 'script' | 'procedure'
     ): ProjectEntry => {
-        const following = blocks[block.next ?? ''];
+        const following = blockAt(blocks, block.next);
         return {
             ...searchable(reader.textOf(block, blocks)),
             key: `${kind}:${targetId}:${block.id}`,
@@ -149,7 +151,7 @@ export const createProjectIndex = (
             targetId,
             isGlobal: false,
             name: procedureCodeOf(block, blocks) ?? '',
-            detail: following && kind === 'script' ? reader.textOf(following, blocks) : '',
+            detail: following && kind === 'script' ? reader.textOf(following, blocks).slice(0, MAX_DETAIL_LENGTH) : '',
             opcode: block.opcode,
             colour: colourFor(kind, block.opcode),
             blockIds: [block.id]
@@ -279,15 +281,26 @@ export const createProjectIndex = (
                 return index ? usesIn(index, entry).map(blockId => ({targetId, blockId})) : [];
             });
         },
+        countPlaces: entry => {
+            if (entry.kind === 'block' || entry.kind === 'script') return entry.blockIds.length;
+            if (entry.kind === 'procedure') {
+                const calls = indexes.get(entry.targetId)?.callsOfProcedure.get(entry.name) ?? [];
+                return entry.blockIds.length + calls.length;
+            }
+            const own = indexes.get(entry.targetId);
+            const searched = entry.isGlobal ? [...indexes.values()] : [own];
+            return searched.reduce((total, index) => total + (index ? usesIn(index, entry).length : 0), 0);
+        },
         entryForBlock: (targetId, blockId) => {
             const stage = readTargets().find(target => target.isStage);
             const candidates = [targetId, stage?.id ?? targetId].flatMap(id => indexOf(id)?.entries ?? []);
             const index = indexOf(targetId);
-            const block = readTargets().find(target => target.id === targetId)?.blocks[blockId];
+            const blocks = readTargets().find(target => target.id === targetId)?.blocks ?? {};
+            const block = blockAt(blocks, blockId);
             if (!index) return null;
             if (!block) return candidates.find(entry => entry.name === blockId) ?? null;
             if (block.opcode === 'procedures_definition' || block.opcode === 'procedures_call') {
-                const code = procedureCodeOf(block, readTargets().find(target => target.id === targetId)?.blocks ?? {});
+                const code = procedureCodeOf(block, blocks);
                 return candidates.find(entry => entry.kind === 'procedure' && entry.name === code) ?? null;
             }
             return candidates.find(entry => (

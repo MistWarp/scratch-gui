@@ -21,14 +21,13 @@ interface GesturePrototype {
     doWorkspaceClick_: (this: Gesture) => unknown;
 }
 
-interface WorkspacePrototype {
+export interface DropWorkspace {
     isDeleteArea: (this: unknown, event: {readonly clientX: number; readonly clientY: number}) => unknown;
 }
 
 export interface SearchGestureLibrary {
     readonly DELETE_AREA_TOOLBOX: unknown;
     readonly Gesture: {readonly prototype: GesturePrototype};
-    readonly WorkspaceSvg: {readonly prototype: WorkspacePrototype};
 }
 
 const FINDABLE_BLOCKS = new Set([
@@ -83,9 +82,10 @@ export const onWorkspacePickClick = (
 }));
 
 export const deleteBlocksDroppedOn = (
-    library: SearchGestureLibrary,
+    library: Pick<SearchGestureLibrary, 'DELETE_AREA_TOOLBOX'>,
+    workspace: DropWorkspace,
     readArea: () => {left: number; right: number; top: number; bottom: number} | null
-): (() => void) => replaceMethod(library.WorkspaceSvg.prototype, 'isDeleteArea', original => ({
+): (() => void) => replaceMethod(workspace, 'isDeleteArea', original => ({
     isDeleteArea (event) {
         const area = readArea();
         const isInside = area && event.clientX > area.left && event.clientX < area.right &&

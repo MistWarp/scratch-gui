@@ -6,7 +6,9 @@ import {act} from 'react-dom/test-utils';
 import {mountWithIntl} from '../../helpers/intl-helpers.jsx';
 import FindBar from '../../../src/components/editor-search/find-bar.jsx';
 import {limitRows, NOTHING_SHOWN, stepThrough} from '../../../src/components/editor-search/find-places.js';
+import {getProjectSearch} from '../../../src/components/editor-search/project-search.js';
 import {paletteSections, recentChoiceOf} from '../../../src/components/editor-search/palette-results.js';
+import {setScratchBlocks} from '../../../src/modules/blocks-registry';
 import {createMatcher} from '../../../src/modules/editor-search';
 import {COSTUMES_TAB_INDEX} from '../../../src/reducers/editor-tab.js';
 
@@ -29,7 +31,10 @@ const makeTarget = (id, name, costumeCount, isStage = false) => {
 
 const makeVm = targets => {
     const vm = new EventEmitter();
-    vm.runtime = {targets, getTargetById: id => targets.find(target => target.id === id)};
+    vm.runtime = Object.assign(new EventEmitter(), {
+        targets,
+        getTargetById: id => targets.find(target => target.id === id)
+    });
     vm.editingTarget = targets[1];
     vm.setEditingTarget = jest.fn(id => {
         vm.editingTarget = vm.runtime.getTargetById(id);
@@ -91,6 +96,13 @@ describe('find bar on the costumes tab', () => {
         expect(vm.setEditingTarget).toHaveBeenCalledWith('dog');
     });
 
+    test('confirming text from an input method does not open a result', () => {
+        open(3);
+        type('cat');
+        wrapper.find('input').simulate('keydown', {key: 'Enter', keyCode: 229});
+        expect(dispatch).not.toHaveBeenCalled();
+    });
+
     test('a search without results says so', () => {
         open(3);
         type('zebra');
@@ -118,6 +130,40 @@ describe('find bar on the costumes tab', () => {
         });
         wrapper.update();
         expect(rows().length).toBeGreaterThan(0);
+    });
+});
+
+describe('the shared project index', () => {
+    const settings = {greenFlag: 'flag', locale: 'en', theme: null};
+    let vm;
+    let search;
+
+    beforeEach(() => {
+        setScratchBlocks({Blocks: {}, Colours: {}});
+        vm = makeProject(1);
+        search = getProjectSearch(vm);
+    });
+    afterEach(() => setScratchBlocks(null));
+
+    test('survives switching sprites', () => {
+        const index = search.getIndex(settings);
+        vm.editingTarget = vm.runtime.targets[2];
+        vm.emit('workspaceUpdate');
+        expect(search.getIndex(settings)).toBe(index);
+    });
+
+    test('is rebuilt after edits and after another project loads', () => {
+        const index = search.getIndex(settings);
+        vm.emit('workspaceUpdate');
+        const edited = search.getIndex(settings);
+        expect(edited).not.toBe(index);
+        vm.runtime.targets = [makeTarget('new', 'New', 1)];
+        vm.editingTarget = vm.runtime.targets[0];
+        vm.emit('workspaceUpdate');
+        const loaded = search.getIndex(settings);
+        expect(loaded).not.toBe(edited);
+        vm.runtime.emit('PROJECT_LOADED');
+        expect(search.getIndex(settings)).not.toBe(loaded);
     });
 });
 

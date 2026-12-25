@@ -3,7 +3,6 @@ import {createBlockTextReader, createProjectIndex, createShapeReader} from '../.
 
 const REDEFINED_EVENTS = [
     'PROJECT_CHANGED',
-    'PROJECT_LOADED',
     'EXTENSION_ADDED',
     'EXTENSION_REMOVED',
     'BLOCKSINFO_UPDATE'
@@ -33,11 +32,13 @@ const createProjectSearch = vm => {
 
     const handleWorkspaceUpdate = () => {
         const isSwitchingSprite = vm.editingTarget !== lastEditingTarget;
+        const isDeleted = !vm.runtime.targets.includes(lastEditingTarget);
         lastEditingTarget = vm.editingTarget;
-        if (!isSwitchingSprite) invalidate();
+        if (!isSwitchingSprite || isDeleted) invalidate();
     };
 
     for (const event of REDEFINED_EVENTS) vm.on(event, invalidate);
+    vm.runtime.on('PROJECT_LOADED', invalidate);
     vm.on('workspaceUpdate', handleWorkspaceUpdate);
 
     return {

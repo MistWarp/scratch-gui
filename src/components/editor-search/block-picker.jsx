@@ -19,7 +19,7 @@ import styles from './search-palette.css';
 const LIST_ID = 'mw-block-picker-results';
 const EDGE = 8;
 
-const BlockPicker = ({dispatch, intl, isRtl, pointer, position, vm, onClose}) => {
+const BlockPicker = ({dispatch, intl, isRtl, pointerRef, position, vm, onClose}) => {
     const boxRef = useRef(null);
     const inputRef = useRef(null);
     const [query, setQuery] = useState('');
@@ -37,10 +37,19 @@ const BlockPicker = ({dispatch, intl, isRtl, pointer, position, vm, onClose}) =>
 
     useEffect(() => {
         inputRef.current.focus();
-        return deleteBlocksDroppedOn(getScratchBlocks(), () => (
+        const library = getScratchBlocks();
+        return deleteBlocksDroppedOn(library, library.getMainWorkspace(), () => (
             boxRef.current ? boxRef.current.getBoundingClientRect() : null
         ));
     }, []);
+
+    useEffect(() => {
+        const closeOutside = event => {
+            if (boxRef.current && !boxRef.current.contains(event.target)) onClose();
+        };
+        document.addEventListener('mousedown', closeOutside, true);
+        return () => document.removeEventListener('mousedown', closeOutside, true);
+    }, [onClose]);
 
     useLayoutEffect(() => {
         const {height, width} = boxRef.current.getBoundingClientRect();
@@ -56,12 +65,18 @@ const BlockPicker = ({dispatch, intl, isRtl, pointer, position, vm, onClose}) =>
             dispatch,
             intl,
             isBlocksVisible: true,
-            pointer: isClick ? {x: event.clientX, y: event.clientY} : pointer,
+            pointer: isClick ? {x: event.clientX, y: event.clientY} : pointerRef.current,
             row,
             vm
         });
-        if (!isClick || !event.shiftKey) onClose();
-    }, [dispatch, intl, onClose, pointer, vm]);
+        if (isClick && event.shiftKey) {
+            document.addEventListener('mouseup', () => {
+                if (inputRef.current) inputRef.current.focus();
+            }, {once: true});
+        } else {
+            onClose();
+        }
+    }, [dispatch, intl, onClose, pointerRef, vm]);
 
     const handleKeyDown = useResultKeys({
         activate, activeRow, findNow, isPending, neighbour, onOpen: open, onClose: query ? () => setQuery('') : onClose
@@ -77,7 +92,7 @@ const BlockPicker = ({dispatch, intl, isRtl, pointer, position, vm, onClose}) =>
             role="dialog"
             style={corner}
             onBlur={event => {
-                if (!event.currentTarget.contains(event.relatedTarget)) onClose();
+                if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) onClose();
             }}
         >
             <SearchInput
@@ -116,7 +131,7 @@ BlockPicker.propTypes = {
     intl: intlShape.isRequired,
     isRtl: PropTypes.bool,
     onClose: PropTypes.func.isRequired,
-    pointer: PropTypes.shape({x: PropTypes.number, y: PropTypes.number}),
+    pointerRef: PropTypes.shape({current: PropTypes.object}).isRequired,
     position: PropTypes.shape({x: PropTypes.number, y: PropTypes.number}).isRequired,
     vm: PropTypes.shape({editingTarget: PropTypes.object}).isRequired
 };

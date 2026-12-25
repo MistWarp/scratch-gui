@@ -24,9 +24,14 @@ export interface BlockTextReader {
     shapeOf: (opcode: string) => BlockShape;
 }
 
-const MAX_DEPTH = 12;
-const MAX_TEXT_LENGTH = 400;
+const MAX_DEPTH = 200;
+const MAX_NESTED_BLOCKS = 5000;
+const MAX_TEXT_LENGTH = 100000;
 const PROCEDURE_SLOT = /%[nbs]/g;
+
+export const blockAt = (blocks: ProjectBlocks, id: string | null | undefined): ProjectBlock | undefined => (
+    id && Object.hasOwn(blocks, id) ? blocks[id] : undefined
+);
 
 const stringList = (value: unknown): string[] => {
     if (typeof value !== 'string') return [];
@@ -47,19 +52,22 @@ const tidy = (text: string): string => text.replace(/\s+/g, ' ').trim();
 export const procedureCodeOf = (block: ProjectBlock | undefined, blocks: ProjectBlocks): string | null => {
     if (!block) return null;
     const holder = block.opcode === 'procedures_definition' ?
-        blocks[block.inputs?.custom_block?.block ?? ''] : block;
+        blockAt(blocks, block.inputs?.custom_block?.block) : block;
     return plain(holder?.mutation?.proccode) || null;
 };
 
 export const createBlockTextReader = (shapeOf: (opcode: string) => BlockShape): BlockTextReader => {
+    let nestedBlocksLeft = MAX_NESTED_BLOCKS;
+
     const fieldText = (block: ProjectBlock, name: string): string => {
         const value = plain(block.fields?.[name]?.value);
         return shapeOf(block.opcode).labels.get(name)?.get(value) ?? value;
     };
 
     const inputText = (id: string | null | undefined, blocks: ProjectBlocks, depth: number): string => {
-        const block = blocks[id ?? ''];
-        if (!block || depth > MAX_DEPTH) return '';
+        const block = blockAt(blocks, id);
+        if (!block || depth > MAX_DEPTH || nestedBlocksLeft <= 0) return '';
+        nestedBlocksLeft--;
         const isSingleField = !Object.keys(block.inputs ?? {}).length && Object.keys(block.fields ?? {}).length === 1;
         if (block.shadow || isSingleField) {
             const fieldTexts = Object.keys(block.fields ?? {}).map(name => fieldText(block, name));
@@ -81,7 +89,7 @@ export const createBlockTextReader = (shapeOf: (opcode: string) => BlockShape): 
     };
 
     const definitionText = (block: ProjectBlock, blocks: ProjectBlocks): string => {
-        const prototype = blocks[block.inputs?.custom_block?.block ?? ''];
+        const prototype = blockAt(blocks, block.inputs?.custom_block?.block);
         const names = stringList(prototype?.mutation?.argumentnames).map(name => `(${name})`);
         return procedureText(plain(prototype?.mutation?.proccode), names);
     };
@@ -121,6 +129,9 @@ export const createBlockTextReader = (shapeOf: (opcode: string) => BlockShape): 
 
     return {
         shapeOf,
-        textOf: (block, blocks) => tidy(readBlock(block, blocks, 0)).slice(0, MAX_TEXT_LENGTH)
+        textOf: (block, blocks) => {
+            nestedBlocksLeft = MAX_NESTED_BLOCKS;
+            return tidy(readBlock(block, blocks, 0)).slice(0, MAX_TEXT_LENGTH);
+        }
     };
 };

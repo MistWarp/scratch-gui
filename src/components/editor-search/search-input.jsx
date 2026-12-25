@@ -2,6 +2,7 @@
 import PropTypes from 'prop-types';
 import React from 'react';
 import {Search} from 'lucide-react';
+import isComposing from './is-composing.js';
 import {rowElementId} from './search-list.jsx';
 import styles from './search-palette.css';
 
@@ -16,6 +17,7 @@ const SearchInput = ({
 }) => {
     const rest = query ? completionAfter(query, completion) : '';
     const handleKeyDown = event => {
+        if (isComposing(event)) return;
         const isCompleting = (event.key === 'Tab' && !event.shiftKey) ||
             (event.key === 'ArrowRight' && isAtEnd(event.currentTarget));
         if (rest && isCompleting) {
