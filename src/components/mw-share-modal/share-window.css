@@ -1,3 +1,4 @@
+@import "../../css/units.css";
 @import "../../css/project-history.css";
 
 .root {
@@ -273,7 +274,7 @@
 
 .status-detail {
     color: var(--text-primary, #ccc);
-    font-size: 12px;
+    font-size: $text-small;
     line-height: 1.4;
     opacity: 0.75;
 }
@@ -291,7 +292,7 @@
 .progress-track {
     height: 5px;
     overflow: hidden;
-    border-radius: 999px;
+    border-radius: $radius-round;
     background: var(--ui-black-transparent, #2c2c33);
 }
 

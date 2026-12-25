@@ -1,3 +1,4 @@
+@import "../../css/units.css";
 @import "../../css/colors.css";
 
 .backdrop {
@@ -14,7 +15,7 @@
 .dialog {
     width: min(440px, calc(100vw - 32px));
     margin-top: 48px;
-    border-radius: 8px;
+    border-radius: $radius;
     overflow: hidden;
     background: $ui-white;
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);

@@ -1,4 +1,3 @@
-import classNames from 'classnames';
 import bindAll from 'lodash.bindall';
 import PropTypes from 'prop-types';
 import React from 'react';
@@ -47,12 +46,10 @@ class UnwrappedSetting extends React.Component {
         this.setState(prevState => ({helpVisible: !prevState.helpVisible}));
     }
     render () {
-        const {active, help, intl, primary, secondary, slug} = this.props;
+        const {help, intl, primary, secondary, slug} = this.props;
         return (
             <div
-                className={classNames(styles.setting, {
-                    [styles.active]: active
-                })}
+                className={styles.setting}
             >
                 <div className={styles.label}>
                     {primary}

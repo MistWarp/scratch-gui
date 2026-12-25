@@ -2,6 +2,7 @@
 import PropTypes from 'prop-types';
 import React from 'react';
 import {FormattedMessage, defineMessages, injectIntl, intlShape} from 'react-intl';
+import Button from '../button/button.jsx';
 import VM from 'scratch-vm';
 import {
     BarChart3,
@@ -540,18 +541,17 @@ class ProductsModalComponent extends React.Component {
                             })}
                         />
                     </div>
-                    <button
-                        className={styles.buttonDanger}
+                    <Button
+                        variant="dangerOutline"
                         style={{height: '38px'}}
                         type="submit"
                     >
                         <UserMinus size={15} />
                         {price > 0 ? `Revoke with refund (${price})` : 'Revoke (free)'}
-                    </button>
-                    <button
-                        className={styles.buttonSecondary}
+                    </Button>
+                    <Button
+                        variant="secondary"
                         style={{height: '38px'}}
-                        type="button"
                         onClick={() => this.handleRevokeUserOnline(false)}
                     >
                         {revokeArmed ? (
@@ -567,7 +567,7 @@ class ProductsModalComponent extends React.Component {
                                 id="mw.productsModal.withoutRefund"
                             />
                         )}
-                    </button>
+                    </Button>
                 </form>
             </React.Fragment>
         );
@@ -709,9 +709,8 @@ class ProductsModalComponent extends React.Component {
                                 type="file"
                                 onChange={this.handleIconFileChange}
                             />
-                            <button
-                                className={styles.buttonSecondary}
-                                type="button"
+                            <Button
+                                variant="secondary"
                                 onClick={() => this.fileInputRef.current && this.fileInputRef.current.click()}
                             >
                                 <Upload size={14} />
@@ -728,11 +727,10 @@ class ProductsModalComponent extends React.Component {
                                         id="mw.productsModal.uploadImage"
                                     />
                                 )}
-                            </button>
+                            </Button>
                             {formIcon ? (
-                                <button
-                                    className={styles.buttonDanger}
-                                    type="button"
+                                <Button
+                                    variant="dangerOutline"
                                     onClick={this.handleRemoveIcon}
                                 >
                                     <X size={14} />
@@ -741,7 +739,7 @@ class ProductsModalComponent extends React.Component {
                                         description="Button to remove product icon"
                                         id="mw.productsModal.removeIcon"
                                     />
-                                </button>
+                                </Button>
                             ) : null}
                         </div>
                     </div>
@@ -751,8 +749,8 @@ class ProductsModalComponent extends React.Component {
                     ) : null}
 
                     <div style={{display: 'flex', gap: '0.5rem', marginTop: '0.5rem'}}>
-                        <button
-                            className={styles.buttonPrimary}
+                        <Button
+                            variant="primary"
                             type="submit"
                         >
                             <PackagePlus size={15} />
@@ -769,10 +767,9 @@ class ProductsModalComponent extends React.Component {
                                     id="mw.productsModal.submitNewProduct"
                                 />
                             )}
-                        </button>
-                        <button
-                            className={styles.buttonSecondary}
-                            type="button"
+                        </Button>
+                        <Button
+                            variant="secondary"
                             onClick={this.handleCancelForm}
                         >
                             <FormattedMessage
@@ -780,7 +777,7 @@ class ProductsModalComponent extends React.Component {
                                 description="Button to cancel product editing"
                                 id="mw.productsModal.cancel"
                             />
-                        </button>
+                        </Button>
                     </div>
                 </form>
             );
@@ -798,19 +795,17 @@ class ProductsModalComponent extends React.Component {
                     </h3>
                     <div style={{display: 'flex', gap: '0.5rem'}}>
                         {this.isOnline() ? (
-                            <button
-                                className={styles.buttonSecondary}
-                                type="button"
+                            <Button
+                                variant="secondary"
                                 disabled={publishing}
                                 onClick={this.handlePublishProducts}
                             >
                                 <Upload size={15} />
                                 {publishing ? 'Publishing…' : 'Publish to live'}
-                            </button>
+                            </Button>
                         ) : null}
-                        <button
-                            className={styles.buttonPrimary}
-                            type="button"
+                        <Button
+                            variant="primary"
                             onClick={this.handleStartAdd}
                         >
                             <Plus size={15} />
@@ -819,7 +814,7 @@ class ProductsModalComponent extends React.Component {
                                 description="Button to open add product form"
                                 id="mw.productsModal.addProductButton"
                             />
-                        </button>
+                        </Button>
                     </div>
                 </div>
                 {publishState ? (
@@ -892,9 +887,8 @@ class ProductsModalComponent extends React.Component {
                                     )}
                                 </div>
                                 <div className={styles.productActions}>
-                                    <button
-                                        className={styles.buttonSecondary}
-                                        type="button"
+                                    <Button
+                                        variant="secondary"
                                         onClick={() => this.handleStartEdit(product)}
                                     >
                                         <Edit2 size={13} />
@@ -903,10 +897,9 @@ class ProductsModalComponent extends React.Component {
                                             description="Button to edit a product"
                                             id="mw.productsModal.edit"
                                         />
-                                    </button>
-                                    <button
-                                        className={styles.buttonDanger}
-                                        type="button"
+                                    </Button>
+                                    <Button
+                                        variant="dangerOutline"
                                         onClick={() => this.handleDeleteProduct(product.id)}
                                     >
                                         <Trash2 size={13} />
@@ -915,7 +908,7 @@ class ProductsModalComponent extends React.Component {
                                             description="Button to delete a product"
                                             id="mw.productsModal.delete"
                                         />
-                                    </button>
+                                    </Button>
                                 </div>
                             </div>
                         ))}
@@ -996,8 +989,8 @@ class ProductsModalComponent extends React.Component {
                                     onChange={e => this.setState({grantUsernameInput: e.target.value})}
                                 />
                             </div>
-                            <button
-                                className={styles.buttonPrimary}
+                            <Button
+                                variant="primary"
                                 style={{height: '38px'}}
                                 type="submit"
                             >
@@ -1007,7 +1000,7 @@ class ProductsModalComponent extends React.Component {
                                     description="Button to grant product to user"
                                     id="mw.productsModal.grant"
                                 />
-                            </button>
+                            </Button>
                         </form>
                     </div>
                     {onlineStatus ? (
@@ -1046,8 +1039,8 @@ class ProductsModalComponent extends React.Component {
                                 onChange={e => this.setState({grantUsernameInput: e.target.value})}
                             />
                         </div>
-                        <button
-                            className={styles.buttonPrimary}
+                        <Button
+                            variant="primary"
                             style={{height: '38px'}}
                             type="submit"
                         >
@@ -1057,7 +1050,7 @@ class ProductsModalComponent extends React.Component {
                                 description="Button to grant product to user"
                                 id="mw.productsModal.grant"
                             />
-                        </button>
+                        </Button>
                     </form>
                 </div>
 
@@ -1104,9 +1097,8 @@ class ProductsModalComponent extends React.Component {
                                     {'@'}
                                     {username}
                                 </span>
-                                <button
-                                    className={styles.buttonDanger}
-                                    type="button"
+                                <Button
+                                    variant="dangerOutline"
                                     onClick={() => this.handleRevokeUser(username)}
                                 >
                                     <UserMinus size={13} />
@@ -1115,7 +1107,7 @@ class ProductsModalComponent extends React.Component {
                                         description="Button to revoke product from user"
                                         id="mw.productsModal.revoke"
                                     />
-                                </button>
+                                </Button>
                             </div>
                         ))}
                     </div>
@@ -1173,8 +1165,8 @@ class ProductsModalComponent extends React.Component {
                             {projectId}
                         </span>
                     </div>
-                    <a
-                        className={styles.buttonSecondary}
+                    <Button
+                        variant="secondary"
                         href={`/mystuff/project/${projectId}`}
                         rel="noreferrer"
                         target="_blank"
@@ -1185,7 +1177,7 @@ class ProductsModalComponent extends React.Component {
                             description="Link to full project management page"
                             id="mw.productsModal.fullManagementLink"
                         />
-                    </a>
+                    </Button>
                 </div>
 
                 <div className={styles.statGrid}>

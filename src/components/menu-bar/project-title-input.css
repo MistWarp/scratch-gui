@@ -10,7 +10,7 @@ can set a width for example or what it should do in a flex box (eg. grow).
 
 .title-field {
     border: 1px dashed $ui-black-transparent;
-    border-radius: $form-radius;
+    border-radius: $radius;
     -webkit-border-radius: $form-radius;
     -moz-border-radius: $form-radius;
     background-color: $ui-transparent;

@@ -4,6 +4,7 @@ import PropTypes from 'prop-types';
 import React from 'react';
 import {FormattedMessage} from 'react-intl';
 import {connect} from 'react-redux';
+import Button from '../button/button.jsx';
 import locales from '@turbowarp/scratch-l10n/src/supported-locales.js';
 
 import Box from '../box/box.jsx';
@@ -199,9 +200,8 @@ const UnconnectedThemePage = ({theme, onChangeTheme}) => {
                 ))}
             </div>
             <div className={styles.setting}>
-                <button
-                    type="button"
-                    className={styles.button}
+                <Button
+                    variant="primary"
                     onClick={openBlocksAddonSettings}
                 >
                     <FormattedMessage
@@ -211,7 +211,7 @@ const UnconnectedThemePage = ({theme, onChangeTheme}) => {
                     />
                     {' '}
                     <ExternalLink size={14} />
-                </button>
+                </Button>
             </div>
             <CatBlocksSettings />
         </Box>

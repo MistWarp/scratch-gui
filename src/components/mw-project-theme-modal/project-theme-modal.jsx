@@ -1,10 +1,11 @@
 import {defineMessages, FormattedMessage, injectIntl, intlShape} from 'react-intl';
 import PropTypes from 'prop-types';
 import React from 'react';
+import Button from '../button/button.jsx';
 
 import Modal from '../../containers/windowed-modal.jsx';
 import FancyCheckbox from '../tw-fancy-checkbox/checkbox.jsx';
-import styles from './project-theme-modal.css';
+import windowStyles from '../../css/window.css';
 
 const messages = defineMessages({
     title: {
@@ -16,20 +17,15 @@ const messages = defineMessages({
 
 const ProjectThemeModal = props => (
     <Modal
-        className={styles.modalContent}
         onRequestClose={props.onCancel}
         contentLabel={props.intl.formatMessage(messages.title)}
         id="mwProjectThemeModal"
         resizable={false}
         maximizable={false}
-        width={520}
-        height={240}
-        minWidth={520}
-        minHeight={240}
-        maxWidth={520}
-        maxHeight={240}
+        fitContent
+        width={440}
     >
-        <div className={styles.body}>
+        <div className={windowStyles.body}>
             <p>
                 <FormattedMessage
                     defaultMessage="This project has a custom theme. Would you like to apply it?"
@@ -38,9 +34,8 @@ const ProjectThemeModal = props => (
                 />
             </p>
 
-            <label className={styles.checkboxLabel}>
+            <label className={windowStyles.choice}>
                 <FancyCheckbox
-                    className={styles.checkbox}
                     checked={props.dontAskAgain}
                     onChange={props.onDontAskAgainChange}
                 />
@@ -51,10 +46,9 @@ const ProjectThemeModal = props => (
                 />
             </label>
 
-            <div className={styles.buttons}>
-                <button
-                    type="button"
-                    className={styles.secondaryButton}
+            <div className={windowStyles.footer}>
+                <Button
+                    variant="secondary"
                     onClick={props.onCancel}
                 >
                     <FormattedMessage
@@ -62,10 +56,9 @@ const ProjectThemeModal = props => (
                         description="Cancel button in the project theme prompt modal"
                         id="mw.projectThemeModal.cancel"
                     />
-                </button>
-                <button
-                    type="button"
-                    className={styles.primaryButton}
+                </Button>
+                <Button
+                    variant="primary"
                     onClick={props.onApply}
                 >
                     <FormattedMessage
@@ -73,7 +66,7 @@ const ProjectThemeModal = props => (
                         description="Apply button in the project theme prompt modal"
                         id="mw.projectThemeModal.apply"
                     />
-                </button>
+                </Button>
             </div>
         </div>
     </Modal>

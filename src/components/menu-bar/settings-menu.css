@@ -1,3 +1,4 @@
+@import "../../css/units.css";
 @import "../../css/colors.css";
 @import "../../css/filters.css";
 
@@ -125,7 +126,7 @@
     background-color: $motion-primary;
     color: white;
     border: none;
-    border-radius: 0.25rem;
+    border-radius: $radius;
     cursor: pointer;
     transition: opacity 0.15s ease;
     white-space: nowrap;
@@ -148,7 +149,7 @@
     flex: 1;
     padding: 0.5rem;
     border: 1px solid $ui-black-transparent;
-    border-radius: 0.25rem;
+    border-radius: $radius;
     font-size: 0.875rem;
     background-color: $input-background;
     color: $text-primary;
@@ -164,7 +165,7 @@
     background-color: $looks-secondary;
     color: white;
     border: none;
-    border-radius: 0.25rem;
+    border-radius: $radius;
     font-size: 0.875rem;
     cursor: pointer;
     transition: background-color 0.2s;
@@ -190,7 +191,7 @@
     width: 100%;
     padding: 0.5rem;
     border: 1px solid $ui-black-transparent;
-    border-radius: 0.25rem;
+    border-radius: $radius;
     cursor: pointer;
     font-size: 0.875rem;
     transition: background-color 0.2s;
@@ -221,7 +222,7 @@
     align-items: center;
     padding: 0.5rem;
     background-color: $looks-light-transparent;
-    border-radius: 0.25rem;
+    border-radius: $radius;
     font-size: 0.875rem;
     gap: 0.5rem;
 }

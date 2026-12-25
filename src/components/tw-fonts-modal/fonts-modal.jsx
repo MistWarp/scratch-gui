@@ -6,6 +6,7 @@ import Modal from '../../containers/windowed-modal.jsx';
 import ManageFont from './manage-font.jsx';
 import AddSystemFont from './add-system-font.jsx';
 import AddCustomFont, {FONT_FORMATS} from './add-custom-font.jsx';
+import windowStyles from '../../css/window.css';
 import styles from './fonts-modal.css';
 
 const messages = defineMessages({
@@ -18,12 +19,13 @@ const messages = defineMessages({
 
 const FontModal = props => (
     <Modal
-        className={styles.modalContent}
+        fitContent
+        width={520}
         onRequestClose={props.onClose}
         contentLabel={props.intl.formatMessage(messages.title)}
         id="fontModal"
     >
-        <div className={styles.body}>
+        <div className={windowStyles.body}>
             {props.screen === '' ? (
                 <div className={styles.openButtons}>
                     <button
@@ -43,7 +45,7 @@ const FontModal = props => (
                                     id="tw.fonts.system1"
                                 />
                             </div>
-                            <div className={styles.openButtonTextSub}>
+                            <div className={windowStyles.hint}>
                                 <FormattedMessage
                                     // eslint-disable-next-line max-len
                                     defaultMessage="May work in Scratch, but will not appear correctly for everyone."
@@ -71,7 +73,7 @@ const FontModal = props => (
                                     id="tw.fonts.custom1"
                                 />
                             </div>
-                            <div className={styles.openButtonTextSub}>
+                            <div className={windowStyles.hint}>
                                 <FormattedMessage
                                     defaultMessage="Usually will not work in Scratch. Supported formats: {formats}."
                                     // eslint-disable-next-line max-len

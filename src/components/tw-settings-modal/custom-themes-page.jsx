@@ -2,6 +2,7 @@ import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React from 'react';
 import {FormattedMessage, injectIntl, intlShape} from 'react-intl';
+import Button from '../button/button.jsx';
 import {
     Blend, Check, CircleAlert, CircleCheck, Download, Palette, PenLine, Save, Store, Trash2, Upload, X
 } from 'lucide-react';
@@ -326,23 +327,21 @@ class CustomThemesPage extends React.Component {
         return (
             <div className={styles.toolbar}>
                 <div className={styles.toolbarGroup}>
-                    <button
+                    <Button
                         ref={this.primaryActionRef}
-                        type="button"
-                        className={styles.primaryButton}
+                        variant="primary"
                         onClick={this.handleOpenCreate}
                     >
                         <Save size={16} />
                         <FormattedMessage {...messages.saveCurrent} />
-                    </button>
-                    <button
-                        type="button"
-                        className={styles.secondaryButton}
+                    </Button>
+                    <Button
+                        variant="secondary"
                         onClick={this.handleOpenGradient}
                     >
                         <Blend size={16} />
                         <FormattedMessage {...messages.newGradient} />
-                    </button>
+                    </Button>
                 </div>
             </div>
         );
@@ -464,21 +463,20 @@ class CustomThemesPage extends React.Component {
                         <span className={styles.tileConfirmText}>
                             <FormattedMessage {...messages.deleteConfirm} />
                         </span>
-                        <button
+                        <Button
                             ref={this.confirmCancelRef}
-                            type="button"
-                            className={styles.smallButton}
+                            variant="secondary"
                             onClick={this.handleCancelDelete}
                         >
                             <FormattedMessage {...messages.cancel} />
-                        </button>
-                        <button
-                            type="button"
-                            className={classNames(styles.smallButton, styles.dangerButton)}
+                        </Button>
+                        <Button
+                            size="small"
+                            variant="danger"
                             onClick={this.handleConfirmDelete}
                         >
                             <FormattedMessage {...messages.deleteAction} />
-                        </button>
+                        </Button>
                     </div>
                 ) : (
                     <div className={styles.tileInfo}>

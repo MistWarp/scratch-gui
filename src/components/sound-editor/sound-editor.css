@@ -52,7 +52,7 @@
     align-items: center;
     gap: 2px;
     padding: 2px;
-    border-radius: 0.625rem;
+    border-radius: $radius;
     background: $ui-secondary;
 }
 
@@ -64,7 +64,7 @@
     height: 2rem;
     padding: 0;
     border: 0;
-    border-radius: 0.5rem;
+    border-radius: $radius;
     background: transparent;
     color: $text-primary;
     cursor: pointer;
@@ -229,7 +229,7 @@
     gap: 1px;
     min-width: 0;
     padding: 0.25rem 0.5rem;
-    border-radius: 0.5rem;
+    border-radius: $radius;
     background: $ui-secondary;
 }
 
@@ -293,13 +293,13 @@
 .meter-track {
     height: 6px;
     overflow: hidden;
-    border-radius: 3px;
+    border-radius: $radius-small;
     background: $ui-secondary;
 }
 
 .meter-fill {
     height: 100%;
-    border-radius: 3px;
+    border-radius: $radius-small;
     background: $status-success;
     transition: width 0.06s linear;
 }
@@ -325,7 +325,7 @@
     flex-direction: column;
     flex: 0 0 auto;
     overflow: hidden;
-    border-radius: 0.75rem;
+    border-radius: $radius;
     background: $ui-secondary;
 }
 
@@ -376,7 +376,7 @@
     min-width: 0;
     padding: 0.25rem;
     border: 0;
-    border-radius: 0.625rem;
+    border-radius: $radius;
     background: $ui-secondary;
     color: $text-primary;
     font: inherit;
@@ -435,7 +435,7 @@
     gap: 2px;
     height: 2rem;
     padding: 2px;
-    border-radius: 0.625rem;
+    border-radius: $radius;
     background: $ui-secondary;
     box-sizing: border-box;
 }
@@ -447,7 +447,7 @@
     width: 1.75rem;
     padding: 0;
     border: 0;
-    border-radius: 0.5rem;
+    border-radius: $radius;
     background: transparent;
     color: $text-primary;
     cursor: pointer;
@@ -465,7 +465,7 @@
     min-width: 0;
     padding: 0 0.25rem;
     border: 0;
-    border-radius: 0.5rem;
+    border-radius: $radius;
     background: $input-background;
     color: $text-primary;
     font: inherit;
@@ -486,7 +486,7 @@
     height: 2rem;
     padding: 0 0.5rem;
     border: 1px solid $ui-black-transparent;
-    border-radius: 0.5rem;
+    border-radius: $radius;
     background: $input-background;
     color: $text-primary;
     font: inherit;
@@ -497,14 +497,14 @@
     justify-self: start;
     gap: 2px;
     padding: 2px;
-    border-radius: 0.5rem;
+    border-radius: $radius;
     background: $ui-secondary;
 }
 
 .segment {
     padding: 0.3rem 0.75rem;
     border: 0;
-    border-radius: 0.375rem;
+    border-radius: $radius;
     background: transparent;
     color: $text-primary;
     font: inherit;
@@ -553,7 +553,7 @@ p.hint {
     height: 2rem;
     padding: 0 0.875rem;
     border: 0;
-    border-radius: 0.5rem;
+    border-radius: $radius;
     font: inherit;
     font-weight: 700;
     cursor: pointer;
@@ -594,7 +594,7 @@ p.hint {
 
 .alert {
     padding: 0.5rem 0.75rem;
-    border-radius: 0.5rem;
+    border-radius: $radius;
     background: $error-transparent;
     color: $text-primary;
     font-size: 0.8125rem;

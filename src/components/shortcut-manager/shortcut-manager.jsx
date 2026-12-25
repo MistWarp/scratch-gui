@@ -3,6 +3,7 @@ import React from 'react';
 import bindAll from 'lodash.bindall';
 import {connect} from 'react-redux';
 import {defineMessages, FormattedMessage, injectIntl} from 'react-intl';
+import Button from '../button/button.jsx';
 import {
     Search,
     Keyboard,
@@ -186,14 +187,13 @@ class ShortcutManager extends React.Component {
                         />
                     </div>
                     {hasCustom && (
-                        <button
-                            className={styles.resetAllButton}
+                        <Button
+                            variant="secondary"
                             onClick={this.handleResetAll}
-                            type="button"
                         >
                             <RotateCcw size={14} />
                             <FormattedMessage {...messages.resetAll} />
-                        </button>
+                        </Button>
                     )}
                 </div>
 

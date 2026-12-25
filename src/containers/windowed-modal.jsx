@@ -10,6 +10,13 @@ import WindowManager from '../addons/window-system/window-manager';
 import Box from '../components/box/box.jsx';
 import {getScratchBlocks} from '../modules/blocks-registry';
 
+const getTitle = ({contentLabel, messages}) => {
+    if (typeof contentLabel === 'string') return contentLabel;
+    const message = contentLabel && contentLabel.props;
+    if (message && message.id) return (messages && messages[message.id]) || message.defaultMessage || 'Dialog';
+    return 'Dialog';
+};
+
 class WindowedModal extends React.Component {
     constructor (props) {
         super(props);
@@ -128,7 +135,7 @@ class WindowedModal extends React.Component {
     }
 
     fitsContent () {
-        return this.props.fitContent || this.props.id === 'mwProjectThemeModal';
+        return this.props.fitContent;
     }
 
     resizeToContentIfNeeded () {
@@ -140,7 +147,10 @@ class WindowedModal extends React.Component {
 
             const headerHeight = this.window.headerElement ? this.window.headerElement.offsetHeight : 0;
             const contentHeight = this.contentContainer.scrollHeight;
-            const desiredHeight = Math.max(0, headerHeight + contentHeight);
+            const desiredHeight = Math.min(
+                Math.max(0, headerHeight + contentHeight),
+                Math.max(0, window.innerHeight - 32)
+            );
 
             if (!desiredHeight || !Number.isFinite(desiredHeight)) return;
 
@@ -178,7 +188,6 @@ class WindowedModal extends React.Component {
         
         const {
             id,
-            contentLabel,
             className = '',
             fullScreen = false
         } = this.props;
@@ -186,8 +195,8 @@ class WindowedModal extends React.Component {
         // Determine window size based on content type
         let width = this.props.width || 600;
         let height = this.props.height || 500;
-        const resizable = this.props.resizable !== false;
-        const maximizable = this.props.maximizable !== false;
+        const resizable = this.props.resizable !== false && !this.fitsContent();
+        const maximizable = this.props.maximizable !== false && !this.fitsContent();
         const minWidth = this.props.minWidth || 400;
         const minHeight = this.props.minHeight || 300;
         const maxWidth = this.props.maxWidth || null;
@@ -200,7 +209,7 @@ class WindowedModal extends React.Component {
         
         this.window = WindowManager.createWindow({
             id: id || 'modal-window',
-            title: typeof contentLabel === 'string' ? contentLabel : 'Dialog',
+            title: getTitle(this.props),
             width,
             height,
             minWidth,

@@ -19,31 +19,31 @@ const BASE_CSS = {
         .preview-body { height: 24px; background: var(--ui-primary, #f8f9fa); border: 1px solid var(--ui-black-transparent, rgba(0,0,0,0.15)); border-radius: 0 8px 8px 8px; }
     `,
     window: `
-        .wrap { padding: 10px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif; }
+        .wrap { padding: 10px; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
         .addon-window {
             width: 100%; display: flex; flex-direction: column; overflow: hidden;
             background: var(--ui-modal-background, #ffffff);
             border: 1px solid var(--ui-black-transparent, rgba(0, 0, 0, 0.08));
-            border-radius: 12px;
+            border-radius: 8px;
             box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
         }
         .addon-window-header {
             background: var(--ui-primary, #f8f9fa);
             border-bottom: 1px solid var(--ui-black-transparent, rgba(0, 0, 0, 0.08));
-            padding: 8px 16px; min-height: 44px; max-height: 44px; box-sizing: border-box;
+            padding: 0 6px 0 16px; min-height: 44px; max-height: 44px; box-sizing: border-box;
             display: flex; align-items: center; justify-content: space-between;
         }
-        .addon-window-title { flex: 1; text-align: left; font-weight: 600; font-size: 14px; color: var(--text-primary, #2d3748); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .addon-window-controls { display: flex; align-items: center; gap: 6px; }
+        .addon-window-title { flex: 1; text-align: left; font-weight: 700; font-size: 14px; color: var(--text-primary, #2d3748); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .addon-window-controls { display: flex; align-items: center; gap: 2px; }
         .addon-window-btn {
             display: flex; align-items: center; justify-content: center;
-            width: 28px; height: 28px; border-radius: 6px; padding: 0;
+            width: 32px; height: 32px; border-radius: 8px; padding: 0;
             background: transparent; border: none; color: var(--text-primary, #666);
             transition: background-color 0.2s ease, color 0.2s ease;
         }
         .addon-window-btn:hover { background: var(--ui-black-transparent, rgba(0, 0, 0, 0.08)); }
         .addon-window-btn-close:hover { background: var(--red-primary, #e64a4a); color: white; }
-        .addon-window-btn svg { width: 12px; height: 12px; stroke: currentColor; fill: none; }
+        .addon-window-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; }
         .addon-window-content { padding: 10px 16px; color: var(--text-primary, #575e75); font-size: 13px; background: transparent; }
     `
 };

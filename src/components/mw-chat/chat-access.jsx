@@ -3,6 +3,7 @@ import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React, {useState} from 'react';
 import {defineMessages, intlShape} from 'react-intl';
+import Button from '../button/button.jsx';
 import {ExternalLink, Lock, LogIn, Ticket} from 'lucide-react';
 
 import {CHAT_INVITE, DISCORD_INVITE} from '../../lib/originchats/connection.js';
@@ -173,14 +174,13 @@ const InviteCard = ({info, intl, inviteCode, onJoin, username}) => {
             {inviteCode ? (
                 <p className={styles.inviteBody}>{intl.formatMessage(messages.inviteCode, {code: inviteCode})}</p>
             ) : null}
-            <button
-                type="button"
-                className={styles.primary}
+            <Button
+                variant="primary"
                 onClick={() => onJoin(inviteCode ? {invite: inviteCode} : {})}
             >
                 <LogIn size={16} />
                 {intl.formatMessage(messages.inviteJoin, {server: name})}
-            </button>
+            </Button>
             <div className={styles.chips}>
                 <a
                     className={styles.chip}
@@ -262,14 +262,14 @@ const DeniedCard = ({denied, info, intl, onJoin}) => {
                             onKeyDown={event => event.stopPropagation()}
                         />
                     </label>
-                    <button
+                    <Button
                         type="submit"
-                        className={styles.primary}
+                        variant="primary"
                         disabled={!value.trim()}
                     >
                         <LogIn size={16} />
                         {intl.formatMessage(messages.tryJoin)}
-                    </button>
+                    </Button>
                 </form>
             ) : null}
             {reason === 'application_required' ? (

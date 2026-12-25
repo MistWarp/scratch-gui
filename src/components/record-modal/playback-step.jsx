@@ -6,6 +6,7 @@ import PlaybackMonitor from '../../lib/audio/playback-monitor.js';
 import {clipLength} from '../../lib/audio/sound-data.js';
 import TWRenderRecoloredImage from '../../lib/tw-recolor/render.jsx';
 import {defineMessages, injectIntl, intlShape} from 'react-intl';
+import Button from '../button/button.jsx';
 
 import styles from './record-modal.css';
 import backIcon from './icon--back.svg?recolor';
@@ -87,9 +88,8 @@ const PlaybackStep = props => (
             </button>
         </Box>
         <Box className={styles.buttonRow}>
-            <button
-                type="button"
-                className={styles.rerecordButton}
+            <Button
+                variant="secondary"
                 onClick={props.onBack}
             >
                 <TWRenderRecoloredImage
@@ -97,10 +97,9 @@ const PlaybackStep = props => (
                     src={backIcon}
                 />
                 {props.intl.formatMessage(messages.reRecordMsg)}
-            </button>
-            <button
-                type="button"
-                className={styles.okButton}
+            </Button>
+            <Button
+                variant="primary"
                 disabled={props.encoding}
                 onClick={props.onSubmit}
             >
@@ -108,7 +107,7 @@ const PlaybackStep = props => (
                     props.intl.formatMessage(messages.loadingMsg) :
                     props.intl.formatMessage(messages.saveMsg)
                 }
-            </button>
+            </Button>
         </Box>
     </Box>
 );

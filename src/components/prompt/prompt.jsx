@@ -2,10 +2,12 @@ import classNames from 'classnames';
 import {defineMessages, FormattedMessage} from 'react-intl';
 import PropTypes from 'prop-types';
 import React from 'react';
+import Button from '../button/button.jsx';
 
 import Box from '../box/box.jsx';
 import Modal from '../../containers/windowed-modal.jsx';
 
+import windowStyles from '../../css/window.css';
 import styles from './prompt.css';
 import {SCRATCH_MAX_CLOUD_VARIABLES} from '../../lib/constants/tw-cloud-limits.js';
 import isScratchDesktop from '../../lib/utils/isScratchDesktop.js';
@@ -46,30 +48,27 @@ const PromptComponent = props => (
         fitContent
         width={440}
         modal
-        className={styles.modalContent}
         contentLabel={props.title}
         onRequestClose={props.onCancel}
         id="promptModal"
     >
-        <Box className={styles.body}>
-            <Box className={styles.label}>
+        <Box className={windowStyles.body}>
+            <label className={windowStyles.field}>
                 {props.label}
-            </Box>
-            <Box>
                 <input
                     autoFocus
-                    className={styles.variableNameTextInput}
+                    className={windowStyles.input}
                     defaultValue={props.defaultValue}
                     name={props.label}
                     onChange={props.onChange}
                     onFocus={props.onFocus}
                     onKeyPress={props.onKeyPress}
                 />
-            </Box>
+            </label>
             {props.showVariableOptions ?
-                <div>
+                <React.Fragment>
                     {props.isStage ?
-                        <div className={styles.infoMessage}>
+                        <div className={windowStyles.hint}>
                             {props.showListMessage ? (
                                 <FormattedMessage
                                     {...messages.listAvailableToAllSpritesMessage}
@@ -81,7 +80,7 @@ const PromptComponent = props => (
                             )}
                         </div> :
                         <Box className={styles.optionsRow}>
-                            <label>
+                            <label className={windowStyles.choice}>
                                 <input
                                     checked={props.globalSelected}
                                     name="variableScopeOption"
@@ -94,7 +93,9 @@ const PromptComponent = props => (
                                 />
                             </label>
                             <label
-                                className={classNames({[styles.disabledLabel]: props.cloudSelected})}
+                                className={classNames(windowStyles.choice, {
+                                    [styles.disabledLabel]: props.cloudSelected
+                                })}
                             >
                                 <input
                                     checked={!props.globalSelected}
@@ -110,9 +111,11 @@ const PromptComponent = props => (
                             </label>
                         </Box>}
                     {props.showCloudOption ?
-                        <Box className={classNames(styles.cloudOption)}>
+                        <Box>
                             <label
-                                className={classNames({[styles.disabledLabel]: !props.canAddCloudVariable})}
+                                className={classNames(windowStyles.choice, {
+                                    [styles.disabledLabel]: !props.canAddCloudVariable
+                                })}
                             >
                                 <input
                                     checked={props.cloudSelected && props.canAddCloudVariable}
@@ -125,10 +128,10 @@ const PromptComponent = props => (
                                 />
                             </label>
                         </Box> : null}
-                </div> : null}
+                </React.Fragment> : null}
 
             {props.cloudSelected && !props.isAddingCloudVariableScratchSafe && (
-                <Box className={styles.infoMessage}>
+                <Box className={windowStyles.hint}>
                     <FormattedMessage
                         // eslint-disable-next-line max-len
                         defaultMessage="If you make this cloud variable, the project will exceed Scratch's limit of {number} variables, and some variables will not function if you upload the project to Scratch."
@@ -143,7 +146,7 @@ const PromptComponent = props => (
             )}
 
             {props.cloudSelected && props.canAddCloudVariable && (
-                <Box className={styles.infoMessage}>
+                <Box className={windowStyles.hint}>
                     {isScratchDesktop() ? (
                         <FormattedMessage
                             // eslint-disable-next-line max-len
@@ -164,10 +167,9 @@ const PromptComponent = props => (
                 </Box>
             )}
 
-            <Box className={styles.buttonRow}>
-                <button
-                    type="button"
-                    className={styles.cancelButton}
+            <Box className={windowStyles.footer}>
+                <Button
+                    variant="secondary"
                     onClick={props.onCancel}
                 >
                     <FormattedMessage
@@ -175,10 +177,9 @@ const PromptComponent = props => (
                         description="Button in prompt for cancelling the dialog"
                         id="gui.prompt.cancel"
                     />
-                </button>
-                <button
-                    type="button"
-                    className={styles.okButton}
+                </Button>
+                <Button
+                    variant="primary"
                     onClick={props.onOk}
                 >
                     <FormattedMessage
@@ -186,7 +187,7 @@ const PromptComponent = props => (
                         description="Button in prompt for confirming the dialog"
                         id="gui.prompt.ok"
                     />
-                </button>
+                </Button>
             </Box>
         </Box>
     </Modal>

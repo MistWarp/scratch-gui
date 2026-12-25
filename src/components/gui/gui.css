@@ -149,7 +149,7 @@
     height: 80%;
     top: -4px;
 
-    border-radius: 10px;
+    border-radius: $radius;
     border: 1px solid $ui-black-transparent;
 
     font-size: 0.75rem;
@@ -419,7 +419,7 @@
     gap: 0.35rem;
     padding: 0 0.4rem;
     border: 1px solid transparent;
-    border-radius: 0.5rem;
+    border-radius: $radius;
     background: $ui-tertiary;
     color: $text-primary;
     font: inherit;
@@ -571,7 +571,7 @@ $fade-out-distance: 15px;
     width: calc(var(--mw-two-column-palette-width, 310px) - 0.5rem);
     flex-direction: row;
     border: none;
-    border-radius: 0.5rem;
+    border-radius: $radius;
     overflow: hidden;
 }
 

@@ -1,23 +1,16 @@
 @import "../../css/colors.css";
-
-.modal-content {
-    width: 440px;
-    margin-top: 25px;
-}
+@import "../../css/units.css";
 
 .body {
-    background: $ui-white;
-    padding: 1rem 1.5rem;
-}
-
-.body p {
-    margin: 8px 0;
+    gap: 0.75rem;
 }
 
 .buttons,
 .project-buttons {
     display: flex;
-    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
 }
 
 .buttons {
@@ -29,51 +22,22 @@
     opacity: 0.8;
 }
 
-.block-button, .deny-button, .load-all-button, .allow-button {
-    flex: 1 1 0;
-    font: inherit;
-    color: inherit;
-    padding: 0.6rem 1rem;
-    border-radius: 6px;
-    border: 1px solid $ui-black-transparent;
-    font-weight: 600;
-    font-size: 0.85rem;
-}
-
 .project-actions {
-    margin-top: 16px;
-    padding: 12px;
-    border: 1px solid $ui-black-transparent;
-    border-radius: 0.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid $ui-black-transparent;
 }
 
 .project-actions-title {
     font-weight: 600;
-    font-size: 0.9rem;
 }
 
 .project-actions-description {
-    margin: 4px 0 10px;
-    font-size: 0.8rem;
-    line-height: 1.35;
-    opacity: 0.8;
-}
-
-.block-button {
-    background-color: $ui-modal-background;
-    color: $status-danger;
-    border-color: color-mix(in srgb, $status-danger 45%, transparent);
-}
-.load-all-button {
-    background-color: $ui-modal-background;
-}
-.deny-button {
-    background-color: $ui-modal-background;
-}
-.allow-button {
-    background-color: $status-success;
-    border-color: transparent;
-    color: white;
+    color: color-mix(in srgb, $text-primary 80%, transparent);
+    font-size: $text-small;
+    line-height: 1.4;
 }
 
 @media only screen and (max-width: 480px) {
@@ -82,12 +46,8 @@
         gap: 0.5rem;
         flex-direction: column;
     }
+}
 
-    .deny-button,
-    .block-button,
-    .load-all-button,
-    .allow-button {
-        min-height: 44px;
-        margin-right: 0;
-    }
+.body > * p:not(:last-child) {
+    margin-bottom: 0.5rem;
 }

@@ -1,3 +1,4 @@
+@import "../../css/units.css";
 @import "../../css/colors.css";
 
 .page {
@@ -7,17 +8,14 @@
     min-width: 0;
     margin-top: 1rem;
     color: $text-primary;
-    font-size: 0.875rem;
+    font-size: $text-body;
 }
 
 .hidden-input {
     display: none;
 }
 
-.primary-button,
-.secondary-button,
 .ghost-button,
-.small-button,
 .icon-button,
 .link-button {
     display: inline-flex;
@@ -32,32 +30,12 @@
     transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.primary-button,
-.secondary-button,
 .ghost-button {
-    height: 2.25rem;
+    height: $control-height;
     padding: 0 0.875rem;
-    border-radius: 0.5rem;
-    font-size: 0.875rem;
+    border-radius: $radius;
+    font-size: $text-body;
     font-weight: 600;
-}
-
-.primary-button {
-    background: $looks-secondary;
-    color: #ffffff;
-}
-
-.primary-button:hover:not(:disabled) {
-    background: color-mix(in srgb, $looks-secondary 88%, #000000);
-}
-
-.secondary-button {
-    background: color-mix(in srgb, $text-primary 8%, transparent);
-    color: $text-primary;
-}
-
-.secondary-button:hover:not(:disabled) {
-    background: color-mix(in srgb, $text-primary 13%, transparent);
 }
 
 .ghost-button {
@@ -70,32 +48,12 @@
     color: $text-primary;
 }
 
-.small-button {
-    height: 1.875rem;
-    padding: 0 0.75rem;
-    border-radius: 0.5rem;
-    background: color-mix(in srgb, $text-primary 8%, transparent);
-    color: $text-primary;
-    font-size: 0.8125rem;
-    font-weight: 600;
-}
-
-.small-button:hover {
-    background: color-mix(in srgb, $text-primary 13%, transparent);
-}
-
-.danger-button,
-.danger-button:hover {
-    background: $status-danger;
-    color: #ffffff;
-}
-
 .icon-button {
     flex-shrink: 0;
     width: 2rem;
     height: 2rem;
     padding: 0;
-    border-radius: 0.5rem;
+    border-radius: $radius;
     background: transparent;
     color: color-mix(in srgb, $text-primary 70%, transparent);
 }
@@ -110,7 +68,7 @@
     padding: 0.25rem 0;
     background: transparent;
     color: $accent-text;
-    font-size: 0.875rem;
+    font-size: $text-body;
     font-weight: 600;
 }
 
@@ -118,17 +76,12 @@
     text-decoration: underline;
 }
 
-.primary-button:disabled,
-.secondary-button:disabled,
 .ghost-button:disabled {
     opacity: 0.45;
     cursor: default;
 }
 
-.primary-button:focus-visible,
-.secondary-button:focus-visible,
 .ghost-button:focus-visible,
-.small-button:focus-visible,
 .icon-button:focus-visible,
 .link-button:focus-visible {
     outline: none;
@@ -164,8 +117,8 @@
     gap: 0.5rem;
     margin-bottom: 1rem;
     padding: 0.5rem 0.5rem 0.5rem 0.75rem;
-    border-radius: 0.5rem;
-    font-size: 0.8125rem;
+    border-radius: $radius;
+    font-size: $text-body;
     line-height: 1.4;
 }
 
@@ -203,7 +156,7 @@
     height: 1.5rem;
     padding: 0;
     border: 0;
-    border-radius: 0.375rem;
+    border-radius: $radius;
     background: transparent;
     color: inherit;
     cursor: pointer;
@@ -219,8 +172,6 @@
     align-items: center;
     gap: 0.5rem;
     padding: 2.5rem 1.5rem;
-    border-radius: 0.75rem;
-    background: color-mix(in srgb, $text-primary 5%, transparent);
     text-align: center;
 }
 
@@ -237,7 +188,7 @@
 }
 
 .empty-title {
-    font-size: 1rem;
+    font-size: $text-title;
     font-weight: 600;
 }
 
@@ -270,7 +221,7 @@
     margin: 0;
     padding: 0;
     border: 0;
-    border-radius: 0.75rem;
+    border-radius: $radius;
     background: transparent;
     cursor: pointer;
     transition: transform 0.15s ease, box-shadow 0.15s ease;
@@ -306,8 +257,8 @@
     align-items: center;
     gap: 0.25rem;
     padding: 0.1875rem 0.5rem 0.1875rem 0.375rem;
-    border-radius: 999px;
-    font-size: 0.6875rem;
+    border-radius: $radius-round;
+    font-size: $text-small;
     font-weight: 600;
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
     background: $ui-modal-background;
@@ -330,13 +281,13 @@
 }
 
 .tile-name {
-    font-size: 0.875rem;
+    font-size: $text-body;
     font-weight: 600;
 }
 
 .tile-meta {
     color: color-mix(in srgb, $text-primary 65%, transparent);
-    font-size: 0.75rem;
+    font-size: $text-small;
 }
 
 .tile-actions {
@@ -347,7 +298,7 @@
     display: flex;
     gap: 0.125rem;
     padding: 0.1875rem;
-    border-radius: 0.625rem;
+    border-radius: $radius;
     background: $ui-modal-background;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
     transition: opacity 0.15s ease, transform 0.15s ease;
@@ -356,7 +307,7 @@
 .tile-actions .icon-button {
     width: 1.75rem;
     height: 1.75rem;
-    border-radius: 0.4375rem;
+    border-radius: $radius;
 }
 
 @media (hover: hover) {
@@ -385,7 +336,7 @@
 .tile-confirm-text {
     flex: 1 1 100%;
     margin-bottom: 0.125rem;
-    font-size: 0.8125rem;
+    font-size: $text-body;
     font-weight: 600;
 }
 
@@ -397,7 +348,7 @@
     width: 100%;
     aspect-ratio: 16 / 10;
     overflow: hidden;
-    border-radius: 0.75rem;
+    border-radius: $radius;
     box-shadow: inset 0 0 0 1px color-mix(in srgb, $text-primary 14%, transparent);
     pointer-events: none;
 }
@@ -522,7 +473,7 @@
 
 .editor-title {
     margin: 0;
-    font-size: 1.0625rem;
+    font-size: $text-title;
     font-weight: 600;
 }
 
@@ -575,13 +526,13 @@
 }
 
 .field-label {
-    font-size: 0.8125rem;
+    font-size: $text-body;
     font-weight: 600;
 }
 
 .field-hint {
     color: color-mix(in srgb, $text-primary 65%, transparent);
-    font-size: 0.75rem;
+    font-size: $text-small;
     line-height: 1.45;
 }
 
@@ -592,11 +543,11 @@
     margin: 0;
     padding: 0 0.75rem;
     border: 1px solid transparent;
-    border-radius: 0.5rem;
+    border-radius: $radius;
     background: color-mix(in srgb, $text-primary 6%, transparent);
     color: $text-primary;
     font-family: inherit;
-    font-size: 0.875rem;
+    font-size: $text-body;
     outline: none;
     transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -636,11 +587,11 @@
     margin: 0;
     padding: 0 0.75rem;
     border: 0;
-    border-radius: 0.5rem;
+    border-radius: $radius;
     background: color-mix(in srgb, $text-primary 6%, transparent);
     color: $text-primary;
     font-family: inherit;
-    font-size: 0.875rem;
+    font-size: $text-body;
     font-weight: 500;
     cursor: pointer;
 }
@@ -664,7 +615,7 @@
     flex-shrink: 0;
     width: 2rem;
     height: 1.125rem;
-    border-radius: 999px;
+    border-radius: $radius-round;
     background: color-mix(in srgb, $text-primary 28%, transparent);
     transition: background-color 0.15s ease;
 }
@@ -705,7 +656,7 @@
 .gradient-track-fill {
     position: absolute;
     inset: 0 -0.75rem;
-    border-radius: 0.5rem;
+    border-radius: $radius;
     box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
 }
 
@@ -750,7 +701,7 @@
     gap: 0.375rem;
     height: 2.25rem;
     padding: 0 0.25rem 0 0.3125rem;
-    border-radius: 0.5rem;
+    border-radius: $radius;
     background: color-mix(in srgb, $text-primary 6%, transparent);
 }
 
@@ -761,7 +712,7 @@
     margin: 0;
     padding: 0;
     border: 0;
-    border-radius: 0.375rem;
+    border-radius: $radius-small;
     background: transparent;
     cursor: pointer;
     appearance: none;
@@ -773,12 +724,12 @@
 
 .color-input::-webkit-color-swatch {
     border: 0;
-    border-radius: 0.375rem;
+    border-radius: $radius-small;
 }
 
 .color-input::-moz-color-swatch {
     border: 0;
-    border-radius: 0.375rem;
+    border-radius: $radius-small;
 }
 
 .color-input:focus-visible {
@@ -789,7 +740,7 @@
 .stop-position {
     padding-right: 0.125rem;
     color: color-mix(in srgb, $text-primary 70%, transparent);
-    font-size: 0.75rem;
+    font-size: $text-small;
     font-variant-numeric: tabular-nums;
 }
 
@@ -802,7 +753,7 @@
     margin: 0;
     padding: 0;
     border: 0;
-    border-radius: 0.375rem;
+    border-radius: $radius;
     background: transparent;
     color: color-mix(in srgb, $text-primary 65%, transparent);
     cursor: pointer;
@@ -821,11 +772,11 @@
     margin: 0;
     padding: 0 0.75rem;
     border: 0;
-    border-radius: 0.5rem;
+    border-radius: $radius;
     background: transparent;
     color: $accent-text;
     font-family: inherit;
-    font-size: 0.8125rem;
+    font-size: $text-body;
     font-weight: 600;
     cursor: pointer;
 }
@@ -873,7 +824,7 @@
     display: inline-flex;
     gap: 0.125rem;
     padding: 0.1875rem;
-    border-radius: 0.625rem;
+    border-radius: $radius;
     background: color-mix(in srgb, $text-primary 6%, transparent);
 }
 
@@ -886,7 +837,7 @@
     margin: 0;
     padding: 0;
     border: 0;
-    border-radius: 0.4375rem;
+    border-radius: $radius;
     background: transparent;
     color: color-mix(in srgb, $text-primary 75%, transparent);
     cursor: pointer;
@@ -926,7 +877,7 @@
 .direction-value {
     min-width: 2.5rem;
     color: color-mix(in srgb, $text-primary 75%, transparent);
-    font-size: 0.8125rem;
+    font-size: $text-body;
     font-variant-numeric: tabular-nums;
     text-align: right;
 }
@@ -944,11 +895,11 @@
 }
 
 .accent-row .color-input::-webkit-color-swatch {
-    border-radius: 0.5rem;
+    border-radius: $radius;
 }
 
 .accent-row .color-input::-moz-color-swatch {
-    border-radius: 0.5rem;
+    border-radius: $radius;
 }
 
 .accent-text {
@@ -959,7 +910,7 @@
 }
 
 .accent-hex {
-    font-size: 0.8125rem;
+    font-size: $text-body;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     text-transform: uppercase;

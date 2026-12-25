@@ -65,7 +65,7 @@ describe('native control workflows', () => {
                 onReset={() => {}}
             />
         );
-        const resetControl = control.find('button').first();
+        const resetControl = control.find('ButtonComponent').first();
 
         expect(resetControl.prop('type')).toBe('button');
     });

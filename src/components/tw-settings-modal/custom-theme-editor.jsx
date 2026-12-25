@@ -2,6 +2,7 @@ import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React from 'react';
 import {FormattedMessage, injectIntl, intlShape} from 'react-intl';
+import Button from '../button/button.jsx';
 import {ArrowLeft, CircleAlert, Eye} from 'lucide-react';
 
 import {Theme} from '../../lib/themes/index.js';
@@ -219,20 +220,19 @@ const CustomThemeEditor = ({
             </div>
 
             <div className={styles.editorFooter}>
-                <button
-                    type="button"
-                    className={styles.secondaryButton}
+                <Button
+                    variant="secondary"
                     onClick={onCancel}
                 >
                     <FormattedMessage {...messages.cancel} />
-                </button>
-                <button
+                </Button>
+                <Button
                     type="submit"
-                    className={styles.primaryButton}
+                    variant="primary"
                     disabled={!canSubmit}
                 >
                     <FormattedMessage {...(editingTheme ? messages.update : messages.create)} />
-                </button>
+                </Button>
             </div>
         </form>
     );

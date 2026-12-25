@@ -16,7 +16,21 @@ $stage-standard-border-width: 0.0625rem;
 $stage-full-screen-border-width: 0.0625rem;
 $stage-full-screen-stage-padding: 0.1875rem;
 
-$form-radius: calc($space / 2);
+/* shared by every window, dialog and panel in the editor */
+$radius: 0.5rem;
+$radius-small: 0.25rem;
+$radius-round: 999px;
+$form-radius: $radius;
+
+$control-height: 2rem;
+$control-height-touch: 2.75rem;
+
+$text-small: 0.75rem;
+$text-body: 0.875rem;
+$text-title: 1rem;
+$text-large: 1.25rem;
+
+$window-padding: 1.25rem;
 
 /* layout contants from `layout-constants.js` */
 $full-size: 1095px;

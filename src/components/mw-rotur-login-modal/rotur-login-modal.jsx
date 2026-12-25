@@ -149,10 +149,6 @@ const FEATURES = communityEnabled ?
     COMMUNITY_FEATURES.concat(ACCOUNT_FEATURES) :
     ACCOUNT_FEATURES.concat(STANDALONE_FEATURES);
 
-const WINDOW_HEIGHTS = communityEnabled ?
-    {signedIn: 470, signedOut: 495} :
-    {signedIn: 420, signedOut: 470};
-
 const FeatureRow = ({icon: Icon, title, description}) => (
     <li className={styles.feature}>
         <span className={styles.featureIcon}>
@@ -228,12 +224,8 @@ class RoturLoginModal extends React.Component {
                 contentLabel={this.props.intl.formatMessage(loggedIn ? messages.infoTitle : messages.title)}
                 id="roturLoginModal"
                 onRequestClose={this.handleRequestClose}
-                resizable
-                maximizable={false}
+                fitContent
                 width={communityEnabled ? 580 : 440}
-                height={WINDOW_HEIGHTS[loggedIn ? 'signedIn' : 'signedOut']}
-                minHeight={320}
-                minWidth={340}
             >
                 <div className={styles.root}>
                     <div className={styles.body}>

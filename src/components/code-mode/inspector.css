@@ -9,7 +9,7 @@
     min-height: 0;
     margin-bottom: $space;
     border: 1px solid $ui-black-transparent;
-    border-radius: $space;
+    border-radius: $radius;
     background: $ui-white;
     color: $text-primary;
     font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -71,7 +71,7 @@
     height: 2rem;
     padding: 0 0.75rem;
     border: none;
-    border-radius: 0.5rem;
+    border-radius: $radius;
     background: color-mix(in srgb, $text-primary 8%, transparent);
     color: inherit;
     font: inherit;

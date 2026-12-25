@@ -1,6 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import {defineMessages, FormattedMessage, injectIntl, intlShape} from 'react-intl';
+import Button from '../button/button.jsx';
 import {RotateCcw, X} from 'lucide-react';
 import styles from './recovery-prompt.css';
 
@@ -53,9 +54,8 @@ const RecoveryPrompt = ({created, disabled, intl, title, onDismiss, onRestore, o
                 />
             </span>
             <div className={styles.actions}>
-                <button
-                    type="button"
-                    className={styles.primary}
+                <Button
+                    variant="primary"
                     disabled={disabled}
                     onClick={onRestore}
                 >
@@ -64,10 +64,9 @@ const RecoveryPrompt = ({created, disabled, intl, title, onDismiss, onRestore, o
                         description="Button that reopens unsaved work from a device backup"
                         id="mw.recoveryPrompt.restore"
                     />
-                </button>
-                <button
-                    type="button"
-                    className={styles.secondary}
+                </Button>
+                <Button
+                    variant="secondary"
                     onClick={onViewAll}
                 >
                     <FormattedMessage
@@ -75,7 +74,7 @@ const RecoveryPrompt = ({created, disabled, intl, title, onDismiss, onRestore, o
                         description="Button that opens the list of device backups"
                         id="mw.recoveryPrompt.viewAll"
                     />
-                </button>
+                </Button>
             </div>
         </div>
         <button

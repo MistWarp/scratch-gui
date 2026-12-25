@@ -25,7 +25,7 @@
 }
 
 .frame:focus-visible {
-    border-radius: $space;
+    border-radius: $radius;
     outline: 2px solid $looks-secondary;
     outline-offset: 3px;
 }

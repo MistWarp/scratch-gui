@@ -1,3 +1,4 @@
+@import "../../css/units.css";
 @import "../../css/z-index.css";
 @import "../../css/colors.css";
 
@@ -10,11 +11,10 @@
     display: flex;
     flex-direction: row;
     flex-wrap: wrap;
-    row-gap: 0.5rem;
     align-items: center;
     overflow: hidden;
     justify-content: flex-start;
-    border-radius: 8px;
+    border-radius: $radius;
     padding: 0.875rem 1rem;
     min-height: 1.5rem;
     pointer-events: all;
@@ -23,46 +23,16 @@
     border: 1px solid $ui-black-transparent;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
     z-index: $z-index-alerts;
+    gap: 0.5rem;
 }
 
 .message {
     color: $text-primary;
     font-weight: 600;
-    font-size: 0.8125rem;
+    font-size: $text-body;
     line-height: 1.25;
     display: flex;
     align-items: center;
     padding-right: 0.5rem;
     flex: 1;
-}
-
-.reloadButton {
-    min-height: 2rem;
-    padding: 0.55rem 0.9rem;
-    border-radius: 6px;
-    background: $looks-secondary;
-    color: $accent-foreground;
-    border: none;
-    cursor: pointer;
-    white-space: nowrap;
-    font-size: 0.875rem;
-    font-weight: 700;
-}
-
-.laterButton {
-    min-height: 2rem;
-    margin-right: 0.5rem;
-    padding: 0.55rem 0.9rem;
-    border-radius: 6px;
-    background: transparent;
-    color: $text-primary;
-    font-weight: 600;
-    font-size: 0.8125rem;
-    border: 1px solid $ui-black-transparent;
-    cursor: pointer;
-    white-space: nowrap;
-}
-
-.laterButton:hover {
-    background: $ui-black-transparent;
 }

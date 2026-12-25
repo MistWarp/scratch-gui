@@ -20,7 +20,7 @@
     color: $text-primary;
     text-align: center;
     border: 2px solid $ui-black-transparent;
-    border-radius: $space;
+    border-radius: $radius;
     cursor: pointer;
     user-select: none;
     outline: none;
@@ -102,7 +102,7 @@
     text-align: center;
     background: $ui-white;
     border: 1px solid $looks-secondary;
-    border-radius: $form-radius;
+    border-radius: $radius;
     outline: none;
 }
 

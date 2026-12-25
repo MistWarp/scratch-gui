@@ -5,6 +5,7 @@ import Box from '../box/box.jsx';
 import ColorPicker from './color-picker.jsx';
 import FancyCheckbox from '../tw-fancy-checkbox/checkbox.jsx';
 import {defineMessages, injectIntl, intlShape, FormattedMessage} from 'react-intl';
+import Button from '../button/button.jsx';
 
 import booleanInputIcon from './icon--boolean-input.svg';
 import textInputIcon from './icon--text-input.svg';
@@ -136,9 +137,8 @@ const CustomProcedures = props => (
                     />
                 </label>
                 <Box className={styles.footerButtons}>
-                    <button
-                        type="button"
-                        className={styles.cancelButton}
+                    <Button
+                        variant="secondary"
                         onClick={props.onCancel}
                     >
                         <FormattedMessage
@@ -146,10 +146,9 @@ const CustomProcedures = props => (
                             description="Label for button to cancel custom procedure edits"
                             id="gui.customProcedures.cancel"
                         />
-                    </button>
-                    <button
-                        type="button"
-                        className={styles.okButton}
+                    </Button>
+                    <Button
+                        variant="primary"
                         disabled={props.emptyName}
                         onClick={props.onOk}
                     >
@@ -158,7 +157,7 @@ const CustomProcedures = props => (
                             description="Label for button to save new custom procedure"
                             id="gui.customProcedures.ok"
                         />
-                    </button>
+                    </Button>
                 </Box>
             </Box>
         </Box>

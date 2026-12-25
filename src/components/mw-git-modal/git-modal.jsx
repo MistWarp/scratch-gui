@@ -2,6 +2,7 @@ import PropTypes from 'prop-types';
 import React from 'react';
 import classNames from 'classnames';
 import {defineMessages, FormattedMessage, injectIntl, intlShape} from 'react-intl';
+import Button from '../button/button.jsx';
 import {
     ChevronRight,
     GitBranch,
@@ -242,10 +243,9 @@ class GitModalComponent extends React.Component {
         if (this.props.historyFailed) {
             return (
                 <div className={styles.emptyState}>
-                    <button
-                        className={styles.button}
+                    <Button
+                        variant="secondary"
                         disabled={this.props.busy}
-                        type="button"
                         onClick={this.props.onRefresh}
                     >
                         <RefreshCcw className={styles.buttonIcon} />
@@ -254,7 +254,7 @@ class GitModalComponent extends React.Component {
                             description="Try to open the saved history again"
                             id="mw.git.empty.reload"
                         />
-                    </button>
+                    </Button>
                 </div>
             );
         }
@@ -268,9 +268,8 @@ class GitModalComponent extends React.Component {
                         id="mw.git.empty.description"
                     />
                 </p>
-                <button
-                    type="button"
-                    className={styles.primaryButton}
+                <Button
+                    variant="primary"
                     disabled={this.props.busy}
                     onClick={this.props.onInit}
                 >
@@ -280,7 +279,7 @@ class GitModalComponent extends React.Component {
                         description="Init button"
                         id="mw.git.empty.init"
                     />
-                </button>
+                </Button>
                 {this.props.remotesDisabled ? null : (
                     <div className={styles.cloneSection}>
                         <label
@@ -303,9 +302,8 @@ class GitModalComponent extends React.Component {
                                 disabled={this.props.busy}
                                 placeholder="https://git.rotur.dev/…"
                             />
-                            <button
-                                type="button"
-                                className={styles.button}
+                            <Button
+                                variant="secondary"
                                 disabled={this.props.busy || !url}
                                 onClick={this.props.onClone}
                             >
@@ -315,7 +313,7 @@ class GitModalComponent extends React.Component {
                                     description="Clone button"
                                     id="mw.git.empty.clone"
                                 />
-                            </button>
+                            </Button>
                         </div>
                         {url && (isRoturGitUrl(url) ? this.renderRoturGit() : this.renderOtherServices())}
                     </div>
@@ -348,9 +346,8 @@ class GitModalComponent extends React.Component {
                     disabled={this.props.busy}
                 />
                 <Box className={styles.rowButtons}>
-                    <button
-                        type="button"
-                        className={styles.primaryButton}
+                    <Button
+                        variant="primary"
                         disabled={this.props.busy || !hasChanges}
                         onClick={this.props.onCommit}
                     >
@@ -360,10 +357,9 @@ class GitModalComponent extends React.Component {
                             description="Commit button"
                             id="mw.git.changes.commit"
                         />
-                    </button>
-                    <button
-                        type="button"
-                        className={styles.button}
+                    </Button>
+                    <Button
+                        variant="secondary"
                         disabled={this.props.busy || !this.props.canUndoCommit}
                         onClick={this.props.onUndoCommit}
                     >
@@ -373,7 +369,7 @@ class GitModalComponent extends React.Component {
                             description="Undo commit button"
                             id="mw.git.changes.undo"
                         />
-                    </button>
+                    </Button>
                 </Box>
                 {hasChanges ? (
                     <ul className={styles.fileList}>
@@ -411,9 +407,8 @@ class GitModalComponent extends React.Component {
                             id="mw.git.settings.danger"
                         />
                     </h3>
-                    <button
-                        type="button"
-                        className={classNames(styles.button, styles.dangerButton)}
+                    <Button
+                        variant="dangerOutline"
                         disabled={this.props.busy}
                         onClick={this.props.onDeleteRepo}
                     >
@@ -423,7 +418,7 @@ class GitModalComponent extends React.Component {
                             description="Delete repo button"
                             id="mw.git.settings.deleteRepo"
                         />
-                    </button>
+                    </Button>
                 </Box>
             </Box>
         );
@@ -496,9 +491,9 @@ class GitModalComponent extends React.Component {
                         disabled={this.props.busy}
                         placeholder={intl.formatMessage(messages.branchName)}
                     />
-                    <button
+                    <Button
                         type="submit"
-                        className={styles.primaryButton}
+                        variant="primary"
                         disabled={this.props.busy || !available}
                     >
                         <Plus className={styles.buttonIcon} />
@@ -507,7 +502,7 @@ class GitModalComponent extends React.Component {
                             description="Create a branch from the current commit and switch to it"
                             id="mw.git.branches.createAndSwitch"
                         />
-                    </button>
+                    </Button>
                 </form>
                 <p className={styles.muted}>
                     {name && !available ? (
@@ -560,10 +555,9 @@ class GitModalComponent extends React.Component {
                                     </span>
                                 ) : (
                                     <React.Fragment>
-                                        <button
-                                            type="button"
+                                        <Button
                                             aria-label={intl.formatMessage(messages.switchTo, {branch: b})}
-                                            className={styles.button}
+                                            variant="secondary"
                                             disabled={this.props.busy}
                                             value={b}
                                             onClick={this.props.onCheckoutBranch}
@@ -573,7 +567,7 @@ class GitModalComponent extends React.Component {
                                                 description="Switch to another branch"
                                                 id="mw.git.branches.switch"
                                             />
-                                        </button>
+                                        </Button>
                                         <button
                                             aria-label={deleteLabel}
                                             className={styles.iconButton}
@@ -623,9 +617,8 @@ class GitModalComponent extends React.Component {
                                 >{b}</option>
                             ))}
                         </select>
-                        <button
-                            type="button"
-                            className={styles.button}
+                        <Button
+                            variant="secondary"
                             disabled={this.props.busy || dirty || !this.props.mergeSourceBranch}
                             onClick={this.props.onPreviewMerge}
                         >
@@ -634,11 +627,10 @@ class GitModalComponent extends React.Component {
                                 description="Preview merge button"
                                 id="mw.git.branches.preview"
                             />
-                        </button>
+                        </Button>
                         {preview && !preview.alreadyMerged && !dirty && (
-                            <button
-                                type="button"
-                                className={styles.primaryButton}
+                            <Button
+                                variant="primary"
                                 disabled={this.props.busy || mergeConflicts.some(path => !mergeResolutions[path])}
                                 onClick={this.props.onApplyMerge}
                             >
@@ -648,7 +640,7 @@ class GitModalComponent extends React.Component {
                                     description="Apply merge button"
                                     id="mw.git.branches.apply"
                                 />
-                            </button>
+                            </Button>
                         )}
                     </Box>
                     {dirty && (
@@ -832,9 +824,8 @@ class GitModalComponent extends React.Component {
                                     <span className={styles.remoteName}>{remote.name}</span>
                                     <span className={styles.remoteUrl}>{remote.url}</span>
                                 </div>
-                                <button
-                                    type="button"
-                                    className={styles.button}
+                                <Button
+                                    variant="secondary"
                                     data-name={remote.name}
                                     disabled={this.props.busy || !this.props.currentBranch}
                                     onClick={this.props.onPush}
@@ -858,7 +849,7 @@ class GitModalComponent extends React.Component {
                                             />
                                         </React.Fragment>
                                     )}
-                                </button>
+                                </Button>
                                 <button
                                     type="button"
                                     className={styles.iconButton}
@@ -910,9 +901,9 @@ class GitModalComponent extends React.Component {
                             disabled={this.props.busy}
                             placeholder="https://git.rotur.dev/…"
                         />
-                        <button
+                        <Button
                             type="submit"
-                            className={styles.primaryButton}
+                            variant="primary"
                             disabled={this.props.busy || !this.props.newRemoteUrl?.trim()}
                         >
                             <Plus className={styles.buttonIcon} />
@@ -921,7 +912,7 @@ class GitModalComponent extends React.Component {
                                 description="Add a Git connection"
                                 id="mw.git.remote.addButton"
                             />
-                        </button>
+                        </Button>
                     </Box>
                 </form>
                 {remotes.length > 0 && (
@@ -998,9 +989,8 @@ class GitModalComponent extends React.Component {
                             id="mw.git.rotur.connectedAs"
                             values={{username: roturGitUsername}}
                         />
-                        <button
-                            type="button"
-                            className={styles.button}
+                        <Button
+                            variant="secondary"
                             disabled={this.props.busy}
                             onClick={this.props.onRoturDisconnect}
                         >
@@ -1009,7 +999,7 @@ class GitModalComponent extends React.Component {
                                 description="Button that ends MistWarp's access to Rotur Git"
                                 id="mw.git.rotur.disconnect"
                             />
-                        </button>
+                        </Button>
                     </Box>
                 ) : (roturGitCode ? (
                     <React.Fragment>
@@ -1022,9 +1012,8 @@ class GitModalComponent extends React.Component {
                         </span>
                         <Box className={styles.roturGitRow}>
                             <output className={styles.roturGitCode}>{roturGitCode.userCode}</output>
-                            <button
-                                type="button"
-                                className={styles.button}
+                            <Button
+                                variant="secondary"
                                 onClick={this.handleCopyRoturCode}
                             >
                                 {this.state.copiedCode === roturGitCode.userCode ? (
@@ -1040,7 +1029,7 @@ class GitModalComponent extends React.Component {
                                         id="mw.git.rotur.connectCopy"
                                     />
                                 )}
-                            </button>
+                            </Button>
                             <a
                                 className={styles.primaryButton}
                                 href={roturGitCode.verificationUri}
@@ -1054,9 +1043,8 @@ class GitModalComponent extends React.Component {
                                     id="mw.git.rotur.connectOpen"
                                 />
                             </a>
-                            <button
-                                type="button"
-                                className={styles.button}
+                            <Button
+                                variant="secondary"
                                 onClick={this.props.onRoturCancelConnect}
                             >
                                 <FormattedMessage
@@ -1064,7 +1052,7 @@ class GitModalComponent extends React.Component {
                                     description="Button that stops connecting MistWarp to Rotur Git"
                                     id="mw.git.rotur.connectCancel"
                                 />
-                            </button>
+                            </Button>
                         </Box>
                     </React.Fragment>
                 ) : (
@@ -1078,9 +1066,8 @@ class GitModalComponent extends React.Component {
                             />
                         </span>
                         <Box className={styles.roturGitRow}>
-                            <button
-                                type="button"
-                                className={styles.button}
+                            <Button
+                                variant="secondary"
                                 disabled={this.props.busy || roturGitConnecting}
                                 onClick={this.props.onRoturConnect}
                             >
@@ -1089,7 +1076,7 @@ class GitModalComponent extends React.Component {
                                     description="Button that starts connecting MistWarp to Rotur Git"
                                     id="mw.git.rotur.connect"
                                 />
-                            </button>
+                            </Button>
                         </Box>
                     </React.Fragment>
                 ))}
@@ -1124,9 +1111,8 @@ class GitModalComponent extends React.Component {
                     placeholder={'# My Project\n\nDescribe your project here…'}
                 />
                 <Box className={styles.rowButtons}>
-                    <button
-                        type="button"
-                        className={styles.primaryButton}
+                    <Button
+                        variant="primary"
                         disabled={this.props.busy || !this.props.readmeDirty}
                         onClick={this.props.onSaveReadme}
                     >
@@ -1136,7 +1122,7 @@ class GitModalComponent extends React.Component {
                             description="Save readme button"
                             id="mw.git.readme.save"
                         />
-                    </button>
+                    </Button>
                 </Box>
             </Box>
         );

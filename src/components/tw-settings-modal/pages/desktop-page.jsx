@@ -1,6 +1,7 @@
 import {FormattedMessage} from 'react-intl';
 import PropTypes from 'prop-types';
 import React from 'react';
+import Button from '../../button/button.jsx';
 import bindAll from 'lodash.bindall';
 import Box from '../../box/box.jsx';
 import {BooleanSetting, Setting} from '../setting.jsx';
@@ -274,16 +275,15 @@ class DesktopPage extends React.Component {
                         />}
                     />
                 ) : null}
-                <button
-                    type="button"
-                    className={styles.button}
+                <Button
+                    variant="primary"
                     onClick={this.handleOpenUserData}
                 >
                     <FormattedMessage
                         defaultMessage="Open user data folder"
                         id="mw.settingsModal.desktop.openUserData"
                     />
-                </button>
+                </Button>
             </Box>
         );
     }

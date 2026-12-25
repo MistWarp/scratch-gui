@@ -2,6 +2,7 @@ import {FormattedMessage} from 'react-intl';
 import PropTypes from 'prop-types';
 import classNames from 'classnames';
 import React from 'react';
+import Button from '../button/button.jsx';
 import bindAll from 'lodash.bindall';
 import Box from '../box/box.jsx';
 
@@ -62,8 +63,9 @@ class PeripheralTile extends React.Component {
                             })}
                         />
                     </Box>
-                    <button
-                        type="button"
+                    <Button
+                        size="small"
+                        variant="primary"
                         onClick={this.handleConnecting}
                     >
                         <FormattedMessage
@@ -71,7 +73,7 @@ class PeripheralTile extends React.Component {
                             description="Button to start connecting to a specific device"
                             id="gui.connection.connect"
                         />
-                    </button>
+                    </Button>
                 </Box>
             </Box>
         );

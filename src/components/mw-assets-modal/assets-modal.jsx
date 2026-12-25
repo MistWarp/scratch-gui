@@ -86,9 +86,8 @@ const AssetsModal = props => {
                     </div>
                 ) : null}
                 <div className={styles.toolbar}>
-                    <button
-                        type="button"
-                        className={styles.addButton}
+                    <Button
+                        variant="primary"
                         disabled={props.importing}
                         onClick={props.onClickAdd}
                     >
@@ -100,7 +99,7 @@ const AssetsModal = props => {
                                 id="mw.assets.add"
                             />
                         )}
-                    </button>
+                    </Button>
                     <input
                         className={styles.fileInput}
                         type="file"
@@ -110,9 +109,8 @@ const AssetsModal = props => {
                         onChange={props.onFileChange}
                     />
 
-                    <button
-                        type="button"
-                        className={styles.folderButton}
+                    <Button
+                        variant="secondary"
                         disabled={props.importing}
                         onClick={props.onNewFolder}
                     >
@@ -122,7 +120,7 @@ const AssetsModal = props => {
                             description="Button to create a folder for custom assets"
                             id="mw.assets.newFolder"
                         />
-                    </button>
+                    </Button>
 
                     <div className={styles.destination}>
                         <FormattedMessage

@@ -14,7 +14,7 @@
     border-width: 2px;
     border-style: solid;
     border-color: $ui-black-transparent;
-    border-radius: $space;
+    border-radius: $radius;
 
     text-align: center;
     cursor: pointer;
@@ -182,7 +182,7 @@
     box-sizing: border-box;
     padding: .25rem;
     border: 0;
-    border-radius: .625rem;
+    border-radius: $radius;
     background: transparent;
     text-align: start;
 }
@@ -255,7 +255,7 @@
     height: 4.5rem;
     flex: 0 0 auto;
     overflow: hidden;
-    border-radius: .5rem;
+    border-radius: $radius;
     background: $ui-white;
 }
 
@@ -271,7 +271,7 @@
 .card .number {
     top: .5rem;
     padding: 0 .25rem;
-    border-radius: .25rem;
+    border-radius: $radius;
     background: $ui-white-transparent;
 }
 
@@ -327,7 +327,7 @@
     height: 2.25rem;
     grid-column: 2;
     grid-row: 1;
-    border-radius: .5rem;
+    border-radius: $radius;
     background: $ui-white;
 }
 
@@ -391,7 +391,7 @@
         position: absolute;
         top: .375rem;
         padding: 0 .1875rem;
-        border-radius: .25rem;
+        border-radius: $radius;
         background: $ui-white;
         font-size: .625rem;
     }

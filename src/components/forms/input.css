@@ -2,11 +2,11 @@
 @import "../../css/colors.css";
 
 .input-form {
-    height: 2rem;
+    height: $control-height;
     padding: 0 0.75rem;
 
     font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-    font-size: 0.625rem;
+    font-size: $text-small;
     font-weight: bold;
     color: $text-primary;
     background-color: $input-background;
@@ -14,12 +14,11 @@
     border-width: 1px;
     border-style: solid;
     border-color: $ui-black-transparent;
-    border-radius: 10px;
+    border-radius: $radius;
 
     outline: none;
     cursor: text;
-    transition: 0.25s ease-out; /* @todo: standardize with var */
-    box-shadow: none;
+    transition: 0.12s ease;
 
     /*
         For truncating overflowing text gracefully
@@ -38,7 +37,7 @@
 
 .input-form:focus {
     border-color: $looks-secondary;
-    box-shadow: 0 0 0 0.25rem $looks-transparent;
+    box-shadow: 0 0 0 0.1875rem $looks-transparent;
 }
 
 .input-small {

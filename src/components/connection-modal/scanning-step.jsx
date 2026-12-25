@@ -1,6 +1,7 @@
 import {FormattedMessage} from 'react-intl';
 import PropTypes from 'prop-types';
 import React from 'react';
+import Button from '../button/button.jsx';
 import classNames from 'classnames';
 
 import BalancedFormattedMessage from '../../containers/balanced-formatted-message.jsx';
@@ -92,9 +93,8 @@ const ScanningStep = props => {
                 total={3}
             />
             <Box className={classNames(styles.bottomAreaItem, styles.buttonRow)}>
-                <button
-                    type="button"
-                    className={styles.connectionButton}
+                <Button
+                    variant="primary"
                     onClick={props.onRefresh}
                 >
                     <FormattedMessage
@@ -103,15 +103,13 @@ const ScanningStep = props => {
                         id="gui.connection.search"
                     />
                     <img
-                        className={styles.buttonIconRight}
                         src={refreshIcon}
                         draggable={false}
                     />
-                </button>
+                </Button>
                 {showUpdate && (
-                    <button
-                        type="button"
-                        className={styles.connectionButton}
+                    <Button
+                        variant="primary"
                         onClick={props.onUpdatePeripheral}
                     >
                         <FormattedMessage
@@ -120,11 +118,10 @@ const ScanningStep = props => {
                             id="gui.connection.scanning.updatePeripheralButton"
                         />
                         <img
-                            className={styles.buttonIconRight}
                             src={enterUpdateIcon}
                             draggable={false}
                         />
-                    </button>
+                    </Button>
                 )}
             </Box>
         </Box>

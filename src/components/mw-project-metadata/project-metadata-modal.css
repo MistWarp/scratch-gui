@@ -1,3 +1,4 @@
+@import "../../css/units.css";
 @import "../../css/colors.css";
 
 .modal-content {
@@ -20,13 +21,7 @@
 
 .header h2 {
     margin: 0;
-    font-size: 1rem;
-}
-
-.divider {
-    flex: 1;
-    margin-left: 1rem;
-    border-top: 1px dashed $ui-tertiary;
+    font-size: $text-title;
 }
 
 .page-title {
@@ -39,7 +34,7 @@
 .page-title p {
     margin: -0.35rem 0 0.75rem;
     color: color-mix(in srgb, $text-primary 68%, transparent);
-    font-size: 0.8125rem;
+    font-size: $text-body;
 }
 
 .refresh {
@@ -48,31 +43,33 @@
     gap: 0.4rem;
     padding: 0.45rem 0.65rem;
     border: 1px solid $ui-black-transparent;
-    border-radius: 6px;
+    border-radius: $radius;
     color: $text-primary;
-    background: $ui-primary;
+    background: transparent;
     font: inherit;
-    font-size: 0.8125rem;
+    font-size: $text-body;
     font-weight: 600;
     cursor: pointer;
+    box-sizing: border-box;
+    height: $control-height;
 }
 
 .refresh:hover {
-    background: $ui-tertiary;
+    background: $ui-black-transparent;
 }
 
 .row {
     display: flex;
     align-items: center;
     min-height: 32px;
-    margin: 0.25rem 0;
-    padding: 0.5rem 1rem;
-    border-radius: 4px;
-    font-size: 0.875rem;
+    margin: 0 -0.75rem;
+    padding: 0.375rem 0.75rem;
+    border-radius: $radius;
+    font-size: $text-body;
 }
 
 .row:hover {
-    background: $badge-border;
+    background: color-mix(in srgb, $text-primary 5%, transparent);
 }
 
 .label {
@@ -96,7 +93,7 @@
 .detail {
     margin: 0.5rem 1rem 1rem;
     color: color-mix(in srgb, $text-primary 68%, transparent);
-    font-size: 0.8125rem;
+    font-size: $text-body;
     line-height: 1.4;
 }
 
@@ -107,8 +104,8 @@
     gap: 0.25rem;
     margin: 0.25rem 0 1rem;
     padding: 0.75rem 1rem;
-    border-radius: 4px;
-    background: $badge-background;
+    border-radius: $radius;
+    background: $ui-primary;
 }
 
 .status-bad {
@@ -119,7 +116,7 @@
 .status-good span,
 .status-bad span {
     color: color-mix(in srgb, $text-primary 68%, transparent);
-    font-size: 0.8125rem;
+    font-size: $text-body;
     line-height: 1.4;
 }
 
@@ -129,14 +126,14 @@
     gap: 0.25rem;
     margin: 0.25rem 0 1rem;
     padding: 0.75rem 1rem;
-    border: 1px solid color-mix(in srgb, $motion-primary 38%, transparent);
-    border-radius: 4px;
-    background: color-mix(in srgb, $motion-primary 10%, $ui-modal-background);
+    border: 1px solid color-mix(in srgb, $looks-secondary 38%, transparent);
+    border-radius: $radius;
+    background: color-mix(in srgb, $looks-secondary 10%, $ui-modal-background);
 }
 
 .perk-notice span {
     color: color-mix(in srgb, $text-primary 68%, transparent);
-    font-size: 0.8125rem;
+    font-size: $text-body;
     line-height: 1.4;
 }
 
@@ -152,17 +149,17 @@
     flex-direction: column;
     gap: 0.25rem;
     padding: 0.75rem 1rem;
-    border-radius: 4px;
-    background: $badge-background;
+    border-radius: $radius;
+    border: 1px solid $ui-black-transparent;
 }
 
 .summary span {
     color: color-mix(in srgb, $text-primary 68%, transparent);
-    font-size: 0.75rem;
+    font-size: $text-small;
 }
 
 .summary strong {
-    font-size: 1.1rem;
+    font-size: $text-title;
 }
 
 .meter {
@@ -175,7 +172,7 @@
     justify-content: space-between;
     gap: 1rem;
     margin-bottom: 0.35rem;
-    font-size: 0.8125rem;
+    font-size: $text-body;
 }
 
 .meter-label > span:first-child {
@@ -204,7 +201,7 @@
 .bar {
     height: 0.45rem;
     overflow: hidden;
-    border-radius: 999px;
+    border-radius: $radius-round;
     background: $ui-tertiary;
 }
 
@@ -213,7 +210,7 @@
 .bar-fill {
     height: 100%;
     border-radius: inherit;
-    background: $motion-primary;
+    background: $looks-secondary;
 }
 
 .meter-fill-over {
@@ -236,7 +233,7 @@
 
 .breakdown-label {
     margin-bottom: 0.35rem;
-    font-size: 0.8125rem;
+    font-size: $text-body;
 }
 
 .largest {
