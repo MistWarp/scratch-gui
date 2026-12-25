@@ -1,3 +1,4 @@
+@import "../../css/units.css";
 @import "../../css/colors.css";
 @import "../../css/project-history.css";
 
@@ -60,15 +61,16 @@
 }
 
 .navButton[aria-pressed="true"] {
-    background: color-mix(in srgb, $looks-secondary 20%, transparent);
+    background: $ui-modal-background;
     color: $accent-text;
+    box-shadow: inset 0 0 0 1px $looks-secondary;
 }
 
 .count {
     background: color-mix(in srgb, $text-primary 10%, transparent);
     border-radius: $history-radius;
     padding: 0.1rem 0.38rem;
-    font-size: 0.72rem;
+    font-size: $text-small;
 }
 
 .tools {
@@ -168,7 +170,7 @@
 
 .branchInfo code {
     margin-inline-end: 0.5rem;
-    font-size: 0.75rem;
+    font-size: $text-small;
 }
 
 .activeBranch {
@@ -270,7 +272,7 @@
     align-items: center;
     gap: $history-gap;
     margin: 0 0 $history-gutter;
-    font-size: 1.1rem;
+    font-size: $text-title;
     color: $text-primary;
 }
 
@@ -287,7 +289,7 @@
     align-items: center;
     gap: $history-gap;
     margin: 0 0 $history-padding;
-    font-size: 0.95rem;
+    font-size: $text-title;
     color: $text-primary;
 }
 
@@ -295,49 +297,6 @@
     color: $history-muted;
     font-size: $history-text;
     margin: $history-gap 0;
-}
-
-/* Buttons */
-.button,
-.primaryButton {
-    display: inline-flex;
-    align-items: center;
-    gap: $history-gap;
-    padding: 0 $history-padding;
-    min-height: $history-control;
-    border-radius: $history-radius;
-    border: 1px solid $ui-black-transparent;
-    background: $ui-white;
-    color: $text-primary;
-    font-size: $history-text;
-    font-weight: 500;
-    cursor: pointer;
-    transition: filter 0.15s ease;
-}
-
-.button:hover:not(:disabled),
-.primaryButton:hover:not(:disabled) {
-    filter: brightness(0.97);
-}
-
-.primaryButton {
-    background: $looks-secondary;
-    color: $accent-foreground;
-    border-color: transparent;
-    font-size: 0.875rem;
-    font-weight: 600;
-}
-
-.button:disabled,
-.primaryButton:disabled {
-    opacity: 0.5;
-    cursor: default;
-}
-
-.dangerButton {
-    background: color-mix(in srgb, #c62828 12%, transparent);
-    border-color: color-mix(in srgb, #c62828 40%, transparent);
-    color: #c62828;
 }
 
 .iconButton {
@@ -412,7 +371,7 @@
     box-sizing: border-box;
     border-radius: $history-radius;
     border: 1px solid $ui-black-transparent;
-    background: $ui-modal-inset;
+    background: $input-background;
     color: $text-primary;
     font-size: $history-text;
 }
@@ -494,8 +453,8 @@
     justify-content: center;
     width: 18px;
     height: 18px;
-    border-radius: 4px;
-    font-size: 0.7rem;
+    border-radius: $radius-small;
+    font-size: $text-small;
     font-weight: bold;
     flex-shrink: 0;
     color: white;
@@ -586,13 +545,13 @@
 
 .commitHash {
     font-family: monospace;
-    font-size: 0.72rem;
+    font-size: $text-small;
     opacity: 0.6;
     color: $text-primary;
 }
 
 .branchChip {
-    font-size: 0.68rem;
+    font-size: $text-small;
     padding: 0.05rem 0.4rem;
     border-radius: $history-radius;
     color: white;
@@ -668,10 +627,10 @@
     display: flex;
     align-items: center;
     gap: $history-gap;
-    padding: $history-gutter;
+    padding: 0;
     margin: 0 0 $history-gutter;
     border-radius: $history-radius;
-    background: $ui-modal-inset;
+    background: none;
     color: $history-muted;
     font-size: $history-text;
 }
@@ -927,16 +886,12 @@
     width: 100%;
 }
 
-.remoteRow .button {
-    flex-shrink: 0;
-}
-
 @container (max-width: 440px) {
     .emptyState {
         padding-block: $history-gutter;
     }
 
-    .branches form .primaryButton {
+    .branches form button {
         width: 100%;
         justify-content: center;
     }
@@ -973,7 +928,7 @@
         grid-column: 1 / -1;
     }
 
-    .remoteRow .button {
+    .remoteRow button {
         justify-self: start;
     }
 }

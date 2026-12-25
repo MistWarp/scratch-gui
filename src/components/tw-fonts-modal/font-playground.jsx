@@ -1,5 +1,7 @@
+import classNames from 'classnames';
 import React from 'react';
 import PropTypes from 'prop-types';
+import windowStyles from '../../css/window.css';
 import styles from './fonts-modal.css';
 import bindAll from 'lodash.bindall';
 
@@ -26,7 +28,7 @@ class FontPlayground extends React.Component {
     render () {
         return (
             <textarea
-                className={styles.fontPlayground}
+                className={classNames(windowStyles.textarea, styles.fontPlayground)}
                 value={this.state.value}
                 onChange={this.handleChange}
                 placeholder={QUICK_BROWN_FOX}

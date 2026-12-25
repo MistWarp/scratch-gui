@@ -1,3 +1,4 @@
+@import "../../css/units.css";
 @import "../../css/colors.css";
 
 .modal-content {
@@ -8,10 +9,8 @@
     overflow: hidden;
 }
 
-.content-area button,
 .content-area input,
-.content-area textarea,
-.sidebar-refresh {
+.content-area textarea {
     box-sizing: border-box;
     color: inherit;
     font: inherit;
@@ -26,19 +25,19 @@
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
-    color: color-mix(in srgb, $text-primary 65%, transparent);
-    font-size: 0.75rem;
+    color: color-mix(in srgb, $text-primary 75%, transparent);
+    font-size: $text-small;
     font-weight: 600;
 }
 
 .field input,
 .field textarea {
-    min-height: 2.15rem;
-    padding: 0.4rem 0.6rem;
+    min-height: $control-height;
+    padding: 0.375rem 0.75rem;
     border: 1px solid $ui-black-transparent;
-    border-radius: 6px;
+    border-radius: $radius;
     outline: none;
-    background: $ui-primary;
+    background: $input-background;
     color: $text-primary;
 }
 
@@ -49,36 +48,18 @@
     box-shadow: 0 0 0 2px $looks-transparent;
 }
 
-.sidebar-refresh {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.4rem;
-    width: 100%;
-    min-height: 2.15rem;
-    padding: 0.45rem 0.75rem;
-    border: 1px solid $ui-black-transparent;
-    border-radius: 6px;
-    background: $ui-primary;
-    color: $text-primary;
-    cursor: pointer;
-    font-size: 0.8125rem;
-    font-weight: 500;
-}
-
-.sidebar-refresh:hover {
-    background: $ui-tertiary;
-}
-
 .mistwarp-select {
     width: 100%;
     --border: $ui-black-transparent;
-    --bg-raised: $ui-primary;
+    --bg-raised: $input-background;
     --bg-card: $ui-modal-background;
     --mw-text: $text-primary;
     --accent-border: $looks-secondary;
     --accent-strong: $looks-secondary;
     --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+    --radius-sm: $radius;
+    --radius-xs: $radius;
+    --fs-sm: $text-body;
 }
 
 .mobile-back-button {
@@ -90,7 +71,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    padding: 1.25rem 1.5rem 0.8rem;
+    padding: 1rem 1.25rem 0.75rem;
 }
 
 .page-header h1,
@@ -104,7 +85,7 @@
 
 .page-header h1,
 .create-header h1 {
-    font-size: 1.1rem;
+    font-size: $text-title;
     line-height: 1.3;
 }
 
@@ -112,8 +93,8 @@
 .create-header p,
 .detail-heading p {
     margin-top: 0.2rem;
-    color: color-mix(in srgb, $text-primary 65%, transparent);
-    font-size: 0.75rem;
+    color: color-mix(in srgb, $text-primary 75%, transparent);
+    font-size: $text-small;
 }
 
 .icon-button {
@@ -123,7 +104,7 @@
     height: 2rem;
     padding: 0;
     border: 1px solid transparent;
-    border-radius: 6px;
+    border-radius: $radius;
     background: transparent;
     color: $text-primary;
     cursor: pointer;
@@ -137,7 +118,7 @@
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    padding: 0 1.5rem 1rem;
+    padding: 0 1.25rem 0.75rem;
     border-bottom: 1px solid $ui-black-transparent;
 }
 
@@ -146,12 +127,13 @@
     align-items: center;
     flex: 1;
     min-width: 0;
-    height: 2.25rem;
+    height: $control-height;
     padding: 0 0.55rem;
     border: 1px solid $ui-black-transparent;
-    border-radius: 6px;
-    background: $ui-primary;
-    color: color-mix(in srgb, $text-primary 55%, transparent);
+    border-radius: $radius;
+    background: $input-background;
+    color: color-mix(in srgb, $text-primary 75%, transparent);
+    box-sizing: border-box;
 }
 
 .search input {
@@ -177,7 +159,7 @@
 .scope-filter {
     flex: 0 0 9.5rem;
     min-width: 9.5rem;
-    font-size: 0.8125rem;
+    font-size: $text-body;
 }
 
 .workspace {
@@ -200,15 +182,16 @@
     align-items: center;
     gap: 0.65rem;
     width: 100%;
-    min-height: 3.6rem;
+    min-height: 3.25rem;
     margin: 0.15rem 0;
-    padding: 0.55rem 0.65rem;
+    padding: 0.375rem 0.625rem;
     border: 1px solid transparent;
-    border-radius: 7px;
+    border-radius: $radius;
     background: transparent;
     color: $text-primary;
     text-align: left;
     cursor: pointer;
+    font: inherit;
 }
 
 .data-row:hover {
@@ -216,8 +199,8 @@
 }
 
 .data-row-selected {
-    border-color: color-mix(in srgb, $looks-secondary 35%, transparent);
-    background: $looks-transparent;
+    border-color: $looks-secondary;
+    background: $ui-modal-background;
 }
 
 .row-icon {
@@ -260,23 +243,23 @@
 
 .row-top strong {
     min-width: 0;
-    font-size: 0.8125rem;
+    font-size: $text-body;
 }
 
 .row-top > span {
     flex: 0 0 auto;
-    padding: 0.08rem 0.3rem;
-    border-radius: 999px;
-    background: $ui-black-transparent;
-    color: color-mix(in srgb, $text-primary 65%, transparent);
-    font-size: 0.625rem;
-    font-weight: 600;
+    padding: 0;
+    border-radius: $radius-round;
+    background: none;
+    color: color-mix(in srgb, $text-primary 75%, transparent);
+    font-size: $text-small;
+    font-weight: 400;
 }
 
 .row-preview {
-    color: color-mix(in srgb, $text-primary 60%, transparent);
+    color: color-mix(in srgb, $text-primary 75%, transparent);
     font-family: "SFMono-Regular", Consolas, monospace;
-    font-size: 0.7rem;
+    font-size: $text-small;
 }
 
 .row-monitor {
@@ -290,7 +273,7 @@
     gap: 1rem;
     min-width: 0;
     min-height: 0;
-    padding: 1.25rem 1.5rem;
+    padding: 1.25rem;
     overflow-y: auto;
 }
 
@@ -306,7 +289,7 @@
 
 .detail-heading h2 {
     overflow-wrap: anywhere;
-    font-size: 1rem;
+    font-size: $text-title;
 }
 
 .field {
@@ -315,23 +298,23 @@
     gap: 0.35rem;
     min-width: 0;
     color: $text-primary;
-    font-size: 0.8rem;
+    font-size: $text-body;
     font-weight: 600;
 }
 
 .field-help {
-    color: color-mix(in srgb, $text-primary 60%, transparent);
-    font-size: 0.72rem;
+    color: color-mix(in srgb, $text-primary 75%, transparent);
+    font-size: $text-small;
     font-weight: normal;
 }
 
 .input-action {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 2.15rem;
+    grid-template-columns: minmax(0, 1fr) $control-height;
 }
 
 .input-action input {
-    border-radius: 6px 0 0 6px;
+    border-radius: $radius 0 0 $radius;
 }
 
 .input-action button {
@@ -339,26 +322,27 @@
     place-items: center;
     border: 1px solid $ui-black-transparent;
     border-left: 0;
-    border-radius: 0 6px 6px 0;
-    background: $ui-primary;
+    border-radius: 0 $radius $radius 0;
+    background: $input-background;
     cursor: pointer;
+    color: $text-primary;
 }
 
 [dir="rtl"] .input-action input {
-    border-radius: 0 6px 6px 0;
+    border-radius: 0 $radius $radius 0;
 }
 
 [dir="rtl"] .input-action button {
     border-right: 0;
     border-left: 1px solid $ui-black-transparent;
-    border-radius: 6px 0 0 6px;
+    border-radius: $radius 0 0 $radius;
 }
 
 .value-editor {
     min-height: 7rem;
     resize: vertical;
     font-family: "SFMono-Regular", Consolas, monospace !important;
-    font-size: 0.78rem !important;
+    font-size: $text-small !important;
     font-weight: normal;
 }
 
@@ -383,7 +367,7 @@
     display: flex;
     align-items: center;
     gap: 0.4rem;
-    font-size: 0.78rem;
+    font-size: $text-small;
     font-weight: 600;
 }
 
@@ -405,7 +389,7 @@
     min-height: 0;
     overflow: hidden;
     border: 1px solid $ui-black-transparent;
-    border-radius: 7px;
+    border-radius: $radius;
 }
 
 .list-toolbar {
@@ -415,9 +399,8 @@
     gap: 0.5rem;
     padding: 0.5rem 0.6rem;
     border-bottom: 1px solid $ui-black-transparent;
-    background: $ui-secondary;
-    color: color-mix(in srgb, $text-primary 65%, transparent);
-    font-size: 0.7rem;
+    color: color-mix(in srgb, $text-primary 75%, transparent);
+    font-size: $text-small;
 }
 
 .list-toolbar > div {
@@ -442,9 +425,9 @@
 }
 
 .list-item > span {
-    color: color-mix(in srgb, $text-primary 55%, transparent);
+    color: color-mix(in srgb, $text-primary 75%, transparent);
     text-align: center;
-    font-size: 0.65rem;
+    font-size: $text-small;
 }
 
 .list-item input {
@@ -452,11 +435,11 @@
     min-height: 1.9rem;
     padding: 0.3rem 0.45rem;
     border: 1px solid transparent;
-    border-radius: 5px;
+    border-radius: $radius;
     outline: none;
     background: transparent;
     font-family: "SFMono-Regular", Consolas, monospace;
-    font-size: 0.72rem;
+    font-size: $text-small;
 }
 
 .list-item input:hover {
@@ -465,13 +448,13 @@
 
 .list-item input:focus {
     border-color: $looks-secondary;
-    background: $ui-primary;
+    background: $input-background;
 }
 
 .list-item .icon-button {
     width: 1.75rem;
     height: 1.75rem;
-    color: color-mix(in srgb, $text-primary 60%, transparent);
+    color: color-mix(in srgb, $text-primary 75%, transparent);
 }
 
 .empty-list-button {
@@ -483,8 +466,9 @@
     min-height: 7rem;
     border: 0;
     background: transparent;
-    color: color-mix(in srgb, $text-primary 65%, transparent);
+    color: color-mix(in srgb, $text-primary 75%, transparent);
     cursor: pointer;
+    font: inherit;
 }
 
 .pagination {
@@ -494,7 +478,7 @@
     gap: 0.6rem;
     padding: 0.4rem;
     border-top: 1px solid $ui-black-transparent;
-    font-size: 0.7rem;
+    font-size: $text-small;
 }
 
 .pagination button {
@@ -503,9 +487,10 @@
     width: 1.8rem;
     height: 1.6rem;
     border: 1px solid $ui-black-transparent;
-    border-radius: 5px;
-    background: $ui-primary;
+    border-radius: $radius;
+    background: transparent;
     cursor: pointer;
+    color: $text-primary;
 }
 
 .create-panel {
@@ -513,7 +498,7 @@
     flex-direction: column;
     gap: 1rem;
     width: min(100%, 36rem);
-    padding: 1.25rem 1.5rem;
+    padding: 1.25rem;
 }
 
 .create-header {
@@ -548,21 +533,21 @@
     gap: 0.45rem;
     min-height: 12rem;
     padding: 2rem;
-    color: color-mix(in srgb, $text-primary 60%, transparent);
+    color: color-mix(in srgb, $text-primary 75%, transparent);
     text-align: center;
 }
 
 .empty-state strong,
 .no-selection strong {
     color: $text-primary;
-    font-size: 0.875rem;
+    font-size: $text-body;
 }
 
 .empty-state span,
 .no-selection p {
     max-width: 20rem;
     margin: 0;
-    font-size: 0.75rem;
+    font-size: $text-small;
     line-height: 1.45;
 }
 
@@ -573,10 +558,10 @@
 .error {
     padding: 0.5rem 0.65rem;
     border: 1px solid color-mix(in srgb, $error-primary 45%, transparent);
-    border-radius: 6px;
+    border-radius: $radius;
     background: $error-transparent;
     color: $error-primary;
-    font-size: 0.75rem;
+    font-size: $text-small;
 }
 
 @media only screen and (max-width: 900px) {
@@ -626,4 +611,14 @@
     .scope-filter {
         width: 100%;
     }
+}
+
+.sidebar-refresh {
+    width: 100%;
+}
+
+.mistwarp-select button[aria-haspopup] {
+    box-sizing: border-box;
+    min-height: $control-height;
+    padding: 0 0.75rem;
 }

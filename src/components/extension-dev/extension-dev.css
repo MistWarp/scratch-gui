@@ -1,3 +1,4 @@
+@import "../../css/units.css";
 @import "../../css/colors.css";
 
 $border: color-mix(in srgb, $text-primary 12%, transparent);
@@ -14,18 +15,15 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
     height: 100%;
     background: $ui-modal-background;
     color: $text-primary;
-    font-size: 0.8125rem;
+    font-size: $text-body;
 }
 
-.text-button,
-.primary-button,
-.secondary-button,
-.danger-button {
+.text-button {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
     border: none;
-    border-radius: 6px;
+    border-radius: $radius;
     font: inherit;
     cursor: pointer;
     white-space: nowrap;
@@ -36,9 +34,6 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
 }
 
 .text-button:disabled,
-.primary-button:disabled,
-.secondary-button:disabled,
-.danger-button:disabled,
 .icon-button:disabled {
     opacity: 0.5;
     cursor: default;
@@ -51,35 +46,6 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
     font-weight: 600;
 }
 
-.primary-button {
-    padding: 0.4rem 0.8rem;
-    background: $accent;
-    color: $ui-white;
-    font-weight: 600;
-}
-
-.primary-button:hover:not(:disabled) {
-    background: color-mix(in srgb, $accent 85%, black);
-}
-
-.secondary-button {
-    padding: 0.4rem 0.8rem;
-    background: $hover;
-    color: $text-primary;
-    font-weight: 600;
-}
-
-.danger-button {
-    padding: 0.4rem 0.8rem;
-    background: $danger;
-    color: $ui-white;
-    font-weight: 600;
-}
-
-.danger-button:hover:not(:disabled) {
-    background: color-mix(in srgb, $danger 85%, black);
-}
-
 .danger {
     color: $danger;
 }
@@ -89,7 +55,7 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
     align-items: center;
     justify-content: center;
     border: none;
-    border-radius: 6px;
+    border-radius: $radius;
     background: transparent;
     color: $text-primary;
     cursor: pointer;
@@ -118,7 +84,7 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
     flex-direction: column;
     padding: 0.3rem;
     border: 1px solid $border;
-    border-radius: 8px;
+    border-radius: $radius;
     background: $ui-modal-background;
     box-shadow: 0 6px 24px rgba(0, 0, 0, 0.2);
 }
@@ -129,7 +95,7 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
     gap: 0.55rem;
     padding: 0.4rem 0.55rem;
     border: none;
-    border-radius: 5px;
+    border-radius: $radius;
     background: transparent;
     color: $text-primary;
     font: inherit;
@@ -184,7 +150,7 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 0.875rem;
+    font-size: $text-body;
     font-weight: 600;
 }
 
@@ -192,7 +158,7 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
     overflow: hidden;
     text-overflow: ellipsis;
     color: $muted;
-    font-size: 0.75rem;
+    font-size: $text-small;
 }
 
 .status {
@@ -203,7 +169,7 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
     justify-content: flex-end;
     gap: 0.3rem;
     color: $muted;
-    font-size: 0.75rem;
+    font-size: $text-small;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -297,7 +263,7 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
     align-items: center;
     gap: 0.35rem;
     padding: 0.35rem 0.5rem;
-    font-size: 0.75rem;
+    font-size: $text-small;
     border: none;
     border-bottom: 2px solid transparent;
     background: transparent;
@@ -340,13 +306,13 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
     align-items: center;
     gap: 0.5rem;
     margin: 0 0 1rem;
-    font-size: 1.0625rem;
+    font-size: $text-title;
     font-weight: 700;
 }
 
 .sub-heading {
     margin: 1.25rem 0 0.5rem;
-    font-size: 0.875rem;
+    font-size: $text-body;
     font-weight: 700;
 }
 
@@ -364,7 +330,7 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
     align-items: center;
     gap: 0.65rem;
     padding: 0.4rem 0.5rem;
-    border-radius: 6px;
+    border-radius: $radius;
     background: $ui-modal-inset;
 }
 
@@ -404,7 +370,7 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
 .error-text {
     margin: 0.5rem 0 0;
     color: $danger;
-    font-size: 0.75rem;
+    font-size: $text-small;
 }
 
 .remove-actions {
@@ -428,13 +394,13 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
 
 .field-hint {
     color: $muted;
-    font-size: 0.75rem;
+    font-size: $text-small;
 }
 
 .input {
     padding: 0.45rem 0.6rem;
     border: 1px solid $border;
-    border-radius: 6px;
+    border-radius: $radius;
     background: $input-background;
     color: $text-primary;
     font: inherit;
@@ -469,7 +435,7 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
     align-items: flex-start;
     gap: 0.55rem;
     padding: 0.55rem 0.65rem;
-    border-radius: 6px;
+    border-radius: $radius-small;
     background: $ui-modal-inset;
     cursor: pointer;
 }
@@ -493,7 +459,7 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
 
 .choice-text span {
     color: $muted;
-    font-size: 0.75rem;
+    font-size: $text-small;
 }
 
 .spin {

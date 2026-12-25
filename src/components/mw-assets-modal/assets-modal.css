@@ -1,3 +1,4 @@
+@import "../../css/units.css";
 @import "../../css/colors.css";
 @import "../../css/z-index.css";
 
@@ -9,7 +10,7 @@
 .body {
     position: relative;
     background: $ui-modal-background;
-    padding: 1rem 1.25rem;
+    padding: $window-padding;
     height: 100%;
     min-height: 0;
     box-sizing: border-box;
@@ -35,8 +36,8 @@
     width: min(28rem, 100%);
     padding: 1.25rem;
     border: 1px solid $ui-black-transparent;
-    border-radius: 8px;
-    background: $ui-primary;
+    border-radius: $radius;
+    background: $ui-modal-background;
     box-shadow: 0 8px 28px $ui-black-transparent;
     color: $text-primary;
     text-align: center;
@@ -48,7 +49,7 @@
 
 .dialog-card p {
     margin: 0;
-    font-size: 0.8rem;
+    font-size: $text-small;
 }
 
 .dialog-card label {
@@ -56,19 +57,22 @@
     gap: 0.35rem;
     width: 100%;
     color: $text-primary-transparent;
-    font-size: 0.75rem;
+    font-size: $text-small;
     text-align: left;
 }
 
 .dialog-card input {
-    width: 100%;
     box-sizing: border-box;
-    padding: 0.5rem 0.6rem;
+    height: $control-height;
+    padding: 0 0.75rem;
     border: 1px solid $ui-black-transparent;
-    border-radius: 4px;
-    background: $ui-modal-background;
+    border-radius: $radius;
+    outline: none;
+    background: $input-background;
     color: $text-primary;
-    font: inherit;
+    font-size: $text-body;
+    width: 100%;
+    font-family: inherit;
 }
 
 .dialog-error {
@@ -87,35 +91,6 @@
     flex-shrink: 0;
 }
 
-.add-button,
-.folder-button {
-    display: flex;
-    align-items: center;
-    gap: 0.375rem;
-    padding: 0.5rem 0.875rem;
-    border: 1px solid $motion-primary;
-    border-radius: 0.25rem;
-    background: $motion-primary;
-    color: $ui-white;
-    cursor: pointer;
-    white-space: nowrap;
-    font-size: 0.875rem;
-    font-weight: bold;
-}
-
-.folder-button {
-    background: none;
-    color: $accent-text;
-}
-
-.add-button:hover {
-    background: color-mix(in srgb, $motion-primary 85%, black);
-}
-
-.folder-button:hover {
-    background: color-mix(in srgb, $motion-primary 15%, transparent);
-}
-
 .file-input {
     display: none;
 }
@@ -123,7 +98,7 @@
 .destination {
     flex-grow: 1;
     color: $text-primary-transparent;
-    font-size: 0.85rem;
+    font-size: $text-body;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -131,15 +106,18 @@
 
 .total {
     color: $text-primary-transparent;
-    font-size: 0.75rem;
+    font-size: $text-small;
     white-space: nowrap;
 }
 
 .columns {
     display: flex;
-    gap: 0.75rem;
+    gap: 0;
     flex-grow: 1;
     min-height: 0;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $radius;
+    overflow: hidden;
 }
 
 .tree-column {
@@ -148,16 +126,14 @@
     overflow: auto;
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: 0;
 }
 
 .empty {
-    padding: 0.75rem;
-    border-radius: 8px;
-    background: $ui-modal-inset;
+    padding: 1rem;
     color: $text-primary-transparent;
     text-align: center;
-    font-size: 0.85rem;
+    font-size: $text-body;
     flex-shrink: 0;
 }
 
@@ -165,12 +141,10 @@
     flex-grow: 1;
     min-height: 6rem;
     padding: 0.5rem;
-    border-radius: 8px;
-    background: $ui-modal-inset;
 }
 
 .folder {
-    border-radius: 0.25rem;
+    border-radius: $radius;
 }
 
 .folder-children {
@@ -184,7 +158,7 @@
     align-items: center;
     gap: 0.25rem;
     padding: 0.25rem;
-    border-radius: 0.25rem;
+    border-radius: $radius;
     cursor: pointer;
 }
 
@@ -220,9 +194,9 @@
 
 .folder-toggle:focus-visible,
 .folder-select:focus-visible {
-    outline: 2px solid $motion-primary;
+    outline: 2px solid $looks-secondary;
     outline-offset: 2px;
-    border-radius: 0.2rem;
+    border-radius: $radius;
 }
 
 .folder-icon,
@@ -243,7 +217,7 @@
     align-items: center;
     gap: 0.375rem;
     padding: 0.125rem 0.25rem;
-    border-radius: 0.25rem;
+    border-radius: $radius;
     cursor: grab;
 }
 
@@ -255,50 +229,49 @@
     flex-grow: 1;
     min-width: 0;
     border: 1px solid transparent;
-    border-radius: 0.25rem;
+    border-radius: $radius;
     background: none;
     color: $text-primary;
     font: inherit;
-    font-size: 0.9rem;
+    font-size: $text-body;
     padding: 0.125rem 0.25rem;
 }
 
 .file-name:focus {
-    border-color: $motion-primary;
+    border-color: $looks-secondary;
     background: $ui-white;
 }
 
 .file-size {
     flex-shrink: 0;
     color: $text-primary-transparent;
-    font-size: 0.7rem;
+    font-size: $text-small;
 }
 
 .drop-target {
-    outline: 2px dashed $motion-primary;
+    outline: 2px dashed $looks-secondary;
     outline-offset: -2px;
-    border-radius: 0.25rem;
+    border-radius: $radius;
 }
 
 .selected.file,
 .selected > .folder-row {
-    background: color-mix(in srgb, $motion-primary 25%, transparent);
+    background: color-mix(in srgb, $looks-secondary 25%, transparent);
 }
 
 .tree.selected {
-    border-color: $motion-primary;
+    border-color: $looks-secondary;
 }
 
 .preview {
     flex: 1 1 45%;
     min-width: 0;
-    padding: 0.75rem;
-    border-radius: 8px;
-    background: $ui-modal-inset;
+    padding: 1rem;
     overflow: auto;
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
+    border-inline-start: 1px solid $ui-black-transparent;
 }
 
 .preview-media {
@@ -307,8 +280,8 @@
     justify-content: center;
     min-height: 8rem;
     max-height: 16rem;
-    border-radius: 0.25rem;
-    background: $ui-black-transparent;
+    border-radius: $radius;
+    background: $ui-primary;
     overflow: hidden;
 }
 
@@ -330,7 +303,7 @@
     padding: 0.5rem;
     overflow: auto;
     color: $text-primary;
-    font-size: 0.75rem;
+    font-size: $text-small;
     white-space: pre-wrap;
     word-break: break-word;
 }
@@ -344,7 +317,7 @@
     gap: 0.5rem;
     color: $text-primary-transparent;
     text-align: center;
-    font-size: 0.85rem;
+    font-size: $text-body;
 }
 
 .metadata {
@@ -352,7 +325,7 @@
     grid-template-columns: auto 1fr;
     gap: 0.25rem 0.75rem;
     margin: 0;
-    font-size: 0.8rem;
+    font-size: $text-small;
 }
 
 .metadata dt {
@@ -376,24 +349,7 @@
     display: flex;
     gap: 0.5rem;
     margin-top: auto;
-}
-
-.preview-button {
-    flex-grow: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.375rem;
-    padding: 0.375rem 0.75rem;
-    border: 1px solid $ui-black-transparent;
-    border-radius: 0.25rem;
-    background: none;
-    color: $text-primary;
-    cursor: pointer;
-}
-
-.preview-button:hover {
-    background: $ui-black-transparent;
+    flex-wrap: wrap;
 }
 
 @media only screen and (max-width: 600px) {
@@ -403,12 +359,6 @@
 
     .toolbar {
         flex-wrap: wrap;
-    }
-
-    .add-button,
-    .folder-button,
-    .preview-button {
-        min-height: 44px;
     }
 
     .destination {
@@ -428,6 +378,11 @@
         overflow: visible;
     }
 
+    .preview {
+        border-inline-start: 0;
+        border-top: 1px solid $ui-black-transparent;
+    }
+
     .folder-row,
     .file {
         min-height: 40px;
@@ -437,4 +392,8 @@
         width: 40px;
         min-height: 40px;
     }
+}
+
+.preview-buttons > * {
+    flex: 1;
 }

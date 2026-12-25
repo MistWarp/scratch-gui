@@ -1,3 +1,4 @@
+@import "../../css/units.css";
 @import "../../css/colors.css";
 @import "../../css/filters.css";
 @import "../../css/default-colors.css";
@@ -31,10 +32,10 @@
 .version-footer {
     flex: none;
     margin: 0;
-    padding: 0.5rem 2rem 0.75rem;
-    font-size: 0.75rem;
+    padding: 0.5rem 1.5rem 0.75rem;
+    font-size: $text-small;
     line-height: 1.4;
-    color: color-mix(in srgb, $text-primary 60%, transparent);
+    color: color-mix(in srgb, $text-primary 75%, transparent);
 }
 
 .modalContent {
@@ -49,21 +50,19 @@
 
 .permissions-title {
     margin: 0;
-    font-size: 1.15rem;
+    font-size: $text-title;
 }
 
 .permissions-intro {
     max-width: 34rem;
     margin: 0.5rem 0 1.25rem;
     color: color-mix(in srgb, $text-primary 68%, transparent);
-    font-size: 0.875rem;
+    font-size: $text-body;
     line-height: 1.45;
 }
 
 .permissions-list {
     overflow: hidden;
-    border: 1px solid $ui-black-transparent;
-    border-radius: 6px;
 }
 
 .permission-project {
@@ -72,7 +71,7 @@
     justify-content: space-between;
     gap: 1rem;
     min-height: 54px;
-    padding: 0.6rem 0.75rem;
+    padding: 0.5rem 0;
     border-bottom: 1px solid $ui-black-transparent;
 }
 
@@ -87,8 +86,6 @@
 
 .permissions-empty {
     padding: 2rem 1rem;
-    border: 1px dashed $ui-black-transparent;
-    border-radius: 6px;
     color: color-mix(in srgb, $text-primary 68%, transparent);
     text-align: center;
 }
@@ -113,20 +110,17 @@
 .setting {
     display: flex;
     flex-direction: column;
-    padding: 0.5rem 1rem;
-    margin: 0.25rem 0;
-    border-radius: 4px;
-}
-.setting.active {
-    background: $badge-background;
+    padding: 0.25rem 0.75rem;
+    margin: 0.125rem -0.75rem;
+    border-radius: $radius;
 }
 .setting:hover,
 .setting:focus-within {
-    background: $badge-border;
+    background: color-mix(in srgb, $text-primary 5%, transparent);
 }
 
 .menu-bar-layout {
-    padding: 0.5rem 1rem;
+    padding: 0;
     margin: 0.25rem 0;
 }
 
@@ -135,7 +129,7 @@
     align-items: center;
     gap: 1rem;
     min-height: 2.75rem;
-    padding: 0 1rem;
+    padding: 0;
     border-bottom: 1px solid $ui-black-transparent;
 }
 
@@ -163,7 +157,7 @@
 
 .detail {
     margin: 0.35rem 0 0;
-    font-size: 0.8125rem;
+    font-size: $text-body;
     line-height: 1.4;
     color: color-mix(in srgb, $text-primary 68%, transparent);
 }
@@ -187,7 +181,7 @@
 .textSettingLabel {
     margin-bottom: 0.4rem;
     font-weight: 600;
-    font-size: 0.9rem;
+    font-size: $text-body;
     color: $text-primary;
 }
 
@@ -195,12 +189,14 @@
 .numberInput,
 .select {
     font-family: inherit;
-    font-size: 0.875rem;
+    font-size: $text-body;
     color: $text-primary;
-    background: $ui-primary;
+    background: $input-background;
     border: 1px solid $ui-black-transparent;
-    border-radius: 6px;
-    padding: 0.4rem 0.6rem;
+    border-radius: $radius;
+    box-sizing: border-box;
+    height: $control-height;
+    padding: 0 0.75rem;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -240,9 +236,9 @@
     gap: 0.375rem;
     padding: 0.5rem;
     width: 8.5rem;
-    background: $ui-primary;
-    border: 2px solid $ui-black-transparent;
-    border-radius: 8px;
+    background: transparent;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $radius;
     cursor: pointer;
     color: $text-primary;
     font: inherit;
@@ -264,22 +260,22 @@
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    border-radius: 4px;
+    border-radius: $radius;
     background: $ui-tertiary;
 }
 
 .style-option-label {
-    font-size: 0.8125rem;
+    font-size: $text-body;
 }
 
 .menu-bar-hint {
-    font-size: 0.8125rem;
+    font-size: $text-body;
     color: color-mix(in srgb, $text-primary 65%, transparent);
     margin: 0.5rem 0 0.25rem;
 }
 
 .menu-bar-zone-label {
-    font-size: 0.8125rem;
+    font-size: $text-body;
     font-weight: bold;
     margin: 0.75rem 0 0.25rem;
 }
@@ -295,7 +291,7 @@
     height: 32px;
     padding: 0;
     border: 1px solid $ui-black-transparent;
-    border-radius: 5px;
+    border-radius: $radius-small;
     background: transparent;
     color: $text-primary;
     cursor: pointer;
@@ -329,32 +325,31 @@
     gap: 0.4rem;
     flex: 1 1 auto;
     min-width: 7.5rem;
-    padding: 0.5rem 0.65rem;
+    padding: 0.5rem 0.75rem;
     border: 1px solid $ui-black-transparent;
-    border-radius: 6px;
-    background: $ui-primary;
+    border-radius: $radius;
+    background: transparent;
     color: $text-primary;
     font: inherit;
-    font-size: 0.8125rem;
+    font-size: $text-body;
     font-weight: 600;
     cursor: pointer;
     transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
 
 .align-option:hover {
-    border-color: $looks-transparent;
-    background: $ui-secondary;
+    background: $ui-black-transparent;
 }
 
 .align-option-selected {
     border-color: $looks-secondary;
-    background: $looks-light-transparent;
+    background: $ui-modal-background;
     color: $accent-text;
 }
 
 .align-option-selected:hover {
     border-color: $looks-secondary;
-    background: $looks-light-transparent;
+    background: $ui-modal-background;
 }
 
 .menu-bar-row {
@@ -364,8 +359,8 @@
     padding: 0.4rem 0.5rem;
     margin: 0.25rem 0;
     border: 1px solid $ui-black-transparent;
-    border-radius: 6px;
-    background: $ui-primary;
+    border-radius: $radius-small;
+    background: transparent;
 }
 
 .menu-bar-grip {
@@ -407,6 +402,7 @@
     background-size: 100%;
     margin-left: 0.5rem;
     cursor: pointer;
+    opacity: 0.7;
 }
 .help-icon img {
     display: block;
@@ -433,61 +429,39 @@
     display: flex;
     flex-direction: row;
     align-items: center;
-    margin: 0.5rem 0 0 0;
+    margin: 1.25rem 0 0.375rem;
     font-weight: bold;
-}
-.divider {
-    flex-grow: 1;
-    margin-left: 1rem;
-    border-top: 1px dashed $ui-tertiary;
+    font-size: $text-title;
 }
 
-.button {
-    font-family: inherit;
-    font-size: 14px;
-    background-color: $looks-secondary;
-    color: white;
-    border: none;
-    padding: 0.5rem 1rem;
-    margin: 0;
-    border-radius: 4px;
-    cursor: pointer;
-    font-family: inherit;
-    font-weight: bold;
-}
-.button:active, .button:focus-within {
+.button:focus-within {
     box-shadow: 0 0 0 3px $looks-transparent;
 }
 
 .warning {
-    padding: 0.5rem 1rem;
+    padding: 0.5rem 0.75rem;
     margin: 0.25rem 0;
-    border-radius: 4px;
-    background: rgb(233, 233, 53);
-    color: $text-primary-default;
-}
-
-.button:disabled {
-    opacity: 0.5;
-    cursor: default;
+    border-radius: $radius;
+    background: color-mix(in srgb, $status-warning 12%, transparent);
+    color: $text-primary;
 }
 
 .icon-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 28px;
-    height: 28px;
+    width: $control-height;
+    height: $control-height;
     padding: 0;
     background: transparent;
     border: none;
-    border-radius: 4px;
+    border-radius: $radius;
     color: $text-primary;
     cursor: pointer;
-    font-size: 1rem;
+    font-size: $text-title;
 }
 .icon-button:hover {
-    background: $badge-border;
+    background: $ui-black-transparent;
 }
 
 .theme-card-preview {
@@ -496,7 +470,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 4px;
+    border-radius: $radius;
     background: $ui-tertiary;
 }
 .theme-card-icon {
@@ -519,14 +493,14 @@
     width: 4.75rem;
     padding: 0.5rem 0.25rem;
     background: transparent;
-    border: 2px solid transparent;
-    border-radius: 8px;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $radius;
     cursor: pointer;
     color: $text-primary;
     font: inherit;
 }
 .accent-option:hover {
-    background: $badge-border;
+    background: $ui-black-transparent;
 }
 .accent-option-selected {
     border-color: $looks-secondary;
@@ -539,7 +513,7 @@
     background-size: cover;
 }
 .accent-name {
-    font-size: 0.75rem;
+    font-size: $text-small;
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -563,7 +537,7 @@
 }
 .slider-value {
     width: 3rem;
-    font-size: 0.8125rem;
+    font-size: $text-body;
 }
 
 .wallpaper-list {
@@ -577,11 +551,11 @@
     align-items: center;
     gap: 0.75rem;
     padding: 0.375rem 1rem;
-    border: 2px solid transparent;
-    border-radius: 8px;
+    border: 1px solid transparent;
+    border-radius: $radius;
 }
 .wallpaper-item:hover {
-    background: $badge-border;
+    background: color-mix(in srgb, $text-primary 5%, transparent);
 }
 .wallpaper-item-selected {
     border-color: $looks-secondary;
@@ -612,9 +586,9 @@
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    border-radius: 4px;
+    border-radius: $radius-small;
     background: $ui-tertiary;
-    font-size: 0.75rem;
+    font-size: $text-small;
 }
 .wallpaper-thumb img {
     width: 100%;
@@ -627,7 +601,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 0.8125rem;
+    font-size: $text-body;
 }
 
 .font-list {
@@ -640,8 +614,8 @@
     align-items: center;
     justify-content: space-between;
     padding: 0.375rem 0.75rem;
-    border-radius: 6px;
-    background: $ui-primary;
+    border-radius: $radius;
+    background: transparent;
     border: 1px solid $ui-black-transparent;
     margin-bottom: 0.5rem;
 }
@@ -664,10 +638,9 @@
 
 .accent-group-label {
     margin: 0.75rem 0 0.25rem;
-    font-size: 0.8125rem;
+    font-size: $text-body;
     font-weight: 600;
     color: color-mix(in srgb, $text-primary 68%, transparent);
-    letter-spacing: 0.04em;
 }
 
 .mobile-back-button {
@@ -720,16 +693,15 @@
     }
 }
 
-
 /* Settings search, at the top of the sidebar */
 .sidebarSearch {
     position: relative;
-    padding: 0.75rem 0.75rem 0.25rem;
+    padding: 0.75rem 0.5rem 0.25rem;
 }
 
 .sidebarSearchIcon {
     position: absolute;
-    left: 1.4rem;
+    left: 1.15rem;
     top: calc(50% + 0.25rem);
     transform: translateY(-50%);
     color: color-mix(in srgb, $text-primary 45%, transparent);
@@ -739,14 +711,14 @@
 .sidebarSearchInput {
     box-sizing: border-box;
     width: 100%;
-    height: 2.25rem;
+    height: $control-height;
     padding: 0 0.75rem 0 2.1rem;
     font-family: inherit;
-    font-size: 0.875rem;
+    font-size: $text-body;
     color: $text-primary;
-    background: $ui-primary;
+    background: $input-background;
     border: 1px solid $ui-black-transparent;
-    border-radius: 6px;
+    border-radius: $radius;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -764,6 +736,20 @@
 
 .sidebarNoResults {
     margin: 0.75rem 0.5rem;
-    font-size: 0.875rem;
+    font-size: $text-body;
     color: color-mix(in srgb, $text-primary 60%, transparent);
+}
+
+.header:first-child {
+    margin-top: 0;
+}
+
+.help-icon:hover,
+.help-icon:focus-visible {
+    opacity: 1;
+}
+
+.setting > button,
+.setting > a {
+    align-self: flex-start;
 }

@@ -1,6 +1,7 @@
 import {FormattedMessage} from 'react-intl';
 import PropTypes from 'prop-types';
 import React from 'react';
+import Button from '../button/button.jsx';
 
 import Box from '../box/box.jsx';
 import Dots from './dots.jsx';
@@ -40,9 +41,8 @@ const ConnectedStep = props => (
                 total={3}
             />
             <div className={classNames(styles.bottomAreaItem, styles.cornerButtons)}>
-                <button
-                    type="button"
-                    className={classNames(styles.redButton, styles.connectionButton)}
+                <Button
+                    variant="danger"
                     onClick={props.onDisconnect}
                 >
                     <FormattedMessage
@@ -50,10 +50,9 @@ const ConnectedStep = props => (
                         description="Button to disconnect the device"
                         id="gui.connection.disconnect"
                     />
-                </button>
-                <button
-                    type="button"
-                    className={styles.connectionButton}
+                </Button>
+                <Button
+                    variant="primary"
                     onClick={props.onCancel}
                 >
                     <FormattedMessage
@@ -61,7 +60,7 @@ const ConnectedStep = props => (
                         description="Button to return to the editor"
                         id="gui.connection.go-to-editor"
                     />
-                </button>
+                </Button>
             </div>
         </Box>
     </Box>

@@ -79,7 +79,7 @@
 
 .home-logo {
     height: 28px;
-    border-radius: 6px;
+    border-radius: $radius;
     display: block;
 }
 
@@ -169,7 +169,7 @@
     width: 100%;
     height: $menu-bar-height;
     padding: 0 0.75rem;
-    border-radius: 6px;
+    border-radius: $radius;
 }
 
 .file-group-expanded .collapsible-label {
@@ -224,7 +224,7 @@
 .menu-bar-menu {
     margin-top: $menu-bar-height;
     z-index: $z-index-menu-bar;
-    border-radius: 10px;
+    border-radius: $radius;
 }
 
 .divider {
@@ -319,7 +319,7 @@
 .profile-icon {
     margin: 0 .25rem;
     width: $menu-bar-button-size;
-    border-radius: $form-radius;
+    border-radius: $radius;
 }
 
 .dropdown-caret-icon {
@@ -416,7 +416,7 @@
     margin-left: 0.25rem;
     padding: 0;
     border: 0;
-    border-radius: 4px;
+    border-radius: $radius-small;
     background: transparent;
     color: inherit;
     cursor: pointer;
@@ -514,7 +514,7 @@
         max-height: calc(100dvh - $menu-bar-height - 1rem);
         overflow-y: auto;
         border: 1px solid $ui-black-transparent;
-        border-radius: 12px;
+        border-radius: $radius;
     }
 
     .file-group.file-group-expanded > * {

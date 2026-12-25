@@ -1,3 +1,5 @@
+@import "../../css/units.css";
+
 /* Spotlight (middle click popup) styles.
  * This file is a CSS module; native classes are scoped; Scratch Addons theme hooks stay global.
  */
@@ -114,7 +116,7 @@
     overflow: hidden;
     max-width: calc(100vw - 32px);
     border: 1px solid var(--ui-black-transparent);
-    border-radius: 10px;
+    border-radius: $radius;
     outline: none;
     background: var(--ui-modal-background);
     box-shadow: 0 8px 24px var(--shadow);
@@ -173,13 +175,13 @@
     background: transparent !important;
     color: var(--text-primary);
     font: inherit;
-    font-size: 0.95rem;
+    font-size: $text-title;
     line-height: 44px;
     box-sizing: border-box;
 }
 
 .sa-mcp-centered .sa-mcp-input-wrapper > input {
-    font-size: 1.05rem;
+    font-size: $text-title;
     line-height: 50px;
 }
 
@@ -196,11 +198,11 @@
     margin: 0 16px 12px;
     padding: 12px 14px;
     border: 1px solid rgba(76, 209, 55, 0.24);
-    border-radius: 10px;
+    border-radius: $radius;
     background: rgba(76, 209, 55, 0.08);
     color: #54b840;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 0.9rem;
+    font-size: $text-body;
     font-weight: 600;
     text-align: left;
 }
@@ -232,7 +234,7 @@
 
 .sa-mcp-preview-container::-webkit-scrollbar-thumb {
     border: 2px solid transparent;
-    border-radius: 8px;
+    border-radius: $radius;
     background: var(--ui-black-transparent);
     background-clip: padding-box;
 }
@@ -267,7 +269,7 @@
 .sa-mcp-section-header {
     padding: 16px 18px 4px;
     color: var(--ui-text-primary-transparent);
-    font-size: 0.75rem;
+    font-size: $text-small;
     font-weight: 700;
     box-sizing: border-box;
 }
@@ -286,7 +288,7 @@
     width: 46px;
     height: 46px;
     margin-right: 12px;
-    border-radius: 10px;
+    border-radius: $radius;
     background: var(--ui-black-transparent);
     object-fit: contain;
 }
@@ -309,7 +311,7 @@
     overflow: hidden;
     margin-top: 2px;
     color: var(--ui-text-primary-transparent);
-    font-size: 18px;
+    font-size: $text-large;
     text-overflow: ellipsis;
 }
 
@@ -318,9 +320,9 @@
     margin-left: 16px;
     padding: 4px 8px;
     border: 1px solid var(--ui-black-transparent);
-    border-radius: 6px;
+    border-radius: $radius;
     color: var(--ui-text-primary-transparent);
-    font-size: 17px;
+    font-size: $text-title;
     font-weight: 600;
 }
 
@@ -334,7 +336,7 @@
     border-top: 1px solid var(--ui-black-transparent);
     background: var(--ui-modal-background);
     color: var(--ui-text-primary-transparent);
-    font-size: 0.7rem;
+    font-size: $text-small;
     box-sizing: border-box;
 }
 

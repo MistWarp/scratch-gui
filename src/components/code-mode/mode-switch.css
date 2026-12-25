@@ -1,3 +1,4 @@
+@import "../../css/units.css";
 @import "../../css/colors.css";
 
 .mode-switch {
@@ -5,7 +6,7 @@
     align-items: center;
     gap: 2px;
     padding: 2px;
-    border-radius: 7px;
+    border-radius: $radius;
     background: color-mix(in srgb, $menu-bar-foreground 12%, transparent);
     color: $menu-bar-foreground;
     flex-shrink: 0;
@@ -18,7 +19,7 @@
     height: 1.75rem;
     padding: 0 0.6rem;
     border: none;
-    border-radius: 5px;
+    border-radius: $radius;
     background: transparent;
     color: inherit;
     font: inherit;

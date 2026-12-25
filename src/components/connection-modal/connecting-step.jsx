@@ -1,6 +1,7 @@
 import {FormattedMessage} from 'react-intl';
 import PropTypes from 'prop-types';
 import React from 'react';
+import Button from '../button/button.jsx';
 import classNames from 'classnames';
 
 import Box from '../box/box.jsx';
@@ -39,20 +40,18 @@ const ConnectingStep = props => (
                 total={3}
             />
             <div className={classNames(styles.bottomAreaItem, styles.segmentedButton)}>
-                <button
-                    type="button"
+                <Button
                     disabled
-                    className={styles.connectionButton}
+                    variant="primary"
                 >
                     <FormattedMessage
                         defaultMessage="Connecting..."
                         description="Label indicating that connection is in progress"
                         id="gui.connection.connecting-cancelbutton"
                     />
-                </button>
-                <button
-                    type="button"
-                    className={styles.connectionButton}
+                </Button>
+                <Button
+                    variant="primary"
                     onClick={props.onDisconnect}
                 >
                     <img
@@ -60,7 +59,7 @@ const ConnectingStep = props => (
                         src={closeIcon}
                         draggable={false}
                     />
-                </button>
+                </Button>
             </div>
         </Box>
     </Box>

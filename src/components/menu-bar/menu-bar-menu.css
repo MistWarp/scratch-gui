@@ -51,7 +51,7 @@
         min-height: 2.5rem;
         padding: 0 0.75rem;
         border: 0;
-        border-radius: 8px;
+        border-radius: $radius;
         background: transparent;
         color: $text-primary;
         font: inherit;

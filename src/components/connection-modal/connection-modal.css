@@ -1,15 +1,6 @@
 @import "../../css/colors.css";
 @import "../../css/units.css";
 
-.modal-content {
-    width: 480px;
-    line-height: 1.75;
-}
-
-.header {
-    background-color: $pen-tertiary;
-}
-
 .body {
     background: $ui-modal-background;
 }
@@ -37,13 +28,14 @@
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
-
-    background-color: $ui-white;
-    border-radius: 0.25rem;
-    padding: 10px;
+    background-color: $ui-modal-background;
+    border-radius: $radius;
+    padding: 0.5rem 0.75rem;
     width: 100%;
     height: 55px;
     margin-bottom: 0.5rem;
+    box-sizing: border-box;
+    border: 1px solid $ui-black-transparent;
 }
 
 .peripheral-tile-name {
@@ -67,24 +59,12 @@
 }
 
 .peripheral-tile-name-label {
-    font-weight: bold;
-    font-size: 0.625rem;
+    font-weight: 400;
+    font-size: $text-small;
 }
 
 .peripheral-tile-name-text {
-    font-size: 0.875rem;
-}
-
-.peripheral-tile button {
-    padding: 0.6rem 0.75rem;
-    border: none;
-    border-radius: 0.25rem;
-    background: $looks-secondary;
-    border: $looks-secondary;
-    color: white;
-    cursor: pointer;
-    font-size: 0.875rem;
-    font-weight: 700;
+    font-size: $text-body;
 }
 
 .signal-strength-meter {
@@ -105,7 +85,7 @@
 
 .signal-bar {
     width: 4px;
-    border-radius: 4px;
+    border-radius: $radius-small;
     background-color: #DBDBDB;
 }
 
@@ -221,7 +201,7 @@
 
 .activityArea {
     height: 165px;
-    background-color: $looks-light-transparent;
+    background-color: $ui-primary;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -299,53 +279,8 @@
     transform: rotate(45deg);
 }
 
-.connection-button {
-    padding: 0.6rem 0.75rem;
-    border-radius: 0.5rem;
-    background: $looks-secondary;
-    color: white;
-    margin: 0.25rem;
-    border: none;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    font-size: 0.875rem;
-    font-weight: 700;
-}
-
-.connection-button:disabled {
-    background: $looks-transparent;
-}
-
 .segmented-button {
     display: flex;
-}
-
-.segmented-button .connection-button:first-of-type {
-    border-top-right-radius: 0;
-    border-bottom-right-radius: 0;
-    margin-right: 0;
-}
-
-.segmented-button .connection-button:last-of-type {
-    margin-left: 1px;
-    border-top-left-radius: 0;
-    border-bottom-left-radius: 0;
-}
-
-[dir="ltr"] .button-icon-right {
-    margin-left: 0.5rem;
-}
-[dir="rtl"] .button-icon-right {
-    margin-right: 0.5rem;
-}
-
-[dir="ltr"] .button-icon-left {
-    margin-right: 0.5rem;
-}
-
-[dir="rtl"] .button-icon-left {
-    margin-left: 0.5rem;
 }
 
 /* reverse back arrow icon for RTL, don't reverse other connection icons */
@@ -353,15 +288,13 @@
     transform: scaleX(-1);
 }
 
-.red-button {
-    background: $red-primary;
-}
-
 .corner-buttons {
     display: flex;
     justify-content: space-between;
     width: 100%;
-    padding: 0 1rem;
+    padding: 0;
+    box-sizing: border-box;
+    gap: 0.5rem;
 }
 
 .bottom-area {
@@ -370,10 +303,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding-top: 1rem;
-    padding-bottom: .75rem;
-    padding-left: .75rem;
-    padding-right: .75rem;
+    padding: $window-padding;
 }
 
 .bottom-area .bottom-area-item+.bottom-area-item {
@@ -394,7 +324,7 @@
 .dots-holder {
     display: flex;
     padding: 0.25rem 0.1rem;
-    border-radius: 1rem;
+    border-radius: $radius-round;
     background: $looks-light-transparent;
 }
 

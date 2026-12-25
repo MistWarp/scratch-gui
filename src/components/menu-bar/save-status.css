@@ -1,3 +1,4 @@
+@import "../../css/units.css";
 @import "../../css/colors.css";
 
 .save-now {
@@ -173,7 +174,7 @@
     z-index: 1;
     max-width: min(20rem, calc(100vw - 1rem));
     padding: 0.4rem 0.7rem;
-    border-radius: 0.5rem;
+    border-radius: $radius;
     background-color: $menu-bar-background;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
     white-space: nowrap;
@@ -193,7 +194,7 @@
     margin: auto 0.25rem;
     padding: 0 0.5rem;
     border: 0;
-    border-radius: 5px;
+    border-radius: $radius;
     background: color-mix(in srgb, currentColor 14%, transparent);
     color: inherit;
     font: inherit;

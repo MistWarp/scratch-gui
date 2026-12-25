@@ -2,6 +2,7 @@
 import PropTypes from 'prop-types';
 import React, {useMemo, useState} from 'react';
 import {injectIntl, intlShape} from 'react-intl';
+import Button from '../button/button.jsx';
 import {FilePlus2, Loader2} from 'lucide-react';
 
 import messages from './messages.js';
@@ -147,16 +148,15 @@ const NewPane = props => {
             </div>
             <div className={styles.removeActions}>
                 <span className={styles.tabSpacer} />
-                <button
-                    className={styles.secondaryButton}
+                <Button
+                    variant="secondary"
                     disabled={busy}
-                    type="button"
                     onClick={props.onCancel}
                 >
                     {intl.formatMessage(messages.cancel)}
-                </button>
-                <button
-                    className={styles.primaryButton}
+                </Button>
+                <Button
+                    variant="primary"
                     disabled={busy || (template !== 'pasted' && (!name.trim() || !idValid || idTaken))}
                     type="submit"
                 >
@@ -165,7 +165,7 @@ const NewPane = props => {
                         className={styles.spin}
                     /> : <FilePlus2 size={15} />}
                     <span>{intl.formatMessage(busy ? messages.creating : messages.create)}</span>
-                </button>
+                </Button>
             </div>
         </form>
     );

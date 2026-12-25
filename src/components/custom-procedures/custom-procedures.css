@@ -23,7 +23,7 @@
     min-height: 180px;
     position: relative;
     border: 1px solid $ui-black-transparent;
-    border-radius: $space;
+    border-radius: $radius;
     overflow: hidden;
     background-color: $ui-primary;
 }
@@ -84,19 +84,20 @@
     display: flex;
     align-items: center;
     gap: 0.625rem;
-    padding: 0.625rem 0.875rem;
-    background: $ui-white;
+    padding: 0.5rem 0.75rem;
+    background: transparent;
     border: 1px solid $ui-black-transparent;
-    border-radius: 0.5rem;
+    border-radius: $radius;
     color: $text-primary;
-    font-size: 0.875rem;
+    font-size: $text-body;
     cursor: pointer;
     transition: border-color 0.15s, box-shadow 0.15s;
+    font-family: inherit;
 }
 
 .add-button:hover {
     border-color: $looks-secondary;
-    box-shadow: 0 0 0 2px $looks-transparent;
+    background: $looks-light-transparent;
 }
 
 .add-button:active {
@@ -121,8 +122,8 @@
 }
 
 .add-button-type {
-    font-size: 0.8125rem;
-    opacity: 0.75;
+    font-size: $text-small;
+    opacity: 0.8;
 }
 
 .color-row {
@@ -134,7 +135,7 @@
 }
 
 .color-label {
-    font-size: 0.875rem;
+    font-size: $text-body;
     font-weight: 600;
 }
 
@@ -150,7 +151,7 @@
     height: 32px;
     padding: 0;
     border: 1px solid $ui-black-transparent;
-    border-radius: 0.25rem;
+    border-radius: $radius;
     cursor: pointer;
     transition: transform 0.1s;
 }
@@ -169,7 +170,7 @@
     height: 32px;
     padding: 0;
     border: 1px dashed $ui-black-transparent;
-    border-radius: 0.25rem;
+    border-radius: $radius;
     background: none;
     cursor: pointer;
 }
@@ -189,7 +190,7 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    font-size: 0.875rem;
+    font-size: $text-body;
     cursor: pointer;
     user-select: none;
 }
@@ -201,31 +202,5 @@
 
 .footer-buttons {
     display: flex;
-    gap: 0.75rem;
-}
-
-.cancel-button,
-.ok-button {
-    padding: 0.625rem 1.5rem;
-    border-radius: 0.5rem;
-    font-weight: bold;
-    font-size: 0.875rem;
-    cursor: pointer;
-}
-
-.cancel-button {
-    background: $ui-white;
-    color: $text-primary;
-    border: 1px solid $ui-black-transparent;
-}
-
-.ok-button {
-    background: $looks-secondary;
-    color: white;
-    border: 1px solid $looks-secondary;
-}
-
-.ok-button:disabled {
-    opacity: 0.5;
-    cursor: default;
+    gap: 0.5rem;
 }

@@ -2,6 +2,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import bindAll from 'lodash.bindall';
 import {FormattedMessage} from 'react-intl';
+import Button from '../button/button.jsx';
 import {Download, FileQuestion, MousePointerClick, Trash2} from 'lucide-react';
 import {formatBytes} from '../../lib/utils/bytes';
 import styles from './assets-modal.css';
@@ -130,9 +131,8 @@ class AssetPreview extends React.Component {
                 </dl>
 
                 <div className={styles.previewButtons}>
-                    <button
-                        type="button"
-                        className={styles.previewButton}
+                    <Button
+                        variant="secondary"
                         onClick={this.handleExport}
                     >
                         <Download size={15} />
@@ -141,10 +141,9 @@ class AssetPreview extends React.Component {
                             description="Button to download a custom asset"
                             id="mw.assets.export"
                         />
-                    </button>
-                    <button
-                        type="button"
-                        className={styles.previewButton}
+                    </Button>
+                    <Button
+                        variant="secondary"
                         onClick={this.handleDelete}
                     >
                         <Trash2 size={15} />
@@ -153,7 +152,7 @@ class AssetPreview extends React.Component {
                             description="Button to delete a custom asset"
                             id="mw.assets.deleteButton"
                         />
-                    </button>
+                    </Button>
                 </div>
             </div>
         );

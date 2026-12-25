@@ -1,3 +1,4 @@
+@import "../../css/units.css";
 @import "../../css/colors.css";
 @import "../../css/default-colors.css";
 
@@ -25,16 +26,18 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    margin: 16px;
-    padding: 10px 14px;
-    background: $ui-primary;
+    margin: 1rem;
+    padding: 0 0.75rem;
+    background: $input-background;
     border: 1px solid $ui-black-transparent;
-    border-radius: 10px;
+    border-radius: $radius;
+    box-sizing: border-box;
+    height: $control-height;
 }
 
 .search-icon {
     flex-shrink: 0;
-    color: color-mix(in srgb, $text-primary 55%, transparent);
+    color: color-mix(in srgb, $text-primary 75%, transparent);
 }
 
 .search {
@@ -44,7 +47,7 @@
     outline: none;
     background: transparent;
     color: $text-primary;
-    font-size: 0.875rem;
+    font-size: $text-body;
 }
 
 .scroll {
@@ -59,18 +62,18 @@
 .grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    gap: 16px;
+    gap: 0.75rem;
     align-content: start;
 }
 
 .section + .section {
-    margin-top: 24px;
+    margin-top: 1.25rem;
 }
 
 .section-title {
     margin: 0 0 10px;
-    color: color-mix(in srgb, $text-primary 65%, transparent);
-    font-size: 0.75rem;
+    color: $text-primary;
+    font-size: $text-body;
     font-weight: 700;
 }
 
@@ -86,31 +89,7 @@
 
 .empty-state p {
     margin: 0;
-    font-size: 0.875rem;
-}
-
-.empty-state-button {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 8px 14px;
-    border: none;
-    border-radius: 8px;
-    background: $looks-secondary;
-    color: $ui-white;
-    font: inherit;
-    font-size: 0.875rem;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.empty-state-button:hover {
-    background: $looks-secondary-dark;
-}
-
-.empty-state-button:focus-visible {
-    outline: 2px solid $looks-secondary;
-    outline-offset: 2px;
+    font-size: $text-body;
 }
 
 .card {
@@ -118,14 +97,14 @@
     flex-direction: column;
     width: 100%;
     text-align: left;
-    background: $ui-primary;
+    background: $ui-modal-background;
     border: 1px solid $ui-black-transparent;
-    border-radius: 12px;
+    border-radius: $radius;
     overflow: hidden;
     cursor: pointer;
     color: $text-primary;
     text-decoration: none;
-    transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+    transition: border-color 0.12s ease;
 }
 
 .card-select {
@@ -146,8 +125,6 @@
 
 .card:hover {
     border-color: $looks-secondary;
-    box-shadow: 0 4px 12px color-mix(in srgb, $ui-black-transparent 60%, transparent);
-    transform: translateY(-2px);
 }
 
 .card:focus-visible {
@@ -163,8 +140,6 @@
 
 .card-disabled:hover {
     border-color: $ui-black-transparent;
-    box-shadow: none;
-    transform: none;
 }
 
 .card-icon {
@@ -183,8 +158,8 @@
     height: 40px;
     margin: -20px 14px 0;
     padding: 6px;
-    border: 3px solid $ui-primary;
-    border-radius: 8px;
+    border: 3px solid $ui-modal-background;
+    border-radius: $radius;
     background: $pen-primary;
     box-sizing: border-box;
 }
@@ -199,13 +174,13 @@
 
 .card-name {
     font-weight: 600;
-    font-size: 1rem;
+    font-size: $text-title;
     color: $text-primary;
 }
 
 .card-description {
-    font-size: 0.8125rem;
-    color: color-mix(in srgb, $text-primary 65%, transparent);
+    font-size: $text-body;
+    color: color-mix(in srgb, $text-primary 80%, transparent);
     line-height: 1.35;
 }
 
@@ -214,8 +189,8 @@
     flex-direction: column;
     gap: 5px;
     padding: 0 14px 14px;
-    color: color-mix(in srgb, $text-primary 65%, transparent);
-    font-size: 0.75rem;
+    color: color-mix(in srgb, $text-primary 80%, transparent);
+    font-size: $text-small;
     line-height: 1.3;
 }
 
@@ -258,4 +233,9 @@
         box-shadow: none;
         transform: none;
     }
+}
+
+.search-row:focus-within {
+    border-color: $looks-secondary;
+    box-shadow: 0 0 0 0.1875rem $looks-transparent;
 }

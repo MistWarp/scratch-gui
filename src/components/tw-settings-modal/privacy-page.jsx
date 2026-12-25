@@ -1,6 +1,7 @@
 /* eslint-disable max-len */
 import React from 'react';
 import {FormattedMessage} from 'react-intl';
+import Button from '../button/button.jsx';
 
 import Box from '../box/box.jsx';
 import {BooleanSetting} from './setting.jsx';
@@ -80,9 +81,8 @@ class PrivacyPage extends React.Component {
                                 key={key}
                             >
                                 <span>{blockedProjectName(key, value)}</span>
-                                <button
-                                    type="button"
-                                    className={styles.button}
+                                <Button
+                                    variant="primary"
                                     // eslint-disable-next-line react/jsx-no-bind
                                     onClick={() => this.handleUnblock(key)}
                                 >
@@ -90,7 +90,7 @@ class PrivacyPage extends React.Component {
                                         defaultMessage="Allow prompts again"
                                         id="mw.settingsModal.unblockProject"
                                     />
-                                </button>
+                                </Button>
                             </div>
                         ))}
                     </div>

@@ -19,7 +19,6 @@ for (const key of Object.keys(ACCENT_MAP)) {
 const PageHeader = ({children}) => (
     <div className={styles.header}>
         {children}
-        <div className={styles.divider} />
     </div>
 );
 PageHeader.propTypes = {

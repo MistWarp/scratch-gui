@@ -1,8 +1,10 @@
+@import "../../css/units.css";
+
 .debugger-btn {
     width: 2rem;
     height: 2rem;
     padding: 0.375rem;
-    border-radius: 0.25rem;
+    border-radius: $radius;
     user-select: none;
     cursor: pointer;
     border: 0;

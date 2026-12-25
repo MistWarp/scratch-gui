@@ -1,3 +1,4 @@
+@import "../../css/units.css";
 @import "../../css/colors.css";
 
 .description {
@@ -10,7 +11,7 @@
     margin: 5px 0 8px 0;
     border: 1px solid $badge-border;
     background-color: $badge-background;
-    border-radius: 0.5rem;
+    border-radius: $radius;
 }
 
 .description a {

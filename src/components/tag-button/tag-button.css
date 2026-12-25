@@ -2,14 +2,15 @@
 @import "../../css/units.css";
 
 .tag-button {
-    padding: .625rem 1rem;
-    background: $looks-secondary;
-    border-radius: 1.375rem;
-    color: white;
-    font-size: 0.875rem;
-    font-weight: bold;
-    height: $library-filter-bar-height;
     box-sizing: border-box;
+    height: $control-height;
+    padding: 0 0.75rem;
+    border: 1px solid transparent;
+    border-radius: $radius;
+    background: transparent;
+    color: $text-primary;
+    font-size: 0.875rem;
+    font-weight: 600;
 }
 
 .tag-button-icon {
@@ -18,5 +19,11 @@
 }
 
 .active {
-    background: $data-primary;
+    border-color: $looks-secondary;
+    background: $ui-modal-background;
+    color: $accent-text;
+}
+
+.tag-button:hover:not(.active) {
+    background: $ui-black-transparent;
 }

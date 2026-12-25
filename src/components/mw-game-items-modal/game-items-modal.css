@@ -1,3 +1,4 @@
+@import "../../css/units.css";
 @import "../../css/colors.css";
 @import "../../css/z-index.css";
 
@@ -22,34 +23,34 @@
 
 .tabs {
     display: flex;
-    gap: 0.5rem;
-    border-bottom: 1px solid $ui-black-transparent;
-    padding-bottom: 0.5rem;
+    gap: 0.25rem;
     flex-shrink: 0;
 }
 
 .tab {
-    padding: 0.5rem 1rem;
-    border-radius: 6px;
+    padding: 0 0.75rem;
+    border-radius: $radius;
     border: 1px solid transparent;
     background: transparent;
     color: $text-primary;
-    font-size: 0.875rem;
+    font-size: $text-body;
     font-weight: 600;
     cursor: pointer;
     transition: background 0.15s, border-color 0.15s, color 0.15s;
     display: flex;
     align-items: center;
     gap: 0.4rem;
+    height: $control-height;
+    box-sizing: border-box;
 }
 
 .tab:hover {
-    background: $ui-tertiary;
+    background: $ui-black-transparent;
 }
 
 .tab-selected {
-    border-color: color-mix(in srgb, $motion-primary 40%, transparent);
-    background: color-mix(in srgb, $motion-primary 12%, transparent);
+    border-color: $looks-secondary;
+    background: $ui-modal-background;
     color: $accent-text;
 }
 
@@ -70,65 +71,8 @@
 
 .section-title {
     margin: 0;
-    font-size: 1.1rem;
+    font-size: $text-title;
     font-weight: 700;
-}
-
-.button-primary {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.45rem 0.9rem;
-    background: $motion-primary;
-    color: #ffffff;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: opacity 0.15s;
-    font-size: 0.875rem;
-    font-weight: 600;
-}
-
-.button-primary:hover {
-    opacity: 0.9;
-}
-
-.button-secondary {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.45rem 0.9rem;
-    background: $ui-tertiary;
-    color: $text-primary;
-    border: 1px solid $ui-black-transparent;
-    border-radius: 6px;
-    font-size: 0.85rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.15s;
-}
-
-.button-secondary:hover {
-    background: color-mix(in srgb, $ui-tertiary 80%, black);
-}
-
-.button-danger {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.35rem 0.65rem;
-    background: transparent;
-    color: #e5484d;
-    border: 1px solid color-mix(in srgb, #e5484d 30%, transparent);
-    border-radius: 6px;
-    font-size: 0.8rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.15s;
-}
-
-.button-danger:hover {
-    background: color-mix(in srgb, #e5484d 12%, transparent);
 }
 
 .product-grid {
@@ -139,8 +83,8 @@
 
 .product-card {
     border: 1px solid $ui-black-transparent;
-    background: $ui-primary;
-    border-radius: 8px;
+    background: transparent;
+    border-radius: $radius;
     padding: 0.9rem;
     display: flex;
     flex-direction: column;
@@ -149,7 +93,7 @@
 }
 
 .product-card:hover {
-    border-color: color-mix(in srgb, $motion-primary 50%, transparent);
+    border-color: $looks-secondary;
 }
 
 .product-header {
@@ -161,7 +105,7 @@
 .product-icon {
     width: 44px;
     height: 44px;
-    border-radius: 8px;
+    border-radius: $radius;
     background: $ui-tertiary;
     object-fit: contain;
     display: grid;
@@ -179,15 +123,15 @@
 
 .product-name {
     font-weight: 700;
-    font-size: 0.95rem;
+    font-size: $text-title;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
 .product-id {
-    font-size: 0.75rem;
-    color: $text-primary-transparent;
+    font-size: $text-small;
+    color: color-mix(in srgb, $text-primary 80%, transparent);
     font-family: monospace;
     white-space: nowrap;
     overflow: hidden;
@@ -198,15 +142,11 @@
     display: flex;
     gap: 0.5rem;
     margin-top: auto;
-    padding-top: 0.4rem;
-    border-top: 1px solid color-mix(in srgb, $ui-black-transparent 50%, transparent);
 }
 
 .form-card {
-    border: 1px solid $ui-black-transparent;
-    background: $ui-primary;
-    border-radius: 8px;
-    padding: 1.25rem;
+    border-radius: $radius;
+    padding: 0;
     display: flex;
     flex-direction: column;
     gap: 1rem;
@@ -220,24 +160,25 @@
 }
 
 .form-label {
-    font-size: 0.8rem;
+    font-size: $text-body;
     font-weight: 600;
-    color: $text-primary-transparent;
 }
 
 .form-input {
-    padding: 0.5rem 0.75rem;
-    border-radius: 6px;
+    box-sizing: border-box;
+    height: $control-height;
+    padding: 0 0.75rem;
     border: 1px solid $ui-black-transparent;
-    background: $ui-modal-background;
-    color: $text-primary;
-    font-size: 0.875rem;
+    border-radius: $radius;
     outline: none;
-    transition: border-color 0.15s;
+    background: $input-background;
+    color: $text-primary;
+    font-size: $text-body;
 }
 
 .form-input:focus {
-    border-color: $motion-primary;
+    border-color: $looks-secondary;
+    box-shadow: 0 0 0 0.1875rem $looks-transparent;
 }
 
 .icon-upload-area {
@@ -249,8 +190,8 @@
 .icon-preview-box {
     width: 64px;
     height: 64px;
-    border-radius: 8px;
-    background: $ui-modal-background;
+    border-radius: $radius;
+    background: transparent;
     border: 1px dashed $ui-black-transparent;
     display: grid;
     place-items: center;
@@ -272,8 +213,7 @@
     gap: 0.5rem;
     padding: 2.5rem 1rem;
     text-align: center;
-    color: $text-primary-transparent;
-    border: 1px dashed $ui-black-transparent;
-    border-radius: 8px;
-    background: color-mix(in srgb, $ui-primary 50%, transparent);
+    color: color-mix(in srgb, $text-primary 80%, transparent);
+    font-size: $text-body;
+    flex: 1;
 }

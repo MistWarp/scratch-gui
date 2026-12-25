@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import React from 'react';
 import {FormattedMessage} from 'react-intl';
 import {connect} from 'react-redux';
+import Button from '../button/button.jsx';
 
 import Box from '../box/box.jsx';
 import Input from '../forms/input.jsx';
@@ -93,9 +94,9 @@ export class UnconnectedWallpaperPage extends React.Component {
                             value={this.state.url}
                             onChange={this.handleUrlChange}
                         />
-                        <button
+                        <Button
                             type="submit"
-                            className={styles.button}
+                            variant="primary"
                             disabled={!this.state.url.trim()}
                         >
                             <FormattedMessage
@@ -103,7 +104,7 @@ export class UnconnectedWallpaperPage extends React.Component {
                                 description="Button to add wallpaper"
                                 id="tw.wallpaper.add"
                             />
-                        </button>
+                        </Button>
                     </div>
                 </form>
 

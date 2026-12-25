@@ -2,6 +2,7 @@ import PropTypes from 'prop-types';
 import React from 'react';
 import {FormattedMessage} from 'react-intl';
 import {connect} from 'react-redux';
+import Button from '../button/button.jsx';
 
 import Box from '../box/box.jsx';
 import {Theme} from '../../lib/themes/index.js';
@@ -107,9 +108,8 @@ class UnconnectedFontsPage extends React.Component {
                             />
                         </p>
                     )}
-                    <button
-                        type="button"
-                        className={styles.button}
+                    <Button
+                        variant="primary"
                         onClick={this.handleOpenFontsWindow}
                     >
                         <FormattedMessage
@@ -117,7 +117,7 @@ class UnconnectedFontsPage extends React.Component {
                             description="Button to open the fonts manager window"
                             id="tw.fonts.addFont"
                         />
-                    </button>
+                    </Button>
                 </div>
                 <div className={styles.setting}>
                     <div className={styles.textSettingLabel}>

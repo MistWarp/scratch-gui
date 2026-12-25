@@ -1,6 +1,7 @@
 import {defineMessages, FormattedMessage, intlShape, injectIntl} from 'react-intl';
 import PropTypes from 'prop-types';
 import React from 'react';
+import Button from '../button/button.jsx';
 import classNames from 'classnames';
 import bindAll from 'lodash.bindall';
 import Box from '../box/box.jsx';
@@ -756,17 +757,16 @@ const StoreProjectOptions = ({
 }) => (
     <div className={styles.setting}>
         <div>
-            <button
-                type="button"
+            <Button
                 onClick={onStoreProjectOptions}
-                className={styles.button}
+                variant="primary"
             >
                 <FormattedMessage
                     defaultMessage="Store settings in project"
                     description="Button in settings modal"
                     id="tw.settingsModal.storeProjectOptions"
                 />
-            </button>
+            </Button>
             <p>
                 <FormattedMessage
                     // eslint-disable-next-line max-len

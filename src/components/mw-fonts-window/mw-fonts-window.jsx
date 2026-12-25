@@ -2,6 +2,7 @@ import PropTypes from 'prop-types';
 import React from 'react';
 import {defineMessages, FormattedMessage, injectIntl, intlShape} from 'react-intl';
 import {connect} from 'react-redux';
+import Button from '../button/button.jsx';
 import classNames from 'classnames';
 
 import {Theme} from '../../lib/themes/index.js';
@@ -16,6 +17,7 @@ import {
 } from '../../lib/themes/google-fonts.js';
 import {RotateCcw, Globe, Monitor, Check, History} from 'lucide-react';
 
+import windowStyles from '../../css/window.css';
 import styles from '../menu-bar/settings-menu.css';
 import localFontsStyles from '../tw-fonts-modal/fonts-modal.css';
 import AddSystemFont from '../tw-fonts-modal/add-system-font.jsx';
@@ -77,9 +79,8 @@ const SelectedFontDisplay = ({selectedFont, onReset, onRemove}) => (
                     id="tw.fonts.selectedFont"
                 />
             </div>
-            <button
-                type="button"
-                className={styles.resetButton}
+            <Button
+                variant="secondary"
                 onClick={onReset}
                 title="Reset to default font"
             >
@@ -91,7 +92,7 @@ const SelectedFontDisplay = ({selectedFont, onReset, onRemove}) => (
                     defaultMessage="Reset"
                     id="tw.fonts.reset"
                 />
-            </button>
+            </Button>
         </div>
         <div className={styles.selectedFontsList}>
             {selectedFont ? (
@@ -351,7 +352,7 @@ class MWFontsWindow extends React.Component {
                                 defaultMessage="Add a system font"
                                 id="tw.fonts.system1"
                             /></div>
-                            <div className={localFontsStyles.openButtonTextSub}><FormattedMessage
+                            <div className={windowStyles.hint}><FormattedMessage
                                 defaultMessage="May work in Scratch, but will not appear correctly for everyone."
                                 id="tw.fonts.system2"
                             /></div>
@@ -373,7 +374,7 @@ class MWFontsWindow extends React.Component {
                                 defaultMessage="Add font from a file"
                                 id="tw.fonts.custom1"
                             /></div>
-                            <div className={localFontsStyles.openButtonTextSub}>
+                            <div className={windowStyles.hint}>
                                 <FormattedMessage
                                     defaultMessage="Usually will not work in Scratch. Supported formats: {formats}."
                                     id="tw.fonts.custom2"
@@ -492,9 +493,8 @@ class MWFontsWindow extends React.Component {
                             onChange={this.handleSystemFontInputChange}
                             onKeyDown={this.handleSystemInputKeyDown}
                         />
-                        <button
-                            type="button"
-                            className={styles.addButton}
+                        <Button
+                            variant="primary"
                             onClick={this.handleAddSystemFont}
                             disabled={!this.state.systemFontInput.trim()}
                         >
@@ -506,7 +506,7 @@ class MWFontsWindow extends React.Component {
                                 defaultMessage="Use"
                                 id="mw.fonts.useLocalFont"
                             />
-                        </button>
+                        </Button>
                     </div>
                     {this.renderLocalFontsManager()}
                 </FontSection>

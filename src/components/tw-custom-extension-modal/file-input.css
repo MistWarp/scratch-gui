@@ -1,17 +1,21 @@
+@import "../../css/units.css";
 @import "../../css/colors.css";
 
 .container {
+    box-sizing: border-box;
     display: block;
-    position: relative;
-    padding: 1rem;
-    margin: 1rem 0;
-    text-align: center;
-    border: 4px dashed $ui-tertiary;
-    border-radius: 5px;
-    cursor: pointer;
-    background: none;
     width: 100%;
+    padding: 1.5rem 1rem;
+    border: 1px dashed color-mix(in srgb, $text-primary 35%, transparent);
+    border-radius: $radius;
+    background: none;
+    color: $text-primary;
+    font: inherit;
+    text-align: center;
+    overflow-wrap: anywhere;
+    cursor: pointer;
 }
-.container:focus-within {
+.container:hover:not(:disabled),
+.container:focus-visible {
     border-color: $looks-secondary;
 }

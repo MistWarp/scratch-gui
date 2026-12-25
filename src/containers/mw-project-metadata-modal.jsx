@@ -172,7 +172,6 @@ Row.propTypes = {
 const Header = ({children}) => (
     <div className={styles.header}>
         <h2>{children}</h2>
-        <div className={styles.divider} />
     </div>
 );
 

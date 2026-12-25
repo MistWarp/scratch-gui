@@ -1,8 +1,9 @@
 import {defineMessages, FormattedMessage} from 'react-intl';
 import PropTypes from 'prop-types';
 import React from 'react';
+import Button from '../button/button.jsx';
 import Modal from '../../containers/windowed-modal.jsx';
-import styles from './simple-dialog.css';
+import windowStyles from '../../css/window.css';
 
 const messages = defineMessages({
     ok: {
@@ -60,9 +61,8 @@ class SimpleDialogComponent extends React.Component {
         return (
             <Modal
                 fitContent
-                width={600}
+                width={440}
                 modal
-                className={styles.modalContent}
                 onRequestClose={this.props.onCancel}
                 contentLabel={title}
                 id="simpleDialog"
@@ -70,10 +70,9 @@ class SimpleDialogComponent extends React.Component {
                 aria-modal="true"
                 aria-labelledby="simpleDialog-title"
             >
-                <div className={styles.body}>
+                <div className={windowStyles.body}>
                     <p
                         id="simpleDialog-title"
-                        className={styles.message}
                         role="alert"
                     >
                         {message}
@@ -84,7 +83,7 @@ class SimpleDialogComponent extends React.Component {
                             ref={ref => {
                                 this.inputRef = ref;
                             }}
-                            className={styles.input}
+                            className={windowStyles.input}
                             type="text"
                             value={this.state.inputValue}
                             onChange={this.handleInputChange}
@@ -94,36 +93,33 @@ class SimpleDialogComponent extends React.Component {
                     )}
 
                     <div
-                        className={styles.buttonRow}
+                        className={windowStyles.footer}
                         role="group"
                         aria-label="Dialog actions"
                     >
                         {(isConfirm || isPrompt) && (
-                            <button
-                                className={styles.cancelButton}
+                            <Button
+                                variant="secondary"
                                 onClick={this.props.onCancel}
-                                type="button"
                             >
                                 <FormattedMessage {...messages.cancel} />
-                            </button>
+                            </Button>
                         )}
                         {choices ? choices.map(choice => (
-                            <button
+                            <Button
                                 key={choice.value}
-                                className={styles.okButton}
+                                variant="primary"
                                 onClick={this.handleChoice}
                                 value={choice.value}
-                                type="button"
                             >
                                 {choice.label}
-                            </button>
-                        )) : <button
-                            className={styles.okButton}
+                            </Button>
+                        )) : <Button
+                            variant="primary"
                             onClick={this.handleConfirm}
-                            type="button"
                         >
                             <FormattedMessage {...messages.ok} />
-                        </button>}
+                        </Button>}
                     </div>
                 </div>
             </Modal>

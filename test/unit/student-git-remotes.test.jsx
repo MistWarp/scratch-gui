@@ -78,7 +78,7 @@ describe('git remotes for class accounts', () => {
         expect(navigationViews(modal)).toEqual([]);
         const empty = shallow(modal.renderContent());
         expect(empty.find('input')).toHaveLength(0);
-        empty.find('button').simulate('click');
+        empty.find('ButtonComponent').simulate('click');
         expect(onRefresh).toHaveBeenCalledTimes(1);
     });
 
@@ -87,7 +87,7 @@ describe('git remotes for class accounts', () => {
         const empty = shallow(modal.renderNotInitialized());
         expect(empty.find('input')).toHaveLength(0);
         expect(empty.text()).not.toContain('clone');
-        expect(empty.find('button')).toHaveLength(1);
+        expect(empty.find('ButtonComponent')).toHaveLength(1);
     });
 
     test('everyone else keeps remotes and cloning', () => {

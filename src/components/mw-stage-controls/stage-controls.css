@@ -1,3 +1,4 @@
+@import "../../css/units.css";
 @import "../../css/z-index.css";
 
 .extras {
@@ -73,7 +74,7 @@
     appearance: none;
     width: 50px;
     height: 6px;
-    border-radius: 3px;
+    border-radius: $radius-small;
     background-color: #de91de;
     cursor: pointer;
 }
@@ -121,7 +122,7 @@
     width: 220px;
     background: var(--ui-modal-background, var(--ui-primary, #fff));
     border: 1px solid var(--ui-black-transparent, rgba(0, 0, 0, 0.15));
-    border-radius: 12px;
+    border-radius: $radius;
     padding: 6px;
     box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16), 0 2px 8px rgba(0, 0, 0, 0.08);
     z-index: $z-index-toast;
@@ -138,7 +139,7 @@
 
 .screenshot-preview-image {
     height: 140px;
-    border-radius: 8px;
+    border-radius: $radius;
     overflow: hidden;
     background: var(--ui-black-transparent, rgba(0, 0, 0, 0.06));
     display: flex;

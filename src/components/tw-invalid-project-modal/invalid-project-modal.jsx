@@ -1,8 +1,10 @@
+import classNames from 'classnames';
 import {defineMessages, FormattedMessage, intlShape, injectIntl} from 'react-intl';
 import PropTypes from 'prop-types';
 import React from 'react';
+import Button from '../button/button.jsx';
 import Modal from '../../containers/windowed-modal.jsx';
-import styles from './invalid-project-modal.css';
+import windowStyles from '../../css/window.css';
 
 const messages = defineMessages({
     title: {
@@ -33,12 +35,13 @@ const isJSONValidationError = error => errorMatches(error, /validationError/);
 const InvalidProjectModal = props => (
     <Modal
         modal
-        className={styles.modalContent}
+        fitContent
+        width={480}
         onRequestClose={props.onClose}
         contentLabel={props.intl.formatMessage(messages.title)}
         id="invalidProjectModal"
     >
-        <div className={styles.body}>
+        <div className={windowStyles.body}>
             <p>
                 <FormattedMessage
                     defaultMessage="Could not load project:"
@@ -49,7 +52,7 @@ const InvalidProjectModal = props => (
             </p>
 
             <textarea
-                className={styles.error}
+                className={classNames(windowStyles.textarea, windowStyles.code)}
                 readOnly
                 autoComplete="off"
                 spellCheck={false}
@@ -119,18 +122,19 @@ const InvalidProjectModal = props => (
                 />
             </p>
 
-            <button
-                type="button"
-                className={styles.button}
-                onClick={props.onClickRestorePoints}
-            >
-                <FormattedMessage
-                    defaultMessage="View device backups"
-                    // eslint-disable-next-line max-len
-                    description="Part of modal that appears when a project could not be loaded. This is a button that opens the restore point menu."
-                    id="tw.invalidProject.restorePoints"
-                />
-            </button>
+            <div className={windowStyles.footer}>
+                <Button
+                    variant="primary"
+                    onClick={props.onClickRestorePoints}
+                >
+                    <FormattedMessage
+                        defaultMessage="View device backups"
+                        // eslint-disable-next-line max-len
+                        description="Part of modal that appears when a project could not be loaded. This is a button that opens the restore point menu."
+                        id="tw.invalidProject.restorePoints"
+                    />
+                </Button>
+            </div>
         </div>
     </Modal>
 );

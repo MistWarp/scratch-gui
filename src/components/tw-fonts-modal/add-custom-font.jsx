@@ -2,7 +2,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import {injectIntl, intlShape, defineMessages, FormattedMessage} from 'react-intl';
 import bindAll from 'lodash.bindall';
-import styles from './fonts-modal.css';
+import windowStyles from '../../css/window.css';
 import LoadTemporaryFont from './load-temporary-font.jsx';
 import FontName from './font-name.jsx';
 import FontPlayground from './font-playground.jsx';
@@ -177,13 +177,12 @@ class AddCustomFont extends React.Component {
                 <input
                     type="file"
                     onChange={this.handleChangeFile}
-                    className={styles.fileInput}
                     accept={FONT_FORMATS.map(ext => `.${ext}`).join(',')}
                     disabled={this.state.loading}
                 />
 
                 {this.state.error && (
-                    <div className={styles.errorMessage}>{this.state.error}</div>
+                    <div className={windowStyles.error}>{this.state.error}</div>
                 )}
 
                 {this.state.file && (

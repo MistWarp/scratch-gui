@@ -1,10 +1,11 @@
 import {defineMessages, FormattedMessage, intlShape, injectIntl} from 'react-intl';
 import PropTypes from 'prop-types';
 import React from 'react';
+import Button from '../button/button.jsx';
 import Box from '../box/box.jsx';
 import Modal from '../../containers/windowed-modal.jsx';
-import classNames from 'classnames';
 
+import windowStyles from '../../css/window.css';
 import styles from './username-modal.css';
 import isScratchDesktop from '../../lib/utils/isScratchDesktop.js';
 import {APP_NAME} from '../../lib/constants/brand.js';
@@ -19,18 +20,17 @@ const messages = defineMessages({
 
 const UsernameModalComponent = props => (
     <Modal
-        className={styles.modalContent}
         onRequestClose={props.onCancel}
         contentLabel={props.intl.formatMessage(messages.title)}
         id="usernameModal"
         resizable={false}
         maximizable={false}
-        width={550}
-        height={400}
+        fitContent
+        width={440}
     >
-        <Box className={styles.body}>
+        <Box className={windowStyles.body}>
             {props.mustChangeUsername && <React.Fragment>
-                <p className={classNames(styles.helpText, styles.mustChange)}>
+                <p className={styles.mustChange}>
                     <FormattedMessage
                         // eslint-disable-next-line max-len
                         defaultMessage="Sorry, the cloud variable server thinks your username may be unsafe. Please change it to something else or {resetIt}."
@@ -55,7 +55,7 @@ const UsernameModalComponent = props => (
                 </p>
             </React.Fragment>}
             {isScratchDesktop() ? (
-                <p className={styles.helpText}>
+                <p className={windowStyles.hint}>
                     <FormattedMessage
                         defaultMessage="New username:"
                         description="Appears in the username changing modal in the desktop app"
@@ -63,22 +63,20 @@ const UsernameModalComponent = props => (
                     />
                 </p>
             ) : null}
-            <Box>
-                <input
-                    autoFocus
-                    className={styles.textInput}
-                    value={props.value}
-                    onChange={props.onChange}
-                    onFocus={props.onFocus}
-                    onKeyPress={props.onKeyPress}
-                    pattern="[@a-zA-Z0-9_\-]*"
-                    maxLength="20"
-                    spellCheck="false"
-                />
-            </Box>
+            <input
+                autoFocus
+                className={windowStyles.input}
+                value={props.value}
+                onChange={props.onChange}
+                onFocus={props.onFocus}
+                onKeyPress={props.onKeyPress}
+                pattern="[@a-zA-Z0-9_\-]*"
+                maxLength="20"
+                spellCheck="false"
+            />
             {props.roturUsername ? (
                 <React.Fragment>
-                    <p className={styles.helpText}>
+                    <p className={windowStyles.hint}>
                         <FormattedMessage
                             // eslint-disable-next-line max-len
                             defaultMessage="You are signed in as {handle}. A name set here overrides {handle} inside projects — in the username block and in cloud variables."
@@ -89,7 +87,7 @@ const UsernameModalComponent = props => (
                             }}
                         />
                     </p>
-                    <p className={styles.helpText}>
+                    <p className={windowStyles.hint}>
                         <FormattedMessage
                             // eslint-disable-next-line max-len
                             defaultMessage="Online in {APP_NAME}, such as in collaboration rooms, other people always see you as {handle}; the name here is only used as a fallback when you are signed out. It is saved to your account rather than this browser, so it follows you to every device you sign in on. Reset goes back to {handle}."
@@ -106,7 +104,7 @@ const UsernameModalComponent = props => (
                 null
             ) : (
                 <React.Fragment>
-                    <p className={styles.helpText}>
+                    <p className={windowStyles.hint}>
                         <FormattedMessage
                             // eslint-disable-next-line max-len
                             defaultMessage="This value will be stored in your browser's storage. It may be logged when you interact with projects that contain cloud variables."
@@ -114,7 +112,7 @@ const UsernameModalComponent = props => (
                             id="tw.usernameModal.help"
                         />
                     </p>
-                    <p className={styles.helpText}>
+                    <p className={windowStyles.hint}>
                         <FormattedMessage
                             // eslint-disable-next-line max-len
                             defaultMessage="Values that do not correspond to a valid Scratch account will typically be rejected by the cloud variable server. We recommend leaving it as-is or changing it to your Scratch username."
@@ -124,10 +122,9 @@ const UsernameModalComponent = props => (
                     </p>
                 </React.Fragment>
             ))}
-            <Box className={styles.buttonRow}>
-                <button
-                    type="button"
-                    className={styles.cancelButton}
+            <Box className={windowStyles.footer}>
+                <Button
+                    variant="secondary"
                     onClick={props.onReset}
                 >
                     {props.roturUsername ? (
@@ -144,10 +141,9 @@ const UsernameModalComponent = props => (
                             id="tw.usernameModal.reset"
                         />
                     )}
-                </button>
-                <button
-                    type="button"
-                    className={styles.cancelButton}
+                </Button>
+                <Button
+                    variant="secondary"
                     onClick={props.onCancel}
                 >
                     <FormattedMessage
@@ -155,10 +151,9 @@ const UsernameModalComponent = props => (
                         description="Button in prompt for cancelling the dialog"
                         id="gui.prompt.cancel"
                     />
-                </button>
-                <button
-                    type="button"
-                    className={styles.okButton}
+                </Button>
+                <Button
+                    variant="primary"
                     onClick={props.onOk}
                     disabled={!props.valueValid}
                 >
@@ -167,7 +162,7 @@ const UsernameModalComponent = props => (
                         description="Button in prompt for confirming the dialog"
                         id="gui.prompt.ok"
                     />
-                </button>
+                </Button>
             </Box>
         </Box>
     </Modal>

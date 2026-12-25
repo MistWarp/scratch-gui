@@ -1,10 +1,12 @@
+import classNames from 'classnames';
 import {defineMessages, FormattedMessage, intlShape, injectIntl} from 'react-intl';
 import PropTypes from 'prop-types';
 import React from 'react';
+import Button from '../button/button.jsx';
 import Box from '../box/box.jsx';
 import Modal from '../../containers/windowed-modal.jsx';
 import FileInput from './file-input.jsx';
-import styles from './custom-extension-modal.css';
+import windowStyles from '../../css/window.css';
 
 const messages = defineMessages({
     title: {
@@ -16,22 +18,22 @@ const messages = defineMessages({
 
 const CustomExtensionModal = props => (
     <Modal
-        className={styles.modalContent}
+        fitContent
+        width={520}
         onRequestClose={props.onClose}
         contentLabel={props.intl.formatMessage(messages.title)}
         id="customExtensionModal"
     >
         <Box
-            className={styles.body}
+            className={windowStyles.body}
             onDragOver={props.onDragOver}
             onDragLeave={props.onDragLeave}
             onDrop={props.onDrop}
         >
-            <div className={styles.typeSelectorContainer}>
+            <div className={windowStyles.tabs}>
                 <button
                     type="button"
-                    className={styles.typeSelectorButton}
-                    data-active={props.type === 'url'}
+                    className={windowStyles.tab}
                     aria-pressed={props.type === 'url'}
                     disabled={props.loading}
                     onClick={props.onSwitchToURL}
@@ -45,8 +47,7 @@ const CustomExtensionModal = props => (
                 </button>
                 <button
                     type="button"
-                    className={styles.typeSelectorButton}
-                    data-active={props.type === 'file'}
+                    className={windowStyles.tab}
                     aria-pressed={props.type === 'file'}
                     disabled={props.loading}
                     onClick={props.onSwitchToFile}
@@ -60,8 +61,7 @@ const CustomExtensionModal = props => (
                 </button>
                 <button
                     type="button"
-                    className={styles.typeSelectorButton}
-                    data-active={props.type === 'text'}
+                    className={windowStyles.tab}
                     aria-pressed={props.type === 'text'}
                     disabled={props.loading}
                     onClick={props.onSwitchToText}
@@ -86,7 +86,7 @@ const CustomExtensionModal = props => (
                     </p>
                     <input
                         type="text"
-                        className={styles.urlInput}
+                        className={windowStyles.input}
                         value={props.url}
                         disabled={props.loading}
                         onChange={props.onChangeURL}
@@ -121,7 +121,7 @@ const CustomExtensionModal = props => (
                         />
                     </p>
                     <textarea
-                        className={styles.textCodeInput}
+                        className={classNames(windowStyles.textarea, windowStyles.code)}
                         placeholder={'class Extension {\n  // ...\n}\nScratch.extensions.register(new Extension());'}
                         value={props.text}
                         disabled={props.loading}
@@ -132,7 +132,7 @@ const CustomExtensionModal = props => (
                 </React.Fragment>
             )}
 
-            <p className={styles.trustedExtension}>
+            <p className={windowStyles.warning}>
                 <FormattedMessage
                     // eslint-disable-next-line max-len
                     defaultMessage="Ensure you trust this source with your computer and all your user's computers, this will be loaded unsandboxed"
@@ -142,16 +142,15 @@ const CustomExtensionModal = props => (
             </p>
 
             {props.error && (
-                <p className={styles.loadError}>
+                <p className={windowStyles.error}>
                     {props.error}
                 </p>
             )}
 
-            <div className={styles.buttonRow}>
+            <div className={windowStyles.footer}>
                 {props.type === 'text' && props.onOpenInEditor ? (
-                    <button
-                        type="button"
-                        className={styles.openInEditorButton}
+                    <Button
+                        variant="secondary"
                         onClick={props.onOpenInEditor}
                         disabled={!props.text.trim() || props.loading}
                     >
@@ -160,11 +159,10 @@ const CustomExtensionModal = props => (
                             description="Button that opens the pasted code in the extension editor"
                             id="mw.extensionDev.openInEditor"
                         />
-                    </button>
+                    </Button>
                 ) : null}
-                <button
-                    type="button"
-                    className={styles.loadButton}
+                <Button
+                    variant="primary"
                     onClick={props.onLoadExtension}
                     disabled={!props.canLoadExtension || props.loading}
                 >
@@ -181,7 +179,7 @@ const CustomExtensionModal = props => (
                             id="tw.customExtensionModal.load"
                         />
                     )}
-                </button>
+                </Button>
             </div>
         </Box>
     </Modal>

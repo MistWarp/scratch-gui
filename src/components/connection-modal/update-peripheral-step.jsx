@@ -3,6 +3,7 @@ import {FormattedMessage} from 'react-intl';
 import PropTypes from 'prop-types';
 import classNames from 'classnames';
 import React from 'react';
+import Button from '../button/button.jsx';
 import bindAll from 'lodash.bindall';
 import keyMirror from 'keymirror';
 
@@ -207,13 +208,12 @@ class UpdatePeripheralStep extends React.Component {
                     }
                     {!showSendUpdate &&
                         <Box className={classNames(styles.bottomAreaItem, styles.buttonRow)}>
-                            <button
-                                type="button"
-                                className={styles.connectionButton}
+                            <Button
+                                variant="primary"
                                 onClick={this.props.onScanning}
                             >
                                 <img
-                                    className={classNames(styles.buttonIconLeft, styles.buttonIconBack)}
+                                    className={styles.buttonIconBack}
                                     src={backIcon}
                                     draggable={false}
                                 />
@@ -222,11 +222,10 @@ class UpdatePeripheralStep extends React.Component {
                                     description="Button to leave the peripheral update process"
                                     id="gui.connection.updatePeripheral.goBackButton"
                                 />
-                            </button>
+                            </Button>
                             {(showGetReady || showBadResults) &&
-                                <button
-                                    type="button"
-                                    className={styles.connectionButton}
+                                <Button
+                                    variant="primary"
                                     onClick={this.handleSendUpdate}
                                 >
                                     {showGetReady &&
@@ -244,11 +243,10 @@ class UpdatePeripheralStep extends React.Component {
                                         />
                                     }
                                     <img
-                                        className={styles.buttonIconRight}
                                         src={sendUpdateGlyph}
                                         draggable={false}
                                     />
-                                </button>
+                                </Button>
                             }
                         </Box>
                     }

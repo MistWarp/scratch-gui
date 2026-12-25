@@ -1,3 +1,4 @@
+@import "../../css/units.css";
 @import "../../css/colors.css";
 
 .window {
@@ -20,7 +21,7 @@
     padding: 0.9rem;
     margin-bottom: 1rem;
     border: 1px solid $ui-black-transparent;
-    border-radius: 0.65rem;
+    border-radius: $radius;
     background: $ui-primary;
 }
 
@@ -37,7 +38,7 @@
 
 .intro span {
     color: color-mix(in srgb, $text-primary 68%, transparent);
-    font-size: 0.8rem;
+    font-size: $text-small;
     line-height: 1.4;
 }
 
@@ -45,7 +46,7 @@
     padding: 0.9rem;
     margin-bottom: 0.8rem;
     border: 1px solid $ui-black-transparent;
-    border-radius: 0.65rem;
+    border-radius: $radius;
     background: $ui-primary;
 }
 
@@ -54,7 +55,7 @@
     align-items: center;
     gap: 0.45rem;
     margin: 0 0 0.75rem;
-    font-size: 0.875rem;
+    font-size: $text-body;
 }
 
 .section h3 svg {
@@ -71,7 +72,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
-    font-size: 0.78rem;
+    font-size: $text-small;
     font-weight: 600;
 }
 
@@ -80,7 +81,7 @@
     align-items: center;
     overflow: hidden;
     border: 1px solid $ui-black-transparent;
-    border-radius: 0.5rem;
+    border-radius: $radius;
     background: $ui-modal-background;
 }
 
@@ -103,7 +104,7 @@
 .input-with-unit span {
     padding-right: 0.65rem;
     color: color-mix(in srgb, $text-primary 55%, transparent);
-    font-size: 0.72rem;
+    font-size: $text-small;
     font-weight: 400;
 }
 
@@ -114,7 +115,7 @@
     min-height: 2rem;
     color: $text-primary;
     cursor: pointer;
-    font-size: 0.82rem;
+    font-size: $text-body;
 }
 
 .toggle-row + .toggle-row {
@@ -146,10 +147,10 @@
     gap: 0.5rem;
     padding: 0.7rem 0.8rem;
     margin: 0.75rem 0;
-    border-radius: 0.55rem;
+    border-radius: $radius;
     background: color-mix(in srgb, $error-primary 12%, transparent);
     color: $text-primary;
-    font-size: 0.78rem;
+    font-size: $text-small;
     line-height: 1.35;
 }
 
@@ -176,14 +177,14 @@
 
 .status-page h2 {
     margin: 0.8rem 0 0.3rem;
-    font-size: 1.1rem;
+    font-size: $text-title;
 }
 
 .status-page > p {
     max-width: 22rem;
     margin: 0 0 1.5rem;
     color: color-mix(in srgb, $text-primary 65%, transparent);
-    font-size: 0.82rem;
+    font-size: $text-body;
     line-height: 1.45;
 }
 
@@ -206,7 +207,7 @@
     width: 100%;
     height: 0.45rem;
     overflow: hidden;
-    border-radius: 999px;
+    border-radius: $radius-round;
     background: $ui-secondary;
 }
 
@@ -233,7 +234,7 @@
     align-items: center;
     padding: 0.75rem;
     border: 1px solid $ui-black-transparent;
-    border-radius: 0.6rem;
+    border-radius: $radius;
     background: $ui-primary;
     text-align: left;
 }
@@ -245,11 +246,11 @@
 
 .stats span {
     color: color-mix(in srgb, $text-primary 60%, transparent);
-    font-size: 0.7rem;
+    font-size: $text-small;
 }
 
 .stats strong {
-    font-size: 0.82rem;
+    font-size: $text-body;
 }
 
 .status-page .actions {

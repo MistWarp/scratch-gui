@@ -2,10 +2,12 @@ import bindAll from 'lodash.bindall';
 import PropTypes from 'prop-types';
 import React from 'react';
 import {defineMessages, injectIntl, intlShape, FormattedMessage} from 'react-intl';
+import Button from '../button/button.jsx';
 
 import Box from '../box/box.jsx';
 import Modal from '../../containers/windowed-modal.jsx';
 
+import windowStyles from '../../css/window.css';
 import styles from './telemetry-modal.css';
 
 const messages = defineMessages({
@@ -127,8 +129,6 @@ class TelemetryModal extends React.PureComponent {
     }
     render () {
         const isUndecided = (typeof this.props.isTelemetryEnabled !== 'boolean');
-        const isOff = (this.props.isTelemetryEnabled === false);
-        const isOn = (this.props.isTelemetryEnabled === true);
         const settingWasUpdated = this.state.settingWasUpdatedTimer && (
             <FormattedMessage {...messages.settingWasUpdated} />
         );
@@ -138,17 +138,18 @@ class TelemetryModal extends React.PureComponent {
             contentLabel={this.props.intl.formatMessage(messages.label)}
             onRequestClose={this.handleCancel}
             className="telemetry-modal"
+            fitContent
+            width={560}
         >
             <div dir={this.props.isRtl ? 'rtl' : 'ltr'} >
                 <Box className={styles.illustration} />
 
-                <Box className={styles.body}>
+                <Box className={windowStyles.body}>
                     <p><FormattedMessage {...messages.bodyText1} /></p>
                     <p><FormattedMessage
                         {...messages.bodyText2}
                         values={{
                             privacyPolicyLink: (<a
-                                className={styles.privacyPolicyLink}
                                 href="https://scratch.mit.edu/privacy_policy/"
                                 onClick={this.props.onShowPrivacyPolicy}
                                 target="_blank"
@@ -159,7 +160,7 @@ class TelemetryModal extends React.PureComponent {
                         }}
                     /></p>
                     <Box className={styles.radioButtons}>
-                        <label className={isOn ? styles.labelSelected : null}>
+                        <label className={windowStyles.choice}>
                             <input
                                 name="optInOut"
                                 type="radio"
@@ -170,7 +171,7 @@ class TelemetryModal extends React.PureComponent {
                             />
                             <FormattedMessage {...messages.optInText} />
                         </label>
-                        <label className={isOff ? styles.labelSelected : null}>
+                        <label className={windowStyles.choice}>
                             <input
                                 name="optInOut"
                                 type="radio"
@@ -187,14 +188,13 @@ class TelemetryModal extends React.PureComponent {
                             className={styles.settingWasUpdated}
                             key={this.state.settingWasUpdatedTimer} // restart CSS fade when timer changes
                         >{settingWasUpdated}</span>
-                        <button
-                            type="button"
-                            className={styles.optIn}
+                        <Button
+                            variant="primary"
                             onClick={this.props.onRequestClose}
                             disabled={isUndecided}
                         >
                             <FormattedMessage {...messages.closeButton} />
-                        </button>
+                        </Button>
                     </Box>
                 </Box>
             </div>

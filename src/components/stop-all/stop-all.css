@@ -1,3 +1,4 @@
+@import "../../css/units.css";
 @import "../../css/colors.css";
 
 .stop-all {
@@ -9,7 +10,7 @@
     height: 2rem;
     padding: 0.375rem;
     border: 0;
-    border-radius: 0.25rem;
+    border-radius: $radius;
     background: transparent;
     user-select: none;
     cursor: pointer;

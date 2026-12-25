@@ -191,7 +191,7 @@
 
 .blocks :global(.mwCategoryDragGhost .scratchCategoryMenuItem) {
     background: $ui-white;
-    border-radius: 0.5rem;
+    border-radius: $radius;
     box-shadow: 0 0.25rem 0.75rem $ui-black-transparent, 0 0 0 1px $ui-black-transparent;
     animation: mw-category-lift 0.12s ease forwards;
 }
@@ -205,7 +205,7 @@
 
 .blocks :global(.scratchCategoryMenuItem.mwCategoryPressed) {
     background: $ui-tertiary;
-    border-radius: 0.5rem;
+    border-radius: $radius;
 }
 
 @keyframes mw-category-lift {

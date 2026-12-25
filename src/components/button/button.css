@@ -9,7 +9,7 @@
     font: inherit;
     text-decoration: none;
     cursor: pointer;
-    border-radius: $form-radius;
+    border-radius: $radius;
     font-weight: bold;
     display: flex;
     flex-direction: row;
@@ -46,11 +46,18 @@
     white-space: nowrap;
 }
 
+.variant-button .content {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+}
+
 .variant-button {
     box-sizing: border-box;
     justify-content: center;
     gap: 0.4rem;
-    height: 2rem;
+    height: $control-height;
     padding: 0 0.9rem;
     border: 1px solid transparent;
     font-size: 0.875rem;
@@ -60,13 +67,14 @@
     transition: background 0.12s ease, border-color 0.12s ease, filter 0.12s ease;
 }
 
-.variant-button .icon {
+[dir] .variant-button .icon {
+    margin: 0;
     width: 1rem;
     height: 1rem;
 }
 
 .size-medium {
-    height: 2rem;
+    height: $control-height;
     font-size: 0.875rem;
 }
 
@@ -108,6 +116,16 @@
 .variant-danger {
     background: $status-danger;
     color: white;
+}
+
+.variant-danger-outline {
+    background: transparent;
+    border-color: color-mix(in srgb, $status-danger 45%, transparent);
+    color: $status-danger;
+}
+
+.variant-danger-outline:hover:not(:disabled):not([aria-disabled="true"]) {
+    background: color-mix(in srgb, $status-danger 12%, transparent);
 }
 
 .variant-danger:hover:not(:disabled):not([aria-disabled="true"]) {

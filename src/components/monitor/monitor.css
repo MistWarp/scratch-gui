@@ -13,6 +13,7 @@
     transition: box-shadow 0.2s;
     pointer-events: all;
     overflow: hidden;
+    max-width: 100%;
 }
 
 .monitor:hover {
@@ -34,19 +35,31 @@
     font-weight: bold;
     text-align: center;
     margin: 0 5px;
+    max-width: 300px;
+    overflow: hidden;
+    overflow-wrap: break-word;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    align-self: center;
+    flex: none;
 }
 
 .value {
-    display: flex;
-    justify-content: center;
-    align-items: center;
+    align-self: center;
     min-width: 40px;
+    min-height: 0.875rem;
     text-align: center;
     margin: 0 5px;
     border-radius: calc($space / 2);
     padding: 0 2px;
     white-space: pre-wrap;
     transform: translateZ(0); /* Fixes flickering in Safari */
+}
+
+.unbroken-value {
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .large-value {
@@ -83,6 +96,14 @@
     font-weight: bold;
     color: $text-primary-default;
     width: 100%;
+}
+
+.list-header-text {
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
 }
 
 .list-body {

@@ -1,3 +1,4 @@
+@import "../../css/units.css";
 @import "../../css/colors.css";
 
 .layout {
@@ -21,24 +22,24 @@
 .page-header h1 {
     margin: 0;
     color: $text-primary;
-    font-size: 1.05rem;
+    font-size: $text-title;
     font-weight: 700;
 }
 
 .page-header p {
     margin: 0.2rem 0 0;
     color: color-mix(in srgb, $text-primary 62%, transparent);
-    font-size: 0.75rem;
+    font-size: $text-small;
 }
 
 .score-card {
     display: grid;
     padding: 1rem 1.25rem;
-    border-radius: 12px;
+    border-radius: $radius;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     gap: 1rem;
-    background: $ui-modal-inset;
+    border: 1px solid $ui-black-transparent;
 }
 
 .level-low {
@@ -69,7 +70,7 @@
 .score-ring::before {
     position: absolute;
     border-radius: 50%;
-    background: $ui-modal-inset;
+    background: $ui-modal-background;
     content: "";
     inset: 6px;
 }
@@ -83,7 +84,7 @@
 
 .score-center strong {
     color: $text-primary;
-    font-size: 1.25rem;
+    font-size: $text-large;
     font-variant-numeric: tabular-nums;
 }
 
@@ -102,13 +103,13 @@
 
 .score-label {
     color: color-mix(in srgb, $text-primary 62%, transparent);
-    font-size: 0.75rem;
+    font-size: $text-small;
     font-weight: 600;
 }
 
 .score-level {
     color: $text-primary;
-    font-size: 1rem;
+    font-size: $text-title;
     font-weight: 700;
 }
 
@@ -122,10 +123,10 @@
     display: flex;
     min-width: 0;
     padding: 0.75rem 0.85rem;
-    border-radius: 10px;
+    border-radius: $radius;
     flex-direction: column;
     gap: 0.1rem;
-    background: $ui-modal-inset;
+    border: 1px solid $ui-black-transparent;
 }
 
 .metric-icon {
@@ -135,7 +136,7 @@
 
 .metric-value {
     color: $text-primary;
-    font-size: 1.35rem;
+    font-size: $text-large;
     font-variant-numeric: tabular-nums;
     line-height: 1.1;
 }
@@ -143,7 +144,7 @@
 .metric-label {
     overflow: hidden;
     color: color-mix(in srgb, $text-primary 62%, transparent);
-    font-size: 0.75rem;
+    font-size: $text-small;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -160,17 +161,17 @@
     align-items: center;
     gap: 0.45rem;
     color: color-mix(in srgb, $text-primary 65%, transparent);
-    font-size: 0.75rem;
+    font-size: $text-small;
     font-weight: 700;
 }
 
 .bars {
     display: flex;
     padding: 0.9rem 1rem;
-    border-radius: 10px;
+    border-radius: $radius;
     flex-direction: column;
     gap: 0.55rem;
-    background: $ui-modal-inset;
+    border: 1px solid $ui-black-transparent;
 }
 
 .bar-row {
@@ -183,7 +184,7 @@
 .bar-label {
     overflow: hidden;
     color: $text-primary;
-    font-size: 0.75rem;
+    font-size: $text-small;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -192,7 +193,7 @@
     display: block;
     height: 6px;
     overflow: hidden;
-    border-radius: 999px;
+    border-radius: $radius-round;
     background: color-mix(in srgb, $text-primary 10%, transparent);
 }
 
@@ -206,7 +207,7 @@
 
 .bar-value {
     color: color-mix(in srgb, $text-primary 70%, transparent);
-    font-size: 0.75rem;
+    font-size: $text-small;
     font-variant-numeric: tabular-nums;
     text-align: right;
 }
@@ -220,10 +221,10 @@
 .recommendation {
     display: flex;
     padding: 0.75rem 0.85rem;
-    border-radius: 10px;
+    border-radius: $radius;
     align-items: flex-start;
     gap: 0.65rem;
-    background: $ui-modal-inset;
+    border: 1px solid $ui-black-transparent;
 }
 
 .recommendation > span {
@@ -235,13 +236,13 @@
 
 .recommendation strong {
     color: $text-primary;
-    font-size: 0.8125rem;
+    font-size: $text-body;
     font-weight: 600;
 }
 
 .recommendation small {
     color: color-mix(in srgb, $text-primary 62%, transparent);
-    font-size: 0.75rem;
+    font-size: $text-small;
     line-height: 1.4;
 }
 
@@ -266,7 +267,7 @@
     width: 100%;
     padding: 0.6rem 0.7rem;
     border: 0;
-    border-radius: 8px;
+    border-radius: $radius;
     grid-template-columns: auto minmax(0, 1fr) auto auto auto;
     align-items: center;
     gap: 0.6rem;
@@ -293,7 +294,7 @@ button.row {
     display: grid;
     width: 1.75rem;
     height: 1.75rem;
-    border-radius: 6px;
+    border-radius: $radius;
     place-items: center;
     background: $ui-tertiary;
     color: color-mix(in srgb, $text-primary 65%, transparent);
@@ -313,22 +314,22 @@ button.row {
 }
 
 .row-main strong {
-    font-size: 0.8125rem;
+    font-size: $text-body;
     font-weight: 600;
 }
 
 .row-main small {
     margin-top: 0.1rem;
     color: color-mix(in srgb, $text-primary 55%, transparent);
-    font-size: 0.6875rem;
+    font-size: $text-small;
 }
 
 .chip {
     padding: 0.2rem 0.45rem;
-    border-radius: 999px;
+    border-radius: $radius-round;
     background: $ui-tertiary;
     color: color-mix(in srgb, $text-primary 70%, transparent);
-    font-size: 0.6875rem;
+    font-size: $text-small;
     font-weight: 600;
     white-space: nowrap;
 }
@@ -344,12 +345,11 @@ button.row {
 .empty-state {
     display: flex;
     padding: 2.5rem 1rem;
-    border-radius: 12px;
+    border-radius: $radius;
     align-items: center;
     justify-content: center;
     flex-direction: column;
     gap: 0.5rem;
-    background: $ui-modal-inset;
     text-align: center;
 }
 
@@ -357,7 +357,7 @@ button.row {
     display: grid;
     width: 3rem;
     height: 3rem;
-    border-radius: 12px;
+    border-radius: $radius;
     place-items: center;
     background: $ui-tertiary;
     color: color-mix(in srgb, $text-primary 55%, transparent);
@@ -365,7 +365,7 @@ button.row {
 
 .empty-state strong {
     color: $text-primary;
-    font-size: 0.9375rem;
+    font-size: $text-title;
     font-weight: 600;
 }
 
@@ -373,7 +373,7 @@ button.row {
     max-width: 22rem;
     margin: 0;
     color: color-mix(in srgb, $text-primary 62%, transparent);
-    font-size: 0.8125rem;
+    font-size: $text-body;
     line-height: 1.4;
 }
 
@@ -387,12 +387,12 @@ button.row {
 .empty-meta span {
     display: inline-flex;
     padding: 0.35rem 0.6rem;
-    border-radius: 999px;
+    border-radius: $radius-round;
     align-items: center;
     gap: 0.3rem;
     background: $ui-tertiary;
     color: color-mix(in srgb, $text-primary 70%, transparent);
-    font-size: 0.75rem;
+    font-size: $text-small;
 }
 
 .refresh-button {
@@ -401,19 +401,21 @@ button.row {
     min-height: 2.15rem;
     padding: 0.45rem 0.75rem;
     border: 1px solid $ui-black-transparent;
-    border-radius: 6px;
+    border-radius: $radius;
     align-items: center;
     justify-content: center;
     gap: 0.4rem;
-    background: $ui-primary;
+    background: transparent;
     color: $text-primary;
-    font-size: 0.8125rem;
+    font-size: $text-body;
     font-weight: 500;
     cursor: pointer;
+    box-sizing: border-box;
+    height: $control-height;
 }
 
 .refresh-button:hover {
-    background: $ui-tertiary;
+    background: $ui-black-transparent;
 }
 
 @media (max-width: 720px) {
