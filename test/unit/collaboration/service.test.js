@@ -2,6 +2,7 @@ import VM from 'scratch-vm';
 import {CollabService} from '../../../src/lib/collaboration';
 import {projectSession} from '../../../src/modules/project-session';
 import {World} from '../../fixtures/collab-world';
+import {moveTargets, passListIndexes} from '../../../src/addons/addons/folders/reorder.js';
 const Storage = require('@turbowarp/scratch-storage');
 const Sprite = require('scratch-vm/src/sprites/sprite');
 const RenderedTarget = require('scratch-vm/src/sprites/rendered-target');
@@ -21,6 +22,7 @@ const makeVM = () => {
     const renderer = new Renderer();
     renderer.destroyDrawable = () => {};
     renderer.destroySkin = () => {};
+    renderer.updateSVGSkin = () => {};
     vm.attachRenderer(renderer);
     const asset = vm.runtime.storage.get(vm.runtime.storage.defaultAssetId.ImageVector);
     for (const [name, stage] of [['Stage', true], ['Sprite', false]]) {
@@ -349,4 +351,57 @@ test('class accounts cannot use room codes and only load gallery extensions', as
     expect(await loader._loadExtension('custom', {url: 'https://example.com/tracker.js'})).toBe(false);
     expect(load.mock.calls.map(([url]) => url)).toEqual(['pen', 'https://extensions.turbowarp.org/Lily/Skins.js']);
     expect(recordUnloadedExtension.mock.calls).toEqual([['custom', 'https://example.com/tracker.js', {denied: true}]]);
+});
+
+test('a folder of sprites moved by one person moves for everyone, and stays put for a watcher', async () => {
+    const {host, guest} = await joinByLink();
+    const bytes = await host.vm.exportSprite(host.vm.editingTarget.id, 'arraybuffer');
+    for (let i = 0; i < 2; i++) await host.vm.addSprite(bytes.slice(0));
+    await until(() => guest.vm.runtime.targets.length === 4);
+    await same(host, guest);
+    const ids = ({vm}) => vm.runtime.targets.map(({id}) => id);
+    const move = ({vm}) => {
+        const [stage, first, second, last] = vm.runtime.targets;
+        return moveTargets(vm, [stage, last, first, second], [first, second]);
+    };
+    const [stage, a, b, c] = ids(host);
+    expect(move(guest)).toBe(false);
+    expect(ids(guest)).toEqual([stage, a, b, c]);
+    expect(move(host)).toBe(true);
+    expect(ids(host)).toEqual([stage, c, a, b]);
+    await same(host, guest);
+    expect(ids(guest)).toEqual([stage, c, a, b]);
+});
+
+test('costume indexes from a list with folders reach the sprite untouched', async () => {
+    const {host} = await joinPair();
+    const target = host.vm.editingTarget;
+    target.reorderCostume = jest.fn(() => true);
+    passListIndexes(host.vm, 'reorderCostume');
+    host.vm.reorderCostume(target.id, 9, 7);
+    expect(target.reorderCostume).toHaveBeenCalledWith(9, 7);
+});
+
+test('costumes added, redrawn and switched reach everyone with their images', async () => {
+    const {host, guest} = await joinPair();
+    const {storage} = host.vm.runtime;
+    const svg = colour => `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><path fill="${colour}"/></svg>`;
+    const asset = storage.createAsset(
+        storage.AssetType.ImageVector, 'svg', new TextEncoder().encode(svg('red')), null, true
+    );
+    const {id} = host.vm.editingTarget;
+    await host.vm.addCostume(`${asset.assetId}.svg`, {
+        name: 'red', asset, md5: `${asset.assetId}.svg`, dataFormat: 'svg', rotationCenterX: 2, rotationCenterY: 2
+    }, id);
+    await until(() => guest.vm.runtime.getTargetById(id).getCostumes().length === 2);
+    host.vm.editingCommands.request('selectCostume', [1]);
+    guest.vm.updateSvg(0, svg('blue'), 2, 2);
+    await same(host, guest);
+    for (const {vm, service, failures} of [host, guest]) {
+        const costumes = vm.runtime.getTargetById(id).getCostumes();
+        const texts = costumes.map(costume => costume.asset.decodeText());
+        expect(texts).toEqual([svg('blue'), svg('red')]);
+        expect(service.isConnected).toBe(true);
+        expect(failures).toEqual([]);
+    }
 });
