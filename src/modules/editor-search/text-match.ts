@@ -17,7 +17,7 @@ export interface SearchableText {
 export interface TextMatcher {
     readonly isEmpty: boolean;
     readonly isInvalid: boolean;
-    score: (target: SearchableText) => number;
+    score: (target: SearchableText, isExact?: boolean) => number;
     ranges: (text: string) => TextRange[];
 }
 
@@ -163,7 +163,9 @@ export const createMatcher = (query: string, options: MatchOptions = {}): TextMa
     return {
         isEmpty: false,
         isInvalid: false,
-        score: target => scoreLiteral(caseSensitive ? target.text : target.folded, needle, terms, fuzzy),
+        score: (target, isExact = false) => (
+            scoreLiteral(caseSensitive ? target.text : target.folded, needle, terms, fuzzy && !isExact)
+        ),
         ranges: text => {
             if (caseSensitive) return literalRanges(text, needle, terms);
             const {folded, positions} = foldWithPositions(text);

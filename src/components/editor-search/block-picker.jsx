@@ -9,11 +9,11 @@ import {getScratchBlocks} from '../../modules/blocks-registry';
 import insertBlock from './insert-block.js';
 import {filterMessages, paletteMessages} from './messages.js';
 import {recentChoiceOf} from './palette-results.js';
+import resultKeys from './result-keys.js';
 import SearchInput from './search-input.jsx';
 import SearchList from './search-list.jsx';
 import useActiveRow from './use-active-row.js';
 import useBlockResults from './use-block-results.js';
-import useResultKeys from './use-result-keys.js';
 import styles from './search-palette.css';
 
 const LIST_ID = 'mw-block-picker-results';
@@ -25,8 +25,8 @@ const BlockPicker = ({dispatch, intl, isRtl, pointerRef, position, vm, onClose})
     const [query, setQuery] = useState('');
     const [recents] = useState(readRecents);
     const [corner, setCorner] = useState({left: position.x, top: position.y});
-    const {blocks, completion, findNow, isPending} = useBlockResults({
-        intl, isActive: true, query: query.trim(), recents, vm
+    const {blocks, completion} = useBlockResults({
+        intl, query: query.trim(), recents, vm
     });
     const sections = useMemo(() => (blocks.length ? [{
         id: 'blocks',
@@ -78,11 +78,11 @@ const BlockPicker = ({dispatch, intl, isRtl, pointerRef, position, vm, onClose})
         }
     }, [dispatch, intl, onClose, pointerRef, vm]);
 
-    const handleKeyDown = useResultKeys({
-        activate, activeRow, findNow, isPending, neighbour, onOpen: open, onClose: query ? () => setQuery('') : onClose
+    const handleKeyDown = resultKeys({
+        activate, activeRow, neighbour, onOpen: open, onClose: query ? () => setQuery('') : onClose
     });
 
-    const hasMessage = query && !isPending && !blocks.length;
+    const hasMessage = query && !blocks.length;
     return ReactDOM.createPortal(
         <div
             aria-label={intl.formatMessage(paletteMessages.pickBlockTitle)}

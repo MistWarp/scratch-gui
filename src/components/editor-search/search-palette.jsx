@@ -10,12 +10,12 @@ import insertBlock from './insert-block.js';
 import {filterMessages, findMessages, paletteMessages} from './messages.js';
 import {openAsset, openPlace, openSprite} from './open-result.js';
 import {FILTERS, paletteSections, recentChoiceOf} from './palette-results.js';
+import resultKeys from './result-keys.js';
 import SearchInput from './search-input.jsx';
 import SearchList from './search-list.jsx';
 import useActiveRow from './use-active-row.js';
 import useBlockResults from './use-block-results.js';
 import useProjectIndex from './use-project-index.js';
-import useResultKeys from './use-result-keys.js';
 import styles from './search-palette.css';
 
 const LIST_ID = 'mw-search-results';
@@ -41,8 +41,8 @@ const SearchPalette = ({codeMode, dispatch, intl, isBlocksVisible, isRtl, locale
     const homeTargetId = vm.editingTarget ? vm.editingTarget.id : null;
     const matcher = useMemo(() => createMatcher(query, {fuzzy: true}), [query]);
     const {index, revision} = useProjectIndex({homeTargetId, intl, isActive: true, locale, theme, vm});
-    const {blocks, completion, findNow, isPending} = useBlockResults({
-        intl, isActive: true, query: query.trim(), recents, vm
+    const {blocks, completion} = useBlockResults({
+        intl, query: query.trim(), recents, vm
     });
 
     const sections = useMemo(() => paletteSections({
@@ -85,8 +85,8 @@ const SearchPalette = ({codeMode, dispatch, intl, isBlocksVisible, isRtl, locale
         }
     }, [close, codeMode, dispatch, intl, isBlocksVisible, pointerRef, vm]);
 
-    const handleKeyDown = useResultKeys({
-        activate, activeRow, findNow, isPending, neighbour, onOpen: open, onClose: query ? () => setQuery('') : close
+    const handleKeyDown = resultKeys({
+        activate, activeRow, neighbour, onOpen: open, onClose: query ? () => setQuery('') : close
     });
 
     const chooseFilter = id => {
@@ -168,7 +168,7 @@ const SearchPalette = ({codeMode, dispatch, intl, isBlocksVisible, isRtl, locale
                     />
                 ) : (
                     <p className={styles.empty}>
-                        {isPending || answer !== null ? '' : intl.formatMessage(emptyMessage(), {query: query.trim()})}
+                        {answer === null ? intl.formatMessage(emptyMessage(), {query: query.trim()}) : ''}
                     </p>
                 )}
                 <footer className={styles.footer}>

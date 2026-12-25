@@ -249,11 +249,19 @@ export const createProjectIndex = (
         search: (matcher, homeTargetId) => {
             const here: ProjectHit[] = [];
             const elsewhere: ProjectHit[] = [];
+            const opcodeScores = new Map<string, number>();
+            const opcodeScore = (opcode: string): number => {
+                let score = opcodeScores.get(opcode);
+                if (score === undefined) {
+                    score = opcode && matcher.score({text: opcode, folded: opcode}, true) ? OPCODE_SCORE : 0;
+                    opcodeScores.set(opcode, score);
+                }
+                return score;
+            };
             indexOf(homeTargetId);
             for (const index of indexes.values()) {
                 for (const entry of index.entries) {
-                    const score = matcher.score(entry) ||
-                        (entry.opcode && matcher.score({text: entry.opcode, folded: entry.opcode}) ? OPCODE_SCORE : 0);
+                    const score = matcher.score(entry, entry.kind === 'block') || opcodeScore(entry.opcode);
                     if (score) (isHere(entry, homeTargetId) ? here : elsewhere).push({entry, score});
                 }
             }
