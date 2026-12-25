@@ -17,6 +17,9 @@
     font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
     color: $text-primary-default;
     padding-bottom: $space;
+    max-height: 12rem;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
 }
 
 .question-input {

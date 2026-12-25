@@ -7,7 +7,10 @@ import styles from './monitor.css';
 const SliderMonitor = ({categoryColor, isDiscrete, label, min, max, value, onSliderUpdate}) => (
     <div className={styles.defaultMonitor}>
         <div className={styles.row}>
-            <div className={styles.label}>
+            <div
+                className={styles.label}
+                title={label}
+            >
                 {label}
             </div>
             <div

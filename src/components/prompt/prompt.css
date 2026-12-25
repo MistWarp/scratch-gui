@@ -16,6 +16,7 @@
 }
 
 .label {
+    overflow-wrap: anywhere;
     font-weight: 500;
     margin: 0 0 0.75rem;
 }
