@@ -1394,6 +1394,12 @@ class CodeWorkbench extends React.Component {
             if (costume) this.openFile(assetTab('costume', editing.id, itemIdFor(costume)), {preview: false});
             return;
         }
+        case 'costume': {
+            const target = vm.runtime.getTargetById(reveal.targetId);
+            const costume = target && target.getCostumes()[reveal.index];
+            if (costume) this.openFile(assetTab('costume', target.id, itemIdFor(costume)), {preview: false});
+            return;
+        }
         case 'sound': {
             const target = vm.runtime.getTargetById(reveal.targetId);
             const sound = target && target.getSounds()[reveal.index];

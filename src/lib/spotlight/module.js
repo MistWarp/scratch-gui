@@ -19,7 +19,7 @@ const getTextWidth = textElement => {
     width = textElement.getBoundingClientRect().width;
     textWidthCache.set(string, width);
     if (textWidthCache.size > textWidthCacheSize) {
-        textWidthCache.delete(textWidthCache.keys().next());
+        textWidthCache.delete(textWidthCache.keys().next().value);
     }
     return width;
 };

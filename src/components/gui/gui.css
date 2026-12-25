@@ -132,16 +132,6 @@
     gap: 0.8rem;
 }
 
-.tab-list > :global([class*="mw-native-find-bar-container"]) {
-    flex: 0 1 280px;
-    min-width: 3rem;
-    max-width: none;
-}
-
-.tab-list :global([class*="sa-find-wrapper"]) {
-    min-width: 0;
-}
-
 .tab {
     composes: react-tabs__tab from "react-tabs/style/react-tabs.css";
     flex: 0 0 auto;

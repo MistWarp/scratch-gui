@@ -12,6 +12,7 @@ import {
 
 import LoadingSpinner from '../tw-loading-spinner/spinner.jsx';
 import CollaborationTabIndicator from '../../containers/collaboration-tab-indicator.jsx';
+import FindBar from '../../containers/find-bar.jsx';
 import ScriptLoadIndicator from '../script-load-indicator/script-load-indicator.jsx';
 import {BLOCKS_TAB_INDEX, COSTUMES_TAB_INDEX, SOUNDS_TAB_INDEX} from '../../reducers/editor-tab';
 import {editorTabMessages, getEditorTabLabels} from './editor-tab-labels.js';
@@ -78,6 +79,10 @@ const EditorTabs = ({
                     <FormattedMessage {...editorTabMessages.sounds} />
                     <CollaborationTabIndicator tab={SOUNDS_TAB_INDEX} />
                 </Tab>
+                <FindBar
+                    activeTabIndex={activeTabIndex}
+                    vm={vm}
+                />
                 <ScriptLoadIndicator />
             </TabList>
             <TabPanel className={styles.tabPanel}>

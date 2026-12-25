@@ -1,12 +1,15 @@
 import {describe, expect, jest, test} from '@jest/globals';
 import editorTabReducer, {
+    consumeCostumeRequest,
     consumeSoundRequest,
+    COSTUMES_TAB_INDEX,
+    requestCostume,
     requestSound,
     revealInCode,
     showBlocksTab,
     SOUNDS_TAB_INDEX
 } from '../../../src/reducers/editor-tab.js';
-import {handleSoundSelection} from '../../../src/lib/spotlight/selectionUtils.js';
+import {openAsset} from '../../../src/components/editor-search/open-result.js';
 import {SoundTab} from '../../../src/containers/sound-tab.jsx';
 
 const soundTab = props => {
@@ -20,13 +23,53 @@ const soundTab = props => {
     return tab;
 };
 
-describe('selecting a sound from Spotlight', () => {
+const vmEditing = id => {
+    const vm = {
+        editingTarget: {id},
+        runtime: {getTargetById: targetId => (targetId === 'gone' ? null : {id: targetId})},
+        setEditingTarget: jest.fn(targetId => {
+            vm.editingTarget = {id: targetId};
+        })
+    };
+    return vm;
+};
+
+const opened = (asset, vm = vmEditing('sprite')) => {
+    const dispatch = jest.fn();
+    openAsset({asset, dispatch, vm});
+    return {actions: dispatch.mock.calls.map(([action]) => action), vm};
+};
+
+describe('selecting a costume from search', () => {
+    test('opens the costumes tab and is cleared only by its own nonce', () => {
+        const {actions} = opened({kind: 'costume', targetId: 'sprite', index: 2});
+        const requested = editorTabReducer(undefined, actions[0]);
+        expect(requested.activeTabIndex).toBe(COSTUMES_TAB_INDEX);
+        const {nonce} = requested.requestedCostume;
+        expect(requested.requestedCostume).toEqual({targetId: 'sprite', index: 2, nonce});
+        expect(editorTabReducer(requested, consumeCostumeRequest(nonce + 1))).toBe(requested);
+        expect(editorTabReducer(requested, consumeCostumeRequest(nonce)).requestedCostume).toBeNull();
+    });
+
+    test('in code mode the request reveals that costume', () => {
+        const codeMode = editorTabReducer(undefined, revealInCode());
+        const requested = editorTabReducer(codeMode, requestCostume('sprite', 1));
+        expect(requested.requestedCostume).toBeNull();
+        expect(requested.reveal).toEqual(expect.objectContaining({kind: 'costume', targetId: 'sprite', index: 1}));
+    });
+});
+
+describe('selecting a sound from search', () => {
     test('requests the sound for the editing target in one action', () => {
-        const dispatch = jest.fn();
-        handleSoundSelection({index: 3}, {editingTarget: {id: 'sprite'}}, {dispatch});
-        expect(dispatch.mock.calls.map(([action]) => action)).toEqual([
-            expect.objectContaining({targetId: 'sprite', index: 3})
-        ]);
+        const {actions, vm} = opened({kind: 'sound', targetId: 'sprite', index: 3});
+        expect(actions).toEqual([expect.objectContaining({targetId: 'sprite', index: 3})]);
+        expect(vm.setEditingTarget).not.toHaveBeenCalled();
+    });
+
+    test('a sound in another sprite switches to that sprite first', () => {
+        const {actions, vm} = opened({kind: 'sound', targetId: 'other', index: 0});
+        expect(vm.setEditingTarget).toHaveBeenCalledWith('other');
+        expect(actions).toEqual([expect.objectContaining({targetId: 'other', index: 0})]);
     });
 
     test('in blocks mode the request opens the sounds tab', () => {
@@ -35,10 +78,8 @@ describe('selecting a sound from Spotlight', () => {
         expect(requested.reveal).toBeNull();
     });
 
-    test('does nothing without an editing target', () => {
-        const dispatch = jest.fn();
-        handleSoundSelection({index: 3}, {editingTarget: null}, {dispatch});
-        expect(dispatch).not.toHaveBeenCalled();
+    test('does nothing when the sprite was deleted', () => {
+        expect(opened({kind: 'sound', targetId: 'gone', index: 3}).actions).toEqual([]);
     });
 
     test('the request is cleared only by its own nonce', () => {

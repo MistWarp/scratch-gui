@@ -82,7 +82,7 @@ export const getDefaultShortcuts = () => [
         actionType: 'callback',
         action: 'openSpotlight',
         params: [],
-        label: 'Spotlight Search'
+        label: 'Search Everything'
     },
     {
         id: 'settings',

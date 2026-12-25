@@ -129,7 +129,6 @@ const GUIComponent = props => {
         isWindowFullScreen,
         isTelemetryEnabled,
         loading,
-        locale,
         logo,
         onClickAbout,
         onClickAccountNav,
@@ -350,14 +349,11 @@ const GUIComponent = props => {
                                         onOpenFile={onStartSelectingFileUpload}
                                     />
                                 }
-                                blocksTabVisible={blocksTabVisible}
                                 codeMode={codeMode}
                                 costumesTabVisible={costumesTabVisible}
                                 isFullScreen={isFullScreen}
                                 isMobileEditor={isMobileEditor}
-                                isPlayerOnly={isPlayerOnly}
                                 isRtl={isRtl}
-                                locale={locale}
                                 mobileEditorView={mobileEditorView}
                                 paletteBesideCode={paletteBesideCode}
                                 paneRef={editorWrapperRef}
@@ -429,7 +425,6 @@ GUIComponent.propTypes = {
     connectionModalVisible: PropTypes.bool,
     dispatch: PropTypes.func,
     isTelemetryEnabled: PropTypes.bool,
-    locale: PropTypes.string,
     onClickAbout: PropTypes.oneOfType([
         PropTypes.func,
         PropTypes.arrayOf(

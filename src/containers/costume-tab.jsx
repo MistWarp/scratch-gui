@@ -22,6 +22,7 @@ import {
 
 import {
     activateTab,
+    consumeCostumeRequest,
     SOUNDS_TAB_INDEX
 } from '../reducers/editor-tab';
 
@@ -103,6 +104,9 @@ class CostumeTab extends React.Component {
         }
         this.deletingCostumes = new Set();
     }
+    componentDidMount () {
+        this.applyRequestedCostume();
+    }
     UNSAFE_componentWillReceiveProps (nextProps) {
         const {
             editingTarget,
@@ -135,6 +139,18 @@ class CostumeTab extends React.Component {
             // If switching editing targets, update the costume index
             this.setState({selectedCostumeIndex: target.currentCostume});
         }
+    }
+    componentDidUpdate (prevProps) {
+        if (prevProps.requestedCostume !== this.props.requestedCostume) this.applyRequestedCostume();
+    }
+    applyRequestedCostume () {
+        const {requestedCostume} = this.props;
+        if (!requestedCostume) return;
+        this.props.onConsumeCostumeRequest(requestedCostume.nonce);
+        const target = this.props.vm.editingTarget;
+        if (!target || requestedCostume.targetId !== target.id) return;
+        if (requestedCostume.index >= target.getCostumes().length) return;
+        this.handleSelectCostume(requestedCostume.index);
     }
     handleSelectCostume (costumeIndex) {
         if (this.props.vm.editingCommands && this.props.vm.editingCommands.handler) {
@@ -371,6 +387,12 @@ class CostumeTab extends React.Component {
 }
 
 CostumeTab.propTypes = {
+    onConsumeCostumeRequest: PropTypes.func.isRequired,
+    requestedCostume: PropTypes.shape({
+        targetId: PropTypes.string,
+        index: PropTypes.number,
+        nonce: PropTypes.number
+    }),
     dispatchUpdateRestore: PropTypes.func,
     editingTarget: PropTypes.string,
     intl: intlShape,
@@ -405,10 +427,12 @@ const mapStateToProps = state => ({
     isRtl: state.locales.isRtl,
     sprites: state.scratchGui.targets.sprites,
     stage: state.scratchGui.targets.stage,
-    dragging: state.scratchGui.assetDrag.dragging
+    dragging: state.scratchGui.assetDrag.dragging,
+    requestedCostume: state.scratchGui.editorTab.requestedCostume
 });
 
 const mapDispatchToProps = dispatch => ({
+    onConsumeCostumeRequest: nonce => dispatch(consumeCostumeRequest(nonce)),
     onActivateSoundsTab: () => dispatch(activateTab(SOUNDS_TAB_INDEX)),
     onNewLibraryBackdropClick: e => {
         e.preventDefault();

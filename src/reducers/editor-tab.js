@@ -6,6 +6,8 @@ const REVEAL_IN_CODE = 'scratch-gui/navigation/REVEAL_IN_CODE';
 const CONSUME_REVEAL = 'scratch-gui/navigation/CONSUME_REVEAL';
 const ASSET_EDITOR_ACTIVATED = 'scratch-gui/navigation/ASSET_EDITOR_ACTIVATED';
 const REQUEST_SOUND = 'scratch-gui/navigation/REQUEST_SOUND';
+const REQUEST_COSTUME = 'scratch-gui/navigation/REQUEST_COSTUME';
+const CONSUME_COSTUME_REQUEST = 'scratch-gui/navigation/CONSUME_COSTUME_REQUEST';
 const SHOW_PALETTE_BESIDE_CODE = 'scratch-gui/navigation/SHOW_PALETTE_BESIDE_CODE';
 const CONSUME_SOUND_REQUEST = 'scratch-gui/navigation/CONSUME_SOUND_REQUEST';
 
@@ -53,6 +55,7 @@ const initialState = {
     editorMode: readInitialMode(),
     reveal: null,
     requestedSound: null,
+    requestedCostume: null,
     activeAssetEditor: null,
     paletteBesideCode: local.readJSON(PALETTE_BESIDE_CODE_KEY, false) === true
 };
@@ -80,13 +83,15 @@ const reducer = function (state, action) {
             editorMode: BLOCKS_MODE,
             activeTabIndex: typeof action.activeTabIndex === 'number' ? action.activeTabIndex : state.activeTabIndex,
             reveal: null,
-            requestedSound: null
+            requestedSound: null,
+            requestedCostume: null
         });
     case REVEAL_IN_CODE:
         return Object.assign({}, state, {
             editorMode: CODE_MODE,
             reveal: Object.assign({}, action.request, {nonce: ++nonce}),
-            requestedSound: null
+            requestedSound: null,
+            requestedCostume: null
         });
     case CONSUME_REVEAL:
         if (!state.reveal || state.reveal.nonce !== action.nonce) return state;
@@ -108,6 +113,19 @@ const reducer = function (state, action) {
     case CONSUME_SOUND_REQUEST:
         if (!state.requestedSound || state.requestedSound.nonce !== action.nonce) return state;
         return Object.assign({}, state, {requestedSound: null});
+    case REQUEST_COSTUME:
+        if (state.editorMode === CODE_MODE) {
+            return Object.assign({}, state, {
+                reveal: {kind: 'costume', targetId: action.targetId, index: action.index, nonce: ++nonce}
+            });
+        }
+        return Object.assign({}, state, {
+            activeTabIndex: COSTUMES_TAB_INDEX,
+            requestedCostume: {targetId: action.targetId, index: action.index, nonce: ++nonce}
+        });
+    case CONSUME_COSTUME_REQUEST:
+        if (!state.requestedCostume || state.requestedCostume.nonce !== action.nonce) return state;
+        return Object.assign({}, state, {requestedCostume: null});
     default:
         return state;
     }
@@ -146,6 +164,17 @@ const consumeSoundRequest = id => ({
     nonce: id
 });
 
+const requestCostume = (targetId, index) => ({
+    type: REQUEST_COSTUME,
+    targetId,
+    index
+});
+
+const consumeCostumeRequest = id => ({
+    type: CONSUME_COSTUME_REQUEST,
+    nonce: id
+});
+
 const assetEditorActivated = editor => ({
     type: ASSET_EDITOR_ACTIVATED,
     editor: editor || null
@@ -166,6 +195,8 @@ export {
     consumeReveal,
     requestSound,
     consumeSoundRequest,
+    requestCostume,
+    consumeCostumeRequest,
     assetEditorActivated,
     showPaletteBesideCode,
     storeEditorMode,

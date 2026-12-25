@@ -5,7 +5,7 @@ import {defineMessages, injectIntl, intlShape} from 'react-intl';
 import {PackagePlus as ExtensionIcon, Search} from 'lucide-react';
 
 import Box from '../box/box.jsx';
-import {getFindBarApi} from '../../lib/find-bar/api';
+import {openCommandPalette} from '../../lib/shortcuts/command-palette.js';
 import styles from './gui.css';
 
 const messages = defineMessages({
@@ -21,11 +21,6 @@ const messages = defineMessages({
     }
 });
 
-const handleOpenSearch = () => {
-    const findBar = getFindBarApi();
-    if (findBar) findBar.expand();
-};
-
 const PaletteFooter = ({intl, onExtensionButtonClick}) => (
     <Box className={styles.paletteFooter}>
         <button
@@ -35,7 +30,7 @@ const PaletteFooter = ({intl, onExtensionButtonClick}) => (
                 styles.paletteSearchButton
             )}
             title={intl.formatMessage(messages.findBlocks)}
-            onClick={handleOpenSearch}
+            onClick={openCommandPalette}
         >
             <Search
                 className={styles.paletteButtonIcon}

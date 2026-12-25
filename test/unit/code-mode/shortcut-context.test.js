@@ -137,6 +137,15 @@ describe('shortcut router in text tabs', () => {
         expect(event.defaultPrevented).toBe(true);
     });
 
+    test('search opens from inside a text tab', () => {
+        const openSpotlight = jest.fn();
+        initialize({}, {}, {openSpotlight});
+        editor.focus();
+        const event = press(editor, 'k', 75, {ctrlKey: true, metaKey: true});
+        expect(openSpotlight).toHaveBeenCalledTimes(1);
+        expect(event.defaultPrevented).toBe(true);
+    });
+
     test('other keys fall through to CodeMirror', () => {
         const undo = jest.fn(() => true);
         initialize({}, {}, {undo});
