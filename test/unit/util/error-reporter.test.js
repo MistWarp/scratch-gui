@@ -149,6 +149,13 @@ test.each(['Load failed', 'Failed to fetch'])('skips a rejected request nothing 
     expect(request).not.toHaveBeenCalled();
 });
 
+test('still reports a missing MistWarp chunk that arrives without a stack', () => {
+    const {reportSiteError, request} = load();
+    const message = 'Failed to fetch dynamically imported module: https://mistwarp.org/assets/Project-C1T5GCNh.js';
+    reportSiteError({message, name: 'TypeError', stack: `TypeError: ${message}`, kind: 'rejection'});
+    expect(request).toHaveBeenCalledTimes(1);
+});
+
 test('still reports a rejected request made by a MistWarp bundle', () => {
     const {reportSiteError, request} = load();
     reportSiteError({

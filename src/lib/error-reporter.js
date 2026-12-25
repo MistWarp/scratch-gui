@@ -241,7 +241,9 @@ const isMachineTranslated = () => {
 const NETWORK_FAILURE_MESSAGE = /^(failed to fetch|load failed|networkerror when attempting to fetch resource|network error|the internet connection appears to be offline)/i;
 
 const isUntraceableNetworkFailure = (message, stack) => (
-    NETWORK_FAILURE_MESSAGE.test(message) && stackFrames(stack).length === 0
+    NETWORK_FAILURE_MESSAGE.test(message) &&
+    !message.includes('dynamically imported module') &&
+    stackFrames(stack).length === 0
 );
 
 const isOutsideMistWarp = (message, name, stack, kind) => (
