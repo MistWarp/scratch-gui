@@ -16,6 +16,7 @@ import styles from './Admin.module.css';
 import {buildSeries} from './admin/admin-format.js';
 import AnalyticsChart from './admin/AnalyticsChart.jsx';
 import AdminActionDialog from './admin/AdminActionDialog.jsx';
+import {accountReasons, projectReasons} from './admin/reason-templates.js';
 import StatsOverview from './admin/StatsOverview.jsx';
 import ProjectManager from './admin/ProjectManager.jsx';
 import UserManager from './admin/UserManager.jsx';
@@ -109,7 +110,7 @@ const Admin = () => {
             description: communityText('The project becomes private and its creator can\'t share it again until an admin restores it. They get a notification with your reason.'),
             action: communityText('Hide project'),
             danger: true,
-            fields: [{key: 'reason', label: communityText('Reason for the creator'), value: '', multiline: true, maxLength: 1000}],
+            fields: [{key: 'reason', label: communityText('Reason for the creator'), value: '', multiline: true, maxLength: 1000, reasons: projectReasons(communityText)}],
             icon: EyeOff
         });
     };
@@ -122,7 +123,7 @@ const Admin = () => {
             title: communityText('Warn user?'),
             description: communityText('The user will see this reason in their moderation notice.'),
             action: communityText('Send warning'),
-            fields: [{key: 'reason', label: communityText('Reason'), value: '', multiline: true, maxLength: 1000}],
+            fields: [{key: 'reason', label: communityText('Reason'), value: '', multiline: true, maxLength: 1000, reasons: accountReasons(communityText)}],
             icon: AlertTriangle
         });
     };
@@ -165,7 +166,7 @@ const Admin = () => {
             danger: true,
             fields: [
                 {key: 'username', label: communityText('Username'), value: '', maxLength: 80},
-                {key: 'reason', label: communityText('Reason'), value: '', multiline: true, maxLength: 1000}
+                {key: 'reason', label: communityText('Reason'), value: '', multiline: true, maxLength: 1000, reasons: accountReasons(communityText)}
             ],
             icon: Ban
         });

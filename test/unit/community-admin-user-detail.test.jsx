@@ -117,6 +117,24 @@ describe('admin user detail', () => {
         wrapper.unmount();
     });
 
+    test('fills the standing reason from a common reason unless the standing is good', async () => {
+        const wrapper = await render();
+        await clickTab(wrapper, 'Moderation');
+        const setLevel = value => {
+            wrapper.find('select').simulate('change', {target: {value}});
+            wrapper.update();
+        };
+        setLevel('good');
+        expect(wrapper.text()).not.toContain('Common reasons');
+        setLevel('warning');
+        wrapper.find('button').filterWhere(button => button.text() === 'Gore')
+            .simulate('click');
+        wrapper.update();
+        expect(wrapper.find('textarea').filterWhere(box => box.prop('placeholder') === 'Reason (shown to the user)')
+            .prop('value')).toBe('You shared gore or graphic violence, which isn\'t allowed on MistWarp.');
+        wrapper.unmount();
+    });
+
     test('saves the admin note', async () => {
         const save = jest.spyOn(api.admin, 'setUserNote').mockResolvedValue({ok: true});
         const wrapper = await render();
