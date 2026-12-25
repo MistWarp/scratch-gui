@@ -154,11 +154,14 @@ class WindowedModal extends React.Component {
 
             if (!desiredHeight || !Number.isFinite(desiredHeight)) return;
 
+            const heightChanged = this.window.height !== desiredHeight;
             this.window.height = desiredHeight;
             this.window.element.style.height = `${desiredHeight}px`;
 
             this.window.minHeight = desiredHeight;
             this.window.maxHeight = desiredHeight;
+
+            if (this.window.isDragging || (this.fittedToContent && !heightChanged)) return;
 
             if (!this.fittedToContent && !this.window.isMaximized) {
                 this.fittedToContent = true;
