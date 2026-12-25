@@ -11,6 +11,7 @@ import {activateTab, COSTUMES_TAB_INDEX, BLOCKS_TAB_INDEX} from '../reducers/edi
 import {setReceivedBlocks} from '../reducers/hovered-target';
 import {showStandardAlert, closeAlertWithId} from '../reducers/alerts';
 import {setRestore} from '../reducers/restore-deletion';
+import {reorderSpriteTile} from '../lib/sprite-tile-order';
 import DragConstants from '../lib/constants/drag-constants';
 import TargetPaneComponent from '../components/target-pane/target-pane.jsx';
 import {getSpriteLibrary} from '../lib/libraries/tw-async-libraries';
@@ -235,7 +236,7 @@ class TargetPane extends React.Component {
             const {sprite: targetId} = this.props.hoveredTarget;
             if (dragInfo.dragType === DragConstants.SPRITE) {
                 // Add one to both new and target index because we are not counting/moving the stage
-                this.props.vm.reorderTarget(dragInfo.index + 1, dragInfo.newIndex + 1);
+                reorderSpriteTile(this.props.vm, dragInfo.index + 1, dragInfo.newIndex + 1);
             } else if (dragInfo.dragType === DragConstants.BACKPACK_SPRITE) {
                 // TODO storage does not have a way of loading zips right now, and may never need it.
                 // So for now just grab the zip manually.

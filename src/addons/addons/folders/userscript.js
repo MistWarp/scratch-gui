@@ -1,5 +1,6 @@
 import { isCostumesTabVisible, isSoundsTabVisible } from "../../../lib/editor-visibility.js";
-import { replaceReorder } from "./reorder.js";
+import { setSpriteTileReorder } from "../../../lib/sprite-tile-order.js";
+import { moveTargets, passListIndexes } from "./reorder.js";
 const DIVIDER = "//";
 
 /**
@@ -1145,7 +1146,7 @@ export default async function ({ addon, console, msg }) {
       }
 
       assets.splice(realNewIndex, 0, ...reorderingAssets);
-      set(assets);
+      if (set(assets, reorderingAssets) === false) return false;
 
       // If the folder has changed, update item names to match.
       if (typeof targetItemData.folder !== "string" && targetItemData.inFolder !== newFolder) {
@@ -1161,24 +1162,21 @@ export default async function ({ addon, console, msg }) {
       return true;
     };
 
-    replaceReorder(vm, "reorderTarget", function (targetIndex, newIndex) {
+    setSpriteTileReorder((targetIndex, newIndex) => {
       return abstractReorder(
         {
           getAll: () => {
-            return this.runtime.targets;
+            return vm.runtime.targets;
           },
-          set: (targets) => {
-            this.runtime.targets = targets;
-            this.emitTargetsUpdate();
-          },
+          set: (targets, moved) => moveTargets(vm, targets, moved),
           rename: (item, name) => {
-            this.renameSprite(item.id, ensureNotReserved(name));
+            vm.renameSprite(item.id, ensureNotReserved(name));
           },
           getVMItemFromGUIItem: (item, targets) => {
             return targets.find((i) => i.id === item.id);
           },
           onFolderChanged: () => {
-            this.emitWorkspaceUpdate();
+            vm.emitWorkspaceUpdate();
           },
           guiItems: currentSpriteItems,
           zeroIndexed: false,
@@ -1187,8 +1185,8 @@ export default async function ({ addon, console, msg }) {
         newIndex
       );
     });
-    replaceReorder(vm, "reorderCostume");
-    replaceReorder(vm, "reorderSound");
+    passListIndexes(vm, "reorderCostume");
+    passListIndexes(vm, "reorderSound");
 
     RenderedTarget.prototype.reorderCostume = function (costumeIndex, newIndex) {
       return abstractReorder(
