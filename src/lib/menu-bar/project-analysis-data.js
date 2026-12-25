@@ -86,10 +86,27 @@ const analyzeScript = (blocks, rootId) => {
     return {length, maxDepth, depthSum, controlCount};
 };
 
+const getAnalyzedTargets = runtime => (runtime.targets || []).filter(target =>
+    target && target.blocks && target.blocks._blocks && target.isOriginal !== false
+);
+
+const countProject = runtime => {
+    let blockCount = 0;
+    let costumeCount = 0;
+    let soundCount = 0;
+    for (const target of getAnalyzedTargets(runtime)) {
+        const blocks = target.blocks._blocks;
+        for (const id in blocks) {
+            if (!blocks[id].shadow) blockCount++;
+        }
+        costumeCount += target.sprite && target.sprite.costumes ? target.sprite.costumes.length : 0;
+        soundCount += target.sprite && target.sprite.sounds ? target.sprite.sounds.length : 0;
+    }
+    return {blockCount, costumeCount, soundCount};
+};
+
 const analyzeProject = runtime => {
-    const targets = (runtime.targets || []).filter(target =>
-        target && target.blocks && target.blocks._blocks && target.isOriginal !== false
-    );
+    const targets = getAnalyzedTargets(runtime);
     const categories = Object.create(null);
     const variables = new Map();
     const scripts = [];
@@ -223,5 +240,6 @@ const analyzeProject = runtime => {
 
 export {
     analyzeProject,
+    countProject,
     humanizeOpcode
 };
