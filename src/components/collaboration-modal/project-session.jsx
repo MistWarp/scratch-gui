@@ -389,7 +389,7 @@ class ProjectSession extends React.Component {
         }
     }
 
-    async join () {
+    async join ({confirmed = false} = {}) {
         const {project, session} = this.state;
         if (!this.props.isReady || this.paused || this.props.service.isConnected || !session?.public ||
             !project?.myRole) {
@@ -400,7 +400,8 @@ class ProjectSession extends React.Component {
         const viewer = project.myRole === 'viewer';
         await this.props.onJoinRoom(session.roomId, this.props.username, scope, {
             viewer,
-            classroom: this.isClassroomSession(session)
+            classroom: this.isClassroomSession(session),
+            ...(confirmed ? {confirmed} : {})
         });
         try {
             const {session: next} = await this.call(project.id, {
@@ -446,9 +447,9 @@ class ProjectSession extends React.Component {
             canHost: PERMANENT_EDITORS.includes(project?.myRole) &&
                 !this.props.service.isConnected,
             canJoin: Boolean(project?.myRole) && !this.props.service.isConnected,
-            joinsAsWatcher: project?.myRole === 'tester',
+            isViewer: project?.myRole === 'viewer',
             onHost: () => this.run(() => this.host(), 'opening'),
-            onJoin: () => this.run(() => this.join(), 'joining'),
+            onJoin: options => this.run(() => this.join(options), 'joining'),
             onLeave: ({forEveryone = false} = {}) => this.run(async () => {
                 const lease = this.lease;
                 // Stop syncing immediately, even if the directory cannot be reached.

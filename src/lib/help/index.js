@@ -289,8 +289,8 @@ const HELP_ENTRIES = [
         keywords: ['multiplayer', 'realtime', 'share editing'],
         short: 'Live collaboration lets several people edit the same project at once, with edits syncing between everyone in the session.',
         howTo: [
-            'Start a session with Live Collaboration in the Project menu and share the link.',
-            'Others join through that link and edit alongside you.',
+            'Open Live Collaboration in the Project menu, choose whether people with the link can edit or watch, and start a session.',
+            'Copy the link and send it to people. Anyone with only the code asks you first.',
             'Changes to blocks, sprites, and assets propagate to everyone live.'
         ],
         docsPath: '/editor/collaboration'

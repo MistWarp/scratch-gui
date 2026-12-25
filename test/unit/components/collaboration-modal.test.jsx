@@ -4,6 +4,7 @@ import CollaborationModal from '../../../src/components/collaboration-modal/coll
 
 const serviceState = {roomId: null, pendingRequests: [], handlers: {}};
 
+jest.mock('../../../src/lib/code-mode/text-store.js', () => ({hasUnappliedCode: jest.fn(() => false)}));
 jest.mock('../../../src/lib/collaboration/index.js', () => ({
     getInstance: () => ({
         on: (event, handler) => {
@@ -34,660 +35,489 @@ const defaultProps = () => ({
     onLeaveRoom: jest.fn(),
     onKickUser: jest.fn(),
     onCancelConnection: jest.fn(),
-    onShowToast: jest.fn(),
-    openSimpleDialog: jest.fn()
+    onCancelJoinRequest: jest.fn()
 });
 
 const mountModal = props => mountWithIntl(<CollaborationModal {...props} />);
-
-// injectIntl wraps the class, so reach the class itself by displayName
-const modalOf = wrapper => wrapper.find('CollaborationModal').instance();
 
 const buttonWithText = (wrapper, text) => wrapper.find('ButtonComponent')
     .filterWhere(button => button.text().includes(text))
     .first();
 
+const {hasUnappliedCode} = require('../../../src/lib/code-mode/text-store.js');
+
 const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 
+const typeCode = (wrapper, value) => wrapper.find('input#collaborationRoomId').simulate('change', {target: {value}});
+
+const submitCode = async wrapper => {
+    wrapper.find('form').simulate('submit');
+    await flush();
+    wrapper.update();
+};
+
+const click = async (wrapper, text) => {
+    buttonWithText(wrapper, text).find('button')
+        .simulate('click');
+    await flush();
+    wrapper.update();
+};
+
+const failWith = (message, collabCode) => jest.fn(() => {
+    const error = new Error(message);
+    error.collabCode = collabCode;
+    return Promise.reject(error);
+});
+
+const cancelledJoin = () => jest.fn(() => {
+    const error = new Error('cancelled');
+    error.cancelled = true;
+    return Promise.reject(error);
+});
+
 beforeEach(() => {
+    hasUnappliedCode.mockReturnValue(false);
     serviceState.roomId = null;
     serviceState.pendingRequests = [];
     serviceState.handlers = {};
 });
 
-describe('CollaborationModal', () => {
-    test('live project sessions show participants and an explicit leave control', () => {
-        const wrapper = mountModal({
-            ...defaultProps(),
-            projectSessionActive: true,
-            projectSession: {active: true, isHost: true, phase: 'live', editors: [], onLeave: jest.fn()},
-            connectedUsers: [{id: 'user-1', username: 'Mist'}, {id: 'user-2', username: 'MistWarp'}]
-        });
-        expect(wrapper.text()).toContain('Project collaboration');
-        expect(wrapper.text()).toContain('Leave live session');
-        expect(wrapper.text()).toContain('MistWarp');
-        expect(wrapper.text()).toContain('You');
-        expect(wrapper.text()).not.toContain('Join room');
-        expect(wrapper.text()).not.toContain('Leave room');
-        wrapper.unmount();
-    });
-
-    test('joining a project session hands off to the container without an inline confirm', () => {
-        const onJoin = jest.fn();
-        const wrapper = mountModal({...defaultProps(),
-            projectSession: {
-                session: {id: 'live', host: 'friend', public: true},
-                canJoin: true,
-                editors: [],
-                onJoin
-            }});
-        buttonWithText(wrapper, 'Join session').props()
-            .onClick();
-        expect(onJoin).toHaveBeenCalledTimes(1);
-        expect(wrapper.text()).not.toContain("Joining replaces this editor's project");
-        wrapper.unmount();
-    });
-
-    test('a project session host gets the invite link section', () => {
-        const onChangeInviteRole = jest.fn();
-        const wrapper = mountModal({
-            ...defaultProps(),
-            projectSessionActive: true,
-            projectSession: {active: true, isHost: true, phase: 'live', editors: [], onLeave: jest.fn()},
-            connectedUsers: [{id: 'user-1', username: 'Mist', isHost: true}],
-            inviteLink: 'https://example.test/?room=abc&invite=key',
-            inviteRole: 'watch',
-            onChangeInviteRole
-        });
-        expect(wrapper.text()).toContain('Invite link');
-        expect(wrapper.find('input[readOnly]').prop('value')).toBe('https://example.test/?room=abc&invite=key');
-        wrapper.find('button[data-role="edit"]').simulate('click');
-        expect(onChangeInviteRole).toHaveBeenCalledWith('edit');
-        wrapper.unmount();
-    });
-
-    test('loading, connecting, and stale discovery never claim a live connection', () => {
-        const wrapper = mountModal({...defaultProps(),
-            projectSession: {
-                checking: true, canHost: true, editors: []
-            }});
-        expect(wrapper.text()).toContain('Checking project collaboration');
-        expect(buttonWithText(wrapper, 'Open to collaborators').props().disabled).toBe(true);
-        wrapper.setProps({projectSession: {active: true, phase: 'joining', editors: []}});
-        expect(wrapper.text()).toContain('Joining and loading');
-        expect(wrapper.text()).not.toContain('Your edits are syncing');
-        expect(wrapper.text()).toContain('Cancel joining');
-        wrapper.setProps({projectSession: {
-            discoveryError: 'Could not check who is online.', canHost: true, editors: []
-        }});
-        expect(buttonWithText(wrapper, 'Open to collaborators').props().disabled).toBe(true);
-        wrapper.unmount();
-    });
-
+describe('before a session', () => {
     test('renders nothing when not visible', () => {
         const wrapper = mountModal({...defaultProps(), visible: false});
-
-        expect(wrapper.html()).toBe('');
+        expect(wrapper.text()).toBe('');
+        wrapper.unmount();
     });
 
-    test('renders the join step when not connected', () => {
+    test('offers to start a session or join one, under the name others will see', () => {
         const wrapper = mountModal(defaultProps());
-
-        expect(wrapper.text()).toContain('Join a room');
-        expect(wrapper.text()).toContain('Room ID');
-        expect(wrapper.text()).toContain('Join room');
-        expect(wrapper.text()).toContain('Create new room');
-        expect(wrapper.find('button[role="radio"]').exists()).toBe(false);
-    });
-
-    test('shows the username the user will be known as', () => {
-        const wrapper = mountModal(defaultProps());
-
+        expect(wrapper.text()).toContain('Start live session');
+        expect(wrapper.text()).toContain('Join a session');
         expect(wrapper.text()).toContain('TestUser');
+        expect(wrapper.find('label[htmlFor="collaborationRoomId"]').exists()).toBe(true);
+        wrapper.unmount();
     });
 
-    test('joining passes the typed room id and the current username', async () => {
+    test('starting makes up a code and lets people with the link edit', async () => {
         const props = defaultProps();
         const wrapper = mountModal(props);
-
-        wrapper.find('input').first()
-            .simulate('change', {target: {value: 'test-room'}});
-        await buttonWithText(wrapper, 'Join room').props()
-            .onClick();
-
-        expect(props.onJoinRoom).toHaveBeenCalledWith('test-room', 'TestUser');
+        await click(wrapper, 'Start live session');
+        expect(props.onCreateRoom).toHaveBeenCalledWith(
+            expect.stringMatching(/^[a-z]+-[a-z]+-\d{3}$/), 'TestUser', 'private', null, {inviteRole: 'edit'});
+        wrapper.unmount();
     });
 
-    test('joining with an empty room id shows an error and does not connect', async () => {
+    test('people with the link can be limited to watching before the session starts', async () => {
         const props = defaultProps();
         const wrapper = mountModal(props);
+        wrapper.find('button[data-role="watch"]').simulate('click');
+        await click(wrapper, 'Start live session');
+        expect(props.onCreateRoom.mock.calls[0][4]).toEqual({inviteRole: 'watch'});
+        wrapper.unmount();
+    });
 
-        await buttonWithText(wrapper, 'Join room').props()
-            .onClick();
+    test('a session that cannot start says why', async () => {
+        const wrapper = mountModal({...defaultProps(), onCreateRoom: failWith('cannot host')});
+        await click(wrapper, 'Start live session');
+        expect(wrapper.find('[role="alert"]').text()).toBe('cannot host');
+        wrapper.unmount();
+    });
 
+    test.each([
+        ['  spaced  ', 'spaced', {confirmed: true}],
+        ['https://mistwarp.org/editor?room=cool-cat-1&invite=key', 'cool-cat-1', {confirmed: true, invite: 'key'}]
+    ])('joining accepts a code or a whole invite link: %s', async (typed, roomId, options) => {
+        const props = defaultProps();
+        const wrapper = mountModal(props);
+        typeCode(wrapper, typed);
+        await submitCode(wrapper);
+        expect(props.onJoinRoom).toHaveBeenCalledWith(roomId, 'TestUser', null, options);
+        wrapper.unmount();
+    });
+
+    test('joining without a code asks for one next to the field', async () => {
+        const props = defaultProps();
+        const wrapper = mountModal(props);
+        await submitCode(wrapper);
         expect(props.onJoinRoom).not.toHaveBeenCalled();
-        expect(modalOf(wrapper).state.error).toBe('Enter a room ID to join, or create a new room below.');
-    });
-
-    test('a room id is trimmed before joining', async () => {
-        const props = defaultProps();
-        const wrapper = mountModal(props);
-
-        wrapper.find('input').first()
-            .simulate('change', {target: {value: '  spaced  '}});
-        await buttonWithText(wrapper, 'Join room').props()
-            .onClick();
-
-        expect(props.onJoinRoom).toHaveBeenCalledWith('spaced', 'TestUser');
-    });
-
-    test('a failed join surfaces the error message', async () => {
-        const props = defaultProps();
-        props.onJoinRoom = jest.fn(() => Promise.reject(new Error('boom')));
-        const wrapper = mountModal(props);
-
-        wrapper.find('input').first()
-            .simulate('change', {target: {value: 'test-room'}});
-        await buttonWithText(wrapper, 'Join room').props()
-            .onClick();
-
-        expect(modalOf(wrapper).state.error).toBe('boom');
-        expect(modalOf(wrapper).state.isConnecting).toBe(false);
-    });
-
-    test('a cancelled join goes back to the join step without an error', async () => {
-        const props = defaultProps();
-        const cancelled = new Error('cancelled');
-        cancelled.cancelled = true;
-        props.onJoinRoom = jest.fn(() => Promise.reject(cancelled));
-        const wrapper = mountModal(props);
-
-        wrapper.find('input').first()
-            .simulate('change', {target: {value: 'test-room'}});
-        await buttonWithText(wrapper, 'Join room').props()
-            .onClick();
-        wrapper.update();
-
-        expect(modalOf(wrapper).state.error).toBeNull();
-        expect(modalOf(wrapper).state.connectionStep).toBe('join');
-        expect(modalOf(wrapper).state.isConnecting).toBe(false);
-        expect(wrapper.text()).not.toContain('cancelled');
-        expect(wrapper.text()).toContain('Join room');
-    });
-
-    test('joining a room that is not open says what to do', async () => {
-        const props = defaultProps();
-        const notFound = new Error('nope');
-        notFound.collabCode = 'ROOM_NOT_FOUND';
-        props.onJoinRoom = jest.fn(() => Promise.reject(notFound));
-        const wrapper = mountModal(props);
-
-        wrapper.find('input').first()
-            .simulate('change', {target: {value: 'test-room'}});
-        await buttonWithText(wrapper, 'Join room').props()
-            .onClick();
-
-        expect(modalOf(wrapper).state.error).toContain('Room "test-room" is not open right now');
-        expect(modalOf(wrapper).state.error).toContain('ask for a new invite link');
-    });
-
-    test('a room in the url auto-joins with the pending invite key', async () => {
-        const props = {...defaultProps(), roomId: 'from-url', pendingInvite: 'invite-key'};
-        const wrapper = mountModal(props);
-        await flush();
-
-        expect(props.onJoinRoom).toHaveBeenCalledWith('from-url', 'TestUser', null, {invite: 'invite-key'});
+        expect(wrapper.find('#collaborationJoinError[role="alert"]').text()).toContain('type a code first');
+        expect(wrapper.find('input#collaborationRoomId').prop('aria-invalid')).toBe(true);
+        typeCode(wrapper, 'x');
+        expect(wrapper.find('[role="alert"]').exists()).toBe(false);
         wrapper.unmount();
     });
 
-    test('an auto-join still runs when a community project is open but no session is active', async () => {
-        const props = {
-            ...defaultProps(),
-            roomId: 'from-url',
-            pendingInvite: 'invite-key',
-            projectSession: {editors: [], canHost: true}
-        };
+    test.each([
+        ['unsaved changes', {hasUnsavedChanges: true}, false],
+        ['code drafts', {}, true]
+    ])('someone with %s confirms before their project is replaced', async (_name, extra, drafts) => {
+        hasUnappliedCode.mockReturnValue(drafts);
+        const props = {...defaultProps(), ...extra};
         const wrapper = mountModal(props);
-        await flush();
-
-        expect(props.onJoinRoom).toHaveBeenCalledTimes(1);
-        wrapper.unmount();
-    });
-
-    test('an auto-join is skipped while a project session is active', async () => {
-        const props = {
-            ...defaultProps(),
-            roomId: 'from-url',
-            projectSessionActive: true,
-            projectSession: {active: true, editors: []}
-        };
-        const wrapper = mountModal(props);
-        await flush();
-
+        typeCode(wrapper, 'room');
+        await submitCode(wrapper);
         expect(props.onJoinRoom).not.toHaveBeenCalled();
+        expect(wrapper.text()).toContain('Join "room"?');
+        expect(wrapper.text()).toContain('backed up on this device');
+        expect(wrapper.text().includes('kept as drafts')).toBe(drafts);
+        await click(wrapper, 'Join session');
+        expect(props.onJoinRoom).toHaveBeenCalledWith('room', 'TestUser', null, {confirmed: true});
         wrapper.unmount();
     });
 
-    test('a cancelled auto-join shows no error', async () => {
-        const props = {...defaultProps(), roomId: 'from-url'};
-        const cancelled = new Error('cancelled');
-        cancelled.cancelled = true;
-        props.onJoinRoom = jest.fn(() => Promise.reject(cancelled));
+    test('a code nobody hosts can be used to start a session', async () => {
+        const props = {...defaultProps(), onJoinRoom: failWith('nope', 'ROOM_NOT_FOUND')};
+        const wrapper = mountModal(props);
+        typeCode(wrapper, 'test-room');
+        await submitCode(wrapper);
+        expect(wrapper.find('[role="alert"]').text()).toContain('No session with the code "test-room" is open');
+        await click(wrapper, 'Start a session with the code');
+        expect(props.onCreateRoom.mock.calls[0][0]).toBe('test-room');
+        wrapper.unmount();
+    });
+
+    test('a cancelled join goes back without an error', async () => {
+        const wrapper = mountModal({...defaultProps(), onJoinRoom: cancelledJoin()});
+        typeCode(wrapper, 'room');
+        await submitCode(wrapper);
+        expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+        expect(wrapper.text()).toContain('Join a session');
+        wrapper.unmount();
+    });
+
+    test('a retryable failure offers Try again, which repeats the attempt and shows a new reason', async () => {
+        const onRetry = failWith('raw', 'SERVER_UNREACHABLE');
+        const wrapper = mountModal({...defaultProps(), canRetry: true, onRetry});
+        expect(buttonWithText(wrapper, 'Try again').exists()).toBe(false);
+        wrapper.setProps({connectionError: 'It broke.'});
+        wrapper.update();
+        await click(wrapper, 'Try again');
+        expect(onRetry).toHaveBeenCalledTimes(1);
+        expect(wrapper.find('[role="alert"]').text()).toContain('Could not reach the collaboration server');
+        wrapper.setProps({canRetry: false});
+        wrapper.update();
+        expect(buttonWithText(wrapper, 'Try again').exists()).toBe(false);
+        wrapper.unmount();
+    });
+});
+
+describe('invite links', () => {
+    const invited = () => ({...defaultProps(), roomId: 'from-url', pendingInvite: 'key'});
+
+    test('are offered first and joined with their key', async () => {
+        const props = invited();
         const wrapper = mountModal(props);
         await flush();
         wrapper.update();
-
-        expect(modalOf(wrapper).state.error).toBeNull();
-        expect(modalOf(wrapper).state.connectionStep).toBe('join');
-        expect(wrapper.find('input').first()
-            .prop('value')).toBe('from-url');
+        expect(props.onJoinRoom).not.toHaveBeenCalled();
+        expect(wrapper.text()).toContain('You are invited to a live session');
+        await click(wrapper, 'Join session');
+        expect(props.onJoinRoom).toHaveBeenCalledWith('from-url', 'TestUser', null, {confirmed: true, invite: 'key'});
         wrapper.unmount();
     });
 
-    test('creating a room uses the typed room id and hosts it privately', async () => {
-        const props = defaultProps();
-        const wrapper = mountModal(props);
-
-        wrapper.find('input').first()
-            .simulate('change', {target: {value: 'my-room'}});
-        // once a room id is typed, the create button offers to host that room by name
-        await buttonWithText(wrapper, 'Host room "my-room"').props()
-            .onClick();
-
-        expect(props.onCreateRoom).toHaveBeenCalledWith('my-room', 'TestUser', 'private');
+    test('are offered while a community project is open, but not during its session', () => {
+        const project = {editors: [], canHost: true, username: 'me'};
+        let wrapper = mountModal({...invited(), projectSession: project});
+        expect(wrapper.text()).toContain('You are invited');
+        wrapper.unmount();
+        wrapper = mountModal({
+            ...invited(), projectSessionActive: true, projectSession: {...project, active: true, phase: 'live'}
+        });
+        expect(wrapper.text()).not.toContain('You are invited');
+        wrapper.unmount();
     });
 
-    test('creating a room with no room id generates one', async () => {
-        const props = defaultProps();
+    test('declining keeps the link usable and does not ask again', async () => {
+        const props = invited();
         const wrapper = mountModal(props);
-
-        await buttonWithText(wrapper, 'Create new room').props()
-            .onClick();
-
-        expect(props.onCreateRoom).toHaveBeenCalledTimes(1);
-        const [roomCode, username, privacy] = props.onCreateRoom.mock.calls[0];
-        expect(roomCode).toBeTruthy();
-        expect(username).toBe('TestUser');
-        expect(privacy).toBe('private');
-    });
-
-    test('a failed create surfaces the error message', async () => {
-        const props = defaultProps();
-        props.onCreateRoom = jest.fn(() => Promise.reject(new Error('cannot host')));
-        const wrapper = mountModal(props);
-
-        wrapper.find('input').first()
-            .simulate('change', {target: {value: 'my-room'}});
-        await buttonWithText(wrapper, 'Host room "my-room"').props()
-            .onClick();
-
-        expect(modalOf(wrapper).state.error).toBe('cannot host');
-        expect(modalOf(wrapper).state.isConnecting).toBe(false);
-    });
-
-    describe('when connected', () => {
-        const connectedProps = () => ({
-            ...defaultProps(),
-            isConnected: true,
-            roomId: 'abc',
-            inviteLink: 'https://example.test/?room=abc&invite=key',
-            inviteRole: 'watch',
-            myRole: 'edit',
-            onChangeInviteRole: jest.fn(),
-            onChangeUserRole: jest.fn(),
-            onApproveJoinRequest: jest.fn(() => Promise.resolve()),
-            onDenyJoinRequest: jest.fn(() => Promise.resolve()),
-            connectedUsers: [
-                {id: 'user-1', username: 'TestUser', isHost: true, role: 'edit'},
-                {id: 'user-2', username: 'Alice', role: 'watch'}
-            ]
-        });
-
-        test('lists the room and the connected users', () => {
-            const wrapper = mountModal(connectedProps());
-
-            expect(wrapper.text()).toContain('Room: abc');
-            expect(wrapper.text()).toContain('TestUser');
-            expect(wrapper.text()).toContain('Alice');
-            expect(wrapper.text()).toContain('2 users online');
-        });
-
-        test('marks the host, the current user and each role', () => {
-            const wrapper = mountModal(connectedProps());
-
-            expect(wrapper.text()).toContain('Host');
-            expect(wrapper.text()).toContain('You');
-            expect(wrapper.text()).toContain('Editing');
-            expect(wrapper.text()).toContain('Watching');
-            expect(wrapper.text()).not.toContain('experimental');
-        });
-
-        test('a host with guests chooses between leaving alone and ending it for everyone', () => {
-            const props = connectedProps();
-            props.connectedUsers[1].role = 'edit';
-            const wrapper = mountModal(props);
-
-            modalOf(wrapper).handleLeaveRoom();
-
-            expect(props.onLeaveRoom).not.toHaveBeenCalled();
-            expect(props.openSimpleDialog).toHaveBeenCalledTimes(1);
-            const dialog = props.openSimpleDialog.mock.calls[0][0];
-            expect(dialog.type).toBe('confirm');
-            expect(dialog.message).toContain('1 person is still here');
-
-            dialog.onCancel();
-            expect(props.onLeaveRoom).not.toHaveBeenCalled();
-
-            expect(dialog.choices.map(choice => choice.label)).toEqual(['Just me', 'End for everyone']);
-            dialog.onOk(dialog.choices[1].value);
-            expect(props.onLeaveRoom).toHaveBeenLastCalledWith({forEveryone: true});
-            modalOf(wrapper).handleLeaveRoom();
-            props.openSimpleDialog.mock.calls[1][0].onOk(dialog.choices[0].value);
-            expect(props.onLeaveRoom).toHaveBeenLastCalledWith({forEveryone: false});
-            expect(modalOf(wrapper).state.connectionStep).toBe('join');
-        });
-
-        test('a host alone and a guest leave without a confirmation', () => {
-            const alone = {...connectedProps(),
-                connectedUsers: [
-                    {id: 'user-1', username: 'TestUser', isHost: true, role: 'edit'}
-                ]};
-            let wrapper = mountModal(alone);
-            expect(wrapper.text()).toContain('No one else has joined yet');
-            modalOf(wrapper).handleLeaveRoom();
-            expect(alone.openSimpleDialog).not.toHaveBeenCalled();
-            expect(alone.onLeaveRoom).toHaveBeenCalledTimes(1);
-            wrapper.unmount();
-
-            const guest = {...connectedProps(), currentUserId: 'user-2', inviteLink: null};
-            wrapper = mountModal(guest);
-            expect(wrapper.text()).toContain('Leave live session');
-            expect(wrapper.text()).not.toContain('No one else has joined yet');
-            modalOf(wrapper).handleLeaveRoom();
-            expect(guest.openSimpleDialog).not.toHaveBeenCalled();
-            expect(guest.onLeaveRoom).toHaveBeenCalledTimes(1);
-            wrapper.unmount();
-        });
-
-        test('a dropped connection shows as reconnecting, not connected', () => {
-            const wrapper = mountModal({...connectedProps(), isReconnecting: true});
-
-            expect(wrapper.text()).toContain('Connection lost. Reconnecting…');
-            expect(wrapper.text()).not.toContain('users online');
-
-            wrapper.setProps({isReconnecting: false});
-            expect(wrapper.text()).toContain('2 users online');
-            wrapper.unmount();
-        });
-
-        test('the reason a session ended survives the room being cleared', () => {
-            const wrapper = mountModal(connectedProps());
-
-            // The container clears the connection and the room, then sets
-            // the reason; or sets the reason first. Either way it must show.
-            wrapper.setProps({isConnected: false});
-            wrapper.setProps({roomId: null});
-            wrapper.setProps({connectionError: 'The host removed you from the room.'});
-            expect(modalOf(wrapper).state.error).toBe('The host removed you from the room.');
-
-            wrapper.setProps({connectionError: null, isConnected: true, roomId: 'abc'});
-            wrapper.setProps({connectionError: 'The host did not let you in.'});
-            wrapper.setProps({isConnected: false, roomId: null});
-            expect(modalOf(wrapper).state.connectionStep).toBe('join');
-            expect(modalOf(wrapper).state.error).toBe('The host did not let you in.');
-            expect(wrapper.find('[role="alert"]').text()).toBe('The host did not let you in.');
-            wrapper.unmount();
-        });
-
-        test('kicking a user asks first, naming them, then calls back with their id', () => {
-            const props = connectedProps();
-            const wrapper = mountModal(props);
-
-            wrapper.find('button[aria-label="Remove Alice"]').simulate('click');
-
-            expect(props.onKickUser).not.toHaveBeenCalled();
-            expect(props.openSimpleDialog).toHaveBeenCalledTimes(1);
-            const dialog = props.openSimpleDialog.mock.calls[0][0];
-            expect(dialog.type).toBe('confirm');
-            expect(dialog.title).toBe('Remove Alice?');
-            expect(dialog.message).toMatch(/^Alice will leave the live session/);
-
-            dialog.onCancel();
-            expect(props.onKickUser).not.toHaveBeenCalled();
-            dialog.onOk();
-            expect(props.onKickUser).toHaveBeenCalledWith('user-2');
-        });
-
-        test('the host can switch a guest between watching and editing', () => {
-            const props = connectedProps();
-            const wrapper = mountModal(props);
-
-            const letEdit = wrapper.find('button[aria-label="Let Alice edit"]');
-            expect(letEdit.text()).toBe('Let edit');
-            letEdit.simulate('click');
-            expect(props.onChangeUserRole).toHaveBeenCalledWith('user-2', 'edit');
-
-            wrapper.setProps({connectedUsers: [
-                {id: 'user-1', username: 'TestUser', isHost: true, role: 'edit'},
-                {id: 'user-2', username: 'Alice', role: 'edit'}
-            ]});
-            const makeWatcher = wrapper.find('button[aria-label="Make Alice a watcher"]');
-            expect(makeWatcher.text()).toBe('Make watcher');
-            makeWatcher.simulate('click');
-            expect(props.onChangeUserRole).toHaveBeenCalledWith('user-2', 'watch');
-        });
-
-        test('the host sees the invite link and can change what it allows', () => {
-            const props = connectedProps();
-            const wrapper = mountModal(props);
-
-            expect(wrapper.text()).toContain('Invite link');
-            expect(wrapper.text()).toContain('People with the link can');
-            expect(wrapper.text()).toContain('cannot edit');
-            expect(wrapper.find('input[readOnly]').prop('value')).toBe(props.inviteLink);
-            expect(wrapper.find('[role="radiogroup"]').exists()).toBe(true);
-            expect(wrapper.find('button[data-role="watch"]').prop('aria-checked')).toBe(true);
-            expect(wrapper.find('button[data-role="edit"]').prop('aria-checked')).toBe(false);
-
-            wrapper.find('button[data-role="edit"]').simulate('click');
-            expect(props.onChangeInviteRole).toHaveBeenCalledWith('edit');
-
-            wrapper.setProps({inviteRole: 'edit'});
-            expect(wrapper.find('button[data-role="edit"]').prop('aria-checked')).toBe(true);
-            expect(wrapper.text()).toContain('just like you');
-            expect(wrapper.text()).not.toContain('Copy Room URL');
-        });
-
-        test('arrow keys move between the invite link options', () => {
-            const props = connectedProps();
-            const wrapper = mountModal(props);
-
-            wrapper.find('[role="radiogroup"]').simulate('keydown', {key: 'ArrowRight'});
-            expect(props.onChangeInviteRole).toHaveBeenCalledWith('edit');
-
-            wrapper.setProps({inviteRole: 'edit'});
-            wrapper.find('[role="radiogroup"]').simulate('keydown', {key: 'ArrowLeft'});
-            expect(props.onChangeInviteRole).toHaveBeenLastCalledWith('watch');
-        });
-
-        test('copying uses the invite link', async () => {
-            const props = connectedProps();
-            const writeText = jest.fn(() => Promise.resolve());
-            Object.defineProperty(navigator, 'clipboard', {value: {writeText}, configurable: true});
-            const wrapper = mountModal(props);
-
-            buttonWithText(wrapper, 'Copy').props()
-                .onClick();
-            await flush();
-
-            expect(writeText).toHaveBeenCalledWith(props.inviteLink);
-            expect(props.onShowToast).toHaveBeenCalledWith('Invite link copied to clipboard', 'success');
-            delete navigator.clipboard;
-        });
-
-        test('guests do not see the invite link or host controls', () => {
-            const wrapper = mountModal({
-                ...connectedProps(),
-                currentUserId: 'user-2',
-                inviteLink: null,
-                inviteRole: null
-            });
-
-            expect(wrapper.text()).not.toContain('Invite link');
-            expect(wrapper.find('button[aria-label="Remove TestUser"]').exists()).toBe(false);
-            expect(wrapper.find('button[aria-label="Let TestUser edit"]').exists()).toBe(false);
-        });
-
-        test('a watcher sees a calm notice instead of an error', () => {
-            const wrapper = mountModal({
-                ...connectedProps(),
-                currentUserId: 'user-2',
-                myRole: 'watch',
-                inviteLink: null,
-                inviteRole: null
-            });
-
-            expect(wrapper.text()).toContain('You are watching.');
-            expect(wrapper.find('[role="status"]').exists()).toBe(true);
-            expect(wrapper.find('[role="alert"]').exists()).toBe(false);
-        });
-
-        test('an editor does not see the watcher notice', () => {
-            const wrapper = mountModal({
-                ...connectedProps(),
-                currentUserId: 'user-2',
-                myRole: 'edit'
-            });
-
-            expect(wrapper.text()).not.toContain('You are watching.');
-        });
-
-        test('pending requests can be let in as a watcher or editor, or denied', async () => {
-            const props = connectedProps();
-            serviceState.pendingRequests = [{id: 'req-1', username: 'Bob'}];
-            const wrapper = mountModal(props);
-            wrapper.setProps({connectionError: null});
-            wrapper.update();
-
-            expect(wrapper.text()).toContain('Join requests (1)');
-            await wrapper.find('button[aria-label="Let Bob watch"]').props()
-                .onClick();
-            expect(props.onApproveJoinRequest).toHaveBeenCalledWith('req-1', 'Bob', 'watch');
-
-            await wrapper.find('button[aria-label="Let Bob edit"]').props()
-                .onClick();
-            expect(props.onApproveJoinRequest).toHaveBeenCalledWith('req-1', 'Bob', 'edit');
-
-            await wrapper.find('button[aria-label="Deny Bob"]').props()
-                .onClick();
-            expect(props.onDenyJoinRequest).toHaveBeenCalledWith('req-1');
-        });
-
-        test('a cancelled join request disappears from the host\'s list', () => {
-            serviceState.pendingRequests = [{id: 'req-1', username: 'Bob'}];
-            const wrapper = mountModal(connectedProps());
-            wrapper.setProps({connectionError: null});
-            expect(wrapper.text()).toContain('Join requests (1)');
-
-            serviceState.pendingRequests = [];
-            serviceState.handlers['join-request-cancelled']({requesterId: 'req-1'});
-            wrapper.update();
-            expect(wrapper.text()).not.toContain('Join requests');
-            wrapper.unmount();
-        });
-    });
-
-    test('only a real approval request shows the waiting-for-host step', async () => {
-        const props = defaultProps();
-        props.onJoinRoom = jest.fn(() => new Promise(() => {}));
-        const wrapper = mountModal(props);
-        wrapper.find('input').first()
-            .simulate('change', {target: {value: 'room'}});
-        buttonWithText(wrapper, 'Join room').props()
-            .onClick();
         wrapper.update();
-        expect(wrapper.text()).toContain('Connecting to room "room"');
+        await click(wrapper, 'Not now');
+        wrapper.setProps({currentUsername: 'Renamed'});
+        wrapper.update();
+        expect(wrapper.find('input#collaborationRoomId').prop('value')).toBe('from-url');
+        await submitCode(wrapper);
+        expect(props.onJoinRoom).toHaveBeenCalledWith('from-url', 'Renamed', null, {confirmed: true, invite: 'key'});
+        wrapper.unmount();
+    });
+});
 
+describe('getting in', () => {
+    const joining = () => {
+        const props = {...defaultProps(), onJoinRoom: jest.fn(() => new Promise(() => {}))};
+        const wrapper = mountModal(props);
+        typeCode(wrapper, 'room');
+        wrapper.find('form').simulate('submit');
+        wrapper.update();
+        return {props, wrapper};
+    };
+
+    test('only a real approval request shows the waiting step, and joining closes the window', () => {
+        const {props, wrapper} = joining();
+        expect(wrapper.text()).toContain('Joining "room"');
         serviceState.handlers['join-pending']();
         wrapper.update();
         expect(wrapper.text()).toContain('Waiting for the host');
-
         serviceState.handlers['join-approved']();
-        wrapper.setProps({isConnected: true, roomId: 'room'});
-        expect(modalOf(wrapper).state.connectionStep).toBe('connected');
-
-        // A reconnect re-sends the hello; it must not look like a new request.
-        serviceState.handlers['join-pending']();
-        expect(modalOf(wrapper).state.connectionStep).toBe('connected');
-        wrapper.unmount();
-    });
-
-    test('a project session host confirms before ending it for collaborators', () => {
-        const onLeave = jest.fn();
-        const props = {
-            ...defaultProps(),
-            projectSessionActive: true,
-            projectSession: {active: true, isHost: true, phase: 'live', editors: [], onLeave},
-            connectedUsers: [{id: 'user-1', username: 'Mist', isHost: true}, {id: 'user-2', username: 'Alex'}]
-        };
-        const wrapper = mountModal(props);
-        buttonWithText(wrapper, 'Leave live session').props()
-            .onClick();
-        expect(onLeave).not.toHaveBeenCalled();
-        props.openSimpleDialog.mock.calls[0][0].onOk();
-        expect(onLeave).toHaveBeenCalledTimes(1);
-        wrapper.unmount();
-    });
-
-    test('a project session shows why the last session ended', () => {
-        const wrapper = mountModal({
-            ...defaultProps(),
-            connectionError: 'The host ended the live session.',
-            projectSession: {editors: [], canHost: true}
+        wrapper.setProps({
+            isConnected: true, roomId: 'room', connectedUsers: [{id: 'user-1', username: 'TestUser', role: 'edit'}]
         });
+        expect(props.onRequestClose).toHaveBeenCalledTimes(1);
+        serviceState.handlers['join-pending']();
+        wrapper.update();
+        expect(wrapper.text()).toContain('People here');
+        wrapper.unmount();
+    });
+
+    test('cancelling takes back the request when waiting, and the connection before that', async () => {
+        const {props, wrapper} = joining();
+        await click(wrapper, 'Cancel');
+        expect(props.onCancelConnection).toHaveBeenCalledTimes(1);
+        expect(wrapper.text()).toContain('Join a session');
+        serviceState.handlers['join-pending']();
+        wrapper.update();
+        await click(wrapper, 'Cancel request');
+        expect(props.onCancelJoinRequest).toHaveBeenCalledTimes(1);
+        expect(wrapper.text()).toContain('Join a session');
+        wrapper.unmount();
+    });
+
+    test('a denial says so', () => {
+        const {wrapper} = joining();
+        serviceState.handlers['join-denied']('Not today.');
+        wrapper.update();
+        expect(wrapper.find('[role="alert"]').text()).toBe('Not today.');
+        wrapper.unmount();
+    });
+});
+
+const liveProps = () => ({
+    ...defaultProps(),
+    isConnected: true,
+    roomId: 'abc',
+    inviteLink: 'https://example.test/?room=abc&invite=key',
+    inviteRole: 'watch',
+    myRole: 'edit',
+    onChangeInviteRole: jest.fn(),
+    onChangeUserRole: jest.fn(),
+    onApproveJoinRequest: jest.fn(() => Promise.resolve()),
+    onDenyJoinRequest: jest.fn(() => Promise.resolve()),
+    connectedUsers: [
+        {id: 'user-1', username: 'TestUser', isHost: true, role: 'edit'},
+        {id: 'user-2', username: 'Alice', role: 'watch'}
+    ]
+});
+
+describe('during a session', () => {
+    test('shows who is here and what they can do', () => {
+        const wrapper = mountModal(liveProps());
+        expect(wrapper.text()).toContain('Live with 1 other person');
+        expect(wrapper.text()).toContain('TestUser (you)Host');
+        expect(wrapper.find('select[aria-label="What Alice can do"]').prop('value')).toBe('watch');
+        wrapper.unmount();
+    });
+
+    test('a host alone is told to share the link and leaves without a question', async () => {
+        const props = {...liveProps(), connectedUsers: liveProps().connectedUsers.slice(0, 1)};
+        const wrapper = mountModal(props);
+        expect(wrapper.text()).toContain('Your session is live');
+        expect(wrapper.text()).toContain('Share the link');
+        await click(wrapper, 'Leave session');
+        expect(props.onLeaveRoom).toHaveBeenCalledTimes(1);
+        wrapper.unmount();
+    });
+
+    test('a guest has no host controls and leaves without a question', async () => {
+        const props = {...liveProps(), currentUserId: 'user-2', inviteLink: null, inviteRole: null};
+        const wrapper = mountModal(props);
+        expect(wrapper.text()).not.toContain('Invite people');
+        expect(wrapper.find('select').exists()).toBe(false);
+        expect(wrapper.find('button[aria-label="Remove TestUser"]').exists()).toBe(false);
+        await click(wrapper, 'Leave session');
+        expect(props.onLeaveRoom).toHaveBeenCalledTimes(1);
+        wrapper.unmount();
+    });
+
+    test('a host with editors chooses between leaving alone and ending it for everyone', async () => {
+        const props = liveProps();
+        props.connectedUsers[1].role = 'edit';
+        const wrapper = mountModal(props);
+        await click(wrapper, 'Leave session');
+        expect(props.onLeaveRoom).not.toHaveBeenCalled();
+        expect(wrapper.text()).toContain('1 other person is still here');
+        await click(wrapper, 'Stay');
+        expect(wrapper.text()).toContain('People here');
+        await click(wrapper, 'Leave session');
+        wrapper.find('button').filterWhere(button => button.text().includes('End for everyone'))
+            .simulate('click');
+        expect(props.onLeaveRoom).toHaveBeenLastCalledWith({forEveryone: true});
+        wrapper.unmount();
+    });
+
+    test('a host with only watchers can only end it', async () => {
+        const wrapper = mountModal(liveProps());
+        await click(wrapper, 'Leave session');
+        expect(wrapper.text()).toContain('End for everyone');
+        expect(wrapper.text()).not.toContain('let them continue');
+        wrapper.unmount();
+    });
+
+    test('a dropped connection shows as reconnecting', () => {
+        const wrapper = mountModal({...liveProps(), isReconnecting: true});
+        expect(wrapper.text()).toContain('Reconnecting…');
+        expect(wrapper.text()).not.toContain('Live with');
+        wrapper.setProps({isReconnecting: false});
+        expect(wrapper.text()).toContain('Live with');
+        wrapper.unmount();
+    });
+
+    test('the reason a session ended survives in whatever order it arrives', () => {
+        const wrapper = mountModal(liveProps());
+        wrapper.setProps({isConnected: false});
+        wrapper.setProps({roomId: null});
+        wrapper.setProps({connectionError: 'Removed.'});
+        wrapper.update();
+        expect(wrapper.find('[role="alert"]').text()).toBe('Removed.');
+        wrapper.setProps({connectionError: null, isConnected: true, roomId: 'abc'});
+        wrapper.setProps({connectionError: 'Denied.'});
+        wrapper.setProps({isConnected: false, roomId: null});
+        wrapper.update();
+        expect(wrapper.find('[role="alert"]').text()).toBe('Denied.');
+        wrapper.unmount();
+    });
+
+    test('removing someone asks first, naming them', async () => {
+        const props = liveProps();
+        const wrapper = mountModal(props);
+        wrapper.find('button[aria-label="Remove Alice"]').simulate('click');
+        expect(wrapper.text()).toContain('Remove Alice?');
+        await click(wrapper, 'Keep');
+        expect(wrapper.text()).not.toContain('Remove Alice?');
+        wrapper.find('button[aria-label="Remove Alice"]').simulate('click');
+        await click(wrapper, 'Remove');
+        expect(props.onKickUser).toHaveBeenCalledWith('user-2');
+        wrapper.unmount();
+    });
+
+    test('the host changes what a person and the link can do', () => {
+        const props = liveProps();
+        const wrapper = mountModal(props);
+        wrapper.find('select').simulate('change', {target: {value: 'edit'}});
+        expect(props.onChangeUserRole).toHaveBeenCalledWith('user-2', 'edit');
+        expect(wrapper.find('input[readOnly]').prop('value')).toBe(props.inviteLink);
+        expect(wrapper.find('button[data-role="watch"]').prop('aria-checked')).toBe(true);
+        wrapper.find('[role="radiogroup"]').simulate('keydown', {key: 'ArrowRight'});
+        expect(props.onChangeInviteRole).toHaveBeenLastCalledWith('edit');
+        wrapper.setProps({inviteRole: 'edit'});
+        wrapper.find('button[data-role="watch"]').simulate('click');
+        expect(props.onChangeInviteRole).toHaveBeenLastCalledWith('watch');
+        wrapper.unmount();
+    });
+
+    test('copying the link confirms on the button', async () => {
+        const writeText = jest.fn(() => Promise.resolve());
+        Object.defineProperty(navigator, 'clipboard', {value: {writeText}, configurable: true});
+        const props = liveProps();
+        const wrapper = mountModal(props);
+        await click(wrapper, 'Copy link');
+        expect(writeText).toHaveBeenCalledWith(props.inviteLink);
+        expect(wrapper.text()).toContain('Copied');
+        delete navigator.clipboard;
+        wrapper.unmount();
+    });
+
+    test('a watcher sees a calm notice', () => {
+        const wrapper = mountModal({...liveProps(), currentUserId: 'user-2', myRole: 'watch', inviteLink: null});
+        expect(wrapper.text()).toContain('You are watching.');
+        expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+        wrapper.setProps({myRole: 'edit'});
+        expect(wrapper.text()).not.toContain('You are watching.');
+        wrapper.unmount();
+    });
+
+    test('requests can be let in as a watcher or editor, or denied', () => {
+        const props = liveProps();
+        serviceState.pendingRequests = [{id: 'req-1', username: 'Bob'}];
+        const wrapper = mountModal(props);
+        wrapper.update();
+        expect(wrapper.text()).toContain('1 person wants to join');
+        wrapper.find('button[aria-label="Let Bob watch"]').simulate('click');
+        expect(props.onApproveJoinRequest).toHaveBeenLastCalledWith('req-1', 'Bob', 'watch');
+        wrapper.find('button[aria-label="Let Bob edit"]').simulate('click');
+        expect(props.onApproveJoinRequest).toHaveBeenLastCalledWith('req-1', 'Bob', 'edit');
+        wrapper.find('button[aria-label="Deny Bob"]').simulate('click');
+        expect(props.onDenyJoinRequest).toHaveBeenCalledWith('req-1');
+        serviceState.pendingRequests = [];
+        serviceState.handlers['join-request-cancelled']({requesterId: 'req-1'});
+        wrapper.update();
+        expect(wrapper.text()).not.toContain('wants to join');
+        wrapper.unmount();
+    });
+});
+
+describe('sessions of a MistWarp project', () => {
+    const project = extra => ({editors: [], username: 'Mist', branch: 'main', phase: '', ...extra});
+    const mountProject = (session, extra = {}) =>
+        mountModal({...defaultProps(), projectSession: project(session), ...extra});
+
+    test('live sessions use the same screen as rooms, without a code', async () => {
+        const onLeave = jest.fn();
+        const wrapper = mountProject({active: true, isHost: true, phase: 'live', onLeave}, {
+            projectSessionActive: true,
+            inviteLink: 'https://example.test/?room=abc&invite=key',
+            connectedUsers: [{id: 'user-1', username: 'Mist', isHost: true}, {id: 'user-2', username: 'Alex'}]
+        });
+        expect(wrapper.text()).toContain('Live with 1 other person');
+        expect(wrapper.text()).toContain('team can join without the link');
+        expect(wrapper.text()).toContain('Branch: main');
+        await click(wrapper, 'Leave session');
+        expect(onLeave).not.toHaveBeenCalled();
+        wrapper.find('button').filterWhere(button => button.text().includes('let them continue'))
+            .simulate('click');
+        expect(onLeave).toHaveBeenCalledWith({forEveryone: false});
+        wrapper.unmount();
+    });
+
+    test('joining explains itself and needs no second confirmation', async () => {
+        const onJoin = jest.fn();
+        const wrapper = mountProject({session: {id: 'live', host: 'friend', public: true}, canJoin: true, onJoin});
+        expect(wrapper.text()).toContain('friend is live now');
+        expect(wrapper.text()).toContain('opens in place of yours');
+        await click(wrapper, 'Join session');
+        expect(onJoin).toHaveBeenCalledWith({confirmed: true});
+        wrapper.unmount();
+    });
+
+    test('joining closes the window once the project is there', () => {
+        const onRequestClose = jest.fn();
+        const wrapper = mountProject({active: true, phase: 'joining'}, {onRequestClose, projectSessionActive: true});
+        expect(wrapper.text()).toContain('Joining the session');
+        expect(wrapper.text()).toContain('Cancel');
+        wrapper.setProps({projectSession: project({active: true, phase: 'live'})});
+        expect(onRequestClose).toHaveBeenCalledTimes(1);
+        wrapper.setProps({projectSession: project({active: true, phase: 'reconnecting'})});
+        wrapper.setProps({projectSession: project({active: true, phase: 'live'})});
+        expect(onRequestClose).toHaveBeenCalledTimes(1);
+        wrapper.unmount();
+    });
+
+    test.each([
+        ['checking', {checking: true}, 'Checking who is here'],
+        ['loading', {loadingProject: true}, 'Loading project'],
+        ['an old commit', {viewingCommit: true}, 'older version'],
+        ['a failed check', {discoveryError: 'Could not check who is online.'}, 'Could not check']
+    ])('cannot start during %s', (_name, extra, text) => {
+        const wrapper = mountProject({canHost: true, ...extra});
+        expect(wrapper.text()).toContain(text);
+        expect(buttonWithText(wrapper, 'Start live session').prop('disabled')).toBe(true);
+        wrapper.unmount();
+    });
+
+    test('shows why the last session ended and who shares the branch', () => {
+        const wrapper = mountProject({canHost: true, editors: [{username: 'mist'}, {username: 'alex'}]},
+            {connectionError: 'The host ended the live session.'});
         expect(wrapper.find('[role="alert"]').text()).toBe('The host ended the live session.');
-        wrapper.unmount();
-    });
-
-    test('a retryable failure offers Try again, which repeats the attempt', async () => {
-        const props = {...defaultProps(), canRetry: true, onRetry: jest.fn(() => Promise.resolve())};
-        const wrapper = mountModal(props);
-        expect(buttonWithText(wrapper, 'Try again').exists()).toBe(false);
-
-        wrapper.setProps({connectionError: 'Could not reach the collaboration server.'});
-        wrapper.update();
-        await buttonWithText(wrapper, 'Try again').props()
-            .onClick();
-        expect(props.onRetry).toHaveBeenCalledTimes(1);
-        expect(modalOf(wrapper).state.connectionStep).toBe('connecting');
-
-        // Without canRetry (kicked, room taken...) there is no button.
-        wrapper.setProps({canRetry: false, connectionError: 'Taken.'});
-        wrapper.update();
-        expect(buttonWithText(wrapper, 'Try again').exists()).toBe(false);
-        wrapper.unmount();
-    });
-
-    test('a failed retry shows the new reason', async () => {
-        const failure = new Error('raw');
-        failure.collabCode = 'SERVER_UNREACHABLE';
-        const props = {...defaultProps(), canRetry: true, onRetry: jest.fn(() => Promise.reject(failure))};
-        const wrapper = mountModal(props);
-        await modalOf(wrapper).handleRetry();
-        expect(modalOf(wrapper).state.error).toContain('Could not reach the collaboration server');
-        expect(modalOf(wrapper).state.connectionStep).toBe('join');
-        wrapper.unmount();
-    });
-
-    test('the room id field is labelled and errors are announced', async () => {
-        const wrapper = mountModal(defaultProps());
-        expect(wrapper.find('label[htmlFor="collaborationRoomId"]').exists()).toBe(true);
-        expect(wrapper.find('input#collaborationRoomId').exists()).toBe(true);
-        await buttonWithText(wrapper, 'Join room').props()
-            .onClick();
-        wrapper.update();
-        expect(wrapper.find('[role="alert"]').exists()).toBe(true);
-        expect(wrapper.find('input#collaborationRoomId').prop('aria-invalid')).toBe(true);
+        expect(wrapper.text()).toContain('alex has this branch open too');
         wrapper.unmount();
     });
 });

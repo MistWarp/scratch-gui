@@ -11,24 +11,24 @@ import {defineMessages} from 'react-intl';
 /* eslint-disable max-len */
 const messages = defineMessages({
     roomNotFound: {
-        defaultMessage: 'Room "{roomId}" is not open right now. Check the code, or ask for a new invite link.',
+        defaultMessage: 'No session with the code "{roomId}" is open right now. Check the code, or ask for a new invite link.',
         description: 'Live collaboration error when nobody hosts the room. {roomId} is the room code.',
-        id: 'mw.collaboration.error.roomNotOpen'
+        id: 'mw.collaboration.error.codeNotOpen'
     },
     roomNotFoundUnnamed: {
-        defaultMessage: 'This room is not open right now. Check the code, or ask for a new invite link.',
+        defaultMessage: 'This session is not open right now. Check the code, or ask for a new invite link.',
         description: 'Live collaboration error when nobody hosts the room and its code is unknown',
-        id: 'mw.collaboration.error.roomNotOpenUnnamed'
+        id: 'mw.collaboration.error.sessionNotOpen'
     },
     roomTaken: {
-        defaultMessage: 'The code for room "{roomId}" is already in use. Pick another code, or create a new room.',
+        defaultMessage: 'The code "{roomId}" is already in use. Start a new session to get another code.',
         description: 'Live collaboration error when the room code to host is taken. {roomId} is the room code.',
-        id: 'mw.collaboration.error.roomTaken'
+        id: 'mw.collaboration.error.codeTaken'
     },
     roomTakenUnnamed: {
-        defaultMessage: 'The code for this room is already in use. Pick another code, or create a new room.',
+        defaultMessage: 'That code is already in use. Start a new session to get another code.',
         description: 'Live collaboration error when the room code to host is taken and the code is unknown',
-        id: 'mw.collaboration.error.roomTakenUnnamed'
+        id: 'mw.collaboration.error.codeTakenUnnamed'
     },
     serverUnreachable: {
         defaultMessage: 'Could not reach the collaboration server. Check your internet connection, then try again.',
