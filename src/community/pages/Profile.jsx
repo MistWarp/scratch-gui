@@ -144,6 +144,18 @@ const ProfileComments = ({username}) => {
     const {text} = useCommunityText();
     const frame = useRef(null);
     const [height, setHeight] = useState(280);
+    const [theme, setTheme] = useState('dark');
+    useEffect(() => {
+        const syncTheme = () => {
+            const scheme = window.getComputedStyle(frame.current || document.body).colorScheme;
+            setTheme(scheme === 'light' ? 'light' : 'dark');
+        };
+        syncTheme();
+        const observer = new MutationObserver(syncTheme);
+        observer.observe(document.documentElement, {attributes: true});
+        observer.observe(document.body, {attributes: true});
+        return () => observer.disconnect();
+    }, []);
     useEffect(() => {
         const resize = event => {
             if (event.origin !== 'https://embed.rotur.dev' || !frame.current || event.source !== frame.current.contentWindow) return;
@@ -158,7 +170,8 @@ const ProfileComments = ({username}) => {
     const params = new URLSearchParams({
         'w': 'data-rotur-profile-comments',
         'data-rotur-profile-comments': username,
-        'data-theme': 'auto'
+        'data-theme': theme,
+        'cs': theme
     });
     return (
         <iframe
@@ -865,7 +878,7 @@ const Profile = () => {
                                 </ProfileSection>
                             ) : null}
 
-                            {!profile.restricted && !name.includes('~') && !(user && user.isStudent) && !(mwUser && mwUser.viewerBlocked) ? (
+                            {!profile.restricted && profile.account_type !== 'org' && !name.includes('~') && !(user && user.isStudent) && !(mwUser && mwUser.viewerBlocked) ? (
                                 <ProfileSection
                                     name="comments"
                                     title={communityText('Comments')}
