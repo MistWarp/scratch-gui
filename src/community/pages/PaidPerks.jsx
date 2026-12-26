@@ -20,7 +20,7 @@ import PowerPicker from '../components/perks/PowerPicker.jsx';
 import {TIERS, tierStyle} from '../components/perks/tiers.js';
 import styles from './PaidPerks.module.css';
 
-const LITE_CREDITS = 15;
+const LITE_CREDITS = 20;
 const PRICES = {Plus: '£1.75/month', Pro: '£5.75/month'};
 
 const binarySize = value => formatBytes(value);
