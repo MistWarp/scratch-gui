@@ -31,6 +31,7 @@ beforeAll(() => {
     window.fetch = passRequests as unknown as typeof fetch;
     window.WebSocket = FakeSocket as unknown as typeof WebSocket;
     window.EventSource = FakeSocket as unknown as typeof EventSource;
+    navigator.sendBeacon = () => true;
     document.documentElement.setAttribute(CONFIG_ATTRIBUTE, JSON.stringify({
         url: RELAY, embedPage: 'https://player.example.net/embed-site', direct: []
     }));
