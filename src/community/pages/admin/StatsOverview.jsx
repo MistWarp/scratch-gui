@@ -3,7 +3,7 @@ import React, {useEffect, useRef, useState} from 'react';
 import {useCommunityIntl as useCommunityText} from '../../i18n.jsx';
 import {
     Activity, AlertTriangle, Ban, BarChart3, Cloud, Database, Download, Eye, Flag, FolderOpen, Funnel, HardDrive,
-    Heart, MemoryStick, Newspaper, RefreshCw, TrendingUp, User
+    Heart, MemoryStick, RefreshCw, TrendingUp, User
 } from 'lucide-react';
 import api from '../../api';
 import Button from '../../components/ui/Button.jsx';
@@ -309,7 +309,6 @@ const StatsOverview = ({view}) => {
                             <StatTile icon={Eye} label={communityText('Views')} value={num(stats.totalViews)} />
                             <StatTile icon={Heart} label={communityText('Loves')} value={num(stats.totalLoves)} />
                             <StatTile icon={Ban} label={communityText('Banned users')} value={num(stats.bannedUsers)} />
-                            <StatTile icon={Newspaper} label={communityText('News posts')} value={num(stats.newsPosts)} />
                         </div>
                     </section>
                 </div>

@@ -9,6 +9,7 @@ import {
     ShieldAlert, Sparkles, Star, Trash2, UserPlus, Users, GraduationCap
 } from 'lucide-react';
 import {projectUrl} from '../api';
+import {MISTWARP_ACCOUNT} from '../mistwarp-posts.js';
 import {
     USERNAME_RE, commentAnchor, describeAction, describeGroup, describeMilestones, describeNotification,
     describeStack,
@@ -72,6 +73,7 @@ const TYPE_ICON = {
     project_hidden: ShieldAlert,
     project_restored: ShieldAlert,
     news: Megaphone,
+    mistwarp_post: Megaphone,
     report_update: Flag,
     contribution: GitPullRequest,
     contribution_merged: GitMerge,
@@ -384,8 +386,9 @@ const SingleRow = ({n, viewerName}) => {
     const {text: communityText} = useCommunityText();
     if (n.type === 'notification') return <GenericRow n={n} />;
     const system = isSystemNotification(n);
+    const isMistWarpPost = n.type === 'mistwarp_post';
     if (!system && !groupActor(n)) return null;
-    const actor = system ? null : groupActor(n);
+    const actor = isMistWarpPost ? (n.actor || MISTWARP_ACCOUNT) : (system ? null : groupActor(n));
     const target = targetFor(n, viewerName);
     const t = richTranslator(communityText, linkWrap(target, target ? styles.stretch : null));
     const sentence = describeNotification(n, t, actor ? <ActorLink name={actor} /> : null);

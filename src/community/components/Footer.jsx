@@ -72,7 +72,6 @@ const Footer = () => {
                     <Link to="/spaces?kind=challenge">{communityText('Challenges')}</Link>
                     <Link to="/themes">{communityText('Themes')}</Link>
                     <Link to="/leaderboard">{communityText('Leaderboard')}</Link>
-                    <Link to="/news">{communityText('News')}</Link>
                     <Link to="/stats">{communityText('Stats')}</Link>
                     <Link to="/roadmap">{communityText('Roadmap')}</Link>
                     <Link to="/compare">{communityText('Compare with Scratch')}</Link>

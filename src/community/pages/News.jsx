@@ -2,9 +2,10 @@ import {getCommunityLocale} from '../locale.js';
 import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 import React, {useEffect, useRef, useState, useCallback} from 'react';
 import PropTypes from 'prop-types';
-import {Archive, ArchiveRestore, Eye, Heart, Megaphone, Pencil, Plus} from 'lucide-react';
+import {Archive, ArchiveRestore, Eye, Heart, Megaphone, Pencil} from 'lucide-react';
 import {Link} from 'react-router-dom';
 import api from '../api';
+import {MISTWARP_ACCOUNT} from '../mistwarp-posts.js';
 import {useUser} from '../UserContext.jsx';
 import {formatDate} from '../format.js';
 import Avatar from '../components/Avatar.jsx';
@@ -111,7 +112,7 @@ const News = ({manager = false}) => {
     const submit = async event => {
         event.preventDefault();
         const options = pollOptions.map(option => option.trim()).filter(Boolean);
-        if (!title.trim() || !body.trim() || submitInFlight.current) return;
+        if (!editingId || !title.trim() || !body.trim() || submitInFlight.current) return;
         if (!newsPollReady(category, pollOptions)) {
             setError(communityText('Add at least two poll options.'));
             return;
@@ -132,12 +133,11 @@ const News = ({manager = false}) => {
                 linkUrl: linkUrl.trim(),
                 options
             };
-            if (editingId) await api.updateNews(editingId, payload);
-            else await api.postNews(payload);
+            await api.updateNews(editingId, payload);
             resetComposer();
             load(false);
         } catch (e) {
-            setError(e.message || `Could not ${editingId ? 'save' : 'post'} update.`);
+            setError(e.message || communityText('Could not save update.'));
         } finally {
             releaseSubmit();
             setBusy(false);
@@ -147,10 +147,6 @@ const News = ({manager = false}) => {
     const visibleItems = (items || []).filter(item => (
         manager ? showArchived || !item.archived : !item.archived
     ));
-    const startPost = () => {
-        resetComposer();
-        setComposing(true);
-    };
 
     if (manager && (!user || !user.isAdmin)) {
         return (
@@ -165,22 +161,40 @@ const News = ({manager = false}) => {
             <PageHeader
                 icon={manager ? Megaphone : null}
                 title={manager ? communityText('Manage news') : communityText('News')}
-                lead={manager ? communityText('Write, update, and review the performance of MistWarp posts.') :
-                    communityText('Product updates, releases, and notes from MistWarp.')}
-                actions={user && user.isAdmin ? (
-                    <React.Fragment>
-                        {manager ? (
-                            <Button variant="primary" onClick={startPost}>
-                                <Plus size={15} />{communityText('New post')}</Button>
-                        ) : null}
-                        <Button as={Link} to={manager ? '/news' : '/news/manage'}>
-                            {manager ? communityText('View blog') : communityText('Manage posts')}
-                        </Button>
-                    </React.Fragment>
+                lead={manager ? communityText('Review and archive older MistWarp news posts.') :
+                    communityText('Archived product updates, releases, and notes from MistWarp.')}
+                actions={manager && user && user.isAdmin ? (
+                    <Button as={Link} to="/news">
+                        {communityText('View archive')}
+                    </Button>
                 ) : null}
             />
 
-            {manager && composing ? (
+            <Notice
+                variant="info"
+                className={styles.archiveNotice}
+                action={(
+                    <Button as={Link} to={manager ? '/' : `/users/${MISTWARP_ACCOUNT}`}>
+                        {manager ?
+                            communityText('Go to Home') :
+                            communityText('View {value1}', {value1: `@${MISTWARP_ACCOUNT}`})}
+                    </Button>
+                )}
+            >
+                {manager ?
+                    communityText(
+                        // eslint-disable-next-line max-len
+                        'News posts are being phased out. Post new announcements as {value1} from Home so they go to everyone\'s inbox.',
+                        {value1: `@${MISTWARP_ACCOUNT}`}
+                    ) :
+                    communityText(
+                        // eslint-disable-next-line max-len
+                        'News posts are being phased out. Announcements from {value1} now appear on Home and in your notifications.',
+                        {value1: `@${MISTWARP_ACCOUNT}`}
+                    )}
+            </Notice>
+
+            {manager && composing && editingId ? (
                 <form
                     className={styles.composer}
                     onSubmit={submit}

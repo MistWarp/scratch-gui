@@ -69,7 +69,8 @@ const STATIC_META = {
     },
     '/news': {
         title: 'News - MistWarp',
-        description: 'Updates and announcements from the MistWarp team.'
+        description: 'Archived updates and announcements from the MistWarp team.',
+        noindex: true
     },
     '/stats': {
         title: 'MistWarp stats - MistWarp',
@@ -371,12 +372,14 @@ const newsMeta = async id => {
     if (!item) {
         return {
             title: 'News - MistWarp',
-            description: 'Updates and announcements from the MistWarp team.'
+            description: 'Archived updates and announcements from the MistWarp team.',
+            noindex: true
         };
     }
     return {
         title: `${item.title} - MistWarp`,
-        description: flatten(item.body) || 'Updates and announcements from the MistWarp team.'
+        description: flatten(item.body) || 'Archived updates and announcements from the MistWarp team.',
+        noindex: true
     };
 };
 

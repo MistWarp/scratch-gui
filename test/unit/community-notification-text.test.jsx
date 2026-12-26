@@ -28,6 +28,8 @@ describe('notification targets', () => {
         [{type: 'profile_comment', commentId: 'c3'}, {to: '/users/viewer#comment-id-c3'}],
         [{type: 'news', newsId: 'n 1'}, {to: '/news/n%201'}],
         [{type: 'news'}, {to: '/news'}],
+        [{type: 'mistwarp_post', post_id: 'p 9'}, {to: '/posts/p%209'}],
+        [{type: 'mistwarp_post'}, {to: '/users/MistWarp'}],
         [{type: 'group_invite', group_tag: 'cats'}, null],
         [{type: 'like_milestone', milestone: 5, path: '/posts/p1'}, {to: '/posts/p1'}],
         [{type: 'follow', actor: 'alice'}, null],
@@ -112,6 +114,7 @@ describe('notification sentences', () => {
         [{type: 'standing', level: 'warned', reason: 'spam'}, 'Your account standing is now warned: spam'],
         [{type: 'moderation', message: 'Please read the rules'}, 'Please read the rules'],
         [{type: 'news', title: 'Release notes'}, 'New announcement: Release notes'],
+        [{type: 'mistwarp_post', post_id: 'p9'}, 'alice posted'],
         [{type: 'like_milestone', milestone: 25, contentKind: 'comment'}, 'Your comment got 25 likes'],
         [{type: 'notification', title: 'alice', body: 'alice waved at you'}, 'alice waved at you'],
         [{type: 'unknown'}, 'alice sent you a notification']

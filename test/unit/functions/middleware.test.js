@@ -376,6 +376,7 @@ describe('rewritten pages', () => {
         '/purchases',
         '/notifications',
         '/admin',
+        '/news',
         '/news/manage',
         '/spaces/abc/manage',
         '/mystuff/project/42'

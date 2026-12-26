@@ -8,6 +8,10 @@
     max-width: 1100px;
 }
 
+.archiveNotice {
+    margin-bottom: 20px;
+}
+
 .composer {
     background: var(--bg-card);
     border-radius: var(--radius-sm);

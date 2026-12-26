@@ -176,9 +176,14 @@ describe('mixed types', () => {
         const reply = claw('reply', 'a', 0, 'p1', {content: 'hi'});
         const comment = {type: 'comment', actor: 'a', projectId: 'x'};
         const news = {type: 'news', title: 'Hi'};
-        expect([like, reply, comment, news].map(surfaceOf)).toEqual(['claw', 'claw', 'projects', 'system']);
-        expect([like, reply, comment, news].filter(n => matchesFilter(n, 'mentions'))).toEqual([reply, comment]);
-        expect([like, reply, comment, news].filter(n => matchesFilter(n, 'all'))).toHaveLength(4);
+        const announcement = {type: 'mistwarp_post', actor: 'MistWarp', post_id: 'p9'};
+        expect([like, reply, comment, news, announcement].map(surfaceOf))
+            .toEqual(['claw', 'claw', 'projects', 'system', 'claw']);
+        expect([like, reply, comment, news, announcement].filter(n => matchesFilter(n, 'mentions')))
+            .toEqual([reply, comment]);
+        expect([like, reply, comment, news, announcement].filter(n => matchesFilter(n, 'claw')))
+            .toEqual([like, reply, announcement]);
+        expect([like, reply, comment, news, announcement].filter(n => matchesFilter(n, 'all'))).toHaveLength(5);
     });
 });
 

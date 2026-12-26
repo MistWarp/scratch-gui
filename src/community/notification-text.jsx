@@ -2,6 +2,7 @@ import React from 'react';
 import {projectUrl} from './api';
 import {postUrl} from './following-feed.js';
 import {isMilestoneNotification, milestoneLink, milestoneText} from './milestone-notifications.js';
+import {MISTWARP_ACCOUNT} from './mistwarp-posts.js';
 import {formatDate} from './format.js';
 
 // Shared by the notifications page and the Home preview so both describe and
@@ -9,7 +10,7 @@ import {formatDate} from './format.js';
 
 export const SYSTEM_TYPES = [
     'standing', 'moderation', 'ai_label_request', 'ai_label_added',
-    'project_hidden', 'project_restored', 'news', 'report_update',
+    'project_hidden', 'project_restored', 'news', 'mistwarp_post', 'report_update',
     'post_milestone', 'claw_weekly_recap', 'claw_teen_lock', 'content_removed', 'content_restored',
     'classroom_retention_warning', 'classroom_turned_in', 'classroom_released', 'classroom_co_teacher',
     'classroom_transferred', 'classroom_returned'
@@ -56,6 +57,7 @@ export const targetFor = (n, viewerName) => {
         return {to: `/users/${n.profile || viewerName}${commentAnchor(n)}`};
     }
     if (n.type === 'news') return {to: n.newsId ? `/news/${encodeURIComponent(n.newsId)}` : '/news'};
+    if (n.type === 'mistwarp_post') return {to: `/users/${MISTWARP_ACCOUNT}`};
     if (typeof n.type === 'string' && n.type.startsWith('classroom_')) {
         const classPath = n.classId ? `/classroom/${encodeURIComponent(n.classId)}` : '/classroom';
         return {to: n.classId && n.assignmentId ?
@@ -285,6 +287,9 @@ export const describeNotification = (n, t, actor) => {
         t.plain(n.message) :
         t('A moderator sent you a message.');
     case 'news': return t('New announcement: {title}', {title: strong(n.title)});
+    case 'mistwarp_post': return actor ?
+        t('{actor} posted', {actor}) :
+        t('New post from MistWarp');
     case 'report_update': return reportOutcome(n.action, t);
     case 'contribution':
         if (pull) {

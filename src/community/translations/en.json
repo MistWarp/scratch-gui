@@ -4263,5 +4263,14 @@
   "Scratch Theme builds the marketplace preview from your theme colours.": "Scratch Theme builds the marketplace preview from your theme colours.",
   "Publishing uses your Rotur account on Scratch Theme.": "Publishing uses your Rotur account on Scratch Theme.",
   "{count} people": "{count} people",
-  "Up to {count} people in a live collaboration room": "Up to {count} people in a live collaboration room"
+  "Up to {count} people in a live collaboration room": "Up to {count} people in a live collaboration room",
+  "{actor} posted": "{actor} posted",
+  "New post from MistWarp": "New post from MistWarp",
+  "Could not save update.": "Could not save update.",
+  "Review and archive older MistWarp news posts.": "Review and archive older MistWarp news posts.",
+  "Archived product updates, releases, and notes from MistWarp.": "Archived product updates, releases, and notes from MistWarp.",
+  "View archive": "View archive",
+  "Go to Home": "Go to Home",
+  "News posts are being phased out. Post new announcements as {value1} from Home so they go to everyone's inbox.": "News posts are being phased out. Post new announcements as {value1} from Home so they go to everyone's inbox.",
+  "News posts are being phased out. Announcements from {value1} now appear on Home and in your notifications.": "News posts are being phased out. Announcements from {value1} now appear on Home and in your notifications."
 }
