@@ -408,8 +408,7 @@ export class TWRestorePointManager extends React.Component {
             });
     }
 
-    handleChangeInterval (e) {
-        const interval = +e.target.value;
+    handleChangeInterval (interval) {
         RestorePointAPI.setInterval(interval);
         this.setState({
             interval

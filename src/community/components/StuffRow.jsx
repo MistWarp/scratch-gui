@@ -4,7 +4,7 @@ import React from 'react';
 import {Link} from 'react-router-dom';
 import {MoreHorizontal} from 'lucide-react';
 import ProjectThumbnail from './ProjectThumbnail.jsx';
-import Dropdown from './ui/Dropdown.jsx';
+import Dropdown from '../../components/dropdown/dropdown.jsx';
 import styles from './StuffRow.module.css';
 
 // One line of a My Stuff list: a small cover, the title over a line of plain
@@ -49,7 +49,6 @@ const StuffRow = ({
         {trailing ? <span className={styles.trailing}>{trailing}</span> : null}
         {menu ? (
             <Dropdown
-                portal
                 menuClassName={styles.menu}
                 renderTrigger={({open, toggle}) => (
                     <button

@@ -6,28 +6,21 @@ import bindAll from 'lodash.bindall';
 import Box from '../../box/box.jsx';
 import {BooleanSetting, Setting} from '../setting.jsx';
 import styles from '../settings-modal.css';
+import SelectMenu from '../../dropdown/select-menu.jsx';
 
 const DesktopSelectSetting = ({label, help, value, options, onChange}) => (
     <Setting
         help={help}
         primary={
-            <div className={styles.label}>
+            <label className={styles.label}>
                 <span className={styles.settingText}>{label}</span>
-                <select
-                    className={styles.select}
+                <SelectMenu
+                    align="right"
+                    options={options}
                     value={value}
                     onChange={onChange}
-                >
-                    {options.map(option => (
-                        <option
-                            key={option.value}
-                            value={option.value}
-                        >
-                            {option.label}
-                        </option>
-                    ))}
-                </select>
-            </div>
+                />
+            </label>
         }
     />
 );
@@ -87,16 +80,16 @@ class DesktopPage extends React.Component {
         window.EditorPreload.setDesktopSetting(key, value);
     }
 
-    handleChangeUpdateChecker (e) {
-        this.set('updateChecker', e.target.value);
+    handleChangeUpdateChecker (value) {
+        this.set('updateChecker', value);
     }
 
-    handleChangeMicrophone (e) {
-        this.set('microphone', e.target.value || null);
+    handleChangeMicrophone (value) {
+        this.set('microphone', value || null);
     }
 
-    handleChangeCamera (e) {
-        this.set('camera', e.target.value || null);
+    handleChangeCamera (value) {
+        this.set('camera', value || null);
     }
 
     handleChangeHardwareAcceleration (value) {

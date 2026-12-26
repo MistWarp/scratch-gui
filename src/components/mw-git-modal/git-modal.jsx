@@ -32,6 +32,7 @@ import {takeGitModalInitialView} from '../../lib/git/modal-view.js';
 import {isRoturGitUrl} from '../../lib/rotur/git-api.js';
 
 import styles from './git-modal.css';
+import SelectMenu from '../dropdown/select-menu.jsx';
 
 const HistoryDiffPanel = React.lazy(() => import('./history-diff-panel.jsx'));
 
@@ -205,6 +206,7 @@ class GitModalComponent extends React.Component {
         this.handleNavigate = this.handleNavigate.bind(this);
         this.handleBranchSubmit = this.handleBranchSubmit.bind(this);
         this.handleAddConnection = this.handleAddConnection.bind(this);
+        this.handleSelectBranch = this.handleSelectBranch.bind(this);
         this.handleNavigateClick = this.handleNavigateClick.bind(this);
         this.handleDiffChangedFile = this.handleDiffChangedFile.bind(this);
         this.handleSetMergeResolution = this.handleSetMergeResolution.bind(this);
@@ -214,6 +216,10 @@ class GitModalComponent extends React.Component {
     handleNavigate (view) {
         this.setState({currentView: view});
         this.props.onClearDiff();
+    }
+
+    handleSelectBranch (value) {
+        this.props.onCheckoutBranch({currentTarget: {value}});
     }
 
     handleNavigateClick (event) {
@@ -596,27 +602,25 @@ class GitModalComponent extends React.Component {
                         />
                     </h3>
                     <Box className={styles.inlineForm}>
-                        <select
-                            className={styles.select}
-                            aria-label={intl.formatMessage(messages.mergeSource)}
-                            value={this.props.mergeSourceBranch}
+                        <SelectMenu
+                            ariaLabel={intl.formatMessage(messages.mergeSource)}
                             disabled={this.props.busy}
+                            options={[
+                                {
+                                    value: '',
+                                    label: this.props.intl.formatMessage({
+                                        defaultMessage: 'Merge from…',
+                                        description: 'Merge source placeholder',
+                                        id: 'mw.git.branches.mergeFrom'
+                                    })
+                                },
+                                ...(branches || [])
+                                    .filter(branch => branch !== currentBranch)
+                                    .map(branch => ({value: branch, label: branch}))
+                            ]}
+                            value={this.props.mergeSourceBranch}
                             onChange={this.props.onChangeMergeSourceBranch}
-                        >
-                            <option value="">
-                                {this.props.intl.formatMessage({
-                                    defaultMessage: 'Merge from…',
-                                    description: 'Merge source placeholder',
-                                    id: 'mw.git.branches.mergeFrom'
-                                })}
-                            </option>
-                            {(branches || []).filter(b => b !== currentBranch).map(b => (
-                                <option
-                                    key={b}
-                                    value={b}
-                                >{b}</option>
-                            ))}
-                        </select>
+                        />
                         <Button
                             variant="secondary"
                             disabled={this.props.busy || dirty || !this.props.mergeSourceBranch}
@@ -1190,21 +1194,19 @@ class GitModalComponent extends React.Component {
                             {this.props.initialized && (
                                 <label className={styles.branchPicker}>
                                     <GitBranch size={15} />
-                                    <select
-                                        aria-label={intl.formatMessage(messages.switchBranch)}
+                                    <SelectMenu
+                                        align="right"
+                                        ariaLabel={intl.formatMessage(messages.switchBranch)}
                                         disabled={this.props.busy || !this.props.branches?.length}
+                                        options={[
+                                            ...(this.props.currentBranch ? [] :
+                                                [{value: '', label: intl.formatMessage(messages.switchBranch)}]),
+                                            ...(this.props.branches || []).map(name => ({value: name, label: name}))
+                                        ]}
+                                        plain
                                         value={this.props.currentBranch || ''}
-                                        onChange={this.props.onCheckoutBranch}
-                                    >
-                                        {!this.props.currentBranch &&
-                                            <option value="">{intl.formatMessage(messages.switchBranch)}</option>}
-                                        {(this.props.branches || []).map(name => (
-                                            <option
-                                                key={name}
-                                                value={name}
-                                            >{name}</option>
-                                        ))}
-                                    </select>
+                                        onChange={this.handleSelectBranch}
+                                    />
                                 </label>
                             )}
                             <button

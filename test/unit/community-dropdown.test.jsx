@@ -2,7 +2,7 @@ import React from 'react';
 import {mount} from 'enzyme';
 import {act} from 'react-dom/test-utils';
 
-import Dropdown, {DropdownItem} from '../../src/community/components/ui/Dropdown.jsx';
+import Dropdown, {DropdownItem} from '../../src/components/dropdown/dropdown.jsx';
 
 const ExampleDropdown = () => (
     <Dropdown
@@ -45,7 +45,7 @@ describe('community dropdown', () => {
 
         trigger.simulate('click');
         dropdown.update();
-        expect(dropdown.find('[role="menu"]')).toHaveLength(1);
+        expect(dropdown.find('div[role="menu"]')).toHaveLength(1);
         expect(dropdown.find('div.custom-wrap')).toHaveLength(1);
         expect(dropdown.find('div.custom-menu')).toHaveLength(1);
         expect(document.activeElement.textContent).toBe('First');
@@ -54,7 +54,7 @@ describe('community dropdown', () => {
             window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
         });
         dropdown.update();
-        expect(dropdown.find('[role="menu"]')).toHaveLength(0);
+        expect(dropdown.find('div[role="menu"]')).toHaveLength(0);
         expect(document.activeElement.textContent).toBe('Open');
     });
 
@@ -63,9 +63,9 @@ describe('community dropdown', () => {
             .simulate('click');
         dropdown.update();
 
-        dropdown.find('[role="menu"]').simulate('keydown', {key: 'ArrowDown'});
+        dropdown.find('div[role="menu"]').simulate('keydown', {key: 'ArrowDown'});
         expect(document.activeElement.textContent).toBe('Second');
-        dropdown.find('[role="menu"]').simulate('keydown', {key: 'ArrowUp'});
+        dropdown.find('div[role="menu"]').simulate('keydown', {key: 'ArrowUp'});
         expect(document.activeElement.textContent).toBe('First');
     });
 
@@ -76,6 +76,6 @@ describe('community dropdown', () => {
             .simulate('click');
         dropdown.update();
 
-        expect(dropdown.find('[role="menu"]')).toHaveLength(0);
+        expect(dropdown.find('div[role="menu"]')).toHaveLength(0);
     });
 });

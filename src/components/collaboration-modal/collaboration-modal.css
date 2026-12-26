@@ -115,8 +115,7 @@ $muted: color-mix(in srgb, $text-primary 75%, transparent);
 .textButton:focus-visible,
 .iconButton:focus-visible,
 .choice:focus-visible,
-.segment:focus-visible,
-.personSelect:focus-visible {
+.segment:focus-visible {
     outline: 2px solid $looks-secondary;
     outline-offset: 2px;
 }
@@ -318,18 +317,6 @@ $muted: color-mix(in srgb, $text-primary 75%, transparent);
     flex-shrink: 0;
     align-items: center;
     gap: 0.25rem;
-}
-
-.personSelect {
-    height: 2rem;
-    padding: 0 0.375rem;
-    border: 1px solid $ui-black-transparent;
-    border-radius: $radius;
-    background: $input-background;
-    color: $text-primary;
-    font: inherit;
-    font-size: $text-body;
-    cursor: pointer;
 }
 
 .iconButton {

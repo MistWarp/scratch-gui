@@ -4,6 +4,7 @@ import {mount} from 'enzyme';
 import {MemoryRouter, Route, Routes} from 'react-router-dom';
 import Roadmap from '../../src/community/pages/Roadmap.jsx';
 import api from '../../src/community/api';
+import {chooseOption} from '../helpers/select-menu.js';
 
 jest.mock('../../src/community/api', () => ({
     __esModule: true,
@@ -199,11 +200,7 @@ describe('roadmap changes tab', () => {
 
     test('filters the feed by repository', async () => {
         const wrapper = await render('/roadmap/changes');
-        await act(async () => {
-            wrapper.find('select[aria-label="Filter by repository"]')
-                .simulate('change', {target: {value: 'scratch-vm'}});
-        });
-        wrapper.update();
+        chooseOption(wrapper, 'scratch-vm', 'Filter by repository');
         expect(wrapper.text()).toContain('1 result');
         expect(wrapper.text()).not.toContain('Pull 20');
         wrapper.unmount();

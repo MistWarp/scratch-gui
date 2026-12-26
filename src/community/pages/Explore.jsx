@@ -12,7 +12,7 @@ import useProjectExposure from '../use-project-exposure.js';
 import GameCard, {CardSkeleton} from '../components/GameCard.jsx';
 import Button from '../components/ui/Button.jsx';
 import QuietLink from '../components/ui/QuietLink.jsx';
-import SelectMenu from '../components/ui/SelectMenu.jsx';
+import SelectMenu from '../../components/dropdown/select-menu.jsx';
 import StatusMessage from '../components/ui/StatusMessage.jsx';
 import ExploreHeader from '../components/ExploreHeader.jsx';
 import searchPath from '../search-path.js';

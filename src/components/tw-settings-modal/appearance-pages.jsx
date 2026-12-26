@@ -25,43 +25,33 @@ import highContrastIcon from '../menu-bar/tw-blocks-high-contrast.svg';
 import darkIcon from '../menu-bar/tw-blocks-dark.svg';
 
 import {ExternalLink} from 'lucide-react';
+import SelectMenu from '../dropdown/select-menu.jsx';
 
-const UnconnectedLanguagePage = ({currentLocale, onChangeLanguage}) => {
-    const handleChange = React.useCallback(e => onChangeLanguage(e.target.value), [onChangeLanguage]);
-    return (
-        <Box className={styles.body}>
-            <PageHeader>
+const UnconnectedLanguagePage = ({currentLocale, onChangeLanguage}) => (
+    <Box className={styles.body}>
+        <PageHeader>
+            <FormattedMessage
+                defaultMessage="Language"
+                description="Language sub-menu"
+                id="gui.menuBar.language"
+            />
+        </PageHeader>
+        <div className={styles.setting}>
+            <SelectMenu
+                className={styles.languageSelect}
+                options={Object.keys(locales).map(locale => ({value: locale, label: locales[locale].name}))}
+                value={currentLocale}
+                onChange={onChangeLanguage}
+            />
+            <p className={styles.detail}>
                 <FormattedMessage
-                    defaultMessage="Language"
-                    description="Language sub-menu"
-                    id="gui.menuBar.language"
+                    defaultMessage="Changes the language of the editor interface."
+                    id="mw.settings.languageHelp"
                 />
-            </PageHeader>
-            <div className={styles.setting}>
-                <select
-                    className={styles.select}
-                    value={currentLocale}
-                    onChange={handleChange}
-                >
-                    {Object.keys(locales).map(locale => (
-                        <option
-                            key={locale}
-                            value={locale}
-                        >
-                            {locales[locale].name}
-                        </option>
-                    ))}
-                </select>
-                <p className={styles.detail}>
-                    <FormattedMessage
-                        defaultMessage="Changes the language of the editor interface."
-                        id="mw.settings.languageHelp"
-                    />
-                </p>
-            </div>
-        </Box>
-    );
-};
+            </p>
+        </div>
+    </Box>
+);
 UnconnectedLanguagePage.propTypes = {
     currentLocale: PropTypes.string,
     onChangeLanguage: PropTypes.func

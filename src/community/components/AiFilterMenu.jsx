@@ -1,7 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import {useCommunityIntl} from '../i18n.jsx';
-import SelectMenu from './ui/SelectMenu.jsx';
+import SelectMenu from '../../components/dropdown/select-menu.jsx';
 
 export const useAiFilterOptions = () => {
     const {text} = useCommunityIntl();

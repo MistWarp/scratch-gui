@@ -27,7 +27,6 @@
     }
 
     .windowed-modal-content input,
-    .windowed-modal-content select,
     .windowed-modal-content textarea {
         max-width: 100%;
         font-size: 16px;

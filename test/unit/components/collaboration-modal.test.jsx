@@ -1,6 +1,7 @@
 import React from 'react';
 import {mountWithIntl} from '../../helpers/intl-helpers.jsx';
 import CollaborationModal from '../../../src/components/collaboration-modal/collaboration-modal.jsx';
+import {chooseOption, findSelect} from '../../helpers/select-menu.js';
 
 const serviceState = {roomId: null, pendingRequests: [], handlers: {}};
 
@@ -331,7 +332,7 @@ describe('during a session', () => {
         const wrapper = mountModal(liveProps());
         expect(wrapper.text()).toContain('Live with 1 other person');
         expect(wrapper.text()).toContain('TestUser (you)Host');
-        expect(wrapper.find('select[aria-label="What Alice can do"]').prop('value')).toBe('watch');
+        expect(findSelect(wrapper, 'What Alice can do').prop('value')).toBe('watch');
         wrapper.unmount();
     });
 
@@ -349,7 +350,7 @@ describe('during a session', () => {
         const props = {...liveProps(), currentUserId: 'user-2', inviteLink: null, inviteRole: null};
         const wrapper = mountModal(props);
         expect(wrapper.text()).not.toContain('Invite people');
-        expect(wrapper.find('select').exists()).toBe(false);
+        expect(findSelect(wrapper).exists()).toBe(false);
         expect(wrapper.find('button[aria-label="Remove TestUser"]').exists()).toBe(false);
         await click(wrapper, 'Leave session');
         expect(props.onLeaveRoom).toHaveBeenCalledTimes(1);
@@ -431,7 +432,7 @@ describe('during a session', () => {
     test('the host changes what a person and the link can do', () => {
         const props = liveProps();
         const wrapper = mountModal(props);
-        wrapper.find('select').simulate('change', {target: {value: 'edit'}});
+        chooseOption(wrapper, 'edit');
         expect(props.onChangeUserRole).toHaveBeenCalledWith('user-2', 'edit');
         expect(wrapper.find('input[readOnly]').prop('value')).toBe(props.inviteLink);
         expect(wrapper.find('button[data-role="watch"]').prop('aria-checked')).toBe(true);

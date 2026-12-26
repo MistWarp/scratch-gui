@@ -879,7 +879,9 @@ class AddonWindow {
         this.modalFocusHandler = event => {
             if (!isTopModal() || this.element.contains(event.target)) return;
             // Blockly and nested React dialogs mount their inputs in body portals.
-            if (event.target.closest('.blocklyWidgetDiv, .blocklyDropDownDiv, .ReactModalPortal')) return;
+            if (event.target.closest(
+                '.blocklyWidgetDiv, .blocklyDropDownDiv, .ReactModalPortal, [data-dropdown-surface]'
+            )) return;
             (focusable()[0] || this.element).focus();
         };
         this.modalKeyHandler = event => {

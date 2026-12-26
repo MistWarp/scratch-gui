@@ -54,28 +54,8 @@
     font-weight: bold;
 }
 
-.font-dropdown-outer {
-    position: absolute;
-    z-index: $z-index-context-menu;
-    background-color: $popover-background;
-    color: $text-primary;
-    border-radius: $radius;
-    overflow: auto;
+.suggestions {
     max-height: 300px;
-    border: 1px solid $ui-black-transparent;
-    box-sizing: border-box;
-    box-shadow: 0 0.25rem 1rem $ui-black-transparent;
-}
-.font-dropdown-item {
-    display: flex;
-    align-items: center;
-    padding: 0.5rem 0.75rem;
-    height: 1.5rem;
-    cursor: pointer;
-    transition: .1s ease;
-}
-.font-dropdown-item:hover {
-    background-color: $ui-black-transparent;
 }
 
 .font-playground {

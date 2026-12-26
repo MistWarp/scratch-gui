@@ -21,7 +21,7 @@ import {useUser} from '../UserContext.jsx';
 import Avatar from './Avatar.jsx';
 import Button from './ui/Button.jsx';
 import ConfirmModal from './ui/ConfirmModal.jsx';
-import {Dropdown, DropdownItem} from './ui/Dropdown.jsx';
+import Dropdown, {DropdownItem} from '../../components/dropdown/dropdown.jsx';
 import EmptyState from './ui/EmptyState.jsx';
 import IconButton from './ui/IconButton.jsx';
 import Modal from './ui/Modal.jsx';
@@ -440,7 +440,6 @@ const PostCard = ({
                     </div>
                     {detail ? null : <PostReasons post={post} />}
                     <Dropdown
-                        portal
                         className={styles.more}
                         renderTrigger={({open, toggle}) => (
                             <IconButton
@@ -626,7 +625,6 @@ const PostCard = ({
                     </Button>
                     {post.profile_only ? null : (
                         <Dropdown
-                            portal
                             align="left"
                             className={styles.repost}
                             renderTrigger={({open, toggle}) => (

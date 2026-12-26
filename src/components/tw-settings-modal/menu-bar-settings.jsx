@@ -11,6 +11,7 @@ import {
     setSetting
 } from '../../lib/menu-bar/settings.js';
 import styles from './settings-modal.css';
+import SelectMenu from '../dropdown/select-menu.jsx';
 
 const BufferedInput = BufferedInputHOC(Input);
 
@@ -22,8 +23,7 @@ class MenuBarSettings extends React.Component {
         this.handleSubmits = {};
         for (const definition of DEFINITIONS) {
             this.handleChanges[definition.id] = event => {
-                this.setValue(definition.id, definition.type === 'boolean' ?
-                    event.target.checked : event.target.value);
+                this.setValue(definition.id, event.target.checked);
             };
             this.handleSubmits[definition.id] = value => this.setValue(definition.id, value);
         }
@@ -59,20 +59,12 @@ class MenuBarSettings extends React.Component {
                         onChange={this.handleChanges[definition.id]}
                     />
                 ) : definition.type === 'select' ? (
-                    <select
-                        className={styles.select}
+                    <SelectMenu
+                        align="right"
+                        options={definition.options}
                         value={value}
-                        onChange={this.handleChanges[definition.id]}
-                    >
-                        {definition.options.map(option => (
-                            <option
-                                key={option.value}
-                                value={option.value}
-                            >
-                                {option.label}
-                            </option>
-                        ))}
-                    </select>
+                        onChange={this.handleSubmits[definition.id]}
+                    />
                 ) : (
                     <BufferedInput
                         className={styles.numberInput}

@@ -11,7 +11,7 @@ import Button from '../components/ui/Button.jsx';
 import EmptyState, {SignInPrompt} from '../components/ui/EmptyState.jsx';
 import Notice from '../components/ui/Notice.jsx';
 import SectionHeading from '../components/ui/SectionHeading.jsx';
-import SelectMenu from '../components/ui/SelectMenu.jsx';
+import SelectMenu from '../../components/dropdown/select-menu.jsx';
 import StatusMessage from '../components/ui/StatusMessage.jsx';
 import {useUser} from '../UserContext.jsx';
 import {exportCurrentTheme} from '../theme-utils.js';

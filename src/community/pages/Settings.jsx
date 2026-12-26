@@ -48,6 +48,7 @@ import {
     unblockProjectPrompts
 } from '../../lib/project-prompt-blocking.js';
 import {getProjectThemeMode as storedProjectThemeMode, storeProjectThemeMode} from './project/embed-helpers.js';
+import SelectMenu from '../../components/dropdown/select-menu.jsx';
 
 const PRESENCE_LABELS = {
     presenceEnabled: 'Share editor presence',
@@ -570,9 +571,14 @@ const Settings = () => {
                                         />
                                         <label className={styles.settingRow}>
                                             <span>{communityText('Menu bar text')}</span>
-                                            <select className={styles.select} value={menuBarText} onChange={event => changeMenuBarText(event.target.value)}>
-                                                {MENU_BAR_TEXT_OPTIONS.map(option => <option key={option} value={option}>{option[0].toUpperCase() + option.slice(1)}</option>)}
-                                            </select>
+                                            <SelectMenu
+                                                options={MENU_BAR_TEXT_OPTIONS.map(option => ({
+                                                    value: option,
+                                                    label: option[0].toUpperCase() + option.slice(1)
+                                                }))}
+                                                value={menuBarText}
+                                                onChange={changeMenuBarText}
+                                            />
                                         </label>
                                     </div>
                                 </div>
@@ -585,9 +591,11 @@ const Settings = () => {
                                 />
                                 <label className={styles.field}>
                                     <span>{communityText('Apply project themes for')}</span>
-                                    <select className={styles.input} value={projectThemeMode} onChange={event => changeProjectThemeMode(event.target.value)}>
-                                        {PROJECT_THEME_MODES.map(mode => <option key={mode.value} value={mode.value}>{communityText(mode.label)}</option>)}
-                                    </select>
+                                    <SelectMenu
+                                        options={PROJECT_THEME_MODES.map(mode => ({value: mode.value, label: communityText(mode.label)}))}
+                                        value={projectThemeMode}
+                                        onChange={changeProjectThemeMode}
+                                    />
                                 </label>
                                 <SectionHeading
                                     className={styles.headingAfterField}
@@ -646,15 +654,11 @@ const Settings = () => {
                                 ))}
                                 <label className={styles.settingRow}>
                                     <span>{communityText('Let projects show activity on your profile')}</span>
-                                    <select
-                                        className={styles.select}
+                                    <SelectMenu
+                                        options={ACTIVITY_SHARING_OPTIONS.map(option => ({value: option.value, label: communityText(option.label)}))}
                                         value={presence.activitySharing}
-                                        onChange={event => changeActivitySharing(event.target.value)}
-                                    >
-                                        {ACTIVITY_SHARING_OPTIONS.map(option => (
-                                            <option key={option.value} value={option.value}>{communityText(option.label)}</option>
-                                        ))}
-                                    </select>
+                                        onChange={changeActivitySharing}
+                                    />
                                 </label>
                             </div>
                             {activityGrantCount > 0 ? (

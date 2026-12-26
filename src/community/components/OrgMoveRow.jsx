@@ -5,6 +5,7 @@ import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 import Button from './ui/Button.jsx';
 import {orgLabel, sameName} from '../use-publishable-orgs.js';
 import styles from './OrgMoveRow.module.css';
+import SelectMenu from '../../components/dropdown/select-menu.jsx';
 
 const ROTUR_NEW_ORG = 'https://rotur.dev/orgs/new';
 
@@ -57,15 +58,14 @@ const OrgMoveRow = ({orgs, owner, self, ownedByOrg, loaded, failed, disabled, on
         <>
             {failedHint}
             <div className={className}>
-                <select
-                    value={choiceStillOffered ? choice : ''}
+                <SelectMenu
+                    ariaLabel={communityText('Move to')}
+                    className={styles.choices}
                     disabled={disabled}
-                    aria-label={communityText('Move to')}
-                    onChange={event => setChoice(event.target.value)}
-                >
-                    <option value="">{communityText('Choose where to move it')}</option>
-                    {choices.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-                </select>
+                    options={[{value: '', label: communityText('Choose where to move it')}, ...choices]}
+                    value={choiceStillOffered ? choice : ''}
+                    onChange={setChoice}
+                />
                 <Button variant="secondary" disabled={!choiceStillOffered || !choice || disabled} onClick={move}>
                     <Building2 size={16} />{communityText('Move')}
                 </Button>

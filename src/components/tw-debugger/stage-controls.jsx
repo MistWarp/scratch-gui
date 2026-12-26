@@ -65,7 +65,8 @@ class DebuggerStageControls extends React.Component {
         const target = e.target;
         const tagName = target && target.tagName;
         const editing = tagName === 'INPUT' || tagName === 'TEXTAREA' || tagName === 'SELECT' ||
-            (target && target.isContentEditable);
+            (target && (target.isContentEditable ||
+                Boolean(target.closest?.('[role="combobox"], [data-dropdown-surface]'))));
         if (!this.state.showPauseButton || e.repeat || editing) {
             return;
         }

@@ -1,9 +1,9 @@
 import React from 'react';
-import ReactDOM from 'react-dom';
 import PropTypes from 'prop-types';
 import bindAll from 'lodash.bindall';
 import windowStyles from '../../css/window.css';
 import styles from './fonts-modal.css';
+import DropdownSurface from '../dropdown/dropdown-surface.jsx';
 import FontDropdownItem from './font-dropdown-item.jsx';
 
 class FontName extends React.Component {
@@ -14,21 +14,20 @@ class FontName extends React.Component {
             'handleChange',
             'handleFocus',
             'handleBlur',
-            'handleResize',
             'handleSelectFont',
             'handleKeyDown'
         ]);
         this.state = {
             focused: false,
-            rect: null,
             localFonts: []
         };
+        this.inputRef = {current: null};
+        this.surfaceRef = React.createRef();
         this.mounted = false;
     }
 
     componentDidMount () {
         this.mounted = true;
-        window.addEventListener('resize', this.handleResize);
 
         // Chrome-only API
         if (typeof queryLocalFonts === 'function') {
@@ -48,11 +47,10 @@ class FontName extends React.Component {
 
     componentWillUnmount () {
         this.mounted = false;
-        window.removeEventListener('resize', this.handleResize);
     }
 
     setInputRef (input) {
-        this.input = input;
+        this.inputRef.current = input;
 
         // can't use autoFocus because handleFocus relies on the ref existing already
         if (input) {
@@ -66,8 +64,7 @@ class FontName extends React.Component {
 
     handleFocus () {
         this.setState({
-            focused: true,
-            rect: this.input.getBoundingClientRect()
+            focused: true
         });
     }
 
@@ -81,14 +78,6 @@ class FontName extends React.Component {
         this.setState({
             focused: false
         });
-    }
-
-    handleResize () {
-        if (this.state.focused) {
-            this.setState({
-                rect: this.input.getBoundingClientRect()
-            });
-        }
     }
 
     handleSelectFont (font) {
@@ -141,25 +130,21 @@ class FontName extends React.Component {
                     onKeyDown={this.handleKeyDown}
                 />
 
-                {/* We need to use a portal to get out of the modal's overflow: hidden, unfortunately */}
-                {filteredOptions.length > 0 && ReactDOM.createPortal(
-                    <div
-                        className={styles.fontDropdownOuter}
-                        style={{
-                            left: `${this.state.rect.left - 4}px`,
-                            top: `${this.state.rect.top + this.state.rect.height + 4}px`,
-                            width: `${this.state.rect.width + 8}px`
-                        }}
+                {filteredOptions.length > 0 && (
+                    <DropdownSurface
+                        anchorRef={this.inputRef}
+                        className={styles.suggestions}
+                        matchAnchor
+                        surfaceRef={this.surfaceRef}
                     >
-                        {this.getFilteredOptions().map(family => (
+                        {filteredOptions.map(family => (
                             <FontDropdownItem
                                 key={family}
                                 family={family}
                                 onSelect={this.handleSelectFont}
                             />
                         ))}
-                    </div>,
-                    document.body
+                    </DropdownSurface>
                 )}
             </div>
         );

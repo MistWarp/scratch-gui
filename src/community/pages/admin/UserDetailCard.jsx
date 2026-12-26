@@ -26,6 +26,7 @@ import ReasonPicker from './ReasonPicker.jsx';
 import {accountReasons} from './reason-templates.js';
 import {reportTypeLabel, standingLabel} from './labels.js';
 import {commentLocation} from './admin-links.js';
+import SelectMenu from '../../../components/dropdown/select-menu.jsx';
 
 const STANDING_LEVELS = ['good', 'warning', 'suspended', 'banned'];
 
@@ -607,11 +608,12 @@ const UserDetailCard = ({username, onBack, onChanged}) => {
                                 />
                             )}
                             <div className={styles.field}>
-                                <select className={styles.select} value={level} onChange={e => setLevel(e.target.value)} aria-label={communityText('Standing')}>
-                                    {STANDING_LEVELS.map(l => (
-                                        <option key={l} value={l}>{standingLabel(l, communityText)}</option>
-                                    ))}
-                                </select>
+                                <SelectMenu
+                                    ariaLabel={communityText('Standing')}
+                                    options={STANDING_LEVELS.map(item => ({value: item, label: standingLabel(item, communityText)}))}
+                                    value={level}
+                                    onChange={setLevel}
+                                />
                                 <textarea
                                     className={classNames(styles.textarea, styles.standingReason)}
                                     placeholder={communityText('Reason (shown to the user)')}

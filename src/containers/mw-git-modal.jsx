@@ -521,10 +521,10 @@ export class TWGitModal extends React.Component {
         this.selectHistory({kind: 'worktree'});
     }
 
-    handleChangeHistoryBase (event) {
+    handleChangeHistoryBase (base) {
         const selection = this.state.historySelection;
         if (!selection || selection.kind !== 'commit') return;
-        this.selectHistory({...selection, base: event.target.value || null});
+        this.selectHistory({...selection, base: base || null});
     }
 
     async handleLoadMoreHistory () {
@@ -1158,9 +1158,9 @@ export class TWGitModal extends React.Component {
         this.setStateIfMounted({newBranchName: e.target.value});
     }
 
-    handleChangeMergeSourceBranch (e) {
+    handleChangeMergeSourceBranch (mergeSourceBranch) {
         this.setStateIfMounted({
-            mergeSourceBranch: e.target.value, mergePreview: null, mergeConflicts: [], mergeResolutions: {}
+            mergeSourceBranch, mergePreview: null, mergeConflicts: [], mergeResolutions: {}
         });
     }
 

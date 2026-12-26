@@ -20,6 +20,7 @@ import {filterPulls, groupPulls, pullLinkValue, pullRepos, roadmapIndexForPulls,
 import {timeAgo} from '../format';
 import useLatest from '../use-latest.js';
 import styles from './Roadmap.module.css';
+import SelectMenu from '../../components/dropdown/select-menu.jsx';
 
 const STATUS_LABELS = {
     open: 'Suggested',
@@ -122,9 +123,14 @@ const IdeaCard = ({idea, user, login, onVote, onStatus, onCommentCount, onLinkPu
                     </div>
                     {user && user.isAdmin ? (
                         <div className={styles.adminActions}>
-                            <select aria-label={communityText('Suggestion status')} value={idea.status} disabled={busy} onChange={event => onStatus(idea, event.target.value)}>
-                                {Object.entries(STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{communityText(label)}</option>)}
-                            </select>
+                            <SelectMenu
+                                ariaLabel={communityText('Suggestion status')}
+                                compact
+                                disabled={busy}
+                                options={Object.entries(STATUS_LABELS).map(([value, label]) => ({value, label: communityText(label)}))}
+                                value={idea.status}
+                                onChange={status => onStatus(idea, status)}
+                            />
                         </div>
                     ) : null}
                 </div>
@@ -483,19 +489,37 @@ const Roadmap = ({changes = false}) => {
             </PageHeader>
             {creating && !changes ? (
                 <form className={styles.form} onSubmit={create}>
-                    <label>{communityText('Type')}<select
-                        value={form.kind}
-                        disabled={createBusy}
-                        onChange={event => {
-                            updateForm('kind', event.target.value);
-                            setParams(withRoadmapParam(params, 'new', event.target.value), {replace: true});
-                        }}
-                    ><option value="idea">{communityText('Idea')}</option><option value="bug">{communityText('Bug report')}</option></select></label>
+                    <label>{communityText('Type')}
+                        <SelectMenu
+                            disabled={createBusy}
+                            options={[
+                                {value: 'idea', label: communityText('Idea')},
+                                {value: 'bug', label: communityText('Bug report')}
+                            ]}
+                            value={form.kind}
+                            onChange={kind => {
+                                updateForm('kind', kind);
+                                setParams(withRoadmapParam(params, 'new', kind), {replace: true});
+                            }}
+                        />
+                    </label>
                     <label>{communityText('Title')}<input value={form.title} disabled={createBusy} required maxLength={120} placeholder={communityText('A clear summary')} onChange={event => updateForm('title', event.target.value)} /></label>
                     <label>{communityText('Description')}<textarea value={form.description} disabled={createBusy} required maxLength={3000} placeholder={form.kind === 'bug' ? communityText('What happened, what did you expect, and how can someone reproduce it?') : communityText('What should change, and who would it help?')} onChange={event => updateForm('description', event.target.value)} /></label>
-                    <label>{communityText('Area')}<select value={form.category} disabled={createBusy} onChange={event => updateForm('category', event.target.value)}>
-                        <option>{communityText('Community')}</option><option>{communityText('Editor')}</option><option>{communityText('Collaboration')}</option><option>{communityText('Extensions')}</option><option>{communityText('Mobile')}</option><option>{communityText('Other')}</option>
-                    </select></label>
+                    <label>{communityText('Area')}
+                        <SelectMenu
+                            disabled={createBusy}
+                            options={[
+                                {value: 'Community', label: communityText('Community')},
+                                {value: 'Editor', label: communityText('Editor')},
+                                {value: 'Collaboration', label: communityText('Collaboration')},
+                                {value: 'Extensions', label: communityText('Extensions')},
+                                {value: 'Mobile', label: communityText('Mobile')},
+                                {value: 'Other', label: communityText('Other')}
+                            ]}
+                            value={form.category}
+                            onChange={category => updateForm('category', category)}
+                        />
+                    </label>
                     <div className={styles.formActions}>
                         <Button type="submit" busy={createBusy} busyLabel={communityText('Posting…')}><Plus size={16} />{form.kind === 'bug' ? communityText('Report bug') : communityText('Post idea')}</Button>
                         <Button variant="secondary" disabled={createBusy} onClick={closeComposer}>{communityText('Cancel')}</Button>
@@ -506,9 +530,36 @@ const Roadmap = ({changes = false}) => {
             {!changes && ideas && ideas.length && !entryId && (!stageId || stage) ? (
                 <div className={styles.filters}>
                     <div className={styles.searchFilter}><Search size={16} /><input aria-label={communityText('Search roadmap')} value={query} onChange={event => setFilter('q', event.target.value, true)} placeholder={communityText('Search ideas and bugs')} /></div>
-                    <select aria-label={communityText('Filter by type')} value={kindFilter} onChange={event => setFilter('kind', event.target.value)}><option value="">{communityText('All types')}</option><option value="idea">{communityText('Ideas')}</option><option value="bug">{communityText('Bugs')}</option></select>
-                    <select aria-label={communityText('Filter by area')} value={categoryFilter} onChange={event => setFilter('area', event.target.value)}><option value="">{communityText('Any area')}</option>{categories.map(category => <option key={category} value={category}>{category}</option>)}</select>
-                    <select aria-label={communityText('Filter by submitter')} value={sourceFilter} onChange={event => setFilter('source', event.target.value)}><option value="">{communityText('Anyone')}</option><option value="community">{communityText('Community')}</option><option value="mistwarp">{communityText('MistWarp')}</option></select>
+                    <SelectMenu
+                        ariaLabel={communityText('Filter by type')}
+                        options={[
+                            {value: '', label: communityText('All types')},
+                            {value: 'idea', label: communityText('Ideas')},
+                            {value: 'bug', label: communityText('Bugs')}
+                        ]}
+                        value={kindFilter}
+                        onChange={value => setFilter('kind', value)}
+                    />
+                    <SelectMenu
+                        ariaLabel={communityText('Filter by area')}
+                        options={[
+                            {value: '', label: communityText('Any area')},
+                            ...categories.map(category => ({value: category, label: category}))
+                        ]}
+                        value={categoryFilter}
+                        onChange={value => setFilter('area', value)}
+                    />
+                    <SelectMenu
+                        ariaLabel={communityText('Filter by submitter')}
+                        className={styles.lastFilter}
+                        options={[
+                            {value: '', label: communityText('Anyone')},
+                            {value: 'community', label: communityText('Community')},
+                            {value: 'mistwarp', label: communityText('MistWarp')}
+                        ]}
+                        value={sourceFilter}
+                        onChange={value => setFilter('source', value)}
+                    />
                     <div className={styles.filterSummary}>
                         <span>{resultCount} {resultCount === 1 ? communityText('result') : communityText('results')}</span>
                         {filtering ? <button type="button" onClick={clearFilters}>{communityText('Clear filters')}</button> : null}
@@ -522,10 +573,15 @@ const Roadmap = ({changes = false}) => {
                     {pulls && pulls.length ? (
                         <div className={styles.changeFilters}>
                             <div className={styles.searchFilter}><Search size={16} /><input aria-label={communityText('Search changes')} value={query} onChange={event => setFilter('q', event.target.value, true)} placeholder={communityText('Search pull requests')} /></div>
-                            <select aria-label={communityText('Filter by repository')} value={repoFilter} onChange={event => setFilter('repo', event.target.value)}>
-                                <option value="">{communityText('All repositories')}</option>
-                                {repos.map(repo => <option key={repo} value={repo}>{repo}</option>)}
-                            </select>
+                            <SelectMenu
+                                ariaLabel={communityText('Filter by repository')}
+                                options={[
+                                    {value: '', label: communityText('All repositories')},
+                                    ...repos.map(repo => ({value: repo, label: repo}))
+                                ]}
+                                value={repoFilter}
+                                onChange={value => setFilter('repo', value)}
+                            />
                             <div className={styles.filterSummary}>
                                 <span>{visiblePulls.length} {visiblePulls.length === 1 ? communityText('result') : communityText('results')}</span>
                                 {query || repoFilter ? <button type="button" onClick={clearFilters}>{communityText('Clear filters')}</button> : null}

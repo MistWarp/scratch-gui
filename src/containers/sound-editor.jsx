@@ -681,8 +681,8 @@ class SoundEditor extends React.Component {
     handleChangeOption (event) {
         this.setParam(event.currentTarget.getAttribute('data-param'), event.currentTarget.getAttribute('data-value'));
     }
-    handleChangeMixSource (event) {
-        this.setState({mixSource: event.target.value});
+    handleChangeMixSource (mixSource) {
+        this.setState({mixSource});
     }
     mixSources () {
         const ids = this.props.soundIds || [];
@@ -865,7 +865,8 @@ class SoundEditor extends React.Component {
         if (!this.props.isActive()) return;
         const target = event.target;
         if (target instanceof Element && (target.isContentEditable || target.closest(
-            'input, textarea, select, [contenteditable], .ReactModal__Overlay, .addon-window'
+            'input, textarea, select, [contenteditable], .ReactModal__Overlay, .addon-window, ' +
+            '[role="combobox"], [data-dropdown-surface]'
         ))) {
             return;
         }

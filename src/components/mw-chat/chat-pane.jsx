@@ -4,10 +4,10 @@ import PropTypes from 'prop-types';
 import React, {useEffect, useRef, useState} from 'react';
 import {defineMessages, injectIntl, intlShape} from 'react-intl';
 import Button from '../button/button.jsx';
+import Dropdown, {DropdownOption} from '../dropdown/dropdown.jsx';
 import {
     ArrowLeft,
     Blocks,
-    Check,
     ChevronDown,
     Hash,
     LogIn,
@@ -200,82 +200,57 @@ HeaderButton.propTypes = {
 };
 
 const ChannelMenu = ({active, channels, intl, onSelect, unread}) => {
-    const [open, setOpen] = useState(false);
-    const rootRef = useRef(null);
     const current = channels.find(channel => channel.name === active) || channels[0];
     const single = channels.length < 2;
     const others = channels.some(channel => channel.name !== active && unread[channel.name]);
-
-    useEffect(() => {
-        if (!open) return;
-        const onPointer = event => {
-            if (rootRef.current && !rootRef.current.contains(event.target)) setOpen(false);
-        };
-        const onKey = event => {
-            if (event.key === 'Escape') setOpen(false);
-        };
-        document.addEventListener('pointerdown', onPointer);
-        document.addEventListener('keydown', onKey);
-        return () => {
-            document.removeEventListener('pointerdown', onPointer);
-            document.removeEventListener('keydown', onKey);
-        };
-    }, [open]);
+    const label = intl.formatMessage(messages.channel);
 
     return (
-        <div
+        <Dropdown
+            align="left"
             className={styles.channelMenu}
-            ref={rootRef}
-        >
-            <button
-                type="button"
-                className={classNames(styles.channelButton, {[styles.channelStatic]: single})}
-                aria-label={intl.formatMessage(messages.channel)}
-                aria-haspopup={single ? null : 'listbox'}
-                aria-expanded={single ? null : open}
-                disabled={single}
-                onClick={() => setOpen(value => !value)}
-            >
-                <Hash
-                    size={15}
-                    className={styles.hash}
-                />
-                <span className={styles.channelLabel}>{channelName(current)}</span>
-                {single ? null : <ChevronDown size={14} />}
-                {others ? <span className={styles.unreadDot} /> : null}
-            </button>
-            {open ? (
-                <ul
-                    className={styles.menu}
-                    role="listbox"
+            label={label}
+            role="listbox"
+            renderTrigger={({open, toggle}) => (
+                <button
+                    type="button"
+                    className={classNames(styles.channelButton, {[styles.channelStatic]: single})}
+                    aria-label={label}
+                    aria-haspopup={single ? null : 'listbox'}
+                    aria-expanded={single ? null : open}
+                    disabled={single}
+                    onClick={toggle}
                 >
-                    {channels.map(channel => (
-                        <li key={channel.name}>
-                            <button
-                                type="button"
-                                role="option"
-                                aria-selected={channel.name === active}
-                                className={classNames(styles.menuItem, {
-                                    [styles.menuItemActive]: channel.name === active,
-                                    [styles.menuItemUnread]: Boolean(unread[channel.name])
-                                })}
-                                onClick={() => {
-                                    onSelect(channel.name);
-                                    setOpen(false);
-                                }}
-                            >
-                                <Hash size={14} />
-                                <span>{channelName(channel)}</span>
-                                {channel.name === active ? <Check size={14} /> : null}
-                                {channel.name !== active && unread[channel.name] ? (
-                                    <span className={styles.countBadge}>{unread[channel.name]}</span>
-                                ) : null}
-                            </button>
-                        </li>
-                    ))}
-                </ul>
-            ) : null}
-        </div>
+                    <Hash
+                        size={15}
+                        className={styles.hash}
+                    />
+                    <span className={styles.channelLabel}>{channelName(current)}</span>
+                    {single ? null : <ChevronDown size={14} />}
+                    {others ? <span className={styles.unreadDot} /> : null}
+                </button>
+            )}
+        >
+            {({close}) => channels.map(channel => {
+                const unreadCount = channel.name === active ? 0 : unread[channel.name];
+                return (
+                    <DropdownOption
+                        key={channel.name}
+                        selected={channel.name === active}
+                        onClick={() => {
+                            close();
+                            onSelect(channel.name);
+                        }}
+                    >
+                        <Hash size={14} />
+                        <span className={classNames(styles.channelOption, {[styles.channelUnread]: unreadCount})}>
+                            {channelName(channel)}
+                        </span>
+                        {unreadCount ? <span className={styles.countBadge}>{unreadCount}</span> : null}
+                    </DropdownOption>
+                );
+            })}
+        </Dropdown>
     );
 };
 

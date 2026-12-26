@@ -12,6 +12,7 @@ import ThemeStill from '../theme-still/theme-still.jsx';
 import messages from './custom-themes-messages.js';
 
 import styles from './custom-themes.css';
+import SelectMenu from '../dropdown/select-menu.jsx';
 
 const SORTS = [
     {value: 'likes', message: messages.sortLikes},
@@ -111,7 +112,6 @@ const CommunityThemes = ({intl, theme, onBack, onChangeTheme, onOpenThemePage}) 
     }, [onOpenThemePage]);
 
     const handleQuery = React.useCallback(event => setQuery(event.target.value), []);
-    const handleSort = React.useCallback(event => setSort(event.target.value), []);
     const handleRetry = React.useCallback(() => setAttempt(value => value + 1), []);
 
     const activeId = theme instanceof CustomTheme && customThemeManager.getTheme(theme.uuid) ?
@@ -151,21 +151,13 @@ const CommunityThemes = ({intl, theme, onBack, onChangeTheme, onOpenThemePage}) 
                             onChange={handleQuery}
                         />
                     </label>
-                    <select
-                        className={classNames(styles.textInput, styles.sort)}
-                        aria-label={intl.formatMessage(messages.sortThemes)}
+                    <SelectMenu
+                        align="right"
+                        ariaLabel={intl.formatMessage(messages.sortThemes)}
+                        options={SORTS.map(item => ({value: item.value, label: intl.formatMessage(item.message)}))}
                         value={sort}
-                        onChange={handleSort}
-                    >
-                        {SORTS.map(item => (
-                            <option
-                                key={item.value}
-                                value={item.value}
-                            >
-                                {intl.formatMessage(item.message)}
-                            </option>
-                        ))}
-                    </select>
+                        onChange={setSort}
+                    />
                 </div>
             </div>
             {error ? (

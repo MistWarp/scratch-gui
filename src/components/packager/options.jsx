@@ -2,6 +2,8 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import {Section, ImageInput, ColorPicker, CustomExtensions, LearnMore} from './controls.jsx';
+import SelectMenu from '../dropdown/select-menu.jsx';
+import styles from './packager.module.css';
 
 // Complete export options, rendered by the editor's React window.
 const PackagerOptions = ({model}) => {
@@ -601,33 +603,37 @@ const PackagerOptions = ({model}) => {
                 <h2 >{$_('options.cloudVariables')}</h2>
                 {cloudVariables.length > 0 ? <><label className={'option'}>
                     {$_('options.mode')}
-                    <select
+                    <SelectMenu
+                        className={styles.optionSelect}
+                        options={[
+                            {value: 'ws', label: $_('options.cloudVariables-ws')},
+                            {value: 'local', label: $_('options.cloudVariables-local')},
+                            {value: '', label: $_('options.cloudVariables-ignore')},
+                            {value: 'custom', label: $_('options.cloudVariables-custom')}
+                        ]}
                         value={$options.cloudVariables.mode}
-                        onChange={e =>
+                        onChange={value =>
                             editOptions(draft => {
-                                draft.cloudVariables.mode = e.target.value;
+                                draft.cloudVariables.mode = value;
                             })}
-                    >
-                        <option value={'ws'}>{$_('options.cloudVariables-ws')}</option>
-                        <option value={'local'}>{$_('options.cloudVariables-local')}</option>
-                        <option value={''}>{$_('options.cloudVariables-ignore')}</option>
-                        <option value={'custom'}>{$_('options.cloudVariables-custom')}</option>
-                    </select>
+                    />
                 </label>
                     {$options.cloudVariables.mode === 'custom' ? <><div >
                     {cloudVariables.map((variable, index) =>
                         (<React.Fragment key={index}><label className={'option'}>
-                            <select
+                            <SelectMenu
+                                className={styles.optionSelect}
+                                options={[
+                                    {value: 'ws', label: $_('options.cloudVariables-ws')},
+                                    {value: 'local', label: $_('options.cloudVariables-local')},
+                                    {value: '', label: $_('options.cloudVariables-ignore')}
+                                ]}
                                 value={$options.cloudVariables.custom[variable]}
-                                onChange={e =>
+                                onChange={value =>
                                     editOptions(draft => {
-                                        draft.cloudVariables.custom[variable] = e.target.value;
+                                        draft.cloudVariables.custom[variable] = value;
                                     })}
-                            >
-                                <option value={'ws'}>{$_('options.cloudVariables-ws')}</option>
-                                <option value={'local'}>{$_('options.cloudVariables-local')}</option>
-                                <option value={''}>{$_('options.cloudVariables-ignore')}</option>
-                            </select>
+                            />
                             {variable}
                         </label></React.Fragment>))}
                 </div></> : null}
@@ -1076,45 +1082,51 @@ const PackagerOptions = ({model}) => {
                             <p >{$_('options.versionHelp')}</p>
                             {$options.target.includes('electron') ? <><label className={'option'}>
                             {$_('options.initalWindowSize')}
-                            <select
-                                    value={$options.app.windowMode}
-                                    onChange={e =>
+                            <SelectMenu
+                                className={styles.optionSelect}
+                                options={[
+                                    {value: 'window', label: $_('options.startWindow')},
+                                    {value: 'maximize', label: $_('options.startMaximized')},
+                                    {value: 'fullscreen', label: $_('options.startFullscreen')}
+                                ]}
+                                value={$options.app.windowMode}
+                                onChange={value =>
                                     editOptions(draft => {
-                                        draft.app.windowMode = e.target.value;
+                                        draft.app.windowMode = value;
                                     })}
-                                >
-                                    <option value={'window'}>{$_('options.startWindow')}</option>
-                                    <option value={'maximize'}>{$_('options.startMaximized')}</option>
-                                    <option value={'fullscreen'}>{$_('options.startFullscreen')}</option>
-                                </select>
+                            />
                         </label>
                             <label className={'option'}>
                             {$_('options.escapeBehavior')}
-                            <select
-                                    value={$options.app.escapeBehavior}
-                                    onChange={e =>
+                            <SelectMenu
+                                className={styles.optionSelect}
+                                options={[
+                                    {value: 'unfullscreen-only', label: $_('options.unFullscreenOnly')},
+                                    {value: 'exit-only', label: $_('options.exitOnly')},
+                                    {value: 'unfullscreen-or-exit', label: $_('options.unFullscreenOrExit')},
+                                    {value: 'nothing', label: $_('options.doNothing')}
+                                ]}
+                                value={$options.app.escapeBehavior}
+                                onChange={value =>
                                     editOptions(draft => {
-                                        draft.app.escapeBehavior = e.target.value;
+                                        draft.app.escapeBehavior = value;
                                     })}
-                                >
-                                    <option value={'unfullscreen-only'}>{$_('options.unFullscreenOnly')}</option>
-                                    <option value={'exit-only'}>{$_('options.exitOnly')}</option>
-                                    <option value={'unfullscreen-or-exit'}>{$_('options.unFullscreenOrExit')}</option>
-                                    <option value={'nothing'}>{$_('options.doNothing')}</option>
-                                </select>
+                            />
                         </label>
                             <label className={'option'}>
                             {$_('options.windowControls')}
-                            <select
-                                    value={$options.app.windowControls}
-                                    onChange={e =>
+                            <SelectMenu
+                                className={styles.optionSelect}
+                                options={[
+                                    {value: 'default', label: $_('options.defaultControls')},
+                                    {value: 'frameless', label: $_('options.noControls')}
+                                ]}
+                                value={$options.app.windowControls}
+                                onChange={value =>
                                     editOptions(draft => {
-                                        draft.app.windowControls = e.target.value;
+                                        draft.app.windowControls = value;
                                     })}
-                                >
-                                    <option value={'default'}>{$_('options.defaultControls')}</option>
-                                    <option value={'frameless'}>{$_('options.noControls')}</option>
-                                </select>
+                            />
                         </label></> : null}
                             <div className={'warning'}>
                             <div >{'Creating native applications for specific platforms is discouraged. In most cases, Plain HTML or Zip will have numerous advantages:'}</div>
@@ -1190,17 +1202,19 @@ const PackagerOptions = ({model}) => {
                 </label>
                 <label className={'option'}>
                     {$_('options.steamworksOnError')}
-                    <select
+                    <SelectMenu
+                        className={styles.optionSelect}
+                        options={[
+                            {value: 'ignore', label: $_('options.steamworksIgnore')},
+                            {value: 'warning', label: $_('options.steamworksWarning')},
+                            {value: 'error', label: $_('options.steamworksError')}
+                        ]}
                         value={$options.steamworks.onError}
-                        onChange={e =>
+                        onChange={value =>
                             editOptions(draft => {
-                                draft.steamworks.onError = e.target.value;
+                                draft.steamworks.onError = value;
                             })}
-                    >
-                        <option value={'ignore'}>{$_('options.steamworksIgnore')}</option>
-                        <option value={'warning'}>{$_('options.steamworksWarning')}</option>
-                        <option value={'error'}>{$_('options.steamworksError')}</option>
-                    </select>
+                    />
                 </label>
                 {$options.target === 'electron-mac' ? <><p className={'warning'}>
                     {$_('options.steamworksMacWarning')}

@@ -22,6 +22,7 @@ jest.mock('../../src/lib/git/mwp.js', () => ({
 import ProjectBranches from '../../src/community/components/ProjectBranches.jsx';
 import api from '../../src/community/api';
 import {buildProjectArtifactsFromFileEntries} from '../../src/lib/git/mwp.js';
+import {findSelect} from '../helpers/select-menu.js';
 
 const encode = value => Buffer.from(value).toString('base64');
 
@@ -61,10 +62,8 @@ describe('project branch management', () => {
 
         act(() => wrapper.find('input[placeholder="feature-name"]').props()
             .onChange({target: {value: 'release'}}));
-        act(() => wrapper.find('form').at(0)
-            .find('select')
-            .props()
-            .onChange({target: {value: 'feature'}}));
+        wrapper.update();
+        act(() => findSelect(wrapper.find('form').at(0)).prop('onChange')('feature'));
         wrapper.update();
         await act(async () => {
             wrapper.find('form').at(0)

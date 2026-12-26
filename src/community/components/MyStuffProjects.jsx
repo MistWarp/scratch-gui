@@ -18,7 +18,7 @@ import {MenuLink, MenuSeparator} from './ui/Menu.jsx';
 import Button from './ui/Button.jsx';
 import EmptyState from './ui/EmptyState.jsx';
 import IconButton from './ui/IconButton.jsx';
-import SelectMenu from './ui/SelectMenu.jsx';
+import SelectMenu from '../../components/dropdown/select-menu.jsx';
 import StatusMessage from './ui/StatusMessage.jsx';
 import {manageProjectPath} from '../pages/manage/manage-navigation.js';
 import styles from './MyStuffProjects.module.css';

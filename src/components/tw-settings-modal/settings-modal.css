@@ -186,8 +186,7 @@
 }
 
 .textInput,
-.numberInput,
-.select {
+.numberInput {
     font-family: inherit;
     font-size: $text-body;
     color: $text-primary;
@@ -209,14 +208,12 @@
     width: 130px;
 }
 
-.select {
-    min-width: 170px;
-    cursor: pointer;
+.languageSelect {
+    max-width: 340px;
 }
 
 .textInput:focus,
-.numberInput:focus,
-.select:focus {
+.numberInput:focus {
     outline: none;
     border-color: $looks-secondary;
     box-shadow: 0 0 0 2px $looks-transparent;
@@ -678,7 +675,6 @@
 
     .text-input,
     .number-input,
-    .select,
     .custom-stage-size-input {
         font-size: 16px;
     }

@@ -7,6 +7,7 @@ import Button from '../button/button.jsx';
 import RestorePoint from './restore-point.jsx';
 import styles from './restore-point-modal.css';
 import {formatBytes} from '../../lib/utils/bytes';
+import SelectMenu from '../dropdown/select-menu.jsx';
 
 const messages = defineMessages({
     title: {
@@ -43,34 +44,26 @@ const INTERVAL_OPTIONS = [
 ];
 const ignoreClose = () => {};
 
+const intervalLabel = (interval, intl) => {
+    if (interval < 0) return intl.formatMessage(messages.never);
+    if (interval === MINUTE) return intl.formatMessage(messages.oneMinute);
+    return intl.formatMessage(messages.minutes, {n: Math.round(interval / MINUTE)});
+};
+
+const intervalOptions = (value, intl) => {
+    const options = INTERVAL_OPTIONS.map(interval => ({value: interval, label: intervalLabel(interval, intl)}));
+    return INTERVAL_OPTIONS.includes(value) ? options : [...options, {value, label: `Every ${value}ms`}];
+};
+
 const IntervalSelector = props => (
-    <select
+    <SelectMenu
+        align="right"
+        id="restore-point-interval"
         className={styles.intervalSelector}
+        options={intervalOptions(props.value, props.intl)}
         value={props.value}
         onChange={props.onChange}
-    >
-        {INTERVAL_OPTIONS.map(interval => (
-            <option
-                key={interval}
-                value={interval}
-            >
-                {interval < 0 ? (
-                    props.intl.formatMessage(messages.never)
-                ) : interval === MINUTE ? (
-                    props.intl.formatMessage(messages.oneMinute)
-                ) : (
-                    props.intl.formatMessage(messages.minutes, {
-                        n: Math.round(interval / MINUTE)
-                    })
-                )}
-            </option>
-        ))}
-        {!INTERVAL_OPTIONS.includes(props.value) && (
-            <option value={props.value}>
-                {`Every ${props.value}ms`}
-            </option>
-        )}
-    </select>
+    />
 );
 
 IntervalSelector.propTypes = {
@@ -134,12 +127,12 @@ const RestorePointModal = props => (
             ) : null}
             <div className={styles.automaticRow}>
                 <div>
-                    <strong>
+                    <label htmlFor="restore-point-interval">
                         <FormattedMessage
                             defaultMessage="Automatic device backups"
                             id="tw.restorePoints.automaticHeading"
                         />
-                    </strong>
+                    </label>
                     <span>
                         <FormattedMessage
                             // eslint-disable-next-line max-len

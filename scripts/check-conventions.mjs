@@ -16,6 +16,7 @@ const SKIPPED_PATHS = [
     /^src\/lib\/tw-translations\/(?!default-messages\.json$)/,
     /(^|\/)pnpm-lock\.yaml$/
 ];
+const NATIVE_SELECT = /<select\b|createElement\(\s*['"]select['"]/;
 const DIRECTIVE = /^(\/\/|\/\*)\s*(eslint[\s-]|global\s|@ts-|istanbul\s|prettier-ignore|\/\s*<reference)/;
 const JEST_DIRECTIVE = /^\/\*\*\s*@jest-environment/;
 
@@ -114,6 +115,11 @@ for (const [path, added] of files) {
         }
     }
     if (!SOURCE_FILE.test(path)) continue;
+    for (const [line, content] of added) {
+        if (NATIVE_SELECT.test(content) && path.startsWith('src/')) {
+            problems.push(`${path}:${line}  native select: use src/components/dropdown/select-menu.jsx`);
+        }
+    }
     const text = staged ? git('show', `:${path}`) : fs.readFileSync(path, 'utf8');
     const starts = lineStarts(text);
     for (const range of commentRanges(path, text)) {

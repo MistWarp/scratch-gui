@@ -8,7 +8,7 @@ import {useUser} from '../UserContext.jsx';
 import Button from '../components/ui/Button.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import Modal from '../components/ui/Modal.jsx';
-import SelectMenu from '../components/ui/SelectMenu.jsx';
+import SelectMenu from '../../components/dropdown/select-menu.jsx';
 import StatusMessage from '../components/ui/StatusMessage.jsx';
 import ListSkeleton from '../components/ListSkeleton.jsx';
 import ExploreHeader, {ExploreSearch} from '../components/ExploreHeader.jsx';

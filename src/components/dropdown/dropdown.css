@@ -1,0 +1,211 @@
+@import "../../css/colors.css";
+@import "../../css/units.css";
+@import "../../css/z-index.css";
+
+.wrap {
+    position: relative;
+    display: inline-flex;
+}
+
+.select {
+    display: flex;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.select .trigger {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: 100%;
+    min-width: 0;
+    min-height: var(--select-height, $control-height);
+    margin: 0;
+    padding: 0.25rem 0.625rem 0.25rem 0.75rem;
+    border: 1px solid var(--border, $ui-black-transparent);
+    border-radius: var(--radius-xs, $radius);
+    background: var(--bg-raised, $input-background);
+    color: var(--mw-text, $text-primary);
+    font: inherit;
+    font-size: var(--fs-sm, $text-body);
+    font-weight: 400;
+    text-align: start;
+    cursor: pointer;
+}
+
+.select .trigger:hover:not(:disabled),
+.select .trigger[aria-expanded="true"] {
+    border-color: var(--accent, $looks-secondary);
+}
+
+.select .trigger:not(.plain):hover:not(:disabled) {
+    background: var(--bg-raised, $input-background);
+}
+
+.select .trigger:focus-visible {
+    outline: 2px solid var(--accent-strong, $looks-secondary);
+    outline-offset: 2px;
+}
+
+.select .trigger:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+.select .compact {
+    min-height: var(--select-height-compact, $control-height);
+    padding-block: 0.125rem;
+}
+
+.select .plain {
+    border-color: transparent;
+    background: transparent;
+}
+
+.trigger > svg,
+.option-content > svg {
+    flex: 0 0 auto;
+}
+
+.value {
+    display: block;
+    flex: 1 1 auto;
+    min-width: 0;
+    line-height: 1.4;
+}
+
+.value::after {
+    content: attr(data-longest);
+    display: block;
+    height: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    visibility: hidden;
+}
+
+.select .value,
+.select .value-text {
+    color: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+}
+
+.value-text {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.chevron {
+    opacity: 0.7;
+}
+
+:where(.surface) {
+    box-sizing: border-box;
+    position: fixed;
+    z-index: $z-index-dropdown;
+    display: flex;
+    flex-direction: column;
+    min-width: 190px;
+    max-width: calc(100vw - 16px);
+    padding: 5px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--border, $ui-black-transparent);
+    border-radius: var(--radius-xs, $radius);
+    background: var(--bg-card, $popover-background);
+    color: var(--mw-text, $text-primary);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+    font-family: var(--sans, "Helvetica Neue", Helvetica, Arial, sans-serif);
+    font-size: var(--fs-md, $text-body);
+    font-weight: 400;
+    line-height: 1.4;
+    text-align: start;
+}
+
+.select-surface {
+    min-width: 0;
+    max-height: min(320px, 55vh);
+}
+
+.item {
+    box-sizing: border-box;
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin: 0;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: var(--radius-xs, $radius);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.item:hover:not(:disabled),
+.item:focus-visible {
+    background: var(--bg-raised, $ui-black-transparent);
+    outline: none;
+}
+
+.item:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.item-danger {
+    color: var(--mw-danger, $status-danger);
+}
+
+.item-danger:hover:not(:disabled),
+.item-danger:focus-visible {
+    background: color-mix(in srgb, var(--mw-danger, $status-danger) 10%, transparent);
+}
+
+.option-content {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.check {
+    display: inline-flex;
+    flex: 0 0 14px;
+    color: var(--accent-strong, $looks-secondary);
+}
+
+.group {
+    padding: 8px 10px 4px;
+    color: var(--text-dim, $text-primary);
+    font-size: var(--fs-xs, $text-small);
+    font-weight: 600;
+}
+
+@media (max-width: 620px) {
+    .select .trigger {
+        min-height: $control-height-touch;
+    }
+
+    .surface {
+        right: 10px;
+        bottom: calc(var(--sheet-clearance, 10px) + env(safe-area-inset-bottom));
+        left: 10px;
+        width: auto;
+        max-height: calc(100dvh - 170px);
+    }
+
+    .item {
+        min-height: 44px;
+        padding: 10px 12px;
+    }
+}

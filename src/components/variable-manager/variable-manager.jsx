@@ -21,7 +21,7 @@ import {
 
 import Modal from '../../containers/windowed-modal.jsx';
 import Button from '../button/button.jsx';
-import SelectMenu from '../../community/components/ui/SelectMenu.jsx';
+import SelectMenu from '../dropdown/select-menu.jsx';
 import {
     ModalSidebar,
     ModalSidebarContent,
@@ -262,7 +262,6 @@ const CreatePanel = ({canCreateCloud, hasLocalTarget, intl, onCancel, onCreate})
                     <SelectMenu
                         align="left"
                         ariaLabel={intl.formatMessage(messages.type)}
-                        className={styles.mistwarpSelect}
                         compact
                         options={[
                             {value: 'variable', label: intl.formatMessage(messages.variableType)},
@@ -270,7 +269,6 @@ const CreatePanel = ({canCreateCloud, hasLocalTarget, intl, onCancel, onCreate})
                         ]}
                         value={type}
                         onChange={updateType}
-                        width="100%"
                     />
                 </div>
                 <div className={styles.field}>
@@ -278,7 +276,6 @@ const CreatePanel = ({canCreateCloud, hasLocalTarget, intl, onCancel, onCreate})
                     <SelectMenu
                         align="left"
                         ariaLabel={intl.formatMessage(messages.scope)}
-                        className={styles.mistwarpSelect}
                         compact
                         options={[
                             ...(hasLocalTarget ? [{
@@ -289,7 +286,6 @@ const CreatePanel = ({canCreateCloud, hasLocalTarget, intl, onCancel, onCreate})
                         ]}
                         value={scope}
                         onChange={updateScope}
-                        width="100%"
                     />
                 </div>
             </div>
@@ -925,12 +921,10 @@ const VariableManager = props => {
                                 <SelectMenu
                                     align="left"
                                     ariaLabel={intl.formatMessage(messages.selectedSprite)}
-                                    className={styles.mistwarpSelect}
                                     compact
                                     options={targetOptions}
                                     value={editingTarget ? editingTarget.id : ''}
                                     onChange={handleTarget}
-                                    width="100%"
                                 />
                             </div>
                         </div>
@@ -1020,12 +1014,11 @@ const VariableManager = props => {
                                 <SelectMenu
                                     align="right"
                                     ariaLabel="Filter by scope"
-                                    className={`${styles.mistwarpSelect} ${styles.scopeFilter}`}
+                                    className={styles.scopeFilter}
                                     compact
                                     options={scopeOptions}
                                     value={scope}
                                     onChange={handleScope}
-                                    width="100%"
                                 />
                             </div>
                             <div className={styles.workspace}>

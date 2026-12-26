@@ -30,6 +30,7 @@ Never edit `src/generated/`, `src/addons/addons/` or `src/addons/generated/` by 
 
 - Editor `defaultMessage` must be a single string literal, or extraction silently skips it. Community strings must be whole sentences.
 - Every `.css` import is a CSS module. A bare `import './x.css'` whose classes are never used is dropped from production builds, so check visual changes in `pnpm run build:deploy`, not only `pnpm start`.
+- Dropdowns: use `src/components/dropdown` (`select-menu.jsx` for picking a value, `dropdown.jsx` for menus), never a native `<select>`.
 - UI: never put a left border or accent stripe on anything with rounded corners. Use flat fills, not gradients. Use sentence-case headings, one heading per section, and no eyebrow labels.
 - Community UI uses only the tokens in `src/community/styles/tokens.module.css`, separates surfaces with fills rather than outlines, uses `components/UnderlineTabs.jsx` for tabs, and builds from the primitives in `components/ui/`.
 - A refactor keeps behaviour, so existing tests pass unchanged. New code comes with tests: module tests go in `test/unit/modules/<name>.test.ts` and import from `@jest/globals`.

@@ -4,6 +4,7 @@ import {mount} from 'enzyme';
 
 import api from '../../src/community/api';
 import ReportModal from '../../src/community/components/ReportModal.jsx';
+import {chooseOption, findSelect} from '../helpers/select-menu.js';
 
 const submit = async wrapper => {
     await act(async () => {
@@ -26,7 +27,7 @@ describe('community report dialog', () => {
             targetUser="bob"
             onClose={() => {}}
         />);
-        wrapper.find('select').simulate('change', {target: {value: 'harassment'}});
+        chooseOption(wrapper, 'harassment');
         wrapper.find('textarea').simulate('change', {target: {value: 'keeps insulting me'}});
         await submit(wrapper);
         expect(report).toHaveBeenCalledWith('comment', 'c1', 'Harassment or bullying: keeps insulting me', 'text',
@@ -41,11 +42,12 @@ describe('community report dialog', () => {
             target="bob"
             onClose={() => {}}
         />);
-        const urgent = wrapper.find('optgroup').find('option')
-            .map(option => option.prop('value'));
+        const urgent = findSelect(wrapper).prop('options')
+            .filter(option => option.group === 'Urgent')
+            .map(option => option.value);
         expect(urgent).toEqual(['csea', 'threat_to_life', 'self_harm', 'terrorism']);
         expect(wrapper.text()).not.toContain('safety team');
-        wrapper.find('select').simulate('change', {target: {value: 'threat_to_life'}});
+        chooseOption(wrapper, 'threat_to_life');
         expect(wrapper.text()).toContain("Rotur's safety team sees this report straight away");
         await submit(wrapper);
         expect(report).toHaveBeenCalledWith('user', 'bob', "A threat to someone's life", undefined, undefined,
@@ -60,9 +62,9 @@ describe('community report dialog', () => {
             onClose={() => {}}
         />);
         const labels = wrapper.find('label');
-        expect(labels.at(0).prop('htmlFor')).toBe(wrapper.find('select').prop('id'));
+        expect(labels.at(0).prop('htmlFor')).toBe(wrapper.find('button[role="combobox"]').prop('id'));
         expect(labels.at(1).prop('htmlFor')).toBe(wrapper.find('textarea').prop('id'));
-        expect(wrapper.find('select').prop('id')).toBeTruthy();
+        expect(wrapper.find('button[role="combobox"]').prop('id')).toBeTruthy();
         wrapper.unmount();
     });
 });

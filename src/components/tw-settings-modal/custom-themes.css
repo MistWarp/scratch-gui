@@ -362,11 +362,6 @@
     padding-left: 2.25rem;
 }
 
-.community-filters .sort {
-    flex: 0 0 auto;
-    width: auto;
-}
-
 .community-info {
     display: flex;
     align-items: flex-start;

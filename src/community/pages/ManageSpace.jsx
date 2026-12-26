@@ -24,6 +24,8 @@ import OrgMoveRow from '../components/OrgMoveRow.jsx';
 import useLatest from '../use-latest.js';
 import {formatDateTime} from '../format.js';
 import styles from './Spaces.module.css';
+import SelectMenu from '../../components/dropdown/select-menu.jsx';
+import visibilityOptions from '../visibility-options.js';
 
 const confirmationIcon = confirmation => {
     if (confirmation.type !== 'transfer-space') return Trash2;
@@ -680,7 +682,13 @@ const ManageSpace = () => {
                                 </div> : null}
                                 {space.kind === 'challenge' ? <><label><span>{communityText('Theme')}</span><input value={form.theme || ''} maxLength={200} placeholder={communityText('Optional theme or prompt')} onChange={event => updateForm('theme', event.target.value)} /></label><label><span>{communityText('Rules')}</span><textarea value={form.rules || ''} maxLength={10000} placeholder={communityText('Eligibility, team rules, allowed tools, and anything that could disqualify an entry')} onChange={event => updateForm('rules', event.target.value)} /></label></> : null}
                                 <div className={styles.formRow}>
-                                    <label><span>{communityText('Visibility')}</span><select value={form.visibility} onChange={event => updateForm('visibility', event.target.value)}><option value="public">{communityText('Public')}</option><option value="unlisted">{communityText('Unlisted')}</option><option value="private">{communityText('Private')}</option></select></label>
+                                    <label><span>{communityText('Visibility')}</span>
+                                        <SelectMenu
+                                            options={visibilityOptions(communityText)}
+                                            value={form.visibility}
+                                            onChange={value => updateForm('visibility', value)}
+                                        />
+                                    </label>
                                     <SwitchRow
                                         className={styles.toggleSwitch}
                                         checked={Boolean(form.openSubmissions)}

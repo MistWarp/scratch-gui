@@ -1,9 +1,14 @@
+import React from 'react';
+import ReactDOM from 'react-dom';
+
+import SelectMenu from '../../dropdown/select-menu.jsx';
 import debuggerStyles from '../debugger.module.css';
 import LogView from '../log-view.js';
 import logsIcon from '../icons/logs.svg';
 import deleteIcon from '../icons/delete.svg';
 import downloadIcon from '../icons/download-white.svg';
 
+const ALL_SPRITES = '';
 const SEVERITIES = ['log', 'warn', 'error'];
 
 const pad = n => String(n).padStart(2, '0');
@@ -33,12 +38,12 @@ const createLogsTab = controller => {
     const filters = {
         search: '',
         severity: {log: true, warn: true, error: true},
-        sprite: 'all'
+        sprite: ALL_SPRITES
     };
 
     const matches = row => {
         if (!filters.severity[row.type]) return false;
-        if (filters.sprite !== 'all') {
+        if (filters.sprite !== ALL_SPRITES) {
             const name = row.targetInfo ? row.targetInfo.name : null;
             if (name !== filters.sprite) return false;
         }
@@ -141,34 +146,31 @@ const createLogsTab = controller => {
     }
     filterBar.appendChild(severityGroup);
 
-    const spriteSelect = document.createElement('select');
+    const spriteSelect = document.createElement('div');
     spriteSelect.className = debuggerStyles['sa-debugger-sprite-select'];
-    const refreshSprites = () => {
-        const current = filters.sprite;
-        const names = new Set();
-        for (const target of vm.runtime.targets) {
-            if (target.isOriginal && !target.isStage) {
-                names.add(target.getName());
+    const renderSpriteSelect = names => {
+        ReactDOM.render(React.createElement(SelectMenu, {
+            align: 'right',
+            ariaLabel: 'Filter by sprite',
+            options: [
+                {value: ALL_SPRITES, label: 'All sprites'},
+                ...names.map(name => ({value: name, label: name}))
+            ],
+            value: filters.sprite,
+            onChange: name => {
+                filters.sprite = name;
+                renderSpriteSelect(names);
+                rebuild();
             }
-        }
-        spriteSelect.textContent = '';
-        const allOption = document.createElement('option');
-        allOption.value = 'all';
-        allOption.textContent = 'All sprites';
-        spriteSelect.appendChild(allOption);
-        for (const name of names) {
-            const option = document.createElement('option');
-            option.value = name;
-            option.textContent = name;
-            spriteSelect.appendChild(option);
-        }
-        spriteSelect.value = names.has(current) || current === 'all' ? current : 'all';
-        filters.sprite = spriteSelect.value;
+        }), spriteSelect);
     };
-    spriteSelect.addEventListener('change', () => {
-        filters.sprite = spriteSelect.value;
-        rebuild();
-    });
+    const refreshSprites = () => {
+        const names = new Set(vm.runtime.targets
+            .filter(target => target.isOriginal && !target.isStage)
+            .map(target => target.getName()));
+        if (!names.has(filters.sprite)) filters.sprite = ALL_SPRITES;
+        renderSpriteSelect([...names]);
+    };
     filterBar.appendChild(spriteSelect);
 
     const content = document.createElement('div');
@@ -225,6 +227,7 @@ const createLogsTab = controller => {
         destroy: () => {
             controller.events.removeEventListener('log', onLog);
             controller.events.removeEventListener('clear', onClear);
+            ReactDOM.unmountComponentAtNode(spriteSelect);
         }
     };
 };

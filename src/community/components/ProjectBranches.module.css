@@ -2,12 +2,13 @@
 .mergeBox p { margin: 5px 0 0; color: var(--text-dim); font-size: var(--fs-sm); }
 .createBox { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; padding: 16px; border-radius: var(--radius); background: var(--bg-card); }
 .createBox label { display: grid; min-width: 180px; flex: 1; gap: 6px; color: var(--text-dim); font-size: var(--fs-xs); font-weight: 700; }
-.createBox input, .createBox select, .renameForm input, .mergeFields select { min-width: 0; padding: 9px 10px; border: 0; border-radius: var(--radius-xs); outline: none; background: var(--bg-field); color: var(--mw-text); font: inherit; }
-.createBox input:focus, .createBox select:focus, .renameForm input:focus, .mergeFields select:focus { box-shadow: 0 0 0 2px var(--accent-soft); }
+.createBox input,
+.renameForm input { min-width: 0; padding: 9px 10px; border: 0; border-radius: var(--radius-xs); outline: none; background: var(--bg-field); color: var(--mw-text); font: inherit; }
+.createBox input:focus,
+.renameForm input:focus { box-shadow: 0 0 0 2px var(--accent-soft); }
 .mergeBox { margin-bottom: 18px; padding: 16px; border-radius: var(--radius); background: var(--bg-card); }
 .mergeFields { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
 .mergeFields label { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); font-weight: 600; }
-.mergeFields select { min-width: 140px; padding: 8px 30px 8px 10px; }
 .message { margin-bottom: 14px; }
 .list { display: grid; gap: 8px; }
 .branch { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto auto; align-items: center; gap: 12px; padding: 13px 15px; border-radius: var(--radius-sm); background: var(--bg-card); }
@@ -32,6 +33,7 @@
     .branch time { display: none; }
     .status { grid-column: 2; min-width: 0; justify-content: flex-start; }
     .actions { grid-column: 3; justify-content: flex-end; }
-    .mergeFields, .mergeFields label, .mergeFields select { width: 100%; }
+    .mergeFields,
+    .mergeFields label { width: 100%; }
     .createBox, .createBox label { width: 100%; }
 }

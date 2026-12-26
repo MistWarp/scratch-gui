@@ -74,7 +74,7 @@ Code outside `src/modules/storage` must not touch `localStorage` or `sessionStor
 
 - `src/lib` holds code used by both apps or by the editor alone: `src/lib/community` (API client, cached fetch, whether the community build is on), `src/lib/rotur` (Rotur accounts), `src/lib/utils` (small pure helpers), `src/lib/themes`, `src/lib/settings`.
 - Reuse the shared helpers in `src/lib/utils` instead of writing local copies: `bytes.js` (`formatBytes`, binary units such as "1.5 MB"; pass `{decimal: true}` for limits sold in decimal units), `async.js` (`sleep`), `copy-text.js` (clipboard copy with a fallback for when the Clipboard API is missing or refused; pass `{document}` for content shown in another window) and `safe-url.js` (`safeUrl`, which keeps only absolute http(s) links). `src/community/format.js` and `src/community/copy-text.js` re-export them for community code.
-- Code under `src/community` may import from `src/lib`. Some editor code imports community modules (`src/community/api`, `Markdown.jsx`, `ui/SelectMenu.jsx`); for new code that both apps need, prefer a module in `src/lib`.
+- Code under `src/community` may import from `src/lib`. Some editor code imports community modules (`src/community/api`, `Markdown.jsx`); for new code that both apps need, prefer a module in `src/lib`.
 - Configuration that differs between environments comes from `process.env.*` values that `vite.config.mjs` defines (see `.env.example`). Always give a fallback, as in `process.env.MW_API_BASE || 'https://api.mistwarp.org/v1'`, because Jest does not run the Vite `define` step.
 - `src/addons/addons` and `src/generated` are vendored or generated. Oxlint skips them; keep changes to them minimal.
 - `src/packager` is the imported TurboWarp Packager and owns packaging behaviour, so change it there (see `src/packager/README.md`); `scripts/vite-packager.mjs` rebuilds the player scripts. Oxlint skips it and it keeps its upstream style, so lint does not check those changes; cover them with unit tests instead.
@@ -83,6 +83,16 @@ Code outside `src/modules/storage` must not touch `localStorage` or `sessionStor
 
 - Write new components as function components with hooks. Class components remain in older editor code; convert them only when you are changing them substantially anyway.
 - Editor state that several components share lives in Redux (`src/reducers`). Community state lives in React context (`UserContext.jsx`) and component state.
+
+## Dropdowns
+
+The editor and the community site share one dropdown in `src/components/dropdown`. Do not use a native `<select>` or position a menu by hand; `pnpm run check:conventions` rejects new native selects.
+
+- `select-menu.jsx` picks one value from a list. Pass `options` (`value`, `label`, and optionally `icon`, `group` and `disabled`), `value` and `onChange(value)`. Put it inside a `<label>`, give it an `id` for one, or pass `ariaLabel`. `compact` makes it shorter and `plain` drops the field background.
+- `dropdown.jsx` opens a menu from any button: `renderTrigger` draws the button, and `DropdownItem` or `DropdownOption` are the rows.
+- `dropdown-surface.jsx` is the panel on its own, for suggestions under a text field.
+
+The panel opens in the page body, flips above the button when there is no room below, and becomes a bottom sheet on phones. Its colours come from the community tokens where they exist and from the editor theme elsewhere.
 
 ## Windows and dialogs
 

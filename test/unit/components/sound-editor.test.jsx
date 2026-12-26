@@ -2,6 +2,7 @@ import React from 'react';
 import {mountWithIntl} from '../../helpers/intl-helpers.jsx';
 import SoundEditor from '../../../src/components/sound-editor/sound-editor';
 import PlaybackMonitor from '../../../src/lib/audio/playback-monitor';
+import {findSelect, optionValues} from '../../helpers/select-menu.js';
 
 jest.mock('../../../src/components/sound-editor/sound-timeline.jsx', () => {
     const mockReact = require('react');
@@ -302,11 +303,11 @@ describe('Sound Editor Component', () => {
                 toolParams={{db: 0}}
             />
         );
-        expect(wrapper.find('select').exists()).toBe(false);
+        expect(findSelect(wrapper).exists()).toBe(false);
         expect(labelled(wrapper, 'Apply').prop('disabled')).toBe(true);
         wrapper.setProps({mixSources: [{id: 'b', index: 1, name: 'other'}], mixSource: 'b'});
-        expect(wrapper.find('select').prop('value')).toBe('b');
-        expect(wrapper.find('option').prop('value')).toBe('b');
+        expect(findSelect(wrapper).prop('value')).toBe('b');
+        expect(optionValues(wrapper)).toEqual(['b']);
     });
 
     test('the clock and meter follow playback without new props', () => {

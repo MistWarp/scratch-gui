@@ -10,6 +10,7 @@ import OrgMoveRow from '../../src/community/components/OrgMoveRow.jsx';
 import {ownerOptions, publishableOrgs} from '../../src/community/use-publishable-orgs.js';
 import api from '../../src/community/api';
 import rotur from '../../src/community/rotur.js';
+import {chooseOption, findSelect, optionValues} from '../helpers/select-menu.js';
 
 let mockUser = null;
 const mockLogin = jest.fn();
@@ -296,11 +297,12 @@ describe('Rotur orgs on MistWarp', () => {
             owner="Studio"
             onMove={onMove}
         />);
-        expect(wrapper.find('option').map(node => node.prop('value'))).toEqual(['', 'other']);
-        wrapper.find('select').simulate('change', {target: {value: 'other'}});
-        wrapper.find('button').simulate('click');
+        expect(optionValues(wrapper)).toEqual(['', 'other']);
+        chooseOption(wrapper, 'other');
+        wrapper.find('button').last()
+            .simulate('click');
         expect(onMove).toHaveBeenCalledWith('other');
-        expect(wrapper.find('select').prop('value')).toBe('other');
+        expect(findSelect(wrapper).prop('value')).toBe('other');
         const owned = mount(<OrgMoveRow
             orgs={[{username: 'studio'}]}
             owner="studio"
@@ -326,9 +328,10 @@ describe('Rotur orgs on MistWarp', () => {
             ownedByOrg
             onMove={onMove}
         />);
-        expect(wrapper.find('option').map(node => node.prop('value'))).toEqual(['', 'ada', 'other']);
-        wrapper.find('select').simulate('change', {target: {value: 'ada'}});
-        wrapper.find('button').simulate('click');
+        expect(optionValues(wrapper)).toEqual(['', 'ada', 'other']);
+        chooseOption(wrapper, 'ada');
+        wrapper.find('button').last()
+            .simulate('click');
         expect(onMove).toHaveBeenCalledWith('ada');
         const personal = mount(<OrgMoveRow
             orgs={[{username: 'studio'}]}
@@ -336,7 +339,7 @@ describe('Rotur orgs on MistWarp', () => {
             self="ada"
             onMove={onMove}
         />);
-        expect(personal.find('option').map(node => node.prop('value'))).toEqual(['', 'studio']);
+        expect(optionValues(personal)).toEqual(['', 'studio']);
     });
 
     test('the org list says when it is loading or failed instead of offering nothing', () => {
@@ -366,6 +369,6 @@ describe('Rotur orgs on MistWarp', () => {
             onRetry={onRetry}
         />);
         expect(ownedFailed.text()).toContain('Could not load your organisations.');
-        expect(ownedFailed.find('option').map(node => node.prop('value'))).toEqual(['', 'ada']);
+        expect(optionValues(ownedFailed)).toEqual(['', 'ada']);
     });
 });
