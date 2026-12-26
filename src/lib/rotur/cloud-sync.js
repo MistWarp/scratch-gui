@@ -169,10 +169,14 @@ const withNewThemes = snapshot => {
     if (!isObject(snapshot) || !Array.isArray(snapshot.customThemes)) return snapshot;
     const added = readNewThemes();
     const customThemes = snapshot.customThemes.filter(isObject);
-    for (const theme of collectLocalSnapshot().customThemes) {
+    const local = collectLocalSnapshot();
+    const inUse = isObject(local.theme) ? local.theme.customThemeUuid : null;
+    const isSaved = theme => customThemes.some(saved => (theme.uuid === inUse ?
+        saved.uuid === theme.uuid :
+        isSameTheme(theme, saved)));
+    for (const theme of local.customThemes) {
         if (!isObject(theme) || !added.includes(theme.uuid)) continue;
-        if (customThemes.some(saved => isSameTheme(theme, saved))) continue;
-        customThemes.push(withFreeName(theme, customThemes));
+        if (!isSaved(theme)) customThemes.push(withFreeName(theme, customThemes));
     }
     return {...snapshot, customThemes};
 };

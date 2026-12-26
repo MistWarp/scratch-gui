@@ -376,4 +376,17 @@ describe('themes added on this device', () => {
         await onRoturLogin();
         expect(mockCloud.customThemes.map(({name}) => name)).toEqual(['Nebula', 'Nebula (2)']);
     });
+
+    test('stay when they are in use, even beside a copy the account has', async () => {
+        customThemeManager.loadCustomThemes(true);
+        const added = customThemeManager.addFromExportData(theme('', 'Nebula', {sourceId: 'theme-1'}));
+        mockCloud.customThemes = [{...added.export(), uuid: 'cloud'}];
+        localStorage.setItem('tw:theme', JSON.stringify({isCustom: true, customThemeUuid: added.uuid}));
+        notifyLocalChange('theme');
+        await flush();
+        expect(mockCloud.theme.customThemeUuid).toBe(added.uuid);
+        expect(mockCloud.customThemes.map(({uuid, name}) => [uuid, name]))
+            .toEqual([['cloud', 'Nebula'], [added.uuid, 'Nebula (2)']]);
+        expect(customThemeManager.getTheme(added.uuid)).not.toBeNull();
+    });
 });
