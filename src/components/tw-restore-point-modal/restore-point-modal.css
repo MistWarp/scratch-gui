@@ -76,7 +76,7 @@
     border-bottom: 1px solid $ui-black-transparent;
 }
 
-.automatic-row > div,
+.automatic-row > div:first-child,
 .list-toolbar > div:first-child {
     display: flex;
     flex: 1;
@@ -84,9 +84,10 @@
     min-width: 0;
 }
 
-.automatic-row strong,
+.automatic-row label,
 .list-toolbar strong {
     font-size: $text-body;
+    font-weight: 700;
 }
 
 .automatic-row div > span,
@@ -99,20 +100,9 @@
 
 .interval-selector {
     width: 9.5rem;
-    padding: 0 0.5rem;
-    border: 1px solid $ui-black-transparent;
-    border-radius: $radius;
-    background: $input-background;
-    color: $text-primary;
-    cursor: pointer;
-    font: inherit;
-    font-size: $text-body;
-    font-weight: 600;
-    box-sizing: border-box;
-    height: $control-height;
+    flex-shrink: 0;
 }
 
-.interval-selector:focus-visible,
 .body button:focus-visible {
     outline: 2px solid $looks-secondary;
     outline-offset: 2px;

@@ -11,6 +11,8 @@ import Notice from './ui/Notice.jsx';
 import SectionHeading from './ui/SectionHeading.jsx';
 import StatusMessage from './ui/StatusMessage.jsx';
 import styles from './CollectionSaveModal.module.css';
+import SelectMenu from '../../components/dropdown/select-menu.jsx';
+import visibilityOptions from '../visibility-options.js';
 
 const CollectionSaveModal = ({project, onClose}) => {
     const {text: communityText} = useCommunityText();
@@ -210,16 +212,13 @@ const CollectionSaveModal = ({project, onClose}) => {
                     />
                 </label>
                 <div className={styles.createActions}>
-                    <select
-                        value={visibility}
+                    <SelectMenu
+                        ariaLabel={communityText('Collection visibility')}
                         disabled={Boolean(busy)}
-                        onChange={event => setVisibility(event.target.value)}
-                        aria-label={communityText('Collection visibility')}
-                    >
-                        <option value="public">{communityText('Public')}</option>
-                        <option value="unlisted">{communityText('Unlisted')}</option>
-                        <option value="private">{communityText('Private')}</option>
-                    </select>
+                        options={visibilityOptions(communityText)}
+                        value={visibility}
+                        onChange={setVisibility}
+                    />
                     <Button
                         variant="primary"
                         type="submit"

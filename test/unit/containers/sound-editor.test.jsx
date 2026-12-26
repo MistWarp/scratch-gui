@@ -357,7 +357,7 @@ describe('Sound Editor Container', () => {
         const wrapper = mount();
         props(wrapper).onSelectGroup({currentTarget: {getAttribute: () => 'mix'}});
         expect(props(wrapper).mixSource).toBe('b');
-        props(wrapper).onChangeMixSource({target: {value: 'c'}});
+        props(wrapper).onChangeMixSource('c');
         expect(props(wrapper).mixSource).toBe('c');
         const sounds = vm.editingTarget.sprite.sounds;
         [sounds[1], sounds[2]] = [sounds[2], sounds[1]];
@@ -411,6 +411,12 @@ describe('Sound Editor Container', () => {
         press('a', {ctrlKey: true});
         expect(props(wrapper).selection).toEqual({start: 0, end: 4});
         props(wrapper).onSelect(0, 1);
+        const list = document.createElement('div');
+        list.dataset.dropdownSurface = '';
+        document.body.appendChild(list);
+        list.dispatchEvent(new KeyboardEvent('keydown', {key: 'Delete', bubbles: true}));
+        list.remove();
+        expect(vm.updateSoundBuffer).not.toHaveBeenCalled();
         press('Delete');
         await flush();
         expect(samples(wrapper).length).toBe(3);

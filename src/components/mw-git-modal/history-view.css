@@ -179,8 +179,7 @@
     height: $history-control;
 }
 
-.search-input,
-.filter-select {
+.search-input {
     flex: 1;
     min-width: 0;
     border: 0;
@@ -189,11 +188,6 @@
     font: inherit;
     font-size: $history-label;
     padding: 0.3rem 0;
-}
-
-.filter-select option {
-    background: $ui-white;
-    color: $text-primary;
 }
 
 .search-input::placeholder,
@@ -364,16 +358,6 @@
 
 .compare-select {
     max-width: 16rem;
-    min-width: 0;
-    min-height: $history-control;
-    padding: 0 $history-gap;
-    cursor: pointer;
-    text-overflow: ellipsis;
-    border: 1px solid $ui-black-transparent;
-    border-radius: $history-radius;
-    background: $ui-white;
-    color: $text-primary;
-    font: inherit;
 }
 
 .detail-scroll {

@@ -9,7 +9,7 @@ import {MessageCircle, MessageSquare} from 'lucide-react';
 import rotur from '../rotur.js';
 import Button from './ui/Button.jsx';
 import EmptyState from './ui/EmptyState.jsx';
-import SelectMenu from './ui/SelectMenu.jsx';
+import SelectMenu from '../../components/dropdown/select-menu.jsx';
 import PostComposer from './PostComposer.jsx';
 import SocialPost from './SocialPost.jsx';
 import ListSkeleton from './ListSkeleton.jsx';

@@ -71,6 +71,10 @@
     --maxw-code: 1480px;
     --page-pad: 32px 24px 80px;
 
+    --select-height: 40px;
+    --select-height-compact: 36px;
+    --sheet-clearance: 76px;
+
     --sans: 'Helvetica Neue', Helvetica, Arial, sans-serif;
 }
 
@@ -201,15 +205,6 @@ html:where(.root),
     flex-wrap: wrap;
     gap: 0.5rem;
     margin-block: 1rem;
-}
-.mw-language-picker select {
-    max-width: 100%;
-    padding: 0.4rem;
-    font: inherit;
-    color: var(--mw-text);
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
 }
 html:where(.root)[dir="rtl"] pre, html:where(.root)[dir="rtl"] code, html:where(.root)[dir="rtl"] input[type="url"], html:where(.root)[dir="rtl"] input[type="email"] {
     direction: ltr;

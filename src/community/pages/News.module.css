@@ -54,8 +54,7 @@
 
 .titleInput,
 .bodyInput,
-.composer input,
-.composer select {
+.composer input {
     background: var(--bg-raised);
     border: 1px solid var(--border);
     border-radius: var(--radius-xs);

@@ -8,7 +8,7 @@ import {useUser} from '../../UserContext.jsx';
 import Button from '../ui/Button.jsx';
 import Modal from '../ui/Modal.jsx';
 import Notice from '../ui/Notice.jsx';
-import SelectMenu from '../ui/SelectMenu.jsx';
+import SelectMenu from '../../../components/dropdown/select-menu.jsx';
 import StatusMessage from '../ui/StatusMessage.jsx';
 import styles from '../../pages/Classroom.module.css';
 

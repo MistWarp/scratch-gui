@@ -16,9 +16,9 @@ import ConfirmModal from './ui/ConfirmModal.jsx';
 import EmptyState from './ui/EmptyState.jsx';
 import Notice from './ui/Notice.jsx';
 import StatusMessage from './ui/StatusMessage.jsx';
-import SelectMenu from './ui/SelectMenu.jsx';
+import SelectMenu from '../../components/dropdown/select-menu.jsx';
 import RichText from './RichText.jsx';
-import Dropdown, {DropdownItem} from './ui/Dropdown.jsx';
+import Dropdown, {DropdownItem} from '../../components/dropdown/dropdown.jsx';
 import {collapseBlankLines, timeAgo, sameUser, formatPlaytime} from '../format';
 import {payWithRotur} from '../../lib/rotur/payment-window.js';
 import useLatest from '../use-latest.js';
@@ -331,6 +331,7 @@ const InlineComposer = ({
                         <SelectMenu
                             compact
                             className={styles.kindMenu}
+                            plain
                             options={commentKindOptions(communityText)}
                             value={kind}
                             disabled={busy}
@@ -964,6 +965,7 @@ const CommentThread = ({
                         ]}
                         value={kindFilter}
                         className={styles.filterMenu}
+                        plain
                         ariaLabel={communityText('Filter comments by type')}
                         onChange={nextKind => {
                             setKindFilter(nextKind);
@@ -979,6 +981,7 @@ const CommentThread = ({
                         ]}
                         value={sortOrder}
                         className={styles.sortMenu}
+                        plain
                         ariaLabel={communityText('Sort comments')}
                         onChange={nextSort => {
                             setSortOrder(nextSort);

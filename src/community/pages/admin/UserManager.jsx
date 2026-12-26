@@ -15,6 +15,7 @@ import {timeAgoText, formatBytes} from '../../format';
 import {standingLabel} from './labels.js';
 import styles from '../Admin.module.css';
 import UserDetailCard from './UserDetailCard.jsx';
+import SelectMenu from '../../../components/dropdown/select-menu.jsx';
 
 const PAGE_SIZE = 30;
 
@@ -101,19 +102,19 @@ const UserManager = ({selected: controlledSelected, onSelect, onUserChanged}) =>
                         setOffset(0);
                     }}
                 />
-                <select
-                    className={styles.select}
-                    aria-label={communityText('Sort users')}
+                <SelectMenu
+                    ariaLabel={communityText('Sort users')}
+                    options={[
+                        {value: 'recent', label: communityText('Newest')},
+                        {value: 'name', label: communityText('Name')},
+                        {value: 'followers', label: communityText('Most followed')}
+                    ]}
                     value={sort}
-                    onChange={e => {
-                        setSort(e.target.value);
+                    onChange={nextSort => {
+                        setSort(nextSort);
                         setOffset(0);
                     }}
-                >
-                    <option value="recent">{communityText('Newest')}</option>
-                    <option value="name">{communityText('Name')}</option>
-                    <option value="followers">{communityText('Most followed')}</option>
-                </select>
+                />
             </div>
             <UnderlineTabs
                 className={styles.tabs}

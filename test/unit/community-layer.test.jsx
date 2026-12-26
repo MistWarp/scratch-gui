@@ -2,7 +2,7 @@ import React from 'react';
 import {act} from 'react-dom/test-utils';
 import {mount} from 'enzyme';
 import Modal from '../../src/community/components/ui/Modal.jsx';
-import Dropdown, {DropdownItem} from '../../src/community/components/ui/Dropdown.jsx';
+import Dropdown, {DropdownItem} from '../../src/components/dropdown/dropdown.jsx';
 import {LayerScopeContext} from '../../src/community/components/ui/Layer.jsx';
 
 const setNarrow = narrow => {
@@ -48,7 +48,7 @@ describe('community layers', () => {
         wrapper.detach();
     });
 
-    test('dropdowns stay in place unless they ask for a portal', () => {
+    test('a dropdown opens on the page body as a full-width sheet on narrow screens', () => {
         setNarrow(true);
         const wrapper = mount(
             <Dropdown
@@ -66,16 +66,18 @@ describe('community layers', () => {
             wrapper.find('button').first()
                 .simulate('click');
         });
-        expect(host.querySelector('[role="menu"]')).not.toBeNull();
-        expect(host.querySelector('[role="menu"]').style.width).toBe('');
+        const menu = document.querySelector('[role="menu"]');
+        expect(host.contains(menu)).toBe(false);
+        expect(menu.style.width).toBe('');
+        expect(menu.style.left).toBe('');
         wrapper.detach();
     });
 
-    test('portal dropdowns open in place on wide screens and as a body sheet on narrow ones', () => {
+    test('a dropdown sits by its button on wide screens and stays open while it is pressed', () => {
         const onPick = jest.fn();
-        const render = () => mount(
+        setNarrow(false);
+        const wrapper = mount(
             <Dropdown
-                portal
                 renderTrigger={({toggle}) => (<button
                     type="button"
                     onClick={toggle}
@@ -85,23 +87,13 @@ describe('community layers', () => {
             </Dropdown>,
             {attachTo: host}
         );
-        setNarrow(false);
-        let wrapper = render();
-        act(() => {
-            wrapper.find('button').first()
-                .simulate('click');
-        });
-        expect(host.querySelector('[role="menu"]')).not.toBeNull();
-        wrapper.detach();
-
-        setNarrow(true);
-        wrapper = render();
         act(() => {
             wrapper.find('button').first()
                 .simulate('click');
         });
         const menu = document.querySelector('[role="menu"]');
         expect(host.contains(menu)).toBe(false);
+        expect(menu.style.left).toBe('8px');
         act(() => {
             menu.querySelector('button').dispatchEvent(new MouseEvent('mousedown', {bubbles: true}));
         });
@@ -112,13 +104,12 @@ describe('community layers', () => {
         wrapper.detach();
     });
 
-    test('a portal sheet closes when focus leaves it', () => {
+    test('a dropdown closes when focus leaves it', () => {
         setNarrow(true);
         const outside = document.createElement('button');
         document.body.appendChild(outside);
         const wrapper = mount(
             <Dropdown
-                portal
                 renderTrigger={({toggle}) => (<button
                     type="button"
                     onClick={toggle}
@@ -132,10 +123,9 @@ describe('community layers', () => {
             wrapper.find('button').first()
                 .simulate('click');
         });
-        expect(document.querySelector('[role="menu"]').className).toContain('layered');
         wrapper.update();
         act(() => {
-            wrapper.find('[role="menu"]').simulate('blur', {relatedTarget: outside});
+            wrapper.find('div[role="menu"]').simulate('blur', {relatedTarget: outside});
         });
         wrapper.update();
         expect(document.querySelector('[role="menu"]')).toBeNull();

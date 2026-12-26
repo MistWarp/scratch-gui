@@ -34,3 +34,6 @@ $z-index-stage-wrapper-overlay: 500; /* behind modals */
 
 /* in most interfaces, the context menu is always on top */
 $z-index-context-menu: 10000;
+
+/* dropdowns also open from inside context menus and always-on-top windows */
+$z-index-dropdown: 10050;

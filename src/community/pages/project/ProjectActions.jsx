@@ -12,7 +12,7 @@ import {canViewProjectSource} from '../../project-source-access';
 import {plainClick, setDeveloperMode} from '../../developer-mode.js';
 import {sameUser} from '../../format';
 import Button from '../../components/ui/Button.jsx';
-import Dropdown from '../../components/ui/Dropdown.jsx';
+import Dropdown from '../../../components/dropdown/dropdown.jsx';
 import IconButton from '../../components/ui/IconButton.jsx';
 import {MenuLink, MenuSeparator, MenuTile, MenuTiles} from '../../components/ui/Menu.jsx';
 import ViewModeSwitch from '../../components/ViewModeSwitch.jsx';

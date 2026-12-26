@@ -7,6 +7,7 @@ import Button from './ui/Button.jsx';
 import Notice from './ui/Notice.jsx';
 import {AiUsePicker} from './AiDisclosureFields.jsx';
 import styles from './ReportModal.module.css';
+import SelectMenu from '../../components/dropdown/select-menu.jsx';
 
 // Rotur's report categories. MistWarp files every report with Rotur too, and
 // the urgent ones go to Rotur's safety team as soon as they're sent.
@@ -134,29 +135,21 @@ const ReportModal = ({type, target, context, targetUser, canReportAi = false, on
                         className={styles.label}
                         htmlFor={`${fieldId}-reason`}
                     >{communityText('What is wrong?')}</label>
-                    <select
-                        ref={firstRef}
+                    <SelectMenu
+                        triggerRef={firstRef}
                         id={`${fieldId}-reason`}
-                        className={styles.select}
-                        value={reasonId}
                         disabled={busy}
-                        onChange={e => setReasonId(e.target.value)}
-                    >
-                        {reasons.map(reason => (
-                            <option
-                                key={reason.id}
-                                value={reason.id}
-                            >{reasonLabels[reason.label]}</option>
-                        ))}
-                        <optgroup label={communityText('Urgent')}>
-                            {URGENT_REASONS.map(reason => (
-                                <option
-                                    key={reason.id}
-                                    value={reason.id}
-                                >{reasonLabels[reason.label]}</option>
-                            ))}
-                        </optgroup>
-                    </select>
+                        options={[
+                            ...reasons.map(reason => ({value: reason.id, label: reasonLabels[reason.label]})),
+                            ...URGENT_REASONS.map(reason => ({
+                                group: communityText('Urgent'),
+                                value: reason.id,
+                                label: reasonLabels[reason.label]
+                            }))
+                        ]}
+                        value={reasonId}
+                        onChange={setReasonId}
+                    />
                     {aboutAi ? (
                         <AiUsePicker
                             disabled={busy}

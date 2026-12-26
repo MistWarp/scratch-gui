@@ -18,6 +18,7 @@ import {
 import {applyTheme} from '../../lib/themes/themePersistance.js';
 
 import styles from './settings-modal.css';
+import SelectMenu from '../dropdown/select-menu.jsx';
 
 const MENU_BAR_TEXT_MESSAGES = defineMessages({
     auto: {defaultMessage: 'Automatic', id: 'mw.settingsModal.menuBarTextAuto'},
@@ -42,9 +43,9 @@ class UnconnectedColorThemePage extends React.Component {
         applyTheme(this.props.theme);
     }
 
-    handleMenuBarTextChange (event) {
-        setMenuBarText(event.target.value);
-        this.setState({menuBarText: event.target.value});
+    handleMenuBarTextChange (menuBarText) {
+        setMenuBarText(menuBarText);
+        this.setState({menuBarText});
         applyTheme(this.props.theme);
     }
 
@@ -90,20 +91,15 @@ class UnconnectedColorThemePage extends React.Component {
                             id="tw.menuBar.textColor"
                         />
                     </span>
-                    <select
-                        className={styles.select}
+                    <SelectMenu
+                        align="right"
+                        options={MENU_BAR_TEXT_OPTIONS.map(option => ({
+                            value: option,
+                            label: this.props.intl.formatMessage(MENU_BAR_TEXT_MESSAGES[option])
+                        }))}
                         value={this.state.menuBarText}
                         onChange={this.handleMenuBarTextChange}
-                    >
-                        {MENU_BAR_TEXT_OPTIONS.map(option => (
-                            <option
-                                key={option}
-                                value={option}
-                            >
-                                {this.props.intl.formatMessage(MENU_BAR_TEXT_MESSAGES[option])}
-                            </option>
-                        ))}
-                    </select>
+                    />
                 </label>
             </Box>
         );

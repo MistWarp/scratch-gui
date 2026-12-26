@@ -72,48 +72,7 @@ $mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospa
 }
 
 .action-menu {
-    position: relative;
     flex-shrink: 0;
-}
-
-.action-menu-list {
-    position: fixed;
-    z-index: 10000;
-    display: flex;
-    min-width: 13rem;
-    flex-direction: column;
-    padding: 0.3rem;
-    border: 1px solid $border;
-    border-radius: $radius;
-    background: $ui-modal-background;
-    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.2);
-}
-
-.action-menu-item {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    padding: 0.4rem 0.55rem;
-    border: none;
-    border-radius: $radius;
-    background: transparent;
-    color: $text-primary;
-    font: inherit;
-    text-align: start;
-    cursor: pointer;
-}
-
-.action-menu-item.danger {
-    color: $danger;
-}
-
-.action-menu-item:hover:not(:disabled) {
-    background: $hover;
-}
-
-.action-menu-item:disabled {
-    opacity: 0.5;
-    cursor: default;
 }
 
 .editor-pane {

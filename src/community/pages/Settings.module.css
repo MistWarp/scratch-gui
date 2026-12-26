@@ -160,8 +160,7 @@
     font-weight: 600;
 }
 
-.input,
-.select {
+.input {
     box-sizing: border-box;
     border: 1px solid var(--border);
     border-radius: var(--radius-xs);
@@ -175,8 +174,7 @@
     width: 100%;
 }
 
-.input:focus,
-.select:focus {
+.input:focus {
     border-color: var(--accent);
     outline: none;
 }

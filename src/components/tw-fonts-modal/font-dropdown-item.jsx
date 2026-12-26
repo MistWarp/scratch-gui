@@ -1,7 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import bindAll from 'lodash.bindall';
-import styles from './fonts-modal.css';
+import {DropdownItem} from '../dropdown/dropdown.jsx';
 
 class FontDropdownItem extends React.Component {
     constructor (props) {
@@ -17,8 +17,8 @@ class FontDropdownItem extends React.Component {
 
     render () {
         return (
-            <div
-                className={styles.fontDropdownItem}
+            <DropdownItem
+                tabIndex={-1}
                 title={this.props.family}
                 style={{
                     fontFamily: this.props.family
@@ -26,7 +26,7 @@ class FontDropdownItem extends React.Component {
                 onMouseDown={this.handleSelect}
             >
                 {this.props.family}
-            </div>
+            </DropdownItem>
         );
     }
 }

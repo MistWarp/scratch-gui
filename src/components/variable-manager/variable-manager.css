@@ -48,20 +48,6 @@
     box-shadow: 0 0 0 2px $looks-transparent;
 }
 
-.mistwarp-select {
-    width: 100%;
-    --border: $ui-black-transparent;
-    --bg-raised: $input-background;
-    --bg-card: $ui-modal-background;
-    --mw-text: $text-primary;
-    --accent-border: $looks-secondary;
-    --accent-strong: $looks-secondary;
-    --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
-    --radius-sm: $radius;
-    --radius-xs: $radius;
-    --fs-sm: $text-body;
-}
-
 .mobile-back-button {
     display: none;
 }
@@ -615,10 +601,4 @@
 
 .sidebar-refresh {
     width: 100%;
-}
-
-.mistwarp-select button[aria-haspopup] {
-    box-sizing: border-box;
-    min-height: $control-height;
-    padding: 0 0.75rem;
 }

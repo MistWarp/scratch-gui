@@ -9,7 +9,7 @@ import {useCommunityIntl as useCommunityText} from '../../i18n.jsx';
 import useLatest from '../../use-latest.js';
 import UserLink from '../../components/UserLink.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
-import SelectMenu from '../../components/ui/SelectMenu.jsx';
+import SelectMenu from '../../../components/dropdown/select-menu.jsx';
 import StatusMessage from '../../components/ui/StatusMessage.jsx';
 import Group, {StatStrip} from './Group.jsx';
 import useScrollTo from './use-scroll-to.js';

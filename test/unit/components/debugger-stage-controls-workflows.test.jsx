@@ -53,6 +53,9 @@ describe('debugger stage controls', () => {
 
         controls.handleKeyDown({...event, target: {tagName: 'INPUT'}});
         controls.handleKeyDown({...event, repeat: true, target: {tagName: 'DIV'}});
+        const dropdown = document.createElement('button');
+        dropdown.setAttribute('role', 'combobox');
+        controls.handleKeyDown({...event, target: dropdown});
 
         expect(mockEngine.setPaused).not.toHaveBeenCalled();
         expect(event.preventDefault).not.toHaveBeenCalled();

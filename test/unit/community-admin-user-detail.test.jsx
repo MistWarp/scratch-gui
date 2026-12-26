@@ -6,6 +6,7 @@ import {MemoryRouter} from 'react-router-dom';
 import api from '../../src/community/api';
 import UserDetailCard from '../../src/community/pages/admin/UserDetailCard.jsx';
 import {adminUserPath, commentLocation} from '../../src/community/pages/admin/admin-links.js';
+import {chooseOption} from '../helpers/select-menu.js';
 
 const NOW = Date.now();
 
@@ -121,8 +122,7 @@ describe('admin user detail', () => {
         const wrapper = await render();
         await clickTab(wrapper, 'Moderation');
         const setLevel = value => {
-            wrapper.find('select').simulate('change', {target: {value}});
-            wrapper.update();
+            chooseOption(wrapper, value);
         };
         setLevel('good');
         expect(wrapper.text()).not.toContain('Common reasons');

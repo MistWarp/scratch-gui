@@ -11,6 +11,7 @@ import Notice from '../components/ui/Notice.jsx';
 import PageHeader from '../components/ui/PageHeader.jsx';
 import SectionHeading from '../components/ui/SectionHeading.jsx';
 import styles from './InfoPage.module.css';
+import SelectMenu from '../../components/dropdown/select-menu.jsx';
 
 const TOPICS = ['account', 'safety', 'legal', 'appeal'];
 const supportPayload = (form, user) => ({
@@ -139,7 +140,19 @@ const Support = () => {
                     </Notice>
                 ) : (
                     <form className={styles.form} onSubmit={submit}>
-                        <label>{communityText('Topic')}<select value={form.type} disabled={busy} onChange={event => setParams(withSupportTopic(params, event.target.value))}><option value="account">{communityText('Account help')}</option><option value="safety">{communityText('Safety concern')}</option><option value="legal">{communityText('Legal or copyright')}</option><option value="appeal">{communityText('Moderation appeal')}</option></select></label>
+                        <label>{communityText('Topic')}
+                            <SelectMenu
+                                disabled={busy}
+                                options={[
+                                    {value: 'account', label: communityText('Account help')},
+                                    {value: 'safety', label: communityText('Safety concern')},
+                                    {value: 'legal', label: communityText('Legal or copyright')},
+                                    {value: 'appeal', label: communityText('Moderation appeal')}
+                                ]}
+                                value={form.type}
+                                onChange={topic => setParams(withSupportTopic(params, topic))}
+                            />
+                        </label>
                         <label>{communityText('Rotur username')}<input value={user ? user.username : form.username} disabled={Boolean(user) || busy} required maxLength={80} onChange={event => update('username', event.target.value)} /></label>
                         <label>{communityText('Subject')}<input value={form.subject} disabled={busy} required maxLength={120} onChange={event => update('subject', event.target.value)} /></label>
                         <label>{communityText('Message')}<textarea value={form.message} disabled={busy} required maxLength={3000} onChange={event => update('message', event.target.value)} /></label>

@@ -8,7 +8,7 @@ import {useCommunityIntl as useCommunityText} from '../../i18n.jsx';
 import Button from '../../components/ui/Button.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import IconButton from '../../components/ui/IconButton.jsx';
-import SelectMenu from '../../components/ui/SelectMenu.jsx';
+import SelectMenu from '../../../components/dropdown/select-menu.jsx';
 import StatusMessage from '../../components/ui/StatusMessage.jsx';
 import Group from './Group.jsx';
 import useScrollTo from './use-scroll-to.js';

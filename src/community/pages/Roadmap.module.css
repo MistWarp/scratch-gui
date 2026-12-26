@@ -27,8 +27,7 @@
 }
 
 .form input,
-.form textarea,
-.form select {
+.form textarea {
     padding: 10px 12px;
     border: 0;
     border-radius: var(--radius-xs);
@@ -102,17 +101,6 @@
 .adminActions {
     gap: 7px;
     flex: 0 0 auto;
-}
-
-.adminActions select {
-    padding: 5px 28px 5px 9px;
-    border: 0;
-    border-radius: var(--radius-xs);
-    color: var(--mw-text);
-    background: var(--bg-raised);
-    font: inherit;
-    font-size: var(--fs-2xs);
-    font-weight: 700;
 }
 
 .description {
@@ -223,7 +211,6 @@
     margin-bottom: 20px;
 }
 
-.filters select,
 .searchFilter {
     box-sizing: border-box;
     min-height: 40px;
@@ -231,13 +218,6 @@
     border-radius: var(--radius-xs);
     color: var(--mw-text);
     background: var(--bg-raised);
-}
-
-.filters select {
-    min-width: 0;
-    padding: 7px 28px 7px 9px;
-    font: inherit;
-    font-size: var(--fs-xs);
 }
 
 .searchFilter {
@@ -300,7 +280,7 @@
         grid-column: 1 / -1;
     }
 
-    .filters select:last-of-type {
+    .last-filter {
         grid-column: 1 / -1;
     }
 
@@ -682,19 +662,6 @@
     grid-template-columns: minmax(180px, 1fr) minmax(120px, 180px);
     gap: 10px;
     margin-bottom: 24px;
-}
-
-.changeFilters select {
-    box-sizing: border-box;
-    min-width: 0;
-    min-height: 40px;
-    padding: 7px 28px 7px 9px;
-    border: 0;
-    border-radius: var(--radius-xs);
-    color: var(--mw-text);
-    background: var(--bg-raised);
-    font: inherit;
-    font-size: var(--fs-xs);
 }
 
 .linkPull {

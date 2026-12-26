@@ -16,6 +16,8 @@ import SpaceCard from '../components/SpaceCard.jsx';
 import {CardRow, CardRowSkeleton} from '../components/GameCard.jsx';
 import ExploreHeader, {ExploreSearch} from '../components/ExploreHeader.jsx';
 import styles from './Spaces.module.css';
+import SelectMenu from '../../components/dropdown/select-menu.jsx';
+import visibilityOptions from '../visibility-options.js';
 
 const KINDS = [
     {key: 'mine', label: 'Your spaces'},
@@ -295,18 +297,22 @@ const Spaces = () => {
                     </fieldset>
                     <label>
                         <span>{communityText('Visibility')}</span>
-                        <select value={form.visibility} disabled={createBusy} onChange={event => updateForm('visibility', event.target.value)}>
-                            <option value="public">{communityText('Public')}</option>
-                            <option value="unlisted">{communityText('Unlisted')}</option>
-                            <option value="private">{communityText('Private')}</option>
-                        </select>
+                        <SelectMenu
+                            disabled={createBusy}
+                            options={visibilityOptions(communityText)}
+                            value={form.visibility}
+                            onChange={value => updateForm('visibility', value)}
+                        />
                     </label>
                     {ownerChoices.length > 1 ? (
                         <label>
                             <span>{communityText('Owner')}</span>
-                            <select value={form.org} disabled={createBusy} onChange={event => updateForm('org', event.target.value)}>
-                                {ownerChoices.map(choice => <option key={choice.value} value={choice.value}>{choice.label}</option>)}
-                            </select>
+                            <SelectMenu
+                                disabled={createBusy}
+                                options={ownerChoices}
+                                value={form.org}
+                                onChange={value => updateForm('org', value)}
+                            />
                         </label>
                     ) : null}
                     {form.kind === 'challenge' ? (

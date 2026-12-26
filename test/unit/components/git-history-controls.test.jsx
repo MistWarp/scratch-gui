@@ -4,6 +4,7 @@ import {shallow} from 'enzyme';
 import {GitFileRow, GitModalComponent} from '../../../src/components/mw-git-modal/git-modal.jsx';
 import HistoryView from '../../../src/components/mw-git-modal/history-view.jsx';
 import {mountWithIntl} from '../../helpers/intl-helpers.jsx';
+import {chooseOption, optionValues} from '../../helpers/select-menu.js';
 
 describe('git history controls', () => {
     const node = (oid, message, parents, timestamp) => ({
@@ -72,11 +73,11 @@ describe('git history controls', () => {
                 branches: ['main', 'feature'],
                 branchLogs: [...graph.branchLogs, {branch: 'feature', oids: ['c2', 'c1']}]
             }});
-        view.find('select[aria-label="Filter commits by branch"]').simulate('change', {target: {value: 'feature'}});
+        chooseOption(view, 'feature', 'Filter commits by branch');
         expect(view.find('ol button')).toHaveLength(2);
         expect(view.find('button[data-oid="c3"]')).toHaveLength(0);
         expect(onSelectCommit).not.toHaveBeenCalled();
-        view.find('select[aria-label="Filter commits by branch"]').simulate('change', {target: {value: ''}});
+        chooseOption(view, '', 'Filter commits by branch');
         expect(view.find('ol button')).toHaveLength(4);
         view.unmount();
     });
@@ -124,11 +125,11 @@ describe('git history controls', () => {
             selection: {kind: 'commit', oid: 'c3', base: null},
             detail: {status: 'loading'}
         });
-        const options = view.find('select option').map(option => option.prop('value'));
+        const options = optionValues(view);
 
         expect(options).toEqual(['', 'c2', 'c1']);
-        view.find('select').simulate('change', {target: {value: 'c1'}});
-        expect(onChangeBase).toHaveBeenCalled();
+        chooseOption(view, 'c1');
+        expect(onChangeBase).toHaveBeenCalledWith('c1');
         view.unmount();
     });
 
@@ -139,7 +140,7 @@ describe('git history controls', () => {
         });
 
         expect(view.text()).toContain('This is the first commit, so everything in it is new.');
-        expect(view.find('select option').map(option => option.prop('value'))).toEqual(['', 'c3', 'c2']);
+        expect(optionValues(view)).toEqual(['', 'c3', 'c2']);
         expect(view.find('button[data-oid="c1"]').filterWhere(button => button.text().includes('Restore')))
             .toHaveLength(1);
         view.unmount();

@@ -62,7 +62,6 @@
 }
 
 .form input,
-.form select,
 .form textarea {
     width: 100%;
     border: 1px solid var(--mw-border);
@@ -79,7 +78,6 @@
 }
 
 .form input:focus,
-.form select:focus,
 .form textarea:focus {
     border-color: var(--mw-accent);
     outline: none;

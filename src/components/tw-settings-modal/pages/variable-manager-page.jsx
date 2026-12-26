@@ -10,6 +10,7 @@ import {BooleanSetting, Setting} from '../setting.jsx';
 import styles from '../settings-modal.css';
 import {DEFINITIONS as VARIABLE_MANAGER_SETTINGS, getSetting as getVariableManagerSetting,
     setSetting as setVariableManagerSetting} from '../../../lib/variable-manager/settings.js';
+import SelectMenu from '../../dropdown/select-menu.jsx';
 
 const BufferedInput = BufferedInputHOC(Input);
 
@@ -23,7 +24,7 @@ const messages = defineMessages({
 class VmSetting extends React.Component {
     constructor (props) {
         super(props);
-        bindAll(this, ['handleBooleanChange', 'handleSelectChange', 'handleNumberChange']);
+        bindAll(this, ['handleBooleanChange', 'handleValueChange']);
         this.state = {value: getVariableManagerSetting(props.definition.id)};
     }
     commit (value) {
@@ -33,10 +34,7 @@ class VmSetting extends React.Component {
     handleBooleanChange (e) {
         this.commit(e.target.checked);
     }
-    handleSelectChange (e) {
-        this.commit(e.target.value);
-    }
-    handleNumberChange (value) {
+    handleValueChange (value) {
         this.commit(value);
     }
     render () {
@@ -59,20 +57,13 @@ class VmSetting extends React.Component {
                     primary={
                         <div className={styles.label}>
                             <span className={styles.settingText}>{definition.label}</span>
-                            <select
-                                className={styles.select}
+                            <SelectMenu
+                                align="right"
+                                ariaLabel={definition.label}
+                                options={definition.options}
                                 value={value}
-                                onChange={this.handleSelectChange}
-                            >
-                                {definition.options.map(option => (
-                                    <option
-                                        key={option.value}
-                                        value={option.value}
-                                    >
-                                        {option.label}
-                                    </option>
-                                ))}
-                            </select>
+                                onChange={this.handleValueChange}
+                            />
                         </div>
                     }
                 />
@@ -91,7 +82,7 @@ class VmSetting extends React.Component {
                             min={definition.min}
                             max={definition.max}
                             step={definition.step}
-                            onSubmit={this.handleNumberChange}
+                            onSubmit={this.handleValueChange}
                         />
                     </div>
                 }

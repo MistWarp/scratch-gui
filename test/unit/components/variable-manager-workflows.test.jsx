@@ -2,7 +2,7 @@ import React from 'react';
 import {mount} from 'enzyme';
 import {act} from 'react-dom/test-utils';
 
-import SelectMenu from '../../../src/community/components/ui/SelectMenu.jsx';
+import SelectMenu from '../../../src/components/dropdown/select-menu.jsx';
 import {
     CreatePanel,
     ListEditor

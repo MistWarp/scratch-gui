@@ -12,7 +12,7 @@ import IconButton from '../ui/IconButton.jsx';
 import Modal from '../ui/Modal.jsx';
 import Notice from '../ui/Notice.jsx';
 import SectionHeading from '../ui/SectionHeading.jsx';
-import SelectMenu from '../ui/SelectMenu.jsx';
+import SelectMenu from '../../../components/dropdown/select-menu.jsx';
 import StatusMessage from '../ui/StatusMessage.jsx';
 import styles from '../../pages/Classroom.module.css';
 

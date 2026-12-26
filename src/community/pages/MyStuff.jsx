@@ -14,7 +14,7 @@ import Modal from '../components/ui/Modal.jsx';
 import Notice from '../components/ui/Notice.jsx';
 import PageHeader from '../components/ui/PageHeader.jsx';
 import SectionHeading from '../components/ui/SectionHeading.jsx';
-import SelectMenu from '../components/ui/SelectMenu.jsx';
+import SelectMenu from '../../components/dropdown/select-menu.jsx';
 import StatusMessage from '../components/ui/StatusMessage.jsx';
 import Toast from '../components/ui/Toast.jsx';
 import CollectionSaveModal from '../components/CollectionSaveModal.jsx';

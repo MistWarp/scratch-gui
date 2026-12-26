@@ -10,6 +10,7 @@ import Button from '../button/button.jsx';
 import {Avatar} from './person.jsx';
 import messages from './messages.js';
 import styles from './collaboration-modal.css';
+import SelectMenu from '../dropdown/select-menu.jsx';
 
 const userShape = PropTypes.shape({
     id: PropTypes.string.isRequired,
@@ -33,20 +34,20 @@ const Access = ({user}) => (
 Access.propTypes = {user: userShape.isRequired};
 
 const PersonControls = injectIntl(({intl, user, onChangeRole, onAskRemove}) => {
-    const handleChange = event => onChangeRole(user.id, event.target.value);
     const handleRemove = () => onAskRemove(user.id);
     const removeLabel = intl.formatMessage(messages.removePerson, {name: user.username});
     return (
         <span className={styles.personControls}>
-            <select
-                className={styles.personSelect}
-                aria-label={intl.formatMessage(messages.accessOf, {name: user.username})}
+            <SelectMenu
+                align="right"
+                ariaLabel={intl.formatMessage(messages.accessOf, {name: user.username})}
+                options={[
+                    {value: 'edit', label: intl.formatMessage(messages.canEdit)},
+                    {value: 'watch', label: intl.formatMessage(messages.canWatch)}
+                ]}
                 value={user.role === 'watch' ? 'watch' : 'edit'}
-                onChange={handleChange}
-            >
-                <option value="edit">{intl.formatMessage(messages.canEdit)}</option>
-                <option value="watch">{intl.formatMessage(messages.canWatch)}</option>
-            </select>
+                onChange={role => onChangeRole(user.id, role)}
+            />
             <button
                 type="button"
                 className={styles.iconButton}

@@ -215,16 +215,7 @@
   }
 
   .sa-debugger-sprite-select {
-    padding: 0 0.625rem;
-    border: 1px solid var(--ui-black-transparent);
-    border-radius: $radius;
-    background: var(--input-background, #fff);
-    color: var(--text-primary);
-    font-size: $text-body;
     max-width: 140px;
-    box-sizing: border-box;
-    height: $control-height;
-    font-family: inherit;
 }
 
   .sa-debugger-log-outer {

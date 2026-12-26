@@ -9,7 +9,7 @@ import Avatar from './Avatar.jsx';
 import {ExploreSearch} from './ExploreHeader.jsx';
 import EmptyState from './ui/EmptyState.jsx';
 import IconButton from './ui/IconButton.jsx';
-import SelectMenu from './ui/SelectMenu.jsx';
+import SelectMenu from '../../components/dropdown/select-menu.jsx';
 import styles from './TransactionHistory.module.css';
 
 const PAGE_SIZE = 25;

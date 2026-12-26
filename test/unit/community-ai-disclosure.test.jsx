@@ -7,6 +7,7 @@ import AiDisclosureModal, {useShareQuestion} from '../../src/community/component
 import AiTag from '../../src/community/components/AiTag.jsx';
 import AiUseSummary from '../../src/community/components/AiUseSummary.jsx';
 import ReportModal from '../../src/community/components/ReportModal.jsx';
+import {chooseOption, optionValues} from '../helpers/select-menu.js';
 
 jest.mock('../../src/community/api', () => ({
     __esModule: true,
@@ -176,7 +177,7 @@ describe('reporting unlabelled AI', () => {
                 onClose={() => {}}
             />
         );
-        wrapper.find('select').simulate('change', {target: {value: 'undisclosed_ai'}});
+        chooseOption(wrapper, 'undisclosed_ai');
         expect(button(wrapper, 'Send report').prop('disabled')).toBe(true);
         button(wrapper, 'Art').simulate('click');
         await settle(wrapper, () => button(wrapper, 'Send report').simulate('click'));
@@ -194,7 +195,7 @@ describe('reporting unlabelled AI', () => {
                 onClose={() => {}}
             />
         );
-        expect(wrapper.find('option[value="undisclosed_ai"]').exists()).toBe(false);
+        expect(optionValues(wrapper)).not.toContain('undisclosed_ai');
         wrapper.unmount();
     });
 });

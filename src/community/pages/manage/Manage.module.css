@@ -278,7 +278,6 @@
 .field input,
 .field textarea,
 .percent input,
-.inputRow select,
 .input {
     width: 100%;
     min-width: 0;
@@ -301,7 +300,6 @@
 .field input:focus,
 .field textarea:focus,
 .percent input:focus,
-.inputRow select:focus,
 .input:focus {
     border-color: var(--accent);
     outline: none;

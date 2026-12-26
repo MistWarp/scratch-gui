@@ -8,6 +8,7 @@ import copyText from '../../lib/utils/copy-text.js';
 import {filterCommits, layoutTimeline} from '../../modules/project-history';
 
 import styles from './history-view.css';
+import SelectMenu from '../dropdown/select-menu.jsx';
 
 const HistoryDiffPanel = React.lazy(() => import('./history-diff-panel.jsx'));
 
@@ -312,7 +313,6 @@ const HistoryView = props => {
             setCopied(oid);
         }, () => setCopyFailed(oid));
     }, []);
-    const changeFilter = useCallback(event => setBranch(event.target.value), []);
     const changeSearch = useCallback(event => setSearch(event.target.value), []);
     const clearSearch = useCallback(() => setSearch(''), []);
     const handleSearchKey = useCallback(event => {
@@ -433,25 +433,26 @@ const HistoryView = props => {
                     {compareNodes.length ? (
                         <label className={styles.compare}>
                             <span>{t(messages.compareWith)}</span>
-                            <select
+                            <SelectMenu
+                                align="right"
                                 className={styles.compareSelect}
+                                options={[
+                                    {
+                                        value: '',
+                                        label: t(selectedNode.parents?.length ?
+                                            messages.previousCommit : messages.initialComparison)
+                                    },
+                                    ...compareNodes.map(node => ({
+                                        value: node.oid,
+                                        label: [
+                                            node.oid.slice(0, 7),
+                                            firstLine(node.commit && node.commit.message) || t(messages.untitled)
+                                        ].join(' ')
+                                    }))
+                                ]}
                                 value={selection.base || ''}
                                 onChange={props.onChangeBase}
-                            >
-                                <option value="">
-                                    {t(selectedNode.parents?.length ?
-                                        messages.previousCommit : messages.initialComparison)}
-                                </option>
-                                {compareNodes.map(node => (
-                                    <option
-                                        key={node.oid}
-                                        value={node.oid}
-                                    >
-                                        {`${node.oid.slice(0, 7)} ${firstLine(node.commit && node.commit.message) ||
-                                            t(messages.untitled)}`}
-                                    </option>
-                                ))}
-                            </select>
+                            />
                         </label>
                     ) : null}
                 </div>
@@ -498,18 +499,17 @@ const HistoryView = props => {
                                 aria-hidden="true"
                                 size={15}
                             />
-                            <select
-                                aria-label={t(messages.filter)}
-                                className={styles.filterSelect}
+                            <SelectMenu
+                                align="right"
+                                ariaLabel={t(messages.filter)}
+                                plain
+                                options={[
+                                    {value: '', label: t(messages.allBranches)},
+                                    ...branches.map(name => ({value: name, label: name}))
+                                ]}
                                 value={branchFilter}
-                                onChange={changeFilter}
-                            >
-                                <option value="">{t(messages.allBranches)}</option>
-                                {branches.map(name => (<option
-                                    key={name}
-                                    value={name}
-                                >{name}</option>))}
-                            </select>
+                                onChange={setBranch}
+                            />
                         </label>
                     )}
                 </div>

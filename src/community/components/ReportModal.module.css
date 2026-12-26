@@ -4,7 +4,6 @@
     color: var(--text-dim);
 }
 
-.select,
 .textarea {
     width: 100%;
     font: inherit;
@@ -20,7 +19,6 @@
     resize: vertical;
 }
 
-.select:focus,
 .textarea:focus {
     outline: none;
     border-color: var(--accent);

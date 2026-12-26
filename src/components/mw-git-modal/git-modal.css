@@ -88,23 +88,6 @@
     padding: 0 $history-padding;
 }
 
-.branchPicker select {
-    min-width: 0;
-    max-width: 100%;
-    padding: 0.3rem 0;
-    font: inherit;
-    border: none;
-    background: transparent;
-    color: inherit;
-    cursor: pointer;
-    text-overflow: ellipsis;
-}
-
-.branchPicker option {
-    color: $text-primary;
-    background: $ui-white;
-}
-
 .branchPicker svg {
     flex-shrink: 0;
 }
@@ -125,7 +108,7 @@
     cursor: default;
 }
 
-.layout :where(button, input, select, a, summary):focus-visible {
+.layout :where(button, input, a, summary):focus-visible {
     outline: 2px solid $accent-text;
     outline-offset: 2px;
 }
@@ -214,10 +197,6 @@
 
     .branchPicker {
         max-width: 9rem;
-    }
-
-    .layout .select {
-        max-width: 100%;
     }
 }
 
@@ -364,8 +343,7 @@
 }
 
 .input,
-.inputSmall,
-.select {
+.inputSmall {
     padding: 0 $history-padding;
     min-height: $history-control;
     box-sizing: border-box;

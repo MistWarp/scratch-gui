@@ -13,7 +13,7 @@
 .toolbar strong { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .toolbar span { opacity: .75; }
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 12px; border-bottom: 1px solid var(--ui-black-transparent, #ddd); background: var(--ui-primary, #e5f0ff); }
-.root button, .root input, .root select, .root textarea { font: inherit; color: inherit; }
+.root button, .root input, .root textarea { font: inherit; color: inherit; }
 .root button { box-sizing: border-box; min-height: $control-height; padding: 0 0.75rem; cursor: pointer; border-radius: $radius; font-weight: 600;
     background: transparent; border: 1px solid var(--ui-black-transparent, #ccc); }
 .root button:hover:not(:disabled) { background: var(--ui-black-transparent, #ddd); }
@@ -33,8 +33,9 @@
 .body p { margin: 8px 0; }
 .body :global(.group) { margin: 12px 0; }
 .body :global(.option) { display: block; margin: 8px 0; }
+.option-select { display: inline-flex; margin-inline: 4px; vertical-align: middle; }
 .body :global(.reset-section) { float: right; padding: 5px; display: inline-flex; }
-.body input[type="text"], .body input[type="number"], .body input:not([type]), .body select, .body textarea {
+.body input[type="text"], .body input[type="number"], .body input:not([type]), .body textarea {
     border-radius: $radius; padding: 5px 10px; border: 1px solid var(--ui-black-transparent, #ccc);
     background: var(--input-background, #fff); max-width: 100%; margin-inline: 4px;
 }

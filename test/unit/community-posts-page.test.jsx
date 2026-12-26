@@ -150,7 +150,7 @@ describe('explore posts', () => {
         await settle(wrapper);
         expect(rotur.savedPosts).not.toHaveBeenCalled();
         wrapper.find('button[aria-label="Show posts"]').simulate('click');
-        const labels = wrapper.find('button[role="menuitemradio"]').map(node => node.text());
+        const labels = wrapper.find('button[role="option"]').map(node => node.text());
         expect(labels).toContain('Latest');
         expect(labels).not.toContain('Following');
         expect(labels).not.toContain('Saved');

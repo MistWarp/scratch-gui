@@ -18,7 +18,7 @@ import ProfileWallpaper from '../components/ProfileWallpaper.jsx';
 import ProfileWearing from '../components/ProfileWearing.jsx';
 import {PROFILE_EDITOR} from '../../modules/rotur-profile';
 import {fetchWorn} from '../../modules/rotur-shop';
-import {Dropdown, DropdownItem} from '../components/ui/Dropdown.jsx';
+import Dropdown, {DropdownItem} from '../../components/dropdown/dropdown.jsx';
 import IconButton from '../components/ui/IconButton.jsx';
 import RichText from '../components/RichText.jsx';
 import Button from '../components/ui/Button.jsx';
@@ -37,6 +37,7 @@ import setPageMeta from '../page-meta.js';
 import scrollToAnchorWithRetry from '../scroll-to-anchor.js';
 import {formatPlaytime, safeDate, timeAgo} from '../format';
 import styles from './Profile.module.css';
+import SelectMenu from '../../components/dropdown/select-menu.jsx';
 
 const PROFILE_SECTIONS = ['projects', 'activity', 'themes', 'posts', 'reviews', 'comments'];
 const POST_PREVIEW = 2;
@@ -609,7 +610,6 @@ const Profile = () => {
                                         <Coins size={15} /><span>{communityText('Donate')}</span>
                                     </Button>
                                     <Dropdown
-                                        portal
                                         renderTrigger={({open, toggle}) => (
                                             <IconButton
                                                 label={communityText('More profile actions')}
@@ -914,11 +914,11 @@ const Profile = () => {
                                 <div className={styles.adminFields}>
                                     <label>
                                         <span>{communityText('Account standing')}</span>
-                                        <select value={adminLevel} onChange={event => setAdminLevel(event.target.value)}>
-                                            {['good', 'warning', 'suspended', 'banned'].map(level => (
-                                                <option key={level} value={level}>{level}</option>
-                                            ))}
-                                        </select>
+                                        <SelectMenu
+                                            options={['good', 'warning', 'suspended', 'banned'].map(level => ({value: level, label: level}))}
+                                            value={adminLevel}
+                                            onChange={setAdminLevel}
+                                        />
                                     </label>
                                     <label className={styles.adminReason}>
                                         <span>{communityText('Reason shown to the user')}</span>

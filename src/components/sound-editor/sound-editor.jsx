@@ -55,6 +55,7 @@ import {gainToDb} from '../../lib/audio/sound-data.js';
 import {formatBytes} from '../../lib/utils/bytes.js';
 
 import styles from './sound-editor.css';
+import SelectMenu from '../dropdown/select-menu.jsx';
 
 const BufferedInput = BufferedInputHOC(Input);
 
@@ -853,20 +854,15 @@ const SoundEditor = props => {
                                     ) : (
                                         <label className={styles.param}>
                                             <span className={styles.paramLabel}>{format(messages.source)}</span>
-                                            <select
+                                            <SelectMenu
                                                 className={styles.select}
+                                                options={props.mixSources.map(source => ({
+                                                    value: source.id,
+                                                    label: source.name
+                                                }))}
                                                 value={props.mixSource}
                                                 onChange={props.onChangeMixSource}
-                                            >
-                                                {props.mixSources.map(source => (
-                                                    <option
-                                                        key={source.id}
-                                                        value={source.id}
-                                                    >
-                                                        {source.name}
-                                                    </option>
-                                                ))}
-                                            </select>
+                                            />
                                         </label>
                                     )
                                 ) : null}

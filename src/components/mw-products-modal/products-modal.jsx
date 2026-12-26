@@ -35,6 +35,7 @@ import {
 import api from '../../community/api';
 import {payWithRotur} from '../../lib/rotur/payment-window.js';
 import styles from './products-modal.css';
+import SelectMenu from '../dropdown/select-menu.jsx';
 
 const messages = defineMessages({
     title: {
@@ -463,27 +464,22 @@ class ProductsModalComponent extends React.Component {
                 className={styles.formRow}
                 style={{minWidth: '200px'}}
             >
-                <label className={styles.formLabel}>
+                <label
+                    className={styles.formLabel}
+                    htmlFor="mw-products-entitlements"
+                >
                     <FormattedMessage
                         defaultMessage="Select Product"
                         description="Dropdown label for selecting product in entitlements"
                         id="mw.productsModal.selectProduct"
                     />
                 </label>
-                <select
-                    className={styles.formInput}
+                <SelectMenu
+                    id="mw-products-entitlements"
+                    options={products.map(product => ({value: product.id, label: `${product.name} (#${product.id})`}))}
                     value={selectedProductForEntitlements}
-                    onChange={e => this.setState({selectedProductForEntitlements: e.target.value})}
-                >
-                    {products.map(p => (
-                        <option
-                            key={p.id}
-                            value={p.id}
-                        >
-                            {`${p.name} (#${p.id})`}
-                        </option>
-                    ))}
-                </select>
+                    onChange={value => this.setState({selectedProductForEntitlements: value})}
+                />
             </div>
         );
     }
@@ -653,30 +649,25 @@ class ProductsModalComponent extends React.Component {
                     </div>
 
                     <div className={styles.formRow}>
-                        <label className={styles.formLabel}>
+                        <label
+                            className={styles.formLabel}
+                            htmlFor="mw-products-grants-item"
+                        >
                             <FormattedMessage
                                 defaultMessage="Grants item (optional)"
                                 description="Label for product item grant field"
                                 id="mw.productsModal.grantsItem"
                             />
                         </label>
-                        <select
-                            className={styles.formInput}
+                        <SelectMenu
+                            id="mw-products-grants-item"
+                            options={[
+                                {value: '', label: 'No item'},
+                                ...(items || []).map(item => ({value: item.id, label: `${item.name} (#${item.id})`}))
+                            ]}
                             value={formGrantsItem}
-                            onChange={e => this.setState({formGrantsItem: e.target.value})}
-                        >
-                            <option value="">
-                                {'No item'}
-                            </option>
-                            {(items || []).map(item => (
-                                <option
-                                    key={item.id}
-                                    value={item.id}
-                                >
-                                    {`${item.name} (#${item.id})`}
-                                </option>
-                            ))}
-                        </select>
+                            onChange={value => this.setState({formGrantsItem: value})}
+                        />
                     </div>
 
                     <div className={styles.formRow}>

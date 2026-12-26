@@ -9,13 +9,13 @@ import {freeSeats, initials, parseStudentNames, relativeTime} from '../../classr
 import {formatBytes} from '../../format.js';
 import Button from '../ui/Button.jsx';
 import ConfirmModal from '../ui/ConfirmModal.jsx';
-import Dropdown, {DropdownItem} from '../ui/Dropdown.jsx';
+import Dropdown, {DropdownItem} from '../../../components/dropdown/dropdown.jsx';
 import EmptyState from '../ui/EmptyState.jsx';
 import IconButton from '../ui/IconButton.jsx';
 import Modal from '../ui/Modal.jsx';
 import Notice from '../ui/Notice.jsx';
 import SectionHeading from '../ui/SectionHeading.jsx';
-import SelectMenu from '../ui/SelectMenu.jsx';
+import SelectMenu from '../../../components/dropdown/select-menu.jsx';
 import CredentialsResult from './CredentialsResult.jsx';
 import styles from '../../pages/Classroom.module.css';
 

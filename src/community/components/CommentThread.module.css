@@ -319,12 +319,6 @@ a.issue:hover {
     margin-inline-start: auto;
 }
 
-.kindMenu button,
-.filterMenu button,
-.sortMenu button {
-    background: transparent;
-}
-
 .commentTools {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 160px 170px;

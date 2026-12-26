@@ -16,6 +16,7 @@ import Notice from './ui/Notice.jsx';
 import SectionHeading from './ui/SectionHeading.jsx';
 import StatusMessage from './ui/StatusMessage.jsx';
 import styles from './ProjectBranches.module.css';
+import SelectMenu from '../../components/dropdown/select-menu.jsx';
 
 const ProjectBranches = ({id, canManage, onChange}) => {
     const {text: communityText} = useCommunityText();
@@ -310,9 +311,12 @@ const ProjectBranches = ({id, canManage, onChange}) => {
                     </label>
                     <label>
                         <span>{communityText('Start from')}</span>
-                        <select value={newBranchFrom} disabled={locked} onChange={event => setNewBranchFrom(event.target.value)}>
-                            {branches.map(branch => <option key={branch.name}>{branch.name}</option>)}
-                        </select>
+                        <SelectMenu
+                            disabled={locked}
+                            options={branches.map(branch => ({value: branch.name, label: branch.name}))}
+                            value={newBranchFrom}
+                            onChange={setNewBranchFrom}
+                        />
                     </label>
                     <Button type="submit" variant="primary" busy={busy === 'create'} busyLabel={communityText('Creating…')} disabled={!newBranch.trim() || !newBranchFrom || locked}>
                         <Plus size={16} />
@@ -326,16 +330,20 @@ const ProjectBranches = ({id, canManage, onChange}) => {
                     <div className={styles.mergeFields}>
                         <label>
                             <span>{communityText('Merge')}</span>
-                            <select value={source} onChange={event => setSource(event.target.value)}>
-                                {availableSources.map(branch => <option key={branch.name}>{branch.name}</option>)}
-                            </select>
+                            <SelectMenu
+                                options={availableSources.map(branch => ({value: branch.name, label: branch.name}))}
+                                value={source}
+                                onChange={setSource}
+                            />
                         </label>
                         <span>{communityText('into')}</span>
                         <label>
                             <span className={styles.srOnly}>{communityText('Target branch')}</span>
-                            <select value={target} onChange={event => setTarget(event.target.value)}>
-                                {branches.map(branch => <option key={branch.name}>{branch.name}</option>)}
-                            </select>
+                            <SelectMenu
+                                options={branches.map(branch => ({value: branch.name, label: branch.name}))}
+                                value={target}
+                                onChange={setTarget}
+                            />
                         </label>
                         <Button variant="primary" onClick={merge} busy={busy === 'merge'} busyLabel={communityText('Merging…')} disabled={!source || !target || locked}>
                             <GitMerge size={16} />

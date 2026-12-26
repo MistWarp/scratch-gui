@@ -16,8 +16,7 @@
     font-weight: 700;
 }
 
-.create input,
-.create select {
+.create input {
     border: 0;
     border-radius: var(--radius-xs);
     background: var(--bg-field);
@@ -26,8 +25,7 @@
     padding: 9px 10px;
 }
 
-.create input:focus,
-.create select:focus {
+.create input:focus {
     outline: none;
     box-shadow: 0 0 0 2px var(--accent-soft);
 }

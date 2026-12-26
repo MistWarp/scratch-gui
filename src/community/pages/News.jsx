@@ -19,6 +19,7 @@ import Markdown from '../components/Markdown.jsx';
 import UserLink from '../components/UserLink.jsx';
 import useLatest from '../use-latest.js';
 import styles from './News.module.css';
+import SelectMenu from '../../components/dropdown/select-menu.jsx';
 
 const newsPollReady = (category, options) =>
     category !== 'poll' || options.filter(option => option.trim()).length >= 2;
@@ -224,17 +225,18 @@ const News = ({manager = false}) => {
                     <div className={styles.composerRow}>
                         <label>
                             <span>{communityText('Post type')}</span>
-                            <select
-                                value={category}
+                            <SelectMenu
                                 disabled={busy}
-                                onChange={event => setCategory(event.target.value)}
-                            >
-                                <option value="update">{communityText('Update')}</option>
-                                <option value="release">{communityText('Release')}</option>
-                                <option value="event">{communityText('Event')}</option>
-                                <option value="poll">{communityText('Poll')}</option>
-                                <option value="general">{communityText('General')}</option>
-                            </select>
+                                options={[
+                                    {value: 'update', label: communityText('Update')},
+                                    {value: 'release', label: communityText('Release')},
+                                    {value: 'event', label: communityText('Event')},
+                                    {value: 'poll', label: communityText('Poll')},
+                                    {value: 'general', label: communityText('General')}
+                                ]}
+                                value={category}
+                                onChange={setCategory}
+                            />
                         </label>
                         <label>
                             <span>{communityText('Button label')}</span>

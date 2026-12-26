@@ -247,15 +247,6 @@
     opacity: .6;
 }
 
-.select {
-    background: var(--bg-card);
-    color: inherit;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-xs);
-    padding: 7px 10px;
-    font-size: var(--fs-md);
-}
-
 .textarea {
     flex: 1;
     min-width: 200px;

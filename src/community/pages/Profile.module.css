@@ -327,7 +327,6 @@
     font-weight: 600;
 }
 
-.adminFields select,
 .adminFields input {
     min-height: 38px;
     padding: 7px 10px;
