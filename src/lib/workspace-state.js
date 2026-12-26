@@ -12,7 +12,8 @@ const detachWorkspace = vm => {
     const url = new URL(window.location.href);
     url.hash = '';
     const sourceKeys = [
-        'clone', 'project_url', 'platform_project', 'mw_assets', 'mw_assets_mirror', 'mw_te', 'starter', 'restore'
+        'clone', 'project_url', 'platform_project', 'mw_assets', 'mw_assets_mirror', 'mw_sounds', 'mw_te',
+        'starter', 'restore'
     ];
     for (const key of sourceKeys) {
         url.searchParams.delete(key);

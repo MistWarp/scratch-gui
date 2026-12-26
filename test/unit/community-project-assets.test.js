@@ -34,6 +34,17 @@ describe('project asset warming', () => {
         expect(cachedFetchBuffer).toHaveBeenCalledWith(`https://r2.test/assets/${id(0)}.png`, {immutable: true});
     });
 
+    test('warms the copy of a sound instead of the sound', async () => {
+        cachedFetchBuffer.mockResolvedValue(new ArrayBuffer(1));
+        const buffer = encode({targets: [{sounds: [{md5ext: `${id(1)}.wav`}, {md5ext: `${id(2)}.wav`}]}]});
+        const sounds = new Map([[`${id(1)}.wav`, `${id(3)}.ogg`]]);
+        await warmProjectAssets(buffer, 'https://r2.test/assets', sounds).done;
+        expect(cachedFetchBuffer.mock.calls.map(([url]) => url)).toEqual([
+            `https://r2.test/assets/${id(3)}.ogg`,
+            `https://r2.test/assets/${id(2)}.wav`
+        ]);
+    });
+
     test('stops asking for files when the page is left', async () => {
         const finish = [];
         cachedFetchBuffer.mockImplementation(() => new Promise(resolve => finish.push(resolve)));

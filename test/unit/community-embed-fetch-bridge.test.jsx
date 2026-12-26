@@ -22,9 +22,9 @@ const project = {
     assetsMirrorBase: 'https://r2.test/assets'
 };
 
-const Bridge = ({frame}) => {
+const Bridge = ({frame, current = project}) => {
     const ref = useRef(frame);
-    useEmbedFetchBridge(project, ref);
+    useEmbedFetchBridge(current, ref);
     return null;
 };
 
@@ -129,5 +129,40 @@ test('downloads assets again only when the project files change', async () => {
     await show({...project, projectJsonUrl: 'https://cdn.test/newer.json'});
     expect(stop).toHaveBeenCalledTimes(1);
     expect(warmProjectAssets).toHaveBeenCalledTimes(2);
+    wrapper.unmount();
+});
+
+test('serves the smaller copy of a sound, and the sound itself when the copy is missing', async () => {
+    const wav = '0123456789abcdef0123456789abcdef';
+    const copy = 'fedcba9876543210fedcba9876543210';
+    const other = '00000000000000000000000000000000';
+    cachedFetchBuffer.mockReset();
+    cachedFetchBuffer.mockResolvedValue(new Uint8Array([1]).buffer);
+    const postMessage = jest.fn();
+    const frame = {contentWindow: {postMessage}};
+    const current = {...project, playerSounds: {[wav]: copy}};
+    const wrapper = mount(<Bridge
+        frame={frame}
+        current={current}
+    />);
+
+    await requestThroughBridge(frame, `https://r2.test/assets/${wav}.wav`);
+    await requestThroughBridge(frame, `https://r2.test/assets/${other}.wav`);
+    expect(cachedFetchBuffer.mock.calls).toEqual([
+        [`https://r2.test/assets/${copy}.ogg`, {immutable: true}],
+        [`https://r2.test/assets/${other}.wav`, {immutable: true}]
+    ]);
+
+    cachedFetchBuffer.mockClear();
+    postMessage.mockClear();
+    cachedFetchBuffer.mockRejectedValueOnce(new Error('missing'));
+    await requestThroughBridge(frame, `https://r2.test/assets/${wav}.wav`);
+    await act(() => new Promise(resolve => setTimeout(resolve)));
+    expect(cachedFetchBuffer.mock.calls.map(([url]) => url)).toEqual([
+        `https://r2.test/assets/${copy}.ogg`,
+        `https://r2.test/assets/${wav}.wav`
+    ]);
+    expect(postMessage).toHaveBeenCalledTimes(1);
+    expect(postMessage.mock.calls[0][0].buffer).toBeTruthy();
     wrapper.unmount();
 });

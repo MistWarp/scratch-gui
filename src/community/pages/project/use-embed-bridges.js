@@ -4,6 +4,7 @@ import {isBlockedProjectStorageKey} from './embed-helpers.js';
 import {createProjectStorage} from '../../embed-storage.js';
 import {answerPlayer, createProjectDataStore} from '../../../modules/project-data';
 import {warmProjectAssets} from '../../project-assets.js';
+import {fetchPlayerFile, readPlayerSounds} from '../../../modules/player-sounds';
 
 const parseUrl = url => {
     if (typeof url !== 'string' || !url) return null;
@@ -20,11 +21,12 @@ export const useEmbedFetchBridge = (project, stageFrame) => {
     const assetsBase = project && (project.assetsMirrorBase || project.assetsBase);
     useEffect(() => {
         if (!projectJsonUrl) return;
+        const playerSounds = readPlayerSounds(project.playerSounds);
         let warming = null;
         let left = false;
         preloadContent(projectJsonUrl)
             .then(buffer => {
-                if (!left && buffer) warming = warmProjectAssets(buffer, assetsBase);
+                if (!left && buffer) warming = warmProjectAssets(buffer, assetsBase, playerSounds);
             })
             .catch(() => null);
         return () => {
@@ -34,6 +36,7 @@ export const useEmbedFetchBridge = (project, stageFrame) => {
     }, [projectJsonUrl, assetsBase]);
     useEffect(() => {
         if (!project || !project.projectJsonUrl) return;
+        const playerSounds = readPlayerSounds(project.playerSounds);
         const assetBases = [project.assetsBase, project.assetsMirrorBase]
             .map(parseUrl)
             .filter(Boolean)
@@ -86,7 +89,11 @@ export const useEmbedFetchBridge = (project, stageFrame) => {
                 reply({type: 'mw:fetch-result', id: data.id});
                 return;
             }
-            cachedFetchBuffer(data.url, {immutable: isImmutableAsset(data.url)})
+            const fetchUrl = url => cachedFetchBuffer(url, {immutable: isImmutableAsset(url)});
+            const file = assetFile(data.url);
+            fetchPlayerFile(playerSounds, file, name => (
+                fetchUrl(name === file ? data.url : new URL(name, data.url).href)
+            ))
                 .then(buffer => {
                     const copy = buffer.slice(0);
                     reply({type: 'mw:fetch-result', id: data.id, buffer: copy}, [copy]);

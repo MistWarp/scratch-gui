@@ -60,6 +60,7 @@ import {
 } from '../community/api.js';
 import {hasBridge, bridgeFetch} from '../community/embed-bridge.js';
 import {isLockedPage} from '../../modules/extension-trust';
+import {playerSoundsFromParam, readPlayerSounds} from '../../modules/player-sounds';
 import {cachedFetchBuffer} from '../community/cached-fetch.js';
 import {createStarterProject, getStarter} from '../starter-projects.js';
 import defaultProjectData from '../default-project/project-data.js';
@@ -109,8 +110,8 @@ const clearProjectSourceFromUrl = () => {
     const params = new URLSearchParams(location.search);
     let changed = false;
     const sourceKeys = [
-        'clone', 'project_url', 'platform_project', 'mw_assets', 'mw_assets_mirror', 'mw_te', 'starter', 'restore',
-        'from'
+        'clone', 'project_url', 'platform_project', 'mw_assets', 'mw_assets_mirror', 'mw_sounds', 'mw_te',
+        'starter', 'restore', 'from'
     ];
     for (const key of sourceKeys) {
         if (params.has(key)) {
@@ -342,6 +343,8 @@ const ProjectFetcherHOC = function (WrappedComponent) {
             const assetsMirror = mirrorParam && isHttpUrl(mirrorParam) ? mirrorParam : null;
             if (mistwarpAssets && isHttpUrl(mistwarpAssets)) {
                 storage.addMistWarpAssetStore(mistwarpAssets, assetsMirror);
+                const playerSounds = this.props.isEmbedded && searchParams.get('mw_sounds');
+                if (playerSounds) storage.setPlayerSounds(playerSoundsFromParam(playerSounds));
             }
             let projectUrl = searchParams && searchParams.get('project_url');
             if (student && !pageChoseProject && !isGallerySampleUrl(projectUrl)) projectUrl = null;
@@ -444,6 +447,9 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                                             project.assetsMirrorBase :
                                             null;
                                         storage.addMistWarpAssetStore(project.assetsBase, mirror);
+                                        if (this.props.isEmbedded && project.playerSounds) {
+                                            storage.setPlayerSounds(readPlayerSounds(project.playerSounds));
+                                        }
                                     }
                                     rememberPlatformProject(project, {resetSaveBase: true});
                                     await deleteRepo();
