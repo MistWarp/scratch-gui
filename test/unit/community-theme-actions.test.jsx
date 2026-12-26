@@ -64,7 +64,7 @@ describe('theme marketplace action locks', () => {
         )).toBe(false);
     });
 
-    test('keeps like counts accurate when WarpTheme omits the count', () => {
+    test('keeps like counts accurate when Scratch Theme omits the count', () => {
         expect(nextThemeRating({liked: false, likes: 4}, {liked: true})).toMatchObject({liked: true, likes: 5});
         expect(nextThemeRating({liked: true, likes: 4}, {liked: false})).toMatchObject({liked: false, likes: 3});
         expect(nextThemeRating({liked: false, likes: 4}, {liked: true, likes: 9}))
@@ -144,9 +144,9 @@ describe('theme marketplace action locks', () => {
         wrapper.unmount();
     });
 
-    test('shows a retry state when WarpTheme cannot load', async () => {
+    test('shows a retry state when Scratch Theme cannot load', async () => {
         api.themes
-            .mockRejectedValueOnce(new Error('WarpTheme is unavailable.'))
+            .mockRejectedValueOnce(new Error('Scratch Theme is unavailable.'))
             .mockResolvedValueOnce({themes: [{id: 'quiet', name: 'Quiet dark', owner: 'Sophie'}]});
         let wrapper;
         await act(async () => {
@@ -159,7 +159,7 @@ describe('theme marketplace action locks', () => {
         });
         wrapper.update();
 
-        expect(wrapper.text()).toContain('WarpTheme is unavailable.');
+        expect(wrapper.text()).toContain('Scratch Theme is unavailable.');
         expect(wrapper.text()).not.toContain('No themes found');
         await act(async () => {
             wrapper.find(Button).filterWhere(button => button.text() === 'Try again')
@@ -303,7 +303,7 @@ describe('theme marketplace action locks', () => {
         wrapper.unmount();
     });
 
-    test('recognizes a WarpTheme theme already saved in My Stuff', async () => {
+    test('recognizes a Scratch Theme theme already saved in My Stuff', async () => {
         api.getTheme.mockResolvedValue({
             theme: {id: 'theme-1', name: 'Saved theme', owner: 'Mist', theme: {}}
         });

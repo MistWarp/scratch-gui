@@ -79,7 +79,7 @@ describe('My Stuff themes', () => {
         expect(applyTheme).toHaveBeenCalledWith(localTheme);
 
         await act(async () => {
-            wrapper.find('button').filterWhere(button => button.text() === 'Published on WarpTheme')
+            wrapper.find('button').filterWhere(button => button.text() === 'Published on Scratch Theme')
                 .simulate('click');
             await Promise.resolve();
         });

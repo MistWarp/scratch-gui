@@ -18,13 +18,6 @@
     background: var(--bg-card);
 }
 
-.previewFrame {
-    display: block;
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    border: 0;
-}
-
 .info {
     display: grid;
     gap: 13px;

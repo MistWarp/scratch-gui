@@ -20,8 +20,7 @@ import {session as sessionStore} from '../../modules/storage';
 // Rotur's own approval page, and the rest is asked for when someone turns it on.
 const SIGN_IN_SCOPES = [
     'offline_access', // Stay signed in past the hour an access token lasts.
-    'validators:generate', // OriginChats chat and attachments, and WarpTheme. MistWarp's
-    // own server takes validators keyed to its Rotur App, which need no permission.
+    'validators:generate',
     'account:view', // Your Rotur ID, and the badge editor on your profile.
     'account:profile', // Reorder or hide badges.
     'status:update', // Show what you're editing in your Rotur status.

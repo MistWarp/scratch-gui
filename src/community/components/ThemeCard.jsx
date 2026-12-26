@@ -15,6 +15,7 @@ const ThemeCard = ({returnLabel = 'Back', theme}) => {
     const downloads = theme.downloads || 0;
     return (
         <MediaCard
+            className={styles.card}
             to={`/themes/${encodeURIComponent(theme.id)}`}
             state={{themeReturnLabel: returnLabel, themeReturnTo: returnTo}}
             title={theme.name}

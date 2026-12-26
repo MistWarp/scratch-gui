@@ -4,19 +4,22 @@ import React from 'react';
 import {FormattedMessage, injectIntl, intlShape} from 'react-intl';
 import Button from '../button/button.jsx';
 import {
-    Blend, Check, CircleAlert, CircleCheck, Download, Palette, PenLine, Save, Store, Trash2, Upload, X
+    Blend, Check, CircleAlert, CircleCheck, Download, ExternalLink, Palette, PenLine, Save, Share2, Store, Trash2,
+    Upload, X
 } from 'lucide-react';
 
 import {Theme} from '../../lib/themes/index.js';
 import {customThemeManager, CustomTheme, GradientUtils} from '../../lib/themes/custom-themes.js';
 import CustomThemeEditor from './custom-theme-editor.jsx';
-import CustomThemePreview from './custom-theme-preview.jsx';
+import {shareTheme} from '../../lib/themes/community-themes.js';
+import ThemeStill from '../theme-still/theme-still.jsx';
+import CommunityThemes from './community-themes.jsx';
 import messages from './custom-themes-messages.js';
 
 import styles from './custom-themes.css';
 
 const MAX_THEMES = 50;
-const VIEWS = ['library', 'create', 'gradient'];
+const VIEWS = ['library', 'create', 'gradient', 'browse'];
 const customThemesTab = value => (VIEWS.includes(value) ? value : 'library');
 
 const EDITOR_MODES = {
@@ -53,7 +56,9 @@ class CustomThemesPage extends React.Component {
             editorKey: 0,
             editorError: '',
             status: null,
-            pendingDelete: null
+            pendingDelete: null,
+            pendingShare: null,
+            sharing: false
         };
         this.previewOriginal = null;
         this.pendingFocus = null;
@@ -70,7 +75,8 @@ class CustomThemesPage extends React.Component {
     }
 
     componentDidUpdate (previousProps, previousState) {
-        if (this.state.pendingDelete && this.state.pendingDelete !== previousState.pendingDelete &&
+        const pending = this.state.pendingDelete || this.state.pendingShare;
+        if (pending && pending !== (previousState.pendingDelete || previousState.pendingShare) &&
             this.confirmCancelRef.current) {
             this.confirmCancelRef.current.focus();
         }
@@ -85,6 +91,7 @@ class CustomThemesPage extends React.Component {
     }
 
     componentWillUnmount () {
+        this.unmounted = true;
         if (this.unsubscribe) this.unsubscribe();
         this.stopPreview();
     }
@@ -112,6 +119,7 @@ class CustomThemesPage extends React.Component {
             editorKey: state.editorKey + 1,
             editorError: '',
             pendingDelete: null,
+            pendingShare: null,
             status: view === 'library' ? state.status : null
         }), () => {
             if (notify && this.props.onTabChange && view !== 'edit') this.props.onTabChange(view);
@@ -150,6 +158,8 @@ class CustomThemesPage extends React.Component {
     handleOpenCreate = () => this.openView('create');
 
     handleOpenGradient = () => this.openView('gradient');
+
+    handleOpenBrowse = () => this.openView('browse');
 
     handleBack = () => {
         this.pendingFocus = {uuid: this.state.view === 'edit' ? this.state.editingUuid : null};
@@ -231,8 +241,40 @@ class CustomThemesPage extends React.Component {
     };
 
     handleRequestDelete = e => {
-        this.setState({pendingDelete: e.currentTarget.dataset.uuid});
+        this.setState({pendingDelete: e.currentTarget.dataset.uuid, pendingShare: null});
     };
+
+    handleRequestShare = e => {
+        this.setState({pendingShare: e.currentTarget.dataset.uuid, pendingDelete: null});
+    };
+
+    handleCancelShare = () => {
+        this.pendingFocus = {uuid: this.state.pendingShare};
+        this.setState({pendingShare: null});
+    };
+
+    handleConfirmShare = async () => {
+        const uuid = this.state.pendingShare;
+        const theme = customThemeManager.getTheme(uuid);
+        if (!theme || this.state.sharing) return;
+        this.setState({sharing: true, status: null});
+        try {
+            const {wallpaperLeftOut} = await shareTheme(theme);
+            if (this.unmounted) return;
+            this.showStatus('success', this.message(
+                wallpaperLeftOut ? messages.sharedWithoutWallpaper : messages.shared, {themeName: theme.name}
+            ));
+        } catch (error) {
+            if (this.unmounted) return;
+            this.showStatus('error', error.message || this.message(messages.errorCommunity));
+        }
+        this.pendingFocus = {uuid};
+        this.setState({sharing: false, pendingShare: null});
+    };
+
+    handleOpenThemePage = id => this.props.onOpenThemeMarketplace(id);
+
+    handleOpenShared = e => this.handleOpenThemePage(e.currentTarget.dataset.source);
 
     handleCancelDelete = () => {
         this.pendingFocus = {uuid: this.state.pendingDelete};
@@ -342,6 +384,15 @@ class CustomThemesPage extends React.Component {
                         <Blend size={16} />
                         <FormattedMessage {...messages.newGradient} />
                     </Button>
+                    {this.props.onOpenThemeMarketplace ? (
+                        <Button
+                            variant="secondary"
+                            onClick={this.handleOpenBrowse}
+                        >
+                            <Store size={16} />
+                            <FormattedMessage {...messages.browse} />
+                        </Button>
+                    ) : null}
                 </div>
             </div>
         );
@@ -388,10 +439,32 @@ class CustomThemesPage extends React.Component {
         );
     }
 
+    renderShareAction (customTheme) {
+        if (!this.props.onOpenThemeMarketplace) return null;
+        const {uuid, sourceId, name} = customTheme;
+        const label = this.message(sourceId ? messages.openThemePage : messages.shareTheme, {themeName: name});
+        const Icon = sourceId ? ExternalLink : Share2;
+        return (
+            <button
+                type="button"
+                className={styles.iconButton}
+                data-uuid={uuid}
+                data-source={sourceId}
+                aria-label={label}
+                title={label}
+                onClick={sourceId ? this.handleOpenShared : this.handleRequestShare}
+            >
+                <Icon size={16} />
+            </button>
+        );
+    }
+
     renderTile (customTheme) {
         const {theme} = this.props;
         const active = theme instanceof CustomTheme && theme.uuid === customTheme.uuid;
-        const confirming = this.state.pendingDelete === customTheme.uuid;
+        const deleting = this.state.pendingDelete === customTheme.uuid;
+        const sharing = this.state.pendingShare === customTheme.uuid;
+        const confirming = deleting || sharing;
         const isGradient = Boolean(customThemeManager.hasCustomGradient(customTheme.uuid));
         const themeName = customTheme.name;
         const author = customTheme.author && customTheme.author !== 'User' && customTheme.author !== 'Unknown' ?
@@ -416,7 +489,10 @@ class CustomThemesPage extends React.Component {
                     aria-label={this.message(messages.applyTheme, {themeName})}
                     onClick={this.handleApply}
                 >
-                    <CustomThemePreview theme={customTheme} />
+                    <ThemeStill
+                        className={styles.preview}
+                        theme={customTheme}
+                    />
                     {active ? (
                         <span className={styles.activeBadge}>
                             <Check size={12} />
@@ -426,6 +502,7 @@ class CustomThemesPage extends React.Component {
                 </button>
                 {confirming ? null : (
                     <div className={styles.tileActions}>
+                        {this.renderShareAction(customTheme)}
                         <button
                             type="button"
                             className={styles.iconButton}
@@ -458,7 +535,28 @@ class CustomThemesPage extends React.Component {
                         </button>
                     </div>
                 )}
-                {confirming ? (
+                {sharing ? (
+                    <div className={styles.tileConfirm}>
+                        <span className={styles.tileConfirmText}>
+                            <FormattedMessage {...messages.shareConfirm} />
+                        </span>
+                        <Button
+                            ref={this.confirmCancelRef}
+                            disabled={this.state.sharing}
+                            variant="secondary"
+                            onClick={this.handleCancelShare}
+                        >
+                            <FormattedMessage {...messages.cancel} />
+                        </Button>
+                        <Button
+                            disabled={this.state.sharing}
+                            variant="primary"
+                            onClick={this.handleConfirmShare}
+                        >
+                            <FormattedMessage {...(this.state.sharing ? messages.sharing : messages.shareAction)} />
+                        </Button>
+                    </div>
+                ) : deleting ? (
                     <div className={styles.tileConfirm}>
                         <span className={styles.tileConfirmText}>
                             <FormattedMessage {...messages.deleteConfirm} />
@@ -529,16 +627,6 @@ class CustomThemesPage extends React.Component {
                             <FormattedMessage {...messages.exportAll} />
                         </button>
                     </div>
-                    {this.props.onOpenThemeMarketplace ? (
-                        <button
-                            type="button"
-                            className={styles.linkButton}
-                            onClick={this.props.onOpenThemeMarketplace}
-                        >
-                            <Store size={16} />
-                            <FormattedMessage {...messages.browse} />
-                        </button>
-                    ) : null}
                 </div>
             </React.Fragment>
         );
@@ -575,13 +663,27 @@ class CustomThemesPage extends React.Component {
         );
     }
 
+    renderView () {
+        if (this.state.view === 'browse' && this.props.onOpenThemeMarketplace) {
+            return (
+                <CommunityThemes
+                    theme={this.props.theme}
+                    onBack={this.handleBack}
+                    onChangeTheme={this.props.onChangeTheme}
+                    onOpenThemePage={this.handleOpenThemePage}
+                />
+            );
+        }
+        return ['library', 'browse'].includes(this.state.view) ? this.renderLibrary() : this.renderEditor();
+    }
+
     render () {
         return (
             <div
                 className={styles.page}
                 ref={this.pageRef}
             >
-                {this.state.view === 'library' ? this.renderLibrary() : this.renderEditor()}
+                {this.renderView()}
                 <input
                     ref={this.fileInputRef}
                     type="file"

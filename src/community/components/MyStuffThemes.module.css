@@ -22,13 +22,10 @@
 }
 
 .preview {
-    display: block;
-    width: 100%;
-    aspect-ratio: 4 / 3;
+    overflow: hidden;
     border-radius: var(--radius-xs);
     outline: 1px solid var(--border);
     outline-offset: -1px;
-    object-fit: cover;
 }
 
 .body {

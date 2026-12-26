@@ -122,13 +122,15 @@ const EDITOR_DATA_ACTIONS = ['status', 'settings', 'restorePoints', 'restorePoin
 
 const CHAT_ACTIONS = ['validator', 'signingStatus', 'sign'];
 
+const THEME_ACTIONS = ['liked', 'like', 'share'];
+
 const ACTIVITY_ACTIONS = ['set', 'clear'];
 
 const PROJECT_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 
 const createFrameServer = ({
     identity, createEditorSession, mistSession, callRotur, projectRotur, confirmSignOut,
-    activity, chat, editorData, analytics, publishProject,
+    activity, chat, themes, editorData, analytics, publishProject,
     readProject, confirmHistoryReplacement, approveHistoryReplacement,
     tokenRejected = () => Promise.resolve(false),
     store = createMemoryStore(), replacementStore = createMemoryStore(), lock = createSerialLock(), now = Date.now
@@ -289,6 +291,10 @@ const createFrameServer = ({
         chat: args => {
             if (!CHAT_ACTIONS.includes(args.action) || !chat) throw new Error('Unknown chat request');
             return chat[args.action](args);
+        },
+        themes: args => {
+            if (!THEME_ACTIONS.includes(args.action) || !themes) throw new Error('Unknown theme request');
+            return themes[args.action](args);
         },
         analytics: ({enabled}) => {
             if (!analytics) throw new Error('Unknown analytics request');

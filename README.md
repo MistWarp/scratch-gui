@@ -114,7 +114,7 @@ Set these in `.env` or in the shell.
 | `MW_API_BASE` | MistWarp API for the community site, project embeds and Rotur thumbnails. Defaults to `https://api.mistwarp.org/v1`. |
 | `MW_COLLAB_SERVER` | Live collaboration server. Defaults to `https://collab.mistwarp.org`. Run your own copy with `npx wrangler dev` in `collab-server`. |
 | `MW_API_WS` | Realtime socket. Defaults to `MW_API_BASE` with `http` replaced by `ws`, plus `/ws`. |
-| `MW_WARPTHEME_API` | WarpTheme API for the theme gallery. Defaults to `https://warptheme.mistium.com/api`. |
+| `MW_SCRATCH_THEME_API` | Scratch Theme API for the theme gallery. Defaults to `https://theme.mistwarp.org/api`. |
 | `GOOGLE_FONTS_API_KEY` | Google Fonts API key for the theme font picker. |
 
 `ROUTING_STYLE`, `STATIC_PATH`, `EXTRA_META`, `ENABLE_SERVICE_WORKER`, `DEBUG`, `MW_BUILD_ID`, `MW_BUILD_TIME`, `MW_BUILD_STATS`, and `MW_DOCS_BUILD` are also read. `.env.example` lists every variable with its default.

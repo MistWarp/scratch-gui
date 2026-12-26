@@ -1,5 +1,5 @@
 import {exchangeValidator, friendlyError, loadSession, request, storeSession} from '../../lib/community/api.js';
-import warpthemeApi from '../../lib/warptheme-api.js';
+import scratchThemeApi from '../../lib/scratch-theme-api.js';
 import account from './account.js';
 import admin from './admin.js';
 import bounties from './bounties.js';
@@ -23,7 +23,7 @@ const api = {
     ...stats,
     ...projects,
     ...games,
-    ...warpthemeApi,
+    ...scratchThemeApi,
     ...users,
     ...comments,
     admin,

@@ -227,8 +227,8 @@ export {UnconnectedWallpaperPage, WallpaperPage} from './wallpaper-page.jsx';
 export {FontsPage} from './fonts-page.jsx';
 export {ColorThemePage} from './color-theme-page.jsx';
 
-const openThemeMarketplace = () => {
-    window.open('/themes', '_blank', 'noopener');
+const openThemeMarketplace = id => {
+    window.open(`/themes/${encodeURIComponent(id)}`, '_blank', 'noopener');
 };
 
 const UnconnectedCustomThemesSettingsPage = ({theme, onChangeTheme, onPreviewTheme}) => (

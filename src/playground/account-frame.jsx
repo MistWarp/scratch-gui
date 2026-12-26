@@ -6,6 +6,8 @@ import {callRotur} from '../lib/rotur/extension-bridge.js';
 import {clearActivity, ensureScopes, getRotur, syncActivity} from '../lib/rotur/client.js';
 import {signMessage} from '../lib/originchats/signing.js';
 import {createFrameChat} from '../lib/account/frame-chat.js';
+import {createFrameThemes} from '../lib/account/frame-themes.js';
+import scratchThemeApi from '../lib/scratch-theme-api.js';
 import {createFrameActivity} from '../lib/account/frame-activity.js';
 import {ROTUR_SETTINGS_KEY} from '../lib/rotur/settings.js';
 import {MINOR_ACCOUNT_KEY} from '../lib/minor-account.js';
@@ -201,6 +203,13 @@ const startFrame = () => {
         confirmSignOut: username => prompt('signout', {username}),
         editorData: createEditorData(),
         chat: createFrameChat({ensureScopes, getRotur, signMessage}),
+        themes: createFrameThemes({
+            api: scratchThemeApi,
+            signedIn: () => {
+                const {user} = identity.getState();
+                return Boolean(user && !user.isStudent);
+            }
+        }),
         activity,
         analytics: {get: analyticsChoice, set: setAnalyticsEnabled}
     });

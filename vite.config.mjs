@@ -391,7 +391,7 @@ export default defineConfig(async ({mode, command}) => {
         MW_EDITOR_ORIGIN: env.MW_EDITOR_ORIGIN || 'https://editor.mistwarp.org',
         MW_PLAYER_ORIGIN: env.MW_PLAYER_ORIGIN || 'https://play.mistwarp.org',
         MW_API_WS: env.MW_API_WS || `${apiBase.replace(/^http/, 'ws')}/ws`,
-        MW_WARPTHEME_API: env.MW_WARPTHEME_API || 'https://warptheme.mistium.com/api',
+        MW_SCRATCH_THEME_API: env.MW_SCRATCH_THEME_API || 'https://theme.mistwarp.org/api',
         GOOGLE_FONTS_API_KEY: env.GOOGLE_FONTS_API_KEY || 'demo'
     };
     values.MW_PACKAGER_BUILD_ID = createHash('sha256')

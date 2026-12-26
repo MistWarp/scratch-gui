@@ -7,7 +7,7 @@ import {ArrowLeft, CircleAlert, Eye} from 'lucide-react';
 
 import {Theme} from '../../lib/themes/index.js';
 import {CustomTheme, GradientUtils} from '../../lib/themes/custom-themes.js';
-import CustomThemePreview from './custom-theme-preview.jsx';
+import ThemeStill from '../theme-still/theme-still.jsx';
 import GradientControls, {createGradientValue, gradientSignature, sortStops} from './gradient-builder.jsx';
 import messages from './custom-themes-messages.js';
 
@@ -35,7 +35,9 @@ const gradientTheme = (base, gradient, name, description) => new CustomTheme(
     base.wallpaper,
     base.fonts,
     base.author || 'User',
-    base.appearance
+    base.appearance,
+    '',
+    base.colors
 );
 
 const CustomThemeEditor = ({
@@ -143,8 +145,8 @@ const CustomThemeEditor = ({
 
             <div className={styles.editorLayout}>
                 <div className={styles.editorAside}>
-                    <CustomThemePreview
-                        className={styles.previewLarge}
+                    <ThemeStill
+                        className={classNames(styles.preview, styles.previewLarge)}
                         theme={previewTheme}
                     />
                     {mode === 'current' ? (

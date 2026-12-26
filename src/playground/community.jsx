@@ -19,20 +19,7 @@ document.documentElement.classList.add(tokenStyles.root);
 // everything else (e.g. p1784...) is a MistWarp community project.
 const embedMatch = typeof location !== 'undefined' &&
     location.pathname.match(/^\/(\d+|p[A-Za-z0-9]+)\/embed\/?$/);
-const themePreview = typeof location !== 'undefined' &&
-    new URLSearchParams(location.search).get('mw_theme_preview') === '1';
 
-if (themePreview && window.parent !== window) {
-    window.addEventListener('message', event => {
-        if (event.source !== window.parent || !event.data || event.data.type !== 'mw:apply-theme') return;
-        try {
-            const stored = JSON.parse(event.data.theme || '{}');
-            if (stored.inlineCustomTheme) applyThemeVisuals(CustomTheme.import(stored.inlineCustomTheme));
-        } catch (e) {
-            // Ignore malformed preview payloads.
-        }
-    });
-}
 if (embedMatch) {
     const id = embedMatch[1];
     location.replace(`/embed${location.search}#${/^\d+$/.test(id) ? id : `mw-${id}`}`);
