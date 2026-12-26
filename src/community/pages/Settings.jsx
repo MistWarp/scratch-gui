@@ -196,7 +196,6 @@ const Settings = () => {
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
     const [shareAnalytics, setShareAnalytics] = useState(analyticsEnabled());
     const [showRecentActivity, setShowRecentActivity] = useState(!minorAccount);
-    const [profileComments, setProfileComments] = useState(!minorAccount);
     const [privacyBusy, setPrivacyBusy] = useState(false);
     const [privacyStatus, setPrivacyStatus] = useState('');
     const [privacyLoadError, setPrivacyLoadError] = useState(false);
@@ -299,7 +298,6 @@ const Settings = () => {
         setPrivacyLoadError(false);
         setPrivacyBusy(false);
         setShowRecentActivity(!minorAccount);
-        setProfileComments(!minorAccount);
         if (!viewerName) {
             return () => {};
         }
@@ -308,7 +306,6 @@ const Settings = () => {
             .then(data => {
                 if (cancelled) return;
                 setShowRecentActivity(typeof data.recentActivityVisible === 'boolean' ? data.recentActivityVisible : !minorAccount);
-                setProfileComments(typeof data.commentsOff === 'boolean' ? !data.commentsOff : !minorAccount);
             })
             .catch(() => {
                 if (!cancelled) {
@@ -412,25 +409,6 @@ const Settings = () => {
     const changeAnalytics = enabled => {
         setAnalyticsEnabled(enabled);
         setShareAnalytics(enabled);
-    };
-    const changeProfileComments = async enabled => {
-        if (!user || privacyBusy) return;
-        const context = dataContext.current;
-        setPrivacyBusy(true);
-        setPrivacyStatus('');
-        try {
-            await api.updateProfile({commentsOff: !enabled});
-            if (dataContext.current === context) {
-                setProfileComments(enabled);
-                setPrivacyStatus(enabled ?
-                    communityText('Other users can comment on your profile.') :
-                    communityText('Comments on your profile are turned off.'));
-            }
-        } catch (e) {
-            if (dataContext.current === context) setPrivacyStatus(e.message || communityText('Could not update your privacy setting.'));
-        } finally {
-            if (dataContext.current === context) setPrivacyBusy(false);
-        }
     };
     const changeRecentActivityPrivacy = async enabled => {
         if (!user || privacyBusy) return;
@@ -702,7 +680,7 @@ const Settings = () => {
                                     variant="info"
                                     className={styles.noticeBefore}
                                 >
-                                    {communityText('Your Rotur account is under 18, so MistWarp keeps your profile out of user search and creator leaderboards, and keeps your hearts and saves out of activity feeds. Play activity and profile comments start turned off.')}
+                                    {communityText('Your Rotur account is under 18, so MistWarp keeps your profile out of user search and creator leaderboards, and keeps your hearts and saves out of activity feeds. Play activity starts turned off.')}
                                 </Notice>
                             ) : null}
                             {!user ? <p className={styles.note}>{communityText('Sign in to manage profile privacy.')}</p> : (
@@ -714,13 +692,11 @@ const Settings = () => {
                                         description={communityText('Display playtime for projects you have added to your public library.')}
                                         onChange={changeRecentActivityPrivacy}
                                     />
-                                    <SwitchRow
-                                        checked={profileComments}
-                                        disabled={privacyBusy}
-                                        label={communityText('Allow comments on your profile')}
-                                        description={communityText('Let other users post on your profile wall.')}
-                                        onChange={changeProfileComments}
-                                    />
+                                    {!user.isStudent && (
+                                        <Button as="a" target="_blank" rel="noreferrer" href={`https://rotur.dev/@${encodeURIComponent(user.username)}/comments`}>
+                                            <ExternalLink size={16} />{communityText('Manage profile comments on Rotur')}
+                                        </Button>
+                                    )}
                                 </div>
                             )}
                             {privacyStatus && privacyLoadError ? (

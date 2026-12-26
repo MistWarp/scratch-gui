@@ -361,3 +361,9 @@
     .adminFields label {width: 100%;}
     .adminActions {flex-wrap: wrap;}
 }
+
+.commentFrame {
+    width: 100%;
+    display: block;
+    border: 0;
+}

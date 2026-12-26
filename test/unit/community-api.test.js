@@ -414,7 +414,7 @@ test('comment feeds send pagination, anchors, and full-list requests', async () 
     ]);
 });
 
-test('profile comment mutations and legacy project lists encode usernames', async () => {
+test('legacy project lists encode usernames', async () => {
     window.fetch = jest.fn(() => Promise.resolve({
         ok: true,
         status: 200,
@@ -422,15 +422,8 @@ test('profile comment mutations and legacy project lists encode usernames', asyn
     }));
 
     await api.myProjects('A name');
-    await api.addProfileComment('A name', 'Hello', null);
-    await api.deleteProfileComment('A name', 'comment-1');
-    await api.reactProfileComment('A name', 'comment-1', 'heart');
-
     expect(window.fetch.mock.calls.map(call => call[0])).toEqual([
-        'https://api.mistwarp.org/v1/users/A%20name/projects?all=1',
-        'https://api.mistwarp.org/v1/users/A%20name/comments',
-        'https://api.mistwarp.org/v1/users/A%20name/comments/comment-1',
-        'https://api.mistwarp.org/v1/users/A%20name/comments/comment-1/react'
+        'https://api.mistwarp.org/v1/users/A%20name/projects?all=1'
     ]);
 });
 

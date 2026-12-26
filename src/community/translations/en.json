@@ -4319,5 +4319,8 @@
   "Download a theme from {host}?": "Download a theme from {host}?",
   "Download theme": "Download theme",
   "This link leads to a site that is not part of MistWarp. Only continue if you trust it.": "This link leads to a site that is not part of MistWarp. Only continue if you trust it.",
-  "Add a theme": "Add a theme"
+  "Add a theme": "Add a theme",
+  "Open on Rotur": "Open on Rotur",
+  "Your Rotur account is under 18, so MistWarp keeps your profile out of user search and creator leaderboards, and keeps your hearts and saves out of activity feeds. Play activity starts turned off.": "Your Rotur account is under 18, so MistWarp keeps your profile out of user search and creator leaderboards, and keeps your hearts and saves out of activity feeds. Play activity starts turned off.",
+  "Manage profile comments on Rotur": "Manage profile comments on Rotur"
 }

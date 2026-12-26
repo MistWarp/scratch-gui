@@ -1,9 +1,9 @@
 import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 /* eslint-disable max-len */
-import React, {useEffect, useState, useCallback, useMemo, useRef} from 'react';
+import React, {useEffect, useState, useCallback, useRef} from 'react';
 import {useLocation, useParams, Link} from 'react-router-dom';
 import {
-    UserPlus, UserCheck, MoreHorizontal, ExternalLink, MessageSquare, MessageSquareOff, Pencil, Flag, Coins, Star, Ban,
+    UserPlus, UserCheck, MoreHorizontal, ExternalLink, Pencil, Flag, Coins, Star, Ban,
     VolumeX, FolderKanban, Library, UserX, EyeOff, ShieldCheck, Shirt
 } from 'lucide-react';
 import api, {projectUrl} from '../api';
@@ -11,7 +11,6 @@ import rotur from '../rotur';
 import {payLink} from '../../lib/rotur/payment-window.js';
 import {useUser} from '../UserContext.jsx';
 import ProjectCard from '../components/ProjectCard.jsx';
-import CommentThread from '../components/CommentThread.jsx';
 import ReportModal from '../components/ReportModal.jsx';
 import ProfileCard from '../components/ProfileCard.jsx';
 import ProfileWallpaper from '../components/ProfileWallpaper.jsx';
@@ -44,7 +43,6 @@ const POST_PREVIEW = 2;
 const THEME_PREVIEW = 5;
 const REVIEW_PREVIEW = 2;
 const RECENT_PREVIEW = 3;
-const COMMENT_PREVIEW = 3;
 
 export const profileSectionFromHash = hash => {
     const requested = String(hash || '').replace(/^#/, '')
@@ -142,6 +140,39 @@ const ProfileSection = ({name, title, count, open, onToggle, link, linkLabel, ac
     );
 };
 
+const ProfileComments = ({username}) => {
+    const {text} = useCommunityText();
+    const frame = useRef(null);
+    const [height, setHeight] = useState(280);
+    useEffect(() => {
+        const resize = event => {
+            if (event.origin !== 'https://embed.rotur.dev' || !frame.current || event.source !== frame.current.contentWindow) return;
+            const {type, h} = event.data || {};
+            if (type === 'rotur-embed:size' && Number.isFinite(h)) {
+                setHeight(Math.min(100000, Math.max(80, Math.ceil(h))));
+            }
+        };
+        window.addEventListener('message', resize);
+        return () => window.removeEventListener('message', resize);
+    }, []);
+    const params = new URLSearchParams({
+        'w': 'data-rotur-profile-comments',
+        'data-rotur-profile-comments': username,
+        'data-theme': 'auto'
+    });
+    return (
+        <iframe
+            ref={frame}
+            className={styles.commentFrame}
+            title={text('Profile comments')}
+            height={height}
+            loading="lazy"
+            referrerPolicy="origin"
+            src={`https://embed.rotur.dev/static/frame.html?${params}`}
+        />
+    );
+};
+
 const Profile = () => {
     const {text: communityText, rich: communityRich} = useCommunityText();
     const {name} = useParams();
@@ -157,7 +188,6 @@ const Profile = () => {
     const [errorLoadContext, setErrorLoadContext] = useState('');
     const [actionError, setActionError] = useState(null);
     const [followBusy, setFollowBusy] = useState(false);
-    const [commentsBusy, setCommentsBusy] = useState(false);
     const [reporting, setReporting] = useState(false);
     const [adminProjects, setAdminProjects] = useState([]);
     const [adminUser, setAdminUser] = useState(null);
@@ -245,7 +275,6 @@ const Profile = () => {
         setError(null);
         setActionError(null);
         setFollowBusy(false);
-        setCommentsBusy(false);
         setSafetyBusy(false);
         setBlockConfirmOpen(false);
         setReporting(false);
@@ -309,7 +338,7 @@ const Profile = () => {
         const data = await api.admin.getUser(name);
         if (actionContextRef.current !== context) return;
         setAdminUser(data);
-        setMwUser(current => (current ? {...current, banned: data.banned, commentsOff: data.commentsOff} : current));
+        setMwUser(current => (current ? {...current, banned: data.banned} : current));
         setAdminLevel((data.standing && data.standing.level) || 'good');
         setAdminProjects(data.projects || []);
     }, [name]);
@@ -358,7 +387,7 @@ const Profile = () => {
     useEffect(() => {
         const hash = location.hash;
         if (!settled || !hash.startsWith('#comment-')) return;
-        return scrollToCommentAnchor(hash.replace('#', ''));
+        return scrollToCommentAnchor('comments');
     }, [settled, location.hash]);
 
     const toggleFollow = async () => {
@@ -421,30 +450,6 @@ const Profile = () => {
     };
 
     const isSelf = Boolean(user && user.username && user.username.toLowerCase() === name.toLowerCase());
-    const commentsOff = Boolean(mwUser && mwUser.commentsOff);
-
-    const toggleComments = async () => {
-        const context = actionContextRef.current;
-        const actionKey = `${context}\u0000comments`;
-        if (actionLocks.current.has(actionKey)) return;
-        actionLocks.current.add(actionKey);
-        setCommentsBusy(true);
-        setActionError(null);
-        try {
-            await api.updateProfile({commentsOff: !commentsOff});
-            if (actionContextRef.current === context) {
-                setMwUser(current => (current ? {...current, commentsOff: !commentsOff} : current));
-            }
-        } catch (e) {
-            if (actionContextRef.current === context) {
-                setActionError(e.message || 'Could not update comments.');
-            }
-        } finally {
-            actionLocks.current.delete(actionKey);
-            if (actionContextRef.current === context) setCommentsBusy(false);
-        }
-    };
-
     const toggleSafety = async (kind, confirmed = false) => {
         const context = actionContextRef.current;
         if (!mwUser) return;
@@ -481,15 +486,6 @@ const Profile = () => {
             if (actionContextRef.current === context) setSafetyBusy(false);
         }
     };
-
-    const commentSource = useMemo(() => ({
-        list: options => api.getProfileComments(name, options),
-        add: (content, parent) => api.addProfileComment(name, content, parent),
-        remove: commentId => api.deleteProfileComment(name, commentId),
-        edit: (commentId, content) => api.editProfileComment(name, commentId, content),
-        react: (commentId, type) => api.reactProfileComment(name, commentId, type),
-        pin: (commentId, pinned) => api.pinProfileComment(name, commentId, pinned)
-    }), [name]);
 
     if (mwUserLoadContext !== loadContext) {
         return <main className={styles.page}><p className={styles.status}>{communityText('Loading…')}</p></main>;
@@ -869,32 +865,22 @@ const Profile = () => {
                                 </ProfileSection>
                             ) : null}
 
-                            {onMistWarp ? (
+                            {!profile.restricted && !name.includes('~') && !(user && user.isStudent) && !(mwUser && mwUser.viewerBlocked) ? (
                                 <ProfileSection
                                     name="comments"
                                     title={communityText('Comments')}
-                                    actions={isSelf ? (
+                                    actions={(
                                         <Button
-                                            variant="secondary"
-                                            onClick={toggleComments}
-                                            busy={commentsBusy}
-                                            busyLabel={commentsOff ? communityText('Turning on…') : communityText('Turning off…')}
+                                            as="a"
+                                            href={`https://rotur.dev/@${encodeURIComponent(profile.username || name)}/comments`}
+                                            target="_blank"
+                                            rel="noreferrer"
                                         >
-                                            {commentsOff ? <MessageSquare size={14} /> : <MessageSquareOff size={14} />}
-                                            {commentsOff ? communityText('Turn on comments') : communityText('Turn off comments')}
+                                            <ExternalLink size={14} />{communityText('Open on Rotur')}
                                         </Button>
-                                    ) : null}
+                                    )}
                                 >
-                                    <CommentThread
-                                        source={commentSource}
-                                        canModerate={isSelf}
-                                        canPin={isSelf}
-                                        disabled={commentsOff}
-                                        reportContext={`profile ${name}`}
-                                        firstRoots={COMMENT_PREVIEW}
-                                        locationHash={location.hash}
-                                        draftKey={`profile:${String(name).toLowerCase()}`}
-                                    />
+                                    <ProfileComments key={profile.username || name} username={profile.username || name} />
                                 </ProfileSection>
                             ) : null}
                         </div>
@@ -951,15 +937,6 @@ const Profile = () => {
                                     >{communityText('Send message')}</Button>
                                 </div>
                                 <div className={styles.adminActions}>
-                                    <Button
-                                        variant="secondary"
-                                        busy={adminBusy === 'comments'}
-                                        onClick={() => runAdminAction(
-                                            'comments',
-                                            () => api.admin.updateUserProfile(adminUser.username, {commentsOff: !adminUser.commentsOff}),
-                                            adminUser.commentsOff ? communityText('Profile comments enabled.') : communityText('Profile comments disabled.')
-                                        )}
-                                    >{adminUser.commentsOff ? communityText('Enable comments') : communityText('Disable comments')}</Button>
                                     <Button
                                         variant={adminUser.banned ? 'secondary' : 'danger'}
                                         busy={adminBusy === 'ban'}
