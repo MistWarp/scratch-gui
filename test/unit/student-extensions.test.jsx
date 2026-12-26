@@ -18,7 +18,7 @@ const installSecurityManager = () => {
         on: jest.fn(),
         off: jest.fn(),
         runtime: {projectName: 'Class project', on: jest.fn(), off: jest.fn()},
-        extensionManager: {securityManager: {}}
+        extensionManager: {securityManager: {}, setProjectCodeAllowed: jest.fn()}
     };
     const component = new TWSecurityManagerComponent({vm, securityManager: {}});
     component.setState = jest.fn();

@@ -59,7 +59,7 @@ test('authenticated reads expand scopes without prompting', async () => {
         authenticatedOnly: true
     })).resolves.toBe(true);
 
-    expect(commitGrant).toHaveBeenCalledWith({name: ''}, ['account:view']);
+    expect(commitGrant).toHaveBeenCalledWith(expect.objectContaining({name: ''}), ['account:view']);
     expect(host.acquireModalLock).not.toHaveBeenCalled();
 });
 
@@ -115,7 +115,7 @@ test('blocked projects cannot reopen Rotur prompts', async () => {
 
 test('clears project activities when the editor host unmounts', async () => {
     const host = new RoturExtensionHost({
-        vm: {runtime: {}},
+        vm: {on: jest.fn(), off: jest.fn(), runtime: {}},
         projectTitle: 'Project'
     });
 
@@ -128,7 +128,7 @@ test('clears project activities when the editor host unmounts', async () => {
 test('clears project activities when the editor loads another project', async () => {
     sessionStorage.removeItem('mw:mistwarp-current-project');
     const host = new RoturExtensionHost({
-        vm: {runtime: {}},
+        vm: {on: jest.fn(), off: jest.fn(), runtime: {}},
         projectTitle: 'First project'
     });
     host.componentDidMount();
@@ -137,5 +137,20 @@ test('clears project activities when the editor loads another project', async ()
     host.props = {...host.props, projectTitle: 'Second project'};
     host.componentDidUpdate();
 
+    expect(callRotur).toHaveBeenLastCalledWith('socket.removeActivity', ['first-project']);
+});
+
+test('a project with the same title is still another project', async () => {
+    const host = new RoturExtensionHost({
+        vm: {on: jest.fn(), off: jest.fn(), runtime: {projectName: 'Same'}},
+        projectTitle: 'Same'
+    });
+    host.componentDidMount();
+    const first = host.grantMeta();
+    await host.activityScope.call('socket.addActivity', [{id: 'first-project'}]);
+    host.handleProjectLoading({stage: 'parsing'});
+    expect(host.grantMeta()).toEqual(first);
+    host.handleProjectLoading({stage: 'building'});
+    expect(host.grantMeta().session).not.toBe(first.session);
     expect(callRotur).toHaveBeenLastCalledWith('socket.removeActivity', ['first-project']);
 });

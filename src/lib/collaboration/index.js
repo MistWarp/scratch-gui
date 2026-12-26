@@ -14,7 +14,7 @@ import CursorOverlay from './cursor-overlay.js';
 import {avatarForCollabUser} from './avatar.js';
 import log from '../utils/log.js';
 import {isStudentSession} from '../rotur/student-flag.js';
-import {isGalleryExtensionUrl} from '../trusted-extension.js';
+import {isReviewedExtensionUrl} from '../trusted-extension.js';
 
 const SERVER = process.env.MW_COLLAB_SERVER || 'https://collab.mistwarp.org';
 const OWNER_KEY = 'mw:collab-owner';
@@ -330,7 +330,8 @@ class CollabService extends Emitter {
             }, SKIPPED_NOTICE_MS);
             return false;
         };
-        if (!builtin && (!url || (isStudentSession() && !isGalleryExtensionUrl(url)))) return skip({denied: true});
+        if (!builtin && (!url || manager.isBuiltinExtension(url) ||
+            (isStudentSession() && !isReviewedExtensionUrl(url)))) return skip({denied: true});
         try {
             const checked = builtin ? (id === 'patching' ? 'builtin:patching' : null) : url;
             if (checked && this.vm.securityManager &&
@@ -433,6 +434,7 @@ class CollabService extends Emitter {
         try {
             return await load();
         } finally {
+            await this._refuseSharedCode();
             if (this._session === session) {
                 if (this.vm.runtime.getTargetForStage() !== stage) {
                     session.replaceProject(this._captureBase());

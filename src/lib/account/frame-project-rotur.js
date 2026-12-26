@@ -8,10 +8,10 @@ import {blockProjectPrompts, isProjectPromptBlocked} from '../project-prompt-blo
 import ProjectActivityScope from '../rotur/project-activity-scope.js';
 import {PROMPT_LIFETIME} from './protocol.js';
 
-const projectKeyId = project => project.id || `local:${project.name}`;
+const projectKeyId = project => project.id || `local:${project.session || ''}:${project.name}`;
 const projectMeta = project => ({name: project.name, projectId: projectKeyId(project)});
-const promptDetails = project => ({id: projectKeyId(project), name: project.name});
-const activityKey = project => project.id || `name:${project.name}`;
+const promptDetails = project => ({id: project.id || `local:${project.name}`, name: project.name});
+const activityKey = project => project.id || `name:${project.session || ''}:${project.name}`;
 
 const createProjectRotur = ({prompt, getUsername, call = callRotur}) => {
     let queue = Promise.resolve();

@@ -27,6 +27,8 @@ import {session} from '../modules/storage';
 // Project thumbnails are served from the MistWarp API origin, outside the /v1 prefix.
 const MISTWARP_API_ORIGIN = (process.env.MW_API_BASE || 'https://api.mistwarp.org/v1').replace(/\/v1\/?$/, '');
 
+const newProjectSession = () => window.crypto.getRandomValues(new Uint32Array(4)).join('-');
+
 // Attaches a Rotur "host" onto vm.runtime so builtin Rotur extensions can act as
 // the logged-in user without ever seeing the token. The token stays inside the
 // GUI's Rotur client (lib/rotur/client.js); this host only exposes identity,
@@ -38,16 +40,19 @@ class RoturExtensionHost extends React.Component {
         super(props);
         bindAll(this, [
             'handleAllowed', 'handleBlocked', 'handleDenied', 'handleShareThis', 'handleShareAll', 'handleShareNo',
-            'getUser', 'ensureConsent', 'ensureActivitySharing', 'call', 'getProjectId', 'grantMeta'
+            'getUser', 'ensureConsent', 'ensureActivitySharing', 'call', 'getProjectId', 'grantMeta',
+            'handleProjectLoading'
         ]);
         this.nextModalCallbacks = [];
         this.modalLocked = false;
         this.activityScope = new ProjectActivityScope(callRotur);
         this.projectKey = null;
+        this.projectSession = newProjectSession();
         this.state = {type: null, data: null, callback: null, modalCount: 0};
     }
 
     componentDidMount () {
+        this.props.vm.on('LOAD_PROGRESS', this.handleProjectLoading);
         this.projectKey = this.activityKey();
         this.props.vm.runtime.roturHost = {
             getUser: this.getUser,
@@ -64,6 +69,20 @@ class RoturExtensionHost extends React.Component {
     }
 
     componentDidUpdate () {
+        this.followProject();
+    }
+
+    componentWillUnmount () {
+        this.props.vm.off('LOAD_PROGRESS', this.handleProjectLoading);
+        if (isSplitEditor()) this.clearSplitProject();
+        this.activityScope.clear();
+        if (this.props.vm.runtime.roturHost) {
+            delete this.props.vm.runtime.roturHost;
+            delete this.props.vm.runtime._roturHostResolved;
+        }
+    }
+
+    followProject () {
         const nextProjectKey = this.activityKey();
         if (nextProjectKey !== this.projectKey) {
             if (isSplitEditor()) this.clearSplitProject();
@@ -73,13 +92,10 @@ class RoturExtensionHost extends React.Component {
         }
     }
 
-    componentWillUnmount () {
-        if (isSplitEditor()) this.clearSplitProject();
-        this.activityScope.clear();
-        if (this.props.vm.runtime.roturHost) {
-            delete this.props.vm.runtime.roturHost;
-            delete this.props.vm.runtime._roturHostResolved;
-        }
+    handleProjectLoading ({stage}) {
+        if (stage !== 'building') return;
+        this.projectSession = newProjectSession();
+        this.followProject();
     }
 
     async acquireModalLock () {
@@ -144,7 +160,7 @@ class RoturExtensionHost extends React.Component {
     }
 
     activityKey () {
-        return this.getProjectId() || `name:${this.props.projectTitle || ''}`;
+        return this.getProjectId() || `name:${this.projectSession}:${this.props.projectTitle || ''}`;
     }
 
     projectPromptDetails () {
@@ -207,11 +223,11 @@ class RoturExtensionHost extends React.Component {
     }
 
     grantMeta () {
-        return {name: this.props.vm.runtime.projectName || ''};
+        return {name: this.props.vm.runtime.projectName || '', session: this.projectSession};
     }
 
     splitProject () {
-        const project = {name: this.props.vm.runtime.projectName || ''};
+        const project = this.grantMeta();
         const id = this.getProjectId();
         if (id) project.id = id;
         return project;
@@ -318,6 +334,8 @@ class RoturExtensionHost extends React.Component {
 
 RoturExtensionHost.propTypes = {
     vm: PropTypes.shape({
+        off: PropTypes.func,
+        on: PropTypes.func,
         runtime: PropTypes.object.isRequired
     }).isRequired,
     username: PropTypes.string,

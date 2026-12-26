@@ -11,6 +11,7 @@ export interface ExtensionAccess {
     withhold: (extension: {url: string; name?: string | null; fromLink?: boolean}) => void;
     isWithheld: (url: string) => boolean;
     release: (url: string) => void;
+    remind: () => void;
     withheld: () => readonly WithheldExtension[];
     subscribe: (listener: () => void) => () => void;
 }
@@ -37,6 +38,9 @@ export const createExtensionAccess = (): ExtensionAccess => {
         release: url => {
             update(entries.filter(entry => entry.url !== url));
         },
+        remind: () => {
+            update(entries.map(entry => ({...entry})));
+        },
         withheld: () => entries,
         subscribe: listener => {
             listeners.add(listener);
@@ -56,4 +60,19 @@ export const extensionAccess = (vm: object): ExtensionAccess => {
         accessByVm.set(vm, access);
     }
     return access;
+};
+
+interface CodeHost {
+    extensionManager: {setProjectCodeAllowed: (allowed: boolean) => void};
+}
+
+export const chooseExtension = (vm: CodeHost, url: string, {live = false} = {}): boolean => {
+    const access = extensionAccess(vm);
+    const isProjectCode = url === 'patching';
+    if (access.isWithheld(isProjectCode ? PROJECT_CODE : url)) {
+        access.remind();
+        return false;
+    }
+    if (isProjectCode && !live) vm.extensionManager.setProjectCodeAllowed(true);
+    return true;
 };
