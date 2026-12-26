@@ -25,9 +25,10 @@ export const readThemeLink = (address: string): ThemeLink | null => {
         return {address: url.href, host: url.host, themeId: '', trusted: false};
     }
     const themeId = FILE_PATHS.includes(url.pathname) ? url.searchParams.get('uuid') ?? '' : '';
-    const download = new URL(themeId ? DOWNLOAD_PATH : url.pathname + url.search, THEME_SITE);
-    if (themeId) {
-        download.search = new URLSearchParams({uuid: themeId, platform: 'mistwarp', format: 'theme'}).toString();
-    }
-    return {address: download.href, host: download.host, themeId, trusted: true};
+    const download = new URL(THEME_SITE);
+    download.pathname = themeId ? DOWNLOAD_PATH : url.pathname;
+    download.search = themeId ?
+        new URLSearchParams({uuid: themeId, platform: 'mistwarp', format: 'theme'}).toString() :
+        url.search;
+    return {address: download.href, host: download.host, themeId, trusted: download.origin === THEME_SITE};
 };

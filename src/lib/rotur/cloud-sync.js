@@ -22,11 +22,14 @@ import {
     applyRoturSettingsSnapshot,
     subscribeRoturSettings
 } from './settings.js';
+import {customThemeManager} from '../themes/custom-themes.js';
 import {local as localStore} from '../../modules/storage';
+import {hasSameLook} from '../../modules/theme-import';
 
 let suppressPush = false;
 let pushTimer = null;
 let pushChain = Promise.resolve();
+let pushCount = 0;
 
 const USERNAME_OVERRIDE_KEY = 'tw:username-override';
 const DIRTY_KEY = 'tw:settings-dirty';
@@ -149,13 +152,29 @@ const collectLocalSnapshot = () => {
     };
 };
 
+const isSameTheme = (first, second) => {
+    if (first.uuid === second.uuid) return true;
+    const sameOrigin = first.sourceId ? first.sourceId === second.sourceId : first.name === second.name;
+    return sameOrigin && hasSameLook(first, second);
+};
+
+const withFreeName = (theme, themes) => {
+    const taken = new Set(themes.map(({name}) => name));
+    let name = theme.name;
+    for (let number = 2; taken.has(name); number++) name = `${theme.name} (${number})`;
+    return name === theme.name ? theme : {...theme, name};
+};
+
 const withNewThemes = snapshot => {
     if (!isObject(snapshot) || !Array.isArray(snapshot.customThemes)) return snapshot;
     const added = readNewThemes();
-    const known = new Set(snapshot.customThemes.map(theme => theme && theme.uuid));
-    const missing = collectLocalSnapshot().customThemes
-        .filter(theme => theme && added.includes(theme.uuid) && !known.has(theme.uuid));
-    return missing.length ? {...snapshot, customThemes: [...snapshot.customThemes, ...missing]} : snapshot;
+    const customThemes = snapshot.customThemes.filter(isObject);
+    for (const theme of collectLocalSnapshot().customThemes) {
+        if (!isObject(theme) || !added.includes(theme.uuid)) continue;
+        if (customThemes.some(saved => isSameTheme(theme, saved))) continue;
+        customThemes.push(withFreeName(theme, customThemes));
+    }
+    return {...snapshot, customThemes};
 };
 
 const applySnapshotLocally = snapshot => {
@@ -172,6 +191,7 @@ const applySnapshotLocally = snapshot => {
                 'tw:custom-themes',
                 snapshot.customThemes.length === 0 ? null : snapshot.customThemes
             );
+            customThemeManager.loadCustomThemes(true);
         }
         if (snapshot.settings && typeof snapshot.settings === 'object') {
             if (snapshot.settings.rotur) {
@@ -278,6 +298,7 @@ const pushToCloud = () => {
             }
             const merged = mergeSnapshot(withNewThemes(cloud), collectLocalSnapshot(), sections);
             await request('/me/settings', {method: 'PUT', body: merged});
+            pushCount += 1;
             const remaining = dirtySections(clearPushed(pushed));
             clearNewThemes(added);
             if (sections === ALL || seeding || remaining === ALL || signedInAs() !== session) {
@@ -301,8 +322,11 @@ const pullFromCloud = async () => {
 
     let snapshot;
     try {
-        const response = await request('/me/settings', {cache: false});
-        snapshot = response.settings;
+        let pushesBefore;
+        do {
+            pushesBefore = pushCount;
+            snapshot = await cloudSnapshot();
+        } while (pushesBefore !== pushCount);
     } catch (e) {
         // eslint-disable-next-line no-console
         console.warn('[cloud-sync] Failed to load settings', e);

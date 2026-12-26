@@ -21,6 +21,16 @@ describe('theme links', () => {
         expect(readThemeLink('https://warptheme.mistium.com/api/theme/export?uuid=theme-1')?.address).toBe(DOWNLOAD);
     });
 
+    test('cannot be sent from the theme site to another one', () => {
+        for (const site of ['https://theme.mistwarp.org', 'https://warptheme.mistium.com']) {
+            for (const path of ['//evil.example/x.json', '/\\evil.example/x.json', '///evil.example/x?uuid=a']) {
+                const link = readThemeLink(site + path);
+                expect(link?.host).toBe('theme.mistwarp.org');
+                expect(new URL(link?.address ?? '').origin).toBe('https://theme.mistwarp.org');
+            }
+        }
+    });
+
     test('does not trust look-alikes', () => {
         for (const address of [
             'https://theme.mistwarp.org.example.com/api/theme/download?uuid=a',
