@@ -13,7 +13,7 @@
     z-index: $z-index-alerts;
     box-sizing: border-box;
     width: min(30rem, calc(100vw - 2rem));
-    max-height: min(20rem, calc(100vh - 2rem));
+    max-height: min(30rem, calc(100vh - 2rem));
     overflow-y: auto;
     padding: 1rem;
     border-radius: $radius;
