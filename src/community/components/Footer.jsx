@@ -1,13 +1,14 @@
 import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 import React from 'react';
 import {Link} from 'react-router-dom';
-import {Github} from 'lucide-react';
 import {editorUrl} from '../api';
 import {useUser} from '../UserContext.jsx';
 import {useClassroomAvailable} from '../classroom-availability.js';
 import {DISCORD_INVITE} from '../../lib/originchats/links.js';
 import {BUILD_ID, BUILD_TIME, shortId} from '../../lib/build-version.js';
+import SECTIONS from '../site-sections.js';
 import logo from '../assets/mistwarp-logo.png';
+import SectionLink from './SectionLink.jsx';
 import styles from './Footer.module.css';
 
 const commitUrl = BUILD_ID && BUILD_ID !== 'dev' ?
@@ -60,45 +61,36 @@ const Footer = () => {
             </div>
 
             <div className={styles.columns}>
+                {SECTIONS.map(section => (
+                    <div
+                        className={styles.column}
+                        key={section.key}
+                    >
+                        <span className={styles.columnTitle}>{communityText(section.label)}</span>
+                        {section.pages.map(page => (
+                            <SectionLink
+                                key={page.key}
+                                page={page}
+                            >{communityText(page.label)}</SectionLink>
+                        ))}
+                    </div>
+                ))}
                 <div className={styles.column}>
-                    <span className={styles.columnTitle}>{communityText('Create')}</span>
+                    <span className={styles.columnTitle}>{communityText('MistWarp')}</span>
                     <a href={editorUrl()}>{communityText('Editor')}</a>
                     <Link to="/mystuff">{communityText('My stuff')}</Link>
-                </div>
-                <div className={styles.column}>
-                    <span className={styles.columnTitle}>{communityText('Community')}</span>
-                    <Link to="/explore">{communityText('Explore')}</Link>
-                    <Link to="/spaces?kind=studio">{communityText('Studios')}</Link>
-                    <Link to="/spaces?kind=challenge">{communityText('Challenges')}</Link>
-                    <Link to="/themes">{communityText('Themes')}</Link>
-                    <Link to="/leaderboard">{communityText('Leaderboard')}</Link>
-                    <Link to="/stats">{communityText('Stats')}</Link>
-                    <Link to="/roadmap">{communityText('Roadmap')}</Link>
-                    <Link to="/compare">{communityText('Compare with Scratch')}</Link>
-                    <Link to="/roadmap?new=bug">{communityText('Report a bug')}</Link>
-                    <a href={editorUrl({chat: true})}>{communityText('Chat')}</a>
-                    <a
-                        href={DISCORD_INVITE}
-                        target="_blank"
-                        rel="noreferrer"
-                    >{communityText('Discord')}</a>
-                </div>
-                <div className={styles.column}>
-                    <span className={styles.columnTitle}>{communityText('More')}</span>
                     <Link to="/perks">{communityText('Memberships')}</Link>
                     <Link to="/shop">{communityText('Shop')}</Link>
                     {classroomAvailable ? (
                         <Link to="/classroom/about">{communityText('Classroom for schools')}</Link>
                     ) : null}
-                    <a href="/docs/">{communityText('Documentation')}</a>
-                    <a href="https://packager.warp.mistium.com/">{communityText('Packager')}</a>
+                    <Link to="/stats">{communityText('Stats')}</Link>
+                    <Link to="/compare">{communityText('Compare with Scratch')}</Link>
                     <a
                         href="https://github.com/mistwarp"
                         target="_blank"
                         rel="noreferrer"
-                        className={styles.iconRow}
-                    >
-                        <Github size={14} />{communityText('GitHub')}</a>
+                    >{communityText('GitHub')}</a>
                     <a
                         href="https://rotur.dev"
                         target="_blank"
@@ -109,6 +101,13 @@ const Footer = () => {
                 <div className={styles.column}>
                     <span className={styles.columnTitle}>{communityText('Help and safety')}</span>
                     <Link to="/support">{communityText('Support')}</Link>
+                    <Link to="/roadmap?new=bug">{communityText('Report a bug')}</Link>
+                    <a href={editorUrl({chat: true})}>{communityText('Chat')}</a>
+                    <a
+                        href={DISCORD_INVITE}
+                        target="_blank"
+                        rel="noreferrer"
+                    >{communityText('Discord')}</a>
                     <Link to="/trust">{communityText('Trust, privacy, and terms')}</Link>
                     {classroomAvailable ? (
                         <>

@@ -2,7 +2,6 @@
   "Language": "언어",
   "Use browser language": "브라우저 언어 사용",
   "Create": "만들기",
-  "Explore": "살펴보기",
   "Home": "홈",
   "Projects": "프로젝트",
   "People": "사용자",
@@ -43,7 +42,6 @@
   "Report a bug": "버그 신고",
   "settings.language": "언어",
   "nav.create": "만들기",
-  "nav.explore": "살펴보기",
   "nav.spaces": "공간",
   "status.title": "서비스 상태",
   "status.retry": "다시 시도"

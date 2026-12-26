@@ -2,35 +2,36 @@ import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 import PropTypes from 'prop-types';
 import React from 'react';
 import {Search} from 'lucide-react';
-import ExploreNav from './ExploreNav.jsx';
+import SectionNav from './SectionNav.jsx';
 import PageHeader from './ui/PageHeader.jsx';
-import styles from './ExploreHeader.module.css';
+import {sectionOfPage} from '../site-sections.js';
+import styles from './SectionHeader.module.css';
 
-const ExploreHeader = ({active, actions, children, lead}) => {
+const SectionHeader = ({active, actions, children, lead}) => {
     const {text: communityText} = useCommunityText();
     return (
         <React.Fragment>
             <PageHeader
                 compact
                 className={styles.header}
-                title={communityText('Explore')}
+                title={communityText(sectionOfPage(active).label)}
                 actions={actions}
             />
-            <ExploreNav active={active} />
+            <SectionNav active={active} />
             {lead ? <p className={styles.lead}>{lead}</p> : null}
             {children ? <div className={styles.toolbar}>{children}</div> : null}
         </React.Fragment>
     );
 };
 
-ExploreHeader.propTypes = {
+SectionHeader.propTypes = {
     actions: PropTypes.node,
     active: PropTypes.string.isRequired,
     children: PropTypes.node,
     lead: PropTypes.node
 };
 
-const ExploreSearch = ({ariaLabel, onChange, onSubmit, placeholder, value}) => {
+const SectionSearch = ({ariaLabel, onChange, onSubmit, placeholder, value}) => {
     const field = (
         <React.Fragment>
             <Search size={16} aria-hidden="true" />
@@ -59,7 +60,7 @@ const ExploreSearch = ({ariaLabel, onChange, onSubmit, placeholder, value}) => {
     );
 };
 
-ExploreSearch.propTypes = {
+SectionSearch.propTypes = {
     ariaLabel: PropTypes.string.isRequired,
     onChange: PropTypes.func.isRequired,
     onSubmit: PropTypes.func,
@@ -67,5 +68,5 @@ ExploreSearch.propTypes = {
     value: PropTypes.string.isRequired
 };
 
-export {ExploreSearch};
-export default ExploreHeader;
+export {SectionSearch};
+export default SectionHeader;

@@ -2,7 +2,6 @@
   "Language": "言語",
   "Use browser language": "ブラウザーの言語を使用",
   "Create": "作る",
-  "Explore": "見る",
   "Home": "ホーム",
   "Projects": "プロジェクト",
   "People": "ユーザー",
@@ -43,7 +42,6 @@
   "Report a bug": "バグを報告",
   "settings.language": "言語",
   "nav.create": "作る",
-  "nav.explore": "見る",
   "nav.spaces": "スペース",
   "status.title": "サービスの稼働状況",
   "status.retry": "もう一度試す"

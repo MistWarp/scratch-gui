@@ -4,7 +4,7 @@ import React, {useEffect, useRef, useState} from 'react';
 import {BookmarkPlus, Check, Download, Heart, Palette, Pencil, Trash2} from 'lucide-react';
 import {Link, useLocation, useNavigate, useParams} from 'react-router-dom';
 import api from '../api';
-import ExploreNav from '../components/ExploreNav.jsx';
+import SectionNav from '../components/SectionNav.jsx';
 import Avatar from '../components/Avatar.jsx';
 import ThemePreview from '../components/ThemePreview.jsx';
 import Button from '../components/ui/Button.jsx';
@@ -178,7 +178,7 @@ const Theme = () => {
 
     return (
         <main className={styles.page}>
-            <ExploreNav active="themes" />
+            <SectionNav active="themes" />
             {loading ? <StatusMessage>{communityText('Loading theme…')}</StatusMessage> : error && !theme ? (
                 <React.Fragment>
                     <PageHeader compact backTo={returnContext.to} backLabel={communityText(returnContext.label)} title={communityText('Theme')} />

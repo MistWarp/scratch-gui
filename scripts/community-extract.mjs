@@ -34,7 +34,7 @@ const visit = directory => {
                 if (argument?.type === 'StringLiteral') record(argument.value, source, argument.loc.start.line);
             },
             ObjectProperty ({node}) {
-                if (['label', 'busyLabel', 'ariaLabel'].includes(node.key.name) &&
+                if (['label', 'busyLabel', 'ariaLabel', 'hint'].includes(node.key.name) &&
                     node.value.type === 'StringLiteral') {
                     record(node.value.value, source, node.value.loc.start.line);
                 }

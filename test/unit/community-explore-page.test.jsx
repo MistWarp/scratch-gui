@@ -45,7 +45,7 @@ describe('explore page', () => {
 
         expect(api.explore).toHaveBeenCalledWith(expect.objectContaining({sort: 'trending', tag: 'games'}));
         expect(wrapper.find('h3').map(node => node.text())).toEqual(['Alpha']);
-        expect(wrapper.find('a[aria-current="page"]').map(node => node.text())).toEqual(['Projects', 'Trending', 'Games']);
+        expect(wrapper.find('a[aria-current="page"]').map(node => node.text())).toEqual(['Browse', 'Trending', 'Games']);
         expect(wrapper.find('a[href="/explore?tag=games&sort=recent"]').text()).toBe('New');
         expect(wrapper.find('a[href="/explore"]').map(node => node.text())).toContain('Everything');
         wrapper.unmount();

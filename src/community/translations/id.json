@@ -2,7 +2,6 @@
   "Language": "Bahasa",
   "Use browser language": "Gunakan bahasa browser",
   "Create": "Buat",
-  "Explore": "Jelajahi",
   "Home": "Beranda",
   "Projects": "Proyek",
   "People": "Orang",
@@ -43,7 +42,6 @@
   "Report a bug": "Laporkan bug",
   "settings.language": "Bahasa",
   "nav.create": "Buat",
-  "nav.explore": "Jelajahi",
   "nav.spaces": "Ruang",
   "status.title": "Status layanan",
   "status.retry": "Coba lagi"

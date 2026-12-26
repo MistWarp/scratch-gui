@@ -2,7 +2,6 @@
   "Language": "語言",
   "Use browser language": "使用瀏覽器語言",
   "Create": "創作",
-  "Explore": "探索",
   "Home": "首頁",
   "Projects": "作品",
   "People": "使用者",
@@ -43,7 +42,6 @@
   "Report a bug": "回報錯誤",
   "settings.language": "語言",
   "nav.create": "創作",
-  "nav.explore": "探索",
   "nav.spaces": "空間",
   "status.title": "服務狀態",
   "status.retry": "重試"

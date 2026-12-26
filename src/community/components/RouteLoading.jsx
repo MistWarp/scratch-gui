@@ -2,32 +2,28 @@ import React from 'react';
 import {useLocation} from 'react-router-dom';
 import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 import CardGridSkeleton from './CardGridSkeleton.jsx';
-import ExploreHeader from './ExploreHeader.jsx';
+import SectionHeader from './SectionHeader.jsx';
 import {CardRowSkeleton} from './GameCard.jsx';
 import ListSkeleton from './ListSkeleton.jsx';
 import styles from './RouteLoading.module.css';
 
-// Shown by the route-level Suspense boundary while a lazily loaded page chunk
-// is still downloading. Explore sections share one header and tab row, so when
-// the destination is one of them we keep that shell on screen and only let the
-// content area show the loading state. Other pages get a neutral page-shaped
-// placeholder, so the page doesn't flash a message of its own before showing
-// its real loading state.
 const SECTION_LEADS = {
     studios: 'A shared place where curators organise projects and accept submissions.',
     challenges: 'A timed event where people make projects around a prompt.',
     collections: 'A curated project list with submissions closed by default.',
     bounties: 'Funded improvements open across public MistWarp projects.',
     themes: 'Discover community-made looks for MistWarp.',
+    roadmap: 'Follow work in progress, see what is done, and vote on what comes next.',
     mine: 'Spaces you own, curate, follow, or have been invited to.',
     posts: 'Popular posts from claw, the Rotur social network.'
 };
 
-const getExploreSection = (pathname, search) => {
+const getSectionPage = (pathname, search) => {
     if (pathname === '/explore') return {active: 'projects', lead: null};
     if (pathname === '/posts') return {active: 'posts', lead: 'posts'};
     if (pathname === '/leaderboard') return {active: 'creators', lead: null};
     if (pathname === '/bounties') return {active: 'bounties', lead: 'bounties'};
+    if (pathname === '/roadmap') return {active: 'roadmap', lead: 'roadmap'};
     if (pathname === '/themes') return {active: 'themes', lead: 'themes'};
     if (pathname === '/spaces') {
         const kind = new URLSearchParams(search).get('kind');
@@ -40,7 +36,7 @@ const getExploreSection = (pathname, search) => {
 };
 
 const CARD_SECTIONS = ['studios', 'challenges', 'collections', 'themes'];
-const LIST_MEDIA = {bounties: null};
+const LIST_MEDIA = {bounties: null, roadmap: null};
 const sectionSkeleton = (active, label) => {
     if (active === 'projects') return <CardGridSkeleton label={label} />;
     if (CARD_SECTIONS.includes(active)) {
@@ -67,7 +63,7 @@ const sectionSkeleton = (active, label) => {
 const RouteLoading = () => {
     const {text: communityText} = useCommunityText();
     const {pathname, search} = useLocation();
-    const section = getExploreSection(pathname, search);
+    const section = getSectionPage(pathname, search);
     if (!section) {
         return (
             <main
@@ -86,7 +82,7 @@ const RouteLoading = () => {
     }
     return (
         <main className={styles.page}>
-            <ExploreHeader
+            <SectionHeader
                 active={section.active}
                 lead={section.lead ? communityText(SECTION_LEADS[section.lead]) : null}
             />
@@ -95,5 +91,5 @@ const RouteLoading = () => {
     );
 };
 
-export {getExploreSection, SECTION_LEADS};
+export {getSectionPage, SECTION_LEADS};
 export default RouteLoading;

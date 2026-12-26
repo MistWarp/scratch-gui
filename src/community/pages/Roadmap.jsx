@@ -15,7 +15,7 @@ import CommentThread from '../components/CommentThread.jsx';
 import RichText from '../components/RichText.jsx';
 import ReactionButtons from '../components/ReactionButtons.jsx';
 import PullRequestList from '../components/PullRequestList.jsx';
-import UnderlineTabs from '../components/UnderlineTabs.jsx';
+import SectionHeader from '../components/SectionHeader.jsx';
 import {filterPulls, groupPulls, pullLinkValue, pullRepos, roadmapIndexForPulls, roadmapProgress} from '../development.js';
 import {timeAgo} from '../format';
 import useLatest from '../use-latest.js';
@@ -313,7 +313,7 @@ const Roadmap = ({changes = false}) => {
     const page = Math.min(pageCount, Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1);
     const pageIdeas = stageIdeas.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
     const PageIcon = changes ? GitPullRequest : entryId ? Lightbulb : stage ? stage.icon : Map;
-    const showTabs = !entryId;
+    const overview = !changes && !entryId && !stageId;
     const clearFilters = () => {
         const next = new URLSearchParams(params);
         ['q', 'area', 'source', 'kind', 'repo', 'page', 'idea'].forEach(key => next.delete(key));
@@ -464,29 +464,38 @@ const Roadmap = ({changes = false}) => {
         } : idea)));
     };
 
+    const addEntry = (
+        <Button variant="primary" disabled={createBusy} onClick={() => (user ? (creating ? closeComposer() : openComposer('idea')) : login())}>
+            <Plus size={16} />{communityText('Add an entry')}
+        </Button>
+    );
+
     return (
-        <main className={`${styles.page} ${styles[`stage${selectedIdea ? selectedIdea.status : stageId}`] || ''}`}>
-            <PageHeader
-                className={styles.head}
-                icon={PageIcon}
-                title={changes ? communityText('Changes') : entryId ? (selectedIdea ? selectedIdea.title : communityText('Roadmap entry')) : communityText(stage ? stage.label : 'Roadmap')}
-                lead={changes ? communityText('Pull requests open against MistWarp\u2019s repositories, and the work that recently merged.') : entryId ? null : (stage ? communityText(stage.description) : communityText('Follow work in progress, see what is done, and vote on what comes next.'))}
-                backTo={stageId || entryId ? (entryId && selectedIdea ? (location.state?.roadmapFrom || `/roadmap/${selectedIdea.status}${filterSearch}`) : `/roadmap${filterSearch}`) : null}
-                backLabel={entryId ? communityText('Back to roadmap entries') : communityText('Roadmap overview')}
-                actions={changes ? null : <Button variant="primary" disabled={createBusy} onClick={() => (user ? (creating ? closeComposer() : openComposer('idea')) : login())}><Plus size={16} />{communityText('Add an entry')}</Button>}
-            >
-                {showTabs ? (
-                    <UnderlineTabs
-                        ariaLabel="Roadmap sections"
-                        value={changes ? 'changes' : 'roadmap'}
-                        onChange={key => navigate(key === 'changes' ? '/roadmap/changes' : `/roadmap${filterSearch}`)}
-                        items={[
-                            {key: 'roadmap', label: <>{communityText('Roadmap')} <b>{ideas ? ideas.length : 0}</b></>},
-                            {key: 'changes', label: <>{communityText('Changes')} <b>{pulls ? pulls.length : 0}</b></>}
-                        ]}
-                    />
-                ) : null}
-            </PageHeader>
+        <main className={`${styles.page} ${overview ? styles.wide : ''} ${styles[`stage${selectedIdea ? selectedIdea.status : stageId}`] || ''}`}>
+            {overview ? (
+                <SectionHeader
+                    active="roadmap"
+                    lead={communityText('Follow work in progress, see what is done, and vote on what comes next.')}
+                    actions={(
+                        <React.Fragment>
+                            <Button as={Link} to="/roadmap/changes">
+                                <GitPullRequest size={16} />{communityText('Changes')}
+                            </Button>
+                            {addEntry}
+                        </React.Fragment>
+                    )}
+                />
+            ) : (
+                <PageHeader
+                    className={styles.head}
+                    icon={PageIcon}
+                    title={changes ? communityText('Changes') : entryId ? (selectedIdea ? selectedIdea.title : communityText('Roadmap entry')) : communityText(stage ? stage.label : 'Roadmap')}
+                    lead={changes ? communityText('Pull requests open against MistWarp\u2019s repositories, and the work that recently merged.') : entryId || !stage ? null : communityText(stage.description)}
+                    backTo={entryId && selectedIdea ? (location.state?.roadmapFrom || `/roadmap/${selectedIdea.status}${filterSearch}`) : `/roadmap${filterSearch}`}
+                    backLabel={entryId ? communityText('Back to roadmap entries') : communityText('Roadmap overview')}
+                    actions={changes ? null : addEntry}
+                />
+            )}
             {creating && !changes ? (
                 <form className={styles.form} onSubmit={create}>
                     <label>{communityText('Type')}

@@ -1,6 +1,6 @@
 {
   "a11y.skip": [
-    "src/community/App.jsx:240"
+    "src/community/App.jsx:242"
   ],
   "This is taking too long. Try again.": [
     "src/community/api-errors.js:27"
@@ -84,7 +84,7 @@
   ],
   "In progress": [
     "src/community/classroom.js:55",
-    "src/community/pages/Roadmap.jsx:33"
+    "src/community/pages/Roadmap.jsx:34"
   ],
   "Turned in": [
     "src/community/classroom.js:56"
@@ -319,7 +319,7 @@
     "src/community/pages/ClassroomSchool.jsx:230",
     "src/community/pages/Wallet.jsx:234",
     "src/community/pages/admin/StatsOverview.jsx:155",
-    "src/community/pages/admin/UserDetailCard.jsx:348"
+    "src/community/pages/admin/UserDetailCard.jsx:349"
   ],
   "On {value1}": [
     "src/community/components/ActivityCard.jsx:76"
@@ -399,15 +399,15 @@
   "Cancel": [
     "src/community/components/AiDisclosureModal.jsx:54",
     "src/community/components/CommentThread.jsx:268",
-    "src/community/components/CommentThread.jsx:366",
+    "src/community/components/CommentThread.jsx:367",
     "src/community/components/ForkStatus.jsx:78",
     "src/community/components/GameMarketplaceModal.jsx:227",
-    "src/community/components/ProjectBranches.jsx:377",
+    "src/community/components/ProjectBranches.jsx:385",
     "src/community/components/ProjectInfoPanel.jsx:359",
-    "src/community/components/ReportModal.jsx:116",
+    "src/community/components/ReportModal.jsx:117",
     "src/community/components/RoturConsentModal.jsx:70",
     "src/community/components/SocialPost.jsx:360",
-    "src/community/components/SocialPost.jsx:581",
+    "src/community/components/SocialPost.jsx:580",
     "src/community/components/classroom/AssignmentModal.jsx:128",
     "src/community/components/classroom/ClassGroups.jsx:95",
     "src/community/components/classroom/ClassStudents.jsx:78",
@@ -416,12 +416,12 @@
     "src/community/components/ui/ConfirmModal.jsx:22",
     "src/community/pages/Classroom.jsx:93",
     "src/community/pages/Classroom.jsx:348",
-    "src/community/pages/ManageSpace.jsx:798",
+    "src/community/pages/ManageSpace.jsx:806",
     "src/community/pages/MyStuff.jsx:1313",
-    "src/community/pages/News.jsx:307",
+    "src/community/pages/News.jsx:309",
     "src/community/pages/PullRequest.jsx:918",
-    "src/community/pages/Roadmap.jsx:501",
-    "src/community/pages/Spaces.jsx:350",
+    "src/community/pages/Roadmap.jsx:534",
+    "src/community/pages/Spaces.jsx:356",
     "src/community/pages/Theme.jsx:237",
     "src/community/pages/manage/TeamTab.jsx:139",
     "src/community/pages/project/ForkSetupModal.jsx:68",
@@ -429,7 +429,7 @@
   ],
   "Saving…": [
     "src/community/components/AiDisclosureModal.jsx:58",
-    "src/community/components/CollectionSaveModal.jsx:167",
+    "src/community/components/CollectionSaveModal.jsx:169",
     "src/community/components/CommentThread.jsx:272",
     "src/community/components/CommentThread.jsx:288",
     "src/community/components/FriendButton.jsx:58",
@@ -445,10 +445,10 @@
     "src/community/pages/Classroom.jsx:228",
     "src/community/pages/ClassroomAssignment.jsx:63",
     "src/community/pages/Commit.jsx:563",
-    "src/community/pages/ManageSpace.jsx:692",
-    "src/community/pages/ManageSpace.jsx:705",
-    "src/community/pages/ManageSpace.jsx:754",
-    "src/community/pages/News.jsx:313",
+    "src/community/pages/ManageSpace.jsx:700",
+    "src/community/pages/ManageSpace.jsx:713",
+    "src/community/pages/ManageSpace.jsx:762",
+    "src/community/pages/News.jsx:315",
     "src/community/pages/Theme.jsx:205",
     "src/community/pages/Theme.jsx:238",
     "src/community/pages/manage/SaveBar.jsx:35",
@@ -547,6 +547,10 @@
   ],
   "Block changes": [
     "src/community/components/BlocksCompare.jsx:94"
+  ],
+  "Browse MistWarp": [
+    "src/community/components/BrowseSheet.jsx:17",
+    "src/community/components/BrowseSheet.jsx:20"
   ],
   "Anything": [
     "src/community/components/BuildFilterMenu.jsx:9"
@@ -699,7 +703,7 @@
   ],
   "Current": [
     "src/community/components/ChangesView.jsx:58",
-    "src/community/components/ProjectBranches.jsx:414"
+    "src/community/components/ProjectBranches.jsx:422"
   ],
   "Layout": [
     "src/community/components/ChangesView.jsx:59"
@@ -888,7 +892,7 @@
   "Show less": [
     "src/community/components/ClampedText.jsx:35",
     "src/community/components/ProfileCard.jsx:124",
-    "src/community/pages/Profile.jsx:135"
+    "src/community/pages/Profile.jsx:136"
   ],
   "Show more": [
     "src/community/components/ClampedText.jsx:35",
@@ -930,117 +934,111 @@
     "src/community/components/ClawSidebar.jsx:60"
   ],
   "Public": [
-    "src/community/components/CollectionSaveModal.jsx:32",
-    "src/community/components/CollectionSaveModal.jsx:219",
-    "src/community/pages/ManageSpace.jsx:683",
-    "src/community/pages/Spaces.jsx:299"
+    "src/community/components/CollectionSaveModal.jsx:34",
+    "src/community/visibility-options.js:2"
   ],
   "Unlisted": [
-    "src/community/components/CollectionSaveModal.jsx:33",
-    "src/community/components/CollectionSaveModal.jsx:220",
+    "src/community/components/CollectionSaveModal.jsx:35",
     "src/community/components/MyStuffProjects.jsx:29",
     "src/community/components/MyStuffProjects.jsx:303",
     "src/community/components/SpaceProjectPicker.jsx:236",
-    "src/community/components/VisibilityMenu.jsx:9",
-    "src/community/pages/ManageSpace.jsx:683",
-    "src/community/pages/Spaces.jsx:300",
+    "src/community/components/VisibilityMenu.jsx:15",
     "src/community/pages/manage/ManageHeader.jsx:18",
-    "src/community/pages/manage/SharingTab.jsx:102"
+    "src/community/pages/manage/SharingTab.jsx:102",
+    "src/community/visibility-options.js:3"
   ],
   "Private": [
-    "src/community/components/CollectionSaveModal.jsx:34",
-    "src/community/components/CollectionSaveModal.jsx:221",
-    "src/community/pages/ManageSpace.jsx:683",
-    "src/community/pages/Spaces.jsx:301"
+    "src/community/components/CollectionSaveModal.jsx:36",
+    "src/community/visibility-options.js:4"
   ],
   "Could not load your collections.": [
-    "src/community/components/CollectionSaveModal.jsx:53",
+    "src/community/components/CollectionSaveModal.jsx:55",
     "src/community/components/MyStuffSpaces.jsx:71"
   ],
   "Removed from {value1}.": [
-    "src/community/components/CollectionSaveModal.jsx:82"
+    "src/community/components/CollectionSaveModal.jsx:84"
   ],
   "Saved to {value1}.": [
-    "src/community/components/CollectionSaveModal.jsx:83"
+    "src/community/components/CollectionSaveModal.jsx:85"
   ],
   "Could not update this collection.": [
-    "src/community/components/CollectionSaveModal.jsx:86"
+    "src/community/components/CollectionSaveModal.jsx:88"
   ],
   "Created {value1}, but could not save this project.": [
-    "src/community/components/CollectionSaveModal.jsx:126"
+    "src/community/components/CollectionSaveModal.jsx:128"
   ],
   "Created {value1} and saved this project.": [
-    "src/community/components/CollectionSaveModal.jsx:134"
+    "src/community/components/CollectionSaveModal.jsx:136"
   ],
   "Created {value1}.": [
-    "src/community/components/CollectionSaveModal.jsx:135"
+    "src/community/components/CollectionSaveModal.jsx:137"
   ],
   "Could not create the collection.": [
-    "src/community/components/CollectionSaveModal.jsx:138"
+    "src/community/components/CollectionSaveModal.jsx:140"
   ],
   "Loading collections…": [
-    "src/community/components/CollectionSaveModal.jsx:148"
+    "src/community/components/CollectionSaveModal.jsx:150"
   ],
   "No collections yet": [
-    "src/community/components/CollectionSaveModal.jsx:157",
+    "src/community/components/CollectionSaveModal.jsx:159",
     "src/community/components/MyStuffSpaces.jsx:84",
     "src/community/pages/Org.jsx:226"
   ],
   "You do not have any collections yet.": [
-    "src/community/components/CollectionSaveModal.jsx:158"
+    "src/community/components/CollectionSaveModal.jsx:160"
   ],
   "Save": [
-    "src/community/components/CollectionSaveModal.jsx:166",
+    "src/community/components/CollectionSaveModal.jsx:168",
     "src/community/components/CommentThread.jsx:276",
     "src/community/components/ProjectInfoPanel.jsx:367",
-    "src/community/components/SocialPost.jsx:583",
+    "src/community/components/SocialPost.jsx:582",
     "src/community/components/classroom/ClassSettings.jsx:208",
     "src/community/pages/Challenge.jsx:465",
     "src/community/pages/ClassroomAssignment.jsx:65",
-    "src/community/pages/ManageSpace.jsx:754"
+    "src/community/pages/ManageSpace.jsx:762"
   ],
   "Saved": [
-    "src/community/components/CollectionSaveModal.jsx:168",
+    "src/community/components/CollectionSaveModal.jsx:170",
     "src/community/components/classroom/ClassSettings.jsx:208",
     "src/community/pages/Posts.jsx:145"
   ],
   "Save to a collection": [
-    "src/community/components/CollectionSaveModal.jsx:192"
+    "src/community/components/CollectionSaveModal.jsx:194"
   ],
   "Share this project or make it unlisted before adding it to a collection.": [
-    "src/community/components/CollectionSaveModal.jsx:198"
+    "src/community/components/CollectionSaveModal.jsx:200"
   ],
   "New collection": [
-    "src/community/components/CollectionSaveModal.jsx:203",
+    "src/community/components/CollectionSaveModal.jsx:205",
     "src/community/components/MyStuffSpaces.jsx:47",
     "src/community/pages/Org.jsx:225"
   ],
   "Collection name": [
-    "src/community/components/CollectionSaveModal.jsx:208"
+    "src/community/components/CollectionSaveModal.jsx:210"
   ],
   "Collection visibility": [
-    "src/community/components/CollectionSaveModal.jsx:217"
+    "src/community/components/CollectionSaveModal.jsx:216"
   ],
   "Creating…": [
-    "src/community/components/CollectionSaveModal.jsx:228",
-    "src/community/components/ProjectBranches.jsx:317",
+    "src/community/components/CollectionSaveModal.jsx:227",
+    "src/community/components/ProjectBranches.jsx:321",
     "src/community/components/classroom/ClassGroups.jsx:96",
     "src/community/pages/Classroom.jsx:349",
-    "src/community/pages/Spaces.jsx:349",
+    "src/community/pages/Spaces.jsx:355",
     "src/community/pages/manage/SharingTab.jsx:68"
   ],
   "Create and save": [
-    "src/community/components/CollectionSaveModal.jsx:231"
+    "src/community/components/CollectionSaveModal.jsx:230"
   ],
   "Create collection": [
-    "src/community/components/CollectionSaveModal.jsx:231"
+    "src/community/components/CollectionSaveModal.jsx:230"
   ],
   "Your collections": [
-    "src/community/components/CollectionSaveModal.jsx:239"
+    "src/community/components/CollectionSaveModal.jsx:238"
   ],
   "Bug report": [
     "src/community/components/CommentThread.jsx:32",
-    "src/community/pages/Roadmap.jsx:493"
+    "src/community/pages/Roadmap.jsx:506"
   ],
   "Suggestion": [
     "src/community/components/CommentThread.jsx:33"
@@ -1087,8 +1085,8 @@
     "src/community/components/CommentThread.jsx:179",
     "src/community/components/CommentThread.jsx:306",
     "src/community/components/PostComposer.jsx:303",
-    "src/community/components/SocialPost.jsx:622",
-    "src/community/components/SocialPost.jsx:738",
+    "src/community/components/SocialPost.jsx:621",
+    "src/community/components/SocialPost.jsx:736",
     "src/community/pages/project/IssueThread.jsx:277"
   ],
   "Comment actions": [
@@ -1101,7 +1099,7 @@
   ],
   "Unpin": [
     "src/community/components/CommentThread.jsx:213",
-    "src/community/components/SocialPost.jsx:508"
+    "src/community/components/SocialPost.jsx:507"
   ],
   "Pin to top": [
     "src/community/components/CommentThread.jsx:213"
@@ -1127,7 +1125,7 @@
   ],
   "Delete comment": [
     "src/community/components/CommentThread.jsx:251",
-    "src/community/components/CommentThread.jsx:1182",
+    "src/community/components/CommentThread.jsx:1185",
     "src/community/pages/Bounty.jsx:162",
     "src/community/pages/PullRequest.jsx:781"
   ],
@@ -1135,104 +1133,104 @@
     "src/community/components/CommentThread.jsx:306",
     "src/community/components/HomeSections.jsx:668",
     "src/community/components/PostComposer.jsx:303",
-    "src/community/pages/News.jsx:339",
+    "src/community/pages/News.jsx:341",
     "src/community/pages/Post.jsx:80"
   ],
   "Sign in to post": [
     "src/community/components/CommentThread.jsx:307"
   ],
   "Comment type": [
-    "src/community/components/CommentThread.jsx:338"
+    "src/community/components/CommentThread.jsx:339"
   ],
   "Donate credits to {value1}": [
-    "src/community/components/CommentThread.jsx:346"
+    "src/community/components/CommentThread.jsx:347"
   ],
   "Donation": [
-    "src/community/components/CommentThread.jsx:356"
-  ],
-  "Donation to {value1} in credits": [
     "src/community/components/CommentThread.jsx:357"
   ],
+  "Donation to {value1} in credits": [
+    "src/community/components/CommentThread.jsx:358"
+  ],
   "Enter a donation between 0.01 and 100000 credits.": [
-    "src/community/components/CommentThread.jsx:684"
+    "src/community/components/CommentThread.jsx:685"
   ],
   "Payment cancelled.": [
-    "src/community/components/CommentThread.jsx:715",
+    "src/community/components/CommentThread.jsx:716",
     "src/community/components/GameMarketplaceModal.jsx:157"
   ],
   "Could not post comment.": [
-    "src/community/components/CommentThread.jsx:716"
+    "src/community/components/CommentThread.jsx:717"
   ],
   "Could not delete comment.": [
-    "src/community/components/CommentThread.jsx:741"
+    "src/community/components/CommentThread.jsx:742"
   ],
   "Could not edit comment.": [
-    "src/community/components/CommentThread.jsx:769"
+    "src/community/components/CommentThread.jsx:770"
   ],
   "Could not react.": [
-    "src/community/components/CommentThread.jsx:799",
+    "src/community/components/CommentThread.jsx:800",
     "src/community/components/NewsItem.jsx:51"
   ],
   "Could not pin comment.": [
-    "src/community/components/CommentThread.jsx:824"
+    "src/community/components/CommentThread.jsx:825"
   ],
   "Could not update the issue.": [
-    "src/community/components/CommentThread.jsx:850",
+    "src/community/components/CommentThread.jsx:851",
     "src/community/pages/project/IssueThread.jsx:136"
   ],
   "Comments are turned off.": [
-    "src/community/components/CommentThread.jsx:919",
+    "src/community/components/CommentThread.jsx:920",
     "src/community/pages/ProjectCode.jsx:441",
     "src/community/pages/project/ProjectActivity.jsx:83"
   ],
   "Add a comment": [
-    "src/community/components/CommentThread.jsx:930",
     "src/community/components/CommentThread.jsx:931",
+    "src/community/components/CommentThread.jsx:932",
     "src/community/components/PostComposer.jsx:301"
   ],
   "Search comments": [
-    "src/community/components/CommentThread.jsx:951",
-    "src/community/components/CommentThread.jsx:952"
+    "src/community/components/CommentThread.jsx:952",
+    "src/community/components/CommentThread.jsx:953"
   ],
   "All types": [
-    "src/community/components/CommentThread.jsx:962",
-    "src/community/pages/Roadmap.jsx:509"
+    "src/community/components/CommentThread.jsx:963",
+    "src/community/pages/Roadmap.jsx:545"
   ],
   "Filter comments by type": [
-    "src/community/components/CommentThread.jsx:967"
+    "src/community/components/CommentThread.jsx:969"
   ],
   "Newest": [
-    "src/community/components/CommentThread.jsx:977",
+    "src/community/components/CommentThread.jsx:979",
     "src/community/pages/Themes.jsx:23",
-    "src/community/pages/admin/UserManager.jsx:113"
+    "src/community/pages/admin/UserManager.jsx:108"
   ],
   "Highest donations": [
-    "src/community/components/CommentThread.jsx:978"
+    "src/community/components/CommentThread.jsx:980"
   ],
   "Sort comments": [
-    "src/community/components/CommentThread.jsx:982"
+    "src/community/components/CommentThread.jsx:985"
   ],
   "Show 1 more reply": [
-    "src/community/components/CommentThread.jsx:1087"
+    "src/community/components/CommentThread.jsx:1090"
   ],
   "Show {value1} more replies": [
-    "src/community/components/CommentThread.jsx:1088"
+    "src/community/components/CommentThread.jsx:1091"
   ],
   "Hide replies": [
-    "src/community/components/CommentThread.jsx:1095"
+    "src/community/components/CommentThread.jsx:1098"
   ],
   "Reply to {value1}": [
-    "src/community/components/CommentThread.jsx:1108"
+    "src/community/components/CommentThread.jsx:1111"
   ],
   "Write a reply": [
-    "src/community/components/CommentThread.jsx:1109"
+    "src/community/components/CommentThread.jsx:1112"
   ],
   "Show {value1} more comments": [
-    "src/community/components/CommentThread.jsx:1123",
-    "src/community/components/CommentThread.jsx:1135"
+    "src/community/components/CommentThread.jsx:1126",
+    "src/community/components/CommentThread.jsx:1138"
   ],
   "Loading…": [
-    "src/community/components/CommentThread.jsx:1134",
+    "src/community/components/CommentThread.jsx:1137",
     "src/community/components/ListSkeleton.jsx:16",
     "src/community/components/MyStuffLibrary.jsx:105",
     "src/community/components/MyStuffProjects.jsx:399",
@@ -1242,56 +1240,56 @@
     "src/community/components/ui/StatusMessage.jsx:24",
     "src/community/pages/Explore.jsx:329",
     "src/community/pages/Following.jsx:67",
-    "src/community/pages/Profile.jsx:494",
+    "src/community/pages/Profile.jsx:495",
     "src/community/pages/Profile.jsx:722",
     "src/community/pages/Project.jsx:643",
     "src/community/pages/RemixTree.jsx:248",
     "src/community/pages/Search.jsx:221",
-    "src/community/pages/Spaces.jsx:393",
+    "src/community/pages/Spaces.jsx:399",
     "src/community/pages/Themes.jsx:185",
     "src/community/pages/admin/ExtensionManager.jsx:146"
   ],
   "Could not load more comments. Try again.": [
-    "src/community/components/CommentThread.jsx:1142"
+    "src/community/components/CommentThread.jsx:1145"
   ],
   "Loading comments…": [
-    "src/community/components/CommentThread.jsx:1149"
+    "src/community/components/CommentThread.jsx:1152"
   ],
   "Comments could not be loaded right now.": [
-    "src/community/components/CommentThread.jsx:1153"
+    "src/community/components/CommentThread.jsx:1156"
   ],
   "No matching comments": [
-    "src/community/components/CommentThread.jsx:1157"
+    "src/community/components/CommentThread.jsx:1160"
   ],
   "No comments match those filters.": [
-    "src/community/components/CommentThread.jsx:1158"
+    "src/community/components/CommentThread.jsx:1161"
   ],
   "No comments yet": [
-    "src/community/components/CommentThread.jsx:1162",
+    "src/community/components/CommentThread.jsx:1165",
     "src/community/pages/Bounty.jsx:165"
   ],
   "Be the first to leave a comment.": [
-    "src/community/components/CommentThread.jsx:1163"
+    "src/community/components/CommentThread.jsx:1166"
   ],
   "Delete comment?": [
-    "src/community/components/CommentThread.jsx:1181"
+    "src/community/components/CommentThread.jsx:1184"
   ],
   "Deleting…": [
-    "src/community/components/CommentThread.jsx:1184",
+    "src/community/components/CommentThread.jsx:1187",
     "src/community/components/NewsItem.jsx:132",
-    "src/community/pages/ManageSpace.jsx:822",
+    "src/community/pages/ManageSpace.jsx:830",
     "src/community/pages/MyStuff.jsx:1340",
     "src/community/pages/MyStuff.jsx:1356",
-    "src/community/pages/Settings.jsx:1003",
-    "src/community/pages/Settings.jsx:1018",
+    "src/community/pages/Settings.jsx:1007",
+    "src/community/pages/Settings.jsx:1022",
     "src/community/pages/Theme.jsx:219",
     "src/community/pages/project/ReviewPanel.jsx:221"
   ],
   "This comment will be deleted permanently.": [
-    "src/community/components/CommentThread.jsx:1191"
+    "src/community/components/CommentThread.jsx:1194"
   ],
   "This comment and its replies will be deleted permanently.": [
-    "src/community/components/CommentThread.jsx:1192"
+    "src/community/components/CommentThread.jsx:1195"
   ],
   "Costumes": [
     "src/community/components/DiffView.jsx:19"
@@ -1328,9 +1326,10 @@
   "Extensions": [
     "src/community/components/DiffView.jsx:240",
     "src/community/pages/Admin.jsx:40",
-    "src/community/pages/Roadmap.jsx:497",
+    "src/community/pages/Roadmap.jsx:524",
     "src/community/pages/admin/ExtensionManager.jsx:157",
-    "src/community/pages/admin/ExtensionManager.jsx:206"
+    "src/community/pages/admin/ExtensionManager.jsx:206",
+    "src/community/site-sections.js:102"
   ],
   "New in this commit.": [
     "src/community/components/DiffView.jsx:284"
@@ -1394,84 +1393,6 @@
     "src/community/components/DiffView.jsx:649",
     "src/community/pages/Notifications.jsx:732"
   ],
-  "Explore": [
-    "src/community/components/ExploreHeader.jsx:16",
-    "src/community/components/Footer.jsx:70",
-    "src/community/components/NavBar.jsx:674",
-    "src/community/components/NavBar.jsx:676"
-  ],
-  "Projects": [
-    "src/community/components/ExploreNav.jsx:10",
-    "src/community/components/HomeGames.jsx:107",
-    "src/community/components/MyStuffOverview.jsx:58",
-    "src/community/components/NavBar.jsx:40",
-    "src/community/components/classroom/ClassStudents.jsx:225",
-    "src/community/pages/Admin.jsx:39",
-    "src/community/pages/ClassroomStudent.jsx:96",
-    "src/community/pages/ClassroomStudent.jsx:105",
-    "src/community/pages/Collection.jsx:38",
-    "src/community/pages/ManageSpace.jsx:36",
-    "src/community/pages/ManageSpace.jsx:806",
-    "src/community/pages/Notifications.jsx:120",
-    "src/community/pages/Org.jsx:200",
-    "src/community/pages/PaidPerks.jsx:239",
-    "src/community/pages/Search.jsx:232",
-    "src/community/pages/Settings.jsx:76",
-    "src/community/pages/Settings.jsx:81",
-    "src/community/pages/Space.jsx:310",
-    "src/community/pages/Studio.jsx:85",
-    "src/community/pages/Studio.jsx:137",
-    "src/community/pages/admin/ProjectManager.jsx:115",
-    "src/community/pages/admin/StatsOverview.jsx:262",
-    "src/community/pages/admin/StatsOverview.jsx:468",
-    "src/community/pages/admin/StatsOverview.jsx:475",
-    "src/community/pages/admin/UserDetailCard.jsx:345",
-    "src/community/pages/admin/UserDetailCard.jsx:428"
-  ],
-  "Challenges": [
-    "src/community/components/ExploreNav.jsx:11",
-    "src/community/components/Footer.jsx:72",
-    "src/community/components/MyStuffSpaces.jsx:107",
-    "src/community/pages/Org.jsx:202",
-    "src/community/pages/Spaces.jsx:23"
-  ],
-  "Studios": [
-    "src/community/components/ExploreNav.jsx:12",
-    "src/community/components/Footer.jsx:71",
-    "src/community/components/MyStuffSpaces.jsx:96",
-    "src/community/pages/Org.jsx:201",
-    "src/community/pages/Spaces.jsx:22"
-  ],
-  "Collections": [
-    "src/community/components/ExploreNav.jsx:13",
-    "src/community/components/MyStuffSpaces.jsx:41",
-    "src/community/pages/MyStuff.jsx:225",
-    "src/community/pages/Org.jsx:203",
-    "src/community/pages/Spaces.jsx:24"
-  ],
-  "Creators": [
-    "src/community/components/ExploreNav.jsx:16"
-  ],
-  "Posts": [
-    "src/community/components/ExploreNav.jsx:17",
-    "src/community/components/ProfilePosts.jsx:261",
-    "src/community/pages/Profile.jsx:816"
-  ],
-  "Themes": [
-    "src/community/components/ExploreNav.jsx:20",
-    "src/community/components/Footer.jsx:73",
-    "src/community/components/MyStuffThemes.jsx:210",
-    "src/community/pages/MyStuff.jsx:227",
-    "src/community/pages/Profile.jsx:798"
-  ],
-  "Bounties": [
-    "src/community/components/ExploreNav.jsx:21",
-    "src/community/pages/project/ProjectActivity.jsx:40",
-    "src/community/pages/project/ProjectBounties.jsx:47"
-  ],
-  "Explore sections": [
-    "src/community/components/ExploreNav.jsx:39"
-  ],
   "by {value1}": [
     "src/community/components/FeaturedProject.jsx:51",
     "src/community/components/PostProjectCard.jsx:74",
@@ -1509,7 +1430,7 @@
     "src/community/components/FileBrowserTree.jsx:127"
   ],
   "MistWarp Classroom": [
-    "src/community/components/Footer.jsx:30",
+    "src/community/components/Footer.jsx:31",
     "src/community/components/classroom/ShareWithTeacher.jsx:26",
     "src/community/pages/ClassroomAbout.jsx:116",
     "src/community/pages/ClassroomClaim.jsx:59",
@@ -1517,138 +1438,121 @@
     "src/community/pages/Trust.jsx:66"
   ],
   "Build projects with your class.": [
-    "src/community/components/Footer.jsx:31"
+    "src/community/components/Footer.jsx:32"
   ],
   "Help and safety": [
-    "src/community/components/Footer.jsx:36",
-    "src/community/components/Footer.jsx:110"
+    "src/community/components/Footer.jsx:37",
+    "src/community/components/Footer.jsx:102"
   ],
   "Student data": [
-    "src/community/components/Footer.jsx:37"
+    "src/community/components/Footer.jsx:38"
   ],
   "Trust, privacy, and terms": [
-    "src/community/components/Footer.jsx:38",
-    "src/community/components/Footer.jsx:112",
-    "src/community/pages/Trust.jsx:34"
+    "src/community/components/Footer.jsx:39",
+    "src/community/components/Footer.jsx:111",
+    "src/community/pages/Trust.jsx:34",
+    "src/community/site-pages.js:88"
   ],
   "MistWarp is a mod of TurboWarp and Scratch. Not affiliated with Scratch or the Scratch Foundation.": [
-    "src/community/components/Footer.jsx:44",
-    "src/community/components/Footer.jsx:125"
+    "src/community/components/Footer.jsx:45",
+    "src/community/components/Footer.jsx:124"
   ],
   "MistWarp": [
-    "src/community/components/Footer.jsx:57",
-    "src/community/components/NavBar.jsx:510",
-    "src/community/components/NavBar.jsx:518",
+    "src/community/components/Footer.jsx:58",
+    "src/community/components/Footer.jsx:79",
+    "src/community/components/NavBar.jsx:583",
+    "src/community/components/NavBar.jsx:591",
     "src/community/components/RichText.jsx:132",
-    "src/community/pages/Roadmap.jsx:511"
+    "src/community/pages/Roadmap.jsx:567"
   ],
   "Build, share, and remix projects together.": [
-    "src/community/components/Footer.jsx:58"
-  ],
-  "Create": [
-    "src/community/components/Footer.jsx:64",
-    "src/community/components/NavBar.jsx:678",
-    "src/community/components/NavBar.jsx:680",
-    "src/community/pages/Spaces.jsx:349"
+    "src/community/components/Footer.jsx:59"
   ],
   "Editor": [
-    "src/community/components/Footer.jsx:65",
+    "src/community/components/Footer.jsx:80",
     "src/community/components/SharedProjects.jsx:18",
-    "src/community/pages/Roadmap.jsx:497",
+    "src/community/pages/Roadmap.jsx:522",
     "src/community/pages/manage/TeamTab.jsx:20"
   ],
   "My stuff": [
-    "src/community/components/Footer.jsx:66",
+    "src/community/components/Footer.jsx:81",
     "src/community/components/HomeHero.jsx:182",
-    "src/community/components/NavBar.jsx:608",
-    "src/community/components/NavBar.jsx:609",
-    "src/community/components/NavBar.jsx:702",
-    "src/community/components/NavBar.jsx:704",
+    "src/community/components/NavBar.jsx:676",
+    "src/community/components/NavBar.jsx:677",
+    "src/community/components/NavBar.jsx:783",
+    "src/community/components/NavBar.jsx:785",
     "src/community/pages/MyStuff.jsx:1277",
-    "src/community/pages/manage/ManageHeader.jsx:24"
-  ],
-  "Community": [
-    "src/community/components/Footer.jsx:69",
-    "src/community/pages/Challenge.jsx:806",
-    "src/community/pages/Roadmap.jsx:497",
-    "src/community/pages/Roadmap.jsx:511"
-  ],
-  "Leaderboard": [
-    "src/community/components/Footer.jsx:74"
-  ],
-  "Stats": [
-    "src/community/components/Footer.jsx:75"
-  ],
-  "Roadmap": [
-    "src/community/components/Footer.jsx:76",
-    "src/community/pages/Roadmap.jsx:478"
-  ],
-  "Compare with Scratch": [
-    "src/community/components/Footer.jsx:77"
-  ],
-  "Report a bug": [
-    "src/community/components/Footer.jsx:78"
-  ],
-  "Chat": [
-    "src/community/components/Footer.jsx:79"
-  ],
-  "Discord": [
-    "src/community/components/Footer.jsx:84",
-    "src/community/components/ProfileConnections.jsx:29"
-  ],
-  "More": [
-    "src/community/components/Footer.jsx:87"
+    "src/community/pages/manage/ManageHeader.jsx:24",
+    "src/community/site-pages.js:27"
   ],
   "Memberships": [
-    "src/community/components/Footer.jsx:88",
-    "src/community/components/NavBar.jsx:583",
-    "src/community/components/NavBar.jsx:584"
+    "src/community/components/Footer.jsx:82",
+    "src/community/components/NavBar.jsx:651",
+    "src/community/components/NavBar.jsx:652",
+    "src/community/site-pages.js:42"
   ],
   "Shop": [
-    "src/community/components/Footer.jsx:89",
+    "src/community/components/Footer.jsx:83",
     "src/community/components/ProfileWearing.jsx:28",
-    "src/community/pages/Shop.jsx:440"
+    "src/community/pages/Shop.jsx:440",
+    "src/community/site-pages.js:41"
   ],
   "Classroom for schools": [
-    "src/community/components/Footer.jsx:91"
+    "src/community/components/Footer.jsx:85",
+    "src/community/site-pages.js:96"
   ],
-  "Documentation": [
-    "src/community/components/Footer.jsx:93"
+  "Stats": [
+    "src/community/components/Footer.jsx:87",
+    "src/community/site-pages.js:75"
   ],
-  "Packager": [
-    "src/community/components/Footer.jsx:94"
+  "Compare with Scratch": [
+    "src/community/components/Footer.jsx:88",
+    "src/community/site-pages.js:79"
   ],
   "GitHub": [
-    "src/community/components/Footer.jsx:101",
+    "src/community/components/Footer.jsx:93",
     "src/community/components/ProfileConnections.jsx:30"
   ],
   "Rotur": [
-    "src/community/components/Footer.jsx:106"
+    "src/community/components/Footer.jsx:98"
   ],
   "Credits": [
-    "src/community/components/Footer.jsx:107",
+    "src/community/components/Footer.jsx:99",
     "src/community/components/ProjectInfoPanel.jsx:237",
     "src/community/pages/manage/DetailsTab.jsx:149"
   ],
   "Support": [
-    "src/community/components/Footer.jsx:111",
-    "src/community/pages/Support.jsx:101",
-    "src/community/pages/project/ProjectActions.jsx:199"
+    "src/community/components/Footer.jsx:103",
+    "src/community/pages/Support.jsx:102",
+    "src/community/pages/project/ProjectActions.jsx:199",
+    "src/community/site-pages.js:84"
+  ],
+  "Report a bug": [
+    "src/community/components/Footer.jsx:104",
+    "src/community/site-pages.js:83"
+  ],
+  "Chat": [
+    "src/community/components/Footer.jsx:105"
+  ],
+  "Discord": [
+    "src/community/components/Footer.jsx:110",
+    "src/community/components/ProfileConnections.jsx:29"
   ],
   "Student data in Classroom": [
-    "src/community/components/Footer.jsx:115"
+    "src/community/components/Footer.jsx:114"
   ],
   "Classroom terms": [
-    "src/community/components/Footer.jsx:116"
+    "src/community/components/Footer.jsx:115"
   ],
   "Service status": [
-    "src/community/components/Footer.jsx:119"
+    "src/community/components/Footer.jsx:118",
+    "src/community/site-pages.js:92"
   ],
   "Deployed {value1}": [
-    "src/community/components/Footer.jsx:128"
+    "src/community/components/Footer.jsx:127"
   ],
   "Version": [
-    "src/community/components/Footer.jsx:130"
+    "src/community/components/Footer.jsx:129"
   ],
   "This remix and {value1} changed the same files. Edit the text conflicts and choose which version of each asset to keep.": [
     "src/community/components/ForkStatus.jsx:20"
@@ -1714,8 +1618,8 @@
   ],
   "Sending…": [
     "src/community/components/FriendButton.jsx:128",
-    "src/community/components/ReportModal.jsx:120",
-    "src/community/pages/Support.jsx:147",
+    "src/community/components/ReportModal.jsx:121",
+    "src/community/pages/Support.jsx:160",
     "src/community/pages/project/ContributionPanel.jsx:219"
   ],
   "Add friend": [
@@ -1790,7 +1694,7 @@
   "Results": [
     "src/community/components/GifPicker.jsx:61",
     "src/community/pages/Challenge.jsx:693",
-    "src/community/pages/ManageSpace.jsx:769"
+    "src/community/pages/ManageSpace.jsx:777"
   ],
   "Popular GIFs": [
     "src/community/components/GifPicker.jsx:61"
@@ -1851,16 +1755,16 @@
     "src/community/pages/Collection.jsx:76",
     "src/community/pages/Org.jsx:318",
     "src/community/pages/Posts.jsx:143",
-    "src/community/pages/Profile.jsx:594",
+    "src/community/pages/Profile.jsx:595",
     "src/community/pages/Space.jsx:247",
     "src/community/pages/Studio.jsx:120",
-    "src/community/pages/admin/UserDetailCard.jsx:471"
+    "src/community/pages/admin/UserDetailCard.jsx:472"
   ],
   "Follow": [
     "src/community/components/HomeDiscovery.jsx:91",
     "src/community/pages/Collection.jsx:76",
     "src/community/pages/Org.jsx:318",
-    "src/community/pages/Profile.jsx:594",
+    "src/community/pages/Profile.jsx:595",
     "src/community/pages/Space.jsx:247"
   ],
   "Featured": [
@@ -1874,6 +1778,34 @@
   "New": [
     "src/community/components/HomeGames.jsx:97",
     "src/community/pages/Explore.jsx:24"
+  ],
+  "Projects": [
+    "src/community/components/HomeGames.jsx:107",
+    "src/community/components/MyStuffOverview.jsx:58",
+    "src/community/components/NavBar.jsx:61",
+    "src/community/components/classroom/ClassStudents.jsx:225",
+    "src/community/pages/Admin.jsx:39",
+    "src/community/pages/ClassroomStudent.jsx:96",
+    "src/community/pages/ClassroomStudent.jsx:105",
+    "src/community/pages/Collection.jsx:38",
+    "src/community/pages/ManageSpace.jsx:38",
+    "src/community/pages/ManageSpace.jsx:814",
+    "src/community/pages/Notifications.jsx:120",
+    "src/community/pages/Org.jsx:200",
+    "src/community/pages/PaidPerks.jsx:239",
+    "src/community/pages/Search.jsx:232",
+    "src/community/pages/Settings.jsx:77",
+    "src/community/pages/Settings.jsx:82",
+    "src/community/pages/Space.jsx:310",
+    "src/community/pages/Studio.jsx:85",
+    "src/community/pages/Studio.jsx:137",
+    "src/community/pages/admin/ProjectManager.jsx:115",
+    "src/community/pages/admin/StatsOverview.jsx:262",
+    "src/community/pages/admin/StatsOverview.jsx:468",
+    "src/community/pages/admin/StatsOverview.jsx:475",
+    "src/community/pages/admin/UserDetailCard.jsx:346",
+    "src/community/pages/admin/UserDetailCard.jsx:429",
+    "src/community/site-sections.js:10"
   ],
   "Browse all projects": [
     "src/community/components/HomeGames.jsx:109"
@@ -1896,10 +1828,10 @@
   ],
   "Sign in": [
     "src/community/components/HomeHero.jsx:137",
-    "src/community/components/NavBar.jsx:637",
-    "src/community/components/NavBar.jsx:639",
+    "src/community/components/NavBar.jsx:705",
     "src/community/components/NavBar.jsx:707",
-    "src/community/components/NavBar.jsx:709",
+    "src/community/components/NavBar.jsx:788",
+    "src/community/components/NavBar.jsx:790",
     "src/community/pages/ClassroomJoin.jsx:257"
   ],
   "Welcome back, {username}": [
@@ -1910,9 +1842,9 @@
     "src/community/components/HomeSections.jsx:122",
     "src/community/components/HomeWorkspace.jsx:61",
     "src/community/components/MyStuffProjects.jsx:209",
-    "src/community/components/NavBar.jsx:526",
-    "src/community/components/NavBar.jsx:678",
-    "src/community/components/NavBar.jsx:680",
+    "src/community/components/NavBar.jsx:599",
+    "src/community/components/NavBar.jsx:759",
+    "src/community/components/NavBar.jsx:761",
     "src/community/pages/MyStuff.jsx:1297"
   ],
   "Continue editing": [
@@ -2046,7 +1978,7 @@
     "src/community/components/NewsParts.jsx:20",
     "src/community/components/PostComposer.jsx:78",
     "src/community/components/PostComposer.jsx:463",
-    "src/community/pages/News.jsx:249"
+    "src/community/pages/News.jsx:248"
   ],
   "Media": [
     "src/community/components/HomeSections.jsx:534",
@@ -2055,11 +1987,11 @@
   ],
   "Unlike post": [
     "src/community/components/HomeSections.jsx:576",
-    "src/community/components/SocialPost.jsx:677"
+    "src/community/components/SocialPost.jsx:675"
   ],
   "Like post": [
     "src/community/components/HomeSections.jsx:576",
-    "src/community/components/SocialPost.jsx:677"
+    "src/community/components/SocialPost.jsx:675"
   ],
   "{value1, plural, one {# like} other {# likes}}": [
     "src/community/components/HomeSections.jsx:577"
@@ -2105,28 +2037,28 @@
     "src/community/pages/PaidPerks.jsx:214"
   ],
   "settings.language": [
-    "src/community/components/LanguagePicker.jsx:9"
+    "src/community/components/LanguagePicker.jsx:10"
   ],
   "Use browser language": [
-    "src/community/components/LanguagePicker.jsx:13",
+    "src/community/components/LanguagePicker.jsx:15",
     "src/community/i18n.jsx:13"
   ],
   "Loading language…": [
-    "src/community/components/LanguagePicker.jsx:17"
+    "src/community/components/LanguagePicker.jsx:20"
   ],
   "Could not load this language. Your current language is still active.": [
-    "src/community/components/LanguagePicker.jsx:19"
+    "src/community/components/LanguagePicker.jsx:22"
   ],
   "Try again": [
-    "src/community/components/LanguagePicker.jsx:20",
-    "src/community/components/OrgMoveRow.jsx:38",
+    "src/community/components/LanguagePicker.jsx:23",
+    "src/community/components/OrgMoveRow.jsx:39",
     "src/community/components/RouteErrorBoundary.jsx:26",
     "src/community/components/ui/StatusMessage.jsx:26",
     "src/community/pages/Notifications.jsx:772",
     "src/community/pages/Random.jsx:56",
-    "src/community/pages/Settings.jsx:725",
-    "src/community/pages/Settings.jsx:787",
-    "src/community/pages/Spaces.jsx:341"
+    "src/community/pages/Settings.jsx:729",
+    "src/community/pages/Settings.jsx:791",
+    "src/community/pages/Spaces.jsx:347"
   ],
   "Could not check who is online. Retrying…": [
     "src/community/components/LiveProjectSession.jsx:47"
@@ -2165,14 +2097,15 @@
   ],
   "by {user}": [
     "src/community/components/MyStuffLibrary.jsx:58",
-    "src/community/components/NavBar.jsx:49",
+    "src/community/components/NavBar.jsx:70",
+    "src/community/components/NavBar.jsx:118",
     "src/community/components/PlaytimeLibrary.jsx:75",
     "src/community/components/ProjectCard.jsx:45",
     "src/community/components/SpaceProjectPicker.jsx:233",
     "src/community/pages/Challenge.jsx:435",
     "src/community/pages/Challenge.jsx:559",
     "src/community/pages/Challenge.jsx:574",
-    "src/community/pages/ManageSpace.jsx:811",
+    "src/community/pages/ManageSpace.jsx:819",
     "src/community/pages/Profile.jsx:776"
   ],
   "Hidden from your profile": [
@@ -2268,7 +2201,7 @@
     "src/community/pages/MyStuff.jsx:229",
     "src/community/pages/PaidPerks.jsx:239",
     "src/community/pages/admin/QuotaTile.jsx:15",
-    "src/community/pages/admin/UserDetailCard.jsx:423"
+    "src/community/pages/admin/UserDetailCard.jsx:424"
   ],
   "Manage storage": [
     "src/community/components/MyStuffOverview.jsx:124"
@@ -2294,7 +2227,8 @@
   "Wallet": [
     "src/community/components/MyStuffOverview.jsx:155",
     "src/community/components/ShopBalance.jsx:136",
-    "src/community/pages/Wallet.jsx:171"
+    "src/community/pages/Wallet.jsx:171",
+    "src/community/site-pages.js:40"
   ],
   "Open wallet": [
     "src/community/components/MyStuffOverview.jsx:156"
@@ -2307,15 +2241,15 @@
   ],
   "All projects": [
     "src/community/components/MyStuffProjects.jsx:27",
-    "src/community/pages/Settings.jsx:69"
+    "src/community/pages/Settings.jsx:70"
   ],
   "Shared": [
     "src/community/components/MyStuffProjects.jsx:28",
     "src/community/components/MyStuffProjects.jsx:302",
-    "src/community/components/VisibilityMenu.jsx:8",
+    "src/community/components/VisibilityMenu.jsx:14",
     "src/community/pages/admin/ProjectManager.jsx:148",
     "src/community/pages/admin/StatsOverview.jsx:294",
-    "src/community/pages/admin/UserDetailCard.jsx:505",
+    "src/community/pages/admin/UserDetailCard.jsx:506",
     "src/community/pages/manage/ManageHeader.jsx:17",
     "src/community/pages/manage/SharingTab.jsx:101"
   ],
@@ -2331,12 +2265,12 @@
   "Name": [
     "src/community/components/MyStuffProjects.jsx:36",
     "src/community/components/classroom/ClassStudents.jsx:222",
-    "src/community/pages/ManageSpace.jsx:668",
-    "src/community/pages/ManageSpace.jsx:743",
-    "src/community/pages/Spaces.jsx:274",
+    "src/community/pages/ManageSpace.jsx:670",
+    "src/community/pages/ManageSpace.jsx:751",
+    "src/community/pages/Spaces.jsx:276",
     "src/community/pages/Theme.jsx:243",
     "src/community/pages/Themes.jsx:221",
-    "src/community/pages/admin/UserManager.jsx:114"
+    "src/community/pages/admin/UserManager.jsx:109"
   ],
   "Most played": [
     "src/community/components/MyStuffProjects.jsx:37",
@@ -2352,7 +2286,7 @@
   ],
   "Open in editor": [
     "src/community/components/MyStuffProjects.jsx:99",
-    "src/community/components/ProjectBranches.jsx:114",
+    "src/community/components/ProjectBranches.jsx:115",
     "src/community/pages/ClassroomStudent.jsx:121",
     "src/community/pages/MyStuff.jsx:1003",
     "src/community/pages/manage/ManageHeader.jsx:47",
@@ -2428,9 +2362,9 @@
   ],
   "Done": [
     "src/community/components/MyStuffProjects.jsx:233",
-    "src/community/components/ReportModal.jsx:113",
+    "src/community/components/ReportModal.jsx:114",
     "src/community/components/classroom/CredentialsResult.jsx:48",
-    "src/community/pages/Roadmap.jsx:34",
+    "src/community/pages/Roadmap.jsx:35",
     "src/community/pages/manage/FeedbackTab.jsx:42",
     "src/community/pages/project/IssueThread.jsx:208"
   ],
@@ -2481,7 +2415,7 @@
   ],
   "Manage {value1}": [
     "src/community/components/MyStuffProjects.jsx:347",
-    "src/community/pages/ManageSpace.jsx:633"
+    "src/community/pages/ManageSpace.jsx:635"
   ],
   "Open {value1} in the editor": [
     "src/community/components/MyStuffProjects.jsx:353"
@@ -2517,6 +2451,13 @@
     "src/community/pages/Profile.jsx:728",
     "src/community/pages/Search.jsx:130"
   ],
+  "Collections": [
+    "src/community/components/MyStuffSpaces.jsx:41",
+    "src/community/pages/MyStuff.jsx:225",
+    "src/community/pages/Org.jsx:203",
+    "src/community/pages/Spaces.jsx:26",
+    "src/community/site-sections.js:37"
+  ],
   "Your project collections.": [
     "src/community/components/MyStuffSpaces.jsx:42"
   ],
@@ -2525,10 +2466,10 @@
   ],
   "Spaces": [
     "src/community/components/MyStuffSpaces.jsx:54",
-    "src/community/components/NavBar.jsx:72",
+    "src/community/components/NavBar.jsx:93",
     "src/community/pages/MyStuff.jsx:226",
     "src/community/pages/Search.jsx:234",
-    "src/community/pages/admin/UserDetailCard.jsx:479"
+    "src/community/pages/admin/UserDetailCard.jsx:480"
   ],
   "Studios you curate or follow, and challenges you host, join, judge, or follow.": [
     "src/community/components/MyStuffSpaces.jsx:55"
@@ -2546,12 +2487,24 @@
   "Collections you create show up here.": [
     "src/community/components/MyStuffSpaces.jsx:85"
   ],
+  "Studios": [
+    "src/community/components/MyStuffSpaces.jsx:96",
+    "src/community/pages/Org.jsx:201",
+    "src/community/pages/Spaces.jsx:24",
+    "src/community/site-sections.js:30"
+  ],
   "No studios yet": [
     "src/community/components/MyStuffSpaces.jsx:99",
     "src/community/pages/Org.jsx:212"
   ],
   "You do not have any studios yet.": [
     "src/community/components/MyStuffSpaces.jsx:100"
+  ],
+  "Challenges": [
+    "src/community/components/MyStuffSpaces.jsx:107",
+    "src/community/pages/Org.jsx:202",
+    "src/community/pages/Spaces.jsx:25",
+    "src/community/site-sections.js:23"
   ],
   "Find a challenge": [
     "src/community/components/MyStuffSpaces.jsx:108"
@@ -2657,14 +2610,14 @@
   "Apply": [
     "src/community/components/MyStuffThemes.jsx:142",
     "src/community/pages/Profile.jsx:935",
-    "src/community/pages/admin/UserDetailCard.jsx:627"
+    "src/community/pages/admin/UserDetailCard.jsx:629"
   ],
   "Remove {value1}": [
     "src/community/components/MyStuffThemes.jsx:146",
     "src/community/components/classroom/ClassSettings.jsx:266",
     "src/community/pages/ClassroomSchool.jsx:96",
     "src/community/pages/Commit.jsx:542",
-    "src/community/pages/ManageSpace.jsx:743",
+    "src/community/pages/ManageSpace.jsx:751",
     "src/community/pages/manage/TeamTab.jsx:69"
   ],
   "Create a theme": [
@@ -2696,6 +2649,13 @@
   ],
   "Share your current theme with the Scratch Theme community.": [
     "src/community/components/MyStuffThemes.jsx:202"
+  ],
+  "Themes": [
+    "src/community/components/MyStuffThemes.jsx:210",
+    "src/community/components/NavBar.jsx:109",
+    "src/community/pages/MyStuff.jsx:227",
+    "src/community/pages/Profile.jsx:798",
+    "src/community/site-sections.js:95"
   ],
   "Your saved themes live here. Discover more on Scratch Theme.": [
     "src/community/components/MyStuffThemes.jsx:211"
@@ -2731,7 +2691,7 @@
     "src/community/components/MyStuffTrash.jsx:38",
     "src/community/components/perks/PerkToys.jsx:148",
     "src/community/pages/admin/ProjectManager.jsx:153",
-    "src/community/pages/admin/UserDetailCard.jsx:519",
+    "src/community/pages/admin/UserDetailCard.jsx:520",
     "src/community/pages/project/ProjectNotices.jsx:57"
   ],
   "More for {value1}": [
@@ -2758,55 +2718,58 @@
     "src/community/components/MyStuffTrash.jsx:72"
   ],
   "Studio": [
-    "src/community/components/NavBar.jsx:27"
+    "src/community/components/NavBar.jsx:32"
   ],
   "Challenge": [
-    "src/community/components/NavBar.jsx:28"
+    "src/community/components/NavBar.jsx:33"
   ],
   "Collection": [
-    "src/community/components/NavBar.jsx:29"
+    "src/community/components/NavBar.jsx:34"
   ],
   "Space": [
-    "src/community/components/NavBar.jsx:30"
+    "src/community/components/NavBar.jsx:35"
+  ],
+  "Go to": [
+    "src/community/components/NavBar.jsx:45"
   ],
   "People": [
-    "src/community/components/NavBar.jsx:56",
+    "src/community/components/NavBar.jsx:77",
     "src/community/pages/Search.jsx:233"
   ],
   " followers, ": [
-    "src/community/components/NavBar.jsx:65"
+    "src/community/components/NavBar.jsx:86"
   ],
   " projects": [
-    "src/community/components/NavBar.jsx:65"
+    "src/community/components/NavBar.jsx:86"
   ],
   " by ": [
-    "src/community/components/NavBar.jsx:81"
+    "src/community/components/NavBar.jsx:102"
   ],
   "See all results for \"{value1}\"": [
-    "src/community/components/NavBar.jsx:93"
+    "src/community/components/NavBar.jsx:130"
   ],
   "Searching…": [
-    "src/community/components/NavBar.jsx:172",
+    "src/community/components/NavBar.jsx:210",
     "src/community/components/SpaceProjectPicker.jsx:205",
-    "src/community/pages/ManageSpace.jsx:762",
-    "src/community/pages/ManageSpace.jsx:783",
+    "src/community/pages/ManageSpace.jsx:770",
+    "src/community/pages/ManageSpace.jsx:791",
     "src/community/pages/Search.jsx:211",
     "src/community/pages/Search.jsx:303"
   ],
   "Could not load quick results. Press Enter to search.": [
-    "src/community/components/NavBar.jsx:173"
+    "src/community/components/NavBar.jsx:211"
   ],
   "No quick matches. Press Enter to search everything.": [
-    "src/community/components/NavBar.jsx:174"
+    "src/community/components/NavBar.jsx:212"
   ],
   "My class": [
-    "src/community/components/NavBar.jsx:241",
-    "src/community/components/NavBar.jsx:529",
-    "src/community/components/NavBar.jsx:697",
-    "src/community/components/NavBar.jsx:699"
+    "src/community/components/NavBar.jsx:281",
+    "src/community/components/NavBar.jsx:603",
+    "src/community/components/NavBar.jsx:778",
+    "src/community/components/NavBar.jsx:780"
   ],
   "Classroom": [
-    "src/community/components/NavBar.jsx:241",
+    "src/community/components/NavBar.jsx:281",
     "src/community/pages/Classroom.jsx:404",
     "src/community/pages/Classroom.jsx:532",
     "src/community/pages/Classroom.jsx:551",
@@ -2817,53 +2780,60 @@
     "src/community/pages/ClassroomSchool.jsx:237"
   ],
   "nav.main": [
-    "src/community/components/NavBar.jsx:522"
-  ],
-  "nav.create": [
-    "src/community/components/NavBar.jsx:534"
-  ],
-  "nav.explore": [
-    "src/community/components/NavBar.jsx:542"
-  ],
-  "nav.random": [
-    "src/community/components/NavBar.jsx:549"
+    "src/community/components/NavBar.jsx:596",
+    "src/community/components/NavBar.jsx:607"
   ],
   "nav.search": [
-    "src/community/components/NavBar.jsx:574",
-    "src/community/components/NavBar.jsx:666"
+    "src/community/components/NavBar.jsx:636",
+    "src/community/components/NavBar.jsx:738"
+  ],
+  "nav.create": [
+    "src/community/components/NavBar.jsx:642",
+    "src/community/components/NavBar.jsx:644"
   ],
   "Notifications": [
-    "src/community/components/NavBar.jsx:595",
-    "src/community/components/NavBar.jsx:596",
-    "src/community/components/NavBar.jsx:687",
-    "src/community/components/NavBar.jsx:693",
+    "src/community/components/NavBar.jsx:663",
+    "src/community/components/NavBar.jsx:664",
+    "src/community/components/NavBar.jsx:768",
+    "src/community/components/NavBar.jsx:774",
     "src/community/pages/Notifications.jsx:753",
-    "src/community/pages/Settings.jsx:102",
-    "src/community/pages/Settings.jsx:672"
+    "src/community/pages/Settings.jsx:103",
+    "src/community/pages/Settings.jsx:676",
+    "src/community/site-pages.js:35"
   ],
   "Notifications ({value1} unread)": [
-    "src/community/components/NavBar.jsx:596",
-    "src/community/components/NavBar.jsx:687"
+    "src/community/components/NavBar.jsx:664",
+    "src/community/components/NavBar.jsx:768"
   ],
   "Signing in…": [
-    "src/community/components/NavBar.jsx:636",
+    "src/community/components/NavBar.jsx:704",
     "src/community/pages/ClassroomJoin.jsx:254"
   ],
   "Signing in": [
-    "src/community/components/NavBar.jsx:637"
+    "src/community/components/NavBar.jsx:705"
   ],
   "Search": [
-    "src/community/components/NavBar.jsx:665",
+    "src/community/components/NavBar.jsx:737",
     "src/community/components/SpaceProjectPicker.jsx:187",
     "src/community/components/SpaceProjectPicker.jsx:205",
     "src/community/pages/admin/ProjectManager.jsx:126"
   ],
   "Mobile navigation": [
-    "src/community/components/NavBar.jsx:669"
+    "src/community/components/NavBar.jsx:741"
   ],
   "Home": [
-    "src/community/components/NavBar.jsx:670",
-    "src/community/components/NavBar.jsx:672"
+    "src/community/components/NavBar.jsx:742",
+    "src/community/components/NavBar.jsx:744"
+  ],
+  "Browse": [
+    "src/community/components/NavBar.jsx:753",
+    "src/community/components/NavBar.jsx:756",
+    "src/community/site-sections.js:16"
+  ],
+  "Create": [
+    "src/community/components/NavBar.jsx:759",
+    "src/community/components/NavBar.jsx:761",
+    "src/community/pages/Spaces.jsx:355"
   ],
   "Kinds of post": [
     "src/community/components/NewsFeed.jsx:114"
@@ -2877,7 +2847,7 @@
   ],
   "Couldn't load news.": [
     "src/community/components/NewsFeed.jsx:141",
-    "src/community/pages/News.jsx:326"
+    "src/community/pages/News.jsx:328"
   ],
   "News from MistWarp will show up here.": [
     "src/community/components/NewsFeed.jsx:144"
@@ -2900,12 +2870,12 @@
   "Release": [
     "src/community/components/NewsItem.jsx:109",
     "src/community/components/NewsParts.jsx:18",
-    "src/community/pages/News.jsx:247"
+    "src/community/pages/News.jsx:246"
   ],
   "Event": [
     "src/community/components/NewsItem.jsx:110",
     "src/community/components/NewsParts.jsx:19",
-    "src/community/pages/News.jsx:248"
+    "src/community/pages/News.jsx:247"
   ],
   "Open link": [
     "src/community/components/NewsItem.jsx:116"
@@ -2924,19 +2894,19 @@
   ],
   "Edit {value1}": [
     "src/community/components/NewsItem.jsx:157",
-    "src/community/pages/News.jsx:370"
+    "src/community/pages/News.jsx:372"
   ],
   "Restore {value1}": [
     "src/community/components/NewsItem.jsx:169",
-    "src/community/pages/News.jsx:377"
+    "src/community/pages/News.jsx:379"
   ],
   "Archive {value1}": [
     "src/community/components/NewsItem.jsx:170",
-    "src/community/pages/News.jsx:378"
+    "src/community/pages/News.jsx:380"
   ],
   "Delete {value1}": [
     "src/community/components/NewsItem.jsx:181",
-    "src/community/components/ProjectBranches.jsx:430",
+    "src/community/components/ProjectBranches.jsx:438",
     "src/community/components/classroom/ClassGroups.jsx:215"
   ],
   "By": [
@@ -2944,7 +2914,7 @@
   ],
   "Published {value1}": [
     "src/community/components/NewsItem.jsx:203",
-    "src/community/pages/ManageSpace.jsx:770"
+    "src/community/pages/ManageSpace.jsx:778"
   ],
   "Updated {value1}": [
     "src/community/components/NewsItem.jsx:205",
@@ -2990,7 +2960,7 @@
     "src/community/pages/Classroom.jsx:368",
     "src/community/pages/ClassroomClass.jsx:108",
     "src/community/pages/ClassroomSchool.jsx:283",
-    "src/community/pages/News.jsx:352"
+    "src/community/pages/News.jsx:354"
   ],
   "Liked by {value1}": [
     "src/community/components/NewsItem.jsx:298"
@@ -3004,12 +2974,12 @@
   ],
   "Update": [
     "src/community/components/NewsParts.jsx:17",
-    "src/community/pages/News.jsx:246"
+    "src/community/pages/News.jsx:245"
   ],
   "General": [
     "src/community/components/NewsParts.jsx:21",
-    "src/community/pages/ManageSpace.jsx:34",
-    "src/community/pages/News.jsx:250"
+    "src/community/pages/ManageSpace.jsx:36",
+    "src/community/pages/News.jsx:249"
   ],
   "the space": [
     "src/community/components/NewsParts.jsx:147"
@@ -3021,28 +2991,28 @@
     "src/community/components/OrgLabel.jsx:16"
   ],
   "Your account (@{username})": [
-    "src/community/components/OrgMoveRow.jsx:27"
+    "src/community/components/OrgMoveRow.jsx:28"
   ],
   "Loading your organisations…": [
-    "src/community/components/OrgMoveRow.jsx:33"
+    "src/community/components/OrgMoveRow.jsx:34"
   ],
   "Could not load your organisations.": [
-    "src/community/components/OrgMoveRow.jsx:36"
+    "src/community/components/OrgMoveRow.jsx:37"
   ],
   "Other organisations you can publish for will appear here.": [
-    "src/community/components/OrgMoveRow.jsx:47"
-  ],
-  "Organisations you can publish for will appear here.": [
     "src/community/components/OrgMoveRow.jsx:48"
   ],
+  "Organisations you can publish for will appear here.": [
+    "src/community/components/OrgMoveRow.jsx:49"
+  ],
   "Create an organisation on Rotur": [
-    "src/community/components/OrgMoveRow.jsx:50"
+    "src/community/components/OrgMoveRow.jsx:51"
   ],
   "Move to": [
-    "src/community/components/OrgMoveRow.jsx:63"
+    "src/community/components/OrgMoveRow.jsx:62"
   ],
   "Choose where to move it": [
-    "src/community/components/OrgMoveRow.jsx:66"
+    "src/community/components/OrgMoveRow.jsx:65"
   ],
   "Move": [
     "src/community/components/OrgMoveRow.jsx:70",
@@ -3120,7 +3090,7 @@
   "Post your reply": [
     "src/community/components/PostComposer.jsx:300",
     "src/community/components/PostComposer.jsx:343",
-    "src/community/components/SocialPost.jsx:730"
+    "src/community/components/SocialPost.jsx:728"
   ],
   "Add another post": [
     "src/community/components/PostComposer.jsx:302"
@@ -3144,7 +3114,7 @@
   "Option {value1}": [
     "src/community/components/PostComposer.jsx:395",
     "src/community/components/PostComposer.jsx:396",
-    "src/community/pages/News.jsx:282"
+    "src/community/pages/News.jsx:284"
   ],
   "Remove option {value1}": [
     "src/community/components/PostComposer.jsx:408"
@@ -3154,7 +3124,7 @@
   ],
   "Add option": [
     "src/community/components/PostComposer.jsx:419",
-    "src/community/pages/News.jsx:301"
+    "src/community/pages/News.jsx:303"
   ],
   "Publish at": [
     "src/community/components/PostComposer.jsx:427"
@@ -3170,8 +3140,8 @@
   ],
   "Schedule": [
     "src/community/components/PostComposer.jsx:471",
-    "src/community/pages/ManageSpace.jsx:42",
-    "src/community/pages/ManageSpace.jsx:698"
+    "src/community/pages/ManageSpace.jsx:44",
+    "src/community/pages/ManageSpace.jsx:706"
   ],
   "Add to thread": [
     "src/community/components/PostComposer.jsx:478"
@@ -3228,7 +3198,7 @@
   ],
   "Sign in to reply": [
     "src/community/components/PostThread.jsx:141",
-    "src/community/components/SocialPost.jsx:740"
+    "src/community/components/SocialPost.jsx:738"
   ],
   "Sort replies": [
     "src/community/components/PostThread.jsx:148"
@@ -3247,11 +3217,11 @@
   "No replies yet": [
     "src/community/components/PostThread.jsx:191",
     "src/community/components/ProfilePosts.jsx:137",
-    "src/community/components/SocialPost.jsx:765"
+    "src/community/components/SocialPost.jsx:763"
   ],
   "Be the first to reply.": [
     "src/community/components/PostThread.jsx:192",
-    "src/community/components/SocialPost.jsx:766"
+    "src/community/components/SocialPost.jsx:764"
   ],
   "Show more replies": [
     "src/community/components/PostThread.jsx:197",
@@ -3437,6 +3407,11 @@
   "Show posts or replies": [
     "src/community/components/ProfilePosts.jsx:257"
   ],
+  "Posts": [
+    "src/community/components/ProfilePosts.jsx:261",
+    "src/community/pages/Profile.jsx:816",
+    "src/community/site-sections.js:59"
+  ],
   "No posts yet": [
     "src/community/components/ProfilePosts.jsx:268"
   ],
@@ -3466,147 +3441,147 @@
     "src/community/pages/Shop.jsx:78"
   ],
   "Could not load branches.": [
-    "src/community/components/ProjectBranches.jsx:59"
+    "src/community/components/ProjectBranches.jsx:60"
   ],
   "Merged {value1} into {value2}.": [
-    "src/community/components/ProjectBranches.jsx:102"
+    "src/community/components/ProjectBranches.jsx:103"
   ],
   "Commit your saved changes before merging branches.": [
-    "src/community/components/ProjectBranches.jsx:112"
+    "src/community/components/ProjectBranches.jsx:113"
   ],
   "A branch changed while you were merging. Merge again to include the latest changes.": [
-    "src/community/components/ProjectBranches.jsx:120"
+    "src/community/components/ProjectBranches.jsx:121"
   ],
   "Only project owners and maintainers can merge branches.": [
-    "src/community/components/ProjectBranches.jsx:126"
+    "src/community/components/ProjectBranches.jsx:127"
   ],
   "One of these branches no longer exists.": [
-    "src/community/components/ProjectBranches.jsx:134"
+    "src/community/components/ProjectBranches.jsx:135"
   ],
   "{value1} is already included in {value2}.": [
-    "src/community/components/ProjectBranches.jsx:155"
+    "src/community/components/ProjectBranches.jsx:156"
   ],
   "Could not merge the branches.": [
-    "src/community/components/ProjectBranches.jsx:166"
+    "src/community/components/ProjectBranches.jsx:167"
   ],
   "Resolve the conflict in {value1}.": [
-    "src/community/components/ProjectBranches.jsx:181",
+    "src/community/components/ProjectBranches.jsx:182",
     "src/community/pages/PullRequest.jsx:537",
     "src/community/use-remix-sync.js:142"
   ],
   "Choose a version for {value1}.": [
-    "src/community/components/ProjectBranches.jsx:186",
+    "src/community/components/ProjectBranches.jsx:187",
     "src/community/pages/PullRequest.jsx:542",
     "src/community/use-remix-sync.js:147"
   ],
   "Could not resolve the merge.": [
-    "src/community/components/ProjectBranches.jsx:191"
+    "src/community/components/ProjectBranches.jsx:192"
   ],
   "Created {value1} from {value2}.": [
-    "src/community/components/ProjectBranches.jsx:223"
+    "src/community/components/ProjectBranches.jsx:224"
   ],
   "Could not create the branch.": [
-    "src/community/components/ProjectBranches.jsx:227"
+    "src/community/components/ProjectBranches.jsx:228"
   ],
   "Renamed {value1} to {value2}.": [
-    "src/community/components/ProjectBranches.jsx:253"
+    "src/community/components/ProjectBranches.jsx:254"
   ],
   "Could not rename the branch.": [
-    "src/community/components/ProjectBranches.jsx:257"
+    "src/community/components/ProjectBranches.jsx:258"
   ],
   "Deleted {value1}.": [
-    "src/community/components/ProjectBranches.jsx:273"
+    "src/community/components/ProjectBranches.jsx:274"
   ],
   "Could not delete the branch.": [
-    "src/community/components/ProjectBranches.jsx:277"
+    "src/community/components/ProjectBranches.jsx:278"
   ],
   "Loading branches…": [
-    "src/community/components/ProjectBranches.jsx:288"
+    "src/community/components/ProjectBranches.jsx:289"
   ],
   "Branches": [
-    "src/community/components/ProjectBranches.jsx:294",
+    "src/community/components/ProjectBranches.jsx:295",
     "src/community/pages/ProjectCode.jsx:279",
     "src/community/pages/project/VersionControlPanel.jsx:23"
   ],
   "Each branch points to its latest saved project version.": [
-    "src/community/components/ProjectBranches.jsx:295"
+    "src/community/components/ProjectBranches.jsx:296"
   ],
   "New branch name": [
-    "src/community/components/ProjectBranches.jsx:301"
+    "src/community/components/ProjectBranches.jsx:302"
   ],
   "feature-name": [
-    "src/community/components/ProjectBranches.jsx:306"
+    "src/community/components/ProjectBranches.jsx:307"
   ],
   "Start from": [
-    "src/community/components/ProjectBranches.jsx:312"
+    "src/community/components/ProjectBranches.jsx:313"
   ],
   "Create branch": [
-    "src/community/components/ProjectBranches.jsx:319"
+    "src/community/components/ProjectBranches.jsx:323"
   ],
   "Merge": [
-    "src/community/components/ProjectBranches.jsx:328"
+    "src/community/components/ProjectBranches.jsx:332"
   ],
   "into": [
-    "src/community/components/ProjectBranches.jsx:333"
+    "src/community/components/ProjectBranches.jsx:339"
   ],
   "Target branch": [
-    "src/community/components/ProjectBranches.jsx:335"
+    "src/community/components/ProjectBranches.jsx:341"
   ],
   "Merging…": [
-    "src/community/components/ProjectBranches.jsx:340",
-    "src/community/components/ProjectBranches.jsx:363",
+    "src/community/components/ProjectBranches.jsx:348",
+    "src/community/components/ProjectBranches.jsx:371",
     "src/community/pages/PullRequest.jsx:833",
     "src/community/pages/PullRequest.jsx:903"
   ],
   "Merge branches": [
-    "src/community/components/ProjectBranches.jsx:342"
+    "src/community/components/ProjectBranches.jsx:350"
   ],
   "The project switches to the target branch after the merge.": [
-    "src/community/components/ProjectBranches.jsx:345"
+    "src/community/components/ProjectBranches.jsx:353"
   ],
   "Resolve merge conflicts": [
-    "src/community/components/ProjectBranches.jsx:355",
+    "src/community/components/ProjectBranches.jsx:363",
     "src/community/pages/PullRequest.jsx:895"
   ],
   "Edit text conflicts and choose which branch to keep for assets.": [
-    "src/community/components/ProjectBranches.jsx:356"
+    "src/community/components/ProjectBranches.jsx:364"
   ],
   "Keep {value1}": [
-    "src/community/components/ProjectBranches.jsx:359"
+    "src/community/components/ProjectBranches.jsx:367"
   ],
   "Use {value1}": [
-    "src/community/components/ProjectBranches.jsx:360"
+    "src/community/components/ProjectBranches.jsx:368"
   ],
   "Save resolutions and merge": [
-    "src/community/components/ProjectBranches.jsx:361",
+    "src/community/components/ProjectBranches.jsx:369",
     "src/community/pages/PullRequest.jsx:901"
   ],
   "New name for {value1}": [
-    "src/community/components/ProjectBranches.jsx:401"
+    "src/community/components/ProjectBranches.jsx:409"
   ],
   "Save branch name": [
-    "src/community/components/ProjectBranches.jsx:405"
+    "src/community/components/ProjectBranches.jsx:413"
   ],
   "Cancel rename": [
-    "src/community/components/ProjectBranches.jsx:406"
+    "src/community/components/ProjectBranches.jsx:414"
   ],
   "Rename {value1}": [
-    "src/community/components/ProjectBranches.jsx:418"
+    "src/community/components/ProjectBranches.jsx:426"
   ],
   "Delete?": [
-    "src/community/components/ProjectBranches.jsx:422"
+    "src/community/components/ProjectBranches.jsx:430"
   ],
   "Yes": [
-    "src/community/components/ProjectBranches.jsx:423"
+    "src/community/components/ProjectBranches.jsx:431"
   ],
   "No": [
-    "src/community/components/ProjectBranches.jsx:424"
+    "src/community/components/ProjectBranches.jsx:432"
   ],
   "No branches yet": [
-    "src/community/components/ProjectBranches.jsx:446"
+    "src/community/components/ProjectBranches.jsx:454"
   ],
   "This project does not have saved branch history yet.": [
-    "src/community/components/ProjectBranches.jsx:447"
+    "src/community/components/ProjectBranches.jsx:455"
   ],
   "Open {value1}": [
     "src/community/components/ProjectCard.jsx:23",
@@ -3709,7 +3684,7 @@
   ],
   "Preview": [
     "src/community/components/ProjectFiles.jsx:322",
-    "src/community/pages/News.jsx:213",
+    "src/community/pages/News.jsx:214",
     "src/community/pages/project/ProjectPreview.jsx:43"
   ],
   "Source": [
@@ -3778,7 +3753,7 @@
   ],
   "Details": [
     "src/community/components/ProjectInfoPanel.jsx:127",
-    "src/community/pages/ManageSpace.jsx:41",
+    "src/community/pages/ManageSpace.jsx:43",
     "src/community/pages/ProjectCode.jsx:106",
     "src/community/pages/manage/manage-navigation.js:5"
   ],
@@ -3849,8 +3824,8 @@
     "src/community/components/ProjectInfoPanel.jsx:215",
     "src/community/components/classroom/ClassSettings.jsx:254",
     "src/community/pages/ClassroomSchool.jsx:272",
-    "src/community/pages/ManageSpace.jsx:795",
-    "src/community/pages/Spaces.jsx:306",
+    "src/community/pages/ManageSpace.jsx:803",
+    "src/community/pages/Spaces.jsx:309",
     "src/community/pages/Studio.jsx:159"
   ],
   "Contributor": [
@@ -3916,101 +3891,101 @@
     "src/community/components/RelatedProjects.jsx:91"
   ],
   "Spam or misleading": [
-    "src/community/components/ReportModal.jsx:14",
-    "src/community/components/ReportModal.jsx:36"
-  ],
-  "Harassment or bullying": [
     "src/community/components/ReportModal.jsx:15",
     "src/community/components/ReportModal.jsx:37"
   ],
-  "Hate against people for who they are": [
+  "Harassment or bullying": [
     "src/community/components/ReportModal.jsx:16",
     "src/community/components/ReportModal.jsx:38"
   ],
-  "Sexual or explicit content": [
+  "Hate against people for who they are": [
     "src/community/components/ReportModal.jsx:17",
     "src/community/components/ReportModal.jsx:39"
   ],
-  "Violence or gore": [
+  "Sexual or explicit content": [
     "src/community/components/ReportModal.jsx:18",
     "src/community/components/ReportModal.jsx:40"
   ],
-  "A scam": [
+  "Violence or gore": [
     "src/community/components/ReportModal.jsx:19",
     "src/community/components/ReportModal.jsx:41"
   ],
-  "Copyright or credit problem": [
+  "A scam": [
     "src/community/components/ReportModal.jsx:20",
     "src/community/components/ReportModal.jsx:42"
   ],
-  "Something else": [
+  "Copyright or credit problem": [
     "src/community/components/ReportModal.jsx:21",
-    "src/community/components/ReportModal.jsx:44"
+    "src/community/components/ReportModal.jsx:43"
   ],
-  "Sexual content involving a child": [
-    "src/community/components/ReportModal.jsx:24",
+  "Something else": [
+    "src/community/components/ReportModal.jsx:22",
     "src/community/components/ReportModal.jsx:45"
   ],
-  "A threat to someone's life": [
+  "Sexual content involving a child": [
     "src/community/components/ReportModal.jsx:25",
     "src/community/components/ReportModal.jsx:46"
   ],
-  "Encouraging suicide or self-harm": [
+  "A threat to someone's life": [
     "src/community/components/ReportModal.jsx:26",
     "src/community/components/ReportModal.jsx:47"
   ],
-  "Terrorism": [
+  "Encouraging suicide or self-harm": [
     "src/community/components/ReportModal.jsx:27",
     "src/community/components/ReportModal.jsx:48"
   ],
+  "Terrorism": [
+    "src/community/components/ReportModal.jsx:28",
+    "src/community/components/ReportModal.jsx:49"
+  ],
   "Uses AI without saying so": [
-    "src/community/components/ReportModal.jsx:29",
-    "src/community/components/ReportModal.jsx:43"
+    "src/community/components/ReportModal.jsx:30",
+    "src/community/components/ReportModal.jsx:44"
   ],
   "Report this project": [
-    "src/community/components/ReportModal.jsx:51"
-  ],
-  "Report this user": [
     "src/community/components/ReportModal.jsx:52"
   ],
-  "Report this comment": [
+  "Report this user": [
     "src/community/components/ReportModal.jsx:53"
   ],
-  "Report this bounty": [
+  "Report this comment": [
     "src/community/components/ReportModal.jsx:54"
   ],
+  "Report this bounty": [
+    "src/community/components/ReportModal.jsx:55"
+  ],
   "Could not send the report.": [
-    "src/community/components/ReportModal.jsx:95"
+    "src/community/components/ReportModal.jsx:96"
   ],
   "Report this content": [
-    "src/community/components/ReportModal.jsx:106"
+    "src/community/components/ReportModal.jsx:107"
   ],
   "Send report": [
-    "src/community/components/ReportModal.jsx:123"
+    "src/community/components/ReportModal.jsx:124"
   ],
   "Thanks. If enough people report this, we'll ask the creator to add a label.": [
-    "src/community/components/ReportModal.jsx:129"
-  ],
-  "Thanks. Your report was sent to the moderators.": [
     "src/community/components/ReportModal.jsx:130"
   ],
+  "Thanks. Your report was sent to the moderators.": [
+    "src/community/components/ReportModal.jsx:131"
+  ],
   "What is wrong?": [
-    "src/community/components/ReportModal.jsx:136"
+    "src/community/components/ReportModal.jsx:137"
   ],
   "Urgent": [
-    "src/community/components/ReportModal.jsx:151"
+    "src/community/components/ReportModal.jsx:145"
   ],
   "What looks AI-made?": [
-    "src/community/components/ReportModal.jsx:163"
+    "src/community/components/ReportModal.jsx:156"
   ],
   "Rotur's safety team sees this report straight away. If someone is in danger right now, contact your local emergency services.": [
-    "src/community/components/ReportModal.jsx:172"
+    "src/community/components/ReportModal.jsx:165"
   ],
   "Details (optional)": [
-    "src/community/components/ReportModal.jsx:179"
+    "src/community/components/ReportModal.jsx:172"
   ],
   "Add anything that helps a moderator understand the problem.": [
-    "src/community/components/ReportModal.jsx:186"
+    "src/community/components/ReportModal.jsx:179"
   ],
   "This project": [
     "src/community/components/RoturConsentModal.jsx:23"
@@ -4080,8 +4055,8 @@
     "src/community/components/RouteErrorBoundary.jsx:37"
   ],
   "Loading page…": [
-    "src/community/components/RouteLoading.jsx:80",
-    "src/community/components/RouteLoading.jsx:93"
+    "src/community/components/RouteLoading.jsx:76",
+    "src/community/components/RouteLoading.jsx:89"
   ],
   "Paste a Scratch project link": [
     "src/community/components/ScratchImport.jsx:35"
@@ -4094,6 +4069,21 @@
   ],
   "Enter a link like scratch.mit.edu/projects/123456 or a project ID.": [
     "src/community/components/ScratchImport.jsx:45"
+  ],
+  "{section} menu": [
+    "src/community/components/SectionMenus.jsx:176"
+  ],
+  "{section} pages": [
+    "src/community/components/SectionNav.jsx:25"
+  ],
+  "Creators with the most loved projects": [
+    "src/community/components/SectionPreview.jsx:78"
+  ],
+  "Trending project by {owner}": [
+    "src/community/components/SectionPreview.jsx:104"
+  ],
+  "Popular theme by {owner}": [
+    "src/community/components/SectionPreview.jsx:105"
   ],
   "Edit and save, even when the owner is offline.": [
     "src/community/components/SharedProjects.jsx:18"
@@ -4246,14 +4236,14 @@
   ],
   "Delete post": [
     "src/community/components/SocialPost.jsx:346",
-    "src/community/components/SocialPost.jsx:544"
+    "src/community/components/SocialPost.jsx:543"
   ],
   "This permanently deletes the post.": [
     "src/community/components/SocialPost.jsx:351"
   ],
   "Report reply": [
     "src/community/components/SocialPost.jsx:357",
-    "src/community/components/SocialPost.jsx:758"
+    "src/community/components/SocialPost.jsx:756"
   ],
   "Report post": [
     "src/community/components/SocialPost.jsx:357"
@@ -4280,99 +4270,99 @@
     "src/community/components/SocialPost.jsx:439"
   ],
   "Post actions": [
-    "src/community/components/SocialPost.jsx:447"
+    "src/community/components/SocialPost.jsx:446"
   ],
   "Copy link": [
-    "src/community/components/SocialPost.jsx:463",
+    "src/community/components/SocialPost.jsx:462",
     "src/community/components/classroom/ReleaseSection.jsx:69",
     "src/community/pages/manage/SharingTab.jsx:61",
     "src/community/pages/project/ProjectActions.jsx:143"
   ],
   "Remove from saved posts": [
-    "src/community/components/SocialPost.jsx:471"
+    "src/community/components/SocialPost.jsx:470"
   ],
   "Save post": [
-    "src/community/components/SocialPost.jsx:471"
+    "src/community/components/SocialPost.jsx:470"
   ],
   "Not interested in this post": [
-    "src/community/components/SocialPost.jsx:479"
+    "src/community/components/SocialPost.jsx:478"
   ],
   "Show fewer from {value1}": [
-    "src/community/components/SocialPost.jsx:489"
+    "src/community/components/SocialPost.jsx:488"
   ],
   "Edit": [
-    "src/community/components/SocialPost.jsx:498",
+    "src/community/components/SocialPost.jsx:497",
     "src/community/pages/ClassroomAssignment.jsx:232"
   ],
   "Pin": [
-    "src/community/components/SocialPost.jsx:508"
+    "src/community/components/SocialPost.jsx:507"
   ],
   "Promote on pounce": [
-    "src/community/components/SocialPost.jsx:517"
+    "src/community/components/SocialPost.jsx:516"
   ],
   "Report": [
-    "src/community/components/SocialPost.jsx:525",
+    "src/community/components/SocialPost.jsx:524",
     "src/community/pages/Bounty.jsx:149",
     "src/community/pages/Profile.jsx:654",
     "src/community/pages/project/ProjectActions.jsx:105"
   ],
   "Unblock {value1}": [
-    "src/community/components/SocialPost.jsx:537"
+    "src/community/components/SocialPost.jsx:536"
   ],
   "Block {value1}": [
-    "src/community/components/SocialPost.jsx:538"
+    "src/community/components/SocialPost.jsx:537"
   ],
   "Delete": [
-    "src/community/components/SocialPost.jsx:549",
+    "src/community/components/SocialPost.jsx:548",
     "src/community/components/classroom/ClassStudents.jsx:306",
     "src/community/components/perks/PerkToys.jsx:148",
     "src/community/pages/ClassroomAssignment.jsx:240",
     "src/community/pages/Theme.jsx:208",
     "src/community/pages/admin/ErrorManager.jsx:255",
     "src/community/pages/admin/ProjectManager.jsx:162",
-    "src/community/pages/admin/UserDetailCard.jsx:523",
+    "src/community/pages/admin/UserDetailCard.jsx:524",
     "src/community/pages/project/ReviewPanel.jsx:186"
   ],
   "Posted by {value1}": [
-    "src/community/components/SocialPost.jsx:557"
+    "src/community/components/SocialPost.jsx:556"
   ],
   "Replying to {value1}": [
-    "src/community/components/SocialPost.jsx:565"
+    "src/community/components/SocialPost.jsx:564"
   ],
   "Replying to a post": [
-    "src/community/components/SocialPost.jsx:566"
+    "src/community/components/SocialPost.jsx:565"
   ],
   "Show this thread": [
-    "src/community/components/SocialPost.jsx:569"
+    "src/community/components/SocialPost.jsx:568"
   ],
   "Posted from {value1}": [
-    "src/community/components/SocialPost.jsx:612"
+    "src/community/components/SocialPost.jsx:611"
   ],
   "{value1, plural, one {Reply, # reply} other {Reply, # replies}}": [
-    "src/community/components/SocialPost.jsx:619"
+    "src/community/components/SocialPost.jsx:618"
   ],
   "Repost or quote, {value1, plural, one {# repost} other {# reposts}}": [
-    "src/community/components/SocialPost.jsx:636"
+    "src/community/components/SocialPost.jsx:634"
   ],
   "Repost or quote": [
-    "src/community/components/SocialPost.jsx:639"
+    "src/community/components/SocialPost.jsx:637"
   ],
   "Undo repost": [
-    "src/community/components/SocialPost.jsx:659"
+    "src/community/components/SocialPost.jsx:657"
   ],
   "Repost": [
-    "src/community/components/SocialPost.jsx:659"
+    "src/community/components/SocialPost.jsx:657"
   ],
   "Quote": [
-    "src/community/components/SocialPost.jsx:666"
+    "src/community/components/SocialPost.jsx:664"
   ],
   "Undo dislike": [
-    "src/community/components/SocialPost.jsx:691",
-    "src/community/components/SocialPost.jsx:692"
+    "src/community/components/SocialPost.jsx:689",
+    "src/community/components/SocialPost.jsx:690"
   ],
   "Dislike post": [
-    "src/community/components/SocialPost.jsx:691",
-    "src/community/components/SocialPost.jsx:692"
+    "src/community/components/SocialPost.jsx:689",
+    "src/community/components/SocialPost.jsx:690"
   ],
   "{value1, plural, one {# submission} other {# submissions}}": [
     "src/community/components/SpaceCard.jsx:31"
@@ -4632,22 +4622,22 @@
     "src/community/components/ViewModeSwitch.jsx:19",
     "src/community/components/ViewModeSwitch.jsx:20",
     "src/community/pages/ProjectCode.jsx:338",
-    "src/community/pages/Settings.jsx:595",
+    "src/community/pages/Settings.jsx:603",
     "src/community/pages/project/ProjectActions.jsx:69"
   ],
   "Project view": [
     "src/community/components/ViewModeSwitch.jsx:40"
   ],
-  "Unshared": [
+  "Project visibility": [
     "src/community/components/VisibilityMenu.jsx:10",
+    "src/community/pages/manage/SharingTab.jsx:96"
+  ],
+  "Unshared": [
+    "src/community/components/VisibilityMenu.jsx:16",
     "src/community/pages/admin/ProjectManager.jsx:148",
     "src/community/pages/admin/StatsOverview.jsx:295",
     "src/community/pages/manage/ManageHeader.jsx:19",
     "src/community/pages/manage/SharingTab.jsx:103"
-  ],
-  "Project visibility": [
-    "src/community/components/VisibilityMenu.jsx:27",
-    "src/community/pages/manage/SharingTab.jsx:96"
   ],
   "First place": [
     "src/community/components/WinnerSeal.jsx:13"
@@ -4670,7 +4660,7 @@
   ],
   "Title": [
     "src/community/components/classroom/AssignmentModal.jsx:91",
-    "src/community/pages/Roadmap.jsx:494",
+    "src/community/pages/Roadmap.jsx:515",
     "src/community/pages/manage/DetailsTab.jsx:38"
   ],
   "Due date (optional)": [
@@ -4697,8 +4687,8 @@
   ],
   "Save changes": [
     "src/community/components/classroom/AssignmentModal.jsx:131",
-    "src/community/pages/ManageSpace.jsx:692",
-    "src/community/pages/News.jsx:314",
+    "src/community/pages/ManageSpace.jsx:700",
+    "src/community/pages/News.jsx:316",
     "src/community/pages/Theme.jsx:238",
     "src/community/pages/manage/SaveBar.jsx:38"
   ],
@@ -4887,8 +4877,8 @@
     "src/community/pages/ClassroomSchool.jsx:110",
     "src/community/pages/Commit.jsx:554",
     "src/community/pages/Commit.jsx:555",
-    "src/community/pages/ManageSpace.jsx:679",
-    "src/community/pages/Support.jsx:143",
+    "src/community/pages/ManageSpace.jsx:681",
+    "src/community/pages/Support.jsx:156",
     "src/community/pages/manage/OwnershipTab.jsx:135",
     "src/community/pages/manage/TeamTab.jsx:37"
   ],
@@ -4907,7 +4897,7 @@
   "Transfer": [
     "src/community/components/classroom/ClassSettings.jsx:293",
     "src/community/components/classroom/ClassSettings.jsx:370",
-    "src/community/pages/ManageSpace.jsx:679",
+    "src/community/pages/ManageSpace.jsx:681",
     "src/community/pages/manage/OwnershipTab.jsx:144"
   ],
   "Keep me as a co-teacher": [
@@ -5040,13 +5030,13 @@
   "Actions": [
     "src/community/components/classroom/ClassStudents.jsx:228",
     "src/community/pages/ClassroomSchool.jsx:70",
-    "src/community/pages/News.jsx:342"
+    "src/community/pages/News.jsx:344"
   ],
   "Never": [
     "src/community/components/classroom/ClassStudents.jsx:241",
     "src/community/pages/ClassroomStudent.jsx:93",
-    "src/community/pages/Settings.jsx:59",
-    "src/community/pages/Settings.jsx:72"
+    "src/community/pages/Settings.jsx:60",
+    "src/community/pages/Settings.jsx:73"
   ],
   "Reset sign-in": [
     "src/community/components/classroom/ClassStudents.jsx:268",
@@ -5111,7 +5101,7 @@
   "Preparing…": [
     "src/community/components/classroom/DownloadDataButton.jsx:26",
     "src/community/pages/ClassroomSchool.jsx:242",
-    "src/community/pages/Settings.jsx:896"
+    "src/community/pages/Settings.jsx:900"
   ],
   "Login cards": [
     "src/community/components/classroom/LoginCards.jsx:24"
@@ -5169,7 +5159,7 @@
     "src/community/components/classroom/StudentHome.jsx:221",
     "src/community/pages/PullRequest.jsx:739",
     "src/community/pages/admin/ErrorManager.jsx:212",
-    "src/community/pages/admin/UserDetailCard.jsx:69",
+    "src/community/pages/admin/UserDetailCard.jsx:70",
     "src/community/pages/manage/FeedbackTab.jsx:40",
     "src/community/pages/project/IssueThread.jsx:208"
   ],
@@ -5216,7 +5206,7 @@
   ],
   "Cancelling…": [
     "src/community/components/classroom/ReleaseSection.jsx:77",
-    "src/community/pages/ManageSpace.jsx:798"
+    "src/community/pages/ManageSpace.jsx:806"
   ],
   "Cancel link": [
     "src/community/components/classroom/ReleaseSection.jsx:79"
@@ -5346,7 +5336,7 @@
     "src/community/pages/ClassroomSchool.jsx:257",
     "src/community/pages/ClassroomSchool.jsx:258",
     "src/community/pages/ClassroomSchool.jsx:259",
-    "src/community/pages/admin/UserDetailCard.jsx:425"
+    "src/community/pages/admin/UserDetailCard.jsx:426"
   ],
   "when {flag} clicked": [
     "src/community/components/perks/PerkScript.jsx:25"
@@ -5958,13 +5948,13 @@
   ],
   "Could not load this profile.": [
     "src/community/pages/Account.jsx:44",
-    "src/community/pages/Profile.jsx:510"
+    "src/community/pages/Profile.jsx:511"
   ],
   "Overview": [
     "src/community/pages/Admin.jsx:32",
     "src/community/pages/Challenge.jsx:690",
     "src/community/pages/MyStuff.jsx:221",
-    "src/community/pages/admin/UserDetailCard.jsx:344",
+    "src/community/pages/admin/UserDetailCard.jsx:345",
     "src/community/pages/manage/manage-navigation.js:4"
   ],
   "Storage and runtime": [
@@ -5979,15 +5969,15 @@
   ],
   "Reports": [
     "src/community/pages/Admin.jsx:36",
-    "src/community/pages/admin/UserDetailCard.jsx:346"
+    "src/community/pages/admin/UserDetailCard.jsx:347"
   ],
   "Users": [
     "src/community/pages/Admin.jsx:37",
     "src/community/pages/admin/StatsOverview.jsx:266",
     "src/community/pages/admin/StatsOverview.jsx:491",
     "src/community/pages/admin/StatsOverview.jsx:526",
-    "src/community/pages/admin/UserManager.jsx:67",
-    "src/community/pages/admin/UserManager.jsx:91"
+    "src/community/pages/admin/UserManager.jsx:68",
+    "src/community/pages/admin/UserManager.jsx:92"
   ],
   "Bans": [
     "src/community/pages/Admin.jsx:38",
@@ -5996,7 +5986,7 @@
   "Admins": [
     "src/community/pages/Admin.jsx:41",
     "src/community/pages/admin/AdminsSection.jsx:14",
-    "src/community/pages/admin/UserManager.jsx:86"
+    "src/community/pages/admin/UserManager.jsx:87"
   ],
   "Reply to @{value1}": [
     "src/community/pages/Admin.jsx:96"
@@ -6009,8 +5999,8 @@
   ],
   "Message": [
     "src/community/pages/Admin.jsx:99",
-    "src/community/pages/Support.jsx:145",
-    "src/community/pages/admin/UserDetailCard.jsx:682"
+    "src/community/pages/Support.jsx:158",
+    "src/community/pages/admin/UserDetailCard.jsx:684"
   ],
   "Hide this project?": [
     "src/community/pages/Admin.jsx:109"
@@ -6069,7 +6059,7 @@
     "src/community/pages/Admin.jsx:165",
     "src/community/pages/Profile.jsx:972",
     "src/community/pages/admin/ReportsSection.jsx:116",
-    "src/community/pages/admin/UserDetailCard.jsx:207"
+    "src/community/pages/admin/UserDetailCard.jsx:208"
   ],
   "The user will be locked out of MistWarp until an admin unbans them.": [
     "src/community/pages/Admin.jsx:164"
@@ -6084,13 +6074,13 @@
     "src/community/pages/Admin.jsx:181",
     "src/community/pages/admin/ProjectManager.jsx:160",
     "src/community/pages/admin/ProjectModerationDialog.jsx:33",
-    "src/community/pages/admin/UserDetailCard.jsx:653",
-    "src/community/pages/admin/UserDetailCard.jsx:678"
+    "src/community/pages/admin/UserDetailCard.jsx:655",
+    "src/community/pages/admin/UserDetailCard.jsx:680"
   ],
   "Private note for admins": [
     "src/community/pages/Admin.jsx:185",
     "src/community/pages/admin/ProjectModerationDialog.jsx:36",
-    "src/community/pages/admin/UserDetailCard.jsx:665"
+    "src/community/pages/admin/UserDetailCard.jsx:667"
   ],
   "Enter a reply.": [
     "src/community/pages/Admin.jsx:205"
@@ -6117,8 +6107,8 @@
     "src/community/pages/ClassroomSchool.jsx:84",
     "src/community/pages/Org.jsx:278",
     "src/community/pages/admin/AdminsSection.jsx:37",
-    "src/community/pages/admin/UserDetailCard.jsx:380",
-    "src/community/pages/admin/UserManager.jsx:157"
+    "src/community/pages/admin/UserDetailCard.jsx:381",
+    "src/community/pages/admin/UserManager.jsx:158"
   ],
   "Could not load bounties.": [
     "src/community/pages/Bounties.jsx:64",
@@ -6143,7 +6133,7 @@
   "On": [
     "src/community/pages/Bounties.jsx:112",
     "src/community/pages/Bounties.jsx:115",
-    "src/community/pages/admin/UserDetailCard.jsx:476"
+    "src/community/pages/admin/UserDetailCard.jsx:477"
   ],
   "by {owner}": [
     "src/community/pages/Bounties.jsx:112",
@@ -6173,7 +6163,7 @@
     "src/community/pages/Search.jsx:329",
     "src/community/pages/Search.jsx:334",
     "src/community/pages/Search.jsx:339",
-    "src/community/pages/Spaces.jsx:373"
+    "src/community/pages/Spaces.jsx:379"
   ],
   "Bounties on public projects will show up here when someone funds one.": [
     "src/community/pages/Bounties.jsx:126"
@@ -6262,12 +6252,12 @@
   "Submissions open": [
     "src/community/pages/Challenge.jsx:32",
     "src/community/pages/Challenge.jsx:483",
-    "src/community/pages/ManageSpace.jsx:701",
-    "src/community/pages/Spaces.jsx:314"
+    "src/community/pages/ManageSpace.jsx:709",
+    "src/community/pages/Spaces.jsx:320"
   ],
   "Judging": [
     "src/community/pages/Challenge.jsx:33",
-    "src/community/pages/ManageSpace.jsx:43"
+    "src/community/pages/ManageSpace.jsx:45"
   ],
   "Results pending": [
     "src/community/pages/Challenge.jsx:34"
@@ -6361,7 +6351,7 @@
   ],
   "{value1} of {value2} entries scored": [
     "src/community/pages/Challenge.jsx:400",
-    "src/community/pages/ManageSpace.jsx:770"
+    "src/community/pages/ManageSpace.jsx:778"
   ],
   "Entries to judge": [
     "src/community/pages/Challenge.jsx:404"
@@ -6405,19 +6395,19 @@
   ],
   "Submissions close": [
     "src/community/pages/Challenge.jsx:493",
-    "src/community/pages/ManageSpace.jsx:702",
-    "src/community/pages/Spaces.jsx:315"
+    "src/community/pages/ManageSpace.jsx:710",
+    "src/community/pages/Spaces.jsx:321"
   ],
   "{value1} left to enter": [
     "src/community/pages/Challenge.jsx:497"
   ],
   "Voting ends": [
     "src/community/pages/Challenge.jsx:503",
-    "src/community/pages/ManageSpace.jsx:703"
+    "src/community/pages/ManageSpace.jsx:711"
   ],
   "Judging ends": [
     "src/community/pages/Challenge.jsx:503",
-    "src/community/pages/ManageSpace.jsx:703"
+    "src/community/pages/ManageSpace.jsx:711"
   ],
   "{value1} of voting left": [
     "src/community/pages/Challenge.jsx:507"
@@ -6461,8 +6451,8 @@
     "src/community/pages/Challenge.jsx:691",
     "src/community/pages/Challenge.jsx:764",
     "src/community/pages/Challenge.jsx:815",
-    "src/community/pages/ManageSpace.jsx:44",
-    "src/community/pages/ManageSpace.jsx:806"
+    "src/community/pages/ManageSpace.jsx:46",
+    "src/community/pages/ManageSpace.jsx:814"
   ],
   "Judge entries": [
     "src/community/pages/Challenge.jsx:692",
@@ -6499,8 +6489,8 @@
   ],
   "Theme": [
     "src/community/pages/Challenge.jsx:749",
-    "src/community/pages/ManageSpace.jsx:681",
-    "src/community/pages/Settings.jsx:100",
+    "src/community/pages/ManageSpace.jsx:683",
+    "src/community/pages/Settings.jsx:101",
     "src/community/pages/Theme.jsx:102",
     "src/community/pages/Theme.jsx:184"
   ],
@@ -6512,7 +6502,7 @@
   ],
   "Rules": [
     "src/community/pages/Challenge.jsx:757",
-    "src/community/pages/ManageSpace.jsx:681"
+    "src/community/pages/ManageSpace.jsx:683"
   ],
   "The host has not added rules yet.": [
     "src/community/pages/Challenge.jsx:758"
@@ -6529,14 +6519,14 @@
   "Judges": [
     "src/community/pages/Challenge.jsx:765",
     "src/community/pages/Challenge.jsx:795",
-    "src/community/pages/ManageSpace.jsx:725",
-    "src/community/pages/ManageSpace.jsx:758",
-    "src/community/pages/Spaces.jsx:325"
+    "src/community/pages/ManageSpace.jsx:733",
+    "src/community/pages/ManageSpace.jsx:766",
+    "src/community/pages/Spaces.jsx:331"
   ],
   "Audience vote": [
     "src/community/pages/Challenge.jsx:769",
-    "src/community/pages/ManageSpace.jsx:730",
-    "src/community/pages/Spaces.jsx:330"
+    "src/community/pages/ManageSpace.jsx:738",
+    "src/community/pages/Spaces.jsx:336"
   ],
   "Voting has closed. Signed-in members rated each entry from 1 to 5 stars, and the entry with the highest average rating won.": [
     "src/community/pages/Challenge.jsx:770"
@@ -6558,6 +6548,12 @@
   ],
   "No judges announced yet.": [
     "src/community/pages/Challenge.jsx:800"
+  ],
+  "Community": [
+    "src/community/pages/Challenge.jsx:806",
+    "src/community/pages/Roadmap.jsx:521",
+    "src/community/pages/Roadmap.jsx:566",
+    "src/community/site-sections.js:53"
   ],
   "Questions, progress updates, and discussion about the challenge.": [
     "src/community/pages/Challenge.jsx:806"
@@ -6666,8 +6662,8 @@
   ],
   "None": [
     "src/community/pages/Classroom.jsx:127",
-    "src/community/pages/admin/UserDetailCard.jsx:483",
-    "src/community/pages/admin/UserDetailCard.jsx:486"
+    "src/community/pages/admin/UserDetailCard.jsx:484",
+    "src/community/pages/admin/UserDetailCard.jsx:487"
   ],
   "{value1, plural, one {# seat} other {# seats}} in total": [
     "src/community/pages/Classroom.jsx:128"
@@ -6827,7 +6823,7 @@
   ],
   "Contact support": [
     "src/community/pages/Classroom.jsx:555",
-    "src/community/pages/Settings.jsx:855"
+    "src/community/pages/Settings.jsx:859"
   ],
   "Classroom is licensed to schools. Ask your school to add you to its plan, or contact support to set one up.": [
     "src/community/pages/Classroom.jsx:557"
@@ -6875,7 +6871,7 @@
     "src/community/pages/ClassroomAbout.jsx:61",
     "src/community/pages/Shop.jsx:75",
     "src/community/pages/Shop.jsx:145",
-    "src/community/pages/admin/UserDetailCard.jsx:419"
+    "src/community/pages/admin/UserDetailCard.jsx:420"
   ],
   "Free for one class": [
     "src/community/pages/ClassroomAbout.jsx:62"
@@ -7116,7 +7112,8 @@
   ],
   "Settings": [
     "src/community/pages/ClassroomClass.jsx:92",
-    "src/community/pages/Settings.jsx:545"
+    "src/community/pages/Settings.jsx:546",
+    "src/community/site-pages.js:43"
   ],
   "{value1, plural, one {# student signs} other {# students sign}} in with pictures.": [
     "src/community/pages/ClassroomClass.jsx:102"
@@ -7149,8 +7146,8 @@
   ],
   "Next": [
     "src/community/pages/ClassroomJoin.jsx:186",
-    "src/community/pages/Roadmap.jsx:570",
-    "src/community/pages/admin/UserManager.jsx:204"
+    "src/community/pages/Roadmap.jsx:635",
+    "src/community/pages/admin/UserManager.jsx:205"
   ],
   "Finding your class…": [
     "src/community/pages/ClassroomJoin.jsx:192"
@@ -7280,7 +7277,7 @@
   ],
   "Student": [
     "src/community/pages/ClassroomStudent.jsx:57",
-    "src/community/pages/admin/UserDetailCard.jsx:387"
+    "src/community/pages/admin/UserDetailCard.jsx:388"
   ],
   "Could not load this student.": [
     "src/community/pages/ClassroomStudent.jsx:58"
@@ -7403,8 +7400,8 @@
     "src/community/pages/Commit.jsx:453",
     "src/community/pages/Commit.jsx:453",
     "src/community/pages/Commit.jsx:457",
-    "src/community/pages/Roadmap.jsx:466",
-    "src/community/pages/Roadmap.jsx:479"
+    "src/community/pages/Roadmap.jsx:482",
+    "src/community/pages/Roadmap.jsx:492"
   ],
   "File diff": [
     "src/community/pages/Commit.jsx:454"
@@ -7478,7 +7475,7 @@
   "Load more ({value1} left)": [
     "src/community/pages/Explore.jsx:332",
     "src/community/pages/Search.jsx:222",
-    "src/community/pages/Spaces.jsx:395"
+    "src/community/pages/Spaces.jsx:401"
   ],
   "Users {name} follows": [
     "src/community/pages/Following.jsx:27"
@@ -7495,7 +7492,7 @@
   "Followers": [
     "src/community/pages/Leaderboard.jsx:22",
     "src/community/pages/Studio.jsx:125",
-    "src/community/pages/admin/UserDetailCard.jsx:469"
+    "src/community/pages/admin/UserDetailCard.jsx:470"
   ],
   "Loves": [
     "src/community/pages/Leaderboard.jsx:28",
@@ -7560,353 +7557,353 @@
     "src/community/pages/ManageProject.jsx:287"
   ],
   "Curators": [
-    "src/community/pages/ManageSpace.jsx:35",
-    "src/community/pages/ManageSpace.jsx:778",
+    "src/community/pages/ManageSpace.jsx:37",
+    "src/community/pages/ManageSpace.jsx:786",
     "src/community/pages/Studio.jsx:87",
     "src/community/pages/Studio.jsx:158"
   ],
   "Danger zone": [
-    "src/community/pages/ManageSpace.jsx:37",
-    "src/community/pages/ManageSpace.jsx:46"
+    "src/community/pages/ManageSpace.jsx:39",
+    "src/community/pages/ManageSpace.jsx:48"
   ],
   "Host team": [
-    "src/community/pages/ManageSpace.jsx:45"
+    "src/community/pages/ManageSpace.jsx:47"
   ],
   "Remove project?": [
-    "src/community/pages/ManageSpace.jsx:76"
-  ],
-  "Remove {project} from {space}? The project itself will not be deleted.": [
-    "src/community/pages/ManageSpace.jsx:77"
-  ],
-  "Remove project": [
     "src/community/pages/ManageSpace.jsx:78"
   ],
-  "Publish final results?": [
-    "src/community/pages/ManageSpace.jsx:83"
+  "Remove {project} from {space}? The project itself will not be deleted.": [
+    "src/community/pages/ManageSpace.jsx:79"
   ],
-  "Voting and judging are still open. Publishing now closes them and reveals the final rankings to participants. You cannot hide the results again.": [
+  "Remove project": [
+    "src/community/pages/ManageSpace.jsx:80"
+  ],
+  "Publish final results?": [
     "src/community/pages/ManageSpace.jsx:85"
   ],
+  "Voting and judging are still open. Publishing now closes them and reveals the final rankings to participants. You cannot hide the results again.": [
+    "src/community/pages/ManageSpace.jsx:87"
+  ],
   "This reveals the final rankings to participants. You cannot hide the results again.": [
-    "src/community/pages/ManageSpace.jsx:86"
+    "src/community/pages/ManageSpace.jsx:88"
   ],
   "Publish results": [
-    "src/community/pages/ManageSpace.jsx:87",
-    "src/community/pages/ManageSpace.jsx:772"
+    "src/community/pages/ManageSpace.jsx:89",
+    "src/community/pages/ManageSpace.jsx:780"
   ],
   "Delete {space}?": [
-    "src/community/pages/ManageSpace.jsx:92"
+    "src/community/pages/ManageSpace.jsx:94"
   ],
   "This permanently deletes the space. Its projects will not be deleted.": [
-    "src/community/pages/ManageSpace.jsx:93"
+    "src/community/pages/ManageSpace.jsx:95"
   ],
   "Delete space": [
-    "src/community/pages/ManageSpace.jsx:94",
-    "src/community/pages/ManageSpace.jsx:818",
-    "src/community/pages/ManageSpace.jsx:824"
+    "src/community/pages/ManageSpace.jsx:96",
+    "src/community/pages/ManageSpace.jsx:826",
+    "src/community/pages/ManageSpace.jsx:832"
   ],
   "Move space to an organisation?": [
-    "src/community/pages/ManageSpace.jsx:99"
+    "src/community/pages/ManageSpace.jsx:101"
   ],
   "Move \"{space}\" to @{owner}? Members who can publish for the organisation will manage it.": [
-    "src/community/pages/ManageSpace.jsx:100"
+    "src/community/pages/ManageSpace.jsx:102"
   ],
   "Move to @{owner}": [
-    "src/community/pages/ManageSpace.jsx:101",
+    "src/community/pages/ManageSpace.jsx:103",
     "src/community/pages/manage/project-transfer.js:11"
   ],
   "Move space to your account?": [
-    "src/community/pages/ManageSpace.jsx:106"
+    "src/community/pages/ManageSpace.jsx:108"
   ],
   "Move \"{space}\" to your account? The organisation will no longer own it.": [
-    "src/community/pages/ManageSpace.jsx:107"
+    "src/community/pages/ManageSpace.jsx:109"
   ],
   "Move to your account": [
-    "src/community/pages/ManageSpace.jsx:108",
+    "src/community/pages/ManageSpace.jsx:110",
     "src/community/pages/manage/project-transfer.js:18"
   ],
   "Transfer space?": [
-    "src/community/pages/ManageSpace.jsx:113"
-  ],
-  "Transfer \"{space}\" to @{owner}? The organisation will no longer own it.": [
     "src/community/pages/ManageSpace.jsx:115"
   ],
+  "Transfer \"{space}\" to @{owner}? The organisation will no longer own it.": [
+    "src/community/pages/ManageSpace.jsx:117"
+  ],
   "Transfer \"{space}\" to @{owner}? Your access may change.": [
-    "src/community/pages/ManageSpace.jsx:116"
+    "src/community/pages/ManageSpace.jsx:118"
   ],
   "Transfer to @{owner}": [
-    "src/community/pages/ManageSpace.jsx:117",
+    "src/community/pages/ManageSpace.jsx:119",
     "src/community/pages/manage/project-transfer.js:26"
   ],
   "Choose an image smaller than 1 MB.": [
-    "src/community/pages/ManageSpace.jsx:310"
+    "src/community/pages/ManageSpace.jsx:312"
   ],
   "Submissions must open first, close later, and judging must end last.": [
-    "src/community/pages/ManageSpace.jsx:344"
+    "src/community/pages/ManageSpace.jsx:346"
   ],
   "Loading management tools…": [
-    "src/community/pages/ManageSpace.jsx:577",
-    "src/community/pages/ManageSpace.jsx:598"
+    "src/community/pages/ManageSpace.jsx:579",
+    "src/community/pages/ManageSpace.jsx:600"
   ],
   "Sign in to manage this space.": [
-    "src/community/pages/ManageSpace.jsx:582"
+    "src/community/pages/ManageSpace.jsx:584"
   ],
   "Working…": [
-    "src/community/pages/ManageSpace.jsx:618",
+    "src/community/pages/ManageSpace.jsx:620",
     "src/community/pages/admin/AdminActionDialog.jsx:18"
   ],
   "Back to {value1}": [
-    "src/community/pages/ManageSpace.jsx:632"
+    "src/community/pages/ManageSpace.jsx:634"
   ],
   "View public page": [
-    "src/community/pages/ManageSpace.jsx:636"
+    "src/community/pages/ManageSpace.jsx:638"
   ],
   "Space settings": [
-    "src/community/pages/ManageSpace.jsx:640"
+    "src/community/pages/ManageSpace.jsx:642"
   ],
   "Voting": [
-    "src/community/pages/ManageSpace.jsx:652"
+    "src/community/pages/ManageSpace.jsx:654"
   ],
   "Challenge details": [
-    "src/community/pages/ManageSpace.jsx:663"
+    "src/community/pages/ManageSpace.jsx:665"
   ],
   "General details": [
-    "src/community/pages/ManageSpace.jsx:663"
+    "src/community/pages/ManageSpace.jsx:665"
   ],
   "Give participants the context they need before they enter.": [
-    "src/community/pages/ManageSpace.jsx:664"
+    "src/community/pages/ManageSpace.jsx:666"
   ],
   "Change how this space appears and who can submit projects.": [
-    "src/community/pages/ManageSpace.jsx:664"
+    "src/community/pages/ManageSpace.jsx:666"
   ],
   "No thumbnail": [
-    "src/community/pages/ManageSpace.jsx:667"
+    "src/community/pages/ManageSpace.jsx:669"
   ],
   "Uploading…": [
-    "src/community/pages/ManageSpace.jsx:667",
+    "src/community/pages/ManageSpace.jsx:669",
     "src/community/pages/MyStuff.jsx:1289",
     "src/community/pages/manage/DetailsTab.jsx:83"
   ],
   "Choose image": [
-    "src/community/pages/ManageSpace.jsx:667"
+    "src/community/pages/ManageSpace.jsx:669"
   ],
   "PNG, JPG, or WebP up to 1 MB. A 4:3 image works best.": [
-    "src/community/pages/ManageSpace.jsx:667"
+    "src/community/pages/ManageSpace.jsx:669"
   ],
   "Description": [
-    "src/community/pages/ManageSpace.jsx:669",
-    "src/community/pages/ManageSpace.jsx:743",
-    "src/community/pages/Roadmap.jsx:495",
+    "src/community/pages/ManageSpace.jsx:671",
+    "src/community/pages/ManageSpace.jsx:751",
+    "src/community/pages/Roadmap.jsx:516",
     "src/community/pages/Theme.jsx:244",
     "src/community/pages/Themes.jsx:222",
     "src/community/pages/manage/DetailsTab.jsx:94"
   ],
   "Move this space": [
-    "src/community/pages/ManageSpace.jsx:671",
-    "src/community/pages/ManageSpace.jsx:674"
+    "src/community/pages/ManageSpace.jsx:673",
+    "src/community/pages/ManageSpace.jsx:676"
   ],
   "Only an admin of @{org} can move this space out of the organisation.": [
-    "src/community/pages/ManageSpace.jsx:671"
+    "src/community/pages/ManageSpace.jsx:673"
   ],
   "Move to an organisation": [
-    "src/community/pages/ManageSpace.jsx:674",
+    "src/community/pages/ManageSpace.jsx:676",
     "src/community/pages/manage/OwnershipTab.jsx:97"
   ],
   "Move it to another organisation you publish for, or back to your account.": [
-    "src/community/pages/ManageSpace.jsx:674",
+    "src/community/pages/ManageSpace.jsx:676",
     "src/community/pages/manage/OwnershipTab.jsx:99"
   ],
   "Members of the organisation who can publish for it will manage this space with you.": [
-    "src/community/pages/ManageSpace.jsx:674"
+    "src/community/pages/ManageSpace.jsx:676"
   ],
   "Transfer to another user": [
-    "src/community/pages/ManageSpace.jsx:678"
+    "src/community/pages/ManageSpace.jsx:680"
   ],
   "The new owner receives this {value1}. The organisation will no longer own it.": [
-    "src/community/pages/ManageSpace.jsx:678"
+    "src/community/pages/ManageSpace.jsx:680"
   ],
   "The new owner receives this {value1}.": [
-    "src/community/pages/ManageSpace.jsx:678"
+    "src/community/pages/ManageSpace.jsx:680"
   ],
   "New owner username": [
-    "src/community/pages/ManageSpace.jsx:679",
+    "src/community/pages/ManageSpace.jsx:681",
     "src/community/pages/manage/OwnershipTab.jsx:136"
   ],
   "Optional theme or prompt": [
-    "src/community/pages/ManageSpace.jsx:681"
+    "src/community/pages/ManageSpace.jsx:683"
   ],
   "Eligibility, team rules, allowed tools, and anything that could disqualify an entry": [
-    "src/community/pages/ManageSpace.jsx:681"
+    "src/community/pages/ManageSpace.jsx:683"
   ],
   "Visibility": [
-    "src/community/pages/ManageSpace.jsx:683",
-    "src/community/pages/Spaces.jsx:297",
+    "src/community/pages/ManageSpace.jsx:685",
+    "src/community/pages/Spaces.jsx:299",
     "src/community/pages/manage/SharingTab.jsx:93",
     "src/community/pages/project/ForkSetupModal.jsx:59"
   ],
   "Let people add their own shared or unlisted projects.": [
-    "src/community/pages/ManageSpace.jsx:687"
+    "src/community/pages/ManageSpace.jsx:695"
   ],
   "Open submissions": [
-    "src/community/pages/ManageSpace.jsx:688"
+    "src/community/pages/ManageSpace.jsx:696"
   ],
   "Each deadline changes what participants and voters can do.": [
-    "src/community/pages/ManageSpace.jsx:698"
+    "src/community/pages/ManageSpace.jsx:706"
   ],
   "Each deadline changes what participants and judges can do.": [
-    "src/community/pages/ManageSpace.jsx:698"
+    "src/community/pages/ManageSpace.jsx:706"
   ],
   "People can start entering projects.": [
-    "src/community/pages/ManageSpace.jsx:701"
+    "src/community/pages/ManageSpace.jsx:709"
   ],
   "Entries lock and voting starts.": [
-    "src/community/pages/ManageSpace.jsx:702"
+    "src/community/pages/ManageSpace.jsx:710"
   ],
   "Entries lock and judging starts.": [
-    "src/community/pages/ManageSpace.jsx:702"
+    "src/community/pages/ManageSpace.jsx:710"
   ],
   "The host can publish the final results.": [
-    "src/community/pages/ManageSpace.jsx:703"
+    "src/community/pages/ManageSpace.jsx:711"
   ],
   "Save schedule": [
-    "src/community/pages/ManageSpace.jsx:705"
+    "src/community/pages/ManageSpace.jsx:713"
   ],
   "Who picks the winner?": [
-    "src/community/pages/ManageSpace.jsx:715",
-    "src/community/pages/ManageSpace.jsx:720",
-    "src/community/pages/Spaces.jsx:320"
+    "src/community/pages/ManageSpace.jsx:723",
+    "src/community/pages/ManageSpace.jsx:728",
+    "src/community/pages/Spaces.jsx:326"
   ],
   "Results are published, so this can no longer change.": [
-    "src/community/pages/ManageSpace.jsx:716"
+    "src/community/pages/ManageSpace.jsx:724"
   ],
   "You can switch until results are published.": [
-    "src/community/pages/ManageSpace.jsx:716"
+    "src/community/pages/ManageSpace.jsx:724"
   ],
   "Invited judges score each entry from 1 to 10 against your criteria.": [
-    "src/community/pages/ManageSpace.jsx:725",
-    "src/community/pages/Spaces.jsx:325"
+    "src/community/pages/ManageSpace.jsx:733",
+    "src/community/pages/Spaces.jsx:331"
   ],
   "Anyone signed in rates entries from 1 to 5 stars. The highest average wins. No judges needed.": [
-    "src/community/pages/ManageSpace.jsx:730",
-    "src/community/pages/Spaces.jsx:330"
+    "src/community/pages/ManageSpace.jsx:738",
+    "src/community/pages/Spaces.jsx:336"
   ],
   "Scoring criteria": [
-    "src/community/pages/ManageSpace.jsx:739"
+    "src/community/pages/ManageSpace.jsx:747"
   ],
   "Scoring has started, so the criteria are locked.": [
-    "src/community/pages/ManageSpace.jsx:740"
-  ],
-  "Judges score each entry from 1 to 10. Weights decide how much each criterion counts.": [
-    "src/community/pages/ManageSpace.jsx:740"
-  ],
-  "Weight {value1}": [
-    "src/community/pages/ManageSpace.jsx:743"
-  ],
-  "{value1} weight, {value2} of 5": [
-    "src/community/pages/ManageSpace.jsx:743"
-  ],
-  "Add criterion": [
-    "src/community/pages/ManageSpace.jsx:745"
-  ],
-  "Signed-in users can rate entries from 1 to 5 during judging. Audience ratings are shown separately and do not change the winner.": [
     "src/community/pages/ManageSpace.jsx:748"
   ],
+  "Judges score each entry from 1 to 10. Weights decide how much each criterion counts.": [
+    "src/community/pages/ManageSpace.jsx:748"
+  ],
+  "Weight {value1}": [
+    "src/community/pages/ManageSpace.jsx:751"
+  ],
+  "{value1} weight, {value2} of 5": [
+    "src/community/pages/ManageSpace.jsx:751"
+  ],
+  "Add criterion": [
+    "src/community/pages/ManageSpace.jsx:753"
+  ],
+  "Signed-in users can rate entries from 1 to 5 during judging. Audience ratings are shown separately and do not change the winner.": [
+    "src/community/pages/ManageSpace.jsx:756"
+  ],
   "Audience ratings": [
-    "src/community/pages/ManageSpace.jsx:749"
+    "src/community/pages/ManageSpace.jsx:757"
   ],
   "Judges accept an invitation before they can score entries.": [
-    "src/community/pages/ManageSpace.jsx:758"
+    "src/community/pages/ManageSpace.jsx:766"
   ],
   "Search for a judge": [
-    "src/community/pages/ManageSpace.jsx:761"
+    "src/community/pages/ManageSpace.jsx:769"
   ],
   "Inviting…": [
-    "src/community/pages/ManageSpace.jsx:763",
-    "src/community/pages/ManageSpace.jsx:787"
+    "src/community/pages/ManageSpace.jsx:771",
+    "src/community/pages/ManageSpace.jsx:795"
   ],
   "MistWarp user": [
-    "src/community/pages/ManageSpace.jsx:763",
-    "src/community/pages/ManageSpace.jsx:787"
+    "src/community/pages/ManageSpace.jsx:771",
+    "src/community/pages/ManageSpace.jsx:795"
   ],
   "No available users found.": [
-    "src/community/pages/ManageSpace.jsx:763",
-    "src/community/pages/ManageSpace.jsx:789"
+    "src/community/pages/ManageSpace.jsx:771",
+    "src/community/pages/ManageSpace.jsx:797"
   ],
   "Judge": [
-    "src/community/pages/ManageSpace.jsx:765"
+    "src/community/pages/ManageSpace.jsx:773"
   ],
   "Removing…": [
-    "src/community/pages/ManageSpace.jsx:765",
-    "src/community/pages/ManageSpace.jsx:796",
-    "src/community/pages/ManageSpace.jsx:811",
-    "src/community/pages/Settings.jsx:800",
-    "src/community/pages/Settings.jsx:818"
+    "src/community/pages/ManageSpace.jsx:773",
+    "src/community/pages/ManageSpace.jsx:804",
+    "src/community/pages/ManageSpace.jsx:819",
+    "src/community/pages/Settings.jsx:804",
+    "src/community/pages/Settings.jsx:822"
   ],
   "Remove": [
-    "src/community/pages/ManageSpace.jsx:765",
-    "src/community/pages/ManageSpace.jsx:796",
-    "src/community/pages/ManageSpace.jsx:811",
-    "src/community/pages/News.jsx:293",
+    "src/community/pages/ManageSpace.jsx:773",
+    "src/community/pages/ManageSpace.jsx:804",
+    "src/community/pages/ManageSpace.jsx:819",
+    "src/community/pages/News.jsx:295",
     "src/community/pages/admin/AdminsSection.jsx:42"
   ],
   "No judges have accepted yet.": [
-    "src/community/pages/ManageSpace.jsx:765"
+    "src/community/pages/ManageSpace.jsx:773"
   ],
   "Pending invitations": [
-    "src/community/pages/ManageSpace.jsx:766",
-    "src/community/pages/ManageSpace.jsx:798"
+    "src/community/pages/ManageSpace.jsx:774",
+    "src/community/pages/ManageSpace.jsx:806"
   ],
   "Invited": [
-    "src/community/pages/ManageSpace.jsx:766",
-    "src/community/pages/ManageSpace.jsx:798"
+    "src/community/pages/ManageSpace.jsx:774",
+    "src/community/pages/ManageSpace.jsx:806"
   ],
   "Publishing reveals the ranking by average audience rating on the public challenge page.": [
-    "src/community/pages/ManageSpace.jsx:769"
+    "src/community/pages/ManageSpace.jsx:777"
   ],
   "Publishing reveals the ranked judge scores on the public challenge page.": [
-    "src/community/pages/ManageSpace.jsx:769"
+    "src/community/pages/ManageSpace.jsx:777"
   ],
   "{value1} of {value2} entries rated": [
-    "src/community/pages/ManageSpace.jsx:770"
+    "src/community/pages/ManageSpace.jsx:778"
   ],
   "Publishing…": [
-    "src/community/pages/ManageSpace.jsx:771",
+    "src/community/pages/ManageSpace.jsx:779",
     "src/community/pages/Themes.jsx:224",
     "src/community/pages/project/ReleaseList.jsx:95"
   ],
   "You can publish results after submissions close.": [
-    "src/community/pages/ManageSpace.jsx:771"
+    "src/community/pages/ManageSpace.jsx:779"
   ],
   "Results are live": [
-    "src/community/pages/ManageSpace.jsx:772"
+    "src/community/pages/ManageSpace.jsx:780"
   ],
   "Curators can edit this space and organise its projects. Invitations must be accepted before access is granted.": [
-    "src/community/pages/ManageSpace.jsx:778"
+    "src/community/pages/ManageSpace.jsx:786"
   ],
   "Search for someone to invite": [
-    "src/community/pages/ManageSpace.jsx:782"
+    "src/community/pages/ManageSpace.jsx:790"
   ],
   "Curator": [
-    "src/community/pages/ManageSpace.jsx:796",
+    "src/community/pages/ManageSpace.jsx:804",
     "src/community/pages/Studio.jsx:159"
   ],
   "Review entries or remove one that breaks the rules.": [
-    "src/community/pages/ManageSpace.jsx:807"
+    "src/community/pages/ManageSpace.jsx:815"
   ],
   "Add, find, and remove projects from this space.": [
-    "src/community/pages/ManageSpace.jsx:807"
+    "src/community/pages/ManageSpace.jsx:815"
   ],
   "Score submitted": [
-    "src/community/pages/ManageSpace.jsx:811"
+    "src/community/pages/ManageSpace.jsx:819"
   ],
   "View": [
-    "src/community/pages/ManageSpace.jsx:811"
+    "src/community/pages/ManageSpace.jsx:819"
   ],
   "No projects have been added yet.": [
-    "src/community/pages/ManageSpace.jsx:812"
+    "src/community/pages/ManageSpace.jsx:820"
   ],
   "This permanently removes the space. Projects are not deleted.": [
-    "src/community/pages/ManageSpace.jsx:818"
+    "src/community/pages/ManageSpace.jsx:826"
   ],
   "Could not load your inventory.": [
     "src/community/pages/MyStuff.jsx:67"
@@ -8047,106 +8044,106 @@
     "src/community/pages/MyStuff.jsx:1363"
   ],
   "Add at least two poll options.": [
-    "src/community/pages/News.jsx:116"
+    "src/community/pages/News.jsx:117"
   ],
   "Add both a button label and a valid https:// or internal / link.": [
-    "src/community/pages/News.jsx:120"
+    "src/community/pages/News.jsx:121"
   ],
   "Could not save update.": [
-    "src/community/pages/News.jsx:139"
+    "src/community/pages/News.jsx:140"
   ],
   "You do not have access to news management.": [
-    "src/community/pages/News.jsx:153"
+    "src/community/pages/News.jsx:154"
   ],
   "Manage news": [
-    "src/community/pages/News.jsx:162"
-  ],
-  "News": [
-    "src/community/pages/News.jsx:162"
-  ],
-  "Review and archive older MistWarp news posts.": [
     "src/community/pages/News.jsx:163"
   ],
-  "Archived product updates, releases, and notes from MistWarp.": [
+  "News": [
+    "src/community/pages/News.jsx:163"
+  ],
+  "Review and archive older MistWarp news posts.": [
     "src/community/pages/News.jsx:164"
   ],
+  "Archived product updates, releases, and notes from MistWarp.": [
+    "src/community/pages/News.jsx:165"
+  ],
   "View archive": [
-    "src/community/pages/News.jsx:167"
+    "src/community/pages/News.jsx:168"
   ],
   "Go to Home": [
-    "src/community/pages/News.jsx:178"
-  ],
-  "View {value1}": [
     "src/community/pages/News.jsx:179"
   ],
+  "View {value1}": [
+    "src/community/pages/News.jsx:180"
+  ],
   "News posts are being phased out. Post new announcements as {value1} from Home so they go to everyone's inbox.": [
-    "src/community/pages/News.jsx:186"
+    "src/community/pages/News.jsx:187"
   ],
   "News posts are being phased out. Announcements from {value1} now appear on Home and in your notifications.": [
-    "src/community/pages/News.jsx:191"
+    "src/community/pages/News.jsx:192"
   ],
   "Edit blog post": [
-    "src/community/pages/News.jsx:202"
+    "src/community/pages/News.jsx:203"
   ],
   "New blog post": [
-    "src/community/pages/News.jsx:202"
+    "src/community/pages/News.jsx:203"
   ],
   "Write": [
-    "src/community/pages/News.jsx:208"
+    "src/community/pages/News.jsx:209"
   ],
   "Update title": [
-    "src/community/pages/News.jsx:218"
+    "src/community/pages/News.jsx:219"
   ],
   "*Nothing to preview yet.*": [
-    "src/community/pages/News.jsx:226"
+    "src/community/pages/News.jsx:227"
   ],
   "Write in Markdown…": [
-    "src/community/pages/News.jsx:231"
+    "src/community/pages/News.jsx:232"
   ],
   "Post type": [
-    "src/community/pages/News.jsx:240"
+    "src/community/pages/News.jsx:241"
   ],
   "Button label": [
-    "src/community/pages/News.jsx:254"
+    "src/community/pages/News.jsx:256"
   ],
   "Read more": [
-    "src/community/pages/News.jsx:259"
+    "src/community/pages/News.jsx:261"
   ],
   "Button link": [
-    "src/community/pages/News.jsx:264"
+    "src/community/pages/News.jsx:266"
   ],
   "https:// or /project/...": [
-    "src/community/pages/News.jsx:269"
+    "src/community/pages/News.jsx:271"
   ],
   "Poll options": [
-    "src/community/pages/News.jsx:276"
+    "src/community/pages/News.jsx:278"
   ],
   "Posting…": [
-    "src/community/pages/News.jsx:313",
+    "src/community/pages/News.jsx:315",
     "src/community/pages/PullRequest.jsx:808",
-    "src/community/pages/Roadmap.jsx:500",
+    "src/community/pages/Roadmap.jsx:533",
     "src/community/pages/project/IssueThread.jsx:275"
   ],
   "Publish post": [
-    "src/community/pages/News.jsx:314"
+    "src/community/pages/News.jsx:316"
   ],
   "Show archived posts": [
-    "src/community/pages/News.jsx:336"
+    "src/community/pages/News.jsx:338"
   ],
   "News posts": [
-    "src/community/pages/News.jsx:337"
+    "src/community/pages/News.jsx:339"
   ],
   "Published": [
-    "src/community/pages/News.jsx:340"
+    "src/community/pages/News.jsx:342"
   ],
   "Performance": [
-    "src/community/pages/News.jsx:341"
+    "src/community/pages/News.jsx:343"
   ],
   "No updates yet": [
-    "src/community/pages/News.jsx:389"
+    "src/community/pages/News.jsx:391"
   ],
   "Posts from MistWarp will show up here.": [
-    "src/community/pages/News.jsx:390"
+    "src/community/pages/News.jsx:392"
   ],
   "Copy this link": [
     "src/community/pages/NewsPost.jsx:34"
@@ -8226,7 +8223,7 @@
   ],
   "Could not update follow.": [
     "src/community/pages/Org.jsx:191",
-    "src/community/pages/Profile.jsx:392"
+    "src/community/pages/Profile.jsx:393"
   ],
   "Studios run by {org}": [
     "src/community/pages/Org.jsx:210"
@@ -8302,11 +8299,11 @@
   ],
   "Following…": [
     "src/community/pages/Org.jsx:313",
-    "src/community/pages/Profile.jsx:590"
+    "src/community/pages/Profile.jsx:591"
   ],
   "Unfollowing…": [
     "src/community/pages/Org.jsx:313",
-    "src/community/pages/Profile.jsx:590"
+    "src/community/pages/Profile.jsx:591"
   ],
   "Sign in to follow": [
     "src/community/pages/Org.jsx:322",
@@ -8517,46 +8514,46 @@
     "src/community/pages/Posts.jsx:237"
   ],
   "View all": [
-    "src/community/pages/Profile.jsx:135",
-    "src/community/pages/Roadmap.jsx:591",
-    "src/community/pages/Roadmap.jsx:592"
+    "src/community/pages/Profile.jsx:136",
+    "src/community/pages/Roadmap.jsx:656",
+    "src/community/pages/Roadmap.jsx:657"
   ],
   "Moderation action failed.": [
-    "src/community/pages/Profile.jsx:327"
+    "src/community/pages/Profile.jsx:328"
   ],
   "Banned from MistWarp by site admins.": [
-    "src/community/pages/Profile.jsx:337",
-    "src/community/pages/Profile.jsx:501"
+    "src/community/pages/Profile.jsx:338",
+    "src/community/pages/Profile.jsx:502"
   ],
   "User not found": [
-    "src/community/pages/Profile.jsx:514"
+    "src/community/pages/Profile.jsx:515"
   ],
   "Browse projects": [
-    "src/community/pages/Profile.jsx:515",
+    "src/community/pages/Profile.jsx:516",
     "src/community/pages/Project.jsx:620",
     "src/community/pages/Project.jsx:632"
   ],
   "This user does not exist on Rotur.": [
-    "src/community/pages/Profile.jsx:516"
+    "src/community/pages/Profile.jsx:517"
   ],
   "Block {value1}?": [
-    "src/community/pages/Profile.jsx:556"
-  ],
-  "Block user": [
     "src/community/pages/Profile.jsx:557"
   ],
+  "Block user": [
+    "src/community/pages/Profile.jsx:558"
+  ],
   "Blocking…": [
-    "src/community/pages/Profile.jsx:559"
+    "src/community/pages/Profile.jsx:560"
   ],
   "You will stop receiving MistWarp comments and notifications from each other.": [
-    "src/community/pages/Profile.jsx:563"
+    "src/community/pages/Profile.jsx:564"
   ],
   "Donate": [
-    "src/community/pages/Profile.jsx:603",
-    "src/community/pages/Profile.jsx:609"
+    "src/community/pages/Profile.jsx:604",
+    "src/community/pages/Profile.jsx:610"
   ],
   "Send {value1} credits on Rotur": [
-    "src/community/pages/Profile.jsx:607",
+    "src/community/pages/Profile.jsx:608",
     "src/community/pages/project/ProjectActions.jsx:197"
   ],
   "More profile actions": [
@@ -8564,14 +8561,14 @@
   ],
   "Unmute": [
     "src/community/pages/Profile.jsx:635",
-    "src/community/pages/Settings.jsx:821"
+    "src/community/pages/Settings.jsx:825"
   ],
   "Mute": [
     "src/community/pages/Profile.jsx:635"
   ],
   "Unblock": [
     "src/community/pages/Profile.jsx:644",
-    "src/community/pages/Settings.jsx:803",
+    "src/community/pages/Settings.jsx:807",
     "src/community/pages/admin/ExtensionManager.jsx:299"
   ],
   "Block": [
@@ -8606,7 +8603,7 @@
   ],
   "No recent activity": [
     "src/community/pages/Profile.jsx:788",
-    "src/community/pages/admin/UserDetailCard.jsx:591"
+    "src/community/pages/admin/UserDetailCard.jsx:592"
   ],
   "Projects added to the library will appear here after they are played.": [
     "src/community/pages/Profile.jsx:789"
@@ -8630,7 +8627,7 @@
     "src/community/pages/Space.jsx:323",
     "src/community/pages/Studio.jsx:86",
     "src/community/pages/Studio.jsx:152",
-    "src/community/pages/admin/UserDetailCard.jsx:347",
+    "src/community/pages/admin/UserDetailCard.jsx:348",
     "src/community/pages/project/ProjectActivity.jsx:36"
   ],
   "Turning on…": [
@@ -8655,8 +8652,8 @@
   ],
   "Banned": [
     "src/community/pages/Profile.jsx:910",
-    "src/community/pages/admin/UserDetailCard.jsx:382",
-    "src/community/pages/admin/UserManager.jsx:159",
+    "src/community/pages/admin/UserDetailCard.jsx:383",
+    "src/community/pages/admin/UserManager.jsx:160",
     "src/community/pages/admin/labels.js:5"
   ],
   "Good standing": [
@@ -8665,21 +8662,21 @@
   ],
   "Account standing": [
     "src/community/pages/Profile.jsx:916",
-    "src/community/pages/admin/UserDetailCard.jsx:600"
+    "src/community/pages/admin/UserDetailCard.jsx:601"
   ],
   "Reason shown to the user": [
     "src/community/pages/Profile.jsx:924"
   ],
   "Standing updated.": [
     "src/community/pages/Profile.jsx:933",
-    "src/community/pages/admin/UserDetailCard.jsx:192"
+    "src/community/pages/admin/UserDetailCard.jsx:193"
   ],
   "Private moderation message": [
     "src/community/pages/Profile.jsx:939"
   ],
   "Message sent.": [
     "src/community/pages/Profile.jsx:949",
-    "src/community/pages/admin/UserDetailCard.jsx:215"
+    "src/community/pages/admin/UserDetailCard.jsx:216"
   ],
   "Send message": [
     "src/community/pages/Profile.jsx:951"
@@ -8721,7 +8718,7 @@
   ],
   "Shared {value1}": [
     "src/community/pages/Project.jsx:852",
-    "src/community/pages/admin/UserDetailCard.jsx:326",
+    "src/community/pages/admin/UserDetailCard.jsx:327",
     "src/community/pages/project/ProjectHeader.jsx:64"
   ],
   "Uploaded {value1}": [
@@ -8803,7 +8800,7 @@
   "Pull requests": [
     "src/community/pages/ProjectCode.jsx:280",
     "src/community/pages/PullRequests.jsx:70",
-    "src/community/pages/Roadmap.jsx:134",
+    "src/community/pages/Roadmap.jsx:140",
     "src/community/pages/project/VersionControlPanel.jsx:24"
   ],
   "Releases": [
@@ -8895,7 +8892,7 @@
   ],
   "Closed": [
     "src/community/pages/PullRequest.jsx:739",
-    "src/community/pages/admin/UserDetailCard.jsx:69"
+    "src/community/pages/admin/UserDetailCard.jsx:70"
   ],
   "wants to merge from": [
     "src/community/pages/PullRequest.jsx:742"
@@ -9011,7 +9008,7 @@
   ],
   "Search pull requests": [
     "src/community/pages/PullRequests.jsx:73",
-    "src/community/pages/Roadmap.jsx:524",
+    "src/community/pages/Roadmap.jsx:584",
     "src/community/pages/project/PullList.jsx:53"
   ],
   "{count} open": [
@@ -9103,222 +9100,222 @@
     "src/community/pages/RemixTree.jsx:286"
   ],
   "Planned": [
-    "src/community/pages/Roadmap.jsx:35"
-  ],
-  "Suggested": [
     "src/community/pages/Roadmap.jsx:36"
   ],
+  "Suggested": [
+    "src/community/pages/Roadmap.jsx:37"
+  ],
   "Not planned": [
-    "src/community/pages/Roadmap.jsx:37",
-    "src/community/pages/Roadmap.jsx:598"
+    "src/community/pages/Roadmap.jsx:38",
+    "src/community/pages/Roadmap.jsx:663"
   ],
   "score": [
-    "src/community/pages/Roadmap.jsx:114",
-    "src/community/pages/Roadmap.jsx:211"
+    "src/community/pages/Roadmap.jsx:115",
+    "src/community/pages/Roadmap.jsx:217"
   ],
   "Bug": [
-    "src/community/pages/Roadmap.jsx:119",
-    "src/community/pages/Roadmap.jsx:205"
+    "src/community/pages/Roadmap.jsx:120",
+    "src/community/pages/Roadmap.jsx:211"
   ],
   "Idea": [
-    "src/community/pages/Roadmap.jsx:119",
-    "src/community/pages/Roadmap.jsx:205",
-    "src/community/pages/Roadmap.jsx:493"
+    "src/community/pages/Roadmap.jsx:120",
+    "src/community/pages/Roadmap.jsx:211",
+    "src/community/pages/Roadmap.jsx:505"
   ],
   "Area": [
-    "src/community/pages/Roadmap.jsx:120",
-    "src/community/pages/Roadmap.jsx:496"
+    "src/community/pages/Roadmap.jsx:121",
+    "src/community/pages/Roadmap.jsx:517"
   ],
   "Suggestion status": [
-    "src/community/pages/Roadmap.jsx:125"
+    "src/community/pages/Roadmap.jsx:127"
   ],
   "Link a pull request": [
-    "src/community/pages/Roadmap.jsx:140"
-  ],
-  "scratch-gui#218 or a GitHub link": [
     "src/community/pages/Roadmap.jsx:146"
   ],
+  "scratch-gui#218 or a GitHub link": [
+    "src/community/pages/Roadmap.jsx:152"
+  ],
   "Link": [
-    "src/community/pages/Roadmap.jsx:149"
+    "src/community/pages/Roadmap.jsx:155"
   ],
   "Unlink": [
-    "src/community/pages/Roadmap.jsx:159"
+    "src/community/pages/Roadmap.jsx:165"
   ],
   "comment": [
-    "src/community/pages/Roadmap.jsx:180"
-  ],
-  "comments": [
-    "src/community/pages/Roadmap.jsx:180",
-    "src/community/pages/Roadmap.jsx:212"
-  ],
-  "Hide": [
-    "src/community/pages/Roadmap.jsx:181",
-    "src/community/pages/admin/ProjectManager.jsx:155",
-    "src/community/pages/admin/UserDetailCard.jsx:521"
-  ],
-  "Discuss": [
-    "src/community/pages/Roadmap.jsx:181"
-  ],
-  "Sign in to join the discussion": [
     "src/community/pages/Roadmap.jsx:186"
   ],
+  "comments": [
+    "src/community/pages/Roadmap.jsx:186",
+    "src/community/pages/Roadmap.jsx:218"
+  ],
+  "Hide": [
+    "src/community/pages/Roadmap.jsx:187",
+    "src/community/pages/admin/ProjectManager.jsx:155",
+    "src/community/pages/admin/UserDetailCard.jsx:522"
+  ],
+  "Discuss": [
+    "src/community/pages/Roadmap.jsx:187"
+  ],
+  "Sign in to join the discussion": [
+    "src/community/pages/Roadmap.jsx:192"
+  ],
   "merged pull requests": [
-    "src/community/pages/Roadmap.jsx:217"
+    "src/community/pages/Roadmap.jsx:223"
   ],
   "open pull requests": [
-    "src/community/pages/Roadmap.jsx:217"
+    "src/community/pages/Roadmap.jsx:223"
   ],
   "Add a title and description before posting.": [
-    "src/community/pages/Roadmap.jsx:361"
-  ],
-  "Roadmap entry": [
-    "src/community/pages/Roadmap.jsx:466"
-  ],
-  "Pull requests open against MistWarp’s repositories, and the work that recently merged.": [
-    "src/community/pages/Roadmap.jsx:467"
-  ],
-  "Follow work in progress, see what is done, and vote on what comes next.": [
-    "src/community/pages/Roadmap.jsx:467"
-  ],
-  "Back to roadmap entries": [
-    "src/community/pages/Roadmap.jsx:469"
-  ],
-  "Roadmap overview": [
-    "src/community/pages/Roadmap.jsx:469"
+    "src/community/pages/Roadmap.jsx:367"
   ],
   "Add an entry": [
-    "src/community/pages/Roadmap.jsx:470"
+    "src/community/pages/Roadmap.jsx:469"
+  ],
+  "Follow work in progress, see what is done, and vote on what comes next.": [
+    "src/community/pages/Roadmap.jsx:478"
+  ],
+  "Roadmap entry": [
+    "src/community/pages/Roadmap.jsx:492"
+  ],
+  "Pull requests open against MistWarp’s repositories, and the work that recently merged.": [
+    "src/community/pages/Roadmap.jsx:493"
+  ],
+  "Back to roadmap entries": [
+    "src/community/pages/Roadmap.jsx:495"
+  ],
+  "Roadmap overview": [
+    "src/community/pages/Roadmap.jsx:495"
   ],
   "Type": [
-    "src/community/pages/Roadmap.jsx:486",
-    "src/community/pages/Spaces.jsx:282"
+    "src/community/pages/Roadmap.jsx:501",
+    "src/community/pages/Spaces.jsx:284"
   ],
   "A clear summary": [
-    "src/community/pages/Roadmap.jsx:494"
+    "src/community/pages/Roadmap.jsx:515"
   ],
   "What happened, what did you expect, and how can someone reproduce it?": [
-    "src/community/pages/Roadmap.jsx:495"
+    "src/community/pages/Roadmap.jsx:516"
   ],
   "What should change, and who would it help?": [
-    "src/community/pages/Roadmap.jsx:495"
+    "src/community/pages/Roadmap.jsx:516"
   ],
   "Collaboration": [
-    "src/community/pages/Roadmap.jsx:497"
+    "src/community/pages/Roadmap.jsx:523"
   ],
   "Mobile": [
-    "src/community/pages/Roadmap.jsx:497"
-  ],
-  "Other": [
-    "src/community/pages/Roadmap.jsx:497"
-  ],
-  "Report bug": [
-    "src/community/pages/Roadmap.jsx:500"
-  ],
-  "Post idea": [
-    "src/community/pages/Roadmap.jsx:500"
-  ],
-  "Search roadmap": [
-    "src/community/pages/Roadmap.jsx:508"
-  ],
-  "Search ideas and bugs": [
-    "src/community/pages/Roadmap.jsx:508"
-  ],
-  "Filter by type": [
-    "src/community/pages/Roadmap.jsx:509"
-  ],
-  "Ideas": [
-    "src/community/pages/Roadmap.jsx:509"
-  ],
-  "Bugs": [
-    "src/community/pages/Roadmap.jsx:509"
-  ],
-  "Filter by area": [
-    "src/community/pages/Roadmap.jsx:510"
-  ],
-  "Any area": [
-    "src/community/pages/Roadmap.jsx:510"
-  ],
-  "Filter by submitter": [
-    "src/community/pages/Roadmap.jsx:511"
-  ],
-  "Anyone": [
-    "src/community/pages/Roadmap.jsx:511"
-  ],
-  "result": [
-    "src/community/pages/Roadmap.jsx:513",
-    "src/community/pages/Roadmap.jsx:530"
-  ],
-  "results": [
-    "src/community/pages/Roadmap.jsx:513",
-    "src/community/pages/Roadmap.jsx:530"
-  ],
-  "Clear filters": [
-    "src/community/pages/Roadmap.jsx:514",
-    "src/community/pages/Roadmap.jsx:531",
-    "src/community/pages/Roadmap.jsx:561"
-  ],
-  "Loading suggestions…": [
-    "src/community/pages/Roadmap.jsx:518"
-  ],
-  "Could not load suggestions.": [
-    "src/community/pages/Roadmap.jsx:519"
-  ],
-  "Search changes": [
-    "src/community/pages/Roadmap.jsx:524"
-  ],
-  "Filter by repository": [
     "src/community/pages/Roadmap.jsx:525"
   ],
-  "All repositories": [
+  "Other": [
     "src/community/pages/Roadmap.jsx:526"
   ],
+  "Report bug": [
+    "src/community/pages/Roadmap.jsx:533"
+  ],
+  "Post idea": [
+    "src/community/pages/Roadmap.jsx:533"
+  ],
+  "Search roadmap": [
+    "src/community/pages/Roadmap.jsx:541"
+  ],
+  "Search ideas and bugs": [
+    "src/community/pages/Roadmap.jsx:541"
+  ],
+  "Filter by type": [
+    "src/community/pages/Roadmap.jsx:543"
+  ],
+  "Ideas": [
+    "src/community/pages/Roadmap.jsx:546"
+  ],
+  "Bugs": [
+    "src/community/pages/Roadmap.jsx:547"
+  ],
+  "Filter by area": [
+    "src/community/pages/Roadmap.jsx:553"
+  ],
+  "Any area": [
+    "src/community/pages/Roadmap.jsx:555"
+  ],
+  "Filter by submitter": [
+    "src/community/pages/Roadmap.jsx:562"
+  ],
+  "Anyone": [
+    "src/community/pages/Roadmap.jsx:565"
+  ],
+  "result": [
+    "src/community/pages/Roadmap.jsx:573",
+    "src/community/pages/Roadmap.jsx:595"
+  ],
+  "results": [
+    "src/community/pages/Roadmap.jsx:573",
+    "src/community/pages/Roadmap.jsx:595"
+  ],
+  "Clear filters": [
+    "src/community/pages/Roadmap.jsx:574",
+    "src/community/pages/Roadmap.jsx:596",
+    "src/community/pages/Roadmap.jsx:626"
+  ],
+  "Loading suggestions…": [
+    "src/community/pages/Roadmap.jsx:578"
+  ],
+  "Could not load suggestions.": [
+    "src/community/pages/Roadmap.jsx:579"
+  ],
+  "Search changes": [
+    "src/community/pages/Roadmap.jsx:584"
+  ],
+  "Filter by repository": [
+    "src/community/pages/Roadmap.jsx:586"
+  ],
+  "All repositories": [
+    "src/community/pages/Roadmap.jsx:588"
+  ],
   "Loading changes…": [
-    "src/community/pages/Roadmap.jsx:535"
+    "src/community/pages/Roadmap.jsx:600"
   ],
   "Could not load changes.": [
-    "src/community/pages/Roadmap.jsx:536"
+    "src/community/pages/Roadmap.jsx:601"
   ],
   "No pull requests yet": [
-    "src/community/pages/Roadmap.jsx:537"
+    "src/community/pages/Roadmap.jsx:602"
   ],
   "Pull requests against MistWarp’s repositories will show up here.": [
-    "src/community/pages/Roadmap.jsx:537"
+    "src/community/pages/Roadmap.jsx:602"
   ],
   "Nothing here right now": [
-    "src/community/pages/Roadmap.jsx:545"
+    "src/community/pages/Roadmap.jsx:610"
   ],
   "Entry not found": [
-    "src/community/pages/Roadmap.jsx:552"
+    "src/community/pages/Roadmap.jsx:617"
   ],
   "This roadmap entry could not be found.": [
-    "src/community/pages/Roadmap.jsx:552"
+    "src/community/pages/Roadmap.jsx:617"
   ],
   "Stage not found": [
-    "src/community/pages/Roadmap.jsx:554"
+    "src/community/pages/Roadmap.jsx:619"
   ],
   "This roadmap stage could not be found.": [
-    "src/community/pages/Roadmap.jsx:554"
+    "src/community/pages/Roadmap.jsx:619"
   ],
   "No matching entries": [
-    "src/community/pages/Roadmap.jsx:560",
-    "src/community/pages/Roadmap.jsx:589"
+    "src/community/pages/Roadmap.jsx:625",
+    "src/community/pages/Roadmap.jsx:654"
   ],
   "Nothing in this stage yet": [
-    "src/community/pages/Roadmap.jsx:560",
-    "src/community/pages/Roadmap.jsx:589"
+    "src/community/pages/Roadmap.jsx:625",
+    "src/community/pages/Roadmap.jsx:654"
   ],
   "No entries in this stage match the current filters.": [
-    "src/community/pages/Roadmap.jsx:563"
+    "src/community/pages/Roadmap.jsx:628"
   ],
   "Roadmap pages": [
-    "src/community/pages/Roadmap.jsx:567"
+    "src/community/pages/Roadmap.jsx:632"
   ],
   "Previous": [
-    "src/community/pages/Roadmap.jsx:568",
-    "src/community/pages/admin/UserManager.jsx:199"
+    "src/community/pages/Roadmap.jsx:633",
+    "src/community/pages/admin/UserManager.jsx:200"
   ],
   "Page {page} of {total}": [
-    "src/community/pages/Roadmap.jsx:569"
+    "src/community/pages/Roadmap.jsx:634"
   ],
   "Best match": [
     "src/community/pages/Search.jsx:29"
@@ -9331,14 +9328,14 @@
   ],
   "Could not load more spaces.": [
     "src/community/pages/Search.jsx:132",
-    "src/community/pages/Spaces.jsx:172"
+    "src/community/pages/Spaces.jsx:174"
   ],
   "Could not load people.": [
     "src/community/pages/Search.jsx:207"
   ],
   "Could not load spaces.": [
     "src/community/pages/Search.jsx:208",
-    "src/community/pages/Spaces.jsx:365"
+    "src/community/pages/Spaces.jsx:371"
   ],
   "Results for \"{value1}\"": [
     "src/community/pages/Search.jsx:279"
@@ -9365,291 +9362,292 @@
     "src/community/pages/Search.jsx:339"
   ],
   "Ask each project": [
-    "src/community/pages/Settings.jsx:57"
-  ],
-  "Always allow": [
     "src/community/pages/Settings.jsx:58"
   ],
-  "Only creators I follow": [
-    "src/community/pages/Settings.jsx:70"
+  "Always allow": [
+    "src/community/pages/Settings.jsx:59"
   ],
-  "Only projects I have hearted": [
+  "Only creators I follow": [
     "src/community/pages/Settings.jsx:71"
   ],
+  "Only projects I have hearted": [
+    "src/community/pages/Settings.jsx:72"
+  ],
   "Appearance": [
-    "src/community/pages/Settings.jsx:75"
+    "src/community/pages/Settings.jsx:76"
   ],
   "Custom": [
-    "src/community/pages/Settings.jsx:77"
+    "src/community/pages/Settings.jsx:78"
   ],
   "Account data": [
-    "src/community/pages/Settings.jsx:80"
+    "src/community/pages/Settings.jsx:81"
   ],
   "Presence": [
-    "src/community/pages/Settings.jsx:101",
-    "src/community/pages/Settings.jsx:620"
+    "src/community/pages/Settings.jsx:102",
+    "src/community/pages/Settings.jsx:628"
   ],
   "Privacy": [
-    "src/community/pages/Settings.jsx:103",
-    "src/community/pages/Settings.jsx:692",
+    "src/community/pages/Settings.jsx:104",
+    "src/community/pages/Settings.jsx:696",
     "src/community/pages/Trust.jsx:51"
   ],
   "Safety": [
-    "src/community/pages/Settings.jsx:104",
-    "src/community/pages/Settings.jsx:779"
+    "src/community/pages/Settings.jsx:105",
+    "src/community/pages/Settings.jsx:783"
   ],
   "Your data": [
-    "src/community/pages/Settings.jsx:105"
+    "src/community/pages/Settings.jsx:106",
+    "src/community/site-pages.js:70"
   ],
   "Identity": [
-    "src/community/pages/Settings.jsx:106",
-    "src/community/pages/Settings.jsx:739"
+    "src/community/pages/Settings.jsx:107",
+    "src/community/pages/Settings.jsx:743"
   ],
   "Other users can comment on your profile.": [
-    "src/community/pages/Settings.jsx:424"
-  ],
-  "Comments on your profile are turned off.": [
     "src/community/pages/Settings.jsx:425"
   ],
+  "Comments on your profile are turned off.": [
+    "src/community/pages/Settings.jsx:426"
+  ],
   "Could not update your privacy setting.": [
-    "src/community/pages/Settings.jsx:428"
+    "src/community/pages/Settings.jsx:429"
   ],
   "These settings apply across all of MistWarp, including the editor and site.": [
-    "src/community/pages/Settings.jsx:546"
+    "src/community/pages/Settings.jsx:547"
   ],
   "Menu bar": [
-    "src/community/pages/Settings.jsx:564"
+    "src/community/pages/Settings.jsx:565"
   ],
   "Accent-colored menu bar": [
-    "src/community/pages/Settings.jsx:568"
+    "src/community/pages/Settings.jsx:569"
   ],
   "Menu bar text": [
-    "src/community/pages/Settings.jsx:572"
+    "src/community/pages/Settings.jsx:573"
   ],
   "Project themes": [
-    "src/community/pages/Settings.jsx:583"
+    "src/community/pages/Settings.jsx:589"
   ],
   "Some projects come with their own MistWarp theme. Choose when the player should switch to it.": [
-    "src/community/pages/Settings.jsx:584"
+    "src/community/pages/Settings.jsx:590"
   ],
   "Apply project themes for": [
-    "src/community/pages/Settings.jsx:587"
+    "src/community/pages/Settings.jsx:593"
   ],
   "Open projects on their files, commits and pull requests, with the player beside them. Projects with private source still open normally.": [
-    "src/community/pages/Settings.jsx:596"
+    "src/community/pages/Settings.jsx:604"
   ],
   "Open projects in developer view": [
-    "src/community/pages/Settings.jsx:600"
+    "src/community/pages/Settings.jsx:608"
   ],
   "Custom themes": [
-    "src/community/pages/Settings.jsx:605"
+    "src/community/pages/Settings.jsx:613"
   ],
   "Logging in…": [
-    "src/community/pages/Settings.jsx:628"
+    "src/community/pages/Settings.jsx:636"
   ],
   "Log in again": [
-    "src/community/pages/Settings.jsx:631"
+    "src/community/pages/Settings.jsx:639"
   ],
   "Your current Rotur login is missing the status:update permission, so your editor activity cannot be shared. Log in again to grant it.": [
-    "src/community/pages/Settings.jsx:635"
+    "src/community/pages/Settings.jsx:643"
   ],
   "Let projects show activity on your profile": [
-    "src/community/pages/Settings.jsx:648"
+    "src/community/pages/Settings.jsx:656"
   ],
   "Reset per-project choices ({value1})": [
-    "src/community/pages/Settings.jsx:662"
+    "src/community/pages/Settings.jsx:666"
   ],
   "Hidden categories stay out of your notification list. Account and moderation messages remain available when you turn system messages back on.": [
-    "src/community/pages/Settings.jsx:673"
+    "src/community/pages/Settings.jsx:677"
   ],
   "Choose which MistWarp activity appears publicly on your profile.": [
-    "src/community/pages/Settings.jsx:693"
+    "src/community/pages/Settings.jsx:697"
   ],
   "Your Rotur account is under 18, so MistWarp keeps your profile out of user search and creator leaderboards, and keeps your hearts and saves out of activity feeds. Play activity and profile comments start turned off.": [
-    "src/community/pages/Settings.jsx:700"
+    "src/community/pages/Settings.jsx:704"
   ],
   "Sign in to manage profile privacy.": [
-    "src/community/pages/Settings.jsx:703"
+    "src/community/pages/Settings.jsx:707"
   ],
   "Show play activity and library": [
-    "src/community/pages/Settings.jsx:708"
+    "src/community/pages/Settings.jsx:712"
   ],
   "Display playtime for projects you have added to your public library.": [
-    "src/community/pages/Settings.jsx:709"
+    "src/community/pages/Settings.jsx:713"
   ],
   "Allow comments on your profile": [
-    "src/community/pages/Settings.jsx:715"
+    "src/community/pages/Settings.jsx:719"
   ],
   "Let other users post on your profile wall.": [
-    "src/community/pages/Settings.jsx:716"
+    "src/community/pages/Settings.jsx:720"
   ],
   "Your Rotur username identifies your account. You can use a different name inside projects without renaming your account.": [
-    "src/community/pages/Settings.jsx:740"
+    "src/community/pages/Settings.jsx:744"
   ],
   "To rename your account, change your username on rotur.dev. MistWarp moves your profile, projects and comments to the new name within a few minutes.": [
-    "src/community/pages/Settings.jsx:746"
+    "src/community/pages/Settings.jsx:750"
   ],
   "Change username": [
-    "src/community/pages/Settings.jsx:752"
+    "src/community/pages/Settings.jsx:756"
   ],
   "Project username": [
-    "src/community/pages/Settings.jsx:759"
+    "src/community/pages/Settings.jsx:763"
   ],
   "Use account username": [
-    "src/community/pages/Settings.jsx:766"
+    "src/community/pages/Settings.jsx:770"
   ],
   "Changes the value reported by the username block in projects. Leave this blank to use your Rotur username.": [
-    "src/community/pages/Settings.jsx:768"
+    "src/community/pages/Settings.jsx:772"
   ],
   "settings.languageHelp": [
-    "src/community/pages/Settings.jsx:771"
+    "src/community/pages/Settings.jsx:775"
   ],
   "Block or mute someone from their MistWarp profile. Blocking stops MistWarp comments and notifications between you. Muting only hides their MistWarp notifications.": [
-    "src/community/pages/Settings.jsx:780"
+    "src/community/pages/Settings.jsx:784"
   ],
   "Sign in to manage blocked and muted users.": [
-    "src/community/pages/Settings.jsx:782"
+    "src/community/pages/Settings.jsx:786"
   ],
   "Blocked users": [
-    "src/community/pages/Settings.jsx:794"
+    "src/community/pages/Settings.jsx:798"
   ],
   "No blocked users": [
-    "src/community/pages/Settings.jsx:806"
+    "src/community/pages/Settings.jsx:810"
   ],
   "You have not blocked anyone.": [
-    "src/community/pages/Settings.jsx:807"
+    "src/community/pages/Settings.jsx:811"
   ],
   "Muted users": [
-    "src/community/pages/Settings.jsx:812"
+    "src/community/pages/Settings.jsx:816"
   ],
   "No muted users": [
-    "src/community/pages/Settings.jsx:824"
+    "src/community/pages/Settings.jsx:828"
   ],
   "You have not muted anyone.": [
-    "src/community/pages/Settings.jsx:825"
+    "src/community/pages/Settings.jsx:829"
   ],
   "Project permissions": [
-    "src/community/pages/Settings.jsx:834"
+    "src/community/pages/Settings.jsx:838"
   ],
   "Projects listed here cannot show security prompts. Allow prompts again if you blocked one by mistake.": [
-    "src/community/pages/Settings.jsx:835"
+    "src/community/pages/Settings.jsx:839"
   ],
   "Allow prompts again": [
-    "src/community/pages/Settings.jsx:842"
+    "src/community/pages/Settings.jsx:846"
   ],
   "No blocked projects": [
-    "src/community/pages/Settings.jsx:847"
+    "src/community/pages/Settings.jsx:851"
   ],
   "No projects are blocked from asking for permission.": [
-    "src/community/pages/Settings.jsx:848"
+    "src/community/pages/Settings.jsx:852"
   ],
   "Contact MistWarp support for immediate safety concerns.": [
-    "src/community/pages/Settings.jsx:853"
+    "src/community/pages/Settings.jsx:857"
   ],
   "Your MistWarp data": [
-    "src/community/pages/Settings.jsx:864"
+    "src/community/pages/Settings.jsx:868"
   ],
   "These controls apply to MistWarp. Your Rotur account and Rotur data are managed separately on rotur.dev.": [
-    "src/community/pages/Settings.jsx:865"
+    "src/community/pages/Settings.jsx:869"
   ],
   "settings.analytics": [
-    "src/community/pages/Settings.jsx:871",
-    "src/community/pages/Settings.jsx:877"
+    "src/community/pages/Settings.jsx:875",
+    "src/community/pages/Settings.jsx:881"
   ],
   "Anonymous analytics stay off for accounts under 18.": [
-    "src/community/pages/Settings.jsx:873"
+    "src/community/pages/Settings.jsx:877"
   ],
   "settings.analyticsHelp": [
-    "src/community/pages/Settings.jsx:874"
+    "src/community/pages/Settings.jsx:878"
   ],
   "Sign in to download or delete your MistWarp data.": [
-    "src/community/pages/Settings.jsx:885"
+    "src/community/pages/Settings.jsx:889"
   ],
   "Download your data": [
-    "src/community/pages/Settings.jsx:891"
+    "src/community/pages/Settings.jsx:895"
   ],
   "Get a JSON copy of your MistWarp profile, project metadata, comments, activity, settings, notifications, and safety list.": [
-    "src/community/pages/Settings.jsx:892"
+    "src/community/pages/Settings.jsx:896"
   ],
   "Download": [
-    "src/community/pages/Settings.jsx:899"
+    "src/community/pages/Settings.jsx:903"
   ],
   "Delete your MistWarp data": [
-    "src/community/pages/Settings.jsx:905"
-  ],
-  "This deletes your MistWarp projects and profile data, anonymizes your public comments, and signs you out. Your Rotur account remains active, and signing in later creates a fresh MistWarp profile.": [
-    "src/community/pages/Settings.jsx:906"
-  ],
-  "Type {value1} to confirm": [
     "src/community/pages/Settings.jsx:909"
   ],
+  "This deletes your MistWarp projects and profile data, anonymizes your public comments, and signs you out. Your Rotur account remains active, and signing in later creates a fresh MistWarp profile.": [
+    "src/community/pages/Settings.jsx:910"
+  ],
+  "Type {value1} to confirm": [
+    "src/community/pages/Settings.jsx:913"
+  ],
   "Delete MistWarp data": [
-    "src/community/pages/Settings.jsx:923"
+    "src/community/pages/Settings.jsx:927"
   ],
   "Privacy and community terms": [
-    "src/community/pages/Settings.jsx:929"
+    "src/community/pages/Settings.jsx:933"
   ],
   "Manage your Rotur account": [
-    "src/community/pages/Settings.jsx:930",
+    "src/community/pages/Settings.jsx:934",
     "src/community/pages/Trust.jsx:42"
   ],
   "Sign in to manage your project saves and portable items.": [
-    "src/community/pages/Settings.jsx:936"
+    "src/community/pages/Settings.jsx:940"
   ],
   "Loading project data…": [
-    "src/community/pages/Settings.jsx:939"
+    "src/community/pages/Settings.jsx:943"
   ],
   "Project saves": [
-    "src/community/pages/Settings.jsx:946"
+    "src/community/pages/Settings.jsx:950"
   ],
   "By @{value1}, {value2} bytes, revision {value3}": [
-    "src/community/pages/Settings.jsx:952"
+    "src/community/pages/Settings.jsx:956"
   ],
   "{value1} bytes, revision {value2}": [
-    "src/community/pages/Settings.jsx:953"
+    "src/community/pages/Settings.jsx:957"
   ],
   "Delete save": [
-    "src/community/pages/Settings.jsx:959",
-    "src/community/pages/Settings.jsx:1019"
+    "src/community/pages/Settings.jsx:963",
+    "src/community/pages/Settings.jsx:1023"
   ],
   "No project saves": [
-    "src/community/pages/Settings.jsx:962"
+    "src/community/pages/Settings.jsx:966"
   ],
   "You do not have any project save data yet.": [
-    "src/community/pages/Settings.jsx:963"
+    "src/community/pages/Settings.jsx:967"
   ],
   "Portable items": [
-    "src/community/pages/Settings.jsx:970"
+    "src/community/pages/Settings.jsx:974"
   ],
   "Projects see only items they define or explicitly allow from other projects.": [
-    "src/community/pages/Settings.jsx:971"
+    "src/community/pages/Settings.jsx:975"
   ],
   "Quantity {value2}, from {value3}, ID {value1}": [
-    "src/community/pages/Settings.jsx:977"
+    "src/community/pages/Settings.jsx:981"
   ],
   "No portable items": [
-    "src/community/pages/Settings.jsx:982"
+    "src/community/pages/Settings.jsx:986"
   ],
   "You do not own any portable items yet.": [
-    "src/community/pages/Settings.jsx:983"
+    "src/community/pages/Settings.jsx:987"
   ],
   "Sign in to sync your settings across devices through your Rotur account.": [
-    "src/community/pages/Settings.jsx:993"
+    "src/community/pages/Settings.jsx:997"
   ],
   "Delete MistWarp data?": [
-    "src/community/pages/Settings.jsx:1000"
-  ],
-  "Delete permanently": [
     "src/community/pages/Settings.jsx:1004"
   ],
+  "Delete permanently": [
+    "src/community/pages/Settings.jsx:1008"
+  ],
   "MistWarp will delete projects and profile data for @{value1}. Public comments and other shared history will be anonymized. This cannot be undone.": [
-    "src/community/pages/Settings.jsx:1009"
+    "src/community/pages/Settings.jsx:1013"
   ],
   "Delete this save?": [
-    "src/community/pages/Settings.jsx:1015"
+    "src/community/pages/Settings.jsx:1019"
   ],
   "Delete your production save for {value1}? The project will start you with a new save next time.": [
-    "src/community/pages/Settings.jsx:1023"
+    "src/community/pages/Settings.jsx:1027"
   ],
   "Avatar overlays": [
     "src/community/pages/Shop.jsx:52"
@@ -9830,62 +9828,62 @@
     "src/community/pages/Space.jsx:323"
   ],
   "Your spaces": [
-    "src/community/pages/Spaces.jsx:21",
-    "src/community/pages/Spaces.jsx:249"
+    "src/community/pages/Spaces.jsx:23",
+    "src/community/pages/Spaces.jsx:251"
   ],
   "You (@{username})": [
-    "src/community/pages/Spaces.jsx:126"
+    "src/community/pages/Spaces.jsx:128"
   ],
   "Enter a name for this space.": [
-    "src/community/pages/Spaces.jsx:214"
+    "src/community/pages/Spaces.jsx:216"
   ],
   "Submissions must close after they open.": [
-    "src/community/pages/Spaces.jsx:218"
+    "src/community/pages/Spaces.jsx:220"
   ],
   "Could not create the space.": [
-    "src/community/pages/Spaces.jsx:234"
+    "src/community/pages/Spaces.jsx:236"
   ],
   "Spaces you own, curate, follow, or have been invited to.": [
-    "src/community/pages/Spaces.jsx:246"
+    "src/community/pages/Spaces.jsx:248"
   ],
   "New space": [
-    "src/community/pages/Spaces.jsx:255"
+    "src/community/pages/Spaces.jsx:257"
   ],
   "Search your spaces": [
-    "src/community/pages/Spaces.jsx:260"
+    "src/community/pages/Spaces.jsx:262"
   ],
   "Search spaces": [
-    "src/community/pages/Spaces.jsx:260"
+    "src/community/pages/Spaces.jsx:262"
   ],
   "Create a space": [
-    "src/community/pages/Spaces.jsx:272"
+    "src/community/pages/Spaces.jsx:274"
   ],
   "What is it for?": [
-    "src/community/pages/Spaces.jsx:278"
+    "src/community/pages/Spaces.jsx:280"
   ],
   "You can't publish for @{org}, so this space will be yours.": [
-    "src/community/pages/Spaces.jsx:336"
-  ],
-  "Could not load your organisations, so this space will be yours.": [
     "src/community/pages/Spaces.jsx:342"
   ],
+  "Could not load your organisations, so this space will be yours.": [
+    "src/community/pages/Spaces.jsx:348"
+  ],
   "Could not load your organisations, so creating this for @{org} may be refused.": [
-    "src/community/pages/Spaces.jsx:345"
+    "src/community/pages/Spaces.jsx:351"
   ],
   "Loading spaces…": [
-    "src/community/pages/Spaces.jsx:361"
-  ],
-  "Sign in to see your spaces": [
     "src/community/pages/Spaces.jsx:367"
   ],
+  "Sign in to see your spaces": [
+    "src/community/pages/Spaces.jsx:373"
+  ],
   "Sign in to see spaces you own, curate, follow, or have been invited to.": [
-    "src/community/pages/Spaces.jsx:368"
+    "src/community/pages/Spaces.jsx:374"
   ],
   "No spaces here yet": [
-    "src/community/pages/Spaces.jsx:372"
+    "src/community/pages/Spaces.jsx:378"
   ],
   "Create a space to get started.": [
-    "src/community/pages/Spaces.jsx:373"
+    "src/community/pages/Spaces.jsx:379"
   ],
   "Could not load platform stats.": [
     "src/community/pages/Stats.jsx:27"
@@ -10017,82 +10015,82 @@
     "src/community/pages/Studio.jsx:158"
   ],
   "Complete every field before sending your request.": [
-    "src/community/pages/Support.jsx:80"
+    "src/community/pages/Support.jsx:81"
   ],
   "Could not send your request.": [
-    "src/community/pages/Support.jsx:91"
+    "src/community/pages/Support.jsx:92"
   ],
   "Contact MistWarp about accounts, safety, legal questions, or moderation decisions.": [
-    "src/community/pages/Support.jsx:102"
+    "src/community/pages/Support.jsx:103"
   ],
   "Found a product bug?": [
-    "src/community/pages/Support.jsx:105"
-  ],
-  "Post it on the roadmap bug tracker. Other users can confirm it, add context, and follow its status.": [
     "src/community/pages/Support.jsx:106"
   ],
-  "Open the roadmap bug tracker": [
+  "Post it on the roadmap bug tracker. Other users can confirm it, add context, and follow its status.": [
     "src/community/pages/Support.jsx:107"
   ],
-  "Have an idea for MistWarp?": [
-    "src/community/pages/Support.jsx:110"
+  "Open the roadmap bug tracker": [
+    "src/community/pages/Support.jsx:108"
   ],
-  "Suggest it on the roadmap. Other users can vote for it, and you can follow what is planned, in progress, and shipped.": [
+  "Have an idea for MistWarp?": [
     "src/community/pages/Support.jsx:111"
   ],
-  "Suggest a feature": [
+  "Suggest it on the roadmap. Other users can vote for it, and you can follow what is planned, in progress, and shipped.": [
     "src/community/pages/Support.jsx:112"
   ],
-  "See what is planned on the roadmap": [
+  "Suggest a feature": [
     "src/community/pages/Support.jsx:113"
   ],
-  "Ask the community": [
-    "src/community/pages/Support.jsx:116"
+  "See what is planned on the roadmap": [
+    "src/community/pages/Support.jsx:114"
   ],
-  "The MistWarp chat is the best place to ask quick questions and talk with other creators. It runs on OriginChats, so you can open it beside your project with the Chat button in the editor, or use any OriginChats client with chats.mistwarp.org.": [
+  "Ask the community": [
     "src/community/pages/Support.jsx:117"
   ],
-  "Open chat in the editor": [
+  "The MistWarp chat is the best place to ask quick questions and talk with other creators. It runs on OriginChats, so you can open it beside your project with the Chat button in the editor, or use any OriginChats client with chats.mistwarp.org.": [
     "src/community/pages/Support.jsx:118"
   ],
-  "Join the server in OriginChats": [
+  "Open chat in the editor": [
     "src/community/pages/Support.jsx:119"
   ],
-  "Prefer Discord? The chat is bridged with the MistWarp Discord server, so you can join the same conversations there.": [
+  "Join the server in OriginChats": [
     "src/community/pages/Support.jsx:120"
   ],
-  "Join the MistWarp Discord server": [
+  "Prefer Discord? The chat is bridged with the MistWarp Discord server, so you can join the same conversations there.": [
     "src/community/pages/Support.jsx:121"
   ],
+  "Join the MistWarp Discord server": [
+    "src/community/pages/Support.jsx:122"
+  ],
   "Send a private request": [
-    "src/community/pages/Support.jsx:124"
+    "src/community/pages/Support.jsx:125"
   ],
   "Send another request": [
-    "src/community/pages/Support.jsx:135"
+    "src/community/pages/Support.jsx:136"
   ],
   "Your request was sent to the MistWarp moderators.": [
-    "src/community/pages/Support.jsx:138"
+    "src/community/pages/Support.jsx:139"
   ],
   "Topic": [
-    "src/community/pages/Support.jsx:142"
+    "src/community/pages/Support.jsx:143"
   ],
   "Account help": [
-    "src/community/pages/Support.jsx:142"
+    "src/community/pages/Support.jsx:147"
   ],
   "Safety concern": [
-    "src/community/pages/Support.jsx:142"
+    "src/community/pages/Support.jsx:148"
   ],
   "Legal or copyright": [
-    "src/community/pages/Support.jsx:142"
+    "src/community/pages/Support.jsx:149"
   ],
   "Moderation appeal": [
-    "src/community/pages/Support.jsx:142"
+    "src/community/pages/Support.jsx:150"
   ],
   "Subject": [
-    "src/community/pages/Support.jsx:144"
+    "src/community/pages/Support.jsx:157"
   ],
   "Send request": [
-    "src/community/pages/Support.jsx:147"
+    "src/community/pages/Support.jsx:160"
   ],
   "Could not load this theme.": [
     "src/community/pages/Theme.jsx:94"
@@ -10616,33 +10614,33 @@
   ],
   "Project hidden. Its creator was told why.": [
     "src/community/pages/admin/ProjectManager.jsx:55",
-    "src/community/pages/admin/UserDetailCard.jsx:244"
+    "src/community/pages/admin/UserDetailCard.jsx:245"
   ],
   "Project restored.": [
     "src/community/pages/admin/ProjectManager.jsx:56",
-    "src/community/pages/admin/UserDetailCard.jsx:244"
+    "src/community/pages/admin/UserDetailCard.jsx:245"
   ],
   "Project shadow banned.": [
     "src/community/pages/admin/ProjectManager.jsx:57"
   ],
   "Shadow ban lifted.": [
     "src/community/pages/admin/ProjectManager.jsx:58",
-    "src/community/pages/admin/UserDetailCard.jsx:237"
+    "src/community/pages/admin/UserDetailCard.jsx:238"
   ],
   "Delete project?": [
     "src/community/pages/admin/ProjectManager.jsx:68",
-    "src/community/pages/admin/UserDetailCard.jsx:256"
+    "src/community/pages/admin/UserDetailCard.jsx:257"
   ],
   "Delete {value1} permanently?": [
     "src/community/pages/admin/ProjectManager.jsx:69"
   ],
   "this project": [
     "src/community/pages/admin/ProjectManager.jsx:69",
-    "src/community/pages/admin/UserDetailCard.jsx:257"
+    "src/community/pages/admin/UserDetailCard.jsx:258"
   ],
   "Delete project": [
     "src/community/pages/admin/ProjectManager.jsx:70",
-    "src/community/pages/admin/UserDetailCard.jsx:258"
+    "src/community/pages/admin/UserDetailCard.jsx:259"
   ],
   "Project deleted.": [
     "src/community/pages/admin/ProjectManager.jsx:87"
@@ -10652,13 +10650,13 @@
   ],
   "Hidden": [
     "src/community/pages/admin/ProjectManager.jsx:142",
-    "src/community/pages/admin/UserDetailCard.jsx:506"
+    "src/community/pages/admin/UserDetailCard.jsx:507"
   ],
   "Shadow banned": [
     "src/community/pages/admin/ProjectManager.jsx:143",
-    "src/community/pages/admin/UserDetailCard.jsx:386",
-    "src/community/pages/admin/UserManager.jsx:83",
-    "src/community/pages/admin/UserManager.jsx:163"
+    "src/community/pages/admin/UserDetailCard.jsx:387",
+    "src/community/pages/admin/UserManager.jsx:84",
+    "src/community/pages/admin/UserManager.jsx:164"
   ],
   "Creator shadow banned": [
     "src/community/pages/admin/ProjectManager.jsx:144"
@@ -10674,7 +10672,7 @@
     "src/community/pages/admin/ProjectModerationDialog.jsx:42",
     "src/community/pages/admin/ShadowBansSection.jsx:49",
     "src/community/pages/admin/ShadowBansSection.jsx:70",
-    "src/community/pages/admin/UserDetailCard.jsx:678",
+    "src/community/pages/admin/UserDetailCard.jsx:680",
     "src/community/pages/project/ProjectActions.jsx:118",
     "src/community/pages/project/ProjectNotices.jsx:70"
   ],
@@ -11158,302 +11156,302 @@
     "src/community/pages/admin/StorageBreakdown.jsx:49"
   ],
   "{value1} report by @{value2} about @{value3}": [
-    "src/community/pages/admin/UserDetailCard.jsx:74"
-  ],
-  "{value1} report by @{value2}": [
     "src/community/pages/admin/UserDetailCard.jsx:75"
   ],
-  "Closed as {value1} by @{value2}": [
-    "src/community/pages/admin/UserDetailCard.jsx:78"
+  "{value1} report by @{value2}": [
+    "src/community/pages/admin/UserDetailCard.jsx:76"
   ],
-  "Closed as {value1}": [
+  "Closed as {value1} by @{value2}": [
     "src/community/pages/admin/UserDetailCard.jsx:79"
   ],
+  "Closed as {value1}": [
+    "src/community/pages/admin/UserDetailCard.jsx:80"
+  ],
   "Could not load that user.": [
-    "src/community/pages/admin/UserDetailCard.jsx:144"
+    "src/community/pages/admin/UserDetailCard.jsx:145"
   ],
   "Action failed.": [
-    "src/community/pages/admin/UserDetailCard.jsx:178"
+    "src/community/pages/admin/UserDetailCard.jsx:179"
   ],
   "Ban @{value1}?": [
-    "src/community/pages/admin/UserDetailCard.jsx:203"
+    "src/community/pages/admin/UserDetailCard.jsx:204"
   ],
   "Suspend @{value1}?": [
-    "src/community/pages/admin/UserDetailCard.jsx:203"
+    "src/community/pages/admin/UserDetailCard.jsx:204"
   ],
   "They will be banned from MistWarp and Rotur and get a notification with your reason.": [
-    "src/community/pages/admin/UserDetailCard.jsx:205"
-  ],
-  "They will be suspended and get a notification with your reason.": [
     "src/community/pages/admin/UserDetailCard.jsx:206"
   ],
-  "Suspend user": [
+  "They will be suspended and get a notification with your reason.": [
     "src/community/pages/admin/UserDetailCard.jsx:207"
   ],
+  "Suspend user": [
+    "src/community/pages/admin/UserDetailCard.jsx:208"
+  ],
   "Note saved.": [
-    "src/community/pages/admin/UserDetailCard.jsx:223"
+    "src/community/pages/admin/UserDetailCard.jsx:224"
   ],
   "Shadow banned. They are not told.": [
-    "src/community/pages/admin/UserDetailCard.jsx:237"
+    "src/community/pages/admin/UserDetailCard.jsx:238"
   ],
   "Move {value1} to its owner's trash? They can restore it from there.": [
-    "src/community/pages/admin/UserDetailCard.jsx:257"
+    "src/community/pages/admin/UserDetailCard.jsx:258"
   ],
   "Project moved to trash.": [
-    "src/community/pages/admin/UserDetailCard.jsx:275"
+    "src/community/pages/admin/UserDetailCard.jsx:276"
   ],
   "Could not delete this project.": [
-    "src/community/pages/admin/UserDetailCard.jsx:279"
+    "src/community/pages/admin/UserDetailCard.jsx:280"
   ],
   "Back to list": [
-    "src/community/pages/admin/UserDetailCard.jsx:304",
-    "src/community/pages/admin/UserDetailCard.jsx:372"
+    "src/community/pages/admin/UserDetailCard.jsx:305",
+    "src/community/pages/admin/UserDetailCard.jsx:373"
   ],
   "Loading user details…": [
-    "src/community/pages/admin/UserDetailCard.jsx:309"
+    "src/community/pages/admin/UserDetailCard.jsx:310"
   ],
   "Loved {value1}": [
-    "src/community/pages/admin/UserDetailCard.jsx:324"
-  ],
-  "Favorited {value1}": [
     "src/community/pages/admin/UserDetailCard.jsx:325"
   ],
-  "Remixed {value1} as {value2}": [
-    "src/community/pages/admin/UserDetailCard.jsx:327"
+  "Favorited {value1}": [
+    "src/community/pages/admin/UserDetailCard.jsx:326"
   ],
-  "Released {value1} of {value2}": [
+  "Remixed {value1} as {value2}": [
     "src/community/pages/admin/UserDetailCard.jsx:328"
   ],
-  "On project {value1}": [
-    "src/community/pages/admin/UserDetailCard.jsx:334"
+  "Released {value1} of {value2}": [
+    "src/community/pages/admin/UserDetailCard.jsx:329"
   ],
-  "On the profile of @{value1}": [
+  "On project {value1}": [
     "src/community/pages/admin/UserDetailCard.jsx:335"
   ],
-  "In space {value1}": [
+  "On the profile of @{value1}": [
     "src/community/pages/admin/UserDetailCard.jsx:336"
   ],
-  "On bounty {value1}": [
+  "In space {value1}": [
     "src/community/pages/admin/UserDetailCard.jsx:337"
   ],
-  "On a roadmap idea": [
+  "On bounty {value1}": [
     "src/community/pages/admin/UserDetailCard.jsx:338"
   ],
-  "On pull request {value1} of project {value2}": [
+  "On a roadmap idea": [
     "src/community/pages/admin/UserDetailCard.jsx:339"
   ],
+  "On pull request {value1} of project {value2}": [
+    "src/community/pages/admin/UserDetailCard.jsx:340"
+  ],
   "Moderation": [
-    "src/community/pages/admin/UserDetailCard.jsx:349"
+    "src/community/pages/admin/UserDetailCard.jsx:350"
   ],
   "Under 18": [
-    "src/community/pages/admin/UserDetailCard.jsx:388",
-    "src/community/pages/admin/UserManager.jsx:85",
-    "src/community/pages/admin/UserManager.jsx:164"
+    "src/community/pages/admin/UserDetailCard.jsx:389",
+    "src/community/pages/admin/UserManager.jsx:86",
+    "src/community/pages/admin/UserManager.jsx:165"
   ],
   "Copy Rotur ID": [
-    "src/community/pages/admin/UserDetailCard.jsx:392"
+    "src/community/pages/admin/UserDetailCard.jsx:393"
   ],
   "No Rotur ID recorded": [
-    "src/community/pages/admin/UserDetailCard.jsx:396"
+    "src/community/pages/admin/UserDetailCard.jsx:397"
   ],
   "Public profile": [
-    "src/community/pages/admin/UserDetailCard.jsx:402"
+    "src/community/pages/admin/UserDetailCard.jsx:403"
   ],
   "Joined MistWarp": [
-    "src/community/pages/admin/UserDetailCard.jsx:408"
+    "src/community/pages/admin/UserDetailCard.jsx:409"
   ],
   "Unknown": [
-    "src/community/pages/admin/UserDetailCard.jsx:409",
-    "src/community/pages/admin/UserDetailCard.jsx:424"
+    "src/community/pages/admin/UserDetailCard.jsx:410",
+    "src/community/pages/admin/UserDetailCard.jsx:425"
   ],
   "Last signed in": [
-    "src/community/pages/admin/UserDetailCard.jsx:413"
-  ],
-  "Not in the last 7 days": [
     "src/community/pages/admin/UserDetailCard.jsx:414"
   ],
-  "{value1, plural, one {# active session} other {# active sessions}}": [
+  "Not in the last 7 days": [
     "src/community/pages/admin/UserDetailCard.jsx:415"
   ],
+  "{value1, plural, one {# active session} other {# active sessions}}": [
+    "src/community/pages/admin/UserDetailCard.jsx:416"
+  ],
   "Plan": [
-    "src/community/pages/admin/UserDetailCard.jsx:418"
+    "src/community/pages/admin/UserDetailCard.jsx:419"
   ],
   "Last known; Rotur did not answer": [
-    "src/community/pages/admin/UserDetailCard.jsx:420"
+    "src/community/pages/admin/UserDetailCard.jsx:421"
   ],
   "{value1} shared · {value2} views · {value3} hearts": [
-    "src/community/pages/admin/UserDetailCard.jsx:430"
+    "src/community/pages/admin/UserDetailCard.jsx:431"
   ],
   "Reports about them": [
-    "src/community/pages/admin/UserDetailCard.jsx:433"
+    "src/community/pages/admin/UserDetailCard.jsx:434"
   ],
   "{value1} open": [
-    "src/community/pages/admin/UserDetailCard.jsx:435",
+    "src/community/pages/admin/UserDetailCard.jsx:436",
     "src/community/pages/project/PullList.jsx:58"
   ],
   "None open": [
-    "src/community/pages/admin/UserDetailCard.jsx:435"
+    "src/community/pages/admin/UserDetailCard.jsx:436"
   ],
   "User sections": [
-    "src/community/pages/admin/UserDetailCard.jsx:442"
+    "src/community/pages/admin/UserDetailCard.jsx:443"
   ],
   "Admin note": [
-    "src/community/pages/admin/UserDetailCard.jsx:447"
+    "src/community/pages/admin/UserDetailCard.jsx:448"
   ],
   "Only admins see this. Note context for whoever looks at this account next.": [
-    "src/community/pages/admin/UserDetailCard.jsx:450"
+    "src/community/pages/admin/UserDetailCard.jsx:451"
   ],
   "Last edited by @{value1}, {value2}": [
-    "src/community/pages/admin/UserDetailCard.jsx:457"
+    "src/community/pages/admin/UserDetailCard.jsx:458"
   ],
   "Save note": [
-    "src/community/pages/admin/UserDetailCard.jsx:463"
+    "src/community/pages/admin/UserDetailCard.jsx:464"
   ],
   "Account": [
-    "src/community/pages/admin/UserDetailCard.jsx:467"
+    "src/community/pages/admin/UserDetailCard.jsx:468"
   ],
   "Credits earned": [
-    "src/community/pages/admin/UserDetailCard.jsx:473"
+    "src/community/pages/admin/UserDetailCard.jsx:474"
   ],
   "Profile comments": [
-    "src/community/pages/admin/UserDetailCard.jsx:475"
-  ],
-  "Off": [
     "src/community/pages/admin/UserDetailCard.jsx:476"
   ],
-  "Reports they filed": [
+  "Off": [
     "src/community/pages/admin/UserDetailCard.jsx:477"
   ],
+  "Reports they filed": [
+    "src/community/pages/admin/UserDetailCard.jsx:478"
+  ],
   "Classes they teach": [
-    "src/community/pages/admin/UserDetailCard.jsx:485"
+    "src/community/pages/admin/UserDetailCard.jsx:486"
   ],
   "Rotur marks accounts without a date of birth as under 18, so this may be an adult who has not added one.": [
-    "src/community/pages/admin/UserDetailCard.jsx:490"
+    "src/community/pages/admin/UserDetailCard.jsx:491"
   ],
   "Not shared": [
-    "src/community/pages/admin/UserDetailCard.jsx:505"
+    "src/community/pages/admin/UserDetailCard.jsx:506"
   ],
   "{value1} views · {value2} hearts · {value3} · edited {value4}": [
-    "src/community/pages/admin/UserDetailCard.jsx:509"
+    "src/community/pages/admin/UserDetailCard.jsx:510"
   ],
   "No projects": [
-    "src/community/pages/admin/UserDetailCard.jsx:529"
-  ],
-  "This account has not saved any projects.": [
     "src/community/pages/admin/UserDetailCard.jsx:530"
   ],
-  "About @{value1}": [
-    "src/community/pages/admin/UserDetailCard.jsx:538"
+  "This account has not saved any projects.": [
+    "src/community/pages/admin/UserDetailCard.jsx:531"
   ],
-  "Nobody has reported this account or its content.": [
+  "About @{value1}": [
     "src/community/pages/admin/UserDetailCard.jsx:539"
   ],
-  "Filed by @{value1}": [
-    "src/community/pages/admin/UserDetailCard.jsx:542"
+  "Nobody has reported this account or its content.": [
+    "src/community/pages/admin/UserDetailCard.jsx:540"
   ],
-  "This account has not filed any reports.": [
+  "Filed by @{value1}": [
     "src/community/pages/admin/UserDetailCard.jsx:543"
   ],
+  "This account has not filed any reports.": [
+    "src/community/pages/admin/UserDetailCard.jsx:544"
+  ],
   "reply": [
-    "src/community/pages/admin/UserDetailCard.jsx:559"
+    "src/community/pages/admin/UserDetailCard.jsx:560"
   ],
   "No comments": [
-    "src/community/pages/admin/UserDetailCard.jsx:568"
-  ],
-  "This account has not posted any comments that are still up.": [
     "src/community/pages/admin/UserDetailCard.jsx:569"
   ],
+  "This account has not posted any comments that are still up.": [
+    "src/community/pages/admin/UserDetailCard.jsx:570"
+  ],
   "Hearts, favorites, shares, remixes and releases show up here.": [
-    "src/community/pages/admin/UserDetailCard.jsx:592"
+    "src/community/pages/admin/UserDetailCard.jsx:593"
   ],
   "Standing": [
-    "src/community/pages/admin/UserDetailCard.jsx:610"
+    "src/community/pages/admin/UserDetailCard.jsx:612"
   ],
   "Reason (shown to the user)": [
-    "src/community/pages/admin/UserDetailCard.jsx:617",
-    "src/community/pages/admin/UserDetailCard.jsx:618"
+    "src/community/pages/admin/UserDetailCard.jsx:619",
+    "src/community/pages/admin/UserDetailCard.jsx:620"
   ],
   "Goes back to good standing on {value1}.": [
-    "src/community/pages/admin/UserDetailCard.jsx:630"
+    "src/community/pages/admin/UserDetailCard.jsx:632"
   ],
   "Banned by @{value1} on {value2}.": [
-    "src/community/pages/admin/UserDetailCard.jsx:634"
+    "src/community/pages/admin/UserDetailCard.jsx:636"
   ],
   "Changed from {value1} to {value2}": [
-    "src/community/pages/admin/UserDetailCard.jsx:643"
+    "src/community/pages/admin/UserDetailCard.jsx:645"
   ],
   "By @{value1} · {value2}": [
-    "src/community/pages/admin/UserDetailCard.jsx:644"
+    "src/community/pages/admin/UserDetailCard.jsx:646"
   ],
   "No standing changes recorded.": [
-    "src/community/pages/admin/UserDetailCard.jsx:650"
+    "src/community/pages/admin/UserDetailCard.jsx:652"
   ],
   "Their projects, comments and profile leave every list for everyone else, and they stop sending notifications. Links still work, and they are not told.": [
-    "src/community/pages/admin/UserDetailCard.jsx:655"
+    "src/community/pages/admin/UserDetailCard.jsx:657"
   ],
   "Shadow banned by @{value1} on {value2}.": [
-    "src/community/pages/admin/UserDetailCard.jsx:659"
+    "src/community/pages/admin/UserDetailCard.jsx:661"
   ],
   "Sent to their notifications as a moderation message.": [
-    "src/community/pages/admin/UserDetailCard.jsx:685"
+    "src/community/pages/admin/UserDetailCard.jsx:687"
   ],
   "Send": [
-    "src/community/pages/admin/UserDetailCard.jsx:692"
+    "src/community/pages/admin/UserDetailCard.jsx:694"
   ],
   "Profile": [
-    "src/community/pages/admin/UserDetailCard.jsx:696",
+    "src/community/pages/admin/UserDetailCard.jsx:698",
     "src/community/pages/admin/labels.js:10"
   ],
   "Turn on profile comments": [
-    "src/community/pages/admin/UserDetailCard.jsx:698"
+    "src/community/pages/admin/UserDetailCard.jsx:700"
   ],
   "Turn off profile comments": [
-    "src/community/pages/admin/UserDetailCard.jsx:698"
+    "src/community/pages/admin/UserDetailCard.jsx:700"
   ],
   "Could not load users.": [
-    "src/community/pages/admin/UserManager.jsx:52"
+    "src/community/pages/admin/UserManager.jsx:53"
   ],
   "Everyone": [
-    "src/community/pages/admin/UserManager.jsx:81"
-  ],
-  "Warned or banned": [
     "src/community/pages/admin/UserManager.jsx:82"
   ],
+  "Warned or banned": [
+    "src/community/pages/admin/UserManager.jsx:83"
+  ],
   "Joined this week": [
-    "src/community/pages/admin/UserManager.jsx:84"
+    "src/community/pages/admin/UserManager.jsx:85"
   ],
   "Search by username or Rotur ID": [
-    "src/community/pages/admin/UserManager.jsx:96"
+    "src/community/pages/admin/UserManager.jsx:97"
   ],
   "Search users": [
-    "src/community/pages/admin/UserManager.jsx:97"
+    "src/community/pages/admin/UserManager.jsx:98"
   ],
   "Sort users": [
     "src/community/pages/admin/UserManager.jsx:106"
   ],
   "Most followed": [
-    "src/community/pages/admin/UserManager.jsx:115"
+    "src/community/pages/admin/UserManager.jsx:110"
   ],
   "Filter users": [
-    "src/community/pages/admin/UserManager.jsx:126"
+    "src/community/pages/admin/UserManager.jsx:127"
   ],
   "Loading users…": [
-    "src/community/pages/admin/UserManager.jsx:133"
+    "src/community/pages/admin/UserManager.jsx:134"
   ],
   "Joined {value1} · {value2} projects · {value3} followers": [
-    "src/community/pages/admin/UserManager.jsx:168"
-  ],
-  "{value1} projects · {value2} followers": [
     "src/community/pages/admin/UserManager.jsx:169"
   ],
-  "No users found": [
-    "src/community/pages/admin/UserManager.jsx:190"
+  "{value1} projects · {value2} followers": [
+    "src/community/pages/admin/UserManager.jsx:170"
   ],
-  "No users match that search or filter.": [
+  "No users found": [
     "src/community/pages/admin/UserManager.jsx:191"
   ],
+  "No users match that search or filter.": [
+    "src/community/pages/admin/UserManager.jsx:192"
+  ],
   "{value1}–{value2} of {value3}": [
-    "src/community/pages/admin/UserManager.jsx:200"
+    "src/community/pages/admin/UserManager.jsx:201"
   ],
   "Warning": [
     "src/community/pages/admin/labels.js:3"
@@ -12229,6 +12227,11 @@
   "Version control": [
     "src/community/pages/project/ProjectActivity.jsx:39"
   ],
+  "Bounties": [
+    "src/community/pages/project/ProjectActivity.jsx:40",
+    "src/community/pages/project/ProjectBounties.jsx:47",
+    "src/community/site-sections.js:73"
+  ],
   "Bounties on the parent project": [
     "src/community/pages/project/ProjectBounties.jsx:47"
   ],
@@ -12551,6 +12554,72 @@
     "src/community/rotur.js:47",
     "src/community/rotur.js:150",
     "src/community/rotur.js:235"
+  ],
+  "Theme settings": [
+    "src/community/site-pages.js:47"
+  ],
+  "Privacy settings": [
+    "src/community/site-pages.js:54"
+  ],
+  "Safety settings": [
+    "src/community/site-pages.js:62"
+  ],
+  "Games, art and tools people have shared.": [
+    "src/community/site-sections.js:17"
+  ],
+  "Make something around a theme.": [
+    "src/community/site-sections.js:24"
+  ],
+  "Projects gathered by their curators.": [
+    "src/community/site-sections.js:31"
+  ],
+  "Lists of favourites from other people.": [
+    "src/community/site-sections.js:38"
+  ],
+  "Random": [
+    "src/community/site-sections.js:44"
+  ],
+  "Roll the dice and play whatever comes up.": [
+    "src/community/site-sections.js:45"
+  ],
+  "What people are talking about.": [
+    "src/community/site-sections.js:60"
+  ],
+  "Creators": [
+    "src/community/site-sections.js:66"
+  ],
+  "The most followed and loved people.": [
+    "src/community/site-sections.js:67"
+  ],
+  "Earn credits by improving projects.": [
+    "src/community/site-sections.js:74"
+  ],
+  "Roadmap": [
+    "src/community/site-sections.js:80"
+  ],
+  "Suggest ideas and vote on what is next.": [
+    "src/community/site-sections.js:81"
+  ],
+  "Workshop": [
+    "src/community/site-sections.js:89"
+  ],
+  "Give the editor and site a new look.": [
+    "src/community/site-sections.js:96"
+  ],
+  "Add new kinds of blocks.": [
+    "src/community/site-sections.js:103"
+  ],
+  "Documentation": [
+    "src/community/site-sections.js:110"
+  ],
+  "Guides for blocks, the editor and more.": [
+    "src/community/site-sections.js:111"
+  ],
+  "Packager": [
+    "src/community/site-sections.js:117"
+  ],
+  "Turn a project into an app or web page.": [
+    "src/community/site-sections.js:118"
   ],
   "This remix changed while it was syncing. Sync again to include the new changes.": [
     "src/community/use-remix-sync.js:47"

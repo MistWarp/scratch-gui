@@ -14,7 +14,7 @@ import StatusMessage from '../components/ui/StatusMessage.jsx';
 import ChallengeCalendar from '../components/ChallengeCalendar.jsx';
 import SpaceCard from '../components/SpaceCard.jsx';
 import {CardRow, CardRowSkeleton} from '../components/GameCard.jsx';
-import ExploreHeader, {ExploreSearch} from '../components/ExploreHeader.jsx';
+import SectionHeader, {SectionSearch} from '../components/SectionHeader.jsx';
 import styles from './Spaces.module.css';
 import SelectMenu from '../../components/dropdown/select-menu.jsx';
 import visibilityOptions from '../visibility-options.js';
@@ -243,7 +243,7 @@ const Spaces = () => {
 
     return (
         <main className={`${styles.page} ${styles.browsePage}`}>
-            <ExploreHeader
+            <SectionHeader
                 active={kind === 'mine' ? 'studios' : `${kind}s`}
                 lead={kind === 'mine' ? communityText('Spaces you own, curate, follow, or have been invited to.') : communityText(KIND_DESCRIPTIONS[kind])}
                 actions={(
@@ -258,7 +258,7 @@ const Spaces = () => {
                     </React.Fragment>
                 )}
             >
-                <ExploreSearch
+                <SectionSearch
                     ariaLabel={kind === 'mine' ? communityText('Search your spaces') : communityText('Search spaces')}
                     value={query}
                     onChange={setQuery}
@@ -267,7 +267,7 @@ const Spaces = () => {
                         else setSearchParams(withSpaceQuery(searchParams, value));
                     }}
                 />
-            </ExploreHeader>
+            </SectionHeader>
 
             {creating ? (
                 <form className={styles.form} onSubmit={create} aria-busy={createBusy}>

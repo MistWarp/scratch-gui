@@ -2,7 +2,6 @@
   "Language": "Мова",
   "Use browser language": "Використовувати мову браузера",
   "Create": "Створити",
-  "Explore": "Огляд",
   "Home": "Головна",
   "Projects": "Проєкти",
   "People": "Люди",
@@ -43,7 +42,6 @@
   "Report a bug": "Повідомити про помилку",
   "settings.language": "Мова",
   "nav.create": "Створити",
-  "nav.explore": "Огляд",
   "nav.spaces": "Простори",
   "status.title": "Стан сервісу",
   "status.retry": "Спробувати ще раз"

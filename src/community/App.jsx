@@ -9,6 +9,7 @@ import {useClassroomAvailable} from './classroom-availability.js';
 import {setRouteMeta} from './page-meta.js';
 import prefetchOnIntent from './route-prefetch.js';
 import {initSiteErrorReporting} from '../lib/error-reporter.js';
+import {currentPage} from './site-sections.js';
 import {touchVisit} from './visit-analytics.js';
 import NavBar from './components/NavBar.jsx';
 import RouteLoading from './components/RouteLoading.jsx';
@@ -84,7 +85,7 @@ const PREFETCH_ROUTES = [
 
 const ROUTE_TITLES = [
     ['/bounties', 'Project bounties'],
-    ['/explore', 'Explore'],
+    ['/explore', 'Projects'],
     ['/search', 'Search'],
     ['/random', 'Random project'],
     ['/themes/', 'Theme'],
@@ -169,7 +170,8 @@ const restoreScroll = top => {
 
 export const RouteMeta = () => {
     const {text} = useCommunityIntl();
-    const {key, pathname} = useLocation();
+    const {key, pathname, search} = useLocation();
+    const sectionPage = currentPage(pathname, search);
     const navigationType = useNavigationType();
     const locationKey = useRef(key);
     locationKey.current = key;
@@ -207,7 +209,7 @@ export const RouteMeta = () => {
             if (stopRestoring) stopRestoring();
         };
     // Only a new page moves the scroll position and focus; tab and filter changes keep them.
-    }, [pathname]);
+    }, [pathname, sectionPage]);
     return null;
 };
 

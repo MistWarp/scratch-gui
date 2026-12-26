@@ -2,7 +2,6 @@
   "Language": "اللغة",
   "Use browser language": "استخدام لغة المتصفح",
   "Create": "أنشئ",
-  "Explore": "استكشف",
   "Home": "الرئيسية",
   "Projects": "المشاريع",
   "People": "الأشخاص",
@@ -43,7 +42,6 @@
   "Report a bug": "الإبلاغ عن خطأ",
   "settings.language": "اللغة",
   "nav.create": "أنشئ",
-  "nav.explore": "استكشف",
   "nav.spaces": "المساحات",
   "status.title": "حالة الخدمة",
   "status.retry": "حاول مجددًا"

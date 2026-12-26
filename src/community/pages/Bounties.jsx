@@ -5,7 +5,7 @@ import {Coins} from 'lucide-react';
 import {Link} from 'react-router-dom';
 import api, {friendlyError, projectUrl} from '../api';
 import {listCommerceBounties} from '../credits.js';
-import ExploreHeader, {ExploreSearch} from '../components/ExploreHeader.jsx';
+import SectionHeader, {SectionSearch} from '../components/SectionHeader.jsx';
 import Button from '../components/ui/Button.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import StatusMessage from '../components/ui/StatusMessage.jsx';
@@ -95,9 +95,9 @@ const Bounties = () => {
 
     return (
         <main className={styles.page}>
-            <ExploreHeader active="bounties" lead={communityText('Funded improvements open across public MistWarp projects.')}>
-                <ExploreSearch ariaLabel={communityText('Search bounties')} value={query} onChange={setQuery} />
-            </ExploreHeader>
+            <SectionHeader active="bounties" lead={communityText('Funded improvements open across public MistWarp projects.')}>
+                <SectionSearch ariaLabel={communityText('Search bounties')} value={query} onChange={setQuery} />
+            </SectionHeader>
             {entries === null ? <ListSkeleton count={4} label={communityText('Loading bounties…')} lines={3} media={null} /> : error ? (
                 <StatusMessage error onRetry={load}>{error}</StatusMessage>
             ) : visible.length ? (

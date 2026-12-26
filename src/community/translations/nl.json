@@ -2,7 +2,6 @@
   "Language": "Taal",
   "Use browser language": "Browsertaal gebruiken",
   "Create": "Maak",
-  "Explore": "Ontdek",
   "Home": "Startpagina",
   "Projects": "Projecten",
   "People": "Mensen",
@@ -43,7 +42,6 @@
   "Report a bug": "Een fout melden",
   "settings.language": "Taal",
   "nav.create": "Maak",
-  "nav.explore": "Ontdek",
   "nav.spaces": "Ruimtes",
   "status.title": "Servicestatus",
   "status.retry": "Opnieuw proberen"
