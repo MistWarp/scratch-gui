@@ -33,6 +33,7 @@ import {
     ModalSidebarLayout
 } from '../modal-sidebar/modal-sidebar.jsx';
 import api from '../../community/api';
+import {embeddedImage} from '../../modules/theme-values';
 import {payWithRotur} from '../../lib/rotur/payment-window.js';
 import styles from './products-modal.css';
 import SelectMenu from '../dropdown/select-menu.jsx';
@@ -680,11 +681,11 @@ class ProductsModalComponent extends React.Component {
                         </label>
                         <div className={styles.iconUploadArea}>
                             <div className={styles.iconPreviewBox}>
-                                {formIcon ? (
+                                {embeddedImage(formIcon) ? (
                                     <img
                                         alt="Icon preview"
                                         className={styles.iconPreviewImg}
-                                        src={formIcon}
+                                        src={embeddedImage(formIcon)}
                                     />
                                 ) : (
                                     <ShoppingBag
@@ -838,11 +839,11 @@ class ProductsModalComponent extends React.Component {
                                 className={styles.productCard}
                             >
                                 <div className={styles.productHeader}>
-                                    {product.icon ? (
+                                    {embeddedImage(product.icon) ? (
                                         <img
                                             alt={product.name}
                                             className={styles.productIcon}
-                                            src={product.icon}
+                                            src={embeddedImage(product.icon)}
                                         />
                                     ) : (
                                         <div className={styles.productIcon}>

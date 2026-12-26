@@ -6,6 +6,7 @@ import {CheckCircle2, HeartHandshake, Image, Package, Plus, Trash2, Upload} from
 import {useShareQuestion} from '../components/AiDisclosureModal.jsx';
 import api, {editorUrl, projectUrl} from '../api';
 import {formatDate} from '../format';
+import {itemPicture} from '../../modules/game-items';
 import {useUser} from '../UserContext.jsx';
 import Button from '../components/ui/Button.jsx';
 import ConfirmModal from '../components/ui/ConfirmModal.jsx';
@@ -82,8 +83,8 @@ const Inventory = ({items, error, onRetry}) => {
                             aria-label={communityText('{value1}, from {value2}, quantity {value3}', {value1: item.name, value2: item.originProjectTitle, value3: item.quantity})}
                         >
                             <span className={styles.inventoryArt}>
-                                {item.visual && item.visual.url ? (
-                                    <img src={item.visual.url} alt="" loading="lazy" />
+                                {itemPicture(item.visual) ? (
+                                    <img src={itemPicture(item.visual)} alt="" loading="lazy" />
                                 ) : (
                                     <Image size={28} aria-hidden="true" />
                                 )}

@@ -32,6 +32,7 @@ Current modules:
 
 | Module | What it owns |
 | --- | --- |
+| `game-items` | Which picture of a portable item may be shown. `itemPicture` allows pictures embedded in the item and costumes the API serves from our own storage, and leaves out pictures from other sites. |
 | `platform-api` | The MistWarp API transport: `createPlatformApi` gives `request`, `requestRaw`, `upload` and `logout`, plus the session (stored token, session providers, the Rotur validator exchange) and the GET response cache. Error construction, analytics and sign-in side effects are passed in. `src/lib/community/api.js` composes it for the app. |
 | `storage` | `local` and `session` stores that never throw: `readString`, `readJSON` (typed only when given a type guard, `unknown` otherwise), `readBoolean`, the matching writes, `remove`, `keys`, and `isAvailable` for code that must tell blocked storage from a missing key. `createStore` wraps any other Storage, such as one passed in by a caller. Also reads the legacy `tw:addons` settings blob. |
 | `project-session` | Editor state that belongs to the open project, kept beside the VM rather than on it. `projectSession(vm)` returns its record (unsaved imported changes, which git remotes may be pushed, history hydration, whether the last load may be trusted, and whether the user trusted the project with Load all). `detachProjectSession(vm)` detaches the workspace. `setLoadHandoff` and `takeLoadHandoff` pass the release, rollback and history callbacks from the project fetcher to the VM manager. |

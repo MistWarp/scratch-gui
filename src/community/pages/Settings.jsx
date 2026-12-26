@@ -19,6 +19,7 @@ import PageHeader from '../components/ui/PageHeader.jsx';
 import SectionHeading from '../components/ui/SectionHeading.jsx';
 import StatusMessage from '../components/ui/StatusMessage.jsx';
 import {Switch, SwitchRow} from '../components/ui/Switch.jsx';
+import {itemPicture} from '../../modules/game-items';
 import {useUser} from '../UserContext.jsx';
 import {useDeveloperMode} from '../developer-mode.js';
 import {
@@ -980,7 +981,7 @@ const Settings = () => {
                                                     <h3>{item.name}</h3>
                                                     <p>{communityText('Quantity {value2}, from {value3}, ID {value1}', {value1: item.id, value2: item.quantity, value3: item.originProjectTitle})}</p>
                                                 </div>
-                                                {item.visual && item.visual.url ? <img className={styles.itemVisual} alt="" src={item.visual.url} width="56" height="56" /> : null}
+                                                {itemPicture(item.visual) ? <img className={styles.itemVisual} alt="" src={itemPicture(item.visual)} width="56" height="56" /> : null}
                                             </div>
                                         )) : (
                                             <EmptyState compact title={communityText('No portable items')}>
