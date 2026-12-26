@@ -84,6 +84,10 @@ test('sharing a saved project asks the account frame to publish it', async () =>
     await identity.shareProject('p123');
 
     expect(mockCall).toHaveBeenCalledWith('publishProject', {id: 'p123'});
+
+    const aiDisclosure = {level: 'none', uses: []};
+    await identity.shareProject('p123', aiDisclosure);
+    expect(mockCall).toHaveBeenLastCalledWith('publishProject', {id: 'p123', aiDisclosure});
 });
 
 test('replacing history asks the account frame and stops when the answer is no', async () => {

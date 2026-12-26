@@ -1238,6 +1238,8 @@
   "mw.shareWindow.downloadEdits": "Download my edits",
   "mw.shareWindow.downloadBackup": "Download backup again",
   "mw.shareWindow.openSaved": "Open saved copy",
+  "mw.shareWindow.savedPrivate": "Your project is saved to MistWarp. Only you can see it until you share it.",
+  "mw.shareWindow.shareSaved": "Share it",
   "mw.shareWindow.sharePending": "Your project is saved. Sharing didn’t finish.",
   "mw.shareWindow.retryShare": "Retry sharing",
   "mw.shareWindow.sharing": "Sharing…",

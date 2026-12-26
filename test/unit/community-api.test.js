@@ -6,6 +6,7 @@ import {
     getEditorProject,
     getServerTrustedExtensions,
     prepareSparseProjectUpload,
+    publishProject,
     request,
     runExchange
 } from '../../src/lib/community/api.js';
@@ -29,6 +30,25 @@ test('a rejected /me request clears the saved session', async () => {
 
     await expect(request('/me')).rejects.toMatchObject({status: 401});
     expect(localStorage.getItem('mw:mistwarp-session')).toBeNull();
+});
+
+test('publishing with an AI answer saves the label before the project goes public', async () => {
+    const calls = [];
+    window.fetch = jest.fn((url, options) => {
+        calls.push([options.method, String(url).split('/projects/')[1], options.body]);
+        return Promise.resolve({ok: true, status: 200, json: () => Promise.resolve({ok: true})});
+    });
+    const aiDisclosure = {level: 'assisted', uses: ['art']};
+
+    await publishProject('p1', aiDisclosure);
+    expect(calls).toEqual([
+        ['PUT', 'p1', JSON.stringify({aiDisclosure})],
+        ['POST', 'p1/publish', undefined]
+    ]);
+
+    calls.length = 0;
+    await publishProject('p1');
+    expect(calls.map(([method]) => method)).toEqual(['POST']);
 });
 
 test('a rejected Rotur validator is marked for token invalidation', async () => {

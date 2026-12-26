@@ -45,7 +45,7 @@ jest.mock('../../src/lib/git/project-history.js', () => ({
 }));
 
 const {
-    publishToMistWarp, rememberPlatformProject, retryProjectShare, startProjectHistory
+    publishToMistWarp, rememberPlatformProject, shareSavedProject, startProjectHistory
 } = require('../../src/lib/community/publish.js');
 const {projectSession} = require('../../src/modules/project-session');
 
@@ -439,10 +439,10 @@ describe('MistWarp project upload packaging', () => {
         mockGetProject.mockResolvedValue({project});
         const saved = await publishToMistWarp({vm, title: 'Pong', share: true, shareProject});
         expect(saved).toMatchObject({id: project.id, shared: false, shareRetry: {head: 'abc', revision: 'saved'}});
-        await expect(retryProjectShare({vm, saved, shareProject})).resolves.toMatchObject({
+        await expect(shareSavedProject({vm, saved, shareProject})).resolves.toMatchObject({
             id: project.id, shared: true
         });
-        expect(shareProject.mock.calls).toEqual([[project.id], [project.id]]);
+        expect(shareProject.mock.calls).toEqual([[project.id], [project.id, null]]);
         expect(mockCreateMwp).toHaveBeenCalledTimes(1);
         expect(mockUploadProject).toHaveBeenCalledTimes(1);
         expect(vm.saveProjectSb3DontZip).toHaveBeenCalledTimes(1);
@@ -456,13 +456,25 @@ describe('MistWarp project upload packaging', () => {
         const saved = {id: 'p1', shareRetry: {head: 'abc', revision: 'saved'}};
         rememberPlatformProject(project);
         mockGetProject.mockResolvedValueOnce({project: {...project, saveRevision: 'newer'}});
-        await expect(retryProjectShare({vm, saved, shareProject})).rejects.toMatchObject({code: 'head_changed'});
+        await expect(shareSavedProject({vm, saved, shareProject})).rejects.toMatchObject({code: 'head_changed'});
         mockGetProject.mockResolvedValueOnce({project: {...project, isOwner: false}});
-        await expect(retryProjectShare({vm, saved, shareProject})).rejects.toThrow();
+        await expect(shareSavedProject({vm, saved, shareProject})).rejects.toThrow();
         rememberPlatformProject({id: 'another'});
-        await expect(retryProjectShare({vm, saved, shareProject})).rejects.toThrow();
+        await expect(shareSavedProject({vm, saved, shareProject})).rejects.toThrow();
         expect(shareProject).not.toHaveBeenCalled();
         expect(mockUploadProject).not.toHaveBeenCalled();
+    });
+
+    test('a project saved privately shares its latest copy with the AI answer', async () => {
+        const project = {id: 'p1', isOwner: true, gitHead: 'abc', saveRevision: 'autosaved'};
+        const aiDisclosure = {level: 'none', uses: []};
+        const shareProject = jest.fn();
+        rememberPlatformProject(project);
+        mockGetProject.mockResolvedValueOnce({project});
+        await expect(shareSavedProject({
+            vm: {}, saved: {id: 'p1', shared: false}, shareProject, aiDisclosure
+        })).resolves.toMatchObject({id: 'p1', shared: true});
+        expect(shareProject.mock.calls).toEqual([['p1', aiDisclosure]]);
     });
 
     test('remembers the open project\'s title and creator for remix credit', () => {

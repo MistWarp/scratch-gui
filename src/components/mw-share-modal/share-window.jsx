@@ -13,7 +13,7 @@ import {projectFilename} from '../../lib/utils/safe-filename.js';
 import {getProjectHistoryState} from '../../lib/git/project-history.js';
 import {
     publishToMistWarp, captureThumbnailDataUri, prepareThumbnailBlob, getRememberedPlatformProjectState,
-    getScratchOrigin, rememberPlatformProject, retryProjectShare
+    getScratchOrigin, rememberPlatformProject, shareSavedProject
 } from '../../lib/community/publish.js';
 import {getProject, request} from '../../lib/community/api.js';
 import {friendlyError} from '../../community/api-errors.js';
@@ -128,6 +128,16 @@ const messages = defineMessages({
         defaultMessage: 'Open saved copy',
         description: 'Open the latest saved project in another tab',
         id: 'mw.shareWindow.openSaved'
+    },
+    savedPrivate: {
+        defaultMessage: 'Your project is saved to MistWarp. Only you can see it until you share it.',
+        description: 'Shown after saving a new project without sharing it',
+        id: 'mw.shareWindow.savedPrivate'
+    },
+    shareSaved: {
+        defaultMessage: 'Share it',
+        description: 'Button on the saved screen that lets other people play the project',
+        id: 'mw.shareWindow.shareSaved'
     },
     sharePending: {
         defaultMessage: 'Your project is saved. Sharing didn’t finish.',
@@ -377,7 +387,7 @@ class ShareWindow extends React.Component {
         this.handleSkipSave = this.handleSkipSave.bind(this);
         this.handleSaveKey = this.handleSaveKey.bind(this);
         this.handleReconnect = this.handleReconnect.bind(this);
-        this.handleRetrySharing = this.handleRetrySharing.bind(this);
+        this.handleShareSaved = this.handleShareSaved.bind(this);
         this.handleDownloadEdits = this.handleDownloadEdits.bind(this);
         this.handleBackup = this.handleBackup.bind(this);
         this.handleRetake = this.handleRetake.bind(this);
@@ -427,7 +437,8 @@ class ShareWindow extends React.Component {
                 props.initialError.differences : [],
             notice: null,
             done: null,
-            retryingShare: false,
+            sharingSaved: false,
+            askingAi: false,
             agreement: null,
             agreeBusy: false,
             agreeError: ''
@@ -453,7 +464,9 @@ class ShareWindow extends React.Component {
     }
     componentDidUpdate (prevProps, prevState) {
         if (this.state.done && (this.state.done !== prevState.done || this.state.notice !== prevState.notice ||
-            this.state.clawNeedsSignIn !== prevState.clawNeedsSignIn)) {
+            this.state.clawNeedsSignIn !== prevState.clawNeedsSignIn ||
+            this.state.askingAi !== prevState.askingAi || this.state.aiLevel !== prevState.aiLevel ||
+            this.state.error !== prevState.error)) {
             this.props.onResult?.();
         }
     }
@@ -556,24 +569,40 @@ class ShareWindow extends React.Component {
         event.preventDefault();
         return this.state.changeMessage.trim() ? this.handlePublish() : this.handleSkipSave();
     }
-    async handleRetrySharing () {
+    aiDisclosure () {
+        return this.state.aiLevel ? {level: this.state.aiLevel, uses: this.state.aiUses} : null;
+    }
+    async handleShareSaved () {
         const saved = this.state.done;
-        if (!saved?.shareRetry || this.publishInFlight || this.props.student) return;
+        if (!saved || saved.shared || this.publishInFlight || this.props.student) return;
         if (this.initialStage !== this.props.vm.runtime?.getTargetForStage?.()) {
             this.setState({notice: this.props.intl.formatMessage(messages.workspaceChanged)});
             return;
         }
+        if (!saved.shareRetry && this.state.aiLevel === null) {
+            this.setState({
+                askingAi: true,
+                error: this.state.askingAi ? this.props.intl.formatMessage(messages.aiUnanswered) : null,
+                errorCode: null
+            });
+            return;
+        }
         this.publishInFlight = true;
-        this.setState({retryingShare: true});
+        this.setState({sharingSaved: true, notice: null, error: null});
         try {
-            const done = await retryProjectShare({vm: this.props.vm, saved, shareProject});
-            this.setState({done, notice: null});
+            const done = await shareSavedProject({
+                vm: this.props.vm,
+                saved,
+                shareProject,
+                aiDisclosure: saved.shareRetry ? null : this.aiDisclosure()
+            });
+            this.setState({done, askingAi: false, notice: null});
         } catch (error) {
             const message = error.code === 'head_changed' ? messages.reviewShare : messages.retryShareFailed;
             this.setState({notice: this.props.intl.formatMessage(message)});
         } finally {
             this.releasePublish();
-            this.setState({retryingShare: false});
+            this.setState({sharingSaved: false});
         }
     }
     handleReconnect () {
@@ -704,7 +733,7 @@ class ShareWindow extends React.Component {
                 thumbnailBlob,
                 share: !isUpdate && !this.props.student && this.state.share,
                 tags: this.state.tags,
-                aiDisclosure: this.state.aiLevel ? {level: this.state.aiLevel, uses: this.state.aiUses} : null,
+                aiDisclosure: this.aiDisclosure(),
                 shareProject,
                 approveHistoryReplacement,
                 titleForNewOnly: this.props.action === 'remix',
@@ -807,7 +836,7 @@ class ShareWindow extends React.Component {
     renderAiQuestion () {
         const {intl} = this.props;
         const {aiLevel, aiUses} = this.state;
-        const busy = !!this.state.status;
+        const busy = !!this.state.status || this.state.sharingSaved;
         return (
             <React.Fragment>
                 <div
@@ -945,7 +974,7 @@ class ShareWindow extends React.Component {
             return this.props.intl.formatMessage(messages.remixShared, {owner: this.remixSource.owner});
         }
         if (this.state.done.shared) return 'Your project is saved and shared.';
-        return 'Your project is saved to MistWarp. It stays private until you share it from its project page.';
+        return this.props.intl.formatMessage(messages.savedPrivate);
     }
     render () {
         const {intl} = this.props;
@@ -989,6 +1018,10 @@ class ShareWindow extends React.Component {
         }
 
         if (this.state.done) {
+            const {done, sharingSaved} = this.state;
+            const canShare = !this.props.student && done.id && !done.shared &&
+                (done.shareRetry || this.props.action !== 'update');
+            const shareLabel = done.shareRetry ? messages.retryShare : messages.shareSaved;
             return (
                 <div className={`${styles.root} ${styles.result}`}>
                     <div className={styles.body}>
@@ -996,6 +1029,8 @@ class ShareWindow extends React.Component {
                             className={styles.doneMessage}
                             role="status"
                         >{this.doneMessage()}</p>
+                        {canShare && this.state.askingAi ? this.renderAiQuestion() : null}
+                        {this.renderError()}
                         {this.state.notice ? <div className={styles.notice}>{this.state.notice}</div> : null}
                         {this.state.backup && (
                             <Button
@@ -1022,7 +1057,7 @@ class ShareWindow extends React.Component {
                             type="button"
                             variant="secondary"
                             onClick={this.props.onClose}
-                            disabled={this.state.retryingShare}
+                            disabled={this.state.sharingSaved}
                         >{intl.formatMessage(messages.close)}</Button>
                         {this.state.done.shared && this.state.done.id && !this.props.student ? (
                             <Button
@@ -1034,8 +1069,8 @@ class ShareWindow extends React.Component {
                         {this.props.student ? null : (
                             <Button
                                 type="button"
-                                variant={this.state.done.shareRetry ? 'secondary' : 'primary'}
-                                disabled={this.state.retryingShare}
+                                variant={canShare ? 'secondary' : 'primary'}
+                                disabled={this.state.sharingSaved}
                                 onClick={() => {
                                     const pageUrl = projectPageUrl(this.state.done.url, editorInCodeMode());
                                     window.open(pageUrl, '_blank', 'noopener');
@@ -1043,15 +1078,15 @@ class ShareWindow extends React.Component {
                                 }}
                             >{intl.formatMessage(messages.openProjectPage)}</Button>
                         )}
-                        {this.state.done.shareRetry && !this.props.student && (
+                        {canShare && (
                             <Button
                                 type="button"
                                 variant="primary"
                                 iconElem={Share2}
-                                disabled={this.state.retryingShare}
-                                onClick={this.handleRetrySharing}
+                                disabled={this.state.sharingSaved}
+                                onClick={this.handleShareSaved}
                             >
-                                {intl.formatMessage(this.state.retryingShare ? messages.sharing : messages.retryShare)}
+                                {intl.formatMessage(sharingSaved ? messages.sharing : shareLabel)}
                             </Button>
                         )}
                     </div>

@@ -11,7 +11,7 @@ import {
     getScratchOrigin,
     publishToMistWarp,
     rememberPlatformProject,
-    retryProjectShare
+    shareSavedProject
 } from '../../../src/lib/community/publish.js';
 import {getProject, request} from '../../../src/lib/community/api.js';
 import {getState as getIdentityState, login, shareProject, subscribe} from '../../../src/lib/rotur/identity.js';
@@ -28,7 +28,7 @@ jest.mock('../../../src/lib/community/publish.js', () => ({
     captureThumbnailDataUri: jest.fn(() => Promise.resolve(null)),
     prepareThumbnailBlob: jest.fn(() => Promise.resolve(null)),
     publishToMistWarp: jest.fn(),
-    retryProjectShare: jest.fn()
+    shareSavedProject: jest.fn()
 }));
 jest.mock('../../../src/lib/community/api.js', () => ({
     getProject: jest.fn(),
@@ -69,7 +69,7 @@ describe('MistWarp share window workflows', () => {
         embedRepoIntoSb3Blob.mockReset();
         downloadBlob.mockClear();
         publishToMistWarp.mockReset();
-        retryProjectShare.mockReset();
+        shareSavedProject.mockReset();
         request.mockResolvedValue({agreement: {accepted: true, version: 1}});
         getRememberedPlatformProjectState.mockReturnValue(null);
         getScratchOrigin.mockReturnValue(null);
@@ -365,7 +365,7 @@ describe('MistWarp share window workflows', () => {
             getRememberedPlatformProjectState.mockReturnValue({id: 'p1'});
             return saved;
         });
-        retryProjectShare.mockResolvedValue({...saved, shared: true, shareRetry: null});
+        shareSavedProject.mockResolvedValue({...saved, shared: true, shareRetry: null});
         const onResult = jest.fn();
         const wrapper = makeWindow('save', {onResult});
         wrapper.setState({share: true, aiLevel: ''});
@@ -373,15 +373,74 @@ describe('MistWarp share window workflows', () => {
         expect(onResult).toHaveBeenCalledTimes(1);
         expect(wrapper.text()).toContain('Your project is saved.');
         expect(wrapper.state('error')).toBeNull();
-        const retry = wrapper.findWhere(node => node.prop('onClick') === wrapper.instance().handleRetrySharing);
+        const retry = wrapper.findWhere(node => node.prop('onClick') === wrapper.instance().handleShareSaved);
         expect(retry).toHaveLength(1);
         await retry.prop('onClick')();
         expect(onResult).toHaveBeenCalledTimes(2);
-        expect(retryProjectShare).toHaveBeenCalledWith(expect.objectContaining({saved, shareProject}));
+        expect(shareSavedProject).toHaveBeenCalledWith(expect.objectContaining({saved, shareProject}));
         expect(publishToMistWarp).toHaveBeenCalledTimes(1);
         expect(wrapper.state('done')).toEqual(expect.objectContaining({id: 'p1', shared: true}));
         expect(wrapper.instance().props.onPublished).toHaveBeenCalledTimes(1);
         wrapper.unmount();
+    });
+
+    test('a private save can be shared from the saved screen after the AI question', async () => {
+        const saved = {id: 'p1', remoteWarnings: [], shared: false, url: '/project/p1'};
+        publishToMistWarp.mockResolvedValue(saved);
+        shareSavedProject.mockResolvedValue({...saved, shared: true, shareRetry: null});
+        const onResult = jest.fn();
+        const wrapper = makeWindow('save', {onResult});
+        await wrapper.instance().handlePublish();
+        const share = () => wrapper.findWhere(node => node.prop('onClick') === wrapper.instance().handleShareSaved);
+        expect(wrapper.text()).toContain('Only you can see it until you share it.');
+        const label = share().childAt(0);
+        expect(label.text()).toBe('Share it');
+        expect(wrapper.find('[aria-labelledby="mw-share-ai"]')).toHaveLength(0);
+
+        await share().prop('onClick')();
+        expect(wrapper.find('[aria-labelledby="mw-share-ai"]')).toHaveLength(1);
+        expect(wrapper.state('error')).toBeNull();
+        expect(onResult).toHaveBeenCalledTimes(2);
+
+        await share().prop('onClick')();
+        expect(wrapper.text()).toContain('Say whether you used AI');
+        expect(shareSavedProject).not.toHaveBeenCalled();
+
+        wrapper.setState({aiLevel: 'assisted', aiUses: ['art'], error: null});
+        await share().prop('onClick')();
+        expect(shareSavedProject).toHaveBeenCalledTimes(1);
+        expect(shareSavedProject).toHaveBeenCalledWith(expect.objectContaining({
+            saved, shareProject, aiDisclosure: {level: 'assisted', uses: ['art']}
+        }));
+        expect(wrapper.text()).toContain('Your project is saved and shared.');
+        expect(share()).toHaveLength(0);
+        expect(publishToMistWarp).toHaveBeenCalledTimes(1);
+        wrapper.unmount();
+    });
+
+    test('a failed share keeps the saved project private and can be tried again', async () => {
+        const saved = {id: 'p1', remoteWarnings: [], shared: false, url: '/project/p1'};
+        shareSavedProject.mockRejectedValueOnce(new Error('offline'));
+        shareSavedProject.mockResolvedValueOnce({...saved, shared: true, shareRetry: null});
+        const wrapper = makeWindow('save');
+        wrapper.setState({done: saved, aiLevel: ''});
+        await wrapper.instance().handleShareSaved();
+        expect(wrapper.text()).toContain('Could not share this copy.');
+        expect(wrapper.state('done')).toBe(saved);
+        await wrapper.instance().handleShareSaved();
+        expect(wrapper.text()).not.toContain('Could not share this copy.');
+        expect(wrapper.state('done').shared).toBe(true);
+        wrapper.unmount();
+    });
+
+    test('class accounts and later saves are not offered the share button', () => {
+        for (const wrapper of [makeWindow('save', {student: true}), makeWindow('update')]) {
+            wrapper.setState({done: {id: 'p1', url: '/project/p1', shared: false}});
+            expect(wrapper.findWhere(node => (
+                node.prop('onClick') === wrapper.instance().handleShareSaved
+            ))).toHaveLength(0);
+            wrapper.unmount();
+        }
     });
 
     test('an interrupted first upload can retry the project it created', async () => {
