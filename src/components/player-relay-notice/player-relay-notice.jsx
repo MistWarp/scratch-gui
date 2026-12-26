@@ -2,6 +2,7 @@ import React, {useCallback, useEffect, useState} from 'react';
 import {defineMessages, injectIntl, intlShape} from 'react-intl';
 import {onRelayTrouble} from '../../modules/player-relay';
 import ToastNotification from '../toast-notification/toast-notification.jsx';
+import styles from './player-relay-notice.css';
 
 const messages = defineMessages({
     spent: {
@@ -30,13 +31,15 @@ const PlayerRelayNotice = ({intl}) => {
         setNotice(({sequence}) => ({trouble: null, sequence}));
     }, []);
     return (
-        <ToastNotification
-            message={notice.trouble ? intl.formatMessage(messages[notice.trouble]) : ''}
-            sequence={notice.sequence}
-            type="error"
-            visible={Boolean(notice.trouble)}
-            onClose={close}
-        />
+        <div className={styles.notice}>
+            <ToastNotification
+                message={notice.trouble ? intl.formatMessage(messages[notice.trouble]) : ''}
+                sequence={notice.sequence}
+                type="error"
+                visible={Boolean(notice.trouble)}
+                onClose={close}
+            />
+        </div>
     );
 };
 
