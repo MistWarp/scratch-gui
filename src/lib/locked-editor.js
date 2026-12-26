@@ -61,7 +61,7 @@ const pauseProject = vm => knownHost(vm)?.pause() || (() => {});
 
 const onceRefreshed = (vm, listener) => {
     const host = knownHost(vm);
-    if (!host?.isLocked()) return;
+    if (host?.getState().phase !== 'open') return;
     const stop = host.onRefreshed(() => {
         stop();
         listener();

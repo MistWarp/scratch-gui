@@ -251,6 +251,31 @@ describe('locked editor', () => {
         expect(onCommand.mock.calls).toEqual([['save']]);
     });
 
+    test('opens no windows while a question or a backup is waiting', async () => {
+        const guest = await openProject();
+        const onCommand = jest.fn();
+        host.onCommand(onCommand);
+        const resume = host.pause();
+        guest.command('settings');
+        await flush();
+        resume();
+        let answer: (value: boolean) => void = () => undefined;
+        host.onUnreadable(() => new Promise(resolve => {
+            answer = resolve;
+        }));
+        guest.onCollect(() => Promise.reject(new Error('no')));
+        const settling = host.settle();
+        await flush();
+        guest.command('settings');
+        await flush();
+        expect(onCommand).not.toHaveBeenCalled();
+        answer(false);
+        await expect(settling).rejects.toMatchObject({code: STAYED_IN_PROJECT});
+        guest.command('settings');
+        await flush();
+        expect(onCommand).toHaveBeenCalledTimes(1);
+    });
+
     test('cleans up the state it is told about', async () => {
         const guest = await openProject();
         guest.setState({
@@ -357,6 +382,38 @@ describe('locked editor', () => {
         expect((await bootGuest().project).project.byteLength).toBe(9);
     });
 
+    test('release leaves another project alone when it opens first', async () => {
+        const guest = await openProject();
+        let handBack: () => void = () => undefined;
+        guest.onCollect(() => new Promise(resolve => {
+            handBack = () => {
+                resolve({files: {'project.json': projectJson('edited')}, picture: null});
+            };
+        }));
+        const releasing = host.release();
+        await flush();
+        handBack();
+        for (let index = 0; index < 3; index++) await Promise.resolve();
+        await interceptor(null, {}, () => Promise.resolve());
+        const resume = await releasing.catch(() => () => undefined);
+        resume();
+        expect(vm.loadProject).not.toHaveBeenCalled();
+        expect(host.getState()).toMatchObject({phase: 'off', held: false});
+        expect(host.files()).toBeNull();
+    });
+
+    test('a project opened while release loads is not replaced by the old copy', async () => {
+        const guest = await openProject();
+        guest.onCollect(() => Promise.resolve({files: {'project.json': projectJson('edited')}, picture: null}));
+        vm.loadProject.mockImplementationOnce((input, options) => interceptor(input, options, async () => {
+            await interceptor(null, {}, () => Promise.resolve());
+            throw new Error('Project load cancelled');
+        }));
+        await expect(host.release()).rejects.toThrow('cancelled');
+        expect(host.getState()).toMatchObject({phase: 'off', held: false, busy: false});
+        expect(host.files()).toBeNull();
+    });
+
     test('a frame taken off the page is stopped, not left half open', async () => {
         host.start(handover, {});
         const detach = host.attach(frame);
@@ -432,7 +489,7 @@ describe('locked editor', () => {
 describe('what the locked editor is given', () => {
     test('only editor settings are shared', () => {
         const values: Record<string, string> = {
-            'tw:theme': '1', 'mw:menu-bar:x': '2', 'mw:session': 'token', 'rotur': 'secret', 'tw:username': 'mist'
+            'tw:theme': '1', 'mw:menu-bar:x': '2', 'mw:session': 'token', 'mw:code-mode:layouts': '{}', 'rotur': 'secret', 'tw:username': 'mist'
         };
         const store = {keys: () => Object.keys(values), readString: (key: string) => values[key] ?? null};
         expect(readSharedSettings(store)).toEqual({'tw:theme': '1', 'mw:menu-bar:x': '2'});

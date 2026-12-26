@@ -51,11 +51,21 @@ const withProjectOperation = async (vm, operation, {readsProject = true} = {}) =
         release();
     }
 };
+const projectIdle = vm => new Promise(resolve => {
+    const check = () => {
+        if (isProjectOperationActive(vm)) return;
+        window.removeEventListener(PROJECT_OPERATION_EVENT, check);
+        resolve();
+    };
+    window.addEventListener(PROJECT_OPERATION_EVENT, check);
+    check();
+});
 export {
     PROJECT_OPERATION_EVENT,
     beginProjectOperation,
     isProjectOperationActive,
     isProjectOperationActiveError,
+    projectIdle,
     withProjectOperation,
     projectRevision
 };

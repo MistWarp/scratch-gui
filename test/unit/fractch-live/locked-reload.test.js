@@ -60,7 +60,7 @@ test('the outer editor sends file changes into a locked project', async () => {
     let served = 'first';
     window.fetch = jest.fn(() => Promise.resolve({ok: true, arrayBuffer: () => Promise.resolve(served)}));
     const vm = Object.assign(new EventEmitter(), {
-        addLoadProjectInterceptor: jest.fn(), loadProject: jest.fn(), runtime: {targets: [{}]}
+        addLoadProjectInterceptor: jest.fn(() => () => {}), loadProject: jest.fn(), runtime: {targets: [{}]}
     });
     const editor = lockedEditorModule.lockedEditor(vm);
     const state = editor.getState();
@@ -91,5 +91,28 @@ test('the outer editor sends file changes into a locked project', async () => {
     await flush();
     expect(live.prime).toHaveBeenLastCalledWith('second');
     expect(live.sync).toHaveBeenCalledWith('third', expect.anything());
+    phase = 'starting';
+    listener();
+    editor.run.mockClear();
+    served = 'fourth';
+    sockets[0].dispatchEvent(new MessageEvent('message', {data: '{"type":"packed"}'}));
+    await flush();
+    expect(editor.run).not.toHaveBeenCalled();
+    phase = 'open';
+    listener();
+    expect(editor.run.mock.calls).toEqual([
+        ['fractchLive', {base: 'third'}], ['fractchLive', {project: 'fourth', sb3: 'fourth'}]
+    ]);
+
+    editor.run.mockClear();
+    const [, addedLater] = vm.addLoadProjectInterceptor.mock.calls;
+    addedLater[0](null, {}, () => {});
+    phase = 'starting';
+    listener();
+    phase = 'open';
+    listener();
+    sockets[0].dispatchEvent(new MessageEvent('message', {data: '{"type":"packed"}'}));
+    await flush();
+    expect(editor.run).not.toHaveBeenCalled();
     dispose();
 });

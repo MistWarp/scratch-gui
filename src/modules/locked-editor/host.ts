@@ -107,6 +107,8 @@ export const createLockedEditorHost = ({
     let pauses = 0;
     let changedWhilePaused = false;
     let askAboutOldCopy: AskAboutOldCopy | null = null;
+    let isAsking = false;
+    let loadsStarted = 0;
     let requests = 0;
     let roturRequests = 0;
     let lastCommand = -Infinity;
@@ -197,7 +199,8 @@ export const createLockedEditorHost = ({
             return;
         case 'command': {
             const now = Date.now();
-            if (state.phase !== 'open' || !isUserActive() || now - lastCommand < COMMAND_GAP) return;
+            if (state.phase !== 'open' || isAsking || pauses > 0) return;
+            if (!isUserActive() || now - lastCommand < COMMAND_GAP) return;
             lastCommand = now;
             for (const listener of commandListeners) listener(message.command);
             return;
@@ -296,6 +299,17 @@ export const createLockedEditorHost = ({
         for (const listener of refreshListeners) listener();
     };
 
+    const askOnce = async (generation: number) => {
+        if (!askAboutOldCopy || oldCopyAccepted.has(generation)) return;
+        isAsking = true;
+        try {
+            if (!(await askAboutOldCopy(copiedAt))) throw stayedInProject();
+        } finally {
+            isAsking = false;
+        }
+        oldCopyAccepted.add(generation);
+    };
+
     const settle = async () => {
         const {generation} = state;
         const isSame = () => state.generation === generation && state.phase !== 'off';
@@ -308,10 +322,7 @@ export const createLockedEditorHost = ({
                 if (!askAboutOldCopy) throw error;
             }
         }
-        if (askAboutOldCopy && !oldCopyAccepted.has(generation)) {
-            if (!(await askAboutOldCopy(copiedAt))) throw stayedInProject();
-            oldCopyAccepted.add(generation);
-        }
+        await askOnce(generation);
         if (isSame() && state.phase === 'open') halt();
     };
 
@@ -344,14 +355,16 @@ export const createLockedEditorHost = ({
     };
 
     const release = async () => {
-        if (state.phase === 'off') {
-            setHeld(true);
-            return () => {
-                setHeld(false);
-            };
-        }
-        await refresh();
+        const loadsBefore = loadsStarted;
+        const letGo = () => {
+            setHeld(false);
+        };
+        if (state.phase !== 'off') await refresh();
         const latest = collected && await zip(collected);
+        if (state.phase === 'off' || loadsStarted !== loadsBefore) {
+            setHeld(true);
+            return letGo;
+        }
         const goBack = keepCopy();
         setHeld(true);
         try {
@@ -363,17 +376,17 @@ export const createLockedEditorHost = ({
                 stop();
             }
         } catch (error) {
-            goBack();
+            if (loadsStarted > loadsBefore + 1) letGo();
+            else goBack();
             throw error;
         }
-        return () => {
-            setHeld(false);
-        };
+        return letGo;
     };
 
     let loads = 0;
     vm.addLoadProjectInterceptor(async (_input, _options, next) => {
         loads++;
+        loadsStarted++;
         stop({busy: true});
         try {
             return await next();

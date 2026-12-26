@@ -17,7 +17,7 @@ test('changes read into a locked project\'s copy count as saved, later ones do n
     const vm = makeVM();
     const editor = lockedEditor(vm);
     let refreshed;
-    editor.isLocked = () => true;
+    editor.getState = () => ({phase: 'open'});
     editor.onRefreshed = jest.fn(listener => {
         refreshed = listener;
         return jest.fn();

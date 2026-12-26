@@ -5,7 +5,9 @@ const NAME_PREFIX = 'mw-locked-editor:';
 
 const SHARED_KEYS = new Set([
     'mw:accent-menu-bar', 'mw:blocks-only', 'mw:cat-blocks', 'mw:cat-blocks-watch', 'mw:category-order',
-    'mw:compact-save', 'mw:disable-cloud-variables', 'mw:disable-compiler', 'mw:editor-mode', 'mw:editor-welcome',
+    'mw:code-mode:explorer-open', 'mw:code-mode:explorer-width', 'mw:code-mode:palette-open',
+    'mw:code-mode:panel-open', 'mw:compact-save', 'mw:disable-cloud-variables', 'mw:disable-compiler',
+    'mw:editor-mode', 'mw:editor-welcome',
     'mw:hide-backpack', 'mw:hide-delete-button', 'mw:hide-extension-button', 'mw:hide-operator-arrows',
     'mw:jump-to-definition', 'mw:loader-settings', 'mw:menu-bar-text', 'mw:square-stage-corners', 'mw:stage-size',
     'mw:two-column-categories', 'mw:unclip-palette', 'mw:vanilla-palette', 'tw:addons', 'tw:custom-themes',
@@ -13,7 +15,7 @@ const SHARED_KEYS = new Set([
 ]);
 
 const SHARED_PREFIXES = [
-    'mw:code-mode:', 'mw:debugger:', 'mw:menu-bar:', 'mw:stage-controls:', 'mw:style-', 'mw:varmanager:'
+    'mw:debugger:', 'mw:menu-bar:', 'mw:stage-controls:', 'mw:style-', 'mw:varmanager:'
 ];
 
 const SHARED_PARAMETERS = [

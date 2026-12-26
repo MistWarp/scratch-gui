@@ -11,6 +11,7 @@ import {canLockEditor, lockedEditor} from '../lib/locked-editor.js';
 import {notifyTexts, subscribeTexts, unappliedFileCount} from '../lib/code-mode/text-store.js';
 import {subscribe as subscribeExtensions} from '../lib/extension-dev/session.js';
 import log from '../lib/utils/log.js';
+import {projectIdle, withProjectOperation} from '../lib/project-operation.js';
 import {runShortcut} from '../lib/shortcuts/event-router.js';
 import useElementBox from '../lib/use-element-box.js';
 import useLockedEditor from '../lib/use-locked-editor.js';
@@ -270,11 +271,20 @@ const LockedEditorFrame = props => {
     }, [editor, vm]);
 
     useEffect(() => {
-        if (!isPlayerOnly || !isLocked) return;
-        editor.release()
-            .then(resume => resume())
-            .catch(error => log.error('Could not show the latest version of the project', error));
-    }, [editor, isLocked, isPlayerOnly]);
+        if (!isPlayerOnly || !editor.isLocked()) return;
+        let isBackInEditor = false;
+        const bringOut = async () => {
+            await editor.refresh();
+            await projectIdle(vm);
+            if (isBackInEditor) return;
+            const resume = await withProjectOperation(vm, editor.release, {readsProject: false});
+            resume();
+        };
+        bringOut().catch(error => log.error('Could not show the latest version of the project', error));
+        return () => {
+            isBackInEditor = true;
+        };
+    }, [editor, isPlayerOnly, vm]);
 
     const handleReopen = useCallback(() => {
         setName(nameWithSettings(readSharedSettings(local)));
