@@ -53,7 +53,7 @@ const makePage = () => {
     };
 };
 
-const bytes = (value: string) => Uint8Array.from([...value].map(letter => letter.charCodeAt(0)));
+const bytes = (value: string) => Uint8Array.from(new TextEncoder().encode(value));
 const projectJson = (name = 'first') => bytes(JSON.stringify({targets: [], name}));
 const hashOf = (letter: string) => letter.repeat(32);
 const md5 = (data: Uint8Array) => hashOf(String.fromCharCode(data[0] ?? 48));
@@ -102,12 +102,12 @@ describe('locked editor', () => {
             }
         };
         frame = {contentWindow: framePage} as unknown as HTMLIFrameElement;
-        vm = {
-            addLoadProjectInterceptor: jest.fn(next => {
+        const fakeVm: unknown = {
+            addLoadProjectInterceptor: jest.fn((next: typeof interceptor) => {
                 interceptor = next;
                 return () => undefined;
             }),
-            loadProject: jest.fn((input: unknown, options: unknown) => interceptor(input, options,
+            loadProject: jest.fn((input: ArrayBuffer, options: Record<string, unknown>) => interceptor(input, options,
                 () => Promise.resolve())),
             runtime: {emitProjectChanged: jest.fn()},
             saveProjectSb3: jest.fn(() => Promise.resolve(new ArrayBuffer(3))),
@@ -115,9 +115,14 @@ describe('locked editor', () => {
                 'project.json': projectJson(), [`${hashOf('a')}.svg`]: bytes('a-original')
             })),
             stopAll: jest.fn()
-        } as unknown as jest.Mocked<HostVm>;
+        };
+        vm = fakeVm as jest.Mocked<HostVm>;
         host = createLockedEditorHost({
-            vm, md5, host: outside as unknown as Window, isUserActive: () => active, timeout: 50,
+            vm,
+            md5,
+            host: outside as unknown as Window,
+            isUserActive: () => active,
+            timeout: 50,
             zip: () => Promise.resolve(new ArrayBuffer(9))
         });
     });
@@ -178,7 +183,7 @@ describe('locked editor', () => {
         ['no project at all', {}]
     ])('refuses %s', async (_name, files) => {
         const guest = await openProject();
-        guest.onCollect(() => Promise.resolve({files: files as ProjectFiles, picture: null}));
+        guest.onCollect(() => Promise.resolve({files, picture: null}));
         await expect(host.refresh()).rejects.toThrow();
         expect(host.files()).toBeNull();
     });
@@ -230,8 +235,11 @@ describe('locked editor', () => {
     test('cleans up the state it is told about', async () => {
         const guest = await openProject();
         guest.setState({
-            blockCount: 'x'.repeat(5000), canUndo: 'yes' as unknown as boolean, problems: -4,
-            errors: Array.from({length: 300}, (_, id) => ({id, sprite: 'S', error: 'E'})), fullScreen: true
+            blockCount: 'x'.repeat(5000),
+            canUndo: 'yes' as unknown as boolean,
+            problems: -4,
+            errors: Array.from({length: 300}, (_, id) => ({id, sprite: 'S', error: 'E'})),
+            fullScreen: true
         });
         await flush();
         const state = host.getState().guest;

@@ -43,7 +43,7 @@ describe('memory storage', () => {
 
     test('database globals come from the given library', () => {
         const factory = {};
-        const range = class {};
+        const range = {};
         expect(memoryDatabases({default: factory, IDBKeyRange: range, other: 1}))
             .toEqual({indexedDB: factory, IDBKeyRange: range});
     });

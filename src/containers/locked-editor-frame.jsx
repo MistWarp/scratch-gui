@@ -6,6 +6,7 @@ import {connect} from 'react-redux';
 
 import Button from '../components/button/button.jsx';
 import SettingsStore from '../addons/settings-store-singleton';
+import WindowManager from '../addons/window-system/window-manager.js';
 import {canLockEditor, lockedEditor} from '../lib/locked-editor.js';
 import log from '../lib/utils/log.js';
 import {runShortcut} from '../lib/shortcuts/event-router.js';
@@ -116,6 +117,7 @@ const LockedEditorFrame = props => {
 
     useEffect(() => {
         if (!wantsLock || isLocked) return;
+        for (const open of WindowManager.getAllWindows()) open.close();
         const settings = readSharedSettings(local);
         setName(nameWithSettings(settings));
         sentOptions.current = options;
