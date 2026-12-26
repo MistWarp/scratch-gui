@@ -108,13 +108,13 @@ test('explains how daily credits pay for Lite using the plan allowances', async 
     const callout = wrapper.find('section#lite-free');
     const copy = callout.text().replace(/\u00a0/g, ' ');
     expect(copy).toContain('Get Lite free by showing up');
-    expect(copy).toContain('At 1 credit a day, 15 days of claims pays for a month of Lite');
+    expect(copy).toContain('At 1 credit a day, 20 days of claims pays for a month of Lite');
     expect(copy).toContain('raises your Rotur storage from 1 GB to 5 GB');
-    expect(copy).toContain('fewer than 15 credits when it renews, you go back to Free');
+    expect(copy).toContain('fewer than 20 credits when it renews, you go back to Free');
     expect(callout.find('a[href="/wallet"]').text()).toBe('Claim daily credits');
     expect(callout.find('a[href="https://rotur.dev/premium"]').text()).toBe('Get Lite with credits');
     const lite = wrapper.find('article').filterWhere(node => node.find('h3').text() === 'Lite');
-    expect(lite.find('strong').text()).toBe('15 credits/month');
+    expect(lite.find('strong').text()).toBe('20 credits/month');
     expect(lite.find('p').text()).toBe('Free with daily credits, or pay with credits you already have.');
     expect(lite.find('a[href="#lite-free"]').text()).toBe('Free with daily credits');
     expect(wrapper.text()).not.toContain('RC');
