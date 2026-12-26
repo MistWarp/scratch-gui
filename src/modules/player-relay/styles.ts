@@ -7,6 +7,7 @@ const STRING_PART = /[^"'\\\n\r\f]*/y;
 const BARE_PART = /[^"'()\\\s]*/y;
 const ESCAPE = /\\(?:([0-9a-f]{1,6})(?:\r\n|\s)?|(\r\n|[\n\r\f])|([^]))/iy;
 const LONGEST_NAME = 20;
+const LONGEST_URL = 8192;
 const LAST_CODE_POINT = 0x10ffff;
 const REPLACEMENT = '\ufffd';
 
@@ -36,20 +37,23 @@ const readEscape = (text: string, start: number): Token | null => {
 const readText = (text: string, start: number, part: RegExp, isEnd: (char: string) => boolean): Token => {
     let value = '';
     let end = start;
+    const keep = (more: string) => {
+        if (value.length <= LONGEST_URL) value += more;
+    };
     while (end < text.length) {
         const plain = readAt(part, text, end)?.[0] ?? '';
-        value += plain;
+        keep(plain);
         end += plain.length;
         const char = text.charAt(end);
         if (char === '\\') {
             const escape = readEscape(text, end);
             if (!escape) return {value, end: text.length};
-            value += escape.value;
+            keep(escape.value);
             end = escape.end;
         } else if (isEnd(char)) {
             break;
         } else {
-            value += char;
+            keep(char);
             end++;
         }
     }
@@ -84,7 +88,7 @@ const rewriteStyleUrls = (text: string, rewrite: RewriteUrl): string => {
     const functions: boolean[] = [];
 
     const replace = (start: number, end: number, url: string, escaped: RegExp) => {
-        const next = url.trim() ? rewrite(url) : null;
+        const next = url.length <= LONGEST_URL && url.trim() ? rewrite(url) : null;
         if (next === null || next === url) return;
         output += text.slice(copied, start) + next.replace(escaped, '\\$&');
         copied = end;

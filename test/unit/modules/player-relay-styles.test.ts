@@ -38,6 +38,11 @@ describe('links in styles', () => {
         expect(mark(text)).toBe(text);
     });
 
+    test('are left alone when they are too long to be requested', () => {
+        const quotes = `a{b:url("${'\''.repeat(2000000)}");c:url(${'d'.repeat(8193)});e:url(f)}`;
+        expect(mark(quotes) === quotes.replace('url(f)', 'url(<f>)')).toBe(true);
+    });
+
     test('are found after text that is not valid', () => {
         expect(mark('a{b:url(c"d);e:url(f)}')).toBe('a{b:url(c"d);e:url(<f>)}');
         expect(mark('a{b:"c\n;d:url(e)}')).toBe('a{b:"c\n;d:url(<e>)}');

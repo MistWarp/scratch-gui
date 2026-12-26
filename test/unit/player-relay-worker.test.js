@@ -442,6 +442,7 @@ describe('forwarding', () => {
             await read(large);
             await read(large, {'content-length': String(large.length)});
             await read('url(a)'.repeat(100000));
+            await read('url(#)url(blob:)'.repeat(15000));
             const packed = await read('a{b:url(/c)}', {'content-encoding': 'zstd', 'content-length': '12'});
             expect(packed.headers.get('content-encoding')).toBe('zstd');
         });
@@ -454,6 +455,11 @@ describe('forwarding', () => {
                 ...OPTIONS, relayed, maxDownload: 25e5, now: NOW
             }).then(response => response.text());
             expect(await read.then(() => 'loaded', () => 'refused')).toBe('refused');
+            sites[SHEET] = css(new Blob(['a'.repeat(3e6)]).stream(), {'content-encoding': 'gzip', 'content-length': '3'});
+            const squeezed = forward(new Request('https://relay.example.net/v1/r/x'), SHEET, {
+                ...OPTIONS, relayed, maxDownload: 25e5, now: NOW
+            }).then(response => response.text());
+            expect(await squeezed.then(() => 'loaded', () => 'refused')).toBe('refused');
         });
     });
 

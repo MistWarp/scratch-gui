@@ -208,7 +208,7 @@ export const forward = async (request, target, {ownHost, relayed, maxDownload, m
         if (![301, 302, 303, 307, 308].includes(response.status) || !response.headers.has('location')) {
             const returned = returnedResponse(response, {url, readable: permitted, maxDownload});
             return isStylesheet(request, returned) ?
-                relayedStylesheet(returned, url, {ownHost, relayed}) : returned;
+                relayedStylesheet(returned, url, {ownHost, relayed, maxDownload}) : returned;
         }
         if (response.body) await response.body.cancel();
         if (readable && !permitted) return new Response(null, {status: 403});
