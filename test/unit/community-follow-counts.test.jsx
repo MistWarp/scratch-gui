@@ -200,7 +200,8 @@ describe('follower and following counts', () => {
         expect(wrapper.text()).not.toContain('Sign in to comment');
         const composer = wrapper.find('section#comments textarea');
         composer.simulate('change', {target: {value: 'Hi Rotur'}});
-        wrapper.find('section#comments form').simulate('submit');
+        wrapper.find('section#comments button').filterWhere(b => b.text() === 'Post')
+            .simulate('click');
         await settle(wrapper);
         expect(rotur.postProfileComment).toHaveBeenCalledWith('alice', 'alice', 'Hi Rotur');
         expect(rotur.commentPermission).not.toHaveBeenCalledWith(true);
@@ -208,6 +209,46 @@ describe('follower and following counts', () => {
             'https://rotur.dev/account/profile?app=mistwarp#apps', 'https://rotur.dev/account/profile'
         ]));
         expect(wrapper.text()).toContain('No shared projects yet');
+        wrapper.unmount();
+    });
+
+    test('profile threads reuse project rows, rich text and nested reply controls', async () => {
+        setMockUser({username: 'alice'});
+        const root = {id: 'x:1', username: 'kit', text: '@alice hello', pinned: true};
+        const reply = {id: 'x:2', username: 'sam', parent: 'x:1', text: '<img src="https://outside.test/a">'};
+        const page = {enabled: true, can_comment: true, comments: [root, reply], next_cursor: 'after'};
+        rotur.profileComments.mockResolvedValueOnce(page).mockResolvedValueOnce({
+            ...page, comments: [root, {id: 'x:3', username: 'alex', text: 'Another root'}], next_cursor: ''
+        });
+        const wrapper = render('/users/alice');
+        await settle(wrapper);
+        const section = () => wrapper.find('section#comments');
+        expect(section().find('CommentRow')).toHaveLength(2);
+        expect(section().find('ReactionButtons')).toHaveLength(0);
+        expect(section().text()).toContain('Pinned');
+        expect(section().text()).toContain('<img src=');
+        expect(section().text()).toContain('outside.test/a');
+        expect(section().find('img[src="https://outside.test/a"]')).toHaveLength(0);
+        expect(section().find('a')
+            .someWhere(a => a.text() === '@alice' && a.prop('href') === '/users/alice')).toBe(true);
+        section().find('button')
+            .filterWhere(b => b.text() === 'More comments')
+            .simulate('click');
+        await settle(wrapper);
+        expect(rotur.profileComments).toHaveBeenCalledWith('alice', 'after');
+        expect(section().find('CommentRow')).toHaveLength(3);
+        section().find('button[aria-label="Reply"]')
+            .at(1)
+            .simulate('click');
+        const composer = section().find('textarea[aria-label="Write a reply"]');
+        expect(composer.prop('value')).toBe('@sam ');
+        expect(composer.prop('maxLength')).toBe(1000);
+        composer.simulate('change', {target: {value: '@sam hi'}});
+        section().find('button')
+            .filterWhere(b => b.text() === 'Reply')
+            .simulate('click');
+        await settle(wrapper);
+        expect(rotur.postProfileComment).toHaveBeenCalledWith('alice', 'alice', '@sam hi', 'x:1');
         wrapper.unmount();
     });
 

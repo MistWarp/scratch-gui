@@ -16,6 +16,12 @@ describe('MistWarp rich text links', () => {
         ]);
     });
 
+    test('keeps Rotur usernames intact without linking sentence punctuation or partial names', () => {
+        expect(splitParts('Hi @_kit and @first.last.')).toEqual(['Hi ', '@_kit', ' and ', '@first.last', '.']);
+        expect(splitParts('@abcdefghijklmnopqrst.abc')).toEqual(['@abcdefghijklmnopqrst.abc']);
+        expect(internalMistWarpRoute('https://mistwarp.org/users/first.last')).toBe('/users/first.last');
+    });
+
     test('accepts public MistWarp destinations', () => {
         expect(internalMistWarpRoute('/spaces/studio-1')).toBe('/spaces/studio-1');
         expect(internalMistWarpRoute('/spaces?kind=challenge')).toBe('/spaces?kind=challenge');

@@ -35,6 +35,25 @@ describe('community report dialog', () => {
         wrapper.unmount();
     });
 
+    test('profile comment reports go only to Rotur and fit the reason limit', async () => {
+        const localReport = jest.spyOn(api, 'report').mockResolvedValue({ok: true});
+        const send = jest.fn(async () => {});
+        const wrapper = mount(<ReportModal
+            type="comment"
+            target="x:1"
+            onReport={send}
+            onClose={() => {}}
+        />);
+        const details = 'a'.repeat(wrapper.find('textarea').prop('maxLength'));
+        wrapper.find('textarea').simulate('change', {target: {value: details}});
+        chooseOption(wrapper, 'harassment');
+        await submit(wrapper);
+        expect(send).toHaveBeenCalledWith(`Harassment or bullying: ${details}`);
+        expect(send.mock.calls[0][0].length).toBeLessThanOrEqual(1000);
+        expect(localReport).not.toHaveBeenCalled();
+        wrapper.unmount();
+    });
+
     test('offers the urgent categories, and says Rotur sees them straight away', async () => {
         const report = jest.spyOn(api, 'report').mockResolvedValue({ok: true});
         const wrapper = mount(<ReportModal

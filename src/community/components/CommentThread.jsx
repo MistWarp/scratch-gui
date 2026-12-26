@@ -88,10 +88,10 @@ export const applyCommentReaction = (comment, type) => {
 };
 const kindLabel = (kind, text) => commentKindOptions(text).find(item => item.value === kind)?.label || text('Comment');
 
-const CommentRow = ({
+export const CommentRow = ({
     comment, onReply, onDelete, onEdit, onSaveEdit, onCancelEdit, onReact, onPin, onReport, canReply, canDelete,
     canEdit, canPin, canReport, deleting, editing, editText, editBusy, onEditTextChange, reacting, pinning,
-    isReply, id, authorBadge, canIssue, canTrackIssue, onIssue, issueBusy, issueLink
+    isReply, id, authorBadge, canIssue, canTrackIssue, onIssue, issueBusy, issueLink, maxLength = 500
 }) => {
     const {text: communityText} = useCommunityText();
     const issueState = commentIssueState(comment);
@@ -259,7 +259,7 @@ const CommentRow = ({
                         <textarea
                             className={styles.input}
                             value={editText}
-                            maxLength={500}
+                            maxLength={maxLength}
                             disabled={editBusy}
                             aria-label={communityText('Edit comment')}
                             onChange={event => onEditTextChange(event.target.value)}
@@ -278,16 +278,18 @@ const CommentRow = ({
                         </div>
                     </div>
                 ) : <p className={styles.text}><RichText text={collapseBlankLines(comment.content)} /></p>}
-                <div className={styles.reactions}>
-                    <ReactionButtons
-                        small
-                        counts={comment.reactionCounts}
-                        activeReaction={comment.myReaction || ''}
-                        onReact={onReact}
-                        disabled={reacting}
-                        disabledTitle={communityText('Saving…')}
-                    />
-                </div>
+                {onReact ? (
+                    <div className={styles.reactions}>
+                        <ReactionButtons
+                            small
+                            counts={comment.reactionCounts}
+                            activeReaction={comment.myReaction || ''}
+                            onReact={onReact}
+                            disabled={reacting}
+                            disabledTitle={communityText('Saving…')}
+                        />
+                    </div>
+                ) : null}
             </div>
         </div>
     );
@@ -295,9 +297,9 @@ const CommentRow = ({
 
 const MemoCommentRow = withStableHandlers(CommentRow);
 
-const InlineComposer = ({
+export const InlineComposer = ({
     user, value, onChange, onSubmit, onCancel, placeholder, ariaLabel, busy, error, small, kind, onKindChange,
-    composerAction, donation, onDonationChange, donationRecipient
+    composerAction, donation, onDonationChange, donationRecipient, maxLength = 500
 }) => {
     const {text: communityText} = useCommunityText();
     const previewTier = !small ? commentDonationTier(parseCommentDonation(donation)) : '';
@@ -320,7 +322,7 @@ const InlineComposer = ({
                     placeholder={placeholder}
                     aria-label={ariaLabel}
                     value={value}
-                    maxLength={500}
+                    maxLength={maxLength}
                     disabled={busy}
                     onFocus={() => setEngaged(true)}
                     onChange={e => onChange(e.target.value)}
@@ -374,6 +376,19 @@ const InlineComposer = ({
             </div>
         </div>
     );
+};
+
+export const groupComments = comments => {
+    const map = new Map();
+    for (const c of comments) {
+        if (!c.parent) continue;
+        if (!map.has(c.parent)) map.set(c.parent, []);
+        map.get(c.parent).push(c);
+    }
+    for (const list of map.values()) {
+        list.sort((a, b) => (a.created || 0) - (b.created || 0));
+    }
+    return {roots: comments.filter(c => !c.parent), replyMap: map};
 };
 
 const CommentThread = ({
@@ -874,18 +889,7 @@ const CommentThread = ({
     const authorBadgeFor = author => (authorBadges && author ? authorBadges[String(author).toLowerCase()] || '' : '');
     const canReply = Boolean(user) && !disabled;
 
-    const {roots, replyMap} = useMemo(() => {
-        const map = new Map();
-        for (const c of comments) {
-            if (!c.parent) continue;
-            if (!map.has(c.parent)) map.set(c.parent, []);
-            map.get(c.parent).push(c);
-        }
-        for (const list of map.values()) {
-            list.sort((a, b) => (a.created || 0) - (b.created || 0));
-        }
-        return {roots: comments.filter(c => !c.parent), replyMap: map};
-    }, [comments]);
+    const {roots, replyMap} = useMemo(() => groupComments(comments), [comments]);
     const repliesOf = parentId => replyMap.get(parentId) || [];
     const deleteComment = comments.find(comment => comment.id === deleteId);
     const filteredRoots = useMemo(() => {
