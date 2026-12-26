@@ -12,7 +12,7 @@ import {editorUrl, projectUrl} from '../api';
 import {formatBytes, timeAgoText} from '../format';
 import {CardStats} from './GameCard.jsx';
 import ListSkeleton from './ListSkeleton.jsx';
-import {ExploreSearch} from './ExploreHeader.jsx';
+import {SectionSearch} from './SectionHeader.jsx';
 import StuffRow, {MetaLine, StuffList} from './StuffRow.jsx';
 import {MenuLink, MenuSeparator} from './ui/Menu.jsx';
 import Button from './ui/Button.jsx';
@@ -234,7 +234,7 @@ const MyStuffProjects = ({
         </div>
     ) : (
         <div className={styles.toolbar}>
-            <ExploreSearch
+            <SectionSearch
                 ariaLabel={communityText('Search your projects')}
                 value={query}
                 onChange={setQuery}

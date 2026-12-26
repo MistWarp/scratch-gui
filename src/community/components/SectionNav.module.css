@@ -11,31 +11,12 @@
     display: none;
 }
 
-/* A thin rule between groups instead of headings. */
-.group {
-    display: flex;
-    flex: 0 0 auto;
-    gap: var(--space-4);
-}
-
-.group + .group {
-    position: relative;
-    padding-inline-start: var(--space-5);
-}
-
-.group + .group::before {
-    position: absolute;
-    top: 32%;
-    bottom: 32%;
-    inset-inline-start: 0;
-    border-inline-start: 1px solid var(--border);
-    content: "";
-}
-
 .link,
 .active {
     display: inline-flex;
+    flex: 0 0 auto;
     align-items: center;
+    gap: 6px;
     margin-bottom: -1px;
     padding: var(--space-3) 0;
     border-bottom: 2px solid transparent;
@@ -59,9 +40,5 @@
     .nav {
         gap: var(--space-4);
         margin-bottom: var(--space-4);
-    }
-
-    .group + .group {
-        padding-inline-start: var(--space-4);
     }
 }

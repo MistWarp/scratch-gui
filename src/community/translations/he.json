@@ -2,7 +2,6 @@
   "Language": "שפה",
   "Use browser language": "שימוש בשפת הדפדפן",
   "Create": "יצירה",
-  "Explore": "גילוי",
   "Home": "דף הבית",
   "Projects": "פרויקטים",
   "People": "אנשים",
@@ -43,7 +42,6 @@
   "Report a bug": "דיווח על תקלה",
   "settings.language": "שפה",
   "nav.create": "יצירה",
-  "nav.explore": "גילוי",
   "nav.spaces": "מרחבים",
   "status.title": "מצב השירות",
   "status.retry": "ניסיון נוסף"

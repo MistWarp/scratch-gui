@@ -4,7 +4,7 @@ import {Link, useSearchParams} from 'react-router-dom';
 import {formatDate} from '../format';
 import {useCommunityIntl} from '../i18n.jsx';
 import {excerptParts} from '../news-excerpt.js';
-import {ExploreSearch} from './ExploreHeader.jsx';
+import {SectionSearch} from './SectionHeader.jsx';
 import {AuthorLink, Excerpt, NEWS_KINDS, NewsCover, NewsThumb, kindOf, usePlaces} from './NewsParts.jsx';
 import Button from './ui/Button.jsx';
 import QuietLink from './ui/QuietLink.jsx';
@@ -124,7 +124,7 @@ const NewsFeed = ({items, failed, onRetry}) => {
                         ))}
                     </nav>
                 ) : <span />}
-                <ExploreSearch
+                <SectionSearch
                     ariaLabel={text('Search news')}
                     value={query}
                     onChange={value => update({q: value})}

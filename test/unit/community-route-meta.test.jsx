@@ -44,7 +44,7 @@ describe('community route changes', () => {
         );
         expect(window.scrollTo).not.toHaveBeenCalled();
         expect(document.activeElement).not.toBe(main);
-        expect(document.title).toBe('Explore - MistWarp');
+        expect(document.title).toBe('Projects - MistWarp');
 
         act(() => navigate('/themes'));
         expect(window.scrollTo).toHaveBeenCalledWith(0, 0);
@@ -78,5 +78,23 @@ describe('community route changes', () => {
         expect(window.scrollTo).not.toHaveBeenCalledWith(0, 0);
         wrapper.unmount();
         window.dispatchEvent(new Event('mousedown'));
+    });
+
+    test('starts at the top when the kind of space changes, but not when a filter does', () => {
+        const wrapper = mount(
+            <MemoryRouter
+                initialEntries={['/spaces?kind=studio']}
+                future={{v7_startTransition: true, v7_relativeSplatPath: true}}
+            >
+                <Probe />
+                <RouteMeta />
+            </MemoryRouter>
+        );
+        window.scrollTo.mockClear();
+        act(() => navigate('/spaces?kind=studio&q=art'));
+        expect(window.scrollTo).not.toHaveBeenCalled();
+        act(() => navigate('/spaces?kind=challenge'));
+        expect(window.scrollTo).toHaveBeenCalledWith(0, 0);
+        wrapper.unmount();
     });
 });

@@ -1,0 +1,16 @@
+.dice,
+.rolling {
+    display: inline-flex;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .rolling {
+        animation: roll .48s var(--ease-bounce);
+    }
+
+    @keyframes roll {
+        from {
+            transform: rotate(-200deg) scale(.8);
+        }
+    }
+}

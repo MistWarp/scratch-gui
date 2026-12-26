@@ -1,0 +1,122 @@
+.preview {
+    box-sizing: border-box;
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    justify-content: center;
+    width: 232px;
+    padding: var(--space-3) var(--space-5) var(--space-3) var(--space-4);
+}
+
+.feature {
+    display: grid;
+    gap: 2px;
+}
+
+.stack,
+.wideStack {
+    position: relative;
+    display: block;
+    aspect-ratio: 4 / 3;
+    margin: 14px 0 var(--space-3);
+}
+
+.wideStack {
+    aspect-ratio: 16 / 10;
+}
+
+.front,
+.second,
+.third {
+    position: absolute;
+    inset: 0;
+    display: block;
+    overflow: hidden;
+    border-radius: var(--radius-sm);
+    background: var(--bg-raised);
+    transition: transform .3s var(--ease-bounce);
+}
+
+.second {
+    transform: translate(5px, -9px) rotate(4deg) scale(.95);
+}
+
+.third {
+    transform: translate(-6px, -10px) rotate(-5deg) scale(.92);
+}
+
+.feature:hover .front {
+    transform: translateY(3px);
+}
+
+.feature:hover .second {
+    transform: translate(13px, -13px) rotate(8deg) scale(.95);
+}
+
+.feature:hover .third {
+    transform: translate(-13px, -14px) rotate(-9deg) scale(.92);
+}
+
+.image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.fallback {
+    display: grid;
+    height: 100%;
+    place-items: center;
+    color: var(--text-dim);
+    font-size: var(--fs-md);
+}
+
+.name {
+    overflow: hidden;
+    font-size: var(--fs-md);
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.caption {
+    margin: 0;
+    color: var(--text-dim);
+    font-size: var(--fs-sm);
+    line-height: 1.4;
+}
+
+.people {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-3) var(--space-2);
+    margin: 0 0 var(--space-3);
+    padding: 0;
+    list-style: none;
+}
+
+.person {
+    display: grid;
+    place-items: center;
+    transition: transform .25s var(--ease-bounce);
+}
+
+.person:hover {
+    transform: translateY(-4px) scale(1.08);
+}
+
+.skeleton {
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radius-sm);
+    background: var(--bg-field);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .front,
+    .second,
+    .third,
+    .person {
+        transition: none;
+    }
+}

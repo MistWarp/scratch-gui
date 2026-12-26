@@ -43,7 +43,9 @@
 
 .columns {
     display: flex;
-    gap: 56px;
+    flex: 1 1 100%;
+    justify-content: space-between;
+    gap: var(--space-6);
     flex-wrap: wrap;
 }
 
@@ -68,12 +70,6 @@
     font-size: var(--fs-sm);
     color: var(--mw-text);
     margin-bottom: 2px;
-}
-
-.iconRow {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
 }
 
 .legal {
@@ -112,7 +108,9 @@
     }
 
     .columns {
-        gap: 20px 32px;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-6) var(--space-5);
     }
 
     .column {

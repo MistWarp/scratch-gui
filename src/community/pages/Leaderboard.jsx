@@ -10,7 +10,7 @@ import UnderlineTabs from '../components/UnderlineTabs.jsx';
 import {tabPanelProps} from '../components/SectionTabs.jsx';
 import Avatar from '../components/Avatar.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
-import ExploreHeader from '../components/ExploreHeader.jsx';
+import SectionHeader from '../components/SectionHeader.jsx';
 import StatusMessage from '../components/ui/StatusMessage.jsx';
 import ListSkeleton from '../components/ListSkeleton.jsx';
 import UserStatus from '../components/UserStatus.jsx';
@@ -114,7 +114,7 @@ const Leaderboard = () => {
 
     return (
         <main className={styles.page}>
-            <ExploreHeader
+            <SectionHeader
                 active="creators"
                 lead={communityText(active.lead)}
             />

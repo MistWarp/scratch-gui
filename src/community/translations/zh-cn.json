@@ -2,7 +2,6 @@
   "Language": "语言",
   "Use browser language": "使用浏览器语言",
   "Create": "创作",
-  "Explore": "探索",
   "Home": "首页",
   "Projects": "作品",
   "People": "用户",
@@ -43,7 +42,6 @@
   "Report a bug": "报告错误",
   "settings.language": "语言",
   "nav.create": "创作",
-  "nav.explore": "探索",
   "nav.spaces": "空间",
   "status.title": "服务状态",
   "status.retry": "重试"

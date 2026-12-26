@@ -12,12 +12,16 @@
     position: relative;
     box-sizing: border-box;
     width: 100%;
-    max-width: var(--maxw);
-    height: 50px;
-    margin: 0 auto;
-    display: flex;
+    height: var(--nav-h);
+    display: grid;
+    grid-template-columns: 1fr minmax(0, 560px) 1fr;
     align-items: stretch;
+    gap: var(--space-5);
     padding: 0 var(--space-4);
+}
+
+.start {
+    display: flex;
 }
 
 .brand {
@@ -54,16 +58,40 @@
 .link {
     display: flex;
     align-items: center;
-    padding: 0 15px;
+    gap: var(--space-2);
+    padding: 0 14px;
     color: var(--menu-bar-foreground, #fff);
     font-weight: 700;
     font-size: var(--fs-md);
 }
 
+.create {
+    display: flex;
+    align-items: center;
+    align-self: center;
+    gap: 6px;
+    height: 34px;
+    margin-inline-end: var(--space-2);
+    padding: 0 14px 0 10px;
+    border-radius: var(--radius-xs);
+    background: var(--menu-bar-foreground, #fff);
+    color: var(--menu-bar-background, var(--accent));
+    font-size: var(--fs-md);
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.create svg {
+    transition: transform .3s var(--ease-bounce);
+}
+
+.create:hover svg {
+    transform: rotate(90deg);
+}
+
 .link:hover,
 .iconLink:hover,
-.account > div:hover,
-.linkActive {
+.account > div:hover {
     background: color-mix(in srgb, #000 16%, transparent);
 }
 
@@ -81,7 +109,7 @@
 }
 
 .desktopSearch {
-    margin-inline: 12px;
+    grid-column: 2;
 }
 
 .mobileSearch {
@@ -127,6 +155,7 @@
 }
 
 .searchInput::placeholder {
+    text-overflow: ellipsis;
     color: var(--menu-bar-foreground, #fff);
     font-weight: 600;
 }
@@ -254,19 +283,19 @@ a.suggestionMeta:hover {
     overflow: hidden;
 }
 
-.suggestionSpaceIcon {
+.suggestionIcon {
     display: inline-grid;
     width: 28px;
     height: 28px;
     place-items: center;
-    border-radius: var(--radius-xs);
     color: var(--accent-strong);
-    background: var(--accent-soft);
     flex-shrink: 0;
 }
 
 .account {
     display: flex;
+    grid-column: 3;
+    justify-content: flex-end;
     align-items: stretch;
     flex-shrink: 0;
 }
@@ -276,7 +305,7 @@ a.suggestionMeta:hover {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 46px;
+    width: 44px;
     color: var(--menu-bar-foreground, #fff);
 }
 
@@ -356,6 +385,7 @@ a.suggestionMeta:hover {
     }
 
     .inner {
+        display: flex;
         height: 56px;
         gap: 8px;
         padding: 0 max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left));
@@ -374,7 +404,8 @@ a.suggestionMeta:hover {
         display: none;
     }
 
-    .iconLink {
+    .iconLink,
+    .create {
         display: none;
     }
 
@@ -484,6 +515,10 @@ a.suggestionMeta:hover {
         -webkit-tap-highlight-color: transparent;
     }
 
+    button.mobileDockItem {
+        cursor: pointer;
+    }
+
     .mobileDockItem:active {
         transform: scale(.92);
     }
@@ -542,13 +577,46 @@ a.suggestionMeta:hover {
     }
 }
 
-@media (min-width: 761px) and (max-width: 900px) {
-    .brandText {
+@media (min-width: 761px) and (max-width: 1240px) {
+    .inner {
+        gap: var(--space-3);
+    }
+
+    .brandText,
+    .create span {
         display: none;
     }
 
+    .create {
+        width: 34px;
+        justify-content: center;
+        padding: 0;
+    }
+}
+
+@media (min-width: 761px) and (max-width: 900px) {
+    .iconLink[href="/perks"] {
+        display: none;
+    }
+
+    .desktopSearch:focus-within {
+        position: absolute;
+        grid-column: 1 / -1;
+        inset-block: 0;
+        inset-inline-start: 62px;
+        z-index: 2;
+        width: 440px;
+    }
+
+
     .link {
         padding: 0 11px;
+    }
+}
+
+@media (min-width: 761px) and (max-width: 840px) {
+    .desktopSearch:not(:focus-within) .searchInput::placeholder {
+        color: transparent;
     }
 }
 

@@ -2,7 +2,6 @@
   "Language": "Sprache",
   "Use browser language": "Browsersprache verwenden",
   "Create": "Erstellen",
-  "Explore": "Entdecken",
   "Home": "Startseite",
   "Projects": "Projekte",
   "People": "Personen",
@@ -43,7 +42,6 @@
   "Report a bug": "Fehler melden",
   "settings.language": "Sprache",
   "nav.create": "Erstellen",
-  "nav.explore": "Entdecken",
   "nav.spaces": "Bereiche",
   "status.title": "Dienststatus",
   "status.retry": "Erneut versuchen"

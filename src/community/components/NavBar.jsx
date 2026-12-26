@@ -3,7 +3,7 @@ import React, {useState, useEffect, useRef} from 'react';
 import {Link, useLocation, useNavigate} from 'react-router-dom';
 import {
     Search, Compass, Plus, FolderOpen, Bell, LogIn,
-    Layers3, House, Crown, BookOpen, GraduationCap
+    Layers3, House, Crown, BookOpen, GraduationCap, Palette, ArrowUpRight
 } from 'lucide-react';
 import {useUser} from '../UserContext.jsx';
 import api, {editorUrl, projectUrl} from '../api';
@@ -21,6 +21,11 @@ import ProjectThumbnail from './ProjectThumbnail.jsx';
 import Button from './ui/Button.jsx';
 import {RoturAccount} from '../../components/menu-bar/mw-rotur-account.jsx';
 import {useCommunityIntl} from '../i18n.jsx';
+import {loadThemes} from '../section-previews.js';
+import {findPages} from '../site-pages.js';
+import {currentSection} from '../site-sections.js';
+import BrowseSheet from './BrowseSheet.jsx';
+import SectionMenus from './SectionMenus.jsx';
 import styles from './NavBar.module.css';
 
 const spaceKindLabel = (kind, communityText) => ({
@@ -31,10 +36,26 @@ const spaceKindLabel = (kind, communityText) => ({
 
 // A combobox: focus stays in the input and the arrow keys move the highlighted option
 // (aria-activedescendant), so every quick result is reachable from the keyboard.
-const SearchBox = ({className, containerRef, inputRef, query, onQuery, onFocus, onOpen, onClose, onSubmit, open, projects, people, spaces, searching, searchReady, searchFailed, onProject, onProfile, onSpace, onSeeAll, placeholderLabel, searchLabel, suggestionId}) => {
+const SearchBox = ({className, containerRef, inputRef, query, onQuery, onFocus, onOpen, onClose, onSubmit, open, pages, projects, people, spaces, themes, searching, searchReady, searchFailed, onPage, onProject, onProfile, onSpace, onTheme, onSeeAll, placeholderLabel, searchLabel, suggestionId}) => {
     const {text: communityText} = useCommunityIntl();
-    const [activeIndex, setActiveIndex] = useState(-1);
+    const [activeKey, setActiveKey] = useState(null);
     const sections = rankSections([
+        {
+            key: 'pages',
+            label: 'Go to',
+            match: pages.map(page => page.name),
+            items: pages.map(page => ({
+                key: `page-${page.key}`,
+                onSelect: () => onPage(page),
+                content: (
+                    <>
+                        <span className={styles.suggestionIcon}><page.icon size={18} /></span>
+                        <span>{page.name}</span>
+                        {page.external ? <ArrowUpRight className={styles.suggestionMeta} size={16} /> : null}
+                    </>
+                )
+            }))
+        },
         {
             key: 'projects',
             label: 'Projects',
@@ -76,9 +97,25 @@ const SearchBox = ({className, containerRef, inputRef, query, onQuery, onFocus, 
                 onSelect: () => onSpace(space._id),
                 content: (
                     <>
-                        <span className={styles.suggestionSpaceIcon}><Layers3 size={15} /></span>
+                        <span className={styles.suggestionIcon}><Layers3 size={18} /></span>
                         <span>{space.title}</span>
                         <span className={styles.suggestionMeta}>{spaceKindLabel(space.kind, communityText)}{communityText(' by ')}{space.owner}</span>
+                    </>
+                )
+            }))
+        },
+        {
+            key: 'themes',
+            label: 'Themes',
+            match: themes.map(theme => theme.name),
+            items: themes.map(theme => ({
+                key: `theme-${theme.id}`,
+                onSelect: () => onTheme(theme.id),
+                content: (
+                    <>
+                        <span className={styles.suggestionIcon}><Palette size={18} /></span>
+                        <span>{theme.name}</span>
+                        <span className={styles.suggestionMeta}>{communityText('by {user}', {user: theme.owner})}</span>
                     </>
                 )
             }))
@@ -93,14 +130,15 @@ const SearchBox = ({className, containerRef, inputRef, query, onQuery, onFocus, 
             content: communityText('See all results for "{value1}"', {value1: query.trim()})
         });
     }
-    const listOpen = Boolean(open && query.trim().length >= 2 && (people.length || projects.length || spaces.length || searching || searchReady));
+    const listOpen = Boolean(open && query.trim().length >= 2 && (sections.length || searching || searchReady));
     const hasOptions = listOpen && options.length > 0;
     const optionId = option => `${suggestionId}-${option.key}`;
+    const activeIndex = options.findIndex(option => option.key === activeKey);
     const activeId = hasOptions && options[activeIndex] ? optionId(options[activeIndex]) : null;
 
     useEffect(() => {
-        setActiveIndex(-1);
-    }, [query, open, projects, people, spaces]);
+        setActiveKey(null);
+    }, [query, open]);
 
     useEffect(() => {
         const option = activeId && document.getElementById(activeId);
@@ -112,14 +150,14 @@ const SearchBox = ({className, containerRef, inputRef, query, onQuery, onFocus, 
         if (!action) return;
         event.preventDefault();
         if (action.type === 'close') {
-            setActiveIndex(-1);
+            setActiveKey(null);
             onClose();
         } else if (action.type === 'open') {
             onOpen();
         } else if (action.type === 'select') {
             options[action.index].onSelect();
         } else {
-            setActiveIndex(action.index);
+            setActiveKey(options[action.index].key);
         }
     };
 
@@ -135,7 +173,7 @@ const SearchBox = ({className, containerRef, inputRef, query, onQuery, onFocus, 
                 // Keep focus in the input so the combobox stays in charge of the keyboard.
                 onMouseDown={event => event.preventDefault()}
                 onMouseMove={() => {
-                    if (index !== activeIndex) setActiveIndex(index);
+                    if (index !== activeIndex) setActiveKey(option.key);
                 }}
                 onClick={() => option.onSelect()}
             >
@@ -206,6 +244,7 @@ const NavBar = () => {
     const [suggestions, setSuggestions] = useState([]);
     const [projectSuggestions, setProjectSuggestions] = useState([]);
     const [spaceSuggestions, setSpaceSuggestions] = useState([]);
+    const [themeSuggestions, setThemeSuggestions] = useState([]);
     const [suggestionsOpen, setSuggestionsOpen] = useState(false);
     const [suggestionsSearching, setSuggestionsSearching] = useState(false);
     const [suggestionsReady, setSuggestionsReady] = useState(false);
@@ -219,7 +258,8 @@ const NavBar = () => {
     const headerRef = useRef(null);
     const navigate = useNavigate();
     const location = useLocation();
-    const exploreActive = ['/explore', '/spaces', '/themes', '/bounties'].some(path => location.pathname.startsWith(path));
+    const [browsing, setBrowsing] = useState(false);
+    const browseActive = browsing || Boolean(currentSection(location.pathname, location.search));
     const desktopSearchRef = useRef(null);
     const mobileSearchRef = useRef(null);
     const desktopSearchInputRef = useRef(null);
@@ -250,6 +290,7 @@ const NavBar = () => {
         setSuggestions([]);
         setProjectSuggestions([]);
         setSpaceSuggestions([]);
+        setThemeSuggestions([]);
         setSuggestionsOpen(false);
         setSuggestionsSearching(false);
         setSuggestionsReady(false);
@@ -341,6 +382,7 @@ const NavBar = () => {
             setSuggestions([]);
             setProjectSuggestions([]);
             setSpaceSuggestions([]);
+            setThemeSuggestions([]);
             setSuggestionsSearching(false);
             setSuggestionsReady(false);
             setSuggestionsFailed(false);
@@ -350,6 +392,7 @@ const NavBar = () => {
         setSuggestions([]);
         setProjectSuggestions([]);
         setSpaceSuggestions([]);
+        setThemeSuggestions([]);
         setSuggestionsSearching(true);
         setSuggestionsReady(false);
         setSuggestionsFailed(false);
@@ -357,17 +400,22 @@ const NavBar = () => {
             Promise.allSettled([
                 api.searchUsers(q, {limit: 5}),
                 api.explore({q, sort: 'relevance', limit: 5}),
-                api.spaces({q, limit: 4})
+                api.spaces({q, limit: 4}),
+                loadThemes()
             ]).then(results => {
                 if (stale) return;
-                const [userResult, projectResult, spaceResult] = results;
+                const [userResult, projectResult, spaceResult, themeResult] = results;
                 const u = userResult.status === 'fulfilled' ? userResult.value : {users: []};
                 const p = projectResult.status === 'fulfilled' ? projectResult.value : {projects: []};
                 const s = spaceResult.status === 'fulfilled' ? spaceResult.value : {spaces: []};
                 setSuggestions(u.users || []);
                 setProjectSuggestions(p.projects || []);
                 setSpaceSuggestions((s.spaces || []).slice(0, 4));
-                setSuggestionsFailed(results.every(result => result.status === 'rejected'));
+                const themes = themeResult.status === 'fulfilled' ? themeResult.value : [];
+                setThemeSuggestions(themes
+                    .filter(theme => String(theme.name).toLowerCase().includes(q.toLowerCase()))
+                    .slice(0, 3));
+                setSuggestionsFailed(results.slice(0, 3).every(result => result.status === 'rejected'));
                 setSuggestionsSearching(false);
                 setSuggestionsReady(true);
             }).catch(() => {
@@ -375,6 +423,7 @@ const NavBar = () => {
                 setSuggestions([]);
                 setProjectSuggestions([]);
                 setSpaceSuggestions([]);
+                setThemeSuggestions([]);
                 setSuggestionsFailed(true);
                 setSuggestionsSearching(false);
                 setSuggestionsReady(true);
@@ -440,6 +489,26 @@ const NavBar = () => {
         navigate(`/spaces/${id}`);
     };
 
+    const goToTheme = id => {
+        setSuggestionsOpen(false);
+        setQuery('');
+        navigate(`/themes/${encodeURIComponent(id)}`);
+    };
+
+    const goToPage = page => {
+        setSuggestionsOpen(false);
+        setQuery('');
+        if (page.to) navigate(page.to);
+        else if (page.external) window.open(page.href, '_blank', 'noopener');
+        else window.location.assign(page.href);
+    };
+
+    const pageSuggestions = findPages(query.trim().length < 2 ? '' : query, {
+        classroom: classroomAvailable,
+        signedIn: Boolean(user),
+        translate: communityText
+    });
+
     const updateQuery = value => {
         seededQuery.current = '';
         setQuery(value);
@@ -490,8 +559,11 @@ const NavBar = () => {
         setScrolledAway(false);
     }, [location.pathname]);
 
-    const linkClass = active => `${styles.link} ${active ? styles.linkActive : ''}`;
-    const randomActive = location.pathname === '/random';
+    useEffect(() => {
+        setBrowsing(false);
+    }, [location.pathname, location.search]);
+
+    const closeBrowse = () => setBrowsing(false);
 
     const mobileItemClass = path => `${styles.mobileDockItem} ${
         location.pathname === path || (path !== '/' && location.pathname.startsWith(`${path}/`)) ? styles.mobileDockItemActive : ''
@@ -504,51 +576,37 @@ const NavBar = () => {
             ref={headerRef}
         >
             <div className={styles.inner}>
-                <Link
-                    to={isStudent ? '/classroom' : '/'}
-                    className={styles.brand}
-                    aria-label={communityText('MistWarp')}
-                >
-                    <img
-                        className={styles.logo}
-                        src={logo}
-                        alt=""
-                    />
-                    <span className={styles.brandText}>
-                        <span className={styles.wordmark}>{communityText('MistWarp')}</span>
-                    </span>
-                </Link>
+                <div className={styles.start}>
+                    <Link
+                        to={isStudent ? '/classroom' : '/'}
+                        className={styles.brand}
+                        aria-label={communityText('MistWarp')}
+                    >
+                        <img
+                            className={styles.logo}
+                            src={logo}
+                            alt=""
+                        />
+                        <span className={styles.brandText}>
+                            <span className={styles.wordmark}>{communityText('MistWarp')}</span>
+                        </span>
+                    </Link>
 
-                <nav className={styles.links} aria-label={t('nav.main')}>
                     {isStudent ? (
-                        <React.Fragment>
+                        <nav className={styles.links} aria-label={t('nav.main')}>
                             <a href={editorUrl()} className={styles.link}>
+                                <Plus size={18} aria-hidden="true" />
                                 {communityText('New project')}
                             </a>
                             <Link to="/classroom" className={styles.link}>
+                                <BookOpen size={18} aria-hidden="true" />
                                 {communityText('My class')}
                             </Link>
-                        </React.Fragment>
+                        </nav>
                     ) : (
-                        <a href={editorUrl()} className={styles.link}>
-                            {t('nav.create')}
-                        </a>
+                        <div className={styles.links}><SectionMenus ariaLabel={t('nav.main')} /></div>
                     )}
-                    {isStudent ? null : <Link
-                        to="/explore"
-                        className={linkClass(exploreActive)}
-                        aria-current={exploreActive ? 'page' : null}
-                    >
-                        {t('nav.explore')}
-                    </Link>}
-                    {isStudent ? null : <Link
-                        to="/random"
-                        className={linkClass(randomActive)}
-                        aria-current={randomActive ? 'page' : null}
-                    >
-                        {t('nav.random')}
-                    </Link>}
-                </nav>
+                </div>
 
                 {isStudent ? null : <SearchBox
                     className={styles.desktopSearch}
@@ -561,15 +619,19 @@ const NavBar = () => {
                     onClose={() => setSuggestionsOpen(false)}
                     onSubmit={submitSearch}
                     open={suggestionsOpen}
+                    pages={pageSuggestions}
                     projects={projectSuggestions}
                     people={suggestions}
                     spaces={spaceSuggestions}
+                    themes={themeSuggestions}
                     searching={suggestionsSearching}
                     searchReady={suggestionsReady}
                     searchFailed={suggestionsFailed}
+                    onPage={goToPage}
                     onProject={goToProject}
                     onProfile={goToProfile}
                     onSpace={goToSpace}
+                    onTheme={goToTheme}
                     onSeeAll={runSearch}
                     searchLabel={t('nav.search')}
                     suggestionId="mw-search-suggestions-desktop"
@@ -577,13 +639,19 @@ const NavBar = () => {
 
                 <div className={styles.account}>
                     {isStudent ? null : (
+                        <a href={editorUrl()} className={styles.create} aria-label={t('nav.create')}>
+                            <Plus size={18} aria-hidden="true" />
+                            <span>{t('nav.create')}</span>
+                        </a>
+                    )}
+                    {isStudent ? null : (
                         <Link
                             to="/perks"
                             className={styles.iconLink}
                             title={communityText('Memberships')}
                             aria-label={communityText('Memberships')}
                         >
-                            <Crown size={19} />
+                            <Crown size={18} aria-hidden="true" />
                         </Link>
                     )}
                     {user ? (
@@ -595,7 +663,7 @@ const NavBar = () => {
                                     title={communityText('Notifications')}
                                     aria-label={unread > 0 ? communityText('Notifications ({value1} unread)', {value1: unread}) : communityText('Notifications')}
                                 >
-                                    <Bell size={19} />
+                                    <Bell size={18} aria-hidden="true" />
                                     {unread > 0 ? (
                                         <span className={styles.bellBadge}>{unread > 9 ? '9+' : unread}</span>
                                     ) : null}
@@ -608,7 +676,7 @@ const NavBar = () => {
                                     title={communityText('My stuff')}
                                     aria-label={communityText('My stuff')}
                                 >
-                                    <FolderOpen size={19} />
+                                    <FolderOpen size={18} aria-hidden="true" />
                                 </Link>
                             )}
                             <RoturAccount
@@ -652,15 +720,19 @@ const NavBar = () => {
                 onClose={() => setSuggestionsOpen(false)}
                 onSubmit={submitSearch}
                 open={suggestionsOpen}
+                pages={pageSuggestions}
                 projects={projectSuggestions}
                 people={suggestions}
                 spaces={spaceSuggestions}
+                themes={themeSuggestions}
                 searching={suggestionsSearching}
                 searchReady={suggestionsReady}
                 searchFailed={suggestionsFailed}
+                onPage={goToPage}
                 onProject={goToProject}
                 onProfile={goToProfile}
                 onSpace={goToSpace}
+                onTheme={goToTheme}
                 onSeeAll={runSearch}
                 placeholderLabel={communityText('Search')}
                 searchLabel={t('nav.search')}
@@ -671,10 +743,19 @@ const NavBar = () => {
                     <House size={22} aria-hidden="true" />
                     <span className={styles.mobileDockLabel}>{communityText('Home')}</span>
                 </Link>}
-                {isStudent ? null : <Link to="/explore" className={`${styles.mobileDockItem} ${exploreActive ? styles.mobileDockItemActive : ''}`} aria-current={exploreActive ? 'page' : null} aria-label={communityText('Explore')}>
-                    <Compass size={22} aria-hidden="true" />
-                    <span className={styles.mobileDockLabel}>{communityText('Explore')}</span>
-                </Link>}
+                {isStudent ? null : (
+                    <button
+                        type="button"
+                        className={`${styles.mobileDockItem} ${browseActive ? styles.mobileDockItemActive : ''}`}
+                        onClick={() => setBrowsing(true)}
+                        aria-expanded={browsing}
+                        aria-haspopup="dialog"
+                        aria-label={communityText('Browse')}
+                    >
+                        <Compass size={22} aria-hidden="true" />
+                        <span className={styles.mobileDockLabel}>{communityText('Browse')}</span>
+                    </button>
+                )}
                 <a href={editorUrl()} className={`${styles.mobileDockItem} ${styles.mobileCreate}`} aria-label={isStudent ? communityText('New project') : communityText('Create')}>
                     <span className={styles.mobileCreateIcon}><Plus size={22} aria-hidden="true" /></span>
                     <span className={styles.mobileDockLabel}>{isStudent ? communityText('New project') : communityText('Create')}</span>
@@ -710,6 +791,7 @@ const NavBar = () => {
                     </button>
                 )}
             </nav>
+            {browsing ? <BrowseSheet onClose={closeBrowse} /> : null}
         </header>
     );
 };

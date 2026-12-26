@@ -5,9 +5,7 @@ import SectionTabs from './SectionTabs.jsx';
 import styles from './UnderlineTabs.module.css';
 
 // Shared underline tabs: transparent buttons over a 1px rule, active tab
-// marked with a 2px accent underline. Same look as ExploreNav, but for
-// <button> tablists (ExploreNav styles target links and don't reset button
-// defaults, so they render unstyled gray buttons when reused here).
+// marked with a 2px accent underline.
 // Counts render as pills via a plain <b> in the label:
 //   {key: 'projects', label: <>Projects <b>{count}</b></>}
 const UnderlineTabs = ({items, value, onChange, ariaLabel, className, variant, idPrefix, panelId}) => (

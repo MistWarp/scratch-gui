@@ -2,7 +2,6 @@
   "Language": "Dil",
   "Use browser language": "Tarayıcı dilini kullan",
   "Create": "Oluştur",
-  "Explore": "Keşfet",
   "Home": "Ana sayfa",
   "Projects": "Projeler",
   "People": "Kişiler",
@@ -43,7 +42,6 @@
   "Report a bug": "Hata bildir",
   "settings.language": "Dil",
   "nav.create": "Oluştur",
-  "nav.explore": "Keşfet",
   "nav.spaces": "Alanlar",
   "status.title": "Hizmet durumu",
   "status.retry": "Tekrar dene"

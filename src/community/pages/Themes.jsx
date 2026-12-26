@@ -4,7 +4,7 @@ import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {ArrowLeft, FileJson, Palette, Plus, Search, Upload} from 'lucide-react';
 import {useNavigate, useSearchParams} from 'react-router-dom';
 import api from '../api';
-import ExploreHeader, {ExploreSearch} from '../components/ExploreHeader.jsx';
+import SectionHeader, {SectionSearch} from '../components/SectionHeader.jsx';
 import ThemeCard from '../components/ThemeCard.jsx';
 import {CardRow, CardRowSkeleton} from '../components/GameCard.jsx';
 import Button from '../components/ui/Button.jsx';
@@ -170,7 +170,7 @@ const Themes = () => {
 
     return (
         <main className={styles.page}>
-            <ExploreHeader
+            <SectionHeader
                 active="themes"
                 lead={tab === 'publish' ? communityText('Share your current look with the Scratch Theme community.') : communityText('Discover community-made looks for MistWarp.')}
                 actions={tab === 'publish' ? (
@@ -181,7 +181,7 @@ const Themes = () => {
             >
                 {tab === 'browse' ? (
                     <React.Fragment>
-                        <ExploreSearch ariaLabel={communityText('Search themes')} placeholder={communityText('Search by theme or creator')} value={query} onChange={setSearch} />
+                        <SectionSearch ariaLabel={communityText('Search themes')} placeholder={communityText('Search by theme or creator')} value={query} onChange={setSearch} />
                         <span className={styles.resultCount}>{loading ? communityText('Loading…') : browseError ? communityText('Unavailable') : communityText('{count, plural, one {# theme} other {# themes}}', {count: visible.length})}</span>
                         <SelectMenu
                             align="right"
@@ -193,7 +193,7 @@ const Themes = () => {
                         />
                     </React.Fragment>
                 ) : null}
-            </ExploreHeader>
+            </SectionHeader>
             {tab === 'browse' ? (
                 loading ? (
                     <div

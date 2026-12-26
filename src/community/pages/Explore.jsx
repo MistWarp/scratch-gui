@@ -14,7 +14,7 @@ import Button from '../components/ui/Button.jsx';
 import QuietLink from '../components/ui/QuietLink.jsx';
 import SelectMenu from '../../components/dropdown/select-menu.jsx';
 import StatusMessage from '../components/ui/StatusMessage.jsx';
-import ExploreHeader from '../components/ExploreHeader.jsx';
+import SectionHeader from '../components/SectionHeader.jsx';
 import searchPath from '../search-path.js';
 import {useUser} from '../UserContext.jsx';
 import styles from './Explore.module.css';
@@ -248,7 +248,7 @@ const Explore = () => {
 
     return (
         <main className={styles.page}>
-            <ExploreHeader active="projects" />
+            <SectionHeader active="projects" />
             <div className={styles.browse}>
                 <aside className={styles.filters}>
                     {filterList(communityText('Sort'), SORTS, 'sort', sort)}

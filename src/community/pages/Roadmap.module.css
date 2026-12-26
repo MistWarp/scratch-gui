@@ -4,6 +4,10 @@
     padding: var(--page-pad);
 }
 
+.wide {
+    max-width: var(--maxw);
+}
+
 .form,
 .list {
     display: grid;

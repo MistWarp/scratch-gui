@@ -2,7 +2,6 @@
   "Language": "Idioma",
   "Use browser language": "Usar o idioma do navegador",
   "Create": "Criar",
-  "Explore": "Explorar",
   "Home": "Início",
   "Projects": "Projetos",
   "People": "Pessoas",
@@ -43,7 +42,6 @@
   "Report a bug": "Comunicar um erro",
   "settings.language": "Idioma",
   "nav.create": "Criar",
-  "nav.explore": "Explorar",
   "nav.spaces": "Espaços",
   "status.title": "Estado do serviço",
   "status.retry": "Tentar novamente"

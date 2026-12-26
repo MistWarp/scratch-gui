@@ -2,8 +2,8 @@ import React from 'react';
 import {mount} from 'enzyme';
 import {MemoryRouter} from 'react-router-dom';
 
-import RouteLoading, {getExploreSection} from '../../src/community/components/RouteLoading.jsx';
-import ExploreNav from '../../src/community/components/ExploreNav.jsx';
+import RouteLoading, {getSectionPage} from '../../src/community/components/RouteLoading.jsx';
+import SectionNav from '../../src/community/components/SectionNav.jsx';
 import ListSkeleton from '../../src/community/components/ListSkeleton.jsx';
 import {CardRowSkeleton} from '../../src/community/components/GameCard.jsx';
 import CardGridSkeleton from '../../src/community/components/CardGridSkeleton.jsx';
@@ -17,33 +17,36 @@ const renderAt = path => mount(
     </MemoryRouter>
 );
 
-describe('route loading keeps the Explore shell', () => {
-    test('maps each Explore section route to its tab', () => {
-        expect(getExploreSection('/explore', '')).toEqual({active: 'projects', lead: null});
-        expect(getExploreSection('/bounties', '')).toEqual({active: 'bounties', lead: 'bounties'});
-        expect(getExploreSection('/themes', '')).toEqual({active: 'themes', lead: 'themes'});
+describe('route loading keeps the section shell', () => {
+    test('maps each section route to its tab', () => {
+        expect(getSectionPage('/explore', '')).toEqual({active: 'projects', lead: null});
+        expect(getSectionPage('/bounties', '')).toEqual({active: 'bounties', lead: 'bounties'});
+        expect(getSectionPage('/themes', '')).toEqual({active: 'themes', lead: 'themes'});
+        expect(getSectionPage('/roadmap', '')).toEqual({active: 'roadmap', lead: 'roadmap'});
     });
 
     test('maps the space kind to the right tab', () => {
-        expect(getExploreSection('/spaces', '')).toEqual({active: 'studios', lead: 'studios'});
-        expect(getExploreSection('/spaces', '?kind=studio')).toEqual({active: 'studios', lead: 'studios'});
-        expect(getExploreSection('/spaces', '?kind=challenge')).toEqual({active: 'challenges', lead: 'challenges'});
-        expect(getExploreSection('/spaces', '?kind=collection')).toEqual({active: 'collections', lead: 'collections'});
-        expect(getExploreSection('/spaces', '?kind=mine')).toEqual({active: 'studios', lead: 'mine'});
+        expect(getSectionPage('/spaces', '')).toEqual({active: 'studios', lead: 'studios'});
+        expect(getSectionPage('/spaces', '?kind=studio')).toEqual({active: 'studios', lead: 'studios'});
+        expect(getSectionPage('/spaces', '?kind=challenge')).toEqual({active: 'challenges', lead: 'challenges'});
+        expect(getSectionPage('/spaces', '?kind=collection')).toEqual({active: 'collections', lead: 'collections'});
+        expect(getSectionPage('/spaces', '?kind=mine')).toEqual({active: 'studios', lead: 'mine'});
     });
 
     test('leaves detail and unrelated routes to the generic loader', () => {
-        expect(getExploreSection('/bounties/abc', '')).toBeNull();
-        expect(getExploreSection('/themes/abc', '')).toBeNull();
-        expect(getExploreSection('/groups', '')).toBeNull();
-        expect(getExploreSection('/p/cool-project', '')).toBeNull();
-        expect(getExploreSection('/', '')).toBeNull();
+        expect(getSectionPage('/news', '')).toBeNull();
+        expect(getSectionPage('/roadmap/planned', '')).toBeNull();
+        expect(getSectionPage('/bounties/abc', '')).toBeNull();
+        expect(getSectionPage('/themes/abc', '')).toBeNull();
+        expect(getSectionPage('/groups', '')).toBeNull();
+        expect(getSectionPage('/p/cool-project', '')).toBeNull();
+        expect(getSectionPage('/', '')).toBeNull();
     });
 
-    test('shows the Explore tabs and content loading on an Explore section', () => {
+    test('shows the section tabs and content loading on a section page', () => {
         const wrapper = renderAt('/bounties');
 
-        expect(wrapper.find(ExploreNav).prop('active')).toBe('bounties');
+        expect(wrapper.find(SectionNav).prop('active')).toBe('bounties');
         expect(wrapper.find(ListSkeleton).prop('media')).toBeNull();
         expect(wrapper.find('[aria-busy="true"]').exists()).toBe(true);
     });
@@ -62,7 +65,7 @@ describe('route loading keeps the Explore shell', () => {
     test('shows placeholder project cards while Explore itself loads', () => {
         const wrapper = renderAt('/explore');
 
-        expect(wrapper.find(ExploreNav).prop('active')).toBe('projects');
+        expect(wrapper.find(SectionNav).prop('active')).toBe('projects');
         expect(wrapper.find(CardGridSkeleton).exists()).toBe(true);
         expect(wrapper.find('[aria-busy="true"]').exists()).toBe(true);
     });
@@ -70,7 +73,7 @@ describe('route loading keeps the Explore shell', () => {
     test('keeps a neutral, announced placeholder on routes without an Explore shell', () => {
         const wrapper = renderAt('/p/cool-project');
 
-        expect(wrapper.find(ExploreNav).exists()).toBe(false);
+        expect(wrapper.find(SectionNav).exists()).toBe(false);
         expect(wrapper.find('main').prop('aria-busy')).toBe('true');
         expect(wrapper.find('[role="status"]').text()).toBe('Loading page…');
     });

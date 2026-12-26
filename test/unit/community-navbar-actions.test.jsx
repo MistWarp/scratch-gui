@@ -1,11 +1,13 @@
 import React from 'react';
 import {act} from 'react-dom/test-utils';
 import {mount} from 'enzyme';
-import {MemoryRouter} from 'react-router-dom';
+import {MemoryRouter, useNavigate} from 'react-router-dom';
 
 import NavBar from '../../src/community/components/NavBar.jsx';
 import Button from '../../src/community/components/ui/Button.jsx';
 import api from '../../src/community/api';
+import SECTIONS from '../../src/community/site-sections.js';
+import {clearSectionPreviews} from '../../src/community/section-previews.js';
 import {loginOrThrow} from '../../src/community/UserContext.jsx';
 import {fetchNotifications} from '../../src/lib/rotur/client.js';
 
@@ -239,8 +241,95 @@ describe('community navigation actions', () => {
         const main = wrapper.find('nav[aria-label="nav.main"]');
 
         const link = label => main.find('a').filterWhere(node => node.text() === label);
-        expect(link('nav.explore').prop('aria-current')).toBe('page');
-        expect(link('nav.random').prop('aria-current')).toBeFalsy();
+        expect(link('Projects').prop('aria-current')).toBe('page');
+        expect(link('Community').prop('aria-current')).toBeFalsy();
+        expect(link('Workshop').prop('aria-current')).toBeFalsy();
         wrapper.unmount();
+    });
+
+    test('lists every section page from the phone browse button', () => {
+        const wrapper = renderNav();
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
+        wrapper.find('button[aria-label="Browse"]').simulate('click');
+
+        const links = [...document.querySelectorAll('[role="dialog"] a')].map(link => link.getAttribute('href'));
+        expect(links).toEqual(SECTIONS.flatMap(section => section.pages.map(page => page.to || page.href)));
+        wrapper.unmount();
+    });
+
+    test('offers matching pages before the quick results load', () => {
+        const wrapper = renderNav();
+        const input = () => wrapper.find('input[role="combobox"]').first();
+        input().simulate('focus');
+        input().simulate('change', {target: {value: 'ext'}});
+
+        expect(wrapper.find('[role="option"]').first()
+            .text()).toBe('Extensions');
+        wrapper.unmount();
+    });
+
+    test('keeps the highlighted page when the quick results arrive', async () => {
+        jest.useFakeTimers();
+        const wrapper = renderNav();
+        const input = () => wrapper.find('input[role="combobox"]').first();
+        input().simulate('focus');
+        input().simulate('change', {target: {value: 'ext'}});
+        input().simulate('keydown', {key: 'ArrowDown'});
+        await act(async () => {
+            jest.advanceTimersByTime(200);
+            for (let i = 0; i < 8; i++) await Promise.resolve();
+        });
+        wrapper.update();
+        expect(wrapper.text()).toContain('Alex');
+        expect(wrapper.find(`[id="${input().prop('aria-activedescendant')}"]`).text()).toBe('Extensions');
+        wrapper.unmount();
+        jest.useRealTimers();
+    });
+
+    test('closes the browse sheet when the page changes underneath it', () => {
+        let navigate;
+        const Probe = () => {
+            navigate = useNavigate();
+            return null;
+        };
+        const wrapper = mount(
+            <MemoryRouter
+                initialEntries={['/', '/explore']}
+                future={{v7_startTransition: true, v7_relativeSplatPath: true}}
+            >
+                <Probe />
+                <NavBar />
+            </MemoryRouter>
+        );
+        wrapper.find('button[aria-label="Browse"]').simulate('click');
+        expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+        act(() => navigate(-1));
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
+        wrapper.unmount();
+    });
+
+    test('finds themes by name', async () => {
+        jest.useFakeTimers();
+        clearSectionPreviews();
+        api.themes = jest.fn(() => Promise.resolve({themes: [
+            {id: 't1', name: 'Alpenglow', owner: 'Sophie'},
+            {id: 't2', name: 'Cosmos', owner: 'Sophie'}
+        ]}));
+        const wrapper = renderNav();
+        const input = wrapper.find('input[role="combobox"]').first();
+        input.simulate('focus');
+        input.simulate('change', {target: {value: 'alpen'}});
+        await act(async () => {
+            jest.advanceTimersByTime(200);
+            for (let i = 0; i < 8; i++) await Promise.resolve();
+        });
+        wrapper.update();
+
+        expect(wrapper.text()).toContain('Alpenglow');
+        expect(wrapper.text()).not.toContain('Cosmos');
+        delete api.themes;
+        clearSectionPreviews();
+        wrapper.unmount();
+        jest.useRealTimers();
     });
 });

@@ -2,7 +2,6 @@
   "Language": "भाषा",
   "Use browser language": "ब्राउज़र की भाषा इस्तेमाल करें",
   "Create": "बनाएँ",
-  "Explore": "खोजें",
   "Home": "मुखपृष्ठ",
   "Projects": "प्रोजेक्ट",
   "People": "लोग",
@@ -43,7 +42,6 @@
   "Report a bug": "बग की रिपोर्ट करें",
   "settings.language": "भाषा",
   "nav.create": "बनाएँ",
-  "nav.explore": "खोजें",
   "nav.spaces": "स्थान",
   "status.title": "सेवा की स्थिति",
   "status.retry": "फिर कोशिश करें"

@@ -6,7 +6,7 @@ import {ChevronLeft, ChevronRight, History} from 'lucide-react';
 import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 import {getCommunityLocale} from '../locale.js';
 import Avatar from './Avatar.jsx';
-import {ExploreSearch} from './ExploreHeader.jsx';
+import {SectionSearch} from './SectionHeader.jsx';
 import EmptyState from './ui/EmptyState.jsx';
 import IconButton from './ui/IconButton.jsx';
 import SelectMenu from '../../components/dropdown/select-menu.jsx';
@@ -85,7 +85,7 @@ const TransactionHistory = ({transactions}) => {
     return (
         <section className={styles.history}>
             <div className={styles.toolbar}>
-                <ExploreSearch
+                <SectionSearch
                     ariaLabel={communityText('Search transactions')}
                     placeholder={communityText('Search by note or username')}
                     value={query}

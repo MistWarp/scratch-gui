@@ -15,7 +15,7 @@ import SpaceCard from '../components/SpaceCard.jsx';
 import Avatar from '../components/Avatar.jsx';
 import Button from '../components/ui/Button.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
-import {ExploreSearch} from '../components/ExploreHeader.jsx';
+import {SectionSearch} from '../components/SectionHeader.jsx';
 import PageHeader from '../components/ui/PageHeader.jsx';
 import SectionHeading from '../components/ui/SectionHeading.jsx';
 import StatusMessage from '../components/ui/StatusMessage.jsx';
@@ -278,7 +278,7 @@ const Search = () => {
                 icon={SearchIcon}
                 title={communityText('Results for "{value1}"', {value1: q})}
                 actions={(
-                    <ExploreSearch
+                    <SectionSearch
                         ariaLabel={communityText('Search MistWarp')}
                         value={draft}
                         onChange={setDraft}

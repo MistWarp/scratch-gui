@@ -11,7 +11,7 @@ import Modal from '../components/ui/Modal.jsx';
 import SelectMenu from '../../components/dropdown/select-menu.jsx';
 import StatusMessage from '../components/ui/StatusMessage.jsx';
 import ListSkeleton from '../components/ListSkeleton.jsx';
-import ExploreHeader, {ExploreSearch} from '../components/ExploreHeader.jsx';
+import SectionHeader, {SectionSearch} from '../components/SectionHeader.jsx';
 import ClawSidebar from '../components/ClawSidebar.jsx';
 import PostComposer from '../components/PostComposer.jsx';
 import SocialPost from '../components/SocialPost.jsx';
@@ -176,7 +176,7 @@ const Posts = () => {
                     />
                 </Modal>
             ) : null}
-            <ExploreHeader
+            <SectionHeader
                 active="posts"
                 lead={lead}
                 actions={(
@@ -186,7 +186,7 @@ const Posts = () => {
                     </Button>
                 )}
             >
-                <ExploreSearch
+                <SectionSearch
                     ariaLabel={communityText('Search posts')}
                     value={query}
                     onChange={setQuery}
@@ -202,7 +202,7 @@ const Posts = () => {
                         options={feedOptions}
                     />
                 )}
-            </ExploreHeader>
+            </SectionHeader>
             <div className={styles.layout}>
                 <div className={styles.feed}>
                     {error ? (
