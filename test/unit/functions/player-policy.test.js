@@ -1,7 +1,7 @@
 /** @jest-environment node */
 
 import {onRequest} from '../../../functions/_middleware.js';
-import {playerPolicy, relayConfig, relayUrl} from '../../../functions/_share/player-policy.js';
+import {extensionFreePlayerPolicy, playerPolicy, relayConfig, relayUrl} from '../../../functions/_share/player-policy.js';
 
 const RELAY = 'https://relay.example.net';
 let attributes;
@@ -103,5 +103,37 @@ describe('the player\'s page rule', () => {
         expect(relayUrl({PLAYER_RELAY_URL: 'https://x.example; script-src *'})).toBeNull();
         expect(relayUrl({PLAYER_RELAY_URL: 'http://x.example'})).toBeNull();
         expect(relayUrl()).toBeNull();
+    });
+});
+
+describe('the page rule of the player host', () => {
+    const PLAYER = 'https://play.example.net';
+    const rules = Object.fromEntries(extensionFreePlayerPolicy(PLAYER, 'https://example.net').split('; ')
+        .map(rule => [rule.split(' ')[0], rule.split(' ').slice(1)]));
+
+    test('names every address it allows', () => {
+        const addresses = Object.values(rules).flat()
+            .filter(value => !/^('[a-z-]+'|blob:|data:)$/.test(value));
+        const hosts = [...new Set(addresses.map(address => new URL(address).host))];
+        expect(hosts.sort()).toEqual([
+            '127.0.0.1:20111', 'api.mistwarp.org', 'assets.mistwarp.org', 'assets.scratch.mit.edu', 'avatars.rotur.dev',
+            'cloud.mistwarp.org', 'clouddata.turbowarp.org', 'device-manager.scratch.mit.edu:20110',
+            'example.net', 'mwapi.mistium.com', 'mwassets.mistium.com', 'play.example.net',
+            'projects.scratch.mit.edu', 'synthesis-service.scratch.mit.edu', 'trampoline.turbowarp.org'
+        ]);
+        expect(rules['default-src']).toEqual(["'none'"]);
+        expect(rules['frame-src']).toEqual(["'none'"]);
+    });
+
+    test('runs scripts only from its own files and the project', () => {
+        expect(rules['script-src'].filter(value => value.startsWith('http'))
+            .every(value => value.startsWith(`${PLAYER}/`))).toBe(true);
+    });
+
+    test('both players may reach the cloud servers', () => {
+        for (const server of ['wss://clouddata.turbowarp.org/', 'wss://cloud.mistwarp.org/']) {
+            expect(rules['connect-src']).toContain(server);
+            expect(playerPolicy(RELAY, 'https://mistwarp.org')).toContain(server);
+        }
     });
 });

@@ -12,7 +12,9 @@ import {extensionSourceUrl, hashExtensionUrl} from '../lib/community/api.js';
 import {blockProjectPrompts, isProjectPromptBlocked} from '../lib/project-prompt-blocking.js';
 import {isStudentSession} from '../lib/rotur/student-flag.js';
 import {ACCOUNT_ORIGIN, isPlayerOrigin} from '../lib/account/origins.js';
-import {NEEDS_ISOLATION, extensionFreeGate} from '../modules/player-frame';
+import {
+    NEEDS_ISOLATION, extensionFreeGate, isRefusedOutsideRequest, loadsAssetsByAddress
+} from '../modules/player-frame';
 import {projectSession} from '../modules/project-session';
 import {codeRunningExtension, isLockedPage} from '../modules/extension-trust';
 import {isRelayed, whenRelayReady} from '../modules/player-relay';
@@ -229,14 +231,26 @@ class TWSecurityManagerComponent extends React.Component {
             ));
         }
         if (isPlayerOrigin()) {
-            Object.assign(vmSecurityManager, extensionFreeGate(() => {
-                window.parent.postMessage({type: NEEDS_ISOLATION}, ACCOUNT_ORIGIN);
-            }));
+            const requestIsolation = () => window.parent.postMessage({type: NEEDS_ISOLATION}, ACCOUNT_ORIGIN);
+            Object.assign(vmSecurityManager, extensionFreeGate(requestIsolation));
+            const stopWatchingLoads = this.props.vm.addLoadProjectInterceptor((input, options, next) => {
+                if (loadsAssetsByAddress(input)) requestIsolation();
+                return next();
+            });
+            const handleRefused = event => {
+                if (isRefusedOutsideRequest(event, location.origin)) requestIsolation();
+            };
+            document.addEventListener('securitypolicyviolation', handleRefused);
+            this.stopWatchingRequests = () => {
+                stopWatchingLoads();
+                document.removeEventListener('securitypolicyviolation', handleRefused);
+            };
         }
         this.props.vm.on('LOAD_PROGRESS', this.handleProjectLoading);
     }
 
     componentWillUnmount () {
+        if (this.stopWatchingRequests) this.stopWatchingRequests();
         this.props.vm.off('LOAD_PROGRESS', this.handleProjectLoading);
     }
 
@@ -659,6 +673,7 @@ class TWSecurityManagerComponent extends React.Component {
 
 TWSecurityManagerComponent.propTypes = {
     vm: PropTypes.shape({
+        addLoadProjectInterceptor: PropTypes.func,
         on: PropTypes.func.isRequired,
         off: PropTypes.func.isRequired,
         runtime: PropTypes.shape({

@@ -21,7 +21,8 @@ const SCRATCH_FILES = [
     'https://trampoline.turbowarp.org/translate/',
     'https://trampoline.turbowarp.org/avatars/'
 ];
-const CLOUD_VARIABLES = ['wss://clouddata.turbowarp.org/'];
+const CLOUD_VARIABLES = ['wss://clouddata.turbowarp.org/', 'wss://cloud.mistwarp.org/'];
+const AVATARS = 'https://avatars.rotur.dev/';
 const SCRATCH_LINK = ['wss://device-manager.scratch.mit.edu:20110/', 'ws://127.0.0.1:20111/'];
 
 export const relayUrl = env => {
@@ -29,38 +30,64 @@ export const relayUrl = env => {
     return value && (RELAY_URL.test(value) || LOCAL_RELAY_URL.test(value)) ? value : null;
 };
 
+const sitePaths = origin => SITE_PATHS.map(path => `${origin}${path}`);
+
+const directAddresses = origin => [
+    ...sitePaths(origin),
+    ...PROJECT_FILES,
+    ...SCRATCH_FILES,
+    ...CLOUD_VARIABLES,
+    ...SCRATCH_LINK
+];
+
+const policyText = sources => Object.entries(sources).map(([name, values]) => `${name} ${values.join(' ')}`)
+    .join('; ');
+
 export const relayConfig = (relay, origin) => ({
     url: relay,
     embedPage: `${origin}${EMBED_PAGE}`,
-    direct: [
-        ...SITE_PATHS.map(path => `${origin}${path}`),
-        ...PROJECT_FILES,
-        ...SCRATCH_FILES,
-        ...CLOUD_VARIABLES,
-        ...SCRATCH_LINK
-    ]
+    direct: directAddresses(origin)
 });
 
 export const playerPolicy = (relay, origin) => {
     const {embedPage, direct} = relayConfig(relay, origin);
     const relayed = `${relay}/v1/`;
     const files = direct.filter(url => url.startsWith('http'));
-    const sources = {
+    return policyText({
         'default-src': ["'none'"],
         'script-src': ["'unsafe-inline'", "'unsafe-eval'", 'blob:', 'data:', relayed, ...files],
-        'worker-src': ['blob:', 'data:', ...SITE_PATHS.map(path => `${origin}${path}`)],
+        'worker-src': ['blob:', 'data:', ...sitePaths(origin)],
         'style-src': ["'unsafe-inline'", 'blob:', 'data:', relayed, ...files],
         'font-src': ['blob:', 'data:', relayed, ...files],
-        'img-src': ['blob:', 'data:', relayed, ...files, 'https://avatars.rotur.dev/'],
+        'img-src': ['blob:', 'data:', relayed, ...files, AVATARS],
         'media-src': ['blob:', 'data:', relayed, ...files],
         'connect-src': ['blob:', 'data:', relayed, relayed.replace(/^http/, 'ws'), ...direct],
         'frame-src': ['blob:', 'data:', embedPage],
         'form-action': ["'none'"],
         'base-uri': ["'none'"],
         'object-src': ["'none'"]
-    };
-    return Object.entries(sources).map(([name, values]) => `${name} ${values.join(' ')}`)
-        .join('; ');
+    });
+};
+
+export const extensionFreePlayerPolicy = (origin, framedBy) => {
+    const site = sitePaths(origin);
+    const direct = directAddresses(origin);
+    const files = direct.filter(url => url.startsWith('http'));
+    return policyText({
+        'default-src': ["'none'"],
+        'script-src': ["'unsafe-inline'", "'unsafe-eval'", 'blob:', 'data:', ...site],
+        'worker-src': ['blob:', 'data:', ...site],
+        'style-src': ["'unsafe-inline'", 'blob:', 'data:', ...site],
+        'font-src': ['blob:', 'data:', ...files],
+        'img-src': ['blob:', 'data:', ...files, AVATARS],
+        'media-src': ['blob:', 'data:', ...files],
+        'connect-src': ['blob:', 'data:', ...direct, AVATARS],
+        'frame-src': ["'none'"],
+        'form-action': ["'none'"],
+        'base-uri': ["'none'"],
+        'object-src': ["'none'"],
+        'frame-ancestors': [framedBy]
+    });
 };
 
 export const framingPolicy = playerOrigin => (

@@ -5,6 +5,7 @@ import {Coins, ShoppingBag} from 'lucide-react';
 
 import api from '../api';
 import {buyGameProduct} from '../purchase';
+import {embeddedImage} from '../../modules/theme-values';
 import Modal from './ui/Modal.jsx';
 import {LayerScopeContext} from './ui/Layer.jsx';
 import Button from './ui/Button.jsx';
@@ -36,11 +37,12 @@ const iconFallbackStyle = {
 };
 
 const ProductIcon = ({product}) => {
-    if (product.icon) {
+    const icon = embeddedImage(product.icon);
+    if (icon) {
         return (
             <img
                 alt=""
-                src={product.icon}
+                src={icon}
                 style={iconStyle}
             />
         );

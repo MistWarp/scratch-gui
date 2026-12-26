@@ -67,6 +67,16 @@ describe('game marketplace purchases', () => {
         wrapper.unmount();
     });
 
+    test('shows a picture stored in the project and a plain icon otherwise', async () => {
+        const picture = 'data:image/png;base64,AAAA';
+        const stored = await loadModal({id: 'a', name: 'A', price: 5, icon: picture});
+        expect(stored.find('img').prop('src')).toBe(picture);
+        stored.unmount();
+        const other = await loadModal({id: 'a', name: 'A', price: 5, icon: 'https://images.example/a.png'});
+        expect(other.find('img').exists()).toBe(false);
+        other.unmount();
+    });
+
     test('offers a project block action', async () => {
         const onBlockProject = jest.fn();
         api.gameProducts.mockResolvedValue({products: []});
