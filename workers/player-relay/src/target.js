@@ -36,6 +36,8 @@ const isPublicV6 = address => {
 
 export const isPublicAddress = address => (address.includes(':') ? isPublicV6(address) : isPublicV4(address));
 
+const withoutTrailingDots = host => host.replace(/\.+$/, '');
+
 export const parseTarget = (text, ownHost) => {
     let url;
     try {
@@ -43,10 +45,10 @@ export const parseTarget = (text, ownHost) => {
     } catch (e) {
         return null;
     }
-    const host = url.hostname.replace(/\.$/, '');
+    const host = withoutTrailingDots(url.hostname);
     if (url.protocol !== 'https:' || url.username || url.password || !PORTS.has(url.port)) return null;
     if (!host.includes('.') || host.startsWith('[') || /(?:^|\.)\d+$/.test(host)) return null;
-    if (host === ownHost || LOCAL_SUFFIXES.some(suffix => host.endsWith(suffix))) return null;
+    if (host === withoutTrailingDots(ownHost) || LOCAL_SUFFIXES.some(suffix => host.endsWith(suffix))) return null;
     if (/^\/+cdn-cgi(?:\/|$)/i.test(url.pathname.replace(/%([0-7][0-9a-f])/gi,
         (match, hex) => String.fromCharCode(parseInt(hex, 16))).replace(/\\/g, '/'))) return null;
     url.hostname = host;

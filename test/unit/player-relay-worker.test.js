@@ -28,6 +28,14 @@ describe('relay targets', () => {
         expect(parseTarget(url, OWN_HOST)).toBeNull();
     });
 
+    test('refuses its own address however it is written', () => {
+        for (const host of [OWN_HOST, `${OWN_HOST}.`, `${OWN_HOST}..`, OWN_HOST.toUpperCase()]) {
+            expect(parseTarget(`https://${host}/v1/pass`, OWN_HOST)).toBeNull();
+            expect(parseTarget(`https://${host}/v1/pass`, `${OWN_HOST}.`)).toBeNull();
+        }
+        expect(parseTarget('https://printer.internal../', OWN_HOST)).toBeNull();
+    });
+
     test('tells public addresses from private ones', () => {
         for (const address of ['93.184.216.34', '2606:4700::1111', '172.32.0.1', '100.128.0.1']) {
             expect(isPublicAddress(address)).toBe(true);
