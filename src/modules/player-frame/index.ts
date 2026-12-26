@@ -1,6 +1,6 @@
 const NEEDS_ISOLATION = 'mw:needs-isolation';
 
-const LOCKED_SANDBOX = 'allow-scripts allow-forms allow-pointer-lock allow-downloads ' +
+const LOCKED_SANDBOX = 'allow-scripts allow-forms allow-modals allow-pointer-lock allow-downloads ' +
     'allow-popups allow-popups-to-escape-sandbox';
 
 interface FrameOrigins {

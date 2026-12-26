@@ -17,6 +17,12 @@ test('a frame keeps its origin only on the player origin', () => {
     }
 });
 
+test('projects can show browser dialogs on either player', () => {
+    for (const src of [`${player}/embed?a=1`, '/embed.html?a=1']) {
+        expect(playerSandbox(src, player).split(' ')).toContain('allow-modals');
+    }
+});
+
 test('extensions are refused and isolation is asked for once', async () => {
     const request = jest.fn();
     const gate = extensionFreeGate(request);

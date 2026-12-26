@@ -521,7 +521,7 @@ const notFoundFile = () => new Response('Not found', {
     }
 });
 
-const LOCKED_SANDBOX = 'allow-scripts allow-forms allow-pointer-lock allow-downloads ' +
+const LOCKED_SANDBOX = 'allow-scripts allow-forms allow-modals allow-pointer-lock allow-downloads ' +
     'allow-popups allow-popups-to-escape-sandbox';
 const LOCKED_PAGE_POLICY = `sandbox ${LOCKED_SANDBOX}`;
 const CLASS_ACCOUNT_COOKIE = /(?:^|;\s*)__Host-mw-classroom-student=([^;]+)/;
