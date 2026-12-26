@@ -30,6 +30,13 @@
     z-index: calc($z-index-menu-bar + 1);
 }
 
+.opening {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+}
+
+.opening,
 .stopped {
     box-sizing: border-box;
     width: 100%;

@@ -2075,6 +2075,7 @@
   "mw.lockedEditor.oldCopyConfirm": "Go on",
   "mw.lockedEditor.stopped": "This project closed its own editor. You can open it again from its last save or backup.",
   "mw.lockedEditor.reopen": "Open again",
+  "mw.lockedEditor.opening": "Opening the project",
   "mw.lockedEditor.waitingForDrafts": "Some parts of this project start once your changes in Code mode are applied or discarded.",
   "mw.menuBar.newProject.title": "Start a new project?",
   "mw.menuBar.newProject.backUpAndStart": "Back up and start new project",

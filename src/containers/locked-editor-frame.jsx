@@ -5,6 +5,7 @@ import {FormattedMessage, defineMessages, injectIntl, intlShape} from 'react-int
 import {connect} from 'react-redux';
 
 import Button from '../components/button/button.jsx';
+import Spinner from '../components/spinner/spinner.jsx';
 import SettingsStore from '../addons/settings-store-singleton';
 import WindowManager from '../addons/window-system/window-manager.js';
 import {canLockEditor, lockedEditor} from '../lib/locked-editor.js';
@@ -147,6 +148,25 @@ const StoppedNotice = ({onReopen}) => (
                 id="mw.lockedEditor.reopen"
             />
         </Button>
+    </div>
+);
+
+const OpeningNotice = () => (
+    <div
+        className={styles.opening}
+        role="status"
+    >
+        <Spinner
+            large
+            level="primary"
+        />
+        <p className={styles.text}>
+            <FormattedMessage
+                defaultMessage="Opening the project"
+                description="Shown while the editor of a project with extra code gets ready"
+                id="mw.lockedEditor.opening"
+            />
+        </p>
     </div>
 );
 
@@ -322,6 +342,7 @@ const LockedEditorFrame = props => {
                     style={isFullScreen ? null : box}
                 >
                     {phase === 'stopped' ? <StoppedNotice onReopen={handleReopen} /> : null}
+                    {phase === 'starting' ? <OpeningNotice /> : null}
                     {phase !== 'stopped' && name ? (
                         <LockedFrame
                             generation={generation}
