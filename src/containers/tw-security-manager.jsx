@@ -400,7 +400,11 @@ class TWSecurityManagerComponent extends React.Component {
     canLoadExtensionFromProject (url, options) {
         const wholeProject = Boolean(options && options.wholeProject === true);
         if (!isLockedPage() && runsProjectCode(url)) {
-            extensionAccess(this.props.vm).withhold({url, name: codeRunningExtension(url)});
+            extensionAccess(this.props.vm).withhold({
+                url,
+                name: codeRunningExtension(url),
+                fromLink: Boolean(options && options.fromLink === true)
+            });
             return Promise.resolve(false);
         }
         if (isPlatformProjectLoad() && wholeProject) platformProjectExtensionUrls.add(url);

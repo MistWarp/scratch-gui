@@ -51,7 +51,7 @@ const loadLinkedExtensions = (urls, {manager, onNeedsFullAccess, onError}) => {
     return Promise.all([...new Set(urls)].map(async url => {
         const projectCode = url === 'patching' ? PROJECT_CODE : codeRunningExtension(url) && url;
         try {
-            if (projectCode && !await security.canLoadExtensionFromProject(projectCode)) {
+            if (projectCode && !await security.canLoadExtensionFromProject(projectCode, {fromLink: true})) {
                 onNeedsFullAccess(projectCode);
                 return;
             }

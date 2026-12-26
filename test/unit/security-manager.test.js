@@ -6,6 +6,7 @@ import {
     isTrustedExtension,
     manuallyTrustExtension
 } from '../../src/containers/tw-security-manager.jsx';
+import {loadLinkedExtensions} from '../../src/lib/extension-link.js';
 import {hashExtensionUrl} from '../../src/lib/community/api.js';
 import {rememberPlatformProject} from '../../src/lib/community/publish.js';
 import {PROJECT_CODE, extensionAccess} from '../../src/modules/extension-access';
@@ -213,6 +214,20 @@ describe('turning on what was left off', () => {
         await component.handleTurnOn({url: CUSTOM});
         expect(await manager.getSandboxMode(CUSTOM)).toBe('unsandboxed');
         expect(vm.extensionManager.loadExtensionURL).toHaveBeenCalledWith(CUSTOM);
+    });
+
+    test('JavaScript blocks that a link asks for are still offered once the project opens', async () => {
+        const {component, vm} = install();
+        await loadLinkedExtensions(['patching', EVAL_PLUS], {
+            manager: vm.extensionManager,
+            onNeedsFullAccess: url => extensionAccess(vm).withhold({url, fromLink: true}),
+            onError: jest.fn()
+        });
+        component.handleProjectLoading({stage: 'building'});
+        expect(extensionAccess(vm).withheld()).toEqual([
+            {url: PROJECT_CODE, name: null, fromLink: true},
+            {url: EVAL_PLUS, name: 'EvalPlus', fromLink: true}
+        ]);
     });
 
     test('one that will not load stays in the notice', async () => {
