@@ -526,20 +526,22 @@ const publishWorkspace = async ({
     return {id: platformId, url: projectLink, shared, remoteWarnings, ...(shareRetry ? {shareRetry} : {})};
 };
 
-const retryProjectShare = ({vm, saved, shareProject = publishProject}) => withProjectOperation(vm, async () => {
-    if (!saved?.id || !saved.shareRetry || saved.id !== getRememberedPlatformProject() || isStudentSession()) {
+const shareSavedProject = ({
+    vm, saved, aiDisclosure = null, shareProject = publishProject
+}) => withProjectOperation(vm, async () => {
+    if (!saved?.id || saved.id !== getRememberedPlatformProject() || isStudentSession()) {
         throw new Error('Open your saved project before sharing it.');
     }
     const {project} = await getProject(saved.id, {cache: false});
     if (!project.isOwner || project.id !== saved.id || getRememberedPlatformProject() !== saved.id) {
         throw new Error('Open your saved project before sharing it.');
     }
-    if (!saveBaseMatches(saved.shareRetry, project)) {
+    if (saved.shareRetry && !saveBaseMatches(saved.shareRetry, project)) {
         throw Object.assign(new Error('The saved project changed. Review the latest copy before sharing.'), {
             code: 'head_changed'
         });
     }
-    if (!project.shared) await shareProject(saved.id);
+    if (!project.shared) await shareProject(saved.id, aiDisclosure);
     rememberPlatformProject({...project, shared: true});
     return {...saved, shared: true, shareRetry: null};
 });
@@ -561,7 +563,7 @@ export {
     snapshotPlatformProject,
     restorePlatformProject,
     publishToMistWarp,
-    retryProjectShare,
+    shareSavedProject,
     startProjectHistory,
     captureThumbnail,
     captureThumbnailDataUri,

@@ -124,9 +124,9 @@ const splitSession = {
     }
 };
 
-const shareProject = id => (isSplitEditor() ?
-    accountBridge.call('publishProject', {id: String(id)}) :
-    publishProject(id));
+const shareProject = (id, aiDisclosure = null) => (isSplitEditor() ?
+    accountBridge.call('publishProject', {id: String(id), ...(aiDisclosure ? {aiDisclosure} : {})}) :
+    publishProject(id, aiDisclosure));
 
 const approveHistoryReplacement = async (id, revision) => {
     if (!isSplitEditor()) return '';
