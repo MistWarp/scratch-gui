@@ -32,7 +32,7 @@ const isReviewedUrl = (url: unknown): boolean => {
     if (!isGalleryUrl(url)) return false;
     const {origin, pathname} = new URL(url as string);
     return origin !== 'https://extensions.mistium.com' ||
-        (/^\/featured\/[^/\\]+\.js$/.test(pathname) && !/[/\\]/.test(decodePath(pathname).slice('/featured/'.length)));
+        (/^\/featured\/[^/\\]+\.js$/.test(pathname) && !/%(?:2f|5c)/i.test(pathname));
 };
 
 const codeRunningExtension = (url: unknown): string | null => {

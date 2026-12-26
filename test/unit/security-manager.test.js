@@ -297,6 +297,7 @@ describe('what a running project may do', () => {
             expect(open).not.toHaveBeenCalled();
             navigator.userActivation.isActive = true;
             expect(await manager.canOpenWindow('https://example.com/')).toBe(true);
+            expect(await manager.canOpenWindow('https://example.com/')).toBe(false);
         } finally {
             delete navigator.userActivation;
         }

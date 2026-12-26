@@ -97,7 +97,15 @@ const isAlwaysTrustedForFetching = parsed => (
     parsed.origin === 'https://api.gamejolt.com'
 );
 
-const mayOpenTabs = () => !navigator.userActivation || navigator.userActivation.isActive;
+const TAB_COOLDOWN = 1000;
+let lastTab = -Infinity;
+
+const mayOpenTabs = () => {
+    if (!navigator.userActivation) return true;
+    if (!navigator.userActivation.isActive || performance.now() - lastTab < TAB_COOLDOWN) return false;
+    lastTab = performance.now();
+    return true;
+};
 
 const FETCHABLE_PROTOCOLS = ['http:', 'https:', 'data:', 'blob:', 'ws:', 'wss:'];
 
@@ -420,11 +428,11 @@ class TWSecurityManagerComponent extends React.Component {
      * @returns {Promise<boolean>} True if the website can be opened
      */
     canOpenWindow (url) {
-        return Promise.resolve(mayOpenTabs() && canOpenPage(url));
+        return Promise.resolve(canOpenPage(url) && mayOpenTabs());
     }
 
     canRedirect (url) {
-        if (mayOpenTabs() && canOpenPage(url)) window.open(url, '_blank', 'noreferrer');
+        if (canOpenPage(url) && mayOpenTabs()) window.open(url, '_blank', 'noreferrer');
         return Promise.resolve(false);
     }
 
