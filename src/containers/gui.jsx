@@ -215,7 +215,7 @@ class GUI extends React.Component {
     }
     assetEditorOwnsKeys () {
         if (this.props.editorMode !== CODE_MODE) return !this.props.blocksTabVisible;
-        return Boolean(this.props.activeAssetEditor) && isAssetEditorActive();
+        return this.props.hasActiveAssetEditor && isAssetEditorActive();
     }
     codeHistoryTarget () {
         if (this.props.editorMode === CODE_MODE) return null;
@@ -279,7 +279,7 @@ class GUI extends React.Component {
         const {
             /* eslint-disable no-unused-vars */
             activateTab: _activateTab,
-            activeAssetEditor,
+            hasActiveAssetEditor,
             dispatchAction,
             showBlocksTab: _showBlocksTab,
             assetHost,
@@ -389,7 +389,7 @@ GUI.propTypes = {
     telemetryModalVisible: PropTypes.bool,
     vm: PropTypes.instanceOf(VM).isRequired,
     activeTabIndex: PropTypes.number,
-    activeAssetEditor: PropTypes.object,
+    hasActiveAssetEditor: PropTypes.bool,
     blocksTabVisible: PropTypes.bool,
     dispatchAction: PropTypes.func,
     editorMode: PropTypes.string,
@@ -408,7 +408,7 @@ const mapStateToProps = state => {
     const loadingState = state.scratchGui.projectState.loadingState;
     return {
         activeTabIndex: state.scratchGui.editorTab.activeTabIndex,
-        activeAssetEditor: getActiveAssetEditor(state),
+        hasActiveAssetEditor: Boolean(getActiveAssetEditor(state)),
         alertsVisible: state.scratchGui.alerts.visible,
         backdropLibraryVisible: state.scratchGui.modals.backdropLibrary,
         blocksTabVisible: isBlocksEditorVisible(state),

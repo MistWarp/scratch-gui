@@ -27,6 +27,21 @@ describe('sound thumbnail', () => {
         expect(soundThumbnail('cached', source, '#fff')).not.toBe(first);
     });
 
+    test('keeps thumbnails for hundreds of sounds', () => {
+        const sources = Array.from({length: 600}, () => buffer([new Float32Array([0, 1])]));
+        const draw = () => sources.forEach((source, index) => soundThumbnail(`many-${index}`, source, '#000'));
+        draw();
+        draw();
+        sources.forEach(source => expect(source.getChannelData).toHaveBeenCalledTimes(1));
+    });
+
+    test('scales to the loudest sample', () => {
+        const quiet = new Float32Array(1000).fill(0.01);
+        quiet[999] = -0.5;
+        const loud = Float32Array.from(quiet, value => value * 2);
+        expect(soundThumbnail('quiet', buffer([quiet]), '#000')).toBe(soundThumbnail('loud', buffer([loud]), '#000'));
+    });
+
     test('returns nothing without a loaded buffer', () => {
         expect(soundThumbnail('missing', null, '#000')).toBeNull();
     });

@@ -108,7 +108,13 @@ export class Monitor extends React.Component {
         if (!this.props.draggable) {
             return;
         }
-        this.props.resizeMonitorRect(this.props.id, this.element.offsetWidth, this.element.offsetHeight);
+        const width = this.element.offsetWidth;
+        const height = this.element.offsetHeight;
+        const rect = this.props.monitorLayout.monitors[this.props.id];
+        if (rect && rect.upperStart.x + width === rect.lowerEnd.x && rect.upperStart.y + height === rect.lowerEnd.y) {
+            return;
+        }
+        this.props.resizeMonitorRect(this.props.id, width, height);
     }
     componentWillUnmount () {
         this.unmounted = true;

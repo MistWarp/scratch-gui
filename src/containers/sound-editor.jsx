@@ -1124,6 +1124,17 @@ SoundEditor.defaultProps = {
     size: 0
 };
 
+const keepList = () => {
+    let kept = [];
+    return next => {
+        if (next.length !== kept.length || next.some((value, index) => value !== kept[index])) kept = next;
+        return kept;
+    };
+};
+
+const keepSoundIds = keepList();
+const keepSoundNames = keepList();
+
 const mapStateToProps = (state, {soundIndex}) => {
     const sprite = state.scratchGui.vm.editingTarget.sprite;
     const index = soundIndex < sprite.sounds.length ? soundIndex : sprite.sounds.length - 1;
@@ -1134,8 +1145,8 @@ const mapStateToProps = (state, {soundIndex}) => {
         size: sound && sound.asset && sound.asset.data ? sound.asset.data.byteLength : 0,
         soundId: sound ? sound.soundId : null,
         soundIndex: index,
-        soundIds: sprite.sounds.map(item => item.soundId),
-        soundNames: sprite.sounds.map(item => item.name),
+        soundIds: keepSoundIds(sprite.sounds.map(item => item.soundId)),
+        soundNames: keepSoundNames(sprite.sounds.map(item => item.name)),
         sampleRate: audioBuffer ? audioBuffer.sampleRate : (sound && sound.rate ? sound.rate : 48000),
         isFullScreen: state.scratchGui.mode.isFullScreen,
         name: sound ? sound.name : '',

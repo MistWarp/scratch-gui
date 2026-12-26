@@ -7,6 +7,7 @@ import NavBar from '../../src/community/components/NavBar.jsx';
 import Button from '../../src/community/components/ui/Button.jsx';
 import api from '../../src/community/api';
 import {loginOrThrow} from '../../src/community/UserContext.jsx';
+import {fetchNotifications} from '../../src/lib/rotur/client.js';
 
 let mockUser = null;
 
@@ -74,6 +75,18 @@ describe('community navigation actions', () => {
 
         expect(notificationLinks).toHaveLength(2);
         expect(notificationLinks.everyWhere(link => link.prop('href') === '/notifications')).toBe(true);
+        wrapper.unmount();
+    });
+
+    test('does not reload notifications when the same account object changes', () => {
+        mockUser = {username: 'Sophie', isAdmin: false};
+        const wrapper = renderNav();
+        mockUser = {username: 'Sophie', isAdmin: false, subscription: 'Pro'};
+        act(() => {
+            wrapper.setProps({});
+        });
+
+        expect(fetchNotifications).toHaveBeenCalledTimes(1);
         wrapper.unmount();
     });
 

@@ -1,5 +1,6 @@
 import React, {useCallback, useEffect, useState} from 'react';
 import {Navigate, useLocation, useParams} from 'react-router-dom';
+import api from '../api';
 import rotur from '../rotur.js';
 import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 import RouteLoading from '../components/RouteLoading.jsx';
@@ -19,6 +20,7 @@ const Account = () => {
     const [attempt, setAttempt] = useState(0);
     useEffect(() => {
         let active = true;
+        api.getUser(name).catch(() => {});
         rotur.profile(name, {includePosts: true}).then(
             profile => active && setResolved({name, kind: accountKind(profile)}),
             error => active && setResolved({name, kind: kindAfterError(error)})

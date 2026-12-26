@@ -209,9 +209,20 @@ StageSelector.propTypes = {
     getWorkspaceMetrics: PropTypes.func
 };
 
+const dataURIs = new WeakMap();
+
+const getDataURI = asset => {
+    let entry = dataURIs.get(asset);
+    if (!entry || entry.data !== asset.data || entry.assetId !== asset.assetId) {
+        entry = {data: asset.data, assetId: asset.assetId, url: asset.encodeDataURI()};
+        dataURIs.set(asset, entry);
+    }
+    return entry.url;
+};
+
 const mapStateToProps = (state, {asset, id}) => ({
     isRtl: state.locales.isRtl,
-    url: asset && asset.encodeDataURI(),
+    url: asset && getDataURI(asset),
     vm: state.scratchGui.vm,
     receivedBlocks: state.scratchGui.hoveredTarget.receivedBlocks &&
             state.scratchGui.hoveredTarget.sprite === id,

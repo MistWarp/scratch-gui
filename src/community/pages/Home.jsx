@@ -17,7 +17,7 @@ const UPDATES = 6;
 
 const newestFirst = (left, right) => timestampMs(right.created || right.timestamp) - timestampMs(left.created || left.timestamp);
 
-export const loadFollowing = () => rotur.myFollowing().catch(() => ({following: []})).then(data => {
+export const loadFollowing = (onUpdates = () => {}) => rotur.myFollowing().catch(() => ({following: []})).then(data => {
     const following = data.following || [];
     if (!following.length) return {following, games: [], updates: [], failed: false};
     return Promise.allSettled([api.activity(following), fetchFollowingFeed(40)]).then(([activity, posts]) => {
@@ -34,13 +34,15 @@ export const loadFollowing = () => rotur.myFollowing().catch(() => ({following: 
                 .map(item => ({...item, timelineType: 'project-activity'})),
             ...(posts.status === 'fulfilled' ? normalizeFollowingPosts(posts.value) : [])
         ].sort(newestFirst).slice(0, UPDATES);
+        const result = {
+            following,
+            games: [],
+            updates,
+            failed: activity.status === 'rejected' && posts.status === 'rejected'
+        };
+        if (shares.length) onUpdates(result);
         return Promise.all(shares.map(item => loadProjectPreview({id: item.projectId}).catch(() => null)))
-            .then(games => ({
-                following,
-                games: games.filter(Boolean),
-                updates,
-                failed: activity.status === 'rejected' && posts.status === 'rejected'
-            }));
+            .then(games => ({...result, games: games.filter(Boolean)}));
     });
 });
 
@@ -51,8 +53,9 @@ export const useFollowing = viewerName => {
         if (!viewerName) return () => {};
         let active = true;
         setState(null);
-        loadFollowing()
-            .then(result => active && setState({...result, viewerName}))
+        const show = result => active && setState({...result, viewerName});
+        loadFollowing(show)
+            .then(show)
             .catch(() => active && setState({following: [], games: [], updates: [], failed: true, viewerName}));
         return () => {
             active = false;

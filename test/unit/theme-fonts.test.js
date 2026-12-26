@@ -50,4 +50,14 @@ describe('theme fonts', () => {
             '<div style="font-family: Arial;"><button>Close</button></div></div>';
         expect(matchesThemeFont(document.querySelector('button'))).toBe(true);
     });
+
+    test('keep the stylesheet in place when the fonts have not changed', async () => {
+        const style = document.getElementById('theme-fonts');
+        await applyThemeFonts({system: ['Comic Sans MS']});
+        expect(document.getElementById('theme-fonts')).toBe(style);
+        await applyThemeFonts({system: ['Papyrus']});
+        expect(style.isConnected).toBe(false);
+        expect(document.querySelectorAll('#theme-fonts')).toHaveLength(1);
+        expect(document.getElementById('theme-fonts').textContent).toContain('Papyrus');
+    });
 });

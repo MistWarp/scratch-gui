@@ -7,6 +7,7 @@ import {isStudentSession} from '../lib/rotur/student-flag.js';
 import ClassroomRoute from './components/ClassroomRoute.jsx';
 import {useClassroomAvailable} from './classroom-availability.js';
 import {setRouteMeta} from './page-meta.js';
+import prefetchOnIntent from './route-prefetch.js';
 import {initSiteErrorReporting} from '../lib/error-reporter.js';
 import {touchVisit} from './visit-analytics.js';
 import NavBar from './components/NavBar.jsx';
@@ -70,6 +71,16 @@ const ClassroomSchool = lazy(() => import('./pages/ClassroomSchool.jsx'));
 const ClassroomAbout = lazy(() => import('./pages/ClassroomAbout.jsx'));
 const ClassroomPrivacy = lazy(() => import('./pages/ClassroomPrivacy.jsx'));
 const ClassroomLegal = lazy(() => import('./pages/ClassroomLegal.jsx'));
+
+const PREFETCH_ROUTES = [
+    [/^\/(?:project|p)\/[^/]+$/, Project],
+    [/^\/users\/[^/]+$/, Account],
+    [/^\/explore$/, Explore],
+    [/^\/search$/, Search],
+    [/^\/spaces\/[^/]+$/, Space],
+    [/^\/posts\/[^/]+$/, Post],
+    [/^\/mystuff$/, MyStuff]
+];
 
 const ROUTE_TITLES = [
     ['/bounties', 'Project bounties'],
@@ -223,6 +234,7 @@ const App = () => {
     const {t} = useCommunityIntl();
     useEffect(() => {
         initSiteErrorReporting();
+        return prefetchOnIntent(PREFETCH_ROUTES);
     }, []);
     return (<UserProvider>
         <a className={tokenStyles['mw-skip-link']} href="#mw-main-content">{t('a11y.skip')}</a>

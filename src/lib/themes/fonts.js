@@ -21,23 +21,26 @@ const setCurrentFontStyleEl = element => {
 };
 
 /**
+ * Remove theme fonts from the document
+ */
+const removeThemeFonts = () => {
+    const existingStyleEl = document.getElementById('theme-fonts');
+    if (existingStyleEl) {
+        existingStyleEl.remove();
+    }
+    if (currentFontStyleElement) {
+        currentFontStyleElement.remove();
+        setCurrentFontStyleEl(null);
+    }
+};
+
+/**
  * Apply theme fonts to the document
  * @param {object} fonts - The fonts object from theme
  * @param {Array} fonts.google - Array of Google Font names
  * @param {Array} fonts.system - Array of system font names
  */
 const applyThemeFonts = async fonts => {
-    const existingStyleEl = document.getElementById('theme-fonts');
-    if (existingStyleEl) {
-        existingStyleEl.remove();
-    }
-
-    // Remove existing font styles
-    if (currentFontStyleElement) {
-        currentFontStyleElement.remove();
-        setCurrentFontStyleEl(null);
-    }
-
     const googleFonts = isStudentSession() ? [] : (fonts?.google || []);
 
     // Load Google Fonts first
@@ -80,10 +83,7 @@ const applyThemeFonts = async fonts => {
         ...PAPER_TEXT_MEASUREMENT
     ].map(selector => `:not(${selector})`).join('');
 
-    // Create style element
-    const newFontStyleElement = document.createElement('style');
-    newFontStyleElement.id = 'theme-fonts';
-    newFontStyleElement.textContent = `
+    const css = `
         @namespace html url(http://www.w3.org/1999/xhtml);
         @namespace svg url(http://www.w3.org/2000/svg);
         html|*${fontExclusions},
@@ -95,23 +95,17 @@ const applyThemeFonts = async fonts => {
 
     `;
 
-    setCurrentFontStyleEl(newFontStyleElement);
-    
-    document.head.appendChild(currentFontStyleElement);
-};
-
-/**
- * Remove theme fonts from the document
- */
-const removeThemeFonts = () => {
     const existingStyleEl = document.getElementById('theme-fonts');
-    if (existingStyleEl) {
-        existingStyleEl.remove();
-    }
-    if (currentFontStyleElement) {
-        currentFontStyleElement.remove();
-        setCurrentFontStyleEl(null);
-    }
+    if (existingStyleEl && existingStyleEl.textContent === css) return;
+    removeThemeFonts();
+
+    const newFontStyleElement = document.createElement('style');
+    newFontStyleElement.id = 'theme-fonts';
+    newFontStyleElement.textContent = css;
+
+    setCurrentFontStyleEl(newFontStyleElement);
+
+    document.head.appendChild(currentFontStyleElement);
 };
 
 /**

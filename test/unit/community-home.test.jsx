@@ -87,6 +87,25 @@ describe('home following section', () => {
         wrapper.unmount();
     });
 
+    test('shows activity without waiting for the game previews', async () => {
+        api.activity.mockResolvedValue({activity: [
+            {type: 'share', actor: 'alice', projectId: 'g1', projectTitle: 'Game g1', created: now - 5000}
+        ]});
+        let finish;
+        loadProjectPreview.mockReturnValue(new Promise(resolve => {
+            finish = resolve;
+        }));
+        const wrapper = render();
+        await flush(wrapper);
+        expect(wrapper.find('li p').map(node => node.text())).toEqual(['alice shared Game g1']);
+        expect(wrapper.find('h3')).toHaveLength(0);
+
+        finish({id: 'g1', title: 'Game g1', owner: 'alice'});
+        await flush(wrapper);
+        expect(wrapper.find('h3').map(node => node.text())).toEqual(['Game g1']);
+        wrapper.unmount();
+    });
+
     test('suggests creators to people who follow nobody', async () => {
         rotur.myFollowing.mockResolvedValue({following: []});
         const wrapper = render();
