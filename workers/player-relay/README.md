@@ -2,7 +2,7 @@
 
 A Cloudflare Worker that makes requests for projects running in the locked player, so websites see its address instead of the player's. The player side lives in `src/modules/player-relay`, and the page rule in `functions/_share/player-policy.js`.
 
-The player only uses the relay when the Pages variable `PLAYER_RELAY_URL` is set to its address. Without it the player works as it did before.
+The player only uses the relay when the Pages variable `PLAYER_RELAY_URL` is set to its address, `https://relay.mistwarp.org`. Without it the player works as it did before.
 
 | Path | Purpose |
 | --- | --- |
