@@ -80,6 +80,8 @@ const bundleScript = filename => {
 };
 
 const valueModule = value => `const value = ${value};\nexport {value as default, value as 'module.exports'};`;
+const soundFile = /\.(mp3|wav)$/;
+const defaultExport = 'export default ';
 
 const blobWorker = source => `class extends Worker {
     constructor () {
@@ -91,11 +93,14 @@ const blobWorker = source => `class extends Worker {
 
 // Scratch packages still ship loader requests in their source. Handle them here
 // so the GUI does not need a Webpack installation or forks of those packages.
-const scratchCompatibility = ({workers = 'file'} = {}) => ({
+export const scratchCompatibility = ({workers = 'file'} = {}) => ({
     name: 'mistwarp-scratch-compatibility',
     enforce: 'pre',
     transform (code, id) {
         if (id.startsWith('\0')) return;
+        if (soundFile.test(id) && code.startsWith(defaultExport)) {
+            return {code: valueModule(code.slice(defaultExport.length).replace(/;?\s*$/, '')), map: null};
+        }
         id = id.split('?')[0];
         if (/\/(linebreak|grapheme-breaker)\/src\//.test(id)) {
             const data = fs.readFileSync(path.join(path.dirname(id), 'classes.trie'));
