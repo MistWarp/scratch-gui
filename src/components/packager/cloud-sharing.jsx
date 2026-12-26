@@ -1,6 +1,9 @@
 import PropTypes from 'prop-types';
 import React, {useCallback} from 'react';
 
+import SelectMenu from '../dropdown/select-menu.jsx';
+import styles from './packager.module.css';
+
 const messageFor = ({choice, cloud, isOwnServer, hasOwnId}) => {
     if (!isOwnServer) return 'cloudSharing-otherServer';
     if (choice === '') return hasOwnId ? 'cloudSharing-id-help' : 'cloudSharing-title-help';
@@ -13,32 +16,31 @@ const CloudSharing = ({model}) => {
     const {options, defaults, translate, cloud, editOptions} = model;
     const {projectId, cloudVariables: {cloudHost, projectId: choice}} = options;
     const hasOwnId = projectId !== defaults.projectId;
-    const handleChange = useCallback(event => {
-        const {value} = event.target;
+    const handleChange = useCallback(value => {
         editOptions(draft => {
             draft.cloudVariables.projectId = value;
         });
     }, [editOptions]);
     const isListed = choice === '' || choice === cloud.site || choice === cloud.separate;
     const fill = id => translate(`options.${id}`).replace('{id}', projectId);
+    const choices = [
+        cloud.site && {value: cloud.site, label: fill('cloudSharing-site')},
+        {value: cloud.separate, label: fill('cloudSharing-separate')},
+        (cloud.hasOlderCopies || hasOwnId || choice === '') && {value: '', label: fill('cloudSharing-id')},
+        !isListed && {value: choice, label: translate('options.cloudSharing-id').replace('{id}', choice)}
+    ].filter(Boolean);
     const isOwnServer = cloudHost === defaults.cloudVariables.cloudHost;
     const message = messageFor({choice, cloud, isOwnServer, hasOwnId});
     return (
         <React.Fragment>
             <label className="option">
                 {fill('cloudSharing')}
-                <select
+                <SelectMenu
+                    className={styles.optionSelect}
+                    options={choices}
                     value={choice}
                     onChange={handleChange}
-                >
-                    {cloud.site && <option value={cloud.site}>{fill('cloudSharing-site')}</option>}
-                    <option value={cloud.separate}>{fill('cloudSharing-separate')}</option>
-                    {(cloud.hasOlderCopies || hasOwnId || choice === '') &&
-                        <option value="">{fill('cloudSharing-id')}</option>}
-                    {!isListed && <option value={choice}>
-                        {translate('options.cloudSharing-id').replace('{id}', choice)}
-                    </option>}
-                </select>
+                />
             </label>
             <p>{fill(message)}</p>
             {cloud.isUnlisted && <p>{fill('cloudSharing-unlisted')}</p>}

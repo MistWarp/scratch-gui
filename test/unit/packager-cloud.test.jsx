@@ -1,5 +1,6 @@
 import React from 'react';
 import {mount} from 'enzyme';
+import {act} from 'react-dom/test-utils';
 import PackagerWindow from '../../src/containers/packager.jsx';
 import {exportProject} from '../../src/packager/export-project';
 import {installProjectMetadata} from '../../src/modules/project-metadata';
@@ -49,8 +50,10 @@ const open = ({meta = NEW_PROJECT_META, project = null, title = 'Game', vm = mak
 };
 const sharing = () => wrapper.find('CloudSharing');
 const choose = value => {
-    const select = sharing().find('select');
-    select.simulate('change', {target: {value}});
+    const {onChange} = sharing().find('SelectMenu')
+        .props();
+    act(() => onChange(value));
+    wrapper.update();
 };
 const cloud = () => wrapper.state('options').cloudVariables;
 const mine = {id: 'p1', isOwner: true, visibility: 'public'};
@@ -205,7 +208,7 @@ test('publishing keeps the settings and any server or ID that was chosen', () =>
     });
     open({vm, project: {...mine, id: 'p10'}});
     expect(cloud()).toMatchObject({cloudHost: 'wss://example.net', projectId: unpublished});
-    const select = sharing().find('select');
+    const select = sharing().find('SelectMenu');
     expect(select.prop('value')).toBe(unpublished);
 });
 
