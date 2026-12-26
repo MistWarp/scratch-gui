@@ -1,7 +1,8 @@
 import {useEffect, useState} from 'react';
+import {buildProjectTheme} from '../../../lib/themes/custom-themes.js';
 import {applyThemeVisuals} from '../../../lib/themes/themePersistance';
 import rotur from '../../rotur';
-import {buildProjectTheme, getProjectThemeMode, restoreUserTheme} from './embed-helpers.js';
+import {getProjectThemeMode, restoreUserTheme} from './embed-helpers.js';
 
 // A project can bring its own theme. The viewer's preference decides whether it may:
 // for every project, only hearted ones, or only ones by people they follow.

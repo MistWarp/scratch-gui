@@ -8,6 +8,7 @@ import {
 import AddonHooks from '../../addons/hooks';
 import {applyThemeFonts} from '../themes/fonts';
 import {canStudentSessionLoadUrl} from '../rotur/student-flag.js';
+import {imageAddress} from '../../modules/theme-values';
 import {contrastRatio, ensureColorContrast, parseColor} from './color-contrast';
 import themeStyles from './global-styles.module.css';
 
@@ -213,7 +214,8 @@ const applyWallpaper = wallpaper => {
         return;
     }
 
-    if (wallpaper.url && canStudentSessionLoadUrl(wallpaper.url)) {
+    const image = imageAddress(wallpaper.url);
+    if (image && canStudentSessionLoadUrl(image)) {
         // Apply opacity by creating a semi-transparent overlay
         const opacity = Math.max(0.1, Math.min(1, wallpaper.opacity || 0.3));
         const overlayOpacity = 1 - opacity;
@@ -226,10 +228,10 @@ const applyWallpaper = wallpaper => {
         if (darkness > 0) {
             target.style.backgroundImage = `
                 linear-gradient(rgba(0, 0, 0, ${darkness}), rgba(0, 0, 0, ${darkness})),
-                url("${wallpaper.url}")
+                url("${image}")
             `;
         } else {
-            target.style.backgroundImage = `url("${wallpaper.url}")`;
+            target.style.backgroundImage = `url("${image}")`;
         }
         
         target.style.backgroundSize = 'cover';

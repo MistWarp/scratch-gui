@@ -26,8 +26,7 @@ import {openProjectThemePrompt} from '../../reducers/mw-project-theme';
 import {setCustomStageSize} from '../../reducers/custom-stage-size';
 import {openUnknownPlatformModal} from '../../reducers/modals';
 import {setTheme} from '../../reducers/theme';
-import {Theme} from '../themes';
-import {CustomTheme} from '../themes/custom-themes.js';
+import {buildProjectTheme} from '../themes/custom-themes.js';
 import implementGuiAPI from '../api/extension-gui';
 import {isBlocksEditorVisible} from '../editor-visibility.js';
 import {readProjectThemeIgnoreMap} from '../project-theme-prompts.js';
@@ -38,17 +37,6 @@ const projectThemeSuppressed = () => {
     } catch (e) {
         return false;
     }
-};
-
-const buildProjectTheme = payload => {
-    if (payload && payload.kind === 'custom' && payload.data) {
-        return CustomTheme.import(payload.data);
-    }
-    if (payload && payload.kind === 'standard' && payload.data) {
-        const d = payload.data;
-        return new Theme(d.accent, d.gui, d.blocks, d.menuBarAlign, d.wallpaper, d.fonts, null, d.appearance || {});
-    }
-    return null;
 };
 
 let compileErrorCounter = 0;

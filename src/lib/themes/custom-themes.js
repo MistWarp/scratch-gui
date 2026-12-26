@@ -3,13 +3,19 @@
  * Handles creation, storage, and management of user-defined themes including custom gradients and accents
  */
 
-import {Theme, GUI_MAP} from './index.js';
+import {ACCENT_MAP, GUI_MAP, Theme} from './index.js';
 import {mergeStoredAppearance} from './appearance.js';
 import {customBlockColors, customGuiColors, hasCustomColors, readCustomColors} from './custom-colors.js';
 import {local} from '../../modules/storage';
+import {readProjectTheme, readThemeAccent} from '../../modules/theme-values';
 
 const CUSTOM_THEMES_STORAGE_KEY = 'tw:custom-themes';
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+const FALLBACK_ACCENT = '#ff6b6b';
+const GUI_COLOR_NAMES = new Set([
+    'menu-bar-foreground',
+    ...[...Object.values(GUI_MAP), ...Object.values(ACCENT_MAP)].flatMap(({guiColors}) => Object.keys(guiColors || {}))
+]);
 const gradientDirection = direction => {
     const value = Number(direction);
     return direction !== '' && direction !== null && Number.isFinite(value) ? value : 90;
@@ -20,7 +26,7 @@ const gradientPrimaryColor = accent => {
         return accent.primaryColor;
     }
     const first = accent && Array.isArray(accent.colors) ? accent.colors[0] : null;
-    return first && first.color ? first.color : '#ff6b6b';
+    return first && first.color ? first.color : FALLBACK_ACCENT;
 };
 const MAX_CUSTOM_THEMES = 50; // Reasonable limit to prevent storage issues
 
@@ -360,6 +366,7 @@ class CustomTheme extends Theme {
         name, description, accent, gui, blocks, menuBarAlign, wallpaper, fonts, author = 'User',
         appearance = {}, sourceId = '', colors = null
     ) {
+        accent = readThemeAccent(accent, GUI_COLOR_NAMES);
         // If accent is an object (custom gradient),
         // pass a default string to parent and store the custom accent separately
         const accentKey = typeof accent === 'object' ? 'red' : accent; // Default to 'red' as fallback
@@ -428,7 +435,8 @@ class CustomTheme extends Theme {
             const mergedColors = defaultsDeep(
                 {},
                 this.customAccent.guiColors || {},
-                baseGuiColors
+                baseGuiColors,
+                {'looks-secondary': FALLBACK_ACCENT}
             );
 
             return mergedColors;
@@ -743,12 +751,13 @@ class CustomTheme extends Theme {
             throw new Error('Missing required theme properties');
         }
 
-        let accentToUse = data.accent;
+        const storedAccent = readThemeAccent(data.accent, GUI_COLOR_NAMES);
+        let accentToUse = storedAccent;
 
         // Handle null/undefined accent - create a default accent
         if (!accentToUse) {
             accentToUse = {
-                guiColors: GradientUtils.generateAccentColors('#ff6b6b')
+                guiColors: GradientUtils.generateAccentColors(FALLBACK_ACCENT)
             };
         } else if (accentToUse && typeof accentToUse === 'object' && Array.isArray(accentToUse.colors)) {
             // Check if accent is in gradient format (colors array)
@@ -798,8 +807,8 @@ class CustomTheme extends Theme {
 
         // Keep the stored gradient data as the export source of truth so the
         // theme round-trips losslessly through import/export cycles.
-        if (data.accent && typeof data.accent === 'object' && Array.isArray(data.accent.colors)) {
-            theme.originalAccent = data.accent;
+        if (hasGradientStops(storedAccent)) {
+            theme.originalAccent = storedAccent;
         }
 
         return theme;
@@ -1511,6 +1520,21 @@ class CustomThemeManager {
     }
 }
 
+const buildProjectTheme = payload => {
+    try {
+        const theme = readProjectTheme(payload);
+        if (!theme) return null;
+        const {kind, data} = theme;
+        if (kind === 'custom') return CustomTheme.import(data);
+        return new Theme(
+            data.accent, data.gui, data.blocks, data.menuBarAlign,
+            data.wallpaper, data.fonts, null, data.appearance || {}
+        );
+    } catch (e) {
+        return null;
+    }
+};
+
 // Singleton instance
 const customThemeManager = new CustomThemeManager();
 
@@ -1518,5 +1542,6 @@ export {
     CustomTheme,
     CustomThemeManager,
     GradientUtils,
+    buildProjectTheme,
     customThemeManager
 };

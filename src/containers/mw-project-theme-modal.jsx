@@ -6,8 +6,7 @@ import bindAll from 'lodash.bindall';
 import ProjectThemeModal from '../components/mw-project-theme-modal/project-theme-modal.jsx';
 import {closeProjectThemePrompt, setProjectThemeDontAskAgain} from '../reducers/mw-project-theme';
 import {setTheme} from '../reducers/theme';
-import {Theme} from '../lib/themes';
-import {CustomTheme} from '../lib/themes/custom-themes.js';
+import {buildProjectTheme} from '../lib/themes/custom-themes.js';
 import {ignoreProjectThemePrompt} from '../lib/project-theme-prompts.js';
 
 class MWProjectThemeModal extends React.Component {
@@ -32,29 +31,8 @@ class MWProjectThemeModal extends React.Component {
     handleApply () {
         this.persistDontAskAgainIfNeeded();
 
-        try {
-            const payload = this.props.mistwarpTheme;
-            if (payload && payload.kind === 'custom' && payload.data) {
-                const theme = CustomTheme.import(payload.data);
-                this.props.onSetTheme(theme);
-            } else if (payload && payload.kind === 'standard' && payload.data) {
-                const d = payload.data;
-                const theme = new Theme(
-                    d.accent,
-                    d.gui,
-                    d.blocks,
-                    d.menuBarAlign,
-                    d.wallpaper,
-                    d.fonts,
-                    null,
-                    d.appearance || {}
-                );
-                this.props.onSetTheme(theme);
-            }
-        } catch (e) {
-            // ignore: if theme can't be reconstructed, just don't apply it
-        }
-
+        const theme = buildProjectTheme(this.props.mistwarpTheme);
+        if (theme) this.props.onSetTheme(theme);
         this.props.onClose();
     }
 

@@ -1,5 +1,6 @@
 import {contrastRatio, ensureColorContrast, parseColor} from '../../lib/themes/color-contrast.js';
 import {MENU_BAR_TEXT_DARK, MENU_BAR_TEXT_LIGHT} from '../../lib/themes/menu-bar-accent.js';
+import {fontFamilyList, imageAddress} from '../../modules/theme-values';
 
 const BLOCKS = [
     'motion', 'looks', 'sounds', 'event', 'control', 'sensing', 'operators', 'data', 'data_lists', 'more', 'pen'
@@ -9,12 +10,12 @@ const alphaHex = amount => Math.round(Math.min(1, Math.max(0, amount)) * 255).to
     .padStart(2, '0');
 
 const wallpaperImage = (wallpaper, workspace) => {
-    const url = wallpaper && typeof wallpaper.url === 'string' ? wallpaper.url.trim() : '';
-    if (!/^(https?:|data:image\/)/i.test(url)) return 'none';
+    const url = imageAddress(wallpaper && wallpaper.url);
+    if (!url) return 'none';
     const veil = `rgba(${parseColor(workspace).join(', ')}, ${1 - (wallpaper.opacity ?? 0.3)})`;
     const shade = `#000000${alphaHex(wallpaper.darkness || 0)}`;
     return `linear-gradient(${shade}, ${shade}), linear-gradient(${veil}, ${veil}), ` +
-        `url("${url.replace(/["\\\n\r]/g, encodeURIComponent)}")`;
+        `url("${url}")`;
 };
 
 const themeVariables = theme => {
@@ -33,7 +34,7 @@ const themeVariables = theme => {
         'accent-text': ensureColorContrast(accent, gui['ui-white'], 4.5),
         'text-primary-default': gui['text-primary'],
         'theme-font': [
-            ...(theme.fonts?.system || []), 'Helvetica Neue', 'Helvetica', 'Arial', 'sans-serif'
+            ...fontFamilyList(theme.fonts?.system), 'Helvetica Neue', 'Helvetica', 'Arial', 'sans-serif'
         ].join(', '),
         'blocks-palette-width': '310px',
         'zoom-filter': blocks.zoomIconFilter || 'none',
