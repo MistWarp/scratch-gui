@@ -5,7 +5,7 @@ import {
 import {framingPolicy, playerPolicy, relayConfig, relayUrl} from './_share/player-policy.js';
 import {needsShell, shellResponse} from './_share/player-shell.js';
 
-const WARPTHEME_API_BASE = 'https://warptheme.mistium.com/api';
+const SCRATCH_THEME_API_BASE = 'https://theme.mistwarp.org/api';
 const AVATARS = 'https://avatars.rotur.dev';
 const profileImage = name => (name.includes('~') ?
     null : `${AVATARS}/${encodeURIComponent(name.toLowerCase())}?app=mistwarp`);
@@ -414,7 +414,7 @@ const postMeta = async id => {
 };
 
 const themeMeta = async id => {
-    const data = await fetchJson(WARPTHEME_API_BASE, `/theme?uuid=${encodeURIComponent(id)}`);
+    const data = await fetchJson(SCRATCH_THEME_API_BASE, `/theme?uuid=${encodeURIComponent(id)}`);
     const theme = data && data.theme;
     if (!theme) {
         return {

@@ -3,18 +3,18 @@ import {requestValidator} from './community/api.js';
 import {responseMessage} from '../community/api-errors.js';
 import {local} from '../modules/storage';
 
-// Set MW_WARPTHEME_API in .env to point local development at another WarpTheme server.
-const WARPTHEME_API_BASE = process.env.MW_WARPTHEME_API || 'https://warptheme.mistium.com/api';
-const WARPTHEME_SESSION_KEY = 'mw:warptheme-session';
+const SCRATCH_THEME_API_BASE = process.env.MW_SCRATCH_THEME_API || 'https://theme.mistwarp.org/api';
+const SCRATCH_THEME_SESSION_KEY = 'mw:scratch-theme-session';
+const VALIDATOR_KEY = 'scratch-theme';
 const likedThemes = new Set();
 
 const clearSession = () => {
     likedThemes.clear();
-    local.remove(WARPTHEME_SESSION_KEY);
+    local.remove(SCRATCH_THEME_SESSION_KEY);
 };
 
 const readSession = () => {
-    const stored = local.readString(WARPTHEME_SESSION_KEY) || '';
+    const stored = local.readString(SCRATCH_THEME_SESSION_KEY) || '';
     const owner = accountKey();
     if (!stored) {
         likedThemes.clear();
@@ -36,7 +36,7 @@ const readSession = () => {
 
 const storeSession = token => {
     if (token) {
-        local.writeJSON(WARPTHEME_SESSION_KEY, {token, owner: accountKey()});
+        local.writeJSON(SCRATCH_THEME_SESSION_KEY, {token, owner: accountKey()});
     } else {
         clearSession();
     }
@@ -56,10 +56,10 @@ const responseData = async response => {
 const exchangeSession = async () => {
     await ensureScopes(['validators:generate']);
     const roturToken = await getAccessToken();
-    if (!roturToken) throw new Error('Sign in with Rotur to use this WarpTheme action.');
-    const validator = await requestValidator(roturToken, 'warptheme');
+    if (!roturToken) throw new Error('Sign in with Rotur to use this Scratch Theme action.');
+    const validator = await requestValidator(roturToken, VALIDATOR_KEY);
     const authResponse = await fetch(
-        `${WARPTHEME_API_BASE}/auth?v=${encodeURIComponent(validator)}`,
+        `${SCRATCH_THEME_API_BASE}/auth?key=${VALIDATOR_KEY}&v=${encodeURIComponent(validator)}`,
         {method: 'POST'}
     );
     const authData = await responseData(authResponse);
@@ -84,7 +84,7 @@ const request = async (
                 options.body = JSON.stringify(body);
             }
         }
-        return fetch(`${WARPTHEME_API_BASE}${path}`, options);
+        return fetch(`${SCRATCH_THEME_API_BASE}${path}`, options);
     };
     let token = authenticated || optionalAuth ? readSession() : '';
     if (authenticated && !token) token = await exchangeSession();
@@ -109,8 +109,27 @@ const hydrateLikedThemes = async ({required = false} = {}) => {
     for (const theme of liked.themes || []) likedThemes.add(theme.uuid || theme.id);
 };
 
+const themeFromLook = ({authorName, description, look, name}) => (look ? {
+    name,
+    description,
+    author: authorName,
+    gui: look.base,
+    blocks: look.blocks.style,
+    colors: {ui: look.ui, blocks: look.blocks.colors},
+    accent: look.gradient ? {
+        colors: look.gradient.stops,
+        direction: look.gradient.direction,
+        primaryColor: look.accent.primary
+    } : {primaryColor: look.accent.primary},
+    menuBarForeground: look.menuBar.text || null,
+    menuBarAlign: look.menuBar.align,
+    wallpaper: {...look.wallpaper, history: []},
+    fonts: {...look.fonts, history: []}
+} : null);
+
 const normalizeTheme = theme => ({
     ...theme,
+    theme: themeFromLook(theme) || theme.theme,
     id: theme.uuid || theme.id,
     owner: theme.authorName || theme.owner || theme.author || 'Unknown',
     visual: theme.visual || {colors: theme.colors || theme.theme?.colors || {}},
@@ -118,15 +137,13 @@ const normalizeTheme = theme => ({
 });
 
 const listThemes = async ({owner = '', sort = 'likes'} = {}) => {
-    const remoteSort = sort === 'downloads' ? 'newest' : sort;
-    const data = await request(`/themes?platform=mistwarp&sort=${encodeURIComponent(remoteSort)}`);
+    const data = await request(`/themes?sort=${encodeURIComponent(sort)}`);
     let themes = (data.themes || []).map(normalizeTheme);
     if (owner) {
         const expected = owner.toLowerCase();
         themes = themes.filter(theme => theme.owner.toLowerCase() === expected)
             .map(theme => ({...theme, isOwner: true}));
     }
-    if (sort === 'downloads') themes.sort((left, right) => (right.downloads || 0) - (left.downloads || 0));
     return {themes};
 };
 
@@ -135,27 +152,29 @@ const downloadTheme = async (id, {track = false} = {}) => {
         authenticated: track
     });
     const theme = Array.isArray(exported.themes) ? exported.themes[0] : exported;
-    if (!theme || typeof theme !== 'object') throw new Error('WarpTheme returned invalid theme data.');
+    if (!theme || typeof theme !== 'object') throw new Error('Scratch Theme returned invalid theme data.');
     return {theme};
 };
 
 const getTheme = async id => {
-    const encodedId = encodeURIComponent(id);
-    const [detail, downloaded, listed] = await Promise.all([
-        request(`/theme?uuid=${encodedId}`),
-        downloadTheme(id),
-        listThemes().catch(() => ({themes: []})),
+    const [detail] = await Promise.all([
+        request(`/theme?uuid=${encodeURIComponent(id)}`),
         hydrateLikedThemes().catch(() => {})
     ]);
-    const listing = listed.themes.find(theme => theme.id === id) || {};
-    return {
-        theme: normalizeTheme({
-            ...detail.theme,
-            ...listing,
-            uuid: id,
-            theme: downloaded.theme
-        })
-    };
+    return {theme: normalizeTheme({...detail.theme, uuid: id})};
+};
+
+const WEB_ADDRESS = /^https?:\/\//i;
+
+const shareableTheme = exported => {
+    const theme = {...exported};
+    const address = theme.wallpaper && theme.wallpaper.url;
+    const wallpaperLeftOut = Boolean(address) && !WEB_ADDRESS.test(address);
+    if (theme.wallpaper) {
+        theme.wallpaper = {...theme.wallpaper, url: wallpaperLeftOut ? '' : address, history: []};
+    }
+    if (theme.fonts) theme.fonts = {...theme.fonts, history: []};
+    return {theme, wallpaperLeftOut};
 };
 
 const createTheme = async payload => {
@@ -167,12 +186,12 @@ const createTheme = async payload => {
                 name: payload.name,
                 description: payload.description || '',
                 platform: 'mistwarp',
-                themeJson: payload.theme
+                themeJson: shareableTheme(payload.theme).theme
             }]
         }
     });
     const id = (result.uuids || [])[0];
-    if (!id) throw new Error('WarpTheme did not return the published theme id.');
+    if (!id) throw new Error('Scratch Theme did not return the published theme id.');
     return {theme: {id}};
 };
 
@@ -200,15 +219,21 @@ const likeTheme = async id => {
     return {...result, liked: likedThemes.has(id)};
 };
 
-const warpthemeApi = {
+const listLikedThemes = async () => {
+    await hydrateLikedThemes({required: true});
+    return [...likedThemes];
+};
+
+const scratchThemeApi = {
     themes: listThemes,
     getTheme,
     createTheme,
     updateTheme,
     deleteTheme,
     likeTheme,
+    likedThemes: listLikedThemes,
     downloadTheme
 };
 
-export {WARPTHEME_API_BASE, normalizeTheme, request};
-export default warpthemeApi;
+export {normalizeTheme, request, shareableTheme};
+export default scratchThemeApi;

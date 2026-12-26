@@ -68,4 +68,25 @@ describe('returning to the Code tab', () => {
         frame();
         expect(blocks.ScratchBlocks.svgResize).not.toHaveBeenCalled();
     });
+
+    test('loads the scripts when the workspace was rebuilt on another tab', () => {
+        const editingTarget = {id: 'sprite'};
+        const refreshWorkspace = jest.fn();
+        blocks.getToolboxXML = jest.fn(() => null);
+        blocks.props = {...blocks.props, vm: {...blocks.props.vm, editingTarget, refreshWorkspace}};
+        const hidden = {...blocks.props, isVisible: false};
+
+        blocks.lastWorkspaceTarget = editingTarget;
+        blocks.componentDidUpdate(hidden);
+        expect(refreshWorkspace).not.toHaveBeenCalled();
+
+        blocks.lastWorkspaceTarget = null;
+        blocks.inCodeMode = true;
+        blocks.componentDidUpdate(hidden);
+        expect(refreshWorkspace).not.toHaveBeenCalled();
+
+        blocks.inCodeMode = false;
+        blocks.componentDidUpdate(hidden);
+        expect(refreshWorkspace).toHaveBeenCalledTimes(1);
+    });
 });

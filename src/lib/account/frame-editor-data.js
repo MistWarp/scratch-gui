@@ -19,7 +19,7 @@ const ACCOUNT_KEYS = new Set([
     'mw:rotur-oauth-refresh',
     'mw:rotur-restore',
     'mw:mistwarp-session',
-    'mw:warptheme-session',
+    'mw:scratch-theme-session',
     'mw:git-token',
     'mw:rotur-git-token',
     'mw:analytics-session',

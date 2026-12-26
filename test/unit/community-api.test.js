@@ -267,7 +267,7 @@ test('the editor reads paid limits from the MistWarp perks endpoint', async () =
     expect(window.fetch.mock.calls[0][0]).toBe('https://api.mistwarp.org/v1/perks');
 });
 
-test('theme marketplace uses WarpTheme while trash stays on the MistWarp API', async () => {
+test('theme marketplace uses Scratch Theme while trash stays on the MistWarp API', async () => {
     window.fetch = jest.fn(url => {
         let data = {ok: true};
         if (url.includes('/api/themes')) {
@@ -288,10 +288,8 @@ test('theme marketplace uses WarpTheme while trash stays on the MistWarp API', a
     await api.restoreProject('project one');
 
     expect(window.fetch.mock.calls.map(call => [call[0], call[1].method])).toEqual([
-        ['https://warptheme.mistium.com/api/themes?platform=mistwarp&sort=likes', 'GET'],
-        ['https://warptheme.mistium.com/api/theme?uuid=theme%20one', 'GET'],
-        ['https://warptheme.mistium.com/api/theme/download?uuid=theme%20one&platform=mistwarp', 'GET'],
-        ['https://warptheme.mistium.com/api/themes?platform=mistwarp&sort=likes', 'GET'],
+        ['https://theme.mistwarp.org/api/themes?sort=likes', 'GET'],
+        ['https://theme.mistwarp.org/api/theme?uuid=theme%20one', 'GET'],
         ['https://api.mistwarp.org/v1/me/trash', 'GET'],
         ['https://api.mistwarp.org/v1/projects/project one/restore', 'POST']
     ]);

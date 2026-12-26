@@ -23,8 +23,104 @@ const messages = defineMessages({
     },
     browse: {
         defaultMessage: 'Browse community themes',
-        description: 'Link to the community theme gallery',
+        description: 'Button that opens the themes other people shared',
         id: 'mw.customThemes.browse'
+    },
+    communityTitle: {
+        defaultMessage: 'Community themes',
+        description: 'Heading of the page that lists themes other people shared',
+        id: 'mw.customThemes.communityTitle'
+    },
+    searchThemes: {
+        defaultMessage: 'Search by theme or creator',
+        description: 'Search box above community themes',
+        id: 'mw.customThemes.searchThemes'
+    },
+    sortThemes: {
+        defaultMessage: 'Sort themes',
+        description: 'Label of the menu that orders community themes',
+        id: 'mw.customThemes.sortThemes'
+    },
+    sortLikes: {
+        defaultMessage: 'Most liked',
+        description: 'Sorts community themes by likes',
+        id: 'mw.customThemes.sortLikes'
+    },
+    sortNewest: {
+        defaultMessage: 'Newest',
+        description: 'Sorts community themes by date',
+        id: 'mw.customThemes.sortNewest'
+    },
+    sortDownloads: {
+        defaultMessage: 'Most downloaded',
+        description: 'Sorts community themes by downloads',
+        id: 'mw.customThemes.sortDownloads'
+    },
+    loadingThemes: {
+        defaultMessage: 'Loading themes…',
+        description: 'Shown while community themes load',
+        id: 'mw.customThemes.loadingThemes'
+    },
+    noThemesFound: {
+        defaultMessage: 'No themes match that search.',
+        description: 'Shown when a search finds no community themes',
+        id: 'mw.customThemes.noThemesFound'
+    },
+    tryAgain: {
+        defaultMessage: 'Try again',
+        description: 'Button that loads community themes again',
+        id: 'mw.customThemes.tryAgain'
+    },
+    errorCommunity: {
+        defaultMessage: 'Could not reach the community themes. Try again in a moment.',
+        description: 'Shown when the community theme service does not answer',
+        id: 'mw.customThemes.errorCommunity'
+    },
+    useCommunityTheme: {
+        defaultMessage: 'Use {themeName}',
+        description: 'Adds a community theme to the library and applies it',
+        id: 'mw.customThemes.useCommunityTheme'
+    },
+    openThemePage: {
+        defaultMessage: 'Open the page of {themeName}',
+        description: 'Opens the community page of a theme',
+        id: 'mw.customThemes.openThemePage'
+    },
+    likeTheme: {
+        defaultMessage: 'Like {themeName}',
+        description: 'Likes a community theme, or takes the like back',
+        id: 'mw.customThemes.likeTheme'
+    },
+    shareTheme: {
+        defaultMessage: 'Share {themeName}',
+        description: 'Button that shares a custom theme with the community',
+        id: 'mw.customThemes.shareTheme'
+    },
+    shareConfirm: {
+        defaultMessage: 'Share this theme with everyone?',
+        description: 'Question before a custom theme becomes public',
+        id: 'mw.customThemes.shareConfirm'
+    },
+    shareAction: {
+        defaultMessage: 'Share',
+        description: 'Button that confirms sharing a custom theme',
+        id: 'mw.customThemes.shareAction'
+    },
+    sharing: {
+        defaultMessage: 'Sharing…',
+        description: 'Shown on the button while a theme is being shared',
+        id: 'mw.customThemes.sharing'
+    },
+    shared: {
+        defaultMessage: '{themeName} is now a community theme.',
+        description: 'Shown after sharing a custom theme',
+        id: 'mw.customThemes.shared'
+    },
+    sharedWithoutWallpaper: {
+        // eslint-disable-next-line max-len
+        defaultMessage: '{themeName} is now a community theme. Its wallpaper stayed here because only pictures from a web address can be shared.',
+        description: 'Shown after sharing a custom theme whose wallpaper is stored on this device',
+        id: 'mw.customThemes.sharedWithoutWallpaper'
     },
     emptyTitle: {
         defaultMessage: 'No custom themes yet',

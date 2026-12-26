@@ -20,14 +20,6 @@ import ThemePreview from './ThemePreview.jsx';
 import styles from './MyStuffThemes.module.css';
 import {local} from '../../modules/storage';
 
-const previewTheme = theme => {
-    try {
-        return {name: theme.name, visual: theme.export()};
-    } catch (error) {
-        return {name: theme.name, visual: theme};
-    }
-};
-
 const activeLocalThemeId = themes => {
     try {
         const current = detectTheme();
@@ -59,7 +51,7 @@ const MyStuffThemes = ({username}) => {
     const [removeError, setRemoveError] = useState('');
     const views = [
         {key: 'library', label: communityText('Local library')},
-        {key: 'published', label: communityText('Published on WarpTheme')}
+        {key: 'published', label: communityText('Published on Scratch Theme')}
     ];
 
     useEffect(() => {
@@ -133,7 +125,7 @@ const MyStuffThemes = ({username}) => {
                     const active = applied === theme.uuid;
                     return (
                         <article className={styles.card} key={theme.uuid}>
-                            <ThemePreview className={styles.preview} theme={previewTheme(theme)} />
+                            <ThemePreview className={styles.preview} theme={theme} />
                             <div className={styles.body}>
                                 <div className={styles.text}>
                                     <strong>{theme.name}</strong>
@@ -176,7 +168,7 @@ const MyStuffThemes = ({username}) => {
                     </React.Fragment>
                 )}
             >
-                {communityText('Save a theme from WarpTheme or create one in Theme settings.')}
+                {communityText('Save a theme from Scratch Theme or create one in Theme settings.')}
             </EmptyState>
         );
     } else if (publishedError) {
@@ -207,7 +199,7 @@ const MyStuffThemes = ({username}) => {
                     </Button>
                 )}
             >
-                {communityText('Share your current theme with the WarpTheme community.')}
+                {communityText('Share your current theme with the Scratch Theme community.')}
             </EmptyState>
         );
     }
@@ -216,7 +208,7 @@ const MyStuffThemes = ({username}) => {
         <section className={styles.panel}>
             <SectionHeading
                 title={communityText('Themes')}
-                lead={communityText('Your saved themes live here. Discover more on WarpTheme.')}
+                lead={communityText('Your saved themes live here. Discover more on Scratch Theme.')}
                 actions={(
                     <React.Fragment>
                         <QuietLink to="/settings?section=theme&tab=custom">{communityText('Edit library')}</QuietLink>
@@ -258,5 +250,5 @@ MyStuffThemes.propTypes = {
     username: PropTypes.string.isRequired
 };
 
-export {activeLocalThemeId, previewTheme, storedCustomThemeId};
+export {activeLocalThemeId, storedCustomThemeId};
 export default MyStuffThemes;

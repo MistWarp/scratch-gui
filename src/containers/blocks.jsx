@@ -445,6 +445,8 @@ class Blocks extends React.Component {
                 // call setLocale if the locale has changed, or changed while the blocks were hidden.
                 // vm.getLocale() will be out of sync if locale was changed while not visible
                 this.setLocale();
+            } else if (this.props.vm.editingTarget && !this.lastWorkspaceTarget && !this.inCodeMode) {
+                this.props.vm.refreshWorkspace();
             } else {
                 // Costumes and sounds added or renamed on the other tabs change the default
                 // values in the palette, so rebuild the toolbox from the current target.

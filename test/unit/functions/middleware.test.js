@@ -12,7 +12,7 @@ import {join, resolve} from 'node:path';
 import {onRequest} from '../../../functions/_middleware.js';
 
 const API = 'https://api.mistwarp.org/v1';
-const WARPTHEME = 'https://warptheme.mistium.com/api';
+const SCRATCH_THEME = 'https://theme.mistwarp.org/api';
 const DEFAULT_IMAGE = 'https://mistwarp.org/images/apple-touch-icon.png';
 
 // The meta tags that src/playground/simple.ejs (the community index.html) ships with.
@@ -971,16 +971,16 @@ describe('space, org, news and theme pages', () => {
         expect(global.fetch).not.toHaveBeenCalled();
     });
 
-    test('theme uses the WarpTheme API', async () => {
-        stubApi({[`${WARPTHEME}/theme?uuid=t%201`]: {theme: {name: 'Dusk', authorName: 'carol'}}});
+    test('theme uses the Scratch Theme API', async () => {
+        stubApi({[`${SCRATCH_THEME}/theme?uuid=t%201`]: {theme: {name: 'Dusk', authorName: 'carol'}}});
         const meta = await renderPath('/themes/t%201');
-        expect(fetchedUrls()).toEqual([`${WARPTHEME}/theme?uuid=t%201`]);
+        expect(fetchedUrls()).toEqual([`${SCRATCH_THEME}/theme?uuid=t%201`]);
         expect(meta.title).toBe('Dusk by carol - MistWarp');
         expect(meta.description).toBe('A community-made editor theme for MistWarp.');
     });
 
     test('theme author fallbacks and a missing theme', async () => {
-        stubApi({[`${WARPTHEME}/theme?uuid=t1`]: {theme: {owner: 'dave', description: 'Dark'}}});
+        stubApi({[`${SCRATCH_THEME}/theme?uuid=t1`]: {theme: {owner: 'dave', description: 'Dark'}}});
         const meta = await renderPath('/themes/t1');
         expect(meta.title).toBe('Theme by dave - MistWarp');
         expect(meta.description).toBe('Dark');
