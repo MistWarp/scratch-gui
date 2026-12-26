@@ -110,6 +110,7 @@ export const createLockedEditorHost = ({
     let requests = 0;
     let roturRequests = 0;
     let lastCommand = -Infinity;
+    const oldCopyAccepted = new Set<number>();
     const waiting = new Map<number, Waiting>();
     const listeners = new Set<() => void>();
     const refreshListeners = new Set<() => void>();
@@ -307,7 +308,10 @@ export const createLockedEditorHost = ({
                 if (!askAboutOldCopy) throw error;
             }
         }
-        if (askAboutOldCopy && !(await askAboutOldCopy(copiedAt))) throw stayedInProject();
+        if (askAboutOldCopy && !oldCopyAccepted.has(generation)) {
+            if (!(await askAboutOldCopy(copiedAt))) throw stayedInProject();
+            oldCopyAccepted.add(generation);
+        }
         if (isSame() && state.phase === 'open') halt();
     };
 

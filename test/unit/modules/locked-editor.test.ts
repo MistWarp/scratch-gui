@@ -230,6 +230,8 @@ describe('locked editor', () => {
         ask.mockResolvedValue(true);
         await host.settle();
         expect(host.getState().phase).toBe('stopped');
+        await host.settle();
+        expect(ask).toHaveBeenCalledTimes(2);
         expect(host.files()?.['project.json']).toEqual(projectJson('edited'));
     });
 
