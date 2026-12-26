@@ -2,6 +2,7 @@ import './embed-lock';
 // The storage shim must run before anything else can touch storage; sandboxed
 // embeds otherwise throw while the store is being created.
 import './embed-storage-shim';
+import './embed-relay';
 
 import * as bundledModule0 from '../lib/community/publish';
 import * as bundledModule1 from '../addons/entry';
@@ -184,6 +185,7 @@ const resolvePublicEmbed = async () => {
         if (project.canRemix === true) params.set('mw_remix', '1');
         if (LINK_BACK_REFS.has(urlParams.get('ref'))) params.set('ref', urlParams.get('ref'));
         if (urlParams.has('autoplay')) params.set('autoplay', '');
+        if (urlParams.has('mw_framed')) params.set('mw_framed', '1');
         if (isStudentSession()) params.set(STUDENT_HINT_PARAM, 'student');
         location.replace(`${location.pathname}?${params.toString()}`);
     } catch (e) {

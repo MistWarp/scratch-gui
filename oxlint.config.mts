@@ -103,6 +103,10 @@ export default defineConfig({
             globals: {HTMLRewriter: 'readonly'}
         },
         {
+            files: ['workers/**'],
+            globals: {WebSocketPair: 'readonly'}
+        },
+        {
             files: ['src/community/**/*.{js,jsx}', 'src/components/mw-share-modal/**/*.jsx'],
             rules: communityRules
         },

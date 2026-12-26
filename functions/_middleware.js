@@ -2,6 +2,8 @@ import {
     API_BASE, CARD_HEIGHT, CARD_WIDTH, DEFAULT_IMAGE, FETCH_TIMEOUT_MS, apiJson, cardUrl, escapeAttribute,
     fetchJson, flatten, projectDetails, projectPath
 } from './_share/project.js';
+import {framingPolicy, playerPolicy, relayConfig, relayUrl} from './_share/player-policy.js';
+import {needsShell, shellResponse} from './_share/player-shell.js';
 
 const SCRATCH_THEME_API_BASE = 'https://theme.mistwarp.org/api';
 const AVATARS = 'https://avatars.rotur.dev';
@@ -37,6 +39,7 @@ const SKIP_PATHS = new Set([
     '/credits',
     '/account-frame',
     '/privacy',
+    '/embed-site',
     '/embedtest',
     '/embedtestbad',
     '/sb3-postmessage-test'
@@ -518,8 +521,9 @@ const notFoundFile = () => new Response('Not found', {
     }
 });
 
-const LOCKED_PAGE_POLICY = 'sandbox allow-scripts allow-forms allow-pointer-lock allow-downloads ' +
+const LOCKED_SANDBOX = 'allow-scripts allow-forms allow-pointer-lock allow-downloads ' +
     'allow-popups allow-popups-to-escape-sandbox';
+const LOCKED_PAGE_POLICY = `sandbox ${LOCKED_SANDBOX}`;
 const CLASS_ACCOUNT_COOKIE = /(?:^|;\s*)__Host-mw-classroom-student=([^;]+)/;
 
 const isClassAccount = request => {
@@ -539,16 +543,26 @@ const unconditional = request => {
     return new Request(request, {headers});
 };
 
-const lockedEmbedResponse = async (request, next) => {
+const lockedEmbedResponse = async (request, next, env) => {
+    const {origin} = new URL(request.url);
+    const relay = relayUrl(env);
+    if (relay && needsShell(request)) return shellResponse(origin, LOCKED_SANDBOX);
     const classAccount = isClassAccount(request);
-    const served = await (classAccount ? next(unconditional(request)) : next());
+    const served = await (classAccount || relay ? next(unconditional(request)) : next());
     const response = new Response(served.body, served);
     response.headers.append('Content-Security-Policy', LOCKED_PAGE_POLICY);
-    if (!classAccount) return response;
-    response.headers.set('Cache-Control', 'no-store');
-    return new HTMLRewriter()
-        .on('html', new AttrSetter('data-class-account', 'true'))
-        .transform(response);
+    if (!classAccount && !relay) return response;
+    const rewriter = new HTMLRewriter();
+    if (classAccount) {
+        response.headers.set('Cache-Control', 'no-store');
+        rewriter.on('html', new AttrSetter('data-class-account', 'true'));
+    }
+    if (relay) {
+        response.headers.delete('ETag');
+        response.headers.append('Content-Security-Policy', playerPolicy(relay, origin));
+        rewriter.on('html', new AttrSetter('data-player-relay', JSON.stringify(relayConfig(relay, origin))));
+    }
+    return rewriter.transform(response);
 };
 
 const playerHostResponse = async (url, next) => {
@@ -766,14 +780,22 @@ export const onRequest = async context => {
     const moved = ACCOUNT_HOSTS.has(host) ? accountHostRoute(url) : otherHostRoute(url);
     if (moved) return permanent(moved);
 
-    if (pagePath(url.pathname) === '/embed') return lockedEmbedResponse(request, next);
+    if (pagePath(url.pathname) === '/embed') return lockedEmbedResponse(request, next, context.env);
 
     const earlyMeta = isPageNavigation(url, request) ? lookupMeta(url.pathname) : null;
-    const response = await next();
+    const isCommunityPage = !isFilePath(url.pathname) && !SKIP_PATHS.has(url.pathname) &&
+        !DOCS_PATH.test(url.pathname);
+    const framesPlayer = isCommunityPage && relayUrl(context.env) !== null;
+    let response = await (framesPlayer ? next(unconditional(request)) : next());
     const contentType = response.headers.get('content-type') || '';
     if (STATIC_FILE_PATH.test(url.pathname) && contentType.includes('text/html')) return notFoundFile();
 
     if (!contentType.includes('text/html')) return response;
+    if (framesPlayer) {
+        response = new Response(response.body, response);
+        response.headers.delete('ETag');
+        response.headers.append('Content-Security-Policy', framingPolicy(`https://${PLAYER_HOST}`));
+    }
     if (SKIP_PATHS.has(url.pathname) || DOCS_PATH.test(url.pathname)) return response;
 
     const meta = await (earlyMeta || lookupMeta(url.pathname));
