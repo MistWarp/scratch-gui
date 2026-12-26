@@ -402,3 +402,59 @@ describe('extensions in a player that has no access to the account', () => {
         expect(showModal.mock.calls[1][1].unsandboxed).toBe(false);
     });
 });
+
+describe('sites a project may fetch from without asking', () => {
+    const open = answer => {
+        window.history.replaceState(null, '', '/editor');
+        rememberPlatformProject(null);
+        const component = new TWSecurityManagerComponent({
+            vm: {runtime: {projectName: 'Fetching project'}},
+            securityManager: {}
+        });
+        component.handleProjectLoading({stage: 'building'});
+        const showModal = jest.fn(async () => answer);
+        component.acquireModalLock = async () => ({showModal, releaseLock: () => {}});
+        return {component, showModal};
+    };
+
+    test.each([
+        'https://raw.githubusercontent.com/user/repo/main/data.json',
+        'https://trampoline.turbowarp.org/api/projects/1',
+        'https://gitlab.com/user/repo/-/raw/main/data.json',
+        'https://someone.itch.io/game',
+        'https://gitlab.com/cdn-cgi-notes/data.json',
+        'https://raw.githubusercontent.com/user/repo/main/cdn-cgi/data.json'
+    ])('%s does not ask', async url => {
+        const {component, showModal} = open(false);
+        await expect(component.canFetch(url)).resolves.toBe(true);
+        expect(showModal).not.toHaveBeenCalled();
+    });
+
+    test.each([
+        'https://httpbin.org/get',
+        'https://api.github.com/users/someone',
+        'https://scratchdb.lefty.one/v3/user/info/someone'
+    ])('%s asks like any other site', async url => {
+        const refused = open(false);
+        await expect(refused.component.canFetch(url)).resolves.toBe(false);
+        expect(refused.showModal).toHaveBeenCalledTimes(1);
+
+        const allowed = open(true);
+        await expect(allowed.component.canFetch(url)).resolves.toBe(true);
+        await expect(allowed.component.canFetch(url)).resolves.toBe(true);
+        expect(allowed.showModal).toHaveBeenCalledTimes(1);
+    });
+
+    test.each([
+        'https://gitlab.com/cdn-cgi/info',
+        'https://gitlab.com//cdn-cgi/info',
+        'https://gitlab.com/CDN-CGI/info',
+        'https://gitlab.com/%63dn-cgi/info',
+        'https://gitlab.com/%2Fcdn-cgi%2Finfo',
+        'https://gitlab.com/%63dn-cgi/info/%E0%A4%A'
+    ])('%s is refused on a trusted site', async url => {
+        const {component, showModal} = open(true);
+        await expect(component.canFetch(url)).resolves.toBe(false);
+        expect(showModal).not.toHaveBeenCalled();
+    });
+});
