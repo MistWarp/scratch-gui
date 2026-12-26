@@ -48,7 +48,8 @@ test('a link can not load an extension that runs project code', async () => {
     manager.securityManager.canLoadExtensionFromProject.mockResolvedValue(false);
     const onNeedsFullAccess = jest.fn();
     await loadLinkedExtensions([linked, 'patching', url], {manager, onNeedsFullAccess, onError: jest.fn()});
-    expect(manager.securityManager.canLoadExtensionFromProject.mock.calls).toEqual([[linked], ['builtin:patching']]);
+    expect(manager.securityManager.canLoadExtensionFromProject.mock.calls)
+        .toEqual([[linked, {fromLink: true}], ['builtin:patching', {fromLink: true}]]);
     expect(manager.loadExtensionURL.mock.calls).toEqual([[url]]);
     expect(onNeedsFullAccess.mock.calls).toEqual([[linked], ['builtin:patching']]);
 });
