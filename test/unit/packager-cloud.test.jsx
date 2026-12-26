@@ -74,6 +74,7 @@ test('a published project shares values with its page, on the server it already 
     expect(cloud()).toMatchObject({cloudHost: MISTWARP_CLOUD_HOST, projectId: 'p1'});
     expect(sharing().text()).toContain('share values with everyone playing on the project page');
     expect(sharing().text()).not.toContain('Did you package this project before?');
+    expect(sharing().text()).toContain('connects to cloud.mistwarp.org. Mention this');
     open({project: {...mine, id: 'p2'}, meta: {}});
     expect(cloud()).toMatchObject({cloudHost: TURBOWARP_CLOUD_HOST, projectId: 'p2'});
     expect(sharing().text()).toContain('Those copies used the ID "editor-Game"');

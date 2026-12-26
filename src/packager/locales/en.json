@@ -122,6 +122,7 @@
     "cloudSharing-title-help": "Copies share values with every project packaged with the ID \"{id}\". Another project with the same title would share them too.",
     "cloudSharing-older": "Did you package this project before? Those copies used the ID \"{id}\" and keep their own values. To keep using those values, choose that ID above.",
     "cloudSharing-otherServer": "Copies share values with everything that uses the same project ID on this server.",
+    "cloudSharing-privacy": "Cloud values are public, and anyone who plays your packaged project connects to {server}. Mention this if you write a privacy policy.",
     "cloudVariables-ws": "Connect to cloud variable server",
     "cloudVariables-ws-help": "\"Connect to cloud variable server\" syncs variables with other users.",
     "cloudVariables-local": "Store in local storage",

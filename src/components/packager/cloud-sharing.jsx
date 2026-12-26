@@ -46,6 +46,7 @@ const CloudSharing = ({model}) => {
             {cloud.isUnlisted && <p>{fill('cloudSharing-unlisted')}</p>}
             {isOwnServer && cloud.site && cloud.hasOlderCopies && choice !== '' &&
                 <p>{fill('cloudSharing-older')}</p>}
+            <p>{translate('options.cloudSharing-privacy').replace('{server}', cloudHost.replace(/^wss?:\/\//, ''))}</p>
         </React.Fragment>
     );
 };
