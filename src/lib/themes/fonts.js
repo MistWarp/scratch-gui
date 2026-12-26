@@ -4,6 +4,7 @@
 
 import {loadGoogleFont} from './google-fonts';
 import {isStudentSession} from '../rotur/student-flag.js';
+import {fontFamilyList, fontNames} from '../../modules/theme-values';
 
 let currentFontStyleElement = null;
 
@@ -41,31 +42,19 @@ const removeThemeFonts = () => {
  * @param {Array} fonts.system - Array of system font names
  */
 const applyThemeFonts = async fonts => {
-    const googleFonts = isStudentSession() ? [] : (fonts?.google || []);
+    const googleFonts = isStudentSession() ? [] : fontNames(fonts?.google);
 
     // Load Google Fonts first
     if (googleFonts.length) {
         await Promise.all(googleFonts.map(fontName => loadGoogleFont(fontName, ['400', '700'])));
     }
 
-    // Create CSS for theme fonts
-    const fontStack = [];
-    
-    // Add Google Fonts first (they have priority)
-    if (googleFonts.length) {
-        fontStack.push(...googleFonts.map(font => `"${font}"`));
-    }
-    
-    // Add system fonts
-    if (fonts?.system?.length) {
-        fontStack.push(...fonts.system.map(font => `"${font}"`));
-    }
-    
-    // Add fallback fonts
-    fontStack.push(...DEFAULT_FALLBACK_STACK);
-    
-    const fontFamily = fontStack.join(', ');
-    
+    const fontFamily = [
+        ...fontFamilyList(googleFonts),
+        ...fontFamilyList(fonts?.system),
+        ...DEFAULT_FALLBACK_STACK
+    ].join(', ');
+
     // Elements excluded from the theme font (stage contents and renderer HTML overlays keep their own fonts)
     const fontExclusions = [
         '[class^="paint-editor_text-area_"]',
@@ -114,23 +103,8 @@ const applyThemeFonts = async fonts => {
  * @returns {string} CSS font-family string
  */
 const getFontFamilyString = fonts => {
-    if (!fonts || (!fonts.google?.length && !fonts.system?.length)) {
-        return DEFAULT_FALLBACK_STACK.join(', ');
-    }
-
-    const fontStack = [];
-    
-    if (fonts.google?.length && !isStudentSession()) {
-        fontStack.push(...fonts.google.map(font => `"${font}"`));
-    }
-    
-    if (fonts.system?.length) {
-        fontStack.push(...fonts.system.map(font => `"${font}"`));
-    }
-    
-    fontStack.push(...DEFAULT_FALLBACK_STACK);
-    
-    return fontStack.join(', ');
+    const googleFonts = isStudentSession() ? [] : fontFamilyList(fonts?.google);
+    return [...googleFonts, ...fontFamilyList(fonts?.system), ...DEFAULT_FALLBACK_STACK].join(', ');
 };
 
 export {
