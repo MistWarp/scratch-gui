@@ -8,7 +8,7 @@ export const STACK_WINDOW = 24 * 60 * 60 * 1000;
 const DAY = 24 * 60 * 60 * 1000;
 
 const CLAW_NOTICE_TYPES = [
-    'post_milestone', 'claw_weekly_recap', 'claw_teen_lock', 'content_removed', 'content_restored'
+    'mistwarp_post', 'post_milestone', 'claw_weekly_recap', 'claw_teen_lock', 'content_removed', 'content_restored'
 ];
 
 const CLAW_POST_TYPES = ['like', 'reply', 'repost', 'pounce', 'mention'];

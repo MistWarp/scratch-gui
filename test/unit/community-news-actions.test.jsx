@@ -25,10 +25,18 @@ describe('news composer actions', () => {
         window.scrollTo = jest.fn();
     });
 
-    test('locks rapid duplicate submissions', async () => {
-        let finishPost;
-        api.postNews.mockReturnValue(new Promise(resolve => {
-            finishPost = resolve;
+    test('does not offer creating new news posts and locks rapid duplicate edits', async () => {
+        const item = {
+            id: 'post-1',
+            title: 'Old title',
+            body: 'Old body',
+            category: 'release',
+            created: Date.now()
+        };
+        let finishUpdate;
+        api.news.mockResolvedValue({news: [item]});
+        api.updateNews.mockReturnValue(new Promise(resolve => {
+            finishUpdate = resolve;
         }));
         let wrapper;
         await act(async () => {
@@ -36,8 +44,10 @@ describe('news composer actions', () => {
             await Promise.resolve();
         });
         wrapper.update();
-        wrapper.find('button').filterWhere(button => button.text().includes('New post'))
-            .simulate('click');
+        expect(wrapper.find('button').filterWhere(button => button.text().includes('New post'))).toHaveLength(0);
+        expect(wrapper.text()).toContain('News posts are being phased out');
+
+        wrapper.find('button[aria-label="Edit Old title"]').simulate('click');
         wrapper.find('input[placeholder="Update title"]').simulate('change', {target: {value: 'Release'}});
         wrapper.find('textarea[placeholder="Write in Markdown…"]').simulate('change', {target: {value: 'Details'}});
         const submit = wrapper.find('form').prop('onSubmit');
@@ -48,10 +58,10 @@ describe('news composer actions', () => {
             first = submit(event);
             submit(event);
         });
-        expect(api.postNews).toHaveBeenCalledTimes(1);
+        expect(api.updateNews).toHaveBeenCalledTimes(1);
 
         await act(async () => {
-            finishPost();
+            finishUpdate();
             await first;
         });
         wrapper.unmount();

@@ -418,7 +418,7 @@
     "src/community/pages/Classroom.jsx:348",
     "src/community/pages/ManageSpace.jsx:798",
     "src/community/pages/MyStuff.jsx:1313",
-    "src/community/pages/News.jsx:293",
+    "src/community/pages/News.jsx:307",
     "src/community/pages/PullRequest.jsx:918",
     "src/community/pages/Roadmap.jsx:501",
     "src/community/pages/Spaces.jsx:350",
@@ -448,7 +448,7 @@
     "src/community/pages/ManageSpace.jsx:692",
     "src/community/pages/ManageSpace.jsx:705",
     "src/community/pages/ManageSpace.jsx:754",
-    "src/community/pages/News.jsx:299",
+    "src/community/pages/News.jsx:313",
     "src/community/pages/Theme.jsx:205",
     "src/community/pages/Theme.jsx:238",
     "src/community/pages/manage/SaveBar.jsx:35",
@@ -1135,7 +1135,7 @@
     "src/community/components/CommentThread.jsx:306",
     "src/community/components/HomeSections.jsx:668",
     "src/community/components/PostComposer.jsx:303",
-    "src/community/pages/News.jsx:325",
+    "src/community/pages/News.jsx:339",
     "src/community/pages/Post.jsx:80"
   ],
   "Sign in to post": [
@@ -1392,7 +1392,7 @@
   ],
   "Nothing to show": [
     "src/community/components/DiffView.jsx:649",
-    "src/community/pages/Notifications.jsx:729"
+    "src/community/pages/Notifications.jsx:732"
   ],
   "Explore": [
     "src/community/components/ExploreHeader.jsx:16",
@@ -1412,7 +1412,7 @@
     "src/community/pages/Collection.jsx:38",
     "src/community/pages/ManageSpace.jsx:36",
     "src/community/pages/ManageSpace.jsx:806",
-    "src/community/pages/Notifications.jsx:118",
+    "src/community/pages/Notifications.jsx:120",
     "src/community/pages/Org.jsx:200",
     "src/community/pages/PaidPerks.jsx:239",
     "src/community/pages/Search.jsx:232",
@@ -1423,8 +1423,8 @@
     "src/community/pages/Studio.jsx:137",
     "src/community/pages/admin/ProjectManager.jsx:115",
     "src/community/pages/admin/StatsOverview.jsx:262",
-    "src/community/pages/admin/StatsOverview.jsx:469",
-    "src/community/pages/admin/StatsOverview.jsx:476",
+    "src/community/pages/admin/StatsOverview.jsx:468",
+    "src/community/pages/admin/StatsOverview.jsx:475",
     "src/community/pages/admin/UserDetailCard.jsx:345",
     "src/community/pages/admin/UserDetailCard.jsx:428"
   ],
@@ -1521,19 +1521,19 @@
   ],
   "Help and safety": [
     "src/community/components/Footer.jsx:36",
-    "src/community/components/Footer.jsx:111"
+    "src/community/components/Footer.jsx:110"
   ],
   "Student data": [
     "src/community/components/Footer.jsx:37"
   ],
   "Trust, privacy, and terms": [
     "src/community/components/Footer.jsx:38",
-    "src/community/components/Footer.jsx:113",
+    "src/community/components/Footer.jsx:112",
     "src/community/pages/Trust.jsx:34"
   ],
   "MistWarp is a mod of TurboWarp and Scratch. Not affiliated with Scratch or the Scratch Foundation.": [
     "src/community/components/Footer.jsx:44",
-    "src/community/components/Footer.jsx:126"
+    "src/community/components/Footer.jsx:125"
   ],
   "MistWarp": [
     "src/community/components/Footer.jsx:57",
@@ -1576,83 +1576,79 @@
   "Leaderboard": [
     "src/community/components/Footer.jsx:74"
   ],
-  "News": [
-    "src/community/components/Footer.jsx:75",
-    "src/community/pages/News.jsx:166"
-  ],
   "Stats": [
-    "src/community/components/Footer.jsx:76"
+    "src/community/components/Footer.jsx:75"
   ],
   "Roadmap": [
-    "src/community/components/Footer.jsx:77",
+    "src/community/components/Footer.jsx:76",
     "src/community/pages/Roadmap.jsx:478"
   ],
   "Compare with Scratch": [
-    "src/community/components/Footer.jsx:78"
+    "src/community/components/Footer.jsx:77"
   ],
   "Report a bug": [
-    "src/community/components/Footer.jsx:79"
+    "src/community/components/Footer.jsx:78"
   ],
   "Chat": [
-    "src/community/components/Footer.jsx:80"
+    "src/community/components/Footer.jsx:79"
   ],
   "Discord": [
-    "src/community/components/Footer.jsx:85",
+    "src/community/components/Footer.jsx:84",
     "src/community/components/ProfileConnections.jsx:29"
   ],
   "More": [
-    "src/community/components/Footer.jsx:88"
+    "src/community/components/Footer.jsx:87"
   ],
   "Memberships": [
-    "src/community/components/Footer.jsx:89",
+    "src/community/components/Footer.jsx:88",
     "src/community/components/NavBar.jsx:583",
     "src/community/components/NavBar.jsx:584"
   ],
   "Shop": [
-    "src/community/components/Footer.jsx:90",
+    "src/community/components/Footer.jsx:89",
     "src/community/components/ProfileWearing.jsx:28",
     "src/community/pages/Shop.jsx:440"
   ],
   "Classroom for schools": [
-    "src/community/components/Footer.jsx:92"
+    "src/community/components/Footer.jsx:91"
   ],
   "Documentation": [
-    "src/community/components/Footer.jsx:94"
+    "src/community/components/Footer.jsx:93"
   ],
   "Packager": [
-    "src/community/components/Footer.jsx:95"
+    "src/community/components/Footer.jsx:94"
   ],
   "GitHub": [
-    "src/community/components/Footer.jsx:102",
+    "src/community/components/Footer.jsx:101",
     "src/community/components/ProfileConnections.jsx:30"
   ],
   "Rotur": [
-    "src/community/components/Footer.jsx:107"
+    "src/community/components/Footer.jsx:106"
   ],
   "Credits": [
-    "src/community/components/Footer.jsx:108",
+    "src/community/components/Footer.jsx:107",
     "src/community/components/ProjectInfoPanel.jsx:237",
     "src/community/pages/manage/DetailsTab.jsx:149"
   ],
   "Support": [
-    "src/community/components/Footer.jsx:112",
+    "src/community/components/Footer.jsx:111",
     "src/community/pages/Support.jsx:101",
     "src/community/pages/project/ProjectActions.jsx:199"
   ],
   "Student data in Classroom": [
-    "src/community/components/Footer.jsx:116"
+    "src/community/components/Footer.jsx:115"
   ],
   "Classroom terms": [
-    "src/community/components/Footer.jsx:117"
+    "src/community/components/Footer.jsx:116"
   ],
   "Service status": [
-    "src/community/components/Footer.jsx:120"
+    "src/community/components/Footer.jsx:119"
   ],
   "Deployed {value1}": [
-    "src/community/components/Footer.jsx:129"
+    "src/community/components/Footer.jsx:128"
   ],
   "Version": [
-    "src/community/components/Footer.jsx:131"
+    "src/community/components/Footer.jsx:130"
   ],
   "This remix and {value1} changed the same files. Edit the text conflicts and choose which version of each asset to keep.": [
     "src/community/components/ForkStatus.jsx:20"
@@ -1967,7 +1963,7 @@
   ],
   "{actor} loved {project}": [
     "src/community/components/HomeSections.jsx:293",
-    "src/community/notification-text.jsx:206"
+    "src/community/notification-text.jsx:208"
   ],
   "{actor} favorited {project}": [
     "src/community/components/HomeSections.jsx:294"
@@ -1977,11 +1973,11 @@
   ],
   "{actor} remixed {project}": [
     "src/community/components/HomeSections.jsx:296",
-    "src/community/notification-text.jsx:243"
+    "src/community/notification-text.jsx:245"
   ],
   "{actor} rated {project} {rating} out of 5": [
     "src/community/components/HomeSections.jsx:297",
-    "src/community/notification-text.jsx:322"
+    "src/community/notification-text.jsx:327"
   ],
   "{actor} posted an update": [
     "src/community/components/HomeSections.jsx:298"
@@ -2011,7 +2007,7 @@
   ],
   "Couldn't load activity.": [
     "src/community/components/HomeSections.jsx:387",
-    "src/community/pages/Notifications.jsx:763"
+    "src/community/pages/Notifications.jsx:766"
   ],
   "Nothing new from people you follow lately.": [
     "src/community/components/HomeSections.jsx:391"
@@ -2050,7 +2046,7 @@
     "src/community/components/NewsParts.jsx:20",
     "src/community/components/PostComposer.jsx:78",
     "src/community/components/PostComposer.jsx:463",
-    "src/community/pages/News.jsx:235"
+    "src/community/pages/News.jsx:249"
   ],
   "Media": [
     "src/community/components/HomeSections.jsx:534",
@@ -2126,7 +2122,7 @@
     "src/community/components/OrgMoveRow.jsx:38",
     "src/community/components/RouteErrorBoundary.jsx:26",
     "src/community/components/ui/StatusMessage.jsx:26",
-    "src/community/pages/Notifications.jsx:769",
+    "src/community/pages/Notifications.jsx:772",
     "src/community/pages/Random.jsx:56",
     "src/community/pages/Settings.jsx:725",
     "src/community/pages/Settings.jsx:787",
@@ -2841,7 +2837,7 @@
     "src/community/components/NavBar.jsx:596",
     "src/community/components/NavBar.jsx:687",
     "src/community/components/NavBar.jsx:693",
-    "src/community/pages/Notifications.jsx:750",
+    "src/community/pages/Notifications.jsx:753",
     "src/community/pages/Settings.jsx:102",
     "src/community/pages/Settings.jsx:672"
   ],
@@ -2881,7 +2877,7 @@
   ],
   "Couldn't load news.": [
     "src/community/components/NewsFeed.jsx:141",
-    "src/community/pages/News.jsx:312"
+    "src/community/pages/News.jsx:326"
   ],
   "News from MistWarp will show up here.": [
     "src/community/components/NewsFeed.jsx:144"
@@ -2904,12 +2900,12 @@
   "Release": [
     "src/community/components/NewsItem.jsx:109",
     "src/community/components/NewsParts.jsx:18",
-    "src/community/pages/News.jsx:233"
+    "src/community/pages/News.jsx:247"
   ],
   "Event": [
     "src/community/components/NewsItem.jsx:110",
     "src/community/components/NewsParts.jsx:19",
-    "src/community/pages/News.jsx:234"
+    "src/community/pages/News.jsx:248"
   ],
   "Open link": [
     "src/community/components/NewsItem.jsx:116"
@@ -2928,15 +2924,15 @@
   ],
   "Edit {value1}": [
     "src/community/components/NewsItem.jsx:157",
-    "src/community/pages/News.jsx:356"
+    "src/community/pages/News.jsx:370"
   ],
   "Restore {value1}": [
     "src/community/components/NewsItem.jsx:169",
-    "src/community/pages/News.jsx:363"
+    "src/community/pages/News.jsx:377"
   ],
   "Archive {value1}": [
     "src/community/components/NewsItem.jsx:170",
-    "src/community/pages/News.jsx:364"
+    "src/community/pages/News.jsx:378"
   ],
   "Delete {value1}": [
     "src/community/components/NewsItem.jsx:181",
@@ -2994,7 +2990,7 @@
     "src/community/pages/Classroom.jsx:368",
     "src/community/pages/ClassroomClass.jsx:108",
     "src/community/pages/ClassroomSchool.jsx:283",
-    "src/community/pages/News.jsx:338"
+    "src/community/pages/News.jsx:352"
   ],
   "Liked by {value1}": [
     "src/community/components/NewsItem.jsx:298"
@@ -3008,12 +3004,12 @@
   ],
   "Update": [
     "src/community/components/NewsParts.jsx:17",
-    "src/community/pages/News.jsx:232"
+    "src/community/pages/News.jsx:246"
   ],
   "General": [
     "src/community/components/NewsParts.jsx:21",
     "src/community/pages/ManageSpace.jsx:34",
-    "src/community/pages/News.jsx:236"
+    "src/community/pages/News.jsx:250"
   ],
   "the space": [
     "src/community/components/NewsParts.jsx:147"
@@ -3148,7 +3144,7 @@
   "Option {value1}": [
     "src/community/components/PostComposer.jsx:395",
     "src/community/components/PostComposer.jsx:396",
-    "src/community/pages/News.jsx:268"
+    "src/community/pages/News.jsx:282"
   ],
   "Remove option {value1}": [
     "src/community/components/PostComposer.jsx:408"
@@ -3158,7 +3154,7 @@
   ],
   "Add option": [
     "src/community/components/PostComposer.jsx:419",
-    "src/community/pages/News.jsx:287"
+    "src/community/pages/News.jsx:301"
   ],
   "Publish at": [
     "src/community/components/PostComposer.jsx:427"
@@ -3713,7 +3709,7 @@
   ],
   "Preview": [
     "src/community/components/ProjectFiles.jsx:322",
-    "src/community/pages/News.jsx:199",
+    "src/community/pages/News.jsx:213",
     "src/community/pages/project/ProjectPreview.jsx:43"
   ],
   "Source": [
@@ -4683,7 +4679,7 @@
   "Date": [
     "src/community/components/classroom/AssignmentModal.jsx:102",
     "src/community/pages/admin/AnalyticsChart.jsx:126",
-    "src/community/pages/admin/StatsOverview.jsx:527"
+    "src/community/pages/admin/StatsOverview.jsx:526"
   ],
   "Time": [
     "src/community/components/classroom/AssignmentModal.jsx:106"
@@ -4702,7 +4698,7 @@
   "Save changes": [
     "src/community/components/classroom/AssignmentModal.jsx:131",
     "src/community/pages/ManageSpace.jsx:692",
-    "src/community/pages/News.jsx:300",
+    "src/community/pages/News.jsx:314",
     "src/community/pages/Theme.jsx:238",
     "src/community/pages/manage/SaveBar.jsx:38"
   ],
@@ -5044,7 +5040,7 @@
   "Actions": [
     "src/community/components/classroom/ClassStudents.jsx:228",
     "src/community/pages/ClassroomSchool.jsx:70",
-    "src/community/pages/News.jsx:328"
+    "src/community/pages/News.jsx:342"
   ],
   "Never": [
     "src/community/components/classroom/ClassStudents.jsx:241",
@@ -5519,440 +5515,446 @@
     "src/community/milestone-notifications.js:24"
   ],
   "Your report was reviewed; no action was taken.": [
-    "src/community/notification-text.jsx:140"
-  ],
-  "Your report was actioned with a warning.": [
-    "src/community/notification-text.jsx:141"
-  ],
-  "Your report was actioned with a ban.": [
     "src/community/notification-text.jsx:142"
   ],
-  "Your report was actioned; the project was unshared.": [
+  "Your report was actioned with a warning.": [
     "src/community/notification-text.jsx:143"
   ],
-  "Your report was actioned; the project got an AI label.": [
+  "Your report was actioned with a ban.": [
     "src/community/notification-text.jsx:144"
   ],
-  "Your report was actioned; the project was hidden.": [
+  "Your report was actioned; the project was unshared.": [
     "src/community/notification-text.jsx:145"
   ],
-  "Your report was reviewed.": [
+  "Your report was actioned; the project got an AI label.": [
     "src/community/notification-text.jsx:146"
   ],
+  "Your report was actioned; the project was hidden.": [
+    "src/community/notification-text.jsx:147"
+  ],
+  "Your report was reviewed.": [
+    "src/community/notification-text.jsx:148"
+  ],
   "Your reply is back": [
-    "src/community/notification-text.jsx:162"
+    "src/community/notification-text.jsx:164"
   ],
   "Your reply was removed: {reason}": [
-    "src/community/notification-text.jsx:163"
+    "src/community/notification-text.jsx:165"
   ],
   "Your reply was removed": [
-    "src/community/notification-text.jsx:163"
+    "src/community/notification-text.jsx:165"
   ],
   "Your post is back": [
-    "src/community/notification-text.jsx:166"
+    "src/community/notification-text.jsx:168"
   ],
   "Your post was removed: {reason}": [
-    "src/community/notification-text.jsx:167"
+    "src/community/notification-text.jsx:169"
   ],
   "Your post was removed": [
-    "src/community/notification-text.jsx:167"
+    "src/community/notification-text.jsx:169"
   ],
   "Something you posted was removed": [
-    "src/community/notification-text.jsx:171"
+    "src/community/notification-text.jsx:173"
   ],
   "Something you posted is back": [
-    "src/community/notification-text.jsx:171"
+    "src/community/notification-text.jsx:173"
   ],
   "Your post passed {count, plural, one {# view} other {# views}}": [
-    "src/community/notification-text.jsx:178"
+    "src/community/notification-text.jsx:180"
   ],
   "Your post is reaching more people": [
-    "src/community/notification-text.jsx:179"
+    "src/community/notification-text.jsx:181"
   ],
   "{count, plural, one {# view} other {# views}}": [
-    "src/community/notification-text.jsx:184"
-  ],
-  "{count, plural, one {# pounce} other {# pounces}}": [
-    "src/community/notification-text.jsx:185"
-  ],
-  "{count, plural, one {# new follower} other {# new followers}}": [
     "src/community/notification-text.jsx:186"
   ],
+  "{count, plural, one {# pounce} other {# pounces}}": [
+    "src/community/notification-text.jsx:187"
+  ],
+  "{count, plural, one {# new follower} other {# new followers}}": [
+    "src/community/notification-text.jsx:188"
+  ],
   "Your week on claw: {summary}": [
-    "src/community/notification-text.jsx:190"
+    "src/community/notification-text.jsx:192"
   ],
   "Your claw settings changed": [
-    "src/community/notification-text.jsx:193"
+    "src/community/notification-text.jsx:195"
   ],
   "{actor} shared {project} with you": [
-    "src/community/notification-text.jsx:203"
+    "src/community/notification-text.jsx:205"
   ],
   "{actor} shared a project with you": [
-    "src/community/notification-text.jsx:204"
+    "src/community/notification-text.jsx:206"
   ],
   "{actor} loved your project": [
-    "src/community/notification-text.jsx:207"
+    "src/community/notification-text.jsx:209"
   ],
   "{actor} commented on PR #{pull} in {project}": [
-    "src/community/notification-text.jsx:211"
+    "src/community/notification-text.jsx:213"
   ],
   "{actor} commented on PR #{pull}": [
-    "src/community/notification-text.jsx:212"
+    "src/community/notification-text.jsx:214"
   ],
   "{actor} commented on {project}": [
-    "src/community/notification-text.jsx:215"
-  ],
-  "{actor} commented on your project": [
-    "src/community/notification-text.jsx:216"
-  ],
-  "{actor} commented on your profile": [
     "src/community/notification-text.jsx:217"
   ],
-  "{actor} replied to your post": [
+  "{actor} commented on your project": [
+    "src/community/notification-text.jsx:218"
+  ],
+  "{actor} commented on your profile": [
     "src/community/notification-text.jsx:219"
   ],
+  "{actor} replied to your post": [
+    "src/community/notification-text.jsx:221"
+  ],
   "{actor} replied to your comment on PR #{pull} in {project}": [
-    "src/community/notification-text.jsx:222"
+    "src/community/notification-text.jsx:224"
   ],
   "{actor} replied to your comment on PR #{pull}": [
-    "src/community/notification-text.jsx:223"
+    "src/community/notification-text.jsx:225"
   ],
   "{actor} replied to your comment on {project}": [
-    "src/community/notification-text.jsx:226"
+    "src/community/notification-text.jsx:228"
   ],
   "{actor} replied to your comment": [
-    "src/community/notification-text.jsx:227"
+    "src/community/notification-text.jsx:229"
   ],
   "{actor} bought {project} for {amount, plural, one {# credit} other {# credits}}": [
-    "src/community/notification-text.jsx:231"
-  ],
-  "{actor} bought your project for {amount, plural, one {# credit} other {# credits}}": [
     "src/community/notification-text.jsx:233"
   ],
+  "{actor} bought your project for {amount, plural, one {# credit} other {# credits}}": [
+    "src/community/notification-text.jsx:235"
+  ],
   "{actor} bought {project}": [
-    "src/community/notification-text.jsx:237"
+    "src/community/notification-text.jsx:239"
   ],
   "{actor} bought your project": [
-    "src/community/notification-text.jsx:238"
-  ],
-  "{actor} donated {amount, plural, one {# credit} other {# credits}} to you": [
     "src/community/notification-text.jsx:240"
   ],
+  "{actor} donated {amount, plural, one {# credit} other {# credits}} to you": [
+    "src/community/notification-text.jsx:242"
+  ],
   "{actor} donated credits to you": [
-    "src/community/notification-text.jsx:241"
+    "src/community/notification-text.jsx:243"
   ],
   "{actor} remixed your project": [
-    "src/community/notification-text.jsx:244"
+    "src/community/notification-text.jsx:246"
   ],
   "{actor} followed you": [
-    "src/community/notification-text.jsx:245"
-  ],
-  "{actor} mentioned you in a post": [
     "src/community/notification-text.jsx:247"
   ],
+  "{actor} mentioned you in a post": [
+    "src/community/notification-text.jsx:249"
+  ],
   "{actor} mentioned you on PR #{pull} in {project}": [
-    "src/community/notification-text.jsx:250"
+    "src/community/notification-text.jsx:252"
   ],
   "{actor} mentioned you on PR #{pull}": [
-    "src/community/notification-text.jsx:251"
+    "src/community/notification-text.jsx:253"
   ],
   "{actor} mentioned you on {project}": [
-    "src/community/notification-text.jsx:254"
-  ],
-  "{actor} mentioned you in a comment": [
-    "src/community/notification-text.jsx:255"
-  ],
-  "{actor} liked your post": [
     "src/community/notification-text.jsx:256"
   ],
-  "{actor} reposted your post": [
+  "{actor} mentioned you in a comment": [
     "src/community/notification-text.jsx:257"
   ],
-  "{actor} pounced your post": [
+  "{actor} liked your post": [
     "src/community/notification-text.jsx:258"
   ],
-  "{actor} sent you {item}": [
-    "src/community/notification-text.jsx:259",
+  "{actor} reposted your post": [
+    "src/community/notification-text.jsx:259"
+  ],
+  "{actor} pounced your post": [
     "src/community/notification-text.jsx:260"
   ],
-  "{actor} bought {item} from you": [
-    "src/community/notification-text.jsx:261"
-  ],
-  "You bought {item} from {actor}": [
+  "{actor} sent you {item}": [
+    "src/community/notification-text.jsx:261",
     "src/community/notification-text.jsx:262"
   ],
-  "Your account standing is now {level}: {reason}": [
+  "{actor} bought {item} from you": [
+    "src/community/notification-text.jsx:263"
+  ],
+  "You bought {item} from {actor}": [
     "src/community/notification-text.jsx:264"
   ],
+  "Your account standing is now {level}: {reason}": [
+    "src/community/notification-text.jsx:266"
+  ],
   "Your account standing is now {level}.": [
-    "src/community/notification-text.jsx:265"
+    "src/community/notification-text.jsx:267"
   ],
   "A moderator hid {project}: {reason}": [
-    "src/community/notification-text.jsx:269"
+    "src/community/notification-text.jsx:271"
   ],
   "A moderator hid {project}.": [
-    "src/community/notification-text.jsx:270"
+    "src/community/notification-text.jsx:272"
   ],
   "A moderator hid your project: {reason}": [
-    "src/community/notification-text.jsx:273"
+    "src/community/notification-text.jsx:275"
   ],
   "A moderator hid your project.": [
-    "src/community/notification-text.jsx:274"
-  ],
-  "People think {project} uses AI. Add a label, or say it doesn't.": [
     "src/community/notification-text.jsx:276"
   ],
-  "People think your project uses AI. Add a label, or say it doesn't.": [
-    "src/community/notification-text.jsx:277"
+  "People think {project} uses AI. Add a label, or say it doesn't.": [
+    "src/community/notification-text.jsx:278"
   ],
-  "A moderator added an AI label to {project}.": [
+  "People think your project uses AI. Add a label, or say it doesn't.": [
     "src/community/notification-text.jsx:279"
   ],
-  "A moderator added an AI label to your project.": [
-    "src/community/notification-text.jsx:280"
+  "A moderator added an AI label to {project}.": [
+    "src/community/notification-text.jsx:281"
   ],
-  "A moderator restored {project}.": [
+  "A moderator added an AI label to your project.": [
     "src/community/notification-text.jsx:282"
   ],
+  "A moderator restored {project}.": [
+    "src/community/notification-text.jsx:284"
+  ],
   "A moderator restored your project.": [
-    "src/community/notification-text.jsx:283"
+    "src/community/notification-text.jsx:285"
   ],
   "A moderator sent you a message.": [
-    "src/community/notification-text.jsx:286"
+    "src/community/notification-text.jsx:288"
   ],
   "New announcement: {title}": [
-    "src/community/notification-text.jsx:287"
+    "src/community/notification-text.jsx:289"
   ],
-  "{actor} sent changes for {project} in PR #{pull}": [
+  "{actor} posted": [
+    "src/community/notification-text.jsx:291"
+  ],
+  "New post from MistWarp": [
     "src/community/notification-text.jsx:292"
   ],
-  "{actor} sent changes in PR #{pull}": [
-    "src/community/notification-text.jsx:293"
-  ],
-  "{actor} sent changes for {project}": [
-    "src/community/notification-text.jsx:296"
-  ],
-  "{actor} sent changes": [
+  "{actor} sent changes for {project} in PR #{pull}": [
     "src/community/notification-text.jsx:297"
   ],
-  "{actor} merged changes for {project} in PR #{pull}": [
+  "{actor} sent changes in PR #{pull}": [
+    "src/community/notification-text.jsx:298"
+  ],
+  "{actor} sent changes for {project}": [
     "src/community/notification-text.jsx:301"
   ],
-  "{actor} merged changes in PR #{pull}": [
+  "{actor} sent changes": [
     "src/community/notification-text.jsx:302"
   ],
-  "{actor} merged changes for {project}": [
-    "src/community/notification-text.jsx:305"
-  ],
-  "{actor} merged changes": [
+  "{actor} merged changes for {project} in PR #{pull}": [
     "src/community/notification-text.jsx:306"
   ],
-  "{actor} added {project} to {space}": [
-    "src/community/notification-text.jsx:308"
+  "{actor} merged changes in PR #{pull}": [
+    "src/community/notification-text.jsx:307"
   ],
-  "{actor} added a project to {space}": [
-    "src/community/notification-text.jsx:309"
-  ],
-  "{actor} commented on {space}": [
+  "{actor} merged changes for {project}": [
     "src/community/notification-text.jsx:310"
   ],
-  "{actor} invited you to curate {space}": [
+  "{actor} merged changes": [
     "src/community/notification-text.jsx:311"
   ],
-  "{actor} accepted your invitation to curate {space}": [
-    "src/community/notification-text.jsx:312"
-  ],
-  "{actor} declined your invitation to curate {space}": [
+  "{actor} added {project} to {space}": [
     "src/community/notification-text.jsx:313"
   ],
-  "{actor} removed you as a curator of {space}": [
+  "{actor} added a project to {space}": [
     "src/community/notification-text.jsx:314"
   ],
-  "{actor} invited you to judge {space}": [
+  "{actor} commented on {space}": [
     "src/community/notification-text.jsx:315"
   ],
-  "{actor} accepted your invitation to judge {space}": [
+  "{actor} invited you to curate {space}": [
     "src/community/notification-text.jsx:316"
   ],
-  "{actor} joined {space}": [
+  "{actor} accepted your invitation to curate {space}": [
     "src/community/notification-text.jsx:317"
   ],
-  "{actor} sent feedback for {project}": [
+  "{actor} declined your invitation to curate {space}": [
+    "src/community/notification-text.jsx:318"
+  ],
+  "{actor} removed you as a curator of {space}": [
     "src/community/notification-text.jsx:319"
   ],
-  "{actor} sent feedback for your project": [
+  "{actor} invited you to judge {space}": [
     "src/community/notification-text.jsx:320"
   ],
-  "{actor} rated your project {rating} out of 5": [
-    "src/community/notification-text.jsx:323"
+  "{actor} accepted your invitation to judge {space}": [
+    "src/community/notification-text.jsx:321"
   ],
-  "{actor} commented on {suggestion}": [
+  "{actor} joined {space}": [
+    "src/community/notification-text.jsx:322"
+  ],
+  "{actor} sent feedback for {project}": [
+    "src/community/notification-text.jsx:324"
+  ],
+  "{actor} sent feedback for your project": [
     "src/community/notification-text.jsx:325"
   ],
+  "{actor} rated your project {rating} out of 5": [
+    "src/community/notification-text.jsx:328"
+  ],
+  "{actor} commented on {suggestion}": [
+    "src/community/notification-text.jsx:330"
+  ],
   "{actor} commented on your suggestion": [
-    "src/community/notification-text.jsx:326"
+    "src/community/notification-text.jsx:331"
   ],
   "{className} will be deleted on {date} because no teacher has opened it for 11 months. Open the class to keep it.": [
-    "src/community/notification-text.jsx:329"
+    "src/community/notification-text.jsx:334"
   ],
   "{student} turned in {assignment}": [
-    "src/community/notification-text.jsx:333"
-  ],
-  "{student} turned in an assignment": [
-    "src/community/notification-text.jsx:337"
-  ],
-  "{student} moved to their own account from {className}": [
     "src/community/notification-text.jsx:338"
   ],
-  "You were added as a co-teacher of {className}": [
+  "{student} turned in an assignment": [
     "src/community/notification-text.jsx:342"
   ],
+  "{student} moved to their own account from {className}": [
+    "src/community/notification-text.jsx:343"
+  ],
+  "You were added as a co-teacher of {className}": [
+    "src/community/notification-text.jsx:347"
+  ],
   "You are now the owner of {className}": [
-    "src/community/notification-text.jsx:345"
-  ],
-  "Your teacher returned {assignment}": [
-    "src/community/notification-text.jsx:349"
-  ],
-  "Your teacher returned your work": [
     "src/community/notification-text.jsx:350"
   ],
-  "{actor} {message}": [
+  "Your teacher returned {assignment}": [
     "src/community/notification-text.jsx:354"
   ],
-  "{actor} sent you a notification": [
+  "Your teacher returned your work": [
     "src/community/notification-text.jsx:355"
   ],
+  "{actor} {message}": [
+    "src/community/notification-text.jsx:359"
+  ],
+  "{actor} sent you a notification": [
+    "src/community/notification-text.jsx:360"
+  ],
   "{actor} {actions} your posts and projects": [
-    "src/community/notification-text.jsx:385"
-  ],
-  "{actor} {actions} {project}": [
-    "src/community/notification-text.jsx:387"
-  ],
-  "{actor} {actions} your project": [
-    "src/community/notification-text.jsx:389"
-  ],
-  "{actor} {actions} your projects": [
     "src/community/notification-text.jsx:390"
   ],
-  "{actor} {actions} your post": [
-    "src/community/notification-text.jsx:393"
+  "{actor} {actions} {project}": [
+    "src/community/notification-text.jsx:392"
   ],
-  "{actor} {actions} your posts": [
+  "{actor} {actions} your project": [
     "src/community/notification-text.jsx:394"
   ],
+  "{actor} {actions} your projects": [
+    "src/community/notification-text.jsx:395"
+  ],
+  "{actor} {actions} your post": [
+    "src/community/notification-text.jsx:398"
+  ],
+  "{actor} {actions} your posts": [
+    "src/community/notification-text.jsx:399"
+  ],
   "{actor} liked {count} of your posts": [
-    "src/community/notification-text.jsx:406"
+    "src/community/notification-text.jsx:411"
   ],
   "{actor} and {other} liked your posts": [
-    "src/community/notification-text.jsx:409"
-  ],
-  "{actor} and {count, plural, one {# other} other {# others}} liked your posts": [
-    "src/community/notification-text.jsx:410"
-  ],
-  "{actor} and {other} liked your post": [
     "src/community/notification-text.jsx:414"
   ],
-  "{actor} and {count, plural, one {# other} other {# others}} liked your post": [
+  "{actor} and {count, plural, one {# other} other {# others}} liked your posts": [
     "src/community/notification-text.jsx:415"
   ],
-  "{actor} reposted {count} of your posts": [
-    "src/community/notification-text.jsx:417"
+  "{actor} and {other} liked your post": [
+    "src/community/notification-text.jsx:419"
   ],
-  "{actor} and {other} reposted your posts": [
+  "{actor} and {count, plural, one {# other} other {# others}} liked your post": [
     "src/community/notification-text.jsx:420"
   ],
-  "{actor} and {count, plural, one {# other} other {# others}} reposted your posts": [
-    "src/community/notification-text.jsx:421"
+  "{actor} reposted {count} of your posts": [
+    "src/community/notification-text.jsx:422"
   ],
-  "{actor} and {other} reposted your post": [
+  "{actor} and {other} reposted your posts": [
     "src/community/notification-text.jsx:425"
   ],
-  "{actor} and {count, plural, one {# other} other {# others}} reposted your post": [
+  "{actor} and {count, plural, one {# other} other {# others}} reposted your posts": [
     "src/community/notification-text.jsx:426"
   ],
-  "{actor} pounced {count} of your posts": [
-    "src/community/notification-text.jsx:428"
+  "{actor} and {other} reposted your post": [
+    "src/community/notification-text.jsx:430"
   ],
-  "{actor} and {other} pounced your posts": [
+  "{actor} and {count, plural, one {# other} other {# others}} reposted your post": [
     "src/community/notification-text.jsx:431"
   ],
-  "{actor} and {count, plural, one {# other} other {# others}} pounced your posts": [
-    "src/community/notification-text.jsx:432"
+  "{actor} pounced {count} of your posts": [
+    "src/community/notification-text.jsx:433"
   ],
-  "{actor} and {other} pounced your post": [
+  "{actor} and {other} pounced your posts": [
     "src/community/notification-text.jsx:436"
   ],
-  "{actor} and {count, plural, one {# other} other {# others}} pounced your post": [
+  "{actor} and {count, plural, one {# other} other {# others}} pounced your posts": [
     "src/community/notification-text.jsx:437"
   ],
-  "{actor} and {other} followed you": [
-    "src/community/notification-text.jsx:439"
+  "{actor} and {other} pounced your post": [
+    "src/community/notification-text.jsx:441"
   ],
-  "{actor} and {count, plural, one {# other} other {# others}} followed you": [
-    "src/community/notification-text.jsx:440"
-  ],
-  "{actor} and {other} joined {space}": [
+  "{actor} and {count, plural, one {# other} other {# others}} pounced your post": [
     "src/community/notification-text.jsx:442"
   ],
-  "{actor} and {count, plural, one {# other} other {# others}} joined {space}": [
-    "src/community/notification-text.jsx:443"
+  "{actor} and {other} followed you": [
+    "src/community/notification-text.jsx:444"
   ],
-  "{actor} loved {count} of your projects": [
+  "{actor} and {count, plural, one {# other} other {# others}} followed you": [
     "src/community/notification-text.jsx:445"
   ],
-  "{actor} and {other} loved your projects": [
+  "{actor} and {other} joined {space}": [
+    "src/community/notification-text.jsx:447"
+  ],
+  "{actor} and {count, plural, one {# other} other {# others}} joined {space}": [
     "src/community/notification-text.jsx:448"
   ],
-  "{actor} and {count, plural, one {# other} other {# others}} loved your projects": [
-    "src/community/notification-text.jsx:449"
+  "{actor} loved {count} of your projects": [
+    "src/community/notification-text.jsx:450"
   ],
-  "{actor} and {other} loved {project}": [
+  "{actor} and {other} loved your projects": [
+    "src/community/notification-text.jsx:453"
+  ],
+  "{actor} and {count, plural, one {# other} other {# others}} loved your projects": [
     "src/community/notification-text.jsx:454"
   ],
-  "{actor} and {count, plural, one {# other} other {# others}} loved {project}": [
-    "src/community/notification-text.jsx:455"
-  ],
-  "{actor} and {other} loved your project": [
+  "{actor} and {other} loved {project}": [
     "src/community/notification-text.jsx:459"
   ],
-  "{actor} and {count, plural, one {# other} other {# others}} loved your project": [
+  "{actor} and {count, plural, one {# other} other {# others}} loved {project}": [
     "src/community/notification-text.jsx:460"
   ],
-  "{count} of your posts passed new view counts": [
-    "src/community/notification-text.jsx:466"
+  "{actor} and {other} loved your project": [
+    "src/community/notification-text.jsx:464"
   ],
-  "Liked your post": [
+  "{actor} and {count, plural, one {# other} other {# others}} loved your project": [
+    "src/community/notification-text.jsx:465"
+  ],
+  "{count} of your posts passed new view counts": [
     "src/community/notification-text.jsx:471"
   ],
+  "Liked your post": [
+    "src/community/notification-text.jsx:476"
+  ],
   "Pounced your post": [
-    "src/community/notification-text.jsx:472"
+    "src/community/notification-text.jsx:477"
   ],
   "Reposted your post": [
-    "src/community/notification-text.jsx:473"
+    "src/community/notification-text.jsx:478"
   ],
   "Replied to your post": [
-    "src/community/notification-text.jsx:474"
+    "src/community/notification-text.jsx:479"
   ],
   "Loved {project}": [
-    "src/community/notification-text.jsx:475"
+    "src/community/notification-text.jsx:480"
   ],
   "Loved your project": [
-    "src/community/notification-text.jsx:475"
+    "src/community/notification-text.jsx:480"
   ],
   "Commented on {project}": [
-    "src/community/notification-text.jsx:476"
+    "src/community/notification-text.jsx:481"
   ],
   "Commented on your project": [
-    "src/community/notification-text.jsx:476"
+    "src/community/notification-text.jsx:481"
   ],
   "Remixed {project}": [
-    "src/community/notification-text.jsx:477"
+    "src/community/notification-text.jsx:482"
   ],
   "Remixed your project": [
-    "src/community/notification-text.jsx:477"
+    "src/community/notification-text.jsx:482"
   ],
   "Passed {count, plural, one {# view} other {# views}}": [
-    "src/community/notification-text.jsx:478"
+    "src/community/notification-text.jsx:483"
   ],
   "Could not load this profile.": [
     "src/community/pages/Account.jsx:44",
@@ -5982,8 +5984,8 @@
   "Users": [
     "src/community/pages/Admin.jsx:37",
     "src/community/pages/admin/StatsOverview.jsx:266",
-    "src/community/pages/admin/StatsOverview.jsx:492",
-    "src/community/pages/admin/StatsOverview.jsx:527",
+    "src/community/pages/admin/StatsOverview.jsx:491",
+    "src/community/pages/admin/StatsOverview.jsx:526",
     "src/community/pages/admin/UserManager.jsx:67",
     "src/community/pages/admin/UserManager.jsx:91"
   ],
@@ -7465,7 +7467,7 @@
   ],
   "Nothing here yet.": [
     "src/community/pages/Explore.jsx:310",
-    "src/community/pages/Notifications.jsx:724"
+    "src/community/pages/Notifications.jsx:727"
   ],
   "See everything": [
     "src/community/pages/Explore.jsx:313"
@@ -7844,7 +7846,7 @@
     "src/community/pages/ManageSpace.jsx:765",
     "src/community/pages/ManageSpace.jsx:796",
     "src/community/pages/ManageSpace.jsx:811",
-    "src/community/pages/News.jsx:279",
+    "src/community/pages/News.jsx:293",
     "src/community/pages/admin/AdminsSection.jsx:42"
   ],
   "No judges have accepted yet.": [
@@ -8045,97 +8047,106 @@
     "src/community/pages/MyStuff.jsx:1363"
   ],
   "Add at least two poll options.": [
-    "src/community/pages/News.jsx:115"
+    "src/community/pages/News.jsx:116"
   ],
   "Add both a button label and a valid https:// or internal / link.": [
-    "src/community/pages/News.jsx:119"
+    "src/community/pages/News.jsx:120"
+  ],
+  "Could not save update.": [
+    "src/community/pages/News.jsx:139"
   ],
   "You do not have access to news management.": [
-    "src/community/pages/News.jsx:157"
+    "src/community/pages/News.jsx:153"
   ],
   "Manage news": [
-    "src/community/pages/News.jsx:166"
+    "src/community/pages/News.jsx:162"
   ],
-  "Write, update, and review the performance of MistWarp posts.": [
+  "News": [
+    "src/community/pages/News.jsx:162"
+  ],
+  "Review and archive older MistWarp news posts.": [
+    "src/community/pages/News.jsx:163"
+  ],
+  "Archived product updates, releases, and notes from MistWarp.": [
+    "src/community/pages/News.jsx:164"
+  ],
+  "View archive": [
     "src/community/pages/News.jsx:167"
   ],
-  "Product updates, releases, and notes from MistWarp.": [
-    "src/community/pages/News.jsx:168"
+  "Go to Home": [
+    "src/community/pages/News.jsx:178"
   ],
-  "New post": [
-    "src/community/pages/News.jsx:173",
-    "src/community/pages/Posts.jsx:168",
-    "src/community/pages/Posts.jsx:185"
+  "View {value1}": [
+    "src/community/pages/News.jsx:179"
   ],
-  "View blog": [
-    "src/community/pages/News.jsx:176"
+  "News posts are being phased out. Post new announcements as {value1} from Home so they go to everyone's inbox.": [
+    "src/community/pages/News.jsx:186"
   ],
-  "Manage posts": [
-    "src/community/pages/News.jsx:176"
+  "News posts are being phased out. Announcements from {value1} now appear on Home and in your notifications.": [
+    "src/community/pages/News.jsx:191"
   ],
   "Edit blog post": [
-    "src/community/pages/News.jsx:188"
+    "src/community/pages/News.jsx:202"
   ],
   "New blog post": [
-    "src/community/pages/News.jsx:188"
+    "src/community/pages/News.jsx:202"
   ],
   "Write": [
-    "src/community/pages/News.jsx:194"
+    "src/community/pages/News.jsx:208"
   ],
   "Update title": [
-    "src/community/pages/News.jsx:204"
+    "src/community/pages/News.jsx:218"
   ],
   "*Nothing to preview yet.*": [
-    "src/community/pages/News.jsx:212"
-  ],
-  "Write in Markdown…": [
-    "src/community/pages/News.jsx:217"
-  ],
-  "Post type": [
     "src/community/pages/News.jsx:226"
   ],
-  "Button label": [
+  "Write in Markdown…": [
+    "src/community/pages/News.jsx:231"
+  ],
+  "Post type": [
     "src/community/pages/News.jsx:240"
   ],
+  "Button label": [
+    "src/community/pages/News.jsx:254"
+  ],
   "Read more": [
-    "src/community/pages/News.jsx:245"
+    "src/community/pages/News.jsx:259"
   ],
   "Button link": [
-    "src/community/pages/News.jsx:250"
+    "src/community/pages/News.jsx:264"
   ],
   "https:// or /project/...": [
-    "src/community/pages/News.jsx:255"
+    "src/community/pages/News.jsx:269"
   ],
   "Poll options": [
-    "src/community/pages/News.jsx:262"
+    "src/community/pages/News.jsx:276"
   ],
   "Posting…": [
-    "src/community/pages/News.jsx:299",
+    "src/community/pages/News.jsx:313",
     "src/community/pages/PullRequest.jsx:808",
     "src/community/pages/Roadmap.jsx:500",
     "src/community/pages/project/IssueThread.jsx:275"
   ],
   "Publish post": [
-    "src/community/pages/News.jsx:300"
+    "src/community/pages/News.jsx:314"
   ],
   "Show archived posts": [
-    "src/community/pages/News.jsx:322"
+    "src/community/pages/News.jsx:336"
   ],
   "News posts": [
-    "src/community/pages/News.jsx:323",
-    "src/community/pages/admin/StatsOverview.jsx:312"
+    "src/community/pages/News.jsx:337"
   ],
   "Published": [
-    "src/community/pages/News.jsx:326"
+    "src/community/pages/News.jsx:340"
   ],
   "Performance": [
-    "src/community/pages/News.jsx:327"
+    "src/community/pages/News.jsx:341"
   ],
   "No updates yet": [
-    "src/community/pages/News.jsx:375"
+    "src/community/pages/News.jsx:389"
   ],
   "Posts from MistWarp will show up here.": [
-    "src/community/pages/News.jsx:376"
+    "src/community/pages/News.jsx:390"
   ],
   "Copy this link": [
     "src/community/pages/NewsPost.jsx:34"
@@ -8163,46 +8174,46 @@
     "src/community/pages/NotFound.jsx:21"
   ],
   "All": [
-    "src/community/pages/Notifications.jsx:115",
+    "src/community/pages/Notifications.jsx:117",
     "src/community/pages/Search.jsx:231",
     "src/community/pages/admin/ErrorManager.jsx:214"
   ],
   "Mentions": [
-    "src/community/pages/Notifications.jsx:116"
+    "src/community/pages/Notifications.jsx:118"
   ],
   "Claw": [
-    "src/community/pages/Notifications.jsx:117"
+    "src/community/pages/Notifications.jsx:119"
   ],
   "{message} in #{channel}": [
-    "src/community/pages/Notifications.jsx:355"
+    "src/community/pages/Notifications.jsx:357"
   ],
   "Hide details": [
-    "src/community/pages/Notifications.jsx:459",
-    "src/community/pages/Notifications.jsx:527",
-    "src/community/pages/Notifications.jsx:557"
+    "src/community/pages/Notifications.jsx:462",
+    "src/community/pages/Notifications.jsx:530",
+    "src/community/pages/Notifications.jsx:560"
   ],
   "Show all {count}": [
-    "src/community/pages/Notifications.jsx:460",
-    "src/community/pages/Notifications.jsx:528",
-    "src/community/pages/Notifications.jsx:558"
+    "src/community/pages/Notifications.jsx:463",
+    "src/community/pages/Notifications.jsx:531",
+    "src/community/pages/Notifications.jsx:561"
   ],
   "Sign in to see your notifications.": [
-    "src/community/pages/Notifications.jsx:693"
+    "src/community/pages/Notifications.jsx:696"
   ],
   "Change preferences": [
-    "src/community/pages/Notifications.jsx:732"
+    "src/community/pages/Notifications.jsx:735"
   ],
   "Your notification preferences hide all current activity.": [
-    "src/community/pages/Notifications.jsx:736"
+    "src/community/pages/Notifications.jsx:739"
   ],
   "Nothing yet": [
-    "src/community/pages/Notifications.jsx:741"
+    "src/community/pages/Notifications.jsx:744"
   ],
   "Replies, comments, loves and new followers show up here.": [
-    "src/community/pages/Notifications.jsx:742"
+    "src/community/pages/Notifications.jsx:745"
   ],
   "Some activity may be missing.": [
-    "src/community/pages/Notifications.jsx:771"
+    "src/community/pages/Notifications.jsx:774"
   ],
   "Organisation not found.": [
     "src/community/pages/Org.jsx:90"
@@ -8316,7 +8327,7 @@
   ],
   "All time": [
     "src/community/pages/PaidPerks.jsx:37",
-    "src/community/pages/admin/StatsOverview.jsx:443"
+    "src/community/pages/admin/StatsOverview.jsx:442"
   ],
   "Included": [
     "src/community/pages/PaidPerks.jsx:53"
@@ -8485,6 +8496,10 @@
   ],
   "For you": [
     "src/community/pages/Posts.jsx:142"
+  ],
+  "New post": [
+    "src/community/pages/Posts.jsx:168",
+    "src/community/pages/Posts.jsx:185"
   ],
   "Search posts": [
     "src/community/pages/Posts.jsx:190"
@@ -10913,228 +10928,228 @@
     "src/community/pages/admin/StatsOverview.jsx:311"
   ],
   "Visitor funnel": [
-    "src/community/pages/admin/StatsOverview.jsx:324"
+    "src/community/pages/admin/StatsOverview.jsx:323"
   ],
   "Anonymous daily counts from mistwarp.org browsers with analytics on. Signed-in accounts under 18, students and Do Not Track browsers are not counted.": [
-    "src/community/pages/admin/StatsOverview.jsx:325"
+    "src/community/pages/admin/StatsOverview.jsx:324"
   ],
   "Project page views": [
-    "src/community/pages/admin/StatsOverview.jsx:329"
+    "src/community/pages/admin/StatsOverview.jsx:328"
   ],
   "{value1} while signed out": [
-    "src/community/pages/admin/StatsOverview.jsx:331"
+    "src/community/pages/admin/StatsOverview.jsx:330"
   ],
   "Returning visits": [
-    "src/community/pages/admin/StatsOverview.jsx:334"
+    "src/community/pages/admin/StatsOverview.jsx:333"
   ],
   "{value1} visits in all": [
-    "src/community/pages/admin/StatsOverview.jsx:336"
+    "src/community/pages/admin/StatsOverview.jsx:335"
   ],
   "Visits reaching a second project": [
-    "src/community/pages/admin/StatsOverview.jsx:339"
+    "src/community/pages/admin/StatsOverview.jsx:338"
   ],
   "{value1} reached five or more": [
-    "src/community/pages/admin/StatsOverview.jsx:341"
+    "src/community/pages/admin/StatsOverview.jsx:340"
   ],
   "More like this clicks": [
-    "src/community/pages/admin/StatsOverview.jsx:344"
+    "src/community/pages/admin/StatsOverview.jsx:343"
   ],
   "{value1} of project page views": [
-    "src/community/pages/admin/StatsOverview.jsx:346"
+    "src/community/pages/admin/StatsOverview.jsx:345"
   ],
   "Plays started": [
-    "src/community/pages/admin/StatsOverview.jsx:349"
+    "src/community/pages/admin/StatsOverview.jsx:348"
   ],
   "Includes restarts": [
-    "src/community/pages/admin/StatsOverview.jsx:351"
+    "src/community/pages/admin/StatsOverview.jsx:350"
   ],
   "Editor opened": [
-    "src/community/pages/admin/StatsOverview.jsx:354"
+    "src/community/pages/admin/StatsOverview.jsx:353"
   ],
   "Once per browser tab": [
-    "src/community/pages/admin/StatsOverview.jsx:356"
+    "src/community/pages/admin/StatsOverview.jsx:355"
   ],
   "Share opened": [
-    "src/community/pages/admin/StatsOverview.jsx:359"
+    "src/community/pages/admin/StatsOverview.jsx:358"
   ],
   "{value1} for a first save": [
-    "src/community/pages/admin/StatsOverview.jsx:361"
+    "src/community/pages/admin/StatsOverview.jsx:360"
   ],
   "Sign-in prompts": [
-    "src/community/pages/admin/StatsOverview.jsx:364"
+    "src/community/pages/admin/StatsOverview.jsx:363"
   ],
   "{value1} from Remix": [
-    "src/community/pages/admin/StatsOverview.jsx:366"
+    "src/community/pages/admin/StatsOverview.jsx:365"
   ],
   "New accounts": [
-    "src/community/pages/admin/StatsOverview.jsx:369"
+    "src/community/pages/admin/StatsOverview.jsx:368"
   ],
   "{value1} sign-ins": [
-    "src/community/pages/admin/StatsOverview.jsx:371"
+    "src/community/pages/admin/StatsOverview.jsx:370"
   ],
   "Projects published": [
-    "src/community/pages/admin/StatsOverview.jsx:374",
-    "src/community/pages/admin/StatsOverview.jsx:396"
+    "src/community/pages/admin/StatsOverview.jsx:373",
+    "src/community/pages/admin/StatsOverview.jsx:395"
   ],
   "{value1} of Share opens": [
-    "src/community/pages/admin/StatsOverview.jsx:376"
+    "src/community/pages/admin/StatsOverview.jsx:375"
   ],
   "Remixes made": [
-    "src/community/pages/admin/StatsOverview.jsx:379"
+    "src/community/pages/admin/StatsOverview.jsx:378"
   ],
   "{value1} starter projects opened": [
-    "src/community/pages/admin/StatsOverview.jsx:381"
+    "src/community/pages/admin/StatsOverview.jsx:380"
   ],
   "Operational insights": [
-    "src/community/pages/admin/StatsOverview.jsx:391"
+    "src/community/pages/admin/StatsOverview.jsx:390"
   ],
   "Rates and averages that make the raw totals easier to judge.": [
-    "src/community/pages/admin/StatsOverview.jsx:392"
+    "src/community/pages/admin/StatsOverview.jsx:391"
   ],
   "{value1} of {value2} projects": [
-    "src/community/pages/admin/StatsOverview.jsx:398"
+    "src/community/pages/admin/StatsOverview.jsx:397"
   ],
   "95th percentile load, {value1} days": [
-    "src/community/pages/admin/StatsOverview.jsx:401"
+    "src/community/pages/admin/StatsOverview.jsx:400"
   ],
   "{value1} completed samples": [
-    "src/community/pages/admin/StatsOverview.jsx:403"
+    "src/community/pages/admin/StatsOverview.jsx:402"
   ],
   "Loads reaching start": [
-    "src/community/pages/admin/StatsOverview.jsx:406"
+    "src/community/pages/admin/StatsOverview.jsx:405"
   ],
   "{value1} starts from {value2} loads": [
-    "src/community/pages/admin/StatsOverview.jsx:408"
+    "src/community/pages/admin/StatsOverview.jsx:407"
   ],
   "Crashes per 100 loads": [
-    "src/community/pages/admin/StatsOverview.jsx:411"
+    "src/community/pages/admin/StatsOverview.jsx:410"
   ],
   "{value1} crashes recorded": [
-    "src/community/pages/admin/StatsOverview.jsx:413"
+    "src/community/pages/admin/StatsOverview.jsx:412"
   ],
   "Touch traffic": [
-    "src/community/pages/admin/StatsOverview.jsx:416"
+    "src/community/pages/admin/StatsOverview.jsx:415"
   ],
   "{value1} of {value2} device-tagged loads": [
-    "src/community/pages/admin/StatsOverview.jsx:418"
+    "src/community/pages/admin/StatsOverview.jsx:417"
   ],
   "Average project size": [
-    "src/community/pages/admin/StatsOverview.jsx:421"
+    "src/community/pages/admin/StatsOverview.jsx:420"
   ],
   "Across all projects": [
-    "src/community/pages/admin/StatsOverview.jsx:423"
+    "src/community/pages/admin/StatsOverview.jsx:422"
   ],
   "Views per project": [
-    "src/community/pages/admin/StatsOverview.jsx:426"
+    "src/community/pages/admin/StatsOverview.jsx:425"
   ],
   "{value1} views total": [
-    "src/community/pages/admin/StatsOverview.jsx:428"
+    "src/community/pages/admin/StatsOverview.jsx:427"
   ],
   "Loves per project": [
-    "src/community/pages/admin/StatsOverview.jsx:431"
+    "src/community/pages/admin/StatsOverview.jsx:430"
   ],
   "{value1} loves total": [
-    "src/community/pages/admin/StatsOverview.jsx:433"
+    "src/community/pages/admin/StatsOverview.jsx:432"
   ],
   "Projects remixed": [
-    "src/community/pages/admin/StatsOverview.jsx:436"
+    "src/community/pages/admin/StatsOverview.jsx:435"
   ],
   "{value1} remix projects": [
-    "src/community/pages/admin/StatsOverview.jsx:438"
+    "src/community/pages/admin/StatsOverview.jsx:437"
   ],
   "Recorded playtime": [
-    "src/community/pages/admin/StatsOverview.jsx:441"
+    "src/community/pages/admin/StatsOverview.jsx:440"
   ],
   "Trends": [
-    "src/community/pages/admin/StatsOverview.jsx:453"
+    "src/community/pages/admin/StatsOverview.jsx:452"
   ],
   "Dashed lines estimate today's UTC close from its current pace and the prior seven days.": [
-    "src/community/pages/admin/StatsOverview.jsx:454"
+    "src/community/pages/admin/StatsOverview.jsx:453"
   ],
   "Project load time, 95th percentile": [
-    "src/community/pages/admin/StatsOverview.jsx:458"
+    "src/community/pages/admin/StatsOverview.jsx:457"
   ],
   "95% of timed player loads each day finished within this time. Days without a sample appear as gaps.": [
-    "src/community/pages/admin/StatsOverview.jsx:459"
+    "src/community/pages/admin/StatsOverview.jsx:458"
   ],
   "Milliseconds": [
-    "src/community/pages/admin/StatsOverview.jsx:461"
+    "src/community/pages/admin/StatsOverview.jsx:460"
   ],
   "Project uploads": [
-    "src/community/pages/admin/StatsOverview.jsx:466"
+    "src/community/pages/admin/StatsOverview.jsx:465"
   ],
   "Projects created each day, including shared and unshared projects.": [
-    "src/community/pages/admin/StatsOverview.jsx:467"
+    "src/community/pages/admin/StatsOverview.jsx:466"
   ],
   "Project updates": [
-    "src/community/pages/admin/StatsOverview.jsx:473"
+    "src/community/pages/admin/StatsOverview.jsx:472"
   ],
   "Projects grouped by their latest edit date. Each project appears once.": [
-    "src/community/pages/admin/StatsOverview.jsx:474"
+    "src/community/pages/admin/StatsOverview.jsx:473"
   ],
   "Player loads": [
-    "src/community/pages/admin/StatsOverview.jsx:481"
+    "src/community/pages/admin/StatsOverview.jsx:480"
   ],
   "Completed loads from embedded MistWarp project players.": [
-    "src/community/pages/admin/StatsOverview.jsx:482"
+    "src/community/pages/admin/StatsOverview.jsx:481"
   ],
   "Loads": [
-    "src/community/pages/admin/StatsOverview.jsx:484",
-    "src/community/pages/admin/StatsOverview.jsx:527",
+    "src/community/pages/admin/StatsOverview.jsx:483",
+    "src/community/pages/admin/StatsOverview.jsx:526",
     "src/community/pages/manage/FeedbackTab.jsx:112"
   ],
   "New users": [
-    "src/community/pages/admin/StatsOverview.jsx:489"
+    "src/community/pages/admin/StatsOverview.jsx:488"
   ],
   "Accounts grouped by the date their MistWarp profile was created.": [
-    "src/community/pages/admin/StatsOverview.jsx:490"
+    "src/community/pages/admin/StatsOverview.jsx:489"
   ],
   "Current sessions by sign-in date": [
-    "src/community/pages/admin/StatsOverview.jsx:497"
+    "src/community/pages/admin/StatsOverview.jsx:496"
   ],
   "Unexpired sign-in sessions only. MistWarp removes sessions after seven days.": [
-    "src/community/pages/admin/StatsOverview.jsx:498"
+    "src/community/pages/admin/StatsOverview.jsx:497"
   ],
   "Sessions": [
-    "src/community/pages/admin/StatsOverview.jsx:500",
-    "src/community/pages/admin/StatsOverview.jsx:527"
+    "src/community/pages/admin/StatsOverview.jsx:499",
+    "src/community/pages/admin/StatsOverview.jsx:526"
   ],
   "Daily data": [
-    "src/community/pages/admin/StatsOverview.jsx:510"
+    "src/community/pages/admin/StatsOverview.jsx:509"
   ],
   "Exact values behind the charts. Load times only use completed loads with a recorded duration.": [
-    "src/community/pages/admin/StatsOverview.jsx:511"
+    "src/community/pages/admin/StatsOverview.jsx:510"
   ],
   "Hide data": [
-    "src/community/pages/admin/StatsOverview.jsx:515"
+    "src/community/pages/admin/StatsOverview.jsx:514"
   ],
   "View data": [
-    "src/community/pages/admin/StatsOverview.jsx:515"
+    "src/community/pages/admin/StatsOverview.jsx:514"
   ],
   "Download CSV": [
-    "src/community/pages/admin/StatsOverview.jsx:519"
+    "src/community/pages/admin/StatsOverview.jsx:518"
   ],
   "Uploads": [
-    "src/community/pages/admin/StatsOverview.jsx:527"
+    "src/community/pages/admin/StatsOverview.jsx:526"
   ],
   "Updates": [
-    "src/community/pages/admin/StatsOverview.jsx:527"
+    "src/community/pages/admin/StatsOverview.jsx:526"
   ],
   "95th percentile load": [
-    "src/community/pages/admin/StatsOverview.jsx:527",
+    "src/community/pages/admin/StatsOverview.jsx:526",
     "src/community/pages/manage/FeedbackTab.jsx:115"
   ],
   "Samples": [
-    "src/community/pages/admin/StatsOverview.jsx:527"
+    "src/community/pages/admin/StatsOverview.jsx:526"
   ],
   "Starts": [
-    "src/community/pages/admin/StatsOverview.jsx:527"
+    "src/community/pages/admin/StatsOverview.jsx:526"
   ],
   "Crashes": [
-    "src/community/pages/admin/StatsOverview.jsx:527"
+    "src/community/pages/admin/StatsOverview.jsx:526"
   ],
   "No sample": [
-    "src/community/pages/admin/StatsOverview.jsx:530"
+    "src/community/pages/admin/StatsOverview.jsx:529"
   ],
   "{value1} composition": [
     "src/community/pages/admin/StorageBreakdown.jsx:32"

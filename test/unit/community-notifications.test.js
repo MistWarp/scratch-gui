@@ -292,4 +292,30 @@ describe('notification read state', () => {
         expect(wrapper.find('a[href="/news/n1"]')).toHaveLength(1);
         wrapper.unmount();
     });
+
+    test('renders MistWarp post announcements with their excerpt and links to the post', async () => {
+        markNotificationsRead.mockResolvedValue(false);
+        fetchNotifications.mockResolvedValue([{
+            id: 'mw-post-1',
+            type: 'mistwarp_post',
+            actor: 'MistWarp',
+            post_id: 'post_42',
+            preview: 'MistWarp 3.50 is out now!',
+            read: false,
+            created: Date.now()
+        }]);
+        const wrapper = render();
+
+        await act(async () => {
+            await Promise.resolve();
+            await Promise.resolve();
+        });
+        wrapper.update();
+
+        expect(wrapper.text()).toContain('MistWarp posted');
+        expect(wrapper.text()).toContain('MistWarp 3.50 is out now!');
+        expect(wrapper.find('a[href="/users/MistWarp"]')).toHaveLength(2);
+        expect(wrapper.find('a[href="/posts/post_42"]')).toHaveLength(1);
+        wrapper.unmount();
+    });
 });

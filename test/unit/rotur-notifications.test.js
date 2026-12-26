@@ -53,6 +53,12 @@ describe('Rotur notification visibility', () => {
             type: 'notification',
             platform_data: {source: 'mistwarp'}
         })).toBe(true);
+        expect(isVisibleNotification({
+            type: 'mistwarp_post',
+            platform: 'mistwarp',
+            actor: 'MistWarp',
+            platform_data: {type: 'mistwarp_post', actor: 'MistWarp', post_id: 'p1', preview: 'Hello'}
+        })).toBe(true);
     });
 
     test('hides OriginChats notifications', () => {
