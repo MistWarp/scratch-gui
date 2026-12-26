@@ -1,6 +1,7 @@
 import {FINAL_URL_HEADER, HEADER_PREFIX, PLAIN_HEADERS} from '../../../src/modules/player-relay/protocol';
 import {parseTarget, resolvesPublicly} from './target.js';
 
+const DECODED_BY_FETCH = ['br', 'gzip'];
 const MAX_REDIRECTS = 5;
 const HEADER_TIMEOUT_MS = 20000;
 export const USER_AGENT = 'Mozilla/5.0 (compatible; MistWarpPlayer/1.0; +https://mistwarp.org)';
@@ -126,7 +127,7 @@ const returnedResponse = (response, {url, readable, maxDownload}) => {
     if (length > maxDownload) throw new Refused('size');
     const uncounted = !response.body || length > 0;
     if (!uncounted) {
-        headers.delete('content-encoding');
+        if (DECODED_BY_FETCH.includes(headers.get('content-encoding'))) headers.delete('content-encoding');
         headers.delete('content-length');
     }
     return new Response(uncounted ? response.body : capped(response.body, maxDownload), {

@@ -1,6 +1,4 @@
-const PLAYER_FEATURES = [
-    'autoplay', 'camera', 'clipboard-read', 'clipboard-write', 'fullscreen', 'gamepad', 'geolocation', 'microphone'
-].join('; ');
+const PLAYER_FEATURES = 'autoplay; clipboard-write; fullscreen; gamepad';
 
 export const SHELL_PARAM = 'mw_framed';
 
@@ -46,6 +44,9 @@ const page = sandbox => `<!DOCTYPE html>
     });
     window.addEventListener('focus', function () {
         player.focus();
+    });
+    player.addEventListener('load', function () {
+        if (document.hasFocus()) player.focus();
     });
     document.body.append(player);
 }());

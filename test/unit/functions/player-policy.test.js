@@ -75,7 +75,9 @@ describe('the player\'s page rule', () => {
             next: () => Promise.resolve(new Response('player', {headers: {'content-type': 'text/html'}}))
         }).then(response => response.text());
         expect(await open('/embed?mw=1', 'document', 'none')).toContain("createElement('iframe')");
-        expect(await open('/embed?mw=1', 'iframe', 'cross-site')).toContain('mw_framed');
+        const shell = await open('/embed?mw=1', 'iframe', 'cross-site');
+        expect(shell).toContain('mw_framed');
+        expect(shell).not.toMatch(/geolocation|camera|microphone|clipboard-read/);
         expect(await open('/embed?mw=1', 'iframe', 'same-origin')).toBe('player');
         expect(await open('/embed?mw=1&mw_framed=1', 'iframe', 'cross-site')).toBe('player');
         expect(await open('/embed?mw=1', 'document', 'none', {})).toBe('player');

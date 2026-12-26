@@ -16,7 +16,7 @@
     "DAILY_PER_ADDRESS": "2000",
     "MAX_DOWNLOAD_MB": "50",
     "MAX_UPLOAD_MB": "10",
-    "MAX_SOCKET_MB": "100",
+    "MAX_SOCKET_MB": "32",
     "MAX_SOCKET_MINUTES": "240"
   },
   "durable_objects": {
