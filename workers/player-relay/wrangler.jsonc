@@ -3,6 +3,7 @@
   "name": "mistwarp-player-relay",
   "main": "src/index.js",
   "compatibility_date": "2026-04-28",
+  "compatibility_flags": ["global_fetch_strictly_public"],
   "routes": [{"pattern": "relay.mistwarp.org", "custom_domain": true}],
   "workers_dev": false,
   "preview_urls": false,
