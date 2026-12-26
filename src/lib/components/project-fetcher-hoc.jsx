@@ -60,7 +60,7 @@ import {
 } from '../community/api.js';
 import {hasBridge, bridgeFetch} from '../community/embed-bridge.js';
 import {isLockedPage} from '../../modules/extension-trust';
-import {playerSoundsFromParam} from '../../modules/player-sounds';
+import {playerSoundsFromParam, readPlayerSounds} from '../../modules/player-sounds';
 import {cachedFetchBuffer} from '../community/cached-fetch.js';
 import {createStarterProject, getStarter} from '../starter-projects.js';
 import defaultProjectData from '../default-project/project-data.js';
@@ -447,6 +447,9 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                                             project.assetsMirrorBase :
                                             null;
                                         storage.addMistWarpAssetStore(project.assetsBase, mirror);
+                                        if (this.props.isEmbedded && project.playerSounds) {
+                                            storage.setPlayerSounds(readPlayerSounds(project.playerSounds));
+                                        }
                                     }
                                     rememberPlatformProject(project, {resetSaveBase: true});
                                     await deleteRepo();

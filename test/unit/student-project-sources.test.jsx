@@ -215,6 +215,29 @@ describe('project sources for class accounts', () => {
         setPlayerSounds.mockRestore();
     });
 
+    test('an embed that asks MistWarp for the project gets the copies from the answer', async () => {
+        const setPlayerSounds = jest.spyOn(storage, 'setPlayerSounds').mockImplementation(() => null);
+        getEditorProject.mockResolvedValue({project: {
+            id: 'p1',
+            title: 'Song',
+            projectJsonUrl: 'https://api.mistwarp.org/p1.json',
+            assetsBase: 'https://api.mistwarp.org/assets',
+            playerSounds: {['a'.repeat(32)]: 'b'.repeat(32)}
+        }});
+        const open = async props => {
+            window.history.replaceState({}, '', '/embed?platform_project=p1');
+            const {instance, vm} = makeFetcher(props);
+            await instance.fetchProject('0', LoadingState.FETCHING_WITH_ID);
+            releaseHandoff(vm);
+        };
+        await open({});
+        expect(setPlayerSounds).not.toHaveBeenCalled();
+        await open({isEmbedded: true});
+        expect(setPlayerSounds).toHaveBeenCalledTimes(1);
+        expect(setPlayerSounds.mock.calls[0][0].size).toBe(1);
+        setPlayerSounds.mockRestore();
+    });
+
     test('an asset mirror that is not a web address is ignored', async () => {
         window.history.replaceState({}, '', '/embed?platform_project=p1' +
             '&project_url=https://api.mistwarp.org/p1.json&mw_assets=https://api.mistwarp.org/assets' +

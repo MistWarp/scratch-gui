@@ -101,14 +101,25 @@ class ErrorBoundary extends React.Component {
 
     // The editor's project title, rather than document.title which carries the app name.
     getProjectTitle () {
+        const title = this.getGuiState().projectTitle;
+        return typeof title === 'string' ? title : '';
+    }
+
+    getGuiState () {
         try {
-            const store = this.context && this.context.store;
-            const state = store && store.getState();
-            const title = state && state.scratchGui && state.scratchGui.projectTitle;
-            return typeof title === 'string' ? title : '';
+            return this.context.store.getState().scratchGui || {};
         } catch (e) {
-            return '';
+            return {};
         }
+    }
+
+    mayHoldSoundCopies () {
+        const {mode} = this.getGuiState();
+        return Boolean(mode && mode.isEmbedded);
+    }
+
+    canDownloadProject () {
+        return !this.mayHoldSoundCopies() && Boolean(getRecoverableVm());
     }
 
     handleDownloadProject () {
@@ -162,7 +173,7 @@ class ErrorBoundary extends React.Component {
                 <CrashMessageComponent
                     errorMessage={this.formatErrorMessage()}
                     downloadState={this.state.downloadState}
-                    onDownloadProject={getRecoverableVm() ? this.handleDownloadProject : null}
+                    onDownloadProject={this.canDownloadProject() ? this.handleDownloadProject : null}
                     onReload={this.handleReload}
                 />
             );

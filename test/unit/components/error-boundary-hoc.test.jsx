@@ -129,6 +129,26 @@ describe('ErrorBoundary', () => {
         }
     });
 
+    test('an embed offers no download, because it may be playing smaller copies of the sounds', () => {
+        window.vm = {runtime: {targets: [{}]}, saveProjectSb3: jest.fn()};
+        const embedStore = mockStore({
+            ...store.getState(),
+            scratchGui: {...store.getState().scratchGui, mode: {isEmbedded: true}}
+        });
+        const wrapper = mountWithIntl(
+            <Provider store={embedStore}><ErrorBoundary action="test"><ChildComponent /></ErrorBoundary></Provider>
+        );
+        try {
+            wrapper.find(ChildComponent).simulateError(new Error('boom'));
+            wrapper.update();
+            expect(wrapper.containsMatchingElement(<CrashMessageComponent />)).toBeTruthy();
+            expect(wrapper.find('button').filterWhere(node => /Download project/.test(node.text()))).toHaveLength(0);
+        } finally {
+            delete window.vm;
+            wrapper.unmount();
+        }
+    });
+
     test('renderFallback replaces the crash screen and can reset', () => {
         let shouldThrow = true;
         const Thrower = () => {
