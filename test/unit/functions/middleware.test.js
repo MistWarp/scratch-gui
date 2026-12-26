@@ -1103,6 +1103,7 @@ describe('the embed page has no access to the account', () => {
         const {result} = await embed(origin);
         const policy = result.headers.get('content-security-policy');
         expect(policy).toMatch(/^sandbox /);
+        expect(policy).toContain('allow-modals');
         expect(policy).toContain('allow-scripts');
         expect(policy).not.toContain('allow-same-origin');
         expect(result.headers.get('etag')).toBe('a');
