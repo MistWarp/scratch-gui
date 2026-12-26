@@ -95,7 +95,12 @@ const canTrustLoadedProject = vm => {
 const fetchHostsTrustedByUser = new Set();
 const embedHostsTrustedByUser = new Set();
 
-const isUntrustedPath = parsed => /^\/cdn-cgi\//i.test(parsed.pathname);
+const decodeAsciiEscapes = pathname => pathname.replace(
+    /%([0-7][0-9a-f])/gi,
+    (match, hex) => String.fromCharCode(parseInt(hex, 16))
+);
+
+const isUntrustedPath = parsed => /^[\\/]+cdn-cgi(?:[\\/]|$)/i.test(decodeAsciiEscapes(parsed.pathname));
 
 const isAlwaysTrustedForFetching = parsed => (
     isTrustedExtension(parsed.href) ||
@@ -104,13 +109,10 @@ const isAlwaysTrustedForFetching = parsed => (
     parsed.origin.endsWith('.turbowarp.xyz') ||
     parsed.origin === 'https://raw.githubusercontent.com' ||
     parsed.origin === 'https://gist.githubusercontent.com' ||
-    parsed.origin === 'https://api.github.com' ||
     parsed.origin === 'https://gitlab.com' ||
     parsed.origin.endsWith('.srht.site') ||
     parsed.origin.endsWith('.itch.io') ||
-    parsed.origin === 'https://api.gamejolt.com' ||
-    parsed.origin === 'https://httpbin.org' ||
-    parsed.origin === 'https://scratchdb.lefty.one'
+    parsed.origin === 'https://api.gamejolt.com'
 );
 
 const FETCHABLE_PROTOCOLS = ['http:', 'https:', 'data:', 'blob:', 'ws:', 'wss:'];
