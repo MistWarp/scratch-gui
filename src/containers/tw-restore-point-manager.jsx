@@ -34,6 +34,7 @@ import {trackDaily} from '../community/analytics.js';
 import log from '../lib/utils/log';
 import {sleep} from '../lib/utils/async.js';
 import downloadBlob from '../lib/utils/download-blob.js';
+import {makePortable} from '../lib/saved-sounds.js';
 import {projectFilename} from '../lib/utils/safe-filename.js';
 
 const SAVE_DELAY = 250;
@@ -310,8 +311,9 @@ export class TWRestorePointManager extends React.Component {
         };
 
         return RestorePointAPI.exportRestorePoint(id)
-            .then(result => {
-                downloadBlob(projectFilename(result.title, 'restore-point', 'sb3'), result.blob);
+            .then(async result => {
+                const project = await makePortable(result.blob);
+                downloadBlob(projectFilename(result.title, 'restore-point', 'sb3'), project);
                 removeFromExportingList();
             })
             .catch(error => {

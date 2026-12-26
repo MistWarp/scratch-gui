@@ -1,7 +1,15 @@
 import {SB3Downloader} from '../../../src/containers/sb3-downloader.jsx';
 import downloadBlob from '../../../src/lib/utils/download-blob';
+import {convertSoundsToWav} from '../../../src/lib/saved-sounds.js';
 
 jest.mock('../../../src/lib/utils/download-blob', () => jest.fn());
+jest.mock('../../../src/lib/saved-sounds.js', () => ({convertSoundsToWav: jest.fn()}));
+
+const opusHeader = new Uint8Array(40);
+opusHeader.set(new TextEncoder().encode('OggS'), 0);
+opusHeader[26] = 1;
+opusHeader.set(new TextEncoder().encode('OpusHead'), 28);
+const opusProject = {assets: [{data: opusHeader}]};
 
 const makeProps = overrides => ({
     canSaveProject: true,
@@ -13,6 +21,7 @@ const makeProps = overrides => ({
     onShowSaveErrorAlert: jest.fn(),
     onShowSaveSuccessAlert: jest.fn(),
     onShowSavingAlert: jest.fn(),
+    onShowSoundsNotConvertedAlert: jest.fn(),
     projectFilename: 'Project.sb3',
     saveProjectSb3: jest.fn(() => Promise.resolve(new Blob())),
     saveProjectSb3Stream: jest.fn(),
@@ -86,6 +95,36 @@ describe('SB3Downloader save results', () => {
         expect(props.onProjectUnchanged).not.toHaveBeenCalled();
         expect(props.onShowSaveSuccessAlert).not.toHaveBeenCalled();
         expect(props.onShowSaveErrorAlert).toHaveBeenCalledTimes(1);
+    });
+
+    test('a file with Opus sounds is converted before it is downloaded or written', async () => {
+        const converted = new Blob(['wav']);
+        convertSoundsToWav.mockResolvedValue(converted);
+        const writable = {close: jest.fn(() => Promise.resolve()), write: jest.fn(() => Promise.resolve())};
+        const props = makeProps({
+            vm: opusProject,
+            fileHandle: {createWritable: () => Promise.resolve(writable), name: 'Project.sb3'}
+        });
+        const downloader = new SB3Downloader(props);
+
+        await expect(downloader.downloadProject()).resolves.toBe(true);
+        expect(downloadBlob).toHaveBeenLastCalledWith('Project.sb3', converted);
+
+        await expect(downloader.saveToLastFile()).resolves.toBe(true);
+        expect(writable.write).toHaveBeenCalledWith(converted);
+        expect(writable.close).toHaveBeenCalledTimes(1);
+        expect(props.saveProjectSb3Stream).not.toHaveBeenCalled();
+        expect(props.onShowSoundsNotConvertedAlert).not.toHaveBeenCalled();
+    });
+
+    test('the project is still saved, with a warning, when its sounds cannot be converted', async () => {
+        convertSoundsToWav.mockRejectedValue(new Error('broken sound'));
+        const project = new Blob(['ogg']);
+        const props = makeProps({vm: opusProject, saveProjectSb3: () => Promise.resolve(project)});
+
+        await expect(new SB3Downloader(props).downloadProject()).resolves.toBe(true);
+        expect(downloadBlob).toHaveBeenLastCalledWith('Project.sb3', project);
+        expect(props.onShowSoundsNotConvertedAlert).toHaveBeenCalledTimes(1);
     });
 
     test('treats cancelling the file picker as an unsuccessful save without an error alert', async () => {

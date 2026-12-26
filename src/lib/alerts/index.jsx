@@ -155,6 +155,20 @@ const alerts = [
         level: AlertLevels.WARN
     },
     {
+        alertId: 'soundsNotConverted',
+        clearList: ['soundsNotConverted', 'twSaveToDiskSuccess'],
+        closeButton: true,
+        content: (
+            <FormattedMessage
+                // eslint-disable-next-line max-len
+                defaultMessage="The project was saved, but some sounds could not be converted for Scratch. It opens in MistWarp, but may not open in Scratch."
+                description="Shown when a saved project file still contains sounds in a format that Scratch rejects"
+                id="mw.alerts.soundsNotConverted"
+            />
+        ),
+        level: AlertLevels.WARN
+    },
+    {
         alertId: 'assetExportError',
         clearList: ['assetExportError'],
         closeButton: true,

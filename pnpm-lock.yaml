@@ -142,6 +142,9 @@ importers:
       keymirror:
         specifier: 0.1.1
         version: 0.1.1
+      libopus-wasm:
+        specifier: 0.5.1
+        version: 0.5.1
       lodash.bindall:
         specifier: 4.4.0
         version: 4.4.0
@@ -4650,6 +4653,10 @@ packages:
   levn@0.4.1:
     resolution: {integrity: sha512-+bT2uH4E5LGE7h/n3evcS/sQlJXCpIp6ym8OWJ5eV6+67Dsql/LaaT7qJBAt2rzfoa/5QBGBhxDix1dMt2kQKQ==}
     engines: {node: '>= 0.8.0'}
+
+  libopus-wasm@0.5.1:
+    resolution: {integrity: sha512-DmyPyqLm5Ziv7jr7lP5rKwNOKqhcXXpCYpJ9IhQTjZqfyyzd4VM0A7iaaeMF7jRv+Ok0+cMnKwGxnpYbDBslBg==}
+    engines: {node: '>=22'}
 
   lie@3.3.0:
     resolution: {integrity: sha512-UaiMJzeWRlEujzAuw5LokY1L5ecNQYZKfmyZ9L7wDHb/p5etKaxXhohBcrw0EYby+G/NA52vRSN4N39dxHAIwQ==}
@@ -11888,6 +11895,8 @@ snapshots:
     dependencies:
       prelude-ls: 1.2.1
       type-check: 0.4.0
+
+  libopus-wasm@0.5.1: {}
 
   lie@3.3.0:
     dependencies:

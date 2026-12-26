@@ -1,6 +1,6 @@
 {
   "name": "scratch-gui",
-  "version": "3.51.0",
+  "version": "3.52.0",
   "private": true,
   "description": "MistWarp editor, player, and community site",
   "author": "MistWarp contributors",
@@ -96,6 +96,7 @@
     "js-base64": "^3.7.8",
     "jsoneditor": "10.4.2",
     "keymirror": "0.1.1",
+    "libopus-wasm": "0.5.1",
     "lodash.bindall": "4.4.0",
     "lodash.debounce": "4.0.8",
     "lodash.defaultsdeep": "4.6.1",

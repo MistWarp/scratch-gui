@@ -3,6 +3,7 @@ import {
     abortEditorMerge,
     buildRepoZip,
     commitProject,
+    recallHistorySounds,
     createRepoBackup,
     collectExportableObjectOids,
     collectReachableObjectOids,
@@ -504,6 +505,7 @@ const packageMwp = async ({
     } else if (vm || sb3Files) {
         // A non-committing save still needs the current editor snapshot. Keep
         // HEAD and the index intact so these edits remain uncommitted on import.
+        if (!sb3Files) await recallHistorySounds(vm);
         await writeProjectToFractchTree({vm, sb3Files, fs: getFs().promises, dir: REPO_DIR});
     }
     return exportCurrentMwp(

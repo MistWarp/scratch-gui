@@ -22,6 +22,7 @@ import {SOUND_RECORDED_EVENT, uploadSounds} from '../lib/asset-upload.js';
 import errorBoundaryHOC from '../lib/components/error-boundary-hoc.jsx';
 import DragConstants from '../lib/constants/drag-constants';
 import downloadBlob from '../lib/utils/download-blob';
+import {makeSoundPortable} from '../lib/saved-sounds.js';
 import {projectFilename} from '../lib/utils/safe-filename.js';
 import {selectedIndexAfterDelete} from '../lib/utils/asset-selection.js';
 import SharedAudioContext from '../lib/audio/shared-audio-context.js';
@@ -161,11 +162,11 @@ class SoundTab extends React.Component {
         return true;
     }
 
-    handleExportSound (soundIndex) {
+    async handleExportSound (soundIndex) {
         try {
             const item = this.props.vm.editingTarget.sprite.sounds[soundIndex];
-            const blob = new Blob([item.asset.data], {type: item.asset.assetType.contentType});
-            downloadBlob(projectFilename(item.name, 'Sound', item.asset.dataFormat), blob);
+            const {blob, dataFormat} = await makeSoundPortable(item.asset);
+            downloadBlob(projectFilename(item.name, 'Sound', dataFormat), blob);
         } catch (error) {
             this.props.onShowExportError(error);
         }

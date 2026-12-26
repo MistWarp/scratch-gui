@@ -183,16 +183,20 @@ const prepareSparseProjectUpload = async (id, sb3Blob) => {
     const assetNames = Object.keys(source.files).filter(name => PROJECT_ASSET_NAME.test(name));
     const {missing, limits} = await checkProjectAssets(id, assetNames);
     const missingSet = new Set(missing);
-    const projectJson = await projectFile.async('uint8array');
-    const added = await Promise.all(assetNames.filter(name => missingSet.has(name))
+    const wanted = assetNames.filter(name => missingSet.has(name));
+    const {compressSb3Sounds} = await importWithRetry(() => import('../saved-sounds.js'));
+    const {'project.json': projectJson, ...sounds} =
+        await compressSb3Sounds(source, wanted.filter(name => name.endsWith('.wav')));
+    const others = await Promise.all(wanted.filter(name => !name.endsWith('.wav'))
         .map(async name => [name, await source.file(name).async('uint8array')]));
+    const added = {...sounds, ...Object.fromEntries(others)};
     const stored = assetNames.filter(name => !missingSet.has(name))
         .map(name => [name, Number(source.file(name)._data?.uncompressedSize) || 0]);
-    const sizes = {...Object.fromEntries(stored), ...fileSizes(Object.fromEntries(added))};
-    const tooLarge = uploadLimitError(projectJson, sizes, missing, limits);
+    const sizes = {...Object.fromEntries(stored), ...fileSizes(added)};
+    const tooLarge = uploadLimitError(projectJson, sizes, Object.keys(added), limits);
     if (tooLarge) throw tooLarge;
     const sparse = new JSZip();
-    [['project.json', projectJson], ...added].forEach(([name, data]) => {
+    Object.entries({'project.json': projectJson, ...added}).forEach(([name, data]) => {
         sparse.file(name, data, {
             compression: SPARSE_COMPRESSABLE.some(ext => name.endsWith(ext)) ? 'DEFLATE' : 'STORE'
         });
