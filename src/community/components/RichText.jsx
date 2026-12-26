@@ -6,18 +6,19 @@ import {pouncePostId} from '../claw-links.js';
 import loadProjectPreview from '../project-preview.js';
 import styles from './RichText.module.css';
 
-const MENTION = /^@[A-Za-z0-9][A-Za-z0-9_-]{0,19}$/;
+const MENTION = /@[A-Za-z0-9_](?:[A-Za-z0-9_.-]{0,18}[A-Za-z0-9_])?(?![A-Za-z0-9_-]|\.+[A-Za-z0-9_-])/;
+const FULL_MENTION = new RegExp(`^${MENTION.source}$`);
 const MARKDOWN_LINK = /^\[([^\]\n]{1,80})\]\((https?:\/\/[^\s)]+|\/[^\s)]*)\)$/;
 const TOKEN = new RegExp(
     '\\[[^\\]\\n]{1,80}\\]\\((?:https?:\\/\\/[^\\s)]+|\\/[^\\s)]*)\\)|' +
-    'https?:\\/\\/[^\\s]+|@[A-Za-z0-9][A-Za-z0-9_-]{0,19}',
+    `https?:\\/\\/[^\\s]+|${MENTION.source}`,
     'g'
 );
 const PUBLIC_ROUTES = [
     /^\/$/,
     /^\/explore\/?$/,
     /^\/project\/[A-Za-z0-9]+\/?$/,
-    /^\/users\/[A-Za-z0-9][A-Za-z0-9_-]{0,19}(?:\/(?:followers|following))?\/?$/,
+    /^\/users\/[A-Za-z0-9_][A-Za-z0-9_.-]{0,19}(?:\/(?:followers|following))?\/?$/,
     /^\/spaces\/?$/,
     /^\/spaces\/[A-Za-z0-9_-]+\/?$/,
     /^\/news(?:\/[A-Za-z0-9_-]+)?\/?$/,
@@ -134,14 +135,14 @@ const InternalLink = ({route, label}) => {
     if (project) return <ProjectLink id={project[1]} />;
     const space = route.match(/^\/spaces\/([A-Za-z0-9_-]+)\/?$/);
     if (space) return <SpaceLink id={space[1]} />;
-    const user = route.match(/^\/users\/([A-Za-z0-9][A-Za-z0-9_-]{0,19})\/?$/);
+    const user = route.match(/^\/users\/([A-Za-z0-9_][A-Za-z0-9_.-]{0,19})\/?$/);
     if (user) return <Link className={styles.mention} to={route}>@{user[1]}</Link>;
     return <Link className={styles.internalLink} to={route}>{route}</Link>;
 };
 
 const RichText = ({text}) => splitParts(String(text || ''))
     .map((part, index) => {
-        if (MENTION.test(part)) {
+        if (FULL_MENTION.test(part)) {
             return (
                 <Link
                     key={index}

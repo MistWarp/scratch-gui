@@ -29,9 +29,10 @@ const URGENT_REASONS = [
 ];
 const AI_REASON = {id: 'undisclosed_ai', label: 'Uses AI without saying so'};
 const ALL_REASONS = REASONS.concat(URGENT_REASONS, AI_REASON);
+const PROFILE_DETAILS_LIMIT = 1000 - Math.max(...ALL_REASONS.map(reason => reason.label.length)) - 2;
 let nextReportId = 0;
 
-const ReportModal = ({type, target, context, targetUser, canReportAi = false, onClose}) => {
+const ReportModal = ({type, target, context, targetUser, canReportAi = false, onClose, onReport}) => {
     const {text: communityText} = useCommunityText();
     const reasonLabels = {
         'Spam or misleading': communityText('Spam or misleading'),
@@ -56,6 +57,7 @@ const ReportModal = ({type, target, context, targetUser, canReportAi = false, on
     };
     const [reasonId, setReasonId] = useState(REASONS[0].id);
     const chosen = ALL_REASONS.find(item => item.id === reasonId) || REASONS[0];
+    const detailsLimit = onReport ? PROFILE_DETAILS_LIMIT : chosen === AI_REASON ? 500 : 1000;
     const urgent = URGENT_REASONS.includes(chosen);
     const aboutAi = chosen === AI_REASON;
     const reasons = canReportAi ? [...REASONS.slice(0, -1), AI_REASON, ...REASONS.slice(-1)] : REASONS;
@@ -88,7 +90,8 @@ const ReportModal = ({type, target, context, targetUser, canReportAi = false, on
         setError('');
         const reason = details.trim() ? `${chosen.label}: ${details.trim()}` : chosen.label;
         try {
-            if (aboutAi) await api.reportAi(target, aiUses, details.trim());
+            if (onReport) await onReport(reason);
+            else if (aboutAi) await api.reportAi(target, aiUses, details.trim());
             else await api.report(type, target, reason, context, targetUser, chosen.category);
             if (currentRequestKey.current === requestKey) setSent(true);
         } catch (e) {
@@ -175,7 +178,7 @@ const ReportModal = ({type, target, context, targetUser, canReportAi = false, on
                         className={styles.textarea}
                         value={details}
                         disabled={busy}
-                        maxLength={aboutAi ? 500 : 1000}
+                        maxLength={detailsLimit}
                         placeholder={communityText('Add anything that helps a moderator understand the problem.')}
                         onChange={e => setDetails(e.target.value)}
                     />
