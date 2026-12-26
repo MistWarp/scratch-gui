@@ -22,35 +22,15 @@ import {
     isProjectPromptBlocked
 } from '../../src/lib/project-prompt-blocking.js';
 import {RoturExtensionHost} from '../../src/containers/rotur-extension-host.jsx';
-import {projectSession} from '../../src/modules/project-session';
-
-const trustedVm = vm => {
-    projectSession(vm).projectTrusted = true;
-    return vm;
-};
 
 beforeEach(() => {
     localStorage.removeItem(BLOCKED_PROJECT_PROMPTS_KEY);
     sessionStorage.removeItem('mw:mistwarp-current-project');
 });
 
-test('trusted projects skip Rotur permission prompts', async () => {
+test('sensitive Rotur actions are confirmed', async () => {
     const host = new RoturExtensionHost({
-        vm: trustedVm({runtime: {}}),
-        projectTitle: 'Project'
-    });
-    host.acquireModalLock = jest.fn();
-
-    await expect(host.ensureConsent(['posts:create'], {name: 'Project'})).resolves.toBe(true);
-    await expect(host.ensureActivitySharing()).resolves.toBe(true);
-
-    expect(commitGrant).toHaveBeenCalledWith({name: ''}, ['posts:create']);
-    expect(host.acquireModalLock).not.toHaveBeenCalled();
-});
-
-test('trusted projects still confirm sensitive Rotur actions', async () => {
-    const host = new RoturExtensionHost({
-        vm: trustedVm({runtime: {}})
+        vm: {runtime: {}}
     });
     const showModal = jest.fn(() => Promise.resolve(true));
     host.acquireModalLock = jest.fn(() => Promise.resolve({showModal}));
@@ -79,7 +59,7 @@ test('authenticated reads expand scopes without prompting', async () => {
         authenticatedOnly: true
     })).resolves.toBe(true);
 
-    expect(commitGrant).toHaveBeenCalledWith({name: ''}, ['account:view']);
+    expect(commitGrant).toHaveBeenCalledWith(expect.objectContaining({name: ''}), ['account:view']);
     expect(host.acquireModalLock).not.toHaveBeenCalled();
 });
 
@@ -135,7 +115,7 @@ test('blocked projects cannot reopen Rotur prompts', async () => {
 
 test('clears project activities when the editor host unmounts', async () => {
     const host = new RoturExtensionHost({
-        vm: {runtime: {}},
+        vm: {on: jest.fn(), off: jest.fn(), runtime: {}},
         projectTitle: 'Project'
     });
 
@@ -148,7 +128,7 @@ test('clears project activities when the editor host unmounts', async () => {
 test('clears project activities when the editor loads another project', async () => {
     sessionStorage.removeItem('mw:mistwarp-current-project');
     const host = new RoturExtensionHost({
-        vm: {runtime: {}},
+        vm: {on: jest.fn(), off: jest.fn(), runtime: {}},
         projectTitle: 'First project'
     });
     host.componentDidMount();
@@ -157,5 +137,20 @@ test('clears project activities when the editor loads another project', async ()
     host.props = {...host.props, projectTitle: 'Second project'};
     host.componentDidUpdate();
 
+    expect(callRotur).toHaveBeenLastCalledWith('socket.removeActivity', ['first-project']);
+});
+
+test('a project with the same title is still another project', async () => {
+    const host = new RoturExtensionHost({
+        vm: {on: jest.fn(), off: jest.fn(), runtime: {projectName: 'Same'}},
+        projectTitle: 'Same'
+    });
+    host.componentDidMount();
+    const first = host.grantMeta();
+    await host.activityScope.call('socket.addActivity', [{id: 'first-project'}]);
+    host.handleProjectLoading({stage: 'parsing'});
+    expect(host.grantMeta()).toEqual(first);
+    host.handleProjectLoading({stage: 'building'});
+    expect(host.grantMeta().session).not.toBe(first.session);
     expect(callRotur).toHaveBeenLastCalledWith('socket.removeActivity', ['first-project']);
 });

@@ -203,6 +203,20 @@ test('a host who opens another project sends it to everyone', async () => {
     await same(host, guest);
 });
 
+test('JavaScript stays off when the host opens another project during a session', async () => {
+    const {host, guest} = await joinPair();
+    host.vm.extensionManager.setProjectCodeAllowed(true);
+    const other = makeVM();
+    other.runtime.targets[1].sprite.name = 'Replacement';
+    const project = await other.saveProjectSb3('arraybuffer');
+    other.quit();
+    await host.vm.loadProject(project);
+    expect(host.vm.extensionManager.projectCodeAllowed).toBe(false);
+    await expect(host.service._loadExtension('foo', {url: 'patching'})).resolves.toBe(false);
+    expect(host.vm.extensionManager.isExtensionLoaded('patching')).toBe(false);
+    await until(() => guest.vm.runtime.targets.some(target => target.getName() === 'Replacement'));
+});
+
 test('a host who opens another project while offline sends it once they are back', async () => {
     const {host, guest} = await joinPair();
     const other = makeVM();

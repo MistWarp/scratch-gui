@@ -1,4 +1,6 @@
-import {isGalleryUrl as isGalleryExtensionUrl} from '../modules/extension-trust';
+import {
+    isGalleryUrl as isGalleryExtensionUrl, isReviewedUrl as isReviewedExtensionUrl
+} from '../modules/extension-trust';
 
 /**
  * Rotur's own Scratch extensions, built from rotur-sdk and served from rotur.dev/scratch.
@@ -24,10 +26,10 @@ const isRoturScratchExtensionUrl = url => {
 };
 
 const isTrustedExtensionUrl = url => (
-    isGalleryExtensionUrl(url) ||
+    isReviewedExtensionUrl(url) ||
     isRoturScratchExtensionUrl(url) ||
     url.startsWith('http://localhost:8000/')
 );
 
-export {isGalleryExtensionUrl, isRoturScratchExtensionUrl};
+export {isGalleryExtensionUrl, isReviewedExtensionUrl, isRoturScratchExtensionUrl};
 export default isTrustedExtensionUrl;

@@ -293,7 +293,7 @@ const SBFileUploaderHOC = function (WrappedComponent) {
                         this.props.vm.quit();
                         projectSession(this.props.vm).openedFrom = null;
                         await this.props.vm.loadProject(projectData, {
-                            mwCanTrustProject: true, skipGitImport: true, mwPreserveProjectSource: true
+                            skipGitImport: true, mwPreserveProjectSource: true
                         });
                         // SB files replacing an online project change its code, not its history.
                         if (!isMwp && !platform) await importRepoFromSb3(projectData);

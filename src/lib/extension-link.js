@@ -1,5 +1,8 @@
 import log from './utils/log';
-import {codeRunningExtension} from '../modules/extension-trust';
+import isTrustedExtensionUrl from './trusted-extension';
+import {isStudentSession} from './rotur/student-flag';
+import {codeRunningExtension, isLockedPage} from '../modules/extension-trust';
+import {PROJECT_CODE} from '../modules/extension-access';
 
 // The sandbox's own errors for a script it couldn't fetch or that never registered.
 const UNHELPED_BY_FULL_ACCESS =
@@ -26,51 +29,42 @@ const canOfferFullAccessFor = url => {
         !parsed.password;
 };
 
-/**
- * Loads the extensions a link names (?extension=). Some extensions need the page itself and
- * fail in the sandbox; the first of those may be offered full access, once per page, and only
- * when the editor isn't framed by another site or showing just the player, where a prompt
- * could be clicked for someone.
- * @param {string[]} urls The link's extension parameters
- * @param {object} options How to load them
- * @param {object} options.manager The VM's extension manager
- * @param {boolean} options.mayAskFullAccess Whether this page may ask at all
- * @param {Function} options.onError Called once for each extension that couldn't load
- * @returns {Promise<void>} Resolves when every extension has loaded or failed
- */
-const loadLinkedExtensions = (urls, {manager, mayAskFullAccess, onError}) => {
-    let offered = false;
+const failedForLackOfAccess = error => !UNHELPED_BY_FULL_ACCESS.test(String((error && error.message) || error));
+
+const offersFullAccess = (url, error) => typeof url === 'string' &&
+    !isLockedPage() &&
+    !isStudentSession() &&
+    !isTrustedExtensionUrl(url) &&
+    (url.startsWith('data:') || canOfferFullAccessFor(url)) &&
+    failedForLackOfAccess(error);
+
+const loadLinkedExtensions = (urls, {manager, onNeedsFullAccess, onError}) => {
     const security = manager.securityManager;
 
-    const offerFullAccess = async (url, error) => {
-        if (offered || !mayAskFullAccess || url === 'patching' || !canOfferFullAccessFor(url)) return false;
-        // A script that couldn't be fetched, or never registered, fails the same way unsandboxed.
-        if (UNHELPED_BY_FULL_ACCESS.test(String(error && error.message))) return false;
-        if (typeof security.canRetryUnsandboxed !== 'function') return false;
-        offered = true;
+    const lacksAccess = async (url, error) => {
+        if (!canOfferFullAccessFor(url) || !failedForLackOfAccess(error)) return false;
         const mode = await Promise.resolve(security.getSandboxMode(url)).catch(() => null);
         if (mode === 'unsandboxed') return false;
-        // It registered something before failing, so it's loaded (sandboxed) already.
-        if (manager.isExtensionURLLoaded && manager.isExtensionURLLoaded(url)) return false;
-        return Boolean(await security.canRetryUnsandboxed(url));
+        return !(manager.isExtensionURLLoaded && manager.isExtensionURLLoaded(url));
     };
 
-    return Promise.all([...new Set(urls)].map(url => {
-        const askFirst = url === 'patching' ? 'builtin:patching' : codeRunningExtension(url) && url;
-        const allowed = askFirst ?
-            Promise.resolve(security.canLoadExtensionFromProject(askFirst)) :
-            Promise.resolve(true);
-        return allowed
-            .then(ok => (ok ? manager.loadExtensionURL(url) : null))
-            .catch(async error => {
-                if (await offerFullAccess(url, error)) return manager.loadExtensionURL(url);
-                throw error;
-            })
-            .catch(error => {
-                log.error(`Could not load extension from URL parameter: ${url}`, error);
-                onError(error);
-            });
+    return Promise.all([...new Set(urls)].map(async url => {
+        const projectCode = url === 'patching' ? PROJECT_CODE : codeRunningExtension(url) && url;
+        try {
+            if (projectCode && !await security.canLoadExtensionFromProject(projectCode, {fromLink: true})) {
+                onNeedsFullAccess(projectCode);
+                return;
+            }
+            await manager.loadExtensionURL(url);
+        } catch (error) {
+            if (await lacksAccess(url, error)) {
+                onNeedsFullAccess(url);
+                return;
+            }
+            log.error(`Could not load extension from URL parameter: ${url}`, error);
+            onError(error);
+        }
     })).then(() => {});
 };
 
-export {canOfferFullAccessFor, loadLinkedExtensions};
+export {canOfferFullAccessFor, loadLinkedExtensions, offersFullAccess};

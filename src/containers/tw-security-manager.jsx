@@ -2,20 +2,24 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import {connect} from 'react-redux';
 import bindAll from 'lodash.bindall';
-import log from '../lib/utils/log.js';
 import SecurityManagerModal from '../components/tw-security-manager-modal/security-manager-modal.jsx';
+import FullAccessNotice from '../components/tw-security-manager-modal/full-access-notice.jsx';
 import SecurityModals from '../lib/constants/security-manager.js';
-import isTrustedExtensionUrl, {isGalleryExtensionUrl} from '../lib/trusted-extension.js';
-import {canOfferFullAccessFor} from '../lib/extension-link.js';
+import isTrustedExtensionUrl, {isGalleryExtensionUrl, isReviewedExtensionUrl} from '../lib/trusted-extension.js';
+import log from '../lib/utils/log.js';
+import {offersFullAccess} from '../lib/extension-link.js';
 import {getRememberedPlatformProjectState} from '../lib/community/publish.js';
 import {extensionSourceUrl, hashExtensionUrl} from '../lib/community/api.js';
 import {blockProjectPrompts, isProjectPromptBlocked} from '../lib/project-prompt-blocking.js';
 import {isStudentSession} from '../lib/rotur/student-flag.js';
-import {ACCOUNT_ORIGIN, isPlayerOrigin} from '../lib/account/origins.js';
+import {ACCOUNT_ORIGIN, EDITOR_ORIGIN, PLAYER_ORIGIN, isPlayerOrigin} from '../lib/account/origins.js';
 import {NEEDS_ISOLATION, extensionFreeGate} from '../modules/player-frame';
-import {projectSession} from '../modules/project-session';
+import {
+    PROJECT_CODE, canEmbedPage, canOpenPage, downloadAction, extensionAccess
+} from '../modules/extension-access';
 import {codeRunningExtension, isLockedPage} from '../modules/extension-trust';
-import {isRelayed, whenRelayReady} from '../modules/player-relay';
+import {whenRelayReady} from '../modules/player-relay';
+import {showStandardAlert} from '../reducers/alerts';
 
 /* eslint-disable require-atomic-updates */
 
@@ -66,35 +70,12 @@ const isPlatformTrustedExtension = async url => {
 const isTrustedExtension = url => {
     const platformProject = isPlatformProjectLoad() && getRememberedPlatformProjectState();
     if (platformProject && Array.isArray(platformProject.trustedExtensions)) {
-        return isGalleryExtensionUrl(url) || extensionsTrustedByUser.has(url);
+        return isReviewedExtensionUrl(url) || extensionsTrustedByUser.has(url);
     }
     return isTrustedExtensionUrl(url) || extensionsTrustedByUser.has(url);
 };
 
-const isOwnedPlatformProject = () => {
-    const project = getRememberedPlatformProjectState();
-    return Boolean(isPlatformProjectLoad() && project && project.isOwner === true);
-};
-
-const isLocalProjectUrl = url => {
-    try {
-        const parsed = new URL(url);
-        return ['http:', 'https:'].includes(parsed.protocol) &&
-            ['127.0.0.1', 'localhost'].includes(parsed.hostname);
-    } catch (e) {
-        return false;
-    }
-};
-
-const canTrustLoadedProject = vm => {
-    const projectUrl = typeof location === 'undefined' ?
-        null :
-        new URLSearchParams(location.search).get('project_url');
-    return isOwnedPlatformProject() || projectSession(vm).canTrustProject || isLocalProjectUrl(projectUrl);
-};
-
-const fetchHostsTrustedByUser = new Set();
-const embedHostsTrustedByUser = new Set();
+const runsProjectCode = url => url === PROJECT_CODE || codeRunningExtension(url) !== null;
 
 const decodeAsciiEscapes = pathname => pathname.replace(
     /%([0-7][0-9a-f])/gi,
@@ -116,8 +97,17 @@ const isAlwaysTrustedForFetching = parsed => (
     parsed.origin === 'https://api.gamejolt.com'
 );
 
+const TAB_COOLDOWN = 1000;
+let lastTab = -Infinity;
+
+const mayOpenTabs = () => {
+    if (!navigator.userActivation) return true;
+    if (!navigator.userActivation.isActive || performance.now() - lastTab < TAB_COOLDOWN) return false;
+    lastTab = performance.now();
+    return true;
+};
+
 const FETCHABLE_PROTOCOLS = ['http:', 'https:', 'data:', 'blob:', 'ws:', 'wss:'];
-const VISITABLE_PROTOCOLS = ['http:', 'https:', 'data:', 'blob:', 'mailto:', 'steam:', 'calculator:'];
 
 /**
  * @param {string} url Original URL string
@@ -140,12 +130,12 @@ const parseURL = (url, protocols) => {
 let allowedAudio = false;
 let allowedVideo = false;
 let allowedReadClipboard = false;
-let allowedNotify = false;
 let allowedGeolocation = false;
 
 const SECURITY_MANAGER_METHODS = [
     'getSandboxMode',
     'canLoadExtensionFromProject',
+    'canKeepExtension',
     'rewriteExtensionURL',
     'canFetch',
     'canOpenWindow',
@@ -158,21 +148,13 @@ const SECURITY_MANAGER_METHODS = [
     'canEmbed',
     'canDownload',
     'canCreateUnsandboxedExtension',
-    'canRunUnsandboxedFromFile',
-    'canRetryUnsandboxed'
+    'canRunUnsandboxedFromFile'
 ];
 
-const projectTrustedExtensionUrls = new Set();
-// Extensions a link loaded with full access after asking; they always run from that URL.
 const linkTrustedExtensionUrls = new Set();
 
-const withSecurityBypass = (method, implementation, allowAll) => (...args) => {
-    if (method === 'rewriteExtensionURL') return implementation(...args);
-    return allowAll(args) ? (method === 'getSandboxMode' ? 'unsandboxed' : true) : implementation(...args);
-};
-
 const isStudentGalleryExtension = url => typeof url === 'string' &&
-    isGalleryExtensionUrl(url) && !codeRunningExtension(url);
+    isReviewedExtensionUrl(url) && !codeRunningExtension(url);
 
 const denyForStudents = () => Promise.resolve(false);
 
@@ -182,13 +164,13 @@ const STUDENT_SECURITY_POLICY = {
         return Promise.reject(new Error(`Custom extensions are not available for class accounts: ${url}`));
     },
     canLoadExtensionFromProject: url => Promise.resolve(isStudentGalleryExtension(url)),
+    canKeepExtension: url => Promise.resolve(isStudentGalleryExtension(url)),
     canFetch: denyForStudents,
     canOpenWindow: denyForStudents,
     canRedirect: denyForStudents,
     canEmbed: denyForStudents,
     canGeolocate: denyForStudents,
-    canNotify: denyForStudents,
-    canRetryUnsandboxed: denyForStudents
+    canNotify: denyForStudents
 };
 
 const withStudentPolicy = (method, implementation) => (...args) => (
@@ -204,8 +186,10 @@ class TWSecurityManagerComponent extends React.Component {
             'handleAllowed',
             'handleBlocked',
             'handleDenied',
-            'handleLoadAll',
-            'handleProjectLoading'
+            'handleExtensionAdded',
+            'handleExtensionLoadError',
+            'handleProjectLoading',
+            'handleTurnOn'
         ]);
         bindAll(this, SECURITY_MANAGER_METHODS);
         this.nextModalCallbacks = [];
@@ -222,22 +206,23 @@ class TWSecurityManagerComponent extends React.Component {
         const vmSecurityManager = this.props.vm.extensionManager.securityManager;
         const propsSecurityManager = this.props.securityManager;
         for (const method of SECURITY_MANAGER_METHODS) {
-            vmSecurityManager[method] = withStudentPolicy(method, withSecurityBypass(
-                method,
-                propsSecurityManager[method] || this[method],
-                args => !isStudentSession() && this.isSecurityBypassed(method, args)
-            ));
+            vmSecurityManager[method] = withStudentPolicy(method, propsSecurityManager[method] || this[method]);
         }
         if (isPlayerOrigin()) {
             Object.assign(vmSecurityManager, extensionFreeGate(() => {
                 window.parent.postMessage({type: NEEDS_ISOLATION}, ACCOUNT_ORIGIN);
             }));
         }
+        if (!isLockedPage()) this.props.vm.extensionManager.setProjectCodeAllowed(false);
         this.props.vm.on('LOAD_PROGRESS', this.handleProjectLoading);
+        this.props.vm.on('EXTENSION_LOAD_ERROR', this.handleExtensionLoadError);
+        this.props.vm.on('EXTENSION_ADDED', this.handleExtensionAdded);
     }
 
     componentWillUnmount () {
         this.props.vm.off('LOAD_PROGRESS', this.handleProjectLoading);
+        this.props.vm.off('EXTENSION_LOAD_ERROR', this.handleExtensionLoadError);
+        this.props.vm.off('EXTENSION_ADDED', this.handleExtensionAdded);
     }
 
     // eslint-disable-next-line valid-jsdoc
@@ -245,7 +230,7 @@ class TWSecurityManagerComponent extends React.Component {
      * @returns {Promise<() => Promise<boolean>>} Resolves with a function that you can call to show the modal.
      * The resolved function returns a promise that resolves with true if the request was approved.
      */
-    async acquireModalLock (skipPrompt = () => false) {
+    async acquireModalLock () {
         // We need a two-step process for showing a modal so that we don't overwrite or overlap modals,
         // and so that multiple attempts to fetch resources from the same origin will all be allowed
         // with just one click. This means that some places have to wait until previous modals are
@@ -284,10 +269,6 @@ class TWSecurityManagerComponent extends React.Component {
                 releaseLock();
                 return false;
             }
-            if (skipPrompt()) {
-                releaseLock();
-                return true;
-            }
             const result = await new Promise(resolve => {
                 this.setState(oldState => ({
                     type,
@@ -304,22 +285,6 @@ class TWSecurityManagerComponent extends React.Component {
             showModal,
             releaseLock
         };
-    }
-
-    skipsPromptOnceTrusted (method, ...args) {
-        return () => !isStudentSession() && this.isSecurityBypassed(method, args);
-    }
-
-    isSecurityBypassed (method, args) {
-        if (
-            method === 'canCreateUnsandboxedExtension' ||
-            method === 'canRunUnsandboxedFromFile' ||
-            method === 'canRetryUnsandboxed'
-        ) return false;
-        if (!projectSession(this.props.vm).projectTrusted) return false;
-        if (method === 'canLoadExtensionFromProject') return false;
-        if (method === 'getSandboxMode') return projectTrustedExtensionUrls.has(args[0]);
-        return true;
     }
 
     canCreateUnsandboxedExtension () {
@@ -343,10 +308,6 @@ class TWSecurityManagerComponent extends React.Component {
         return allowed === true;
     }
 
-    isLoadAllActive (wholeProject) {
-        return wholeProject === true && projectSession(this.props.vm).projectTrusted;
-    }
-
     handleAllowed () {
         this.state.callback(true);
     }
@@ -360,23 +321,14 @@ class TWSecurityManagerComponent extends React.Component {
         this.state.callback(false);
     }
 
-    handleLoadAll () {
-        projectSession(this.props.vm).projectTrusted = true;
-        this.state.callback(true);
-    }
-
     handleProjectLoading ({stage}) {
         if (stage !== 'building') return;
-        projectSession(this.props.vm).projectTrusted = false;
+        extensionAccess(this.props.vm).beginProject();
         extensionsTrustedByUser.clear();
-        projectTrustedExtensionUrls.clear();
         platformProjectExtensionUrls.clear();
-        fetchHostsTrustedByUser.clear();
-        embedHostsTrustedByUser.clear();
         allowedAudio = false;
         allowedVideo = false;
         allowedReadClipboard = false;
-        allowedNotify = false;
         allowedGeolocation = false;
     }
 
@@ -384,172 +336,108 @@ class TWSecurityManagerComponent extends React.Component {
         return isProjectPromptBlocked({name: this.props.vm.runtime.projectName || ''});
     }
 
-    /**
-     * @param {string} url The extension's URL
-     * @returns {string} The VM worker mode to use
-     */
-    async getSandboxMode (url) {
-        await whenRelayReady();
-        if (isLockedPage() || await isPlatformTrustedExtension(url) || isTrustedExtension(url)) {
-            log.info(`Loading extension ${url} unsandboxed`);
-            return 'unsandboxed';
-        }
-        return 'iframe';
+    handleExtensionLoadError ({extensionID, url, error}) {
+        if (!offersFullAccess(url, error)) return;
+        extensionAccess(this.props.vm).withhold({url, name: extensionID});
     }
 
-    async rewriteExtensionURL (url) {
+    handleExtensionAdded ({id}) {
+        if (id !== 'patching' || this.props.vm.extensionManager.projectCodeAllowed !== false) return;
+        extensionAccess(this.props.vm).withhold({url: PROJECT_CODE});
+    }
+
+    async handleTurnOn (extension) {
+        const {url, fromLink} = extension;
+        const {vm} = this.props;
+        const manager = vm.extensionManager;
+        extensionAccess(vm).release(url);
+        if (url === PROJECT_CODE) {
+            manager.setProjectCodeAllowed(true);
+            if (!manager.isExtensionLoaded('patching')) manager.loadExtensionIdSync('patching');
+            return;
+        }
+        if (fromLink) linkTrustedExtensionUrls.add(url);
+        manuallyTrustExtension(url);
+        try {
+            await manager.loadExtensionURL(url);
+        } catch (error) {
+            log.error(error);
+            extensionAccess(vm).withhold(extension);
+            this.props.onExtensionLoadError();
+        }
+    }
+
+    usesPinnedCopy (url) {
         const project = isPlatformProjectLoad() && getRememberedPlatformProjectState();
-        if (
+        return Boolean(
             project &&
             project.id &&
             project.projectJsonUrl &&
             platformProjectExtensionUrls.has(url) &&
             !linkTrustedExtensionUrls.has(url) &&
             !isGalleryExtensionUrl(url)
-        ) {
-            const rewritten = await extensionSourceUrl(project, url);
-            return rewritten;
+        );
+    }
+
+    async getSandboxMode (url, options) {
+        await whenRelayReady();
+        if (isLockedPage()) return 'unsandboxed';
+        if (runsProjectCode(url)) {
+            return extensionAccess(this.props.vm).isWithheld(url) ? 'iframe' : 'unsandboxed';
         }
-        return url;
+        if (isTrustedExtension(url)) return 'unsandboxed';
+        const sameCode = url.startsWith('data:') ||
+            (this.usesPinnedCopy(url) && !(options && options.pinned === false));
+        return sameCode && await isPlatformTrustedExtension(url) ? 'unsandboxed' : 'iframe';
     }
 
-    handleChangeUnsandboxed (e) {
-        const checked = e.target.checked;
-        this.setState(oldState => ({
-            data: {
-                ...oldState.data,
-                unsandboxed: checked
-            }
-        }));
+    async rewriteExtensionURL (url) {
+        if (!this.usesPinnedCopy(url)) return url;
+        const rewritten = await extensionSourceUrl(getRememberedPlatformProjectState(), url);
+        return rewritten;
     }
 
-    /**
-     * @param {string} url The extension's URL
-     * @param {{wholeProject: boolean}} [options] Whether the URL is listed by a project being opened
-     * @returns {Promise<boolean>} Whether the extension can be loaded
-     */
-    async canLoadExtensionFromProject (url, options) {
+    canLoadExtensionFromProject (url, options) {
         const wholeProject = Boolean(options && options.wholeProject === true);
-        const allowProjectExtension = () => {
-            // Only extensions from a whole-project install were saved with the platform
-            // project and have a pinned server copy. Sprites imported afterwards
-            // (installTargets with wholeProject=false) must load from their original URL.
-            if (isPlatformProjectLoad() && wholeProject) {
-                platformProjectExtensionUrls.add(url);
-            }
-            if (this.isLoadAllActive(wholeProject)) {
-                projectTrustedExtensionUrls.add(url);
-            }
-            return true;
-        };
-        if (isLockedPage()) return allowProjectExtension();
-        const dangerousJs = codeRunningExtension(url);
-        if (await isPlatformTrustedExtension(url)) {
-            log.info(`Loading extension ${url} automatically`);
-            return allowProjectExtension();
-        }
-        if (!dangerousJs && isTrustedExtension(url)) {
-            log.info(`Loading extension ${url} automatically`);
-            return allowProjectExtension();
-        }
-        if (url === 'builtin:patching' || dangerousJs) {
-            const {showModal} = await this.acquireModalLock();
-            const allowed = await showModal(SecurityModals.LoadExtension, {
-                wholeProject,
+        if (!isLockedPage() && runsProjectCode(url)) {
+            extensionAccess(this.props.vm).withhold({
                 url,
-                dangerousBuiltin: !dangerousJs,
-                dangerousJs,
-                unsandboxed: true
+                name: codeRunningExtension(url),
+                fromLink: Boolean(options && options.fromLink === true)
             });
-            return allowed ? allowProjectExtension() : false;
+            return Promise.resolve(false);
         }
-        if (this.isLoadAllActive(wholeProject)) return allowProjectExtension();
-        const {showModal} = await this.acquireModalLock(() => this.isLoadAllActive(wholeProject));
-        let unsandboxed = false;
-        const allowed = await showModal(SecurityModals.LoadExtension, {
-            wholeProject,
-            url,
-            unsandboxed,
-            onChangeUnsandboxed: e => {
-                unsandboxed = e.target.checked;
-                this.handleChangeUnsandboxed(e);
-            }
-        });
-        if (!allowed) return false;
-
-        if (this.isLoadAllActive(wholeProject)) {
-            return allowProjectExtension();
-        }
-
-        if (unsandboxed) {
-            manuallyTrustExtension(url);
-        }
-        return allowProjectExtension();
+        if (isPlatformProjectLoad() && wholeProject) platformProjectExtensionUrls.add(url);
+        return Promise.resolve(true);
     }
 
-    /**
-     * An extension from a link failed to load in the sandbox, as extensions that need the page
-     * itself do. Asks whether to load it again with full access.
-     * @param {string} url The extension's URL
-     * @returns {Promise<boolean>} True to load it again unsandboxed
-     */
-    async canRetryUnsandboxed (url) {
-        if (!canOfferFullAccessFor(url)) return false;
-        const {showModal} = await this.acquireModalLock();
-        const allowed = await showModal(SecurityModals.LoadExtension, {
-            url,
-            host: new URL(url).host,
-            sandboxFailed: true,
-            unsandboxed: true
-        });
-        if (allowed) {
-            linkTrustedExtensionUrls.add(url);
-            manuallyTrustExtension(url);
-        }
-        return Boolean(allowed);
+    async canKeepExtension (url, {wholeProject}) {
+        if (isLockedPage()) return true;
+        if (runsProjectCode(url)) return false;
+        return !wholeProject || await this.getSandboxMode(url) === 'unsandboxed';
     }
 
     /**
      * @param {string} url The resource to fetch
      * @returns {Promise<boolean>} True if the resource is allowed to be fetched
      */
-    async canFetch (url) {
+    canFetch (url) {
         const parsed = parseURL(url, FETCHABLE_PROTOCOLS);
-        if (!parsed) return false;
-        if (isAlwaysTrustedForFetching(parsed)) return !isUntrustedPath(parsed);
-        if (isLockedPage()) return true;
-        const {showModal, releaseLock} = await this.acquireModalLock(this.skipsPromptOnceTrusted('canFetch', url));
-        const host = ['http:', 'https:', 'ws:', 'wss:'].includes(parsed.protocol) ? parsed.host : null;
-        if (host && fetchHostsTrustedByUser.has(host)) {
-            releaseLock();
-            return true;
-        }
-        const allowed = await showModal(SecurityModals.Fetch, {url});
-        if (host && allowed) fetchHostsTrustedByUser.add(host);
-        return allowed;
+        return Promise.resolve(Boolean(parsed) &&
+            !(isAlwaysTrustedForFetching(parsed) && isUntrustedPath(parsed)));
     }
 
     /**
      * @param {string} url The website to open
      * @returns {Promise<boolean>} True if the website can be opened
      */
-    async canOpenWindow (url) {
-        if (!parseURL(url, VISITABLE_PROTOCOLS)) return false;
-        const {showModal} = await this.acquireModalLock(this.skipsPromptOnceTrusted('canOpenWindow', url));
-        return showModal(SecurityModals.OpenWindow, {url});
+    canOpenWindow (url) {
+        return Promise.resolve(canOpenPage(url) && mayOpenTabs());
     }
 
-    /**
-     * @param {string} url The website to redirect to
-     * @returns {Promise<boolean>} True if the website can be redirected to
-     */
-    async canRedirect (url) {
-        if (!parseURL(url, VISITABLE_PROTOCOLS)) return false;
-        const {showModal} = await this.acquireModalLock(this.skipsPromptOnceTrusted('canRedirect', url));
-        const allowed = await showModal(SecurityModals.Redirect, {url});
-        if (!allowed || !isRelayed() || window.parent === window) return allowed;
-        window.open(url, '_blank', 'noreferrer');
-        return false;
+    canRedirect (url) {
+        if (canOpenPage(url) && mayOpenTabs()) window.open(url, '_blank', 'noreferrer');
+        return Promise.resolve(false);
     }
 
     /**
@@ -557,7 +445,7 @@ class TWSecurityManagerComponent extends React.Component {
      */
     async canRecordAudio () {
         if (!allowedAudio) {
-            const {showModal} = await this.acquireModalLock(this.skipsPromptOnceTrusted('canRecordAudio'));
+            const {showModal} = await this.acquireModalLock();
             allowedAudio = await showModal(SecurityModals.RecordAudio);
         }
         return allowedAudio;
@@ -568,7 +456,7 @@ class TWSecurityManagerComponent extends React.Component {
      */
     async canRecordVideo () {
         if (!allowedVideo) {
-            const {showModal} = await this.acquireModalLock(this.skipsPromptOnceTrusted('canRecordVideo'));
+            const {showModal} = await this.acquireModalLock();
             allowedVideo = await showModal(SecurityModals.RecordVideo);
         }
         return allowedVideo;
@@ -579,21 +467,14 @@ class TWSecurityManagerComponent extends React.Component {
      */
     async canReadClipboard () {
         if (!allowedReadClipboard) {
-            const {showModal} = await this.acquireModalLock(this.skipsPromptOnceTrusted('canReadClipboard'));
+            const {showModal} = await this.acquireModalLock();
             allowedReadClipboard = await showModal(SecurityModals.ReadClipboard);
         }
         return allowedReadClipboard;
     }
 
-    /**
-     * @returns {Promise<boolean>} True if the notifications are allowed
-     */
-    async canNotify () {
-        if (!allowedNotify) {
-            const {showModal} = await this.acquireModalLock(this.skipsPromptOnceTrusted('canNotify'));
-            allowedNotify = await showModal(SecurityModals.Notify);
-        }
-        return allowedNotify;
+    canNotify () {
+        return Promise.resolve(true);
     }
 
     /**
@@ -601,7 +482,7 @@ class TWSecurityManagerComponent extends React.Component {
      */
     async canGeolocate () {
         if (!allowedGeolocation) {
-            const {showModal} = await this.acquireModalLock(this.skipsPromptOnceTrusted('canGeolocate'));
+            const {showModal} = await this.acquireModalLock();
             allowedGeolocation = await showModal(SecurityModals.Geolocate);
         }
         return allowedGeolocation;
@@ -611,53 +492,50 @@ class TWSecurityManagerComponent extends React.Component {
      * @param {string} url Frame URL
      * @returns {Promise<boolean>} True if embed is allowed.
      */
-    async canEmbed (url) {
-        const parsed = parseURL(url, FETCHABLE_PROTOCOLS);
-        if (!parsed) return false;
-        if (isLockedPage()) return true;
-        const host = ['http:', 'https:'].includes(parsed.protocol) ? parsed.host : null;
-        const {showModal, releaseLock} = await this.acquireModalLock(this.skipsPromptOnceTrusted('canEmbed', url));
-        if (host && embedHostsTrustedByUser.has(host)) {
-            releaseLock();
-            return true;
-        }
-        const allowed = await showModal(SecurityModals.Embed, {url});
-        if (host && allowed) embedHostsTrustedByUser.add(host);
-        return allowed;
+    canEmbed (url) {
+        return Promise.resolve(canEmbedPage(
+            url, window.location.origin, [ACCOUNT_ORIGIN, EDITOR_ORIGIN, PLAYER_ORIGIN]
+        ));
     }
 
     /**
      * @param {string} url URL to download
-     * @param {string} name Download filename
      * @returns {Promise<boolean>} Whether the download is allowed
      */
-    async canDownload (url, name) {
-        if (!parseURL(url, FETCHABLE_PROTOCOLS)) return false;
-        const {showModal} = await this.acquireModalLock(this.skipsPromptOnceTrusted('canDownload', url, name));
-        return showModal(SecurityModals.Download, {url, name});
+    canDownload (url) {
+        const action = downloadAction(url);
+        if (action === 'new-tab' && mayOpenTabs()) window.open(url, '_blank', 'noreferrer');
+        return Promise.resolve(action === 'allow');
     }
 
     render () {
-        if (this.state.type) {
-            return (
-                <SecurityManagerModal
-                    type={this.state.type}
-                    data={this.state.data}
-                    showLoadAll={!isStudentSession() && Boolean(this.state.data && this.state.data.wholeProject) &&
-                        canTrustLoadedProject(this.props.vm)}
-                    onAllowed={this.handleAllowed}
-                    onBlocked={this.handleBlocked}
-                    onDenied={this.handleDenied}
-                    onLoadAll={this.handleLoadAll}
-                    key={this.state.modalCount}
+        return (
+            <React.Fragment>
+                <FullAccessNotice
+                    canTurnOn={!this.props.isPlayerOnly && window.top === window}
+                    live={this.props.live}
+                    vm={this.props.vm}
+                    onTurnOn={this.handleTurnOn}
                 />
-            );
-        }
-        return null;
+                {this.state.type ? (
+                    <SecurityManagerModal
+                        type={this.state.type}
+                        data={this.state.data}
+                        onAllowed={this.handleAllowed}
+                        onBlocked={this.handleBlocked}
+                        onDenied={this.handleDenied}
+                        key={this.state.modalCount}
+                    />
+                ) : null}
+            </React.Fragment>
+        );
     }
 }
 
 TWSecurityManagerComponent.propTypes = {
+    isPlayerOnly: PropTypes.bool,
+    live: PropTypes.bool,
+    onExtensionLoadError: PropTypes.func,
     vm: PropTypes.shape({
         on: PropTypes.func.isRequired,
         off: PropTypes.func.isRequired,
@@ -667,6 +545,11 @@ TWSecurityManagerComponent.propTypes = {
             projectName: PropTypes.string
         }).isRequired,
         extensionManager: PropTypes.shape({
+            isExtensionLoaded: PropTypes.func,
+            loadExtensionIdSync: PropTypes.func,
+            loadExtensionURL: PropTypes.func,
+            projectCodeAllowed: PropTypes.bool,
+            setProjectCodeAllowed: PropTypes.func,
             securityManager: PropTypes.shape(
                 SECURITY_MANAGER_METHODS.reduce((obj, method) => {
                     obj[method] = PropTypes.func.isRequired;
@@ -679,14 +562,19 @@ TWSecurityManagerComponent.propTypes = {
 };
 
 TWSecurityManagerComponent.defaultProps = {
+    onExtensionLoadError: () => {},
     securityManager: {}
 };
 
 const mapStateToProps = state => ({
+    isPlayerOnly: state.scratchGui.mode.isPlayerOnly,
+    live: state.scratchGui.collaboration.isConnected,
     vm: state.scratchGui.vm
 });
 
-const mapDispatchToProps = () => ({});
+const mapDispatchToProps = dispatch => ({
+    onExtensionLoadError: () => dispatch(showStandardAlert('extensionLoadError'))
+});
 
 const ConnectedSecurityManagerComponent = connect(
     mapStateToProps,
@@ -700,8 +588,5 @@ export {
     allowUnsandboxedExtensionCreation,
     isTrustedExtension,
     isPlatformTrustedExtension,
-    isOwnedPlatformProject,
-    isLocalProjectUrl,
-    canTrustLoadedProject,
     STUDENT_SECURITY_POLICY
 };

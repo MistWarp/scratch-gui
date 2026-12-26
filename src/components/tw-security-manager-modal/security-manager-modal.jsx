@@ -6,17 +6,10 @@ import Button from '../button/button.jsx';
 import Box from '../box/box.jsx';
 import Modal from '../../containers/windowed-modal.jsx';
 import SecurityModals from '../../lib/constants/security-manager.js';
-import LoadExtensionModal from './load-extension.jsx';
-import FetchModal from './fetch.jsx';
-import OpenWindowModal from './open-window.jsx';
-import RedirectModal from './redirect.jsx';
 import RecordAudio from './record-audio.jsx';
 import RecordVideo from './record-video.jsx';
 import ReadClipboard from './read-clipboard.jsx';
-import Notify from './notify.jsx';
 import Geolocate from './geolocate.jsx';
-import Embed from './embed.jsx';
-import Download from './download.jsx';
 import UnsandboxedFromFile from './unsandboxed-from-file.jsx';
 import DelayedMountPropertyHOC from './delayed-mount-property-hoc.jsx';
 import windowStyles from '../../css/window.css';
@@ -26,7 +19,7 @@ const messages = defineMessages({
     title: {
         defaultMessage: 'Extension Security',
         // eslint-disable-next-line max-len
-        description: 'Title of modal thats asks the user for permission to let the project load an extension, fetch a resource, open a window, etc.',
+        description: 'Title of modal thats asks the user for permission to let the project use the microphone, camera, clipboard, etc.',
         id: 'tw.securityManager.title'
     }
 });
@@ -43,33 +36,19 @@ const SecurityManagerModalComponent = props => (
         id="securitymanagermodal"
     >
         <Box className={classNames(windowStyles.body, styles.body)}>
-            {props.type === SecurityModals.LoadExtension ? (
-                <LoadExtensionModal {...props.data} />
-            ) : props.type === SecurityModals.Fetch ? (
-                <FetchModal {...props.data} />
-            ) : props.type === SecurityModals.OpenWindow ? (
-                <OpenWindowModal {...props.data} />
-            ) : props.type === SecurityModals.Redirect ? (
-                <RedirectModal {...props.data} />
-            ) : props.type === SecurityModals.RecordAudio ? (
+            {props.type === SecurityModals.RecordAudio ? (
                 <RecordAudio {...props.data} />
             ) : props.type === SecurityModals.RecordVideo ? (
                 <RecordVideo {...props.data} />
             ) : props.type === SecurityModals.ReadClipboard ? (
                 <ReadClipboard {...props.data} />
-            ) : props.type === SecurityModals.Notify ? (
-                <Notify {...props.data} />
             ) : props.type === SecurityModals.Geolocate ? (
                 <Geolocate {...props.data} />
-            ) : props.type === SecurityModals.Embed ? (
-                <Embed {...props.data} />
-            ) : props.type === SecurityModals.Download ? (
-                <Download {...props.data} />
             ) : props.type === SecurityModals.UnsandboxedFromFile ? (
                 <UnsandboxedFromFile {...props.data} />
             ) : null}
 
-            {props.data && props.data.sandboxFailed ? null : <Box className={styles.projectActions}>
+            <Box className={styles.projectActions}>
                 <div className={styles.projectActionsTitle}>
                     <FormattedMessage
                         defaultMessage="For future requests"
@@ -78,20 +57,11 @@ const SecurityManagerModalComponent = props => (
                     />
                 </div>
                 <div className={styles.projectActionsDescription}>
-                    {props.showLoadAll ? (
-                        <FormattedMessage
-                            // eslint-disable-next-line max-len
-                            defaultMessage="Always deny this project's permission requests, or trust it for this session and allow them without asking. Only trust a project you made or checked."
-                            description="Explanation of project-wide deny and trust options"
-                            id="mw.securityManager.futureRequestsWithTrust"
-                        />
-                    ) : (
-                        <FormattedMessage
-                            defaultMessage="Stop this project from asking for any more permissions."
-                            description="Explanation of the project-wide deny option"
-                            id="mw.securityManager.futureRequestsDeny"
-                        />
-                    )}
+                    <FormattedMessage
+                        defaultMessage="Stop this project from asking for any more permissions."
+                        description="Explanation of the project-wide deny option"
+                        id="mw.securityManager.futureRequestsDeny"
+                    />
                 </div>
                 <Box className={styles.projectButtons}>
                     <Button
@@ -105,22 +75,8 @@ const SecurityManagerModalComponent = props => (
                             id="mw.securityManager.blockProject"
                         />
                     </Button>
-                    {props.showLoadAll ? (
-                        <Button
-                            variant="secondary"
-                            onClick={props.onLoadAll}
-                            disabled={!props.enableButtons}
-                        >
-                            <FormattedMessage
-                                defaultMessage="Trust for this session"
-                                // eslint-disable-next-line max-len
-                                description="Button allowing all permission requests from a trusted project for this session"
-                                id="mw.securityManager.ownerBypass"
-                            />
-                        </Button>
-                    ) : null}
                 </Box>
-            </Box>}
+            </Box>
 
             <Box className={styles.buttons}>
                 <Button
@@ -128,7 +84,7 @@ const SecurityManagerModalComponent = props => (
                     onClick={props.onDenied}
                     disabled={!props.enableButtons}
                 >
-                    {[SecurityModals.LoadExtension, SecurityModals.UnsandboxedFromFile].includes(props.type) ? (
+                    {props.type === SecurityModals.UnsandboxedFromFile ? (
                         <FormattedMessage
                             defaultMessage="Don't run"
                             description="Button refusing to run potentially dangerous project code"
@@ -153,20 +109,6 @@ const SecurityManagerModalComponent = props => (
                             description="Button allowing project code to run outside the sandbox"
                             id="mw.securityManager.runFullAccess"
                         />
-                    ) : props.type === SecurityModals.LoadExtension ? (
-                        props.data.unsandboxed ? (
-                            <FormattedMessage
-                                defaultMessage="Run with full access"
-                                description="Button allowing project code to run outside the sandbox"
-                                id="mw.securityManager.runFullAccess"
-                            />
-                        ) : (
-                            <FormattedMessage
-                                defaultMessage="Run extension"
-                                description="Button allowing project code to run in a sandbox"
-                                id="mw.securityManager.runSandboxed"
-                            />
-                        )
                     ) : (
                         <FormattedMessage
                             defaultMessage="Allow"
@@ -184,14 +126,12 @@ SecurityManagerModalComponent.propTypes = {
     intl: intlShape,
     type: PropTypes.oneOf(Object.values(SecurityModals)),
     enableButtons: PropTypes.bool,
-    showLoadAll: PropTypes.bool,
     // Each modal may have different type of data
     // eslint-disable-next-line react/forbid-prop-types
     data: PropTypes.object.isRequired,
     onAllowed: PropTypes.func.isRequired,
     onBlocked: PropTypes.func.isRequired,
-    onDenied: PropTypes.func.isRequired,
-    onLoadAll: PropTypes.func.isRequired
+    onDenied: PropTypes.func.isRequired
 };
 
 // Prevent accidentally pressing buttons immediately when a prompt appears.

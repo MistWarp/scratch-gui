@@ -1,0 +1,9 @@
+@import "../../css/colors.css";
+@import "../../css/units.css";
+
+.unsandboxed-warning {
+    margin: 8px 0;
+    padding: 0.5rem 0.75rem;
+    border-radius: $radius;
+    background-color: color-mix(in srgb, $status-danger 12%, transparent);
+}

@@ -6,7 +6,6 @@ import {EditorView} from '@codemirror/view';
 import {CompletionContext} from '@codemirror/autocomplete';
 import {mountWithIntl} from '../../helpers/intl-helpers.jsx';
 import {CodeWorkbench} from '../../../src/containers/code-workbench.jsx';
-import {projectSession} from '../../../src/modules/project-session';
 import {ExtensionDevListener} from '../../../src/containers/extension-dev-listener.jsx';
 import modalsReducer, {openExtensionManagerModal} from '../../../src/reducers/modals.js';
 import EditorTabs from '../../../src/components/code-mode/editor-tabs.jsx';
@@ -211,13 +210,6 @@ describe('unsandboxedFromFile prompt', () => {
         await flush();
         component.handleDenied();
         expect(await denied).toBe(false);
-    });
-
-    test('is never bypassed by trusted projects', () => {
-        const vm = {runtime: {projectName: 'p'}};
-        projectSession(vm).projectTrusted = true;
-        const component = new TWSecurityManagerComponent({vm, securityManager: {}});
-        expect(component.isSecurityBypassed('canRunUnsandboxedFromFile', [])).toBe(false);
     });
 });
 

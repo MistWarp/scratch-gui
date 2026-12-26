@@ -28,6 +28,13 @@ const isGalleryUrl = (url: unknown): boolean => {
     return parsed !== null && GALLERY_ORIGINS.has(parsed.origin) && !parsed.username && !parsed.password;
 };
 
+const isReviewedUrl = (url: unknown): boolean => {
+    if (!isGalleryUrl(url)) return false;
+    const {origin, pathname} = new URL(url as string);
+    return origin !== 'https://extensions.mistium.com' ||
+        (/^\/featured\/[^/\\]+\.js$/.test(pathname) && !/%(?:2f|5c)/i.test(pathname));
+};
+
 const codeRunningExtension = (url: unknown): string | null => {
     if (!isGalleryUrl(url)) return null;
     const file = decodePath(new URL(url as string).pathname).split(/[\\/]/)
@@ -54,5 +61,5 @@ const playerEntry = (
     return page.pathname === '/embed' ? 'stop' : 'move';
 };
 
-export {codeRunningExtension, isGalleryUrl, isLockedPage, playerEntry};
+export {codeRunningExtension, isGalleryUrl, isLockedPage, isReviewedUrl, playerEntry};
 export type {PageOrigin, PlayerEntry};
