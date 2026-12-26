@@ -12,9 +12,13 @@ The player only uses the relay when the Pages variable `PLAYER_RELAY_URL` is set
 
 ## Limits
 
-The limits are in `wrangler.jsonc`. `DAILY_REQUESTS` is the shared daily cap, and `DAILY_EXTENSION_REQUESTS` is a reserve that keeps gallery extensions loading after it is reached. Set `ENABLED` to `false` to stop all requests.
+The limits are in `wrangler.jsonc`. `DAILY_REQUESTS` is the shared daily cap, and `DAILY_EXTENSION_REQUESTS` is a reserve that keeps gallery extensions loading after it is reached.
 
-A Durable Object keeps the daily total and the key that signs passes. It counts per project and per address in memory only. The Worker writes no logs.
+Each project starts the day with `DAILY_PER_PROJECT` requests and gets `DAILY_PER_PLAY` more for every play. One address adds at most `PLAYS_PER_ADDRESS` plays to a project. Loading gallery extensions does not use up a project's requests.
+
+Set `ENABLED` to `false` to stop all requests.
+
+A Durable Object keeps the daily total and the key that signs passes. It counts plays and requests per project and per address in memory only. Requests are taken from the daily total in small batches to keep calls to it down. The Worker writes no logs.
 
 A module import from a CDN uses the pass from when the project loaded, so it stops working after 30 minutes.
 

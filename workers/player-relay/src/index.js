@@ -28,6 +28,8 @@ export class RelayLedger extends DurableObject {
             requests: Number(env.DAILY_REQUESTS),
             essentialRequests: Number(env.DAILY_EXTENSION_REQUESTS),
             perProject: Number(env.DAILY_PER_PROJECT),
+            perPlay: Number(env.DAILY_PER_PLAY),
+            playsPerAddress: Number(env.PLAYS_PER_ADDRESS),
             perAddress: Number(env.DAILY_PER_ADDRESS)
         });
     }
@@ -40,8 +42,8 @@ export class RelayLedger extends DurableObject {
         return this.ledger.take({...request, now: Date.now()});
     }
 
-    spent () {
-        return this.ledger.spent(Date.now());
+    trouble (request) {
+        return this.ledger.trouble({...request, now: Date.now()});
     }
 }
 
@@ -50,17 +52,12 @@ let signingKey = null;
 
 const ledgerOf = env => env.LEDGER.get(env.LEDGER.idFromName('ledger'));
 
-const keyFor = env => {
-    if (!signingKey) {
-        signingKey = Promise.resolve(ledgerOf(env).secret())
-            .then(importKey)
-            .catch(error => {
-                signingKey = null;
-                throw error;
-            });
-    }
-    return signingKey;
+const rememberKey = key => {
+    signingKey = key;
+    return key;
 };
+
+const keyFor = async env => signingKey || rememberKey(await importKey(await ledgerOf(env).secret()));
 
 const refuse = reason => new Response(reason, {
     status: REFUSALS[reason],
@@ -77,9 +74,11 @@ const within = async (limiter, key) => (await limiter.limit({key})).success;
 const askForPass = async (request, url, env, key, address) => {
     if (!env.ALLOWED_ORIGINS.split(',').includes(request.headers.get('origin'))) return refuse('pass');
     if (!await within(env.PASSES_PER_ADDRESS, address)) return refuse('busy');
-    const issued = await issuePass(key, url.searchParams.get('project') || 'none', Date.now());
+    const project = url.searchParams.get('project') || 'none';
+    const issued = await issuePass(key, project, Date.now());
     if (!issued) return refuse('pass');
-    return Response.json({...issued, spent: await ledgerOf(env).spent()}, {headers: OPEN});
+    const trouble = url.searchParams.has('check') ? await ledgerOf(env).trouble({project, address}) : null;
+    return Response.json({...issued, trouble}, {headers: OPEN});
 };
 
 const relay = async (request, url, env, key, address) => {
@@ -92,7 +91,6 @@ const relay = async (request, url, env, key, address) => {
     const checks = await Promise.all([
         within(env.PER_PASS, holder.id),
         within(env.PER_ADDRESS, address),
-        within(env.PER_PROJECT, holder.project),
         isSocket ? within(env.SOCKETS_PER_ADDRESS, address) : true
     ]);
     if (checks.includes(false)) return refuse('busy');
@@ -100,8 +98,10 @@ const relay = async (request, url, env, key, address) => {
     const essential = request.method === 'GET' &&
         env.EXTENSION_HOSTS.split(',').includes(target.split('/')[0]) && /\.js(?:\?|$)/.test(target);
     const now = Date.now();
-    const refusal = await leases.use(`${essential ? 'e' : 'r'}:${holder.id}:${address}`, now, wanted => ledgerOf(env)
-        .take({project: holder.project, address, wanted, essential}));
+    const refusal = await leases.use(
+        {kind: essential ? 'extension' : 'request', holder: `${holder.id}:${address}`, now},
+        wanted => ledgerOf(env).take({project: holder.project, address, play: holder.id, wanted, essential})
+    );
     if (refusal) return refuse(refusal);
 
     const options = {

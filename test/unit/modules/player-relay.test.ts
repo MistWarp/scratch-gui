@@ -46,7 +46,7 @@ beforeAll(async () => {
     window.fetch = jest.fn((url: string, init?: RequestInit) => {
         calls.push({url, init});
         if (url.includes('/v1/pass')) {
-            return Promise.resolve(answer(JSON.stringify({pass: 'pass1', expires: Date.now() + 1800000, spent: false})));
+            return Promise.resolve(answer(JSON.stringify({pass: 'pass1', expires: Date.now() + 1800000, trouble: url.includes('&check') ? 'busy' : null})));
         }
         return Promise.resolve(respond(url));
     }) as unknown as typeof fetch;
@@ -173,5 +173,20 @@ describe('player relay', () => {
         expect(troubles).toEqual(['spent']);
         expect(calls.map(({url}) => url)).toEqual(Array(2).fill(`${RELAYED}example.com/data`));
         expect(Object.fromEntries(calls[0]?.init?.headers as Headers)).toEqual({'accept': 'text/plain', 'mw-h-x-api-key': 'key'});
+    });
+
+    test('says why an image did not load without trying the site directly', async () => {
+        const troubles: Trouble[] = [];
+        const stop = onRelayTrouble(trouble => troubles.push(trouble));
+        const image = document.createElement('img');
+        document.body.append(image);
+        image.src = 'https://example.com/stopped.png';
+        image.dispatchEvent(new Event('error'));
+        await new Promise(resolve => {
+            setTimeout(resolve);
+        });
+        stop();
+        expect(troubles[troubles.length - 1]).toBe('busy');
+        expect(calls.map(({url}) => url)).toEqual([`${RELAY}/v1/pass?project=p1&check`]);
     });
 });

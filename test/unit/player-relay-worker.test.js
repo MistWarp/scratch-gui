@@ -63,54 +63,153 @@ describe('relay passes', () => {
 });
 
 describe('the daily ledger', () => {
-    const limits = {requests: 40, essentialRequests: 5, perProject: 30, perAddress: 20};
+    const DAY = 86400000;
+    const limits = {
+        requests: 100000, essentialRequests: 10000, perProject: 500, perPlay: 100, playsPerAddress: 10, perAddress: 2000
+    };
     const memoryStore = () => {
         const days = new Map();
         return {read: day => days.get(day) || 0, write: (day, total) => days.set(day, total)};
     };
-    const request = extra => ({now: NOW, project: 'a', address: 'x', wanted: 1, ...extra});
+    const ledgerWith = (changes, store = memoryStore()) => new Ledger(store, {...limits, ...changes});
+    const request = extra => ({now: NOW, project: 'a', address: 'x', play: 'one', wanted: 1, ...extra});
+    const drain = (ledger, extra) => {
+        let total = 0;
+        for (;;) {
+            const {granted, refusal} = ledger.take(request({wanted: LEASE_LIMIT, ...extra}));
+            if (!granted) return {total, refusal};
+            total += granted;
+        }
+    };
 
     test('stops at the daily total, keeps a reserve for extensions and starts again the next day', () => {
-        const ledger = new Ledger(memoryStore(), limits);
+        const ledger = ledgerWith({requests: 40, essentialRequests: 5});
         const take = (index, extra) => ledger.take(request({project: `p${index}`, address: `a${index}`, ...extra}));
         for (let index = 0; index < 40; index++) expect(take(index).granted).toBe(1);
         expect(take(41)).toEqual({granted: 0, refusal: 'spent'});
-        expect(ledger.spent(NOW)).toBe(true);
+        expect(ledger.trouble(request())).toBe('spent');
         for (let index = 0; index < 5; index++) expect(take(index, {essential: true}).granted).toBe(1);
         expect(take(6, {essential: true}).refusal).toBe('spent');
-        expect(take(1, {now: NOW + 86400000}).granted).toBe(1);
+        expect(take(1, {now: NOW + DAY}).granted).toBe(1);
     });
 
-    test('remembers the total after a restart', () => {
+    test('gives a quiet project its starting amount and one play', () => {
+        const ledger = ledgerWith();
+        expect(ledger.trouble(request())).toBeNull();
+        expect(drain(ledger)).toEqual({total: 600, refusal: 'busy'});
+        expect(ledger.trouble(request())).toBe('busy');
+        expect(drain(ledger, {project: 'b'}).total).toBe(600);
+    });
+
+    test('lets a project grow with its plays, with no maximum of its own', () => {
+        const ledger = ledgerWith();
+        let total = 0;
+        for (let player = 0; player < 200; player++) total += drain(ledger, {address: `a${player}`, play: `p${player}`}).total;
+        expect(total).toBe(500 + (200 * 100));
+        expect(drain(ledger, {address: 'next', play: 'next'}).total).toBe(100);
+    });
+
+    test('counts a play once and stops counting refreshes from one address after ten', () => {
+        const ledger = ledgerWith();
+        expect(drain(ledger).total).toBe(600);
+        expect(drain(ledger).total).toBe(0);
+        let total = 0;
+        for (let refresh = 0; refresh < 50; refresh++) total += drain(ledger, {play: `again${refresh}`}).total;
+        expect(total).toBe(900);
+    });
+
+    test('counts ten players at a shared address, and players elsewhere on top', () => {
+        const ledger = ledgerWith();
+        for (let player = 0; player < 30; player++) {
+            expect(ledger.take(request({address: 'school', play: `p${player}`, wanted: 5})).granted).toBe(5);
+        }
+        expect(drain(ledger, {address: 'school', play: 'p0'}).total).toBe(1500 - 150);
+        expect(drain(ledger, {address: 'home', play: 'home'}).total).toBe(100);
+    });
+
+    test('keeps the limit for one address across projects', () => {
+        const ledger = ledgerWith();
+        let total = 0;
+        for (let project = 0; project < 10; project++) total += drain(ledger, {project: `p${project}`}).total;
+        expect(total).toBe(2000);
+        expect(ledger.trouble(request({project: 'fresh'}))).toBe('busy');
+        expect(ledger.projects.has('p9')).toBe(false);
+    });
+
+    test('still loads extensions when a project has run out, without using its requests', () => {
+        const ledger = ledgerWith();
+        expect(ledger.take(request({wanted: 5, essential: true})).granted).toBe(5);
+        expect(drain(ledger)).toEqual({total: 600, refusal: 'busy'});
+        expect(ledger.take(request({wanted: 5, essential: true})).granted).toBe(5);
+    });
+
+    test('starts plays and project counts again on a new day', () => {
+        const ledger = ledgerWith();
+        for (let refresh = 0; refresh < 12; refresh++) drain(ledger, {play: `p${refresh}`});
+        expect(drain(ledger, {play: 'late'}).total).toBe(0);
+        expect(drain(ledger, {now: NOW + DAY}).total).toBe(600);
+    });
+
+    test('losing the counts in memory keeps the daily total and lets players in progress count again', () => {
         const store = memoryStore();
-        new Ledger(store, limits).take(request({wanted: 10}));
-        expect(new Ledger(store, {...limits, requests: 10}).take(request()).refusal).toBe('spent');
+        const small = {requests: 1000};
+        expect(drain(ledgerWith(small, store)).total).toBe(600);
+        const restarted = ledgerWith(small, store);
+        expect(drain(restarted)).toEqual({total: 400, refusal: 'spent'});
+        expect(restarted.trouble(request())).toBe('spent');
     });
+});
 
-    test('gives one address or project only its share', () => {
-        const ledger = new Ledger(memoryStore(), limits);
-        expect(ledger.take(request({wanted: 16})).granted).toBe(16);
-        expect(ledger.take(request({wanted: 16})).granted).toBe(4);
-        expect(ledger.take(request())).toEqual({granted: 0, refusal: 'busy'});
-        expect(ledger.take(request({address: 'y', wanted: 16})).granted).toBe(10);
-        expect(ledger.take(request({address: 'z'})).refusal).toBe('busy');
-    });
+describe('leases', () => {
+    const ask = {kind: 'request', holder: 'pass', now: NOW};
+    const immediately = () => Promise.resolve();
 
-    test('leases grow with use and never let through more than was granted', async () => {
+    test('grow with use and never let through more than was granted', async () => {
         const leases = new Leases();
         const asked = [];
         let granted = 0;
         const grant = wanted => {
             asked.push(wanted);
-            const amount = Math.min(wanted, 50 - granted);
+            const amount = Math.min(wanted, 150 - granted);
             granted += amount;
             return Promise.resolve(amount ? {granted: amount} : {granted: 0, refusal: 'spent'});
         };
         let allowed = 0;
-        for (let index = 0; index < 80; index++) if (!await leases.use('pass', NOW, grant)) allowed++;
-        expect(allowed).toBe(50);
-        expect(asked.slice(0, 5)).toEqual([1, 2, 4, 8, 16]);
-        expect(Math.max(...asked)).toBe(LEASE_LIMIT);
+        for (let index = 0; index < 200; index++) if (!await leases.use(ask, grant)) allowed++;
+        expect(allowed).toBe(150);
+        expect(asked).toEqual([5, 10, 20, 40, 40, 40, 40]);
+    });
+
+    test('are shared by requests made at the same time', async () => {
+        const leases = new Leases({wait: immediately});
+        const grant = jest.fn(async wanted => {
+            for (let step = 0; step < 5; step++) await null;
+            return {granted: wanted};
+        });
+        const results = await Promise.all(Array.from({length: 5}, () => leases.use(ask, grant)));
+        expect(results).toEqual(Array(5).fill(null));
+        expect(grant).toHaveBeenCalledTimes(1);
+    });
+
+    test('go ahead alone when the request being waited for never finishes', async () => {
+        const leases = new Leases({wait: immediately});
+        leases.use(ask, () => new Promise(() => null));
+        expect(await leases.use(ask, wanted => Promise.resolve({granted: wanted}))).toBeNull();
+    });
+
+    test('remember a refusal for a minute, for everyone when the total is spent', async () => {
+        const leases = new Leases();
+        const busy = jest.fn(() => Promise.resolve({granted: 0, refusal: 'busy'}));
+        expect(await leases.use(ask, busy)).toBe('busy');
+        expect(await leases.use(ask, busy)).toBe('busy');
+        expect(busy).toHaveBeenCalledTimes(1);
+        const spent = jest.fn(() => Promise.resolve({granted: 0, refusal: 'spent'}));
+        expect(await leases.use({...ask, holder: 'second'}, spent)).toBe('spent');
+        expect(await leases.use({...ask, holder: 'third'}, spent)).toBe('spent');
+        expect(spent).toHaveBeenCalledTimes(1);
+        const grant = wanted => Promise.resolve({granted: wanted});
+        expect(await leases.use({...ask, kind: 'extension', holder: 'third'}, grant)).toBeNull();
+        expect(await leases.use({...ask, now: NOW + 60001}, grant)).toBeNull();
     });
 });
 

@@ -5,7 +5,7 @@ type Trouble = 'busy' | 'spent' | 'unavailable';
 interface IssuedPass {
     pass: string;
     expires: number;
-    spent: boolean;
+    trouble: 'busy' | 'spent' | null;
 }
 
 interface PassSource {
@@ -47,8 +47,8 @@ const createPassSource = ({relay, project, fetch: request, now, onFirstPass, onT
         if (refusal === 'pass') held = null;
     };
 
-    const ask = async (): Promise<string> => {
-        const response = await request(`${relay}${PASS_PATH}?project=${encodeURIComponent(project)}`, {
+    const ask = async (extra = ''): Promise<string> => {
+        const response = await request(`${relay}${PASS_PATH}?project=${encodeURIComponent(project)}${extra}`, {
             credentials: 'omit',
             referrerPolicy: 'no-referrer'
         }).catch((error: unknown) => {
@@ -102,8 +102,8 @@ const createPassSource = ({relay, project, fetch: request, now, onFirstPass, onT
         check: () => {
             if (now() - checkedAt < CHECK_EVERY_MS) return;
             checkedAt = now();
-            ask().then(() => {
-                if (held?.spent) onTrouble('spent');
+            ask('&check').then(() => {
+                if (held?.trouble) onTrouble(held.trouble);
             }, () => null);
         },
         report
