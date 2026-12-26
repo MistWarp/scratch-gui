@@ -6,6 +6,7 @@ import {Coins, Pencil, ShoppingBag, Split} from 'lucide-react';
 import {editorUrl} from '../../api';
 import {useCommunityIntl as useCommunityText} from '../../i18n.jsx';
 import ProjectDonationAnalytics from '../../components/ProjectDonationAnalytics.jsx';
+import {embeddedImage} from '../../../modules/theme-values';
 import Button from '../../components/ui/Button.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import Group from './Group.jsx';
@@ -35,7 +36,7 @@ const EarningsTab = ({disabled, form, onChange, project}) => {
                         {products.map(product => (
                             <li key={product.id} className={styles.row}>
                                 <span className={styles.productIcon}>
-                                    {product.icon ? <img src={product.icon} alt="" /> : <ShoppingBag size={20} aria-hidden="true" />}
+                                    {embeddedImage(product.icon) ? <img src={embeddedImage(product.icon)} alt="" /> : <ShoppingBag size={20} aria-hidden="true" />}
                                 </span>
                                 <span className={styles.rowText}>
                                     <strong>{product.name}</strong>

@@ -17,6 +17,7 @@ import {
 import Modal from '../../containers/windowed-modal.jsx';
 import Box from '../box/box.jsx';
 import api from '../../community/api';
+import {embeddedImage} from '../../modules/theme-values';
 import styles from './game-items-modal.css';
 
 const messages = defineMessages({
@@ -341,11 +342,11 @@ class GameItemsModalComponent extends React.Component {
                     </label>
                     <div className={styles.iconUploadArea}>
                         <div className={styles.iconPreviewBox}>
-                            {formImage ? (
+                            {embeddedImage(formImage) ? (
                                 <img
                                     alt="Item preview"
                                     className={styles.iconPreviewImg}
-                                    src={formImage}
+                                    src={embeddedImage(formImage)}
                                 />
                             ) : (
                                 <Backpack
@@ -557,7 +558,7 @@ class GameItemsModalComponent extends React.Component {
                         ) : (
                             <div className={styles.productGrid}>
                                 {items.map(item => {
-                                    const image = itemImageUrl(item);
+                                    const image = embeddedImage(itemImageUrl(item));
                                     return (
                                         <div
                                             key={item.id}
