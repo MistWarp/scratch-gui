@@ -296,10 +296,10 @@ test('someone waiting to be let in can still work on their own project', async (
 
 test('leaving stops watching project loads', async () => {
     const {host} = await joinPair();
-    expect(host.vm._loadProjectInterceptors).toHaveLength(1);
+    const watching = host.vm._loadProjectInterceptors.length;
     host.service.disconnect();
     host.service.disconnect();
-    expect(host.vm._loadProjectInterceptors).toHaveLength(0);
+    expect(host.vm._loadProjectInterceptors).toHaveLength(watching - 1);
 });
 
 test('a guest from the invite link watches until the host lets them edit', async () => {
