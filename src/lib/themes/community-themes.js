@@ -46,15 +46,21 @@ const shareTheme = async customTheme => {
     return {id: created.theme.id, wallpaperLeftOut};
 };
 
+const followIdentity = handler => {
+    const unsubscribe = subscribe(handler);
+    handler(getState());
+    return unsubscribe;
+};
+
 const listThemes = sort => scratchThemeApi.themes({sort}).then(({themes}) => themes);
 
 export {
+    followIdentity,
     likeTheme,
     likedThemes,
     listThemes,
     saveTheme,
     savedTheme,
     shareTheme,
-    signedIn,
-    subscribe as subscribeIdentity
+    signedIn
 };

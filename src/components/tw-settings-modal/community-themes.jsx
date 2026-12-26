@@ -6,7 +6,7 @@ import {ArrowLeft, Check, CircleAlert, ExternalLink, Heart, Search} from 'lucide
 
 import {Theme} from '../../lib/themes/index.js';
 import {CustomTheme, customThemeManager} from '../../lib/themes/custom-themes.js';
-import {likeTheme, likedThemes, listThemes, saveTheme, subscribeIdentity} from '../../lib/themes/community-themes.js';
+import {followIdentity, likeTheme, likedThemes, listThemes, saveTheme} from '../../lib/themes/community-themes.js';
 import Button from '../button/button.jsx';
 import ThemeStill from '../theme-still/theme-still.jsx';
 import messages from './custom-themes-messages.js';
@@ -61,7 +61,7 @@ const CommunityThemes = ({intl, theme, onBack, onChangeTheme, onOpenThemePage}) 
     React.useEffect(() => {
         let owner = null;
         let active = true;
-        const unsubscribe = subscribeIdentity(({user}) => {
+        const unsubscribe = followIdentity(({user}) => {
             const next = (user && user.username) || '';
             if (next === owner) return;
             owner = next;

@@ -68,3 +68,15 @@ test('imported colours can only be colours', () => {
     });
     expect(theme.colors).toEqual({ui: {}, blocks: {}});
 });
+
+test('own block colours give the workspace a new identity so its blocks are rebuilt', () => {
+    const plain = CustomTheme.import({name: 'Plain', gui: 'light', blocks: 'three', accent: gradient});
+    const colored = CustomTheme.import({...plain.export(), colors: {blocks: {motion: '#112233'}}});
+    const recolored = CustomTheme.import({...plain.export(), colors: {blocks: {motion: '#445566'}}});
+    const panelOnly = CustomTheme.import({...plain.export(), colors: {ui: {panel: '#112233'}}});
+
+    expect(colored.getBlocksThemeId()).not.toBe(plain.getBlocksThemeId());
+    expect(colored.getBlocksThemeId()).not.toBe(recolored.getBlocksThemeId());
+    expect(colored.set('accent', 'red').getBlocksThemeId()).toBe(colored.getBlocksThemeId());
+    expect(panelOnly.getBlocksThemeId()).toBe(plain.getBlocksThemeId());
+});

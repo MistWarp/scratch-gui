@@ -475,6 +475,11 @@ class CustomTheme extends Theme {
         return theme;
     }
 
+    getBlocksThemeId () {
+        const own = Object.entries(this.colors.blocks).map(([category, color]) => `${category}:${color}`);
+        return [super.getBlocksThemeId(), ...own].join('/');
+    }
+
     getBlockColors () {
         const colors = this._getAccentBlockColors();
         const own = customBlockColors(this.colors, this.blocks, this._getAccentGuiColors(), colors);
