@@ -95,3 +95,14 @@ test('a request whose deadline passed while queued is refused without a prompt',
     await expect(host.ensureConsent({name: 'Late', id: 'p7'}, ['blocked:manage'], Date.now() - 1)).resolves.toBe(false);
     expect(prompts).toEqual([]);
 });
+
+test('a file with no project id asks again each time it is opened', async () => {
+    const {host, prompts} = setup([true, false]);
+    const opened = session => ({name: 'Game', session});
+    await expect(host.ensureConsent(opened('a'), ['blocked:manage'])).resolves.toBe(true);
+    await expect(host.ensureConsent(opened('a'), ['blocked:manage'])).resolves.toBe(true);
+    expect(prompts).toHaveLength(1);
+    await expect(host.ensureConsent(opened('b'), ['blocked:manage'])).resolves.toBe(false);
+    expect(prompts).toHaveLength(2);
+    expect(localStorage.getItem('mw:rotur-grants') || '').not.toContain('Game');
+});

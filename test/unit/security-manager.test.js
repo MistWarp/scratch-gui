@@ -91,7 +91,7 @@ test('only official or explicitly trusted extensions run unsandboxed', () => {
     const custom = 'https://example.com/extension.js';
     expect(isTrustedExtension('https://extensions.turbowarp.org/example.js')).toBe(true);
     expect(isTrustedExtension('https://extensions.mistium.com/featured/example.js')).toBe(true);
-    expect(isTrustedExtension('https://extensions.mistium.com/unreviewed/example.js')).toBe(true);
+    expect(isTrustedExtension('https://extensions.mistium.com/files/example.js')).toBe(false);
     expect(isTrustedExtension('https://rotur.dev/scratch/beam.js')).toBe(true);
     expect(isTrustedExtension('https://rotur.dev/beam.js')).toBe(false);
     expect(isTrustedExtension('https://rotur.dev/scratch/../beam.js')).toBe(false);
@@ -215,6 +215,23 @@ describe('turning on what was left off', () => {
         expect(vm.extensionManager.loadExtensionURL).toHaveBeenCalledWith(CUSTOM);
     });
 
+    test('one that will not load stays in the notice', async () => {
+        const {component, vm} = install();
+        const failed = jest.fn();
+        component.props = {...component.props, onExtensionLoadError: failed};
+        vm.extensionManager.loadExtensionURL.mockRejectedValue(new Error('offline'));
+        const extension = {url: CUSTOM, name: 'custom', fromLink: false};
+        extensionAccess(vm).withhold(extension);
+        await component.handleTurnOn(extension);
+        expect(failed).toHaveBeenCalledTimes(1);
+        expect(extensionAccess(vm).withheld()).toEqual([extension]);
+    });
+
+    test('JavaScript is off before any project has loaded', () => {
+        const {vm} = install();
+        expect(vm.extensionManager.setProjectCodeAllowed.mock.calls).toEqual([[false]]);
+    });
+
     test('Patching added to a project whose JavaScript is off says so', () => {
         const {component, vm, withheld} = install();
         component.handleExtensionAdded({id: 'patching'});
@@ -268,6 +285,21 @@ describe('what a running project may do', () => {
             ['https://example.com/', '_blank', 'noreferrer'],
             ['https://example.com/file.zip', '_blank', 'noreferrer']
         ]);
+    });
+
+    test('tabs only open right after a click or key press', async () => {
+        const {manager} = install();
+        Object.defineProperty(navigator, 'userActivation', {value: {isActive: false}, configurable: true});
+        try {
+            expect(await manager.canOpenWindow('https://example.com/')).toBe(false);
+            await manager.canRedirect('https://example.com/');
+            await manager.canDownload('https://example.com/file.zip', 'file.zip');
+            expect(open).not.toHaveBeenCalled();
+            navigator.userActivation.isActive = true;
+            expect(await manager.canOpenWindow('https://example.com/')).toBe(true);
+        } finally {
+            delete navigator.userActivation;
+        }
     });
 
     test('the microphone, camera, clipboard and location still ask', async () => {

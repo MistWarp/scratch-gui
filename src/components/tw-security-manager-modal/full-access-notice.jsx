@@ -6,6 +6,9 @@ import CloseButton from '../close-button/close-button.jsx';
 import {PROJECT_CODE, extensionAccess} from '../../modules/extension-access';
 import styles from './full-access-notice.css';
 
+const MISCLICK_DELAY = 700;
+const LONGEST_NAME = 40;
+
 const hostOf = url => {
     try {
         return new URL(url).host;
@@ -14,10 +17,26 @@ const hostOf = url => {
     }
 };
 
-const isFramed = () => window.top !== window;
+const shorten = name => (name.length > LONGEST_NAME ? `${name.slice(0, LONGEST_NAME)}…` : name);
 
-const WithheldItem = ({extension, onTurnOn}) => {
+const WithheldItem = ({canTurnOn, extension, onTurnOn, ready}) => {
     const handleTurnOn = useCallback(() => onTurnOn(extension), [extension, onTurnOn]);
+    const host = hostOf(extension.url);
+    const source = host ? (
+        <FormattedMessage
+            defaultMessage="Extension from {host}"
+            description="Says which site an extension's code comes from"
+            id="mw.fullAccess.source"
+            values={{host}}
+        />
+    ) : (
+        <FormattedMessage
+            defaultMessage="Extension stored in the project"
+            description="Says an extension's code is inside the project file"
+            id="mw.fullAccess.stored"
+        />
+    );
+    const name = extension.name ? shorten(extension.name) : source;
     return (
         <li className={styles.item}>
             <span className={styles.name}>
@@ -27,10 +46,14 @@ const WithheldItem = ({extension, onTurnOn}) => {
                         description="Name of the blocks that run a project's own JavaScript"
                         id="mw.fullAccess.projectCode"
                     />
-                ) : (extension.name || hostOf(extension.url))}
+                ) : name}
+                {extension.url !== PROJECT_CODE && extension.name ? (
+                    <span className={styles.source}>{source}</span>
+                ) : null}
             </span>
-            {isFramed() ? null : (
+            {canTurnOn ? (
                 <Button
+                    disabled={!ready}
                     size="small"
                     variant="secondary"
                     onClick={handleTurnOn}
@@ -41,23 +64,49 @@ const WithheldItem = ({extension, onTurnOn}) => {
                         id="mw.fullAccess.turnOn"
                     />
                 </Button>
-            )}
+            ) : null}
         </li>
     );
 };
 
+const extensionType = PropTypes.shape({
+    fromLink: PropTypes.bool,
+    name: PropTypes.string,
+    url: PropTypes.string.isRequired
+});
+
 WithheldItem.propTypes = {
-    extension: PropTypes.shape({
-        name: PropTypes.string,
-        url: PropTypes.string.isRequired
-    }).isRequired,
-    onTurnOn: PropTypes.func.isRequired
+    canTurnOn: PropTypes.bool,
+    extension: extensionType.isRequired,
+    onTurnOn: PropTypes.func.isRequired,
+    ready: PropTypes.bool
 };
 
-const FullAccessNotice = ({vm, onTurnOn}) => {
+const WithheldGroup = ({children, extensions, ...props}) => (extensions.length === 0 ? null : (
+    <section className={styles.group}>
+        <p className={styles.text}>{children}</p>
+        <ul className={styles.list}>
+            {extensions.map(extension => (
+                <WithheldItem
+                    {...props}
+                    extension={extension}
+                    key={extension.url}
+                />
+            ))}
+        </ul>
+    </section>
+));
+
+WithheldGroup.propTypes = {
+    children: PropTypes.node,
+    extensions: PropTypes.arrayOf(extensionType).isRequired
+};
+
+const FullAccessNotice = ({canTurnOn, live, vm, onTurnOn}) => {
     const access = extensionAccess(vm);
     const [withheld, setWithheld] = useState(access.withheld());
     const [dismissed, setDismissed] = useState(null);
+    const [readyFor, setReadyFor] = useState(null);
 
     useEffect(() => {
         const update = () => setWithheld(access.withheld());
@@ -65,44 +114,67 @@ const FullAccessNotice = ({vm, onTurnOn}) => {
         return access.subscribe(update);
     }, [access]);
 
+    useEffect(() => {
+        const timer = setTimeout(() => setReadyFor(withheld), MISCLICK_DELAY);
+        return () => clearTimeout(timer);
+    }, [withheld]);
+
     const handleDismiss = useCallback(() => setDismissed(withheld), [withheld]);
 
     if (withheld.length === 0 || dismissed === withheld) return null;
 
+    const group = {canTurnOn, onTurnOn, ready: readyFor === withheld};
     return (
         <div
             aria-live="polite"
             className={styles.notice}
             role="status"
         >
-            <div className={styles.header}>
-                <p className={styles.text}>
+            <div className={styles.groups}>
+                <WithheldGroup
+                    {...group}
+                    extensions={withheld.filter(extension => !extension.fromLink)}
+                >
                     <FormattedMessage
                         // eslint-disable-next-line max-len
                         defaultMessage="Parts of this project are off because they need full access to MistWarp. With full access, they could change or delete your projects. Only turn them on if you trust whoever made this project."
                         description="Notice listing extensions that stay off until the user turns them on"
                         id="mw.fullAccess.notice"
                     />
-                </p>
-                <CloseButton
-                    size={CloseButton.SIZE_LARGE}
-                    onClick={handleDismiss}
-                />
-            </div>
-            <ul className={styles.list}>
-                {withheld.map(extension => (
-                    <WithheldItem
-                        extension={extension}
-                        key={extension.url}
-                        onTurnOn={onTurnOn}
+                </WithheldGroup>
+                <WithheldGroup
+                    {...group}
+                    extensions={withheld.filter(extension => extension.fromLink)}
+                >
+                    <FormattedMessage
+                        // eslint-disable-next-line max-len
+                        defaultMessage="The link you opened adds an extension that needs full access to MistWarp. It is not part of the project. With full access, it could change or delete your projects. Only turn it on if you trust whoever gave you the link."
+                        description="Notice listing extensions that a link asked for and that stay off until turned on"
+                        id="mw.fullAccess.link"
                     />
-                ))}
-            </ul>
+                </WithheldGroup>
+                {live && canTurnOn ? (
+                    <p className={styles.text}>
+                        <FormattedMessage
+                            // eslint-disable-next-line max-len
+                            defaultMessage="You are in a live session. If you turn something on, everyone who can edit gets the same access."
+                            description="Added to the full access notice during live collaboration"
+                            id="mw.fullAccess.live"
+                        />
+                    </p>
+                ) : null}
+            </div>
+            <CloseButton
+                size={CloseButton.SIZE_LARGE}
+                onClick={handleDismiss}
+            />
         </div>
     );
 };
 
 FullAccessNotice.propTypes = {
+    canTurnOn: PropTypes.bool,
+    live: PropTypes.bool,
     onTurnOn: PropTypes.func.isRequired,
     vm: PropTypes.shape({}).isRequired
 };

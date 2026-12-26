@@ -14,6 +14,7 @@ import extensionLibraryContent, {
 } from '../lib/libraries/extensions/index.jsx';
 import extensionTags from '../lib/libraries/tw-extension-tags';
 import {getVanillaPalette} from '../lib/mw-vanilla-palette';
+import {chooseExtension} from '../modules/extension-access';
 import {isStudentSession} from '../lib/rotur/student-flag.js';
 
 import LibraryComponent from '../components/tw-extension-library/extension-library.jsx';
@@ -242,6 +243,7 @@ class ExtensionLibrary extends React.PureComponent {
                     this.props.onCategorySelected(extensionId);
                 }
             } else {
+                if (!chooseExtension(this.props.vm, url, {live: this.props.live})) return;
                 if (this.loadingExtensions.has(extensionId)) return;
                 this.loadingExtensions.add(extensionId);
                 return this.props.vm.extensionManager.loadExtensionURL(url)
@@ -308,6 +310,7 @@ class ExtensionLibrary extends React.PureComponent {
 
 ExtensionLibrary.propTypes = {
     intl: intlShape.isRequired,
+    live: PropTypes.bool,
     onActivateBlocksTab: PropTypes.func,
     onCategorySelected: PropTypes.func,
     onEnableProcedureReturns: PropTypes.func,
@@ -318,10 +321,14 @@ ExtensionLibrary.propTypes = {
     vm: PropTypes.instanceOf(VM).isRequired // eslint-disable-line react/no-unused-prop-types
 };
 
+const mapStateToProps = state => ({
+    live: state.scratchGui.collaboration.isConnected
+});
+
 const mapDispatchToProps = dispatch => ({
     onShowExtensionError: () => dispatch(showStandardAlert('extensionLoadError'))
 });
 
-export default injectIntl(connect(null, mapDispatchToProps)(ExtensionLibrary));
+export default injectIntl(connect(mapStateToProps, mapDispatchToProps)(ExtensionLibrary));
 
 export {ExtensionLibrary, fetchLibrary};

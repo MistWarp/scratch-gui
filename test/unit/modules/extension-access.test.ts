@@ -1,6 +1,6 @@
 import {describe, expect, jest, test} from '@jest/globals';
 import {
-    canEmbedPage, canOpenPage, createExtensionAccess, downloadAction, extensionAccess
+    PROJECT_CODE, canEmbedPage, canOpenPage, chooseExtension, createExtensionAccess, downloadAction, extensionAccess
 } from '../../../src/modules/extension-access';
 
 const OWN = 'https://editor.mistwarp.org';
@@ -40,6 +40,34 @@ describe('withheld extensions', () => {
     });
 });
 
+describe('extensions someone picks themselves', () => {
+    const makeVM = () => ({extensionManager: {setProjectCodeAllowed: jest.fn()}});
+
+    test('Patching turns JavaScript on, other extensions do not', () => {
+        const vm = makeVM();
+        expect(chooseExtension(vm, 'pen')).toBe(true);
+        expect(vm.extensionManager.setProjectCodeAllowed).not.toHaveBeenCalled();
+        expect(chooseExtension(vm, 'patching')).toBe(true);
+        expect(vm.extensionManager.setProjectCodeAllowed).toHaveBeenCalledWith(true);
+    });
+
+    test('one the project already wanted brings the notice back instead', () => {
+        const vm = makeVM();
+        const listener = jest.fn();
+        extensionAccess(vm).withhold({url: PROJECT_CODE});
+        extensionAccess(vm).subscribe(listener);
+        expect(chooseExtension(vm, 'patching')).toBe(false);
+        expect(listener).toHaveBeenCalledTimes(1);
+        expect(vm.extensionManager.setProjectCodeAllowed).not.toHaveBeenCalled();
+    });
+
+    test('Patching added during a live session leaves JavaScript off', () => {
+        const vm = makeVM();
+        expect(chooseExtension(vm, 'patching', {live: true})).toBe(true);
+        expect(vm.extensionManager.setProjectCodeAllowed).not.toHaveBeenCalled();
+    });
+});
+
 describe('where a project may send people', () => {
     test('it can embed other sites but nothing that shares the editor origin', () => {
         expect(canEmbedPage('https://example.com/', OWN)).toBe(true);
@@ -47,6 +75,14 @@ describe('where a project may send people', () => {
         for (const url of [`${OWN}/x`, `blob:${OWN}/1`, 'javascript:alert(1)', 'file:///etc/passwd', 'nonsense']) {
             expect(canEmbedPage(url, OWN)).toBe(false);
         }
+    });
+
+    test('of the MistWarp sites it can embed only the player', () => {
+        const sites = ['https://mistwarp.org', OWN];
+        expect(canEmbedPage('https://mistwarp.org/123/embed', OWN, sites)).toBe(true);
+        expect(canEmbedPage('https://mistwarp.org/account-frame', OWN, sites)).toBe(false);
+        expect(canEmbedPage('https://mistwarp.org/', OWN, sites)).toBe(false);
+        expect(canEmbedPage(`${OWN}/embed`, OWN, sites)).toBe(false);
     });
 
     test('it can open web pages and apps but not local or script addresses', () => {
@@ -59,11 +95,11 @@ describe('where a project may send people', () => {
     });
 
     test('a download never moves the editor to another site', () => {
-        expect(downloadAction('data:,x', OWN)).toBe('allow');
-        expect(downloadAction(`blob:${OWN}/1`, OWN)).toBe('allow');
-        expect(downloadAction(`${OWN}/file.png`, OWN)).toBe('allow');
-        expect(downloadAction('https://example.com/file.zip', OWN)).toBe('new-tab');
-        expect(downloadAction('javascript:alert(1)', OWN)).toBe('deny');
-        expect(downloadAction('nonsense', OWN)).toBe('deny');
+        expect(downloadAction('data:,x')).toBe('allow');
+        expect(downloadAction(`blob:${OWN}/1`)).toBe('allow');
+        expect(downloadAction(`${OWN}/file.png`)).toBe('new-tab');
+        expect(downloadAction('https://example.com/file.zip')).toBe('new-tab');
+        expect(downloadAction('javascript:alert(1)')).toBe('deny');
+        expect(downloadAction('nonsense')).toBe('deny');
     });
 });

@@ -5,19 +5,21 @@ import bindAll from 'lodash.bindall';
 import SecurityManagerModal from '../components/tw-security-manager-modal/security-manager-modal.jsx';
 import FullAccessNotice from '../components/tw-security-manager-modal/full-access-notice.jsx';
 import SecurityModals from '../lib/constants/security-manager.js';
-import isTrustedExtensionUrl, {isGalleryExtensionUrl} from '../lib/trusted-extension.js';
+import isTrustedExtensionUrl, {isGalleryExtensionUrl, isReviewedExtensionUrl} from '../lib/trusted-extension.js';
+import log from '../lib/utils/log.js';
 import {offersFullAccess} from '../lib/extension-link.js';
 import {getRememberedPlatformProjectState} from '../lib/community/publish.js';
 import {extensionSourceUrl, hashExtensionUrl} from '../lib/community/api.js';
 import {blockProjectPrompts, isProjectPromptBlocked} from '../lib/project-prompt-blocking.js';
 import {isStudentSession} from '../lib/rotur/student-flag.js';
-import {ACCOUNT_ORIGIN, isPlayerOrigin} from '../lib/account/origins.js';
+import {ACCOUNT_ORIGIN, EDITOR_ORIGIN, PLAYER_ORIGIN, isPlayerOrigin} from '../lib/account/origins.js';
 import {NEEDS_ISOLATION, extensionFreeGate} from '../modules/player-frame';
 import {
     PROJECT_CODE, canEmbedPage, canOpenPage, downloadAction, extensionAccess
 } from '../modules/extension-access';
 import {codeRunningExtension, isLockedPage} from '../modules/extension-trust';
 import {whenRelayReady} from '../modules/player-relay';
+import {showStandardAlert} from '../reducers/alerts';
 
 /* eslint-disable require-atomic-updates */
 
@@ -68,7 +70,7 @@ const isPlatformTrustedExtension = async url => {
 const isTrustedExtension = url => {
     const platformProject = isPlatformProjectLoad() && getRememberedPlatformProjectState();
     if (platformProject && Array.isArray(platformProject.trustedExtensions)) {
-        return isGalleryExtensionUrl(url) || extensionsTrustedByUser.has(url);
+        return isReviewedExtensionUrl(url) || extensionsTrustedByUser.has(url);
     }
     return isTrustedExtensionUrl(url) || extensionsTrustedByUser.has(url);
 };
@@ -94,6 +96,8 @@ const isAlwaysTrustedForFetching = parsed => (
     parsed.origin.endsWith('.itch.io') ||
     parsed.origin === 'https://api.gamejolt.com'
 );
+
+const mayOpenTabs = () => !navigator.userActivation || navigator.userActivation.isActive;
 
 const FETCHABLE_PROTOCOLS = ['http:', 'https:', 'data:', 'blob:', 'ws:', 'wss:'];
 
@@ -142,7 +146,7 @@ const SECURITY_MANAGER_METHODS = [
 const linkTrustedExtensionUrls = new Set();
 
 const isStudentGalleryExtension = url => typeof url === 'string' &&
-    isGalleryExtensionUrl(url) && !codeRunningExtension(url);
+    isReviewedExtensionUrl(url) && !codeRunningExtension(url);
 
 const denyForStudents = () => Promise.resolve(false);
 
@@ -201,6 +205,7 @@ class TWSecurityManagerComponent extends React.Component {
                 window.parent.postMessage({type: NEEDS_ISOLATION}, ACCOUNT_ORIGIN);
             }));
         }
+        if (!isLockedPage()) this.props.vm.extensionManager.setProjectCodeAllowed(false);
         this.props.vm.on('LOAD_PROGRESS', this.handleProjectLoading);
         this.props.vm.on('EXTENSION_LOAD_ERROR', this.handleExtensionLoadError);
         this.props.vm.on('EXTENSION_ADDED', this.handleExtensionAdded);
@@ -333,7 +338,8 @@ class TWSecurityManagerComponent extends React.Component {
         extensionAccess(this.props.vm).withhold({url: PROJECT_CODE});
     }
 
-    async handleTurnOn ({url, fromLink}) {
+    async handleTurnOn (extension) {
+        const {url, fromLink} = extension;
         const {vm} = this.props;
         const manager = vm.extensionManager;
         extensionAccess(vm).release(url);
@@ -344,7 +350,13 @@ class TWSecurityManagerComponent extends React.Component {
         }
         if (fromLink) linkTrustedExtensionUrls.add(url);
         manuallyTrustExtension(url);
-        await manager.loadExtensionURL(url);
+        try {
+            await manager.loadExtensionURL(url);
+        } catch (error) {
+            log.error(error);
+            extensionAccess(vm).withhold(extension);
+            this.props.onExtensionLoadError();
+        }
     }
 
     usesPinnedCopy (url) {
@@ -408,11 +420,11 @@ class TWSecurityManagerComponent extends React.Component {
      * @returns {Promise<boolean>} True if the website can be opened
      */
     canOpenWindow (url) {
-        return Promise.resolve(canOpenPage(url));
+        return Promise.resolve(mayOpenTabs() && canOpenPage(url));
     }
 
     canRedirect (url) {
-        if (canOpenPage(url)) window.open(url, '_blank', 'noreferrer');
+        if (mayOpenTabs() && canOpenPage(url)) window.open(url, '_blank', 'noreferrer');
         return Promise.resolve(false);
     }
 
@@ -469,7 +481,9 @@ class TWSecurityManagerComponent extends React.Component {
      * @returns {Promise<boolean>} True if embed is allowed.
      */
     canEmbed (url) {
-        return Promise.resolve(canEmbedPage(url, window.location.origin));
+        return Promise.resolve(canEmbedPage(
+            url, window.location.origin, [ACCOUNT_ORIGIN, EDITOR_ORIGIN, PLAYER_ORIGIN]
+        ));
     }
 
     /**
@@ -477,8 +491,8 @@ class TWSecurityManagerComponent extends React.Component {
      * @returns {Promise<boolean>} Whether the download is allowed
      */
     canDownload (url) {
-        const action = downloadAction(url, window.location.origin);
-        if (action === 'new-tab') window.open(url, '_blank', 'noreferrer');
+        const action = downloadAction(url);
+        if (action === 'new-tab' && mayOpenTabs()) window.open(url, '_blank', 'noreferrer');
         return Promise.resolve(action === 'allow');
     }
 
@@ -486,6 +500,8 @@ class TWSecurityManagerComponent extends React.Component {
         return (
             <React.Fragment>
                 <FullAccessNotice
+                    canTurnOn={!this.props.isPlayerOnly && window.top === window}
+                    live={this.props.live}
                     vm={this.props.vm}
                     onTurnOn={this.handleTurnOn}
                 />
@@ -505,6 +521,9 @@ class TWSecurityManagerComponent extends React.Component {
 }
 
 TWSecurityManagerComponent.propTypes = {
+    isPlayerOnly: PropTypes.bool,
+    live: PropTypes.bool,
+    onExtensionLoadError: PropTypes.func,
     vm: PropTypes.shape({
         on: PropTypes.func.isRequired,
         off: PropTypes.func.isRequired,
@@ -531,14 +550,19 @@ TWSecurityManagerComponent.propTypes = {
 };
 
 TWSecurityManagerComponent.defaultProps = {
+    onExtensionLoadError: () => {},
     securityManager: {}
 };
 
 const mapStateToProps = state => ({
+    isPlayerOnly: state.scratchGui.mode.isPlayerOnly,
+    live: state.scratchGui.collaboration.isConnected,
     vm: state.scratchGui.vm
 });
 
-const mapDispatchToProps = () => ({});
+const mapDispatchToProps = dispatch => ({
+    onExtensionLoadError: () => dispatch(showStandardAlert('extensionLoadError'))
+});
 
 const ConnectedSecurityManagerComponent = connect(
     mapStateToProps,

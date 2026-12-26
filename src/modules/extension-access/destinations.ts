@@ -10,13 +10,12 @@ const parse = (url: string): URL | null => {
     }
 };
 
-const usesOwnOrigin = (parsed: URL, ownOrigin: string): boolean => (
-    parsed.protocol === 'blob:' || parsed.origin === ownOrigin
-);
+const PLAYER_PAGE = /^\/(?:(?:\d+|p[A-Za-z0-9]+)\/)?embed\/?$/;
 
-export const canEmbedPage = (url: string, ownOrigin: string): boolean => {
+export const canEmbedPage = (url: string, ownOrigin: string, siteOrigins: string[] = []): boolean => {
     const parsed = parse(url);
-    return parsed !== null && [...WEB, 'data:'].includes(parsed.protocol) && !usesOwnOrigin(parsed, ownOrigin);
+    if (parsed === null || ![...WEB, 'data:'].includes(parsed.protocol) || parsed.origin === ownOrigin) return false;
+    return !siteOrigins.includes(parsed.origin) || PLAYER_PAGE.test(parsed.pathname);
 };
 
 export const canOpenPage = (url: string): boolean => {
@@ -24,10 +23,9 @@ export const canOpenPage = (url: string): boolean => {
     return parsed !== null && [...WEB, 'mailto:', 'steam:', 'calculator:'].includes(parsed.protocol);
 };
 
-export const downloadAction = (url: string, ownOrigin: string): LinkAction => {
+export const downloadAction = (url: string): LinkAction => {
     const parsed = parse(url);
     if (parsed === null) return 'deny';
     if (parsed.protocol === 'data:' || parsed.protocol === 'blob:') return 'allow';
-    if (!WEB.includes(parsed.protocol)) return 'deny';
-    return parsed.origin === ownOrigin ? 'allow' : 'new-tab';
+    return WEB.includes(parsed.protocol) ? 'new-tab' : 'deny';
 };
