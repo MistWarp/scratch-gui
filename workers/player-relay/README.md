@@ -20,7 +20,7 @@ Set `ENABLED` to `false` to stop all requests.
 
 A Durable Object keeps the daily total and the key that signs passes. It counts plays and requests per project and per address in memory only. Requests are taken from the daily total in small batches to keep calls to it down. The Worker writes no logs.
 
-Links inside a stylesheet are rewritten as it passes through, so its fonts, images and imports also use the relay. The browser asks for them only when the page needs them, and each one counts as a request. A stylesheet requested with `crossorigin` is passed on unchanged, because an `integrity` value would no longer match.
+Links inside a stylesheet are rewritten as it passes through, so its fonts, images and imports also use the relay. The browser asks for them only when the page needs them, and each one counts as a request. A stylesheet requested with `crossorigin` is passed on unchanged, because an `integrity` value would no longer match. So is one over 2 MB, or one whose links would add more than 4 MB.
 
 Links in a stylesheet and module imports from a CDN keep the pass from when they were loaded, so they stop working after 24 hours.
 

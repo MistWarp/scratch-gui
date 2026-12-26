@@ -1,6 +1,8 @@
 import {rewriteStyleUrls} from '../../../src/modules/player-relay/styles';
 
-const LARGEST = 8 * 1024 * 1024;
+const LARGEST = 2 * 1024 * 1024;
+const MOST_ADDED = 4 * 1024 * 1024;
+const DECODED_BY_FETCH = [null, 'identity', 'gzip', 'br'];
 const STYLESHEET = /^\s*text\/css\s*(?:;|$)/i;
 const HEADER_CHARSET = /;\s*charset\s*=\s*"?([^\s;"]+)/i;
 const OWN_CHARSET = /^@charset "([^"]{1,40})";/;
@@ -13,6 +15,7 @@ const isPlainLink = headers => (headers.has('sec-fetch-mode') ?
 
 export const isStylesheet = (request, response) => request.method === 'GET' && response.status === 200 &&
     Boolean(response.body) && isPlainLink(request.headers) &&
+    DECODED_BY_FETCH.includes(response.headers.get('content-encoding')) &&
     STYLESHEET.test(response.headers.get('content-type') || '') &&
     !(Number(response.headers.get('content-length')) > LARGEST);
 
@@ -45,11 +48,58 @@ const relayedLink = (link, base, {ownHost, relayed}) => {
     return url.hostname === ownHost ? url.href : `${relayed(url)}${url.hash}`;
 };
 
-export const relayedStylesheet = async (response, base, {readUpTo, ...options}) => {
-    const bytes = await readUpTo(response.body, LARGEST);
-    const text = decode(bytes, response.headers.get('content-type'));
+const readStart = async reader => {
+    const chunks = [];
+    let size = 0;
+    while (size <= LARGEST) {
+        const {done, value} = await reader.read();
+        if (done) return {chunks, size, isWhole: true};
+        chunks.push(value);
+        size += value.byteLength;
+    }
+    return {chunks, size, isWhole: false};
+};
+
+const join = (chunks, size) => {
+    const bytes = new Uint8Array(size);
+    let offset = 0;
+    for (const chunk of chunks) {
+        bytes.set(chunk, offset);
+        offset += chunk.byteLength;
+    }
+    return bytes;
+};
+
+const continued = (chunks, reader) => new ReadableStream({
+    start: controller => chunks.forEach(chunk => controller.enqueue(chunk)),
+    pull: async controller => {
+        const {done, value} = await reader.read();
+        if (done) controller.close();
+        else controller.enqueue(value);
+    },
+    cancel: reason => reader.cancel(reason)
+});
+
+const rewritten = (text, base, options) => {
+    let added = 0;
+    const styles = rewriteStyleUrls(text, link => {
+        if (added > MOST_ADDED) return null;
+        const next = relayedLink(link, base, options);
+        added += next === null ? 0 : next.length;
+        return next;
+    });
+    return added > MOST_ADDED ? null : styles;
+};
+
+export const relayedStylesheet = async (response, base, options) => {
     const headers = new Headers(response.headers);
     DESCRIBES_ORIGINAL.forEach(name => headers.delete(name));
+    const reader = response.body.getReader();
+    const {chunks, size, isWhole} = await readStart(reader);
+    if (!isWhole) return new Response(continued(chunks, reader), {headers});
+    const bytes = join(chunks, size);
+    const styles = rewritten(decode(bytes, headers.get('content-type')), base, options);
+    if (styles === null) return new Response(bytes, {headers});
     headers.set('content-type', 'text/css; charset=utf-8');
-    return new Response(rewriteStyleUrls(text, link => relayedLink(link, base, options)), {headers});
+    return new Response(styles, {headers});
 };

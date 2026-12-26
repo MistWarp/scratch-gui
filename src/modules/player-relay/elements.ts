@@ -171,7 +171,8 @@ const installElements = (context: RelayContext): void => {
         set(value.replace(EARLY_CONNECTIONS, ''));
     });
 
-    const rewriteStyles = (text: string): string => {
+    const rewriteStyles = (source: unknown): string => {
+        const text = String(source);
         if (!text.includes('//')) return text;
         return rewriteStyleUrls(text, url => {
             if (!OUTSIDE_URL.test(url)) return null;

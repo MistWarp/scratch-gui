@@ -430,9 +430,30 @@ describe('forwarding', () => {
             expect(await response.text()).toContain('"\u00e9"');
         });
 
+        test('is passed on unchanged when it is large, has too many links or is still compressed', async () => {
+            const loose = {...OPTIONS, relayed, maxDownload: 9e6, now: NOW};
+            const read = async (body, headers) => {
+                sites[SHEET] = css(body, headers);
+                const response = await forward(new Request('https://relay.example.net/v1/r/x'), SHEET, loose);
+                expect(await response.text()).toBe(body);
+                return response;
+            };
+            const large = 'a{b:url(/c)}'.repeat(200000);
+            await read(large);
+            await read(large, {'content-length': String(large.length)});
+            await read('url(a)'.repeat(100000));
+            const packed = await read('a{b:url(/c)}', {'content-encoding': 'zstd', 'content-length': '12'});
+            expect(packed.headers.get('content-encoding')).toBe('zstd');
+        });
+
         test('still respects the download limit', async () => {
             sites[SHEET] = css('a'.repeat(1001));
             expect(await load(SHEET).then(() => 'loaded', () => 'refused')).toBe('refused');
+            sites[SHEET] = css('a'.repeat(3e6));
+            const read = forward(new Request('https://relay.example.net/v1/r/x'), SHEET, {
+                ...OPTIONS, relayed, maxDownload: 25e5, now: NOW
+            }).then(response => response.text());
+            expect(await read.then(() => 'loaded', () => 'refused')).toBe('refused');
         });
     });
 

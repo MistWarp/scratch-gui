@@ -133,7 +133,7 @@ const rewriteStyleUrls = (text: string, rewrite: RewriteUrl): string => {
         const {index} = mark;
         const [found] = mark;
         if (found === '/*') position = skipComment(text, index);
-        else if (isQuote(found)) position = passString(index, functions.at(-1) ?? false);
+        else if (isQuote(found)) position = passString(index, functions[functions.length - 1] ?? false);
         else if (found === '(') position = passOpening(index);
         else if (found === '@') position = passAtRule(index);
         else if (found === '\\') position = index + 2;
