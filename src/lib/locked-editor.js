@@ -2,6 +2,7 @@ import JSZip from '@turbowarp/jszip';
 import md5 from 'js-md5';
 import {hasRotur} from './rotur/availability.js';
 import {isStudentSession} from './rotur/student-flag.js';
+import {withOwnCloudIdentity} from '../modules/cloud-server';
 import {isLockedPage} from '../modules/extension-trust';
 import {STAYED_IN_PROJECT, createLockedEditorHost, createLockedGuest, guestSettings} from '../modules/locked-editor';
 
@@ -16,6 +17,12 @@ const zipFiles = files => {
     return zip;
 };
 
+const withOwnCloud = (vm, files) => {
+    const saved = new TextDecoder().decode(files['project.json']);
+    const own = withOwnCloudIdentity(vm, saved);
+    return own === saved ? files : {...files, 'project.json': new TextEncoder().encode(own)};
+};
+
 const hosts = new WeakMap();
 let currentHost = null;
 
@@ -25,7 +32,7 @@ const lockedEditor = vm => {
         host = createLockedEditorHost({
             vm,
             md5,
-            zip: files => zipFiles(files).generateAsync({type: 'arraybuffer'})
+            zip: files => zipFiles(withOwnCloud(vm, files)).generateAsync({type: 'arraybuffer'})
         });
         hosts.set(vm, host);
         currentHost = host;
@@ -82,11 +89,16 @@ const isStayedInProjectError = error => error?.code === STAYED_IN_PROJECT;
 
 const unappliedInFrame = () => (currentHost?.isLocked() ? currentHost.getState().guest.unapplied : null);
 
-const projectFiles = vm => knownHost(vm)?.files() || vm.saveProjectSb3DontZip();
+const lockedFiles = vm => {
+    const files = knownHost(vm)?.files();
+    return files ? withOwnCloud(vm, files) : null;
+};
+
+const projectFiles = vm => lockedFiles(vm) || vm.saveProjectSb3DontZip();
 
 const lockedZip = async (vm, type) => {
     await refreshProject(vm);
-    const files = knownHost(vm)?.files();
+    const files = lockedFiles(vm);
     if (!files) return vm.saveProjectSb3(type);
     return zipFiles(files).generateAsync({type: type || 'blob', mimeType: 'application/x.scratch.sb3'});
 };
@@ -94,7 +106,7 @@ const lockedZip = async (vm, type) => {
 const projectZip = (vm, type) => (isLocked(vm) ? lockedZip(vm, type) : vm.saveProjectSb3(type));
 
 const projectZipStream = vm => {
-    const files = knownHost(vm)?.files();
+    const files = lockedFiles(vm);
     if (!files) return vm.saveProjectSb3Stream();
     return zipFiles(files).generateInternalStream({type: 'arraybuffer', mimeType: 'application/x.scratch.sb3'});
 };

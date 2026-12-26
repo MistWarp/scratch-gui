@@ -21,6 +21,9 @@ import {
     setRemoteProjectHistory
 } from '../git/project-history.js';
 import {fileSizes, uploadLimitError} from '../../modules/project-upload';
+import {
+    keepPackagerSettings, keepProjectCloudServer, projectCloudServer, withoutCloudId
+} from '../../modules/cloud-server';
 import {projectSession} from '../../modules/project-session';
 import {session} from '../../modules/storage';
 import {reportActionableError} from '../error-reporter.js';
@@ -79,6 +82,7 @@ const rememberPlatformProject = (project, {resetSaveBase = false} = {}) => {
                 isOwner: value.isOwner,
                 canSaveDirectly: value.canSaveDirectly === true,
                 shared: !!value.shared,
+                visibility: value.visibility,
                 canRemix: value.canRemix,
                 projectJsonUrl: value.projectJsonUrl,
                 trustedExtensions: value.trustedExtensions || [],
@@ -87,6 +91,8 @@ const rememberPlatformProject = (project, {resetSaveBase = false} = {}) => {
                 saveBase: !resetSaveBase && String(previousProject?.id) === String(value.id) &&
                     previousProject?.saveBase ?
                     previousProject.saveBase : saveBaseFor(value),
+                cloudServer: value.cloudServer || (String(previousProject?.id) === String(value.id) ?
+                    previousProject.cloudServer : void 0),
                 saveRevision: value.saveRevision,
                 gitHead: value.gitHead,
                 gitBranch: value.gitBranch,
@@ -105,6 +111,10 @@ const rememberPlatformProject = (project, {resetSaveBase = false} = {}) => {
     }
 };
 
+const rememberSavedCloudServer = cloudServer => {
+    const project = getRememberedPlatformProjectState();
+    if (project) session.writeJSON(PLATFORM_ID_KEY, {...project, cloudServer});
+};
 
 const snapshotPlatformProject = () => session.readString(PLATFORM_ID_KEY);
 
@@ -349,8 +359,11 @@ const publishWorkspace = async ({
         const thumbnailPromise = updateOnly ? Promise.resolve(null) :
             Promise.resolve(thumbnailBlob || captureThumbnail(vm));
         await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+        const savedCloudServer = createdNow ? null : originalProject?.cloudServer;
+        if (savedCloudServer) keepProjectCloudServer(vm, savedCloudServer);
+        else rememberSavedCloudServer(projectCloudServer(vm));
         await recallHistorySounds(vm);
-        const openFiles = projectFiles(vm);
+        const openFiles = withoutCloudId(vm, () => projectFiles(vm));
         const sb3Files = await compressProjectSounds(vm, openFiles, missingAssetsFinder(platformId));
         onProgress({phase: 'package', message: 'Preparing pushed history and extensions'});
         const remixBaseHead = createdNow && platformProject?.remixParent ?
@@ -443,12 +456,14 @@ const publishWorkspace = async ({
         }
         uploadedProject = true;
         rollbackCommit = null;
+        if (createdNow) keepPackagerSettings(vm, platformProject.id);
         platformProject = {...platformProject,
             saveRevision: uploaded?.project?.saveRevision,
             projectJsonUrl: uploaded?.projectJsonUrl || platformProject.projectJsonUrl,
             ...(uploaded && uploaded.project),
             gitHead: uploaded?.project?.gitHead || mwp.manifest.head,
-            gitBranch: uploaded?.project?.gitBranch || mwp.manifest.branch
+            gitBranch: uploaded?.project?.gitBranch || mwp.manifest.branch,
+            cloudServer: projectCloudServer(vm)
         };
         rememberPlatformProject(platformProject, {resetSaveBase: true});
         projectSession(vm).pendingDiskOverwrite = false;
@@ -580,6 +595,7 @@ export {
     captureThumbnailDataUri,
     prepareThumbnailBlob,
     rememberPlatformProject,
+    rememberSavedCloudServer,
     getRememberedPlatformProject,
     getRememberedPlatformProjectState,
     getMistWarpAction,

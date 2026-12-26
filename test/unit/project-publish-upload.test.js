@@ -100,6 +100,32 @@ describe('MistWarp project upload packaging', () => {
         expect(mockCreateProject).toHaveBeenLastCalledWith({title: 'Shared', tags: ['games']});
     });
 
+    test('replacing the contents of a saved project keeps its cloud server', async () => {
+        const {installProjectMetadata} = require('../../src/modules/project-metadata');
+        const project = {id: 'project-1', isOwner: true, gitHead: 'opened', edited: 10};
+        const handlers = [];
+        const vm = {
+            registerProjectMetadata: (key, handler) => handlers.push([key, handler]),
+            saveProjectSb3DontZip: () => {
+                const meta = {};
+                for (const [key, handler] of handlers) handler.serialize(meta[key], meta);
+                return {'project.json': JSON.stringify({meta})};
+            }
+        };
+        installProjectMetadata(vm);
+        const savedWith = async (cloudServer, openedMeta) => {
+            rememberPlatformProject(null);
+            rememberPlatformProject({...project, cloudServer});
+            rememberPlatformProject(project);
+            mockGetProject.mockResolvedValue({project});
+            handlers[0][1].deserialize(null, openedMeta);
+            await publishToMistWarp({vm});
+            return JSON.parse(mockCreateMwp.mock.calls.pop()[0].sb3Files['project.json']).meta.cloudServer;
+        };
+        expect(await savedWith('mistwarp', {})).toBe('mistwarp');
+        expect(await savedWith('turbowarp', {cloudServer: 'mistwarp'})).toBeUndefined();
+    });
+
     test('the successful upload establishes the base for the next save', async () => {
         const project = {id: 'project-1', isOwner: true, gitHead: 'opened', edited: 10};
         rememberPlatformProject(project);
