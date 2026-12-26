@@ -574,4 +574,24 @@ describe('sessions of a MistWarp project', () => {
         expect(wrapper.text()).toContain('alex has this branch open too');
         wrapper.unmount();
     });
+
+    test('shows room capacity and disables approvals when the room is full', () => {
+        serviceState.pendingRequests = [{id: 'req-1', username: 'Waiting'}];
+        const wrapper = mountModal({
+            ...defaultProps(),
+            isConnected: true,
+            roomId: 'cool-cat-001',
+            maxMembers: 2,
+            connectedUsers: [
+                {id: 'user-1', username: 'Host', isHost: true, role: 'edit'},
+                {id: 'user-2', username: 'Guest', isHost: false, role: 'edit'}
+            ]
+        });
+        expect(wrapper.text()).toContain('People here (2 / 2)');
+        expect(wrapper.text()).toContain('This session is full (2 / 2)');
+        expect(buttonWithText(wrapper, 'Let edit').prop('disabled')).toBe(true);
+        expect(buttonWithText(wrapper, 'Let watch').prop('disabled')).toBe(true);
+        expect(buttonWithText(wrapper, 'Deny').prop('disabled')).toBeFalsy();
+        wrapper.unmount();
+    });
 });

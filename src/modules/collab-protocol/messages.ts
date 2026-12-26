@@ -107,6 +107,7 @@ export interface RoomMessage {
     inviteRole: CollabRole;
     inviteKey: string | null;
     editorKey: string | null;
+    maxMembers?: number;
 }
 
 export type RefusalReason = 'invalid' | 'too-large' | 'watching';
@@ -133,6 +134,8 @@ export type ServerMessage =
     {type: 'wanted'; id: string};
 
 export const ASSET_ID = /^[a-f0-9]{32}\.[a-z0-9]{1,10}$/i;
+export const DEFAULT_MAX_MEMBERS = 5;
+export const MAX_ROOM_MEMBERS = 64;
 export const MAX_ASSET_BYTES = 90 * 1024 * 1024;
 export const MAX_MESSAGE_BYTES = 24 * 1024 * 1024;
 

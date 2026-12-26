@@ -80,6 +80,7 @@ export class Session extends Emitter<SessionEvents> {
     privacy: RoomPrivacy = 'private';
     inviteRole: CollabRole = 'watch';
     inviteKey: string | null = null;
+    maxMembers: number | null = null;
     private member: Member | null = null;
     private creation: CreateRoom | null;
     private former: {key: string} | null = null;
@@ -233,8 +234,8 @@ export class Session extends Emitter<SessionEvents> {
         if (ownerSecret) hello.ownerSecret = ownerSecret;
         if (invite) hello.invite = invite;
         if (viewer) hello.viewer = true;
-        if (scope) {
-            hello.scope = scope;
+        if (scope) hello.scope = scope;
+        if (scope || this.creation) {
             const authorization = await this.options.authorization?.();
             if (authorization) hello.authorization = authorization;
         }
@@ -302,6 +303,7 @@ export class Session extends Emitter<SessionEvents> {
             this.inviteRole = message.inviteRole;
             this.inviteKey = message.inviteKey;
             this.editorKey = message.editorKey;
+            this.maxMembers = typeof message.maxMembers === 'number' ? message.maxMembers : null;
             this.role = (this.id && this.users.get(this.id)?.role) || this.role;
             if (!this.isHost) this.requests.clear();
             this.emit('room', null);

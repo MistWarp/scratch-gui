@@ -417,7 +417,8 @@ describe('coming and going', () => {
     });
 
     test('32 people can edit at once', async () => {
-        const ann = await host();
+        world.memberLimit = () => Promise.resolve(64);
+        const ann = await host('public', {authorization: () => Promise.resolve('Bearer pro')});
         const others = await Promise.all(Array.from({length: 31}, (_, index) => join(`p${String(index)}`)));
         for (const other of others) other.addBlock(other.name);
         await wait(200);
@@ -727,5 +728,87 @@ describe('project roles that change during a session', () => {
             create
         });
         expect(answers).toEqual([expect.objectContaining({type: 'denied', code: 'NOT_ALLOWED'})]);
+    });
+});
+
+describe('tier member limits', () => {
+    test('free and anonymous rooms cap at 5 users and still allow reconnecting members', async () => {
+        const ann = await host();
+        expect(ann.session.maxMembers).toBe(5);
+        const bob = await join('bob');
+        await join('cat');
+        await join('dan');
+        await join('eve');
+        expect(await refusal('fay')).toBe('ROOM_FULL');
+        world.online = false;
+        bob.drop();
+        await settle();
+        await reconnect();
+        expect(bob.saw('reconnected')).toHaveLength(1);
+        expect(ann.session.users.size).toBe(5);
+    });
+
+    test('host subscription tier raises the room cap and persists across restarts', async () => {
+        world.memberLimit = authorization => Promise.resolve(authorization === 'Bearer lite-token' ? 8 : 5);
+        const ann = await host('public', {authorization: () => Promise.resolve('Bearer lite-token')});
+        expect(ann.session.maxMembers).toBe(8);
+        for (let index = 2; index <= 6; index++) await join(`user-${String(index)}`);
+        world.sleepAndWake();
+        await join('user-7');
+        await join('user-8');
+        expect(await refusal('user-9')).toBe('ROOM_FULL');
+    });
+
+    test('falls back to 5 when the tier lookup fails', async () => {
+        world.memberLimit = () => Promise.reject(new Error('offline'));
+        const ann = await host('public', {authorization: () => Promise.resolve('Bearer broken')});
+        expect(ann.session.maxMembers).toBe(5);
+    });
+
+    test('host approval and switching to public cannot exceed the room cap', async () => {
+        world.memberLimit = () => Promise.resolve(2);
+        const ann = await host('private', {authorization: () => Promise.resolve('Bearer tiny')});
+        expect(ann.session.maxMembers).toBe(2);
+        const bob = person('bob');
+        const cat = person('cat');
+        await Promise.all([bob.session.start(), cat.session.start()]);
+        await settle();
+        expect(ann.session.requests.size).toBe(2);
+        ann.session.command({type: 'privacy', privacy: 'public'});
+        await settle();
+        expect(ann.session.users.size).toBe(2);
+        expect(bob.saw('admitted')).toHaveLength(1);
+        expect(cat.saw('connection-failed')).toEqual([expect.objectContaining({collabCode: 'ROOM_FULL'})]);
+    });
+
+    test('approving a waiting request when full turns the requester away', async () => {
+        world.memberLimit = () => Promise.resolve(2);
+        const ann = await host('private', {authorization: () => Promise.resolve('Bearer tiny')});
+        const bob = person('bob');
+        await bob.session.start();
+        await settle();
+        const requestId = Array.from(ann.session.requests.keys())[0] ?? '';
+        await join('cat', {invite: ann.session.inviteKey ?? undefined});
+        ann.session.command({type: 'approve', id: requestId, role: 'edit'});
+        await settle();
+        expect(ann.session.users.size).toBe(2);
+        expect(bob.saw('connection-failed')).toEqual([expect.objectContaining({collabCode: 'ROOM_FULL'})]);
+    });
+
+    test('project sessions enforce team limits and raise the cap when a higher-tier member joins', async () => {
+        world.team = () => Promise.resolve('edit');
+        world.teamLimit = (_scope, authorization) => Promise.resolve(authorization === 'pro' ? 20 : 5);
+        const as = (name: string): Partial<SessionOptions> => ({
+            scope, authorization: () => Promise.resolve(name)
+        });
+        const ann = await host('private', as('ann'));
+        expect(ann.session.maxMembers).toBe(5);
+        for (let index = 2; index <= 5; index++) await join(`free-${String(index)}`, as(`free-${String(index)}`));
+        expect(await refusal('free-6', as('free-6'))).toBe('ROOM_FULL');
+        const pro = await join('pro', as('pro'));
+        expect(pro.session.maxMembers).toBe(20);
+        expect(ann.session.maxMembers).toBe(20);
+        await join('free-7', as('free-7'));
+        expect(ann.session.users.size).toBe(7);
     });
 });

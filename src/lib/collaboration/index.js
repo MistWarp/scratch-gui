@@ -523,6 +523,10 @@ class CollabService extends Emitter {
         return this._session ? Array.from(this._session.users.values()) : [];
     }
 
+    getMaxMembers () {
+        return this._session ? this._session.maxMembers : null;
+    }
+
     getMyRole () {
         if (!this._session) return null;
         return this._session.role || (this.isHost ? 'edit' : null);

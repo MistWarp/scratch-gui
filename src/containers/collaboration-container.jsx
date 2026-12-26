@@ -219,6 +219,7 @@ class CollaborationContainer extends Component {
             inviteLink: null,
             inviteRole: null,
             myRole: null,
+            maxMembers: null,
             // The last join/host can be tried again with the same settings.
             canRetry: false
         };
@@ -787,7 +788,8 @@ class CollaborationContainer extends Component {
         const next = {
             inviteLink: service.getInviteLink(),
             inviteRole: service.getInviteRole(),
-            myRole: service.getMyRole()
+            myRole: service.getMyRole(),
+            maxMembers: service.getMaxMembers ? service.getMaxMembers() : null
         };
         if (Object.keys(next).some(key => next[key] !== this.state[key])) this.setState(next);
     }
@@ -945,6 +947,7 @@ class CollaborationContainer extends Component {
                         inviteLink={this.state.inviteLink}
                         inviteRole={this.state.inviteRole}
                         myRole={this.state.myRole}
+                        maxMembers={this.state.maxMembers}
                         pendingInvite={this.props.pendingInvite}
                         onChangeInviteRole={this.handleChangeInviteRole}
                         onChangeUserRole={this.handleChangeUserRole}

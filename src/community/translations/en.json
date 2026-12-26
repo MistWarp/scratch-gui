@@ -4261,5 +4261,7 @@
   "\"{value1}\" will be removed from Scratch Theme. This cannot be undone.": "\"{value1}\" will be removed from Scratch Theme. This cannot be undone.",
   "Share your current look with the Scratch Theme community.": "Share your current look with the Scratch Theme community.",
   "Scratch Theme builds the marketplace preview from your theme colours.": "Scratch Theme builds the marketplace preview from your theme colours.",
-  "Publishing uses your Rotur account on Scratch Theme.": "Publishing uses your Rotur account on Scratch Theme."
+  "Publishing uses your Rotur account on Scratch Theme.": "Publishing uses your Rotur account on Scratch Theme.",
+  "{count} people": "{count} people",
+  "Up to {count} people in a live collaboration room": "Up to {count} people in a live collaboration room"
 }

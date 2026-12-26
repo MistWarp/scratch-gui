@@ -105,7 +105,7 @@ const describe = (vm, user, activity, intl) => {
     return target ? intl.formatMessage(messages.lookingAt, {sprite: target.getName()}) : null;
 };
 
-const PeopleList = injectIntl(({intl, users, myId, isHost, vm, activity = {}, onChangeRole, onRemove}) => {
+const PeopleList = injectIntl(({intl, users, maxMembers, myId, isHost, vm, activity = {}, onChangeRole, onRemove}) => {
     const [removing, setRemoving] = React.useState(null);
     const handleKeep = () => setRemoving(null);
     const handleRemove = id => {
@@ -115,7 +115,14 @@ const PeopleList = injectIntl(({intl, users, myId, isHost, vm, activity = {}, on
     return (
         <section className={styles.section}>
             <h3 className={styles.sectionTitle}>
-                <FormattedMessage {...messages.peopleTitle} />
+                {typeof maxMembers === 'number' ? (
+                    <FormattedMessage
+                        {...messages.peopleTitleCount}
+                        values={{count: users.length, max: maxMembers}}
+                    />
+                ) : (
+                    <FormattedMessage {...messages.peopleTitle} />
+                )}
             </h3>
             <ul className={styles.people}>
                 {users.map(user => {
@@ -166,6 +173,7 @@ const PeopleList = injectIntl(({intl, users, myId, isHost, vm, activity = {}, on
 PeopleList.propTypes = {
     intl: intlShape,
     users: PropTypes.arrayOf(userShape).isRequired,
+    maxMembers: PropTypes.number,
     myId: PropTypes.string,
     isHost: PropTypes.bool,
     // eslint-disable-next-line react/forbid-prop-types
@@ -176,7 +184,7 @@ PeopleList.propTypes = {
     onRemove: PropTypes.func.isRequired
 };
 
-const JoinRequests = injectIntl(({intl, requests, onApprove, onDeny}) => (
+const JoinRequests = injectIntl(({intl, requests, isFull = false, onApprove, onDeny}) => (
     <section className={styles.requests}>
         <h3 className={styles.sectionTitle}>
             <FormattedMessage
@@ -214,6 +222,7 @@ const JoinRequests = injectIntl(({intl, requests, onApprove, onDeny}) => (
                             <Button
                                 variant="secondary"
                                 size="small"
+                                disabled={isFull}
                                 aria-label={intl.formatMessage(messages.letPersonWatch, {name})}
                                 onClick={answer('watch')}
                             >
@@ -222,6 +231,7 @@ const JoinRequests = injectIntl(({intl, requests, onApprove, onDeny}) => (
                             <Button
                                 variant="primary"
                                 size="small"
+                                disabled={isFull}
                                 aria-label={intl.formatMessage(messages.letPersonEdit, {name})}
                                 onClick={answer('edit')}
                             >
@@ -237,6 +247,7 @@ const JoinRequests = injectIntl(({intl, requests, onApprove, onDeny}) => (
 
 JoinRequests.propTypes = {
     intl: intlShape,
+    isFull: PropTypes.bool,
     requests: PropTypes.arrayOf(PropTypes.shape({
         id: PropTypes.string.isRequired,
         username: PropTypes.string

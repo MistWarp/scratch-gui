@@ -18,12 +18,13 @@ const hintFor = ({isReconnecting, isWatching, isHost, others}) => {
 };
 
 const LiveScreen = ({
-    users, myId, isHost, myRole, isReconnecting, isLeaving, roomId, branch, requests, error,
+    users, maxMembers, myId, isHost, myRole, isReconnecting, isLeaving, roomId, branch, requests, error,
     inviteLink, inviteRole, onChangeInviteRole, onChangeUserRole, onRemoveUser,
     onApprove, onDeny, onLeave, vm, activity
 }) => {
     const others = Math.max(0, users.length - 1);
     const isWatching = !isHost && myRole === 'watch';
+    const isFull = typeof maxMembers === 'number' && users.length >= maxMembers;
     let title = others ? (
         <FormattedMessage
             {...messages.liveWithOthers}
@@ -39,9 +40,18 @@ const LiveScreen = ({
             live
         >
             {error && <Notice>{error}</Notice>}
+            {isHost && requests.length > 0 && isFull && (
+                <Notice>
+                    <FormattedMessage
+                        {...messages.roomFullNote}
+                        values={{count: users.length, max: maxMembers}}
+                    />
+                </Notice>
+            )}
             {isHost && requests.length > 0 && (
                 <JoinRequests
                     requests={requests}
+                    isFull={isFull}
                     onApprove={onApprove}
                     onDeny={onDeny}
                 />
@@ -56,6 +66,7 @@ const LiveScreen = ({
             )}
             <PeopleList
                 users={users}
+                maxMembers={maxMembers}
                 myId={myId}
                 isHost={isHost}
                 vm={vm}
@@ -88,6 +99,7 @@ const LiveScreen = ({
 
 LiveScreen.propTypes = {
     users: PropTypes.arrayOf(PropTypes.object).isRequired,
+    maxMembers: PropTypes.number,
     myId: PropTypes.string,
     isHost: PropTypes.bool,
     myRole: PropTypes.oneOf(['watch', 'edit']),
