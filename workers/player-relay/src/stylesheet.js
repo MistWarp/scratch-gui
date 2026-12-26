@@ -104,6 +104,10 @@ export const relayedStylesheet = async (response, base, options) => {
     DESCRIBES_ORIGINAL.forEach(name => headers.delete(name));
     const reader = response.body.getReader();
     const start = await readStart(reader);
+    if (start.size > options.maxDownload) {
+        await reader.cancel();
+        throw new Error('Too large');
+    }
     if (!start.isWhole) return new Response(continued(start, reader, options.maxDownload), {headers});
     const bytes = join(start.chunks, start.size);
     const styles = rewritten(decode(bytes, headers.get('content-type')), base, options);
