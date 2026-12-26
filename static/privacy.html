@@ -33,7 +33,7 @@
 
         <main>
             <!-- UPDATE THIS WHEN MAKING CONTENT CHANGES -->
-            <p><i>Updated September 27, 2025</i></p>
+            <p><i>Updated December 26, 2026</i></p>
 
             <p>The TurboWarp project respects your privacy. We're an open source project ran by volunteers. For transparency, this page lists all the places in TurboWarp where we or a third-party receive your data and how your data is handled.</p>
 
@@ -90,7 +90,9 @@
             <p>Some extensions must communicate with external APIs to function. For example, the translate and text-to-speech extensions rely on the Scratch API, which is covered by the <a href="https://scratch.mit.edu/privacy_policy">Scratch privacy policy</a>. To improve performance, some extensions access TurboWarp's APIs instead where both the request (for example, the text being translated) and the result after forwarding to Scratch (for example, the translated version of the text) may be cached.</p>
             <p>Most extensions on the <a href="https://extensions.turbowarp.org/">official extension gallery</a> will ask for permission when the project attempts to use the extension to access an untrusted website, however we cannot guarantee this is 100% reliable.</p>
             <p>When loading a custom extension from a place other than the official gallery such as a URL or file on your computer, the editor will ask for permission to load the extension. If you approve this dialog, the extension can bypass the permission dialogs that official extensions show.</p>
-            <p>When you play a project on its project page, a profile or an embed, its extensions load without asking. They run in a page that is kept apart from your account, but they can contact other websites, which reveals things like your IP address to those websites.</p>
+            <p>When you play a project on its project page, a profile or an embed, its extensions load without asking. They run in a page that is kept apart from your account, but they can contact other websites. Those requests go through a MistWarp server, so the websites see that server's address instead of yours. The server passes the content of each request along without keeping it. To stop abuse it counts requests per project and per player for up to a day, using a scrambled version of your IP address that is never written down. It keeps a daily total and does not record which websites were contacted.</p>
+            <p>Some things in these projects still connect to other websites directly and reveal your IP address: websites shown inside a project, which ask you first, links that open in a new tab, and cloud variables, which connect to TurboWarp's servers. An extension that is deliberately built to get around this protection may be able to in some browsers.</p>
+            <p>This does not apply to the editor, packaged projects or the desktop app. Requests made there go straight to the website.</p>
 
             <h2>Settings</h2>
             <p>Many TurboWarp websites will store settings such as <a href="https://turbowarp.org/addons">addon settings</a> or <a href="https://packager.turbowarp.org/">packager settings</a> in your browser.</p>

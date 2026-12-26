@@ -1,0 +1,33 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "mistwarp-player-relay",
+  "main": "src/index.js",
+  "compatibility_date": "2026-04-28",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": {"enabled": false},
+  "vars": {
+    "ENABLED": "true",
+    "ALLOWED_ORIGINS": "null,https://mistwarp.org",
+    "EXTENSION_HOSTS": "extensions.turbowarp.org,extensions.mistium.com",
+    "DAILY_REQUESTS": "20000",
+    "DAILY_EXTENSION_REQUESTS": "2000",
+    "DAILY_PER_PROJECT": "5000",
+    "DAILY_PER_ADDRESS": "2000",
+    "MAX_DOWNLOAD_MB": "50",
+    "MAX_UPLOAD_MB": "10",
+    "MAX_SOCKET_MB": "100",
+    "MAX_SOCKET_MINUTES": "240"
+  },
+  "durable_objects": {
+    "bindings": [{"name": "LEDGER", "class_name": "RelayLedger"}]
+  },
+  "migrations": [{"tag": "v1", "new_sqlite_classes": ["RelayLedger"]}],
+  "ratelimits": [
+    {"name": "PASSES_PER_ADDRESS", "namespace_id": "4201", "simple": {"limit": 30, "period": 60}},
+    {"name": "PER_PASS", "namespace_id": "4202", "simple": {"limit": 240, "period": 60}},
+    {"name": "PER_ADDRESS", "namespace_id": "4203", "simple": {"limit": 300, "period": 60}},
+    {"name": "PER_PROJECT", "namespace_id": "4204", "simple": {"limit": 1200, "period": 60}},
+    {"name": "SOCKETS_PER_ADDRESS", "namespace_id": "4205", "simple": {"limit": 20, "period": 60}}
+  ]
+}

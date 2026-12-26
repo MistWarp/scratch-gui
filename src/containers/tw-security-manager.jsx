@@ -15,6 +15,7 @@ import {ACCOUNT_ORIGIN, isPlayerOrigin} from '../lib/account/origins.js';
 import {NEEDS_ISOLATION, extensionFreeGate} from '../modules/player-frame';
 import {projectSession} from '../modules/project-session';
 import {codeRunningExtension, isLockedPage} from '../modules/extension-trust';
+import {isRelayed, whenRelayReady} from '../modules/player-relay';
 
 /* eslint-disable require-atomic-updates */
 
@@ -388,6 +389,7 @@ class TWSecurityManagerComponent extends React.Component {
      * @returns {string} The VM worker mode to use
      */
     async getSandboxMode (url) {
+        await whenRelayReady();
         if (isLockedPage() || await isPlatformTrustedExtension(url) || isTrustedExtension(url)) {
             log.info(`Loading extension ${url} unsandboxed`);
             return 'unsandboxed';
@@ -544,7 +546,10 @@ class TWSecurityManagerComponent extends React.Component {
     async canRedirect (url) {
         if (!parseURL(url, VISITABLE_PROTOCOLS)) return false;
         const {showModal} = await this.acquireModalLock(this.skipsPromptOnceTrusted('canRedirect', url));
-        return showModal(SecurityModals.Redirect, {url});
+        const allowed = await showModal(SecurityModals.Redirect, {url});
+        if (!allowed || !isRelayed() || window.parent === window) return allowed;
+        window.open(url, '_blank', 'noreferrer');
+        return false;
     }
 
     /**

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="robots" content="noindex">
+        <title>Website in a project</title>
+        <style>
+            html, body { height: 100%; margin: 0; }
+            body { font: 14px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+            iframe { width: 100%; height: 100%; border: 0; display: block; }
+            main {
+                box-sizing: border-box; min-height: 100%; padding: 12px; display: flex; flex-direction: column;
+                align-items: center; justify-content: center; gap: 8px; text-align: center;
+                background: #f4f4f6; color: #222;
+            }
+            p { margin: 0; max-width: 40em; }
+            strong { overflow-wrap: anywhere; }
+            button {
+                font: inherit; font-weight: 600; padding: 8px 16px; border: 0; border-radius: 6px;
+                background: #7a3f82; color: #fff; cursor: pointer;
+            }
+            button:disabled { opacity: 0.5; cursor: default; }
+            @media (prefers-color-scheme: dark) {
+                main { background: #1d1d21; color: #eee; }
+            }
+        </style>
+    </head>
+    <body>
+        <main hidden>
+            <p>This project wants to show <strong></strong>. That website will see your IP address.</p>
+            <button type="button">Show website</button>
+        </main>
+        <script>
+            (function () {
+                'use strict';
+                var target = null;
+                try {
+                    target = new URL(decodeURIComponent(location.hash.slice(1)));
+                } catch (e) {
+                    target = null;
+                }
+                if (!target || target.protocol !== 'https:') return;
+                var main = document.querySelector('main');
+                var button = document.querySelector('button');
+                document.querySelector('strong').textContent = target.host;
+                main.hidden = false;
+                button.disabled = true;
+                setTimeout(function () {
+                    button.disabled = false;
+                }, 500);
+                button.addEventListener('click', function (event) {
+                    if (!event.isTrusted) return;
+                    var frame = document.createElement('iframe');
+                    frame.referrerPolicy = 'no-referrer';
+                    frame.allow = 'autoplay; fullscreen';
+                    frame.src = target.href;
+                    main.replaceWith(frame);
+                    window.addEventListener('message', function (message) {
+                        if (message.source === window.parent) frame.contentWindow.postMessage(message.data, '*');
+                        else if (message.source === frame.contentWindow) window.parent.postMessage(message.data, '*');
+                    });
+                });
+            }());
+        </script>
+    </body>
+</html>

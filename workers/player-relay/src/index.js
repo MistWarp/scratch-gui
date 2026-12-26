@@ -1,0 +1,140 @@
+import {DurableObject} from 'cloudflare:workers';
+import {PASS_PATH, REFUSALS, REFUSAL_HEADER, RELAY_PATH} from '../../../src/modules/player-relay/protocol';
+import {Refused, forward, forwardPreflight} from './forward.js';
+import {Leases, Ledger, dayOf} from './ledger.js';
+import {addressTag, importKey, issuePass, newSecret, readPass} from './pass.js';
+import {forwardSocket} from './socket.js';
+
+const MEGABYTE = 1024 * 1024;
+const MAX_URL = 8192;
+const PAGE_DESTINATIONS = new Set(['document', 'embed', 'fencedframe', 'frame', 'iframe', 'object',
+    'serviceworker', 'sharedworker', 'worker']);
+const OPEN = {'access-control-allow-origin': '*', 'cache-control': 'no-store'};
+
+export class RelayLedger extends DurableObject {
+    constructor (state, env) {
+        super(state, env);
+        this.sql = state.storage.sql;
+        this.sql.exec('CREATE TABLE IF NOT EXISTS days (day INTEGER PRIMARY KEY, requests INTEGER NOT NULL)');
+        this.sql.exec('CREATE TABLE IF NOT EXISTS secrets (name TEXT PRIMARY KEY, value TEXT NOT NULL)');
+        this.sql.exec('INSERT OR IGNORE INTO secrets VALUES (?, ?)', 'signing', newSecret());
+        this.ledger = new Ledger({
+            read: day => {
+                const [row] = this.sql.exec('SELECT requests FROM days WHERE day = ?', day).toArray();
+                return row ? row.requests : 0;
+            },
+            write: (day, requests) => this.sql.exec('INSERT OR REPLACE INTO days VALUES (?, ?)', day, requests)
+        }, {
+            requests: Number(env.DAILY_REQUESTS),
+            essentialRequests: Number(env.DAILY_EXTENSION_REQUESTS),
+            perProject: Number(env.DAILY_PER_PROJECT),
+            perAddress: Number(env.DAILY_PER_ADDRESS)
+        });
+    }
+
+    secret () {
+        return this.sql.exec('SELECT value FROM secrets WHERE name = ?', 'signing').one().value;
+    }
+
+    take (request) {
+        return this.ledger.take({...request, now: Date.now()});
+    }
+
+    spent () {
+        return this.ledger.spent(Date.now());
+    }
+}
+
+const leases = new Leases();
+let signingKey = null;
+
+const ledgerOf = env => env.LEDGER.get(env.LEDGER.idFromName('ledger'));
+
+const keyFor = env => {
+    if (!signingKey) {
+        signingKey = Promise.resolve(ledgerOf(env).secret())
+            .then(importKey)
+            .catch(error => {
+                signingKey = null;
+                throw error;
+            });
+    }
+    return signingKey;
+};
+
+const refuse = reason => new Response(reason, {
+    status: REFUSALS[reason],
+    headers: {
+        ...OPEN,
+        'access-control-expose-headers': REFUSAL_HEADER,
+        'content-type': 'text/plain',
+        [REFUSAL_HEADER]: reason
+    }
+});
+
+const within = async (limiter, key) => (await limiter.limit({key})).success;
+
+const askForPass = async (request, url, env, key, address) => {
+    if (!env.ALLOWED_ORIGINS.split(',').includes(request.headers.get('origin'))) return refuse('pass');
+    if (!await within(env.PASSES_PER_ADDRESS, address)) return refuse('busy');
+    const issued = await issuePass(key, url.searchParams.get('project') || 'none', Date.now());
+    if (!issued) return refuse('pass');
+    return Response.json({...issued, spent: await ledgerOf(env).spent()}, {headers: OPEN});
+};
+
+const relay = async (request, url, env, key, address) => {
+    const [, pass, scheme, target] = url.href.slice(url.origin.length + RELAY_PATH.length - 1)
+        .match(/^\/([^/]+)\/(https|wss)\/(.+)$/) || [];
+    const holder = pass && await readPass(key, pass, Date.now());
+    if (!holder) return refuse('pass');
+    const isSocket = (request.headers.get('upgrade') || '').toLowerCase() === 'websocket';
+    if (isSocket !== (scheme === 'wss')) return refuse('target');
+    const checks = await Promise.all([
+        within(env.PER_PASS, holder.id),
+        within(env.PER_ADDRESS, address),
+        within(env.PER_PROJECT, holder.project),
+        isSocket ? within(env.SOCKETS_PER_ADDRESS, address) : true
+    ]);
+    if (checks.includes(false)) return refuse('busy');
+
+    const essential = request.method === 'GET' &&
+        env.EXTENSION_HOSTS.split(',').includes(target.split('/')[0]) && /\.js(?:\?|$)/.test(target);
+    const now = Date.now();
+    const refusal = await leases.use(`${essential ? 'e' : 'r'}:${holder.id}:${address}`, now, wanted => ledgerOf(env)
+        .take({project: holder.project, address, wanted, essential}));
+    if (refusal) return refuse(refusal);
+
+    const options = {
+        ownHost: url.hostname,
+        maxDownload: Number(env.MAX_DOWNLOAD_MB) * MEGABYTE,
+        maxUpload: Number(env.MAX_UPLOAD_MB) * MEGABYTE,
+        maxSocketBytes: Number(env.MAX_SOCKET_MB) * MEGABYTE,
+        maxSocketMinutes: Number(env.MAX_SOCKET_MINUTES),
+        now
+    };
+    const destination = `https://${target}`;
+    if (isSocket) return forwardSocket(request, destination, options);
+    if (request.method === 'OPTIONS') return forwardPreflight(request, destination, options);
+    return forward(request, destination, options);
+};
+
+export default {
+    async fetch (request, env) {
+        const url = new URL(request.url);
+        if (env.ENABLED !== 'true') return refuse('off');
+        if (request.url.length > MAX_URL) return refuse('target');
+        if (PAGE_DESTINATIONS.has(request.headers.get('sec-fetch-dest'))) return refuse('target');
+        try {
+            const key = await keyFor(env);
+            const caller = request.headers.get('cf-connecting-ip') || 'unknown';
+            const address = await addressTag(key, caller, dayOf(Date.now()));
+            if (url.pathname === PASS_PATH && request.method === 'GET') {
+                return await askForPass(request, url, env, key, address);
+            }
+            if (url.pathname.startsWith(RELAY_PATH)) return await relay(request, url, env, key, address);
+            return new Response('Not found', {status: 404});
+        } catch (error) {
+            return refuse(error instanceof Refused ? error.reason : 'unreachable');
+        }
+    }
+};

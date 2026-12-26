@@ -8,6 +8,7 @@ import RoturSession from '../../containers/rotur-session.jsx';
 import RoturExtensionHost from '../../containers/rotur-extension-host.jsx';
 import MistWarpGameHost from '../../containers/mistwarp-game-host.jsx';
 import SimpleDialog from '../../containers/simple-dialog.jsx';
+import PlayerRelayNotice from '../player-relay-notice/player-relay-notice.jsx';
 import RoturLoginModal from '../mw-rotur-login-modal/rotur-login-modal.jsx';
 import {hasRotur} from '../../lib/rotur/availability.js';
 import {isStudentSession} from '../../lib/rotur/student-flag.js';
@@ -73,6 +74,7 @@ const GuiWindows = ({
             <MistWarpGameHost />
             <NotificationsProvider />
             <TWSecurityManager securityManager={securityManager} />
+            {isEmbedded ? <PlayerRelayNotice /> : null}
             {!isPlayerOnly && (
                 <IsolatedPanel
                     name="Restore points"
