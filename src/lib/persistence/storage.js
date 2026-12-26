@@ -3,6 +3,7 @@ import ScratchStorage from '@turbowarp/scratch-storage';
 import defaultProject from '../default-project';
 import {hasBridge, bridgeFetch} from '../community/embed-bridge';
 import {cachedFetchBuffer, isContentAddressedFile} from '../community/cached-fetch';
+import {fetchPlayerFile, playerFileFormat} from '../../modules/player-sounds';
 
 /**
  * Wrapper for ScratchStorage which adds default web sources.
@@ -42,6 +43,9 @@ class Storage extends ScratchStorage {
             this.getAssetCreateConfig.bind(this)
         );
     }
+    setPlayerSounds (playerSounds) {
+        this.playerSounds = playerSounds;
+    }
     addMistWarpAssetStore (assetsBase, mirrorBase) {
         const base = assetsBase.replace(/\/+$/, '');
         const mirror = mirrorBase ? mirrorBase.replace(/\/+$/, '') : null;
@@ -72,8 +76,14 @@ class Storage extends ScratchStorage {
                 if (!assetType || !supportedAssetTypes.has(assetType.name)) {
                     return null;
                 }
-                return fetchFromStores(`${assetId}.${dataFormat}`)
-                    .then(buffer => this.createAsset(assetType, dataFormat, new Uint8Array(buffer), assetId));
+                return fetchPlayerFile(this.playerSounds, `${assetId}.${dataFormat}`, fetchFromStores)
+                    .then(buffer => {
+                        const data = new Uint8Array(buffer);
+                        const format = hasBridge() || this.playerSounds ?
+                            playerFileFormat(dataFormat, data) :
+                            dataFormat;
+                        return this.createAsset(assetType, format, data, assetId);
+                    });
             }
         });
     }

@@ -137,3 +137,31 @@ test('returns null without retrying MistWarp through webHelper when neither stor
         storage.webHelper.stores = [];
     }
 });
+
+describe('sounds with a player copy', () => {
+    const ogg = new TextEncoder().encode('OggS and the rest').buffer;
+    const copy = 'fedcba9876543210fedcba9876543210';
+    const loadSound = () => storage.load(storage.AssetType.Sound, assetId, 'wav');
+
+    beforeEach(() => storage.addMistWarpAssetStore('https://api.test/blobs/assets', 'https://r2.test/assets'));
+    afterEach(() => storage.setPlayerSounds(null));
+
+    test('load the copy under the name the project uses', async () => {
+        storage.setPlayerSounds(new Map([[`${assetId}.wav`, `${copy}.ogg`]]));
+        cachedFetchBuffer.mockResolvedValue(ogg);
+
+        const asset = await loadSound();
+
+        expect(cachedFetchBuffer.mock.calls.map(([url]) => url)).toEqual([`https://r2.test/assets/${copy}.ogg`]);
+        expect([asset.assetId, asset.dataFormat]).toEqual([assetId, 'ogg']);
+    });
+
+    test('keep their format in the editor, which never uses copies', async () => {
+        cachedFetchBuffer.mockResolvedValue(ogg);
+
+        const asset = await loadSound();
+
+        expect(cachedFetchBuffer.mock.calls.map(([url]) => url)).toEqual([`https://r2.test/assets/${assetId}.wav`]);
+        expect(asset.dataFormat).toBe('wav');
+    });
+});

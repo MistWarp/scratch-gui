@@ -1,4 +1,5 @@
 import {cachedFetchBuffer, isContentAddressedFile} from '../lib/community/cached-fetch.js';
+import {fetchPlayerFile} from '../modules/player-sounds';
 
 const PARALLEL = 8;
 
@@ -19,13 +20,15 @@ export const projectAssetFiles = buffer => {
     return [...new Set(files)].filter(isContentAddressedFile);
 };
 
-export const warmProjectAssets = (buffer, base) => {
+export const warmProjectAssets = (buffer, base, playerSounds) => {
     const files = base ? projectAssetFiles(buffer) : [];
     const waiting = [...files];
     const work = async () => {
         while (waiting.length) {
             const file = waiting.shift();
-            await cachedFetchBuffer(`${base.replace(/\/+$/, '')}/${file}`, {immutable: true}).catch(() => null);
+            await fetchPlayerFile(playerSounds, file, name => (
+                cachedFetchBuffer(`${base.replace(/\/+$/, '')}/${name}`, {immutable: true})
+            )).catch(() => null);
         }
     };
     return {

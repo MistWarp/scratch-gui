@@ -21,6 +21,7 @@ import {applyEmbedThemeMessage} from '../lib/themes/embed-theme';
 import {request} from '../lib/community/api.js';
 import {ACCOUNT_ORIGIN, isSplitEditor} from '../lib/account/origins.js';
 import {STUDENT_HINT_PARAM, isStudentSession, markStudentFrame} from '../lib/rotur/student-flag.js';
+import {playerSoundsToParam, readPlayerSounds} from '../modules/player-sounds';
 import initDebugger from '../lib/debugger/controller.js';
 
 import GUI from './render-gui.jsx';
@@ -180,6 +181,8 @@ const resolvePublicEmbed = async () => {
         params.set('project_url', project.projectJsonUrl);
         params.set('mw_assets', project.assetsBase);
         if (project.assetsMirrorBase) params.set('mw_assets_mirror', project.assetsMirrorBase);
+        const playerSounds = playerSoundsToParam(readPlayerSounds(project.playerSounds));
+        if (playerSounds) params.set('mw_sounds', playerSounds);
         params.set('platform_project', project.id);
         if (project.shared === true && project.visibility === 'public') params.set('mw_public', '1');
         if (project.canRemix === true) params.set('mw_remix', '1');
