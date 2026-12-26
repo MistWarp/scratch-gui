@@ -83,7 +83,7 @@ describe('the player\'s page rule', () => {
         expect(await open('/embed?mw=1', 'document', 'none', {})).toBe('player');
     });
 
-    test('never allows a whole site that could show the visitor their address', () => {
+    test('allows exact paths rather than whole sites', () => {
         const whole = playerPolicy(RELAY, 'https://mistwarp.org').split('; ')
             .filter(rule => /^(?:connect|script)-src/.test(rule))
             .join(' ')

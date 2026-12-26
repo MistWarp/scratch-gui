@@ -20,7 +20,7 @@ A module import from a CDN uses the pass from when the project loaded, so it sto
 
 ## What it does not hide
 
-New tabs, websites a player chooses to show, and cloud variables connect directly. Code written to defeat the relay may still find a way in some browsers, for example by hiding the question about showing a website under something else to click. Browsers that do not send `Sec-Fetch-Dest` get no protection against a project on another website moving its own frame.
+New tabs, websites a player chooses to show, and cloud variables connect directly. Code written to defeat the relay may still find a way in some browsers.
 
 ## Working on it
 
