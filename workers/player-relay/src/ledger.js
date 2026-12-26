@@ -1,6 +1,7 @@
 export const FIRST_LEASE = 5;
 export const LEASE_LIMIT = 40;
 const REFUSAL_MS = 60 * 1000;
+const ASKING_MS = 10 * 1000;
 const WAIT_TRIES = 40;
 const WAIT_MS = 25;
 
@@ -89,7 +90,7 @@ export class Leases {
         this.limit = limit;
         this.wait = wait;
         this.held = new Map();
-        this.asking = new Set();
+        this.asking = new Map();
         this.refusals = new Map();
     }
 
@@ -98,6 +99,10 @@ export class Leases {
         if (!held || held.day !== day || held.left <= 0) return false;
         held.left--;
         return true;
+    }
+
+    isAsking (key, now) {
+        return this.asking.has(key) && now - this.asking.get(key) < ASKING_MS;
     }
 
     refusal (keys, now) {
@@ -111,7 +116,7 @@ export class Leases {
     async use ({kind, holder, now}, request) {
         const day = dayOf(now);
         const key = `${kind}:${holder}`;
-        for (let tries = 0; this.asking.has(key) && tries < WAIT_TRIES; tries++) {
+        for (let tries = 0; this.isAsking(key, now) && tries < WAIT_TRIES; tries++) {
             if (this.spend(key, day)) return null;
             await this.wait();
         }
@@ -123,9 +128,9 @@ export class Leases {
             const held = this.held.get(key);
             return held && held.day === day ? held : {left: 0, size: 0};
         };
-        const isAlone = !this.asking.has(key);
+        const isAlone = !this.isAsking(key, now);
         const size = Math.min(LEASE_LIMIT, heldToday().size * 2) || FIRST_LEASE;
-        this.asking.add(key);
+        if (isAlone) setWithin(this.asking, this.limit, key, now);
         try {
             const {granted, refusal} = await request(isAlone ? size : 1);
             if (!granted) {
@@ -143,7 +148,7 @@ export class Leases {
             });
             return null;
         } finally {
-            this.asking.delete(key);
+            if (isAlone) this.asking.delete(key);
         }
     }
 }

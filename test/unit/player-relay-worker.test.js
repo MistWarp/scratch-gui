@@ -1,7 +1,7 @@
 /** @jest-environment node */
 
 import {forward, forwardPreflight, outgoingHeaders} from '../../workers/player-relay/src/forward.js';
-import {LEASE_LIMIT, Leases, Ledger} from '../../workers/player-relay/src/ledger.js';
+import {FIRST_LEASE, LEASE_LIMIT, Leases, Ledger} from '../../workers/player-relay/src/ledger.js';
 import {addressTag, importKey, issuePass, newSecret, readPass} from '../../workers/player-relay/src/pass.js';
 import {joinSockets} from '../../workers/player-relay/src/socket.js';
 import {isPublicAddress, parseTarget} from '../../workers/player-relay/src/target.js';
@@ -215,10 +215,33 @@ describe('leases', () => {
         expect(granted).toBeLessThanOrEqual(count + LEASE_LIMIT);
     });
 
+    test('do not take far more than is used when requests keep arriving and counting is slow', async () => {
+        jest.useFakeTimers({now: NOW});
+        const leases = new Leases();
+        let granted = 0;
+        const grant = wanted => new Promise(resolve => {
+            granted += wanted;
+            setTimeout(() => resolve({granted: wanted}), 1300);
+        });
+        const results = [];
+        for (let index = 0; index < 120; index++) {
+            results.push(leases.use({...ask, now: Date.now()}, grant));
+            await jest.advanceTimersByTimeAsync(40);
+        }
+        await jest.advanceTimersByTimeAsync(5000);
+        expect(await Promise.all(results)).toEqual(Array(120).fill(null));
+        expect(granted).toBeLessThanOrEqual(120 + (2 * LEASE_LIMIT));
+        jest.useRealTimers();
+    });
+
     test('go ahead alone when the request being waited for never finishes', async () => {
         const leases = new Leases({wait: immediately});
+        const grant = jest.fn(wanted => Promise.resolve({granted: wanted}));
         leases.use(ask, () => new Promise(() => null));
-        expect(await leases.use(ask, wanted => Promise.resolve({granted: wanted}))).toBeNull();
+        expect(await leases.use(ask, grant)).toBeNull();
+        expect(grant).toHaveBeenLastCalledWith(1);
+        expect(await leases.use({...ask, now: NOW + 10000}, grant)).toBeNull();
+        expect(grant).toHaveBeenLastCalledWith(FIRST_LEASE);
     });
 
     test('remember a refusal for a minute, for everyone when the total is spent', async () => {
