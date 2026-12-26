@@ -9,7 +9,8 @@ const PROJECT_FILES = [
     'https://mwapi.mistium.com/v1/',
     'https://mwapi.mistium.com/blobs/',
     'https://mwapi.mistium.com/thumbnails/',
-    'https://mwassets.mistium.com/assets/'
+    'https://mwassets.mistium.com/assets/',
+    'https://assets.mistwarp.org/assets/'
 ];
 const SCRATCH_FILES = [
     'https://projects.scratch.mit.edu/',
