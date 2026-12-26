@@ -5,6 +5,7 @@ import {
 import {createHistorySounds} from '../../src/lib/git/history-sounds.js';
 import {encodeOggOpus, opusToWav} from '../../src/modules/sound-compression';
 import {encodeWav} from '../helpers/wav';
+import {prepareSparseProjectUpload} from '../../src/lib/community/api.js';
 import git from 'isomorphic-git';
 import fs from 'fs';
 import os from 'os';
@@ -155,4 +156,21 @@ test('a single sound that is not Opus is downloaded as it is', async () => {
     const data = Uint8Array.of(1, 2, 3);
     const {blob, dataFormat} = await makeSoundPortable({assetType: {contentType: 'audio/mp3'}, data, dataFormat: 'mp3'});
     expect({size: blob.size, type: blob.type, dataFormat}).toEqual({size: 3, type: 'audio/mp3', dataFormat: 'mp3'});
+});
+
+test('upload limits count the compressed sound, not the WAV it came from', async () => {
+    const zip = new JSZip();
+    Object.entries(makeFiles()).forEach(([name, data]) => zip.file(name, data));
+    const archive = await zip.generateAsync({type: 'blob'});
+    window.fetch = jest.fn(() => Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve({ok: true, missing: [song], limits: {assetBytes: 1000, projectBytes: 1000}})
+    }));
+
+    const sparse = await JSZip.loadAsync(await prepareSparseProjectUpload('project-1', archive));
+    expect(Object.keys(sparse.files).sort()).toEqual([OPUS_FILE, 'project.json']);
+
+    mockCompressWav.mockRejectedValue(new Error('no encoder'));
+    await expect(prepareSparseProjectUpload('project-1', archive)).rejects.toMatchObject({code: 'project_too_large'});
 });

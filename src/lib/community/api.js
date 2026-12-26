@@ -7,7 +7,6 @@ import {
     createApiError, createNetworkError, createTimeoutError, friendlyError
 } from '../../community/api-errors.js';
 import {reportActionableError} from '../error-reporter.js';
-import {compressSb3Sounds} from '../saved-sounds.js';
 import {createPlatformApi, staleCacheTest} from '../../modules/platform-api';
 import {fileSizes, uploadLimitError, uploadProjectForm} from '../../modules/project-upload';
 import {session as sessionStore} from '../../modules/storage';
@@ -185,6 +184,7 @@ const prepareSparseProjectUpload = async (id, sb3Blob) => {
     const {missing, limits} = await checkProjectAssets(id, assetNames);
     const missingSet = new Set(missing);
     const wanted = assetNames.filter(name => missingSet.has(name));
+    const {compressSb3Sounds} = await importWithRetry(() => import('../saved-sounds.js'));
     const {'project.json': projectJson, ...sounds} =
         await compressSb3Sounds(source, wanted.filter(name => name.endsWith('.wav')));
     const others = await Promise.all(wanted.filter(name => !name.endsWith('.wav'))
