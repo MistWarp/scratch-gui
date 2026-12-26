@@ -89,7 +89,7 @@ const SharedThemeView = ({opened, themeId}) => {
             <div className={styles.info}>
                 {shared.author ? <p className={styles.author}>{text('by {owner}', {owner: shared.author})}</p> : null}
                 {shared.description ? <p className={styles.description}>{shared.description}</p> : null}
-                {leftOut ? <Notice icon={ImageOff}>{leftOut}</Notice> : null}
+                {leftOut && (!found || found.changed) ? <Notice icon={ImageOff}>{leftOut}</Notice> : null}
                 {notice ? <Notice>{notice}</Notice> : null}
                 {full && (!found || found.changed) ? (
                     <Notice variant="warning">
