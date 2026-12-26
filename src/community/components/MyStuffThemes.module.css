@@ -21,6 +21,17 @@
     min-width: 0;
 }
 
+.savedCard {
+    padding: var(--space-2);
+    margin: calc(var(--space-2) * -1);
+    border-radius: var(--radius-sm);
+    background: var(--accent-soft);
+}
+
+.notice {
+    margin-bottom: var(--space-4);
+}
+
 .preview {
     overflow: hidden;
     border-radius: var(--radius-xs);

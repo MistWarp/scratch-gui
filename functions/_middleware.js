@@ -63,6 +63,11 @@ const STATIC_META = {
         title: 'Themes - MistWarp',
         description: 'Browse community-made editor themes for MistWarp.'
     },
+    '/themes/import': {
+        title: 'Add a theme - MistWarp',
+        description: 'Look at a theme and add it to your MistWarp library.',
+        noindex: true
+    },
     '/posts': {
         title: 'Posts - MistWarp',
         description: 'Popular posts from claw, the Rotur social network, on MistWarp.'

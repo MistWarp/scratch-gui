@@ -95,8 +95,7 @@ const UserProvider = ({children}) => {
         if (version !== identityVersion.current) return;
         if (applied) {
             try {
-                customThemeManager.themes.clear();
-                customThemeManager.loadCustomThemes();
+                customThemeManager.loadCustomThemes(true);
             } catch (e) {
                 // ignore
             }

@@ -28,6 +28,7 @@ jest.mock('../../src/lib/community/api.js', () => ({
 const {
     mergeSnapshot,
     notifyLocalChange,
+    notifyThemeAdded,
     onRoturLogin,
     onRoturLogout
 } = require('../../src/lib/rotur/cloud-sync.js');
@@ -264,4 +265,65 @@ test('signing out while a push is in flight does not bring the cloud copy back',
     await release('PUT');
     await settle();
     expect(localStorage.getItem('tw:username-override')).toBeNull();
+});
+
+describe('themes added on this device', () => {
+    const saved = () => JSON.parse(localStorage.getItem('tw:custom-themes')).map(theme => theme.uuid);
+    const addSignedOut = () => {
+        mockSession = null;
+        mockCloud.customThemes = [{uuid: 'cloud', name: 'Cloud'}];
+        localStorage.setItem('tw:custom-themes', JSON.stringify([{uuid: 'old'}, {uuid: 'new'}]));
+        notifyThemeAdded('new');
+        mockSession = 'session';
+    };
+
+    test('join the account library at sign-in without replacing it', async () => {
+        addSignedOut();
+        expect(await onRoturLogin()).toEqual({applied: true});
+        expect(mockCloud.customThemes.map(theme => theme.uuid)).toEqual(['cloud', 'new']);
+        expect(mockCloud.theme).toEqual(cloud.theme);
+        expect(saved()).toEqual(['cloud', 'new']);
+        expect(localStorage.getItem('tw:custom-themes-new')).toBeNull();
+    });
+
+    test('stay here when the push fails, and go up with the next change', async () => {
+        jest.spyOn(console, 'warn').mockImplementation(() => {});
+        addSignedOut();
+        mockHolds.fail = 'PUT';
+        expect(await onRoturLogin()).toEqual({applied: true});
+        jest.runOnlyPendingTimers();
+        expect(saved()).toEqual(['cloud', 'new']);
+        delete mockHolds.fail;
+        notifyLocalChange('theme');
+        await flush();
+        expect(mockCloud.customThemes.map(theme => theme.uuid)).toEqual(['cloud', 'new']);
+        expect(saved()).toEqual(['cloud', 'new']);
+    });
+
+    test('stay when the cloud copy could not be read', async () => {
+        jest.spyOn(console, 'warn').mockImplementation(() => {});
+        addSignedOut();
+        mockHolds.fail = 'GET';
+        expect(await onRoturLogin()).toEqual({applied: false});
+        expect(saved()).toEqual(['old', 'new']);
+        delete mockHolds.fail;
+        await onRoturLogin();
+        expect(saved()).toEqual(['cloud', 'new']);
+    });
+
+    test('are not brought back after being removed', async () => {
+        addSignedOut();
+        localStorage.setItem('tw:custom-themes', JSON.stringify([{uuid: 'old'}]));
+        await onRoturLogin();
+        expect(saved()).toEqual(['cloud']);
+    });
+
+    test('added while signed in keep themes the account gained elsewhere', async () => {
+        mockCloud.customThemes = [{uuid: 'elsewhere'}];
+        localStorage.setItem('tw:custom-themes', JSON.stringify([{uuid: 'new'}]));
+        notifyThemeAdded('new');
+        await flush();
+        expect(saved()).toEqual(['elsewhere', 'new']);
+        expect(mockCloud.customThemes.map(theme => theme.uuid)).toEqual(['elsewhere', 'new']);
+    });
 });

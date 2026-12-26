@@ -1,7 +1,8 @@
 import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
+import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React, {useEffect, useState} from 'react';
-import {Check, Palette, Plus, Trash2, Upload} from 'lucide-react';
+import {Check, LogIn, Palette, Plus, Trash2, Upload} from 'lucide-react';
 import {Link, useSearchParams} from 'react-router-dom';
 import api from '../api';
 import {customThemeManager} from '../../lib/themes/custom-themes.js';
@@ -11,6 +12,7 @@ import ConfirmModal from './ui/ConfirmModal.jsx';
 import EmptyState from './ui/EmptyState.jsx';
 import IconButton from './ui/IconButton.jsx';
 import QuietLink from './ui/QuietLink.jsx';
+import Notice from './ui/Notice.jsx';
 import SectionHeading from './ui/SectionHeading.jsx';
 import StatusMessage from './ui/StatusMessage.jsx';
 import UnderlineTabs from './UnderlineTabs.jsx';
@@ -38,10 +40,15 @@ const storedCustomThemeId = () => {
     }
 };
 
-const MyStuffThemes = ({username}) => {
+const withThemeFirst = (themes, uuid) => {
+    const first = themes.find(theme => theme.uuid === uuid);
+    return first ? [first, ...themes.filter(theme => theme !== first)] : themes;
+};
+
+const MyStuffThemes = ({onSignIn = null, username = ''}) => {
     const {text: communityText} = useCommunityText();
     const [params, setParams] = useSearchParams();
-    const view = params.get('themeView') === 'published' ? 'published' : 'library';
+    const view = username && params.get('themeView') === 'published' ? 'published' : 'library';
     const [localThemes, setLocalThemes] = useState(() => customThemeManager.getAllThemes());
     const [published, setPublished] = useState(null);
     const [publishedError, setPublishedError] = useState(false);
@@ -49,6 +56,7 @@ const MyStuffThemes = ({username}) => {
     const [attempt, setAttempt] = useState(0);
     const [removeTheme, setRemoveTheme] = useState(null);
     const [removeError, setRemoveError] = useState('');
+    const savedTheme = localThemes.find(theme => theme.uuid === params.get('saved')) || null;
     const views = [
         {key: 'library', label: communityText('Local library')},
         {key: 'published', label: communityText('Published on Scratch Theme')}
@@ -121,10 +129,13 @@ const MyStuffThemes = ({username}) => {
     if (view === 'library') {
         body = localThemes.length ? (
             <div className={styles.grid}>
-                {localThemes.map(theme => {
+                {withThemeFirst(localThemes, params.get('saved')).map(theme => {
                     const active = applied === theme.uuid;
                     return (
-                        <article className={styles.card} key={theme.uuid}>
+                        <article
+                            className={classNames(styles.card, {[styles.savedCard]: theme === savedTheme})}
+                            key={theme.uuid}
+                        >
                             <ThemePreview className={styles.preview} theme={theme} />
                             <div className={styles.body}>
                                 <div className={styles.text}>
@@ -216,15 +227,36 @@ const MyStuffThemes = ({username}) => {
                     </React.Fragment>
                 )}
             />
-            <UnderlineTabs
-                items={views}
-                value={view}
-                onChange={setView}
-                className={styles.tabs}
-                ariaLabel={communityText('Theme library sections')}
-                idPrefix="my-themes"
-            />
-            <div {...tabPanelProps('my-themes', view)}>{body}</div>
+            {savedTheme && view === 'library' && applied !== savedTheme.uuid ? (
+                <Notice variant="success" className={styles.notice}>
+                    {communityText('"{name}" is in your library. Choose Apply to use it.', {name: savedTheme.name})}
+                </Notice>
+            ) : null}
+            {username ? (
+                <React.Fragment>
+                    <UnderlineTabs
+                        items={views}
+                        value={view}
+                        onChange={setView}
+                        className={styles.tabs}
+                        ariaLabel={communityText('Theme library sections')}
+                        idPrefix="my-themes"
+                    />
+                    <div {...tabPanelProps('my-themes', view)}>{body}</div>
+                </React.Fragment>
+            ) : (
+                <React.Fragment>
+                    <Notice
+                        className={styles.notice}
+                        action={<Button size="small" onClick={onSignIn}>
+                            <LogIn size={14} />{communityText('Sign in')}
+                        </Button>}
+                    >
+                        {communityText('These themes are saved on this device. Sign in to keep them on your account.')}
+                    </Notice>
+                    {body}
+                </React.Fragment>
+            )}
             {removeTheme ? (
                 <ConfirmModal
                     destructive
@@ -247,7 +279,8 @@ const MyStuffThemes = ({username}) => {
 };
 
 MyStuffThemes.propTypes = {
-    username: PropTypes.string.isRequired
+    onSignIn: PropTypes.func,
+    username: PropTypes.string
 };
 
 export {activeLocalThemeId, storedCustomThemeId};

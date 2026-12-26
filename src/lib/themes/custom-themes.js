@@ -873,16 +873,14 @@ class CustomThemeManager {
                     console.warn(`Failed to load custom theme "${themeData?.name || 'unknown'}":`, e);
                 }
             }
+            if (replace) this._emitChange();
         } catch (e) {
             if (e && e.name === 'SecurityError') return;
             console.error('Failed to load custom themes from storage:', e);
         }
     }
 
-    /**
-     * Save custom themes to localStorage
-     */
-    saveCustomThemes () {
+    saveCustomThemes (addedUuid) {
         try {
             const themesData = Array.from(this.themes.values()).map(theme => theme.export());
 
@@ -906,7 +904,9 @@ class CustomThemeManager {
             if (!local.writeString(CUSTOM_THEMES_STORAGE_KEY, jsonString)) throw storageWriteError();
 
             try {
-                require('../rotur/cloud-sync.js').notifyLocalChange('customThemes');
+                const cloudSync = require('../rotur/cloud-sync.js');
+                if (addedUuid) cloudSync.notifyThemeAdded(addedUuid);
+                else cloudSync.notifyLocalChange('customThemes');
             } catch (_) {
                 // cloud sync optional
             }
@@ -948,7 +948,16 @@ class CustomThemeManager {
         }
 
         this.themes.set(theme.uuid, theme);
-        this.saveCustomThemes();
+        try {
+            this.saveCustomThemes(theme.uuid);
+        } catch (error) {
+            this.themes.delete(theme.uuid);
+            throw error;
+        }
+    }
+
+    isFull () {
+        return this.themes.size >= MAX_CUSTOM_THEMES;
     }
 
     /**
@@ -1539,6 +1548,7 @@ const buildProjectTheme = payload => {
 const customThemeManager = new CustomThemeManager();
 
 export {
+    CUSTOM_THEMES_STORAGE_KEY,
     CustomTheme,
     CustomThemeManager,
     GradientUtils,

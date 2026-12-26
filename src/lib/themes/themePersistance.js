@@ -1,7 +1,7 @@
 import {
     BLOCKS_CUSTOM, BLOCKS_HIGH_CONTRAST, Theme, ACCENT_DEFAULT, GUI_DEFAULT, BLOCKS_THREE, MENUBAR_ALIGN_DEFAULT
 } from './index.js';
-import {customThemeManager, CustomTheme} from './custom-themes.js';
+import {CUSTOM_THEMES_STORAGE_KEY, customThemeManager, CustomTheme} from './custom-themes.js';
 import {applyGuiColors} from './guiHelpers.js';
 import {captureStoredAppearance, mergeStoredAppearance, applyAppearance} from './appearance.js';
 import {local} from '../../modules/storage';
@@ -217,6 +217,8 @@ const persistTheme = theme => {
     }
 };
 
+let previewedTheme = null;
+
 /**
  * Apply a theme to the GUI pipeline without persisting it.
  * Use for boot, storage events, and forced themes (embeds); persistence
@@ -224,13 +226,14 @@ const persistTheme = theme => {
  * @param {Theme} theme the theme
  */
 const applyThemeVisuals = (theme, {persistAppearance = false} = {}) => {
+    const shownTheme = previewedTheme || theme;
     try {
-        applyGuiColors(theme);
+        applyGuiColors(shownTheme);
     } catch (e) {
         console.error('Failed to apply GUI colors for theme:', e);
     }
 
-    applyAppearance(theme.appearance, {persist: persistAppearance});
+    applyAppearance(shownTheme.appearance, {persist: persistAppearance});
 };
 
 /**
@@ -239,13 +242,25 @@ const applyThemeVisuals = (theme, {persistAppearance = false} = {}) => {
  * @param {Theme} theme the theme
  */
 const applyTheme = theme => {
+    previewedTheme = null;
     applyThemeVisuals(theme, {persistAppearance: true});
     persistTheme(theme);
     announceThemeChange();
 };
 
+const previewTheme = theme => {
+    previewedTheme = theme;
+    applyThemeVisuals(theme);
+    return () => {
+        if (previewedTheme !== theme) return;
+        previewedTheme = null;
+        applyThemeVisuals(detectTheme());
+    };
+};
+
 if (typeof window !== 'undefined') {
     window.addEventListener('storage', event => {
+        if ([STORAGE_KEY, CUSTOM_THEMES_STORAGE_KEY].includes(event.key)) customThemeManager.loadCustomThemes(true);
         if (event.key === STORAGE_KEY) {
             applyThemeVisuals(detectTheme());
             announceThemeChange();
@@ -265,5 +280,6 @@ export {
     persistTheme,
     applyTheme,
     applyThemeVisuals,
+    previewTheme,
     THEME_CHANGE_EVENT
 };
