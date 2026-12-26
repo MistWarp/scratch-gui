@@ -102,7 +102,7 @@ WithheldGroup.propTypes = {
     extensions: PropTypes.arrayOf(extensionType).isRequired
 };
 
-const FullAccessNotice = ({canTurnOn, live, vm, onTurnOn}) => {
+const FullAccessNotice = ({canTurnOn, live, runsInEditor, vm, onTurnOn}) => {
     const access = extensionAccess(vm);
     const [withheld, setWithheld] = useState(access.withheld());
     const [dismissed, setDismissed] = useState(null);
@@ -124,6 +124,41 @@ const FullAccessNotice = ({canTurnOn, live, vm, onTurnOn}) => {
     if (withheld.length === 0 || dismissed === withheld) return null;
 
     const group = {canTurnOn, onTurnOn, ready: readyFor === withheld};
+    if (runsInEditor) {
+        return (
+            <div
+                aria-live="polite"
+                className={styles.notice}
+                role="status"
+            >
+                <div className={styles.groups}>
+                    <WithheldGroup
+                        {...group}
+                        extensions={withheld}
+                    >
+                        {live ? (
+                            <FormattedMessage
+                                // eslint-disable-next-line max-len
+                                defaultMessage="These parts are off during a live session. They run again when you leave it."
+                                description="Notice listing extensions that cannot run while others edit the project"
+                                id="mw.fullAccess.liveOff"
+                            />
+                        ) : (
+                            <FormattedMessage
+                                defaultMessage="These parts only run in the editor."
+                                description="Notice listing extensions that cannot run on the player page"
+                                id="mw.fullAccess.editorOnly"
+                            />
+                        )}
+                    </WithheldGroup>
+                </div>
+                <CloseButton
+                    size={CloseButton.SIZE_LARGE}
+                    onClick={handleDismiss}
+                />
+            </div>
+        );
+    }
     return (
         <div
             aria-live="polite"
@@ -176,6 +211,7 @@ FullAccessNotice.propTypes = {
     canTurnOn: PropTypes.bool,
     live: PropTypes.bool,
     onTurnOn: PropTypes.func.isRequired,
+    runsInEditor: PropTypes.bool,
     vm: PropTypes.shape({}).isRequired
 };
 

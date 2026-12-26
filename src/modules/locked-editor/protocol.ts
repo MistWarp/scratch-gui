@@ -3,6 +3,7 @@ export const READY = 'mw:locked-editor-ready';
 export type ProjectFiles = Record<string, Uint8Array>;
 
 export interface GuestState {
+    blocksTab: boolean;
     blockCount: string;
     bookmarkCategories: string[];
     bookmarks: {name: string; category: string; timestamp: number}[];
@@ -15,9 +16,11 @@ export interface GuestState {
     problems: number;
     restorable: string;
     turbo: boolean;
+    unapplied: number;
 }
 
 export const EMPTY_GUEST_STATE: GuestState = {
+    blocksTab: true,
     blockCount: '',
     bookmarkCategories: ['General'],
     bookmarks: [],
@@ -29,7 +32,8 @@ export const EMPTY_GUEST_STATE: GuestState = {
     fullScreen: false,
     problems: 0,
     restorable: '',
-    turbo: false
+    turbo: false,
+    unapplied: 0
 };
 
 export interface EditorUser {
@@ -53,11 +57,13 @@ export type HostMessage = OpenMessage |
     {type: 'setting'; key: string; value: string | null} |
     {type: 'title'; title: string} |
     {type: 'user'; user: EditorUser} |
+    {type: 'project-id'; projectId: string} |
     {type: 'collect'; id: number; have: string[]} |
     {type: 'answer'; id: number; value?: unknown; error?: string; granted: string[]};
 
 const COMMANDS_FOR_HOST = [
-    'save', 'saveAsCopy', 'loadFromComputer', 'packageProject', 'restorePoints', 'settings', 'newProject'
+    'save', 'saveAsCopy', 'loadFromComputer', 'packageProject', 'restorePoints', 'settings', 'newProject',
+    'projectHistory', 'liveCollaboration', 'shortcutManager'
 ] as const;
 
 export type HostCommand = typeof COMMANDS_FOR_HOST[number];
@@ -104,6 +110,7 @@ const looseRows = (value: unknown): Loose[] => rows(value).filter(isLoose);
 const readState = (value: unknown): GuestState => {
     const state = isLoose(value) ? value : {};
     return {
+        blocksTab: state.blocksTab !== false,
         blockCount: text(state.blockCount),
         bookmarkCategories: rows(state.bookmarkCategories).map(text),
         bookmarks: looseRows(state.bookmarks).map(({name, category, timestamp}) => ({
@@ -123,7 +130,8 @@ const readState = (value: unknown): GuestState => {
         fullScreen: state.fullScreen === true,
         problems: count(state.problems),
         restorable: text(state.restorable),
-        turbo: state.turbo === true
+        turbo: state.turbo === true,
+        unapplied: count(state.unapplied)
     };
 };
 

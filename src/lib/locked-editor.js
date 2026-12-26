@@ -3,7 +3,7 @@ import md5 from 'js-md5';
 import {hasRotur} from './rotur/availability.js';
 import {isStudentSession} from './rotur/student-flag.js';
 import {isLockedPage} from '../modules/extension-trust';
-import {createLockedEditorHost, createLockedGuest, guestSettings} from '../modules/locked-editor';
+import {STAYED_IN_PROJECT, createLockedEditorHost, createLockedGuest, guestSettings} from '../modules/locked-editor';
 
 const COMPRESSED = /\.(?:json|svg|ttf|otf)$/;
 const ZIP_DATE = new Date(1591657163000);
@@ -17,6 +17,7 @@ const zipFiles = files => {
 };
 
 const hosts = new WeakMap();
+let currentHost = null;
 
 const lockedEditor = vm => {
     let host = hosts.get(vm);
@@ -27,6 +28,7 @@ const lockedEditor = vm => {
             zip: files => zipFiles(files).generateAsync({type: 'arraybuffer'})
         });
         hosts.set(vm, host);
+        currentHost = host;
     }
     return host;
 };
@@ -54,6 +56,31 @@ const refreshProject = async vm => {
 const settleProject = async vm => {
     await knownHost(vm)?.settle();
 };
+
+const pauseProject = vm => knownHost(vm)?.pause() || (() => {});
+
+const onceRefreshed = (vm, listener) => {
+    const host = knownHost(vm);
+    if (!host?.isLocked()) return;
+    const stop = host.onRefreshed(() => {
+        stop();
+        listener();
+    });
+};
+
+const onFrameClosed = (vm, listener) => {
+    const host = lockedEditor(vm);
+    let isOpen = host.getState().phase === 'open';
+    return host.subscribe(() => {
+        const wasOpen = isOpen;
+        isOpen = host.getState().phase === 'open';
+        if (wasOpen && !isOpen) listener();
+    });
+};
+
+const isStayedInProjectError = error => error?.code === STAYED_IN_PROJECT;
+
+const unappliedInFrame = () => (currentHost?.isLocked() ? currentHost.getState().guest.unapplied : null);
 
 const projectFiles = vm => knownHost(vm)?.files() || vm.saveProjectSb3DontZip();
 
@@ -92,8 +119,12 @@ const runInProject = (vm, command, value) => Boolean(knownHost(vm)?.run(command,
 export {
     canLockEditor,
     isLocked,
+    isStayedInProjectError,
     lockedEditor,
     lockedGuest,
+    onFrameClosed,
+    onceRefreshed,
+    pauseProject,
     projectAssets,
     projectFiles,
     projectJsonOf,
@@ -102,5 +133,6 @@ export {
     projectZipStream,
     refreshProject,
     runInProject,
-    settleProject
+    settleProject,
+    unappliedInFrame
 };

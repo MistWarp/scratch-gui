@@ -120,6 +120,9 @@ export const createLockedGuest = (page: Window = window): LockedGuest => {
             ({user} = message);
             for (const listener of userListeners) listener(message.user);
             return;
+        case 'project-id':
+            ({projectId} = message);
+            return;
         case 'collect':
             sendProject(message.id, message.have).catch((error: unknown) => {
                 send({type: 'project-failed', id: message.id, message: messageOf(error)});

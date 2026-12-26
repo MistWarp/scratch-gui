@@ -1,7 +1,7 @@
 import type {ProjectFiles} from './protocol';
 
 const PROJECT_JSON = 'project.json';
-const ASSET_NAME = /^([0-9a-f]{32})\.[a-z0-9]{1,10}$/i;
+const ASSET_NAME = /^([0-9a-f]{32})\.[^/\\\p{Cc}]{0,100}$/iu;
 
 const isProject = (bytes: Uint8Array): boolean => {
     try {

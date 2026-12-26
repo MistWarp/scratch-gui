@@ -13,6 +13,7 @@ export interface LockedEditorState {
     generation: number;
     busy: boolean;
     held: boolean;
+    paused: boolean;
     guest: GuestState;
 }
 
@@ -57,12 +58,20 @@ export interface LockedEditorHost {
     syncSettings: (settings: Settings) => void;
     setTitle: (title: string) => void;
     setUser: (user: EditorUser) => void;
+    setProjectId: (projectId: string) => void;
     refresh: () => Promise<void>;
+    onRefreshed: (listener: () => void) => () => void;
+    onUnreadable: (ask: AskAboutOldCopy) => () => void;
     settle: () => Promise<void>;
+    pause: () => () => void;
     files: () => ProjectFiles | null;
     picture: () => string | null;
     release: () => Promise<() => void>;
 }
+
+export type AskAboutOldCopy = (copiedAt: number) => Promise<boolean>;
+
+export const STAYED_IN_PROJECT = 'stayed_in_project';
 
 interface Waiting {
     resolve: (project: {names: string[]; files: Record<string, unknown>; picture: string | null}) => void;
@@ -77,12 +86,16 @@ const notResponding = () => new Error(
     'The project is not responding, so its latest changes could not be read. Stop the project and try again.'
 );
 
+const stayedInProject = () => Object.assign(
+    new Error('You stayed in this project.'), {code: STAYED_IN_PROJECT}
+);
+
 export const createLockedEditorHost = ({
     vm, md5, zip, timeout = COLLECT_TIMEOUT, host = window,
     isUserActive = () => (host.navigator as Partial<Navigator>).userActivation?.isActive ?? true
 }: HostOptions): LockedEditorHost => {
     const off = {phase: 'off', guest: EMPTY_GUEST_STATE} as const;
-    let state: LockedEditorState = {...off, generation: 0, busy: false, held: false};
+    let state: LockedEditorState = {...off, generation: 0, busy: false, held: false, paused: false};
     let port: MessagePort | null = null;
     let handover: Handover | null = null;
     let settings: Settings = {};
@@ -90,11 +103,16 @@ export const createLockedEditorHost = ({
     let collected: ProjectFiles | null = null;
     let known: ProjectFiles = {};
     let picture: string | null = null;
+    let copiedAt = 0;
+    let pauses = 0;
+    let changedWhilePaused = false;
+    let askAboutOldCopy: AskAboutOldCopy | null = null;
     let requests = 0;
     let roturRequests = 0;
     let lastCommand = -Infinity;
     const waiting = new Map<number, Waiting>();
     const listeners = new Set<() => void>();
+    const refreshListeners = new Set<() => void>();
     const pressListeners = new Set<() => void>();
     const commandListeners = new Set<(command: HostCommand) => void>();
 
@@ -113,14 +131,15 @@ export const createLockedEditorHost = ({
         waiting.clear();
     };
 
-    const stop = () => {
+    const stop = (change: Partial<LockedEditorState> = {}) => {
         disconnect();
         handover = null;
         project = null;
         collected = null;
         known = {};
         picture = null;
-        if (state.phase !== 'off') update(off);
+        changedWhilePaused = false;
+        update({...off, ...change});
     };
 
     const halt = () => {
@@ -165,7 +184,9 @@ export const createLockedEditorHost = ({
             halt();
             return;
         case 'changed':
-            if (state.phase === 'open') vm.runtime.emitProjectChanged();
+            if (state.phase !== 'open') return;
+            if (pauses > 0) changedWhilePaused = true;
+            else vm.runtime.emitProjectChanged();
             return;
         case 'pressed':
             for (const listener of pressListeners) listener();
@@ -215,6 +236,7 @@ export const createLockedEditorHost = ({
         handover = next;
         settings = nextSettings;
         known = vm.saveProjectSb3DontZip();
+        copiedAt = Date.now();
         const generation = state.generation + 1;
         update({phase: 'starting', generation});
         begin(generation).catch(() => {
@@ -243,6 +265,7 @@ export const createLockedEditorHost = ({
         host.addEventListener('message', onMessage);
         return () => {
             host.removeEventListener('message', onMessage);
+            if (state.generation === generation && (state.phase === 'starting' || state.phase === 'open')) halt();
         };
     };
 
@@ -267,20 +290,53 @@ export const createLockedEditorHost = ({
         if (state.generation !== generation) throw notResponding();
         collected = files;
         known = {...known, ...files};
+        copiedAt = Date.now();
         ({picture} = answer);
+        for (const listener of refreshListeners) listener();
     };
 
     const settle = async () => {
         const {generation} = state;
-        try {
-            await refresh();
-        } catch {
-            if (state.generation === generation && state.phase !== 'off') halt();
+        const isSame = () => state.generation === generation && state.phase !== 'off';
+        if (state.phase !== 'stopped') {
+            try {
+                await refresh();
+                return;
+            } catch (error) {
+                if (!isSame()) return;
+                if (!askAboutOldCopy) throw error;
+            }
         }
+        if (askAboutOldCopy && !(await askAboutOldCopy(copiedAt))) throw stayedInProject();
+        if (isSame() && state.phase === 'open') halt();
+    };
+
+    const pause = () => {
+        let ended = false;
+        pauses++;
+        if (state.phase !== 'off') update({paused: true});
+        return () => {
+            if (ended) return;
+            ended = true;
+            pauses--;
+            if (pauses > 0) return;
+            const hasChanged = changedWhilePaused && state.phase === 'open';
+            changedWhilePaused = false;
+            if (state.paused) update({paused: false});
+            if (hasChanged) vm.runtime.emitProjectChanged();
+        };
     };
 
     const setHeld = (held: boolean) => {
         if (state.held !== held) update({held});
+    };
+
+    const keepCopy = () => {
+        const kept = {handover, collected, known, picture, copiedAt};
+        return () => {
+            ({handover, collected, known, picture, copiedAt} = kept);
+            update({phase: 'stopped', held: false});
+        };
     };
 
     const release = async () => {
@@ -292,12 +348,18 @@ export const createLockedEditorHost = ({
         }
         await refresh();
         const latest = collected && await zip(collected);
+        const goBack = keepCopy();
         setHeld(true);
         try {
-            if (latest) await vm.loadProject(latest, {mwSameProject: true, skipGitImport: true});
-            else stop();
+            if (latest) {
+                await vm.loadProject(latest, {
+                    mwSameProject: true, mwPreserveProjectSource: true, skipGitImport: true
+                });
+            } else {
+                stop();
+            }
         } catch (error) {
-            setHeld(false);
+            goBack();
             throw error;
         }
         return () => {
@@ -307,9 +369,8 @@ export const createLockedEditorHost = ({
 
     let loads = 0;
     vm.addLoadProjectInterceptor(async (_input, _options, next) => {
-        stop();
         loads++;
-        update({busy: true});
+        stop({busy: true});
         try {
             return await next();
         } finally {
@@ -362,8 +423,26 @@ export const createLockedEditorHost = ({
             handover = {...handover, user};
             send({type: 'user', user});
         },
+        setProjectId: projectId => {
+            if (!handover || handover.projectId === projectId) return;
+            handover = {...handover, projectId};
+            send({type: 'project-id', projectId});
+        },
         refresh,
+        onRefreshed: listener => {
+            refreshListeners.add(listener);
+            return () => {
+                refreshListeners.delete(listener);
+            };
+        },
+        onUnreadable: ask => {
+            askAboutOldCopy = ask;
+            return () => {
+                if (askAboutOldCopy === ask) askAboutOldCopy = null;
+            };
+        },
         settle,
+        pause,
         files: () => collected,
         picture: () => (collected ? picture : null),
         release

@@ -1,10 +1,11 @@
-import {hasUnappliedEdits as hasUnappliedExtensionEdits, unappliedIds} from '../extension-dev/session.js';
+import {unappliedInFrame} from '../locked-editor.js';
+import {unappliedIds} from '../extension-dev/session.js';
 
 const states = new Map();
 const assetDrafts = new Map();
 const listeners = new Set();
 
-const notify = () => {
+const notifyTexts = () => {
     for (const listener of Array.from(listeners)) listener();
 };
 
@@ -22,7 +23,7 @@ const setText = (targetId, next, {silent = false} = {}) => {
     const before = states.get(targetId) || null;
     if (next === null) states.delete(targetId);
     else states.set(targetId, next);
-    if (!silent || isDirty(before) !== isDirty(next)) notify();
+    if (!silent || isDirty(before) !== isDirty(next)) notifyTexts();
     return next;
 };
 
@@ -40,9 +41,10 @@ const appliableTargetIds = () => Array.from(states.keys()).filter(id => {
     return isDirty(state) && !state.draft && state.status === 'ready';
 });
 
-const unappliedFileCount = () => dirtyTargetIds().length + unappliedIds().length + assetDrafts.size;
+const unappliedFileCount = () => unappliedInFrame() ??
+    dirtyTargetIds().length + unappliedIds().length + assetDrafts.size;
 
-const hasUnappliedCode = () => dirtyTargetIds().length > 0 || hasUnappliedExtensionEdits() || assetDrafts.size > 0;
+const hasUnappliedCode = () => unappliedFileCount() > 0;
 
 const assetDraftKey = name => String(name).toLowerCase();
 
@@ -53,7 +55,7 @@ const setAssetDraft = (name, draft) => {
     const had = assetDrafts.has(key);
     if (draft) assetDrafts.set(key, {...draft, name});
     else assetDrafts.delete(key);
-    if (had !== Boolean(draft)) notify();
+    if (had !== Boolean(draft)) notifyTexts();
 };
 
 const assetDraftNames = () => Array.from(assetDrafts.values()).map(draft => draft.name);
@@ -61,20 +63,20 @@ const assetDraftNames = () => Array.from(assetDrafts.values()).map(draft => draf
 const clearAssetDrafts = () => {
     if (!assetDrafts.size) return;
     assetDrafts.clear();
-    notify();
+    notifyTexts();
 };
 
 const takeAllTexts = () => {
     const all = Array.from(states.entries());
     states.clear();
-    notify();
+    notifyTexts();
     return all;
 };
 
 const clearTexts = () => {
     if (!states.size) return;
     states.clear();
-    notify();
+    notifyTexts();
 };
 
 export {
@@ -88,6 +90,7 @@ export {
     getText,
     hasUnappliedCode,
     isDirty,
+    notifyTexts,
     setAssetDraft,
     setText,
     subscribeTexts,

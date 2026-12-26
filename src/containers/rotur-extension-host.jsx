@@ -15,7 +15,7 @@ import {isLoggedIn} from '../lib/rotur/client.js';
 import {getState as getRoturIdentityState} from '../lib/rotur/identity.js';
 import {isStudentSession} from '../lib/rotur/student-flag.js';
 import ProjectActivityScope from '../lib/rotur/project-activity-scope.js';
-import {lockedGuest} from '../lib/locked-editor.js';
+import {lockedGuest, onFrameClosed} from '../lib/locked-editor.js';
 import {hasRotur, roturOfflineError} from '../lib/rotur/availability.js';
 import {isSplitEditor} from '../lib/account/origins.js';
 import * as accountBridge from '../lib/account/bridge.js';
@@ -44,10 +44,11 @@ class RoturExtensionHost extends React.Component {
         bindAll(this, [
             'handleAllowed', 'handleBlocked', 'handleDenied', 'handleShareThis', 'handleShareAll', 'handleShareNo',
             'getUser', 'ensureConsent', 'ensureActivitySharing', 'call', 'getProjectId', 'grantMeta',
-            'handleProjectLoading'
+            'handleProjectLoading', 'endPrompts'
         ]);
         this.nextModalCallbacks = [];
         this.modalLocked = false;
+        this.promptsEnded = 0;
         this.activityScope = new ProjectActivityScope(callRotur);
         this.projectKey = null;
         this.projectSession = newProjectSession();
@@ -69,6 +70,7 @@ class RoturExtensionHost extends React.Component {
             return;
         }
         this.props.vm.on('LOAD_PROGRESS', this.handleProjectLoading);
+        this.stopWatchingFrame = onFrameClosed(this.props.vm, this.endPrompts);
         this.projectKey = this.activityKey();
         this.props.vm.runtime.roturHost = {
             getUser: this.getUser,
@@ -86,6 +88,7 @@ class RoturExtensionHost extends React.Component {
     }
 
     componentWillUnmount () {
+        if (this.stopWatchingFrame) this.stopWatchingFrame();
         this.props.vm.off('LOAD_PROGRESS', this.handleProjectLoading);
         if (isSplitEditor()) this.clearSplitProject();
         this.activityScope.clear();
@@ -108,11 +111,19 @@ class RoturExtensionHost extends React.Component {
 
     handleProjectLoading ({stage}) {
         if (stage !== 'building') return;
+        this.endPrompts();
         this.projectSession = newProjectSession();
         this.followProject();
     }
 
+    endPrompts () {
+        this.promptsEnded++;
+        this.clearSplitProject();
+        if (this.modalLocked && this.state.callback) this.state.callback(null);
+    }
+
     async acquireModalLock () {
+        const {promptsEnded} = this;
         if (this.projectPromptsBlocked()) {
             return {showModal: () => Promise.resolve(false)};
         }
@@ -130,6 +141,10 @@ class RoturExtensionHost extends React.Component {
             }
         };
         const showModal = async (type, data) => {
+            if (this.promptsEnded !== promptsEnded) {
+                releaseLock();
+                return null;
+            }
             if (this.projectPromptsBlocked()) {
                 releaseLock();
                 return false;
@@ -201,6 +216,7 @@ class RoturExtensionHost extends React.Component {
             username: this.currentUser().username,
             name: this.props.vm.runtime.projectName || ''
         });
+        if (choice === null) return false;
         if (choice === 'all') {
             setRoturSetting('activitySharing', 'all');
             return true;

@@ -3,17 +3,20 @@ import {useEffect, useRef} from 'react';
 import {connect} from 'react-redux';
 
 import SettingsStore from '../addons/settings-store-singleton';
+import {subscribe as subscribeExtensions} from '../lib/extension-dev/session.js';
 import {flushBlockly} from '../lib/code-mode/apply-pipeline.js';
+import {subscribeTexts, unappliedFileCount} from '../lib/code-mode/text-store.js';
 import {isCodeMode} from '../lib/editor-visibility.js';
 import {LANGUAGE_KEY} from '../lib/utils/detect-locale.js';
 import {detectTheme} from '../lib/themes/themePersistance.js';
 import {applyGuiColors} from '../lib/themes/guiHelpers.js';
 import log from '../lib/utils/log.js';
 import {initAppearanceSettings} from '../lib/mw-appearance-settings';
+import {initOperatorArrows} from '../lib/mw-operator-arrows';
 import {initStyleSettings} from '../lib/mw-style-settings';
 import {lockedGuest} from '../lib/locked-editor.js';
 import {captureThumbnailDataUri} from '../lib/community/publish.js';
-import {runShortcut} from '../lib/shortcuts/event-router.js';
+import {runShortcut, updateShortcuts} from '../lib/shortcuts/event-router.js';
 import {PROJECT_CODE} from '../modules/extension-access';
 import {local} from '../modules/storage';
 import {countAllProblems} from '../reducers/extension-dev.js';
@@ -21,6 +24,7 @@ import {selectLocale} from '../reducers/locales.js';
 import {closeSettingsModal} from '../reducers/modals.js';
 import {getIsShowingProject} from '../reducers/project-state';
 import {setProjectTitle} from '../reducers/project-title.js';
+import {loadShortcuts} from '../reducers/shortcuts.js';
 import {setTheme} from '../reducers/theme.js';
 import {setUsername} from '../reducers/tw.js';
 
@@ -49,7 +53,10 @@ const applyOptions = (vm, options) => {
     if (typeof options.interpolation === 'boolean') vm.setInterpolation(options.interpolation);
     if (typeof options.highQualityPen === 'boolean') vm.renderer.setUseHighQualityRender(options.highQualityPen);
     if (options.compilerOptions) vm.setCompilerOptions(options.compilerOptions);
-    if (options.runtimeOptions) vm.setRuntimeOptions(options.runtimeOptions);
+    if (options.runtimeOptions) {
+        vm.renderer.useRealLayerIndexes = Boolean(options.runtimeOptions.realLayerIndexes);
+        vm.setRuntimeOptions(options.runtimeOptions);
+    }
     if (options.customStageSize) vm.setStageSize(options.customStageSize.width, options.customStageSize.height);
 };
 
@@ -60,7 +67,7 @@ const LockedGuest = ({codeMode, dispatch, errors, fullScreen, isShowingProject, 
 
     useEffect(() => {
         const removeInterceptor = vm.addLoadProjectInterceptor((input, options, next) => {
-            if (opened.current) throw new Error('Open another project from the File menu.');
+            if (opened.current && !options?.mwSameProject) throw new Error('Open another project from the File menu.');
             return next();
         });
         const onChanged = () => guest.changed();
@@ -84,8 +91,13 @@ const LockedGuest = ({codeMode, dispatch, errors, fullScreen, isShowingProject, 
                     dispatch(setTheme(theme));
                 } else if (key === 'tw:addons') {
                     SettingsStore.followStorage();
+                } else if (key === 'tw:shortcuts') {
+                    const shortcuts = local.readJSON(key) || {};
+                    updateShortcuts(shortcuts);
+                    dispatch(loadShortcuts(shortcuts));
                 } else {
                     window.dispatchEvent(new Event(`${key}-changed`));
+                    initOperatorArrows();
                     initAppearanceSettings();
                     initStyleSettings();
                 }
@@ -138,6 +150,15 @@ const LockedGuest = ({codeMode, dispatch, errors, fullScreen, isShowingProject, 
             turbo
         });
     }, [codeMode, errors, fullScreen, guest, problems, restoreDeletion, turbo]);
+
+    useEffect(() => {
+        const update = () => guest.setState({unapplied: unappliedFileCount()});
+        update();
+        const stops = [subscribeTexts(update), subscribeExtensions(update)];
+        return () => {
+            for (const stop of stops) stop();
+        };
+    }, [guest]);
 
     useEffect(() => {
         if (!settingsOpen) return;

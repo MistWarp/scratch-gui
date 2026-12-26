@@ -134,7 +134,7 @@ import {removeRestore} from '../../reducers/restore-deletion';
 import {nextUndoSource, undoLatest} from '../../lib/undo-history';
 import {latestRedo, latestUndo, subscribeCodeHistory} from '../../lib/code-mode/code-history.js';
 import {describeCodeEntry, textUndo} from '../../lib/code-mode/undo-scope.js';
-import {lockedEditor, lockedGuest, runInProject} from '../../lib/locked-editor.js';
+import {isStayedInProjectError, lockedEditor, lockedGuest, runInProject} from '../../lib/locked-editor.js';
 import {runShortcut} from '../../lib/shortcuts/event-router.js';
 import {isCollaborating as isCodeLocked} from '../../lib/code-mode/apply-pipeline.js';
 import {runCodeHistory} from '../../lib/code-mode/code-dialogs.js';
@@ -739,10 +739,15 @@ class MenuBar extends React.Component {
         return phase === 'off' ? null : guest;
     }
 
+    isBlocksTabVisible () {
+        return this.state.locked ? this.state.locked.blocksTab : this.props.blocksTabVisible;
+    }
+
     reportToOuterEditor () {
         const guest = lockedGuest();
         if (!guest) return;
         guest.setState({
+            blocksTab: Boolean(this.props.blocksTabVisible),
             bookmarks: this.state.workspaceBookmarks.map(({name, category, timestamp}) => ({
                 name, category, timestamp
             })),
@@ -854,6 +859,7 @@ class MenuBar extends React.Component {
             await RestorePointAPI.createSafetyRestorePoint(this.props.vm, this.props.projectTitle);
             return true;
         } catch (error) {
+            if (isStayedInProjectError(error)) return false;
             // Private browsing and full storage both end up here.
             // eslint-disable-next-line no-console
             console.warn('Could not back up the project before starting a new one:', error);
@@ -1900,7 +1906,7 @@ class MenuBar extends React.Component {
     }
     renderWorkspaceBookmarkItems () {
         const bookmarks = this.state.workspaceBookmarks;
-        const switchDisabled = !this.props.blocksTabVisible;
+        const switchDisabled = !this.isBlocksTabVisible();
         const renderItem = index => (
             <WorkspaceBookmarkItem
                 key={`${bookmarks[index].timestamp}-${index}`}
@@ -1941,7 +1947,7 @@ class MenuBar extends React.Component {
     renderWorkspaceBookmarksMenu () {
         const label = this.props.intl.formatMessage(menuLabelMessages.bookmarks);
         const hasBookmarks = this.state.workspaceBookmarks.length > 0;
-        const codeTabReason = this.props.blocksTabVisible ?
+        const codeTabReason = this.isBlocksTabVisible() ?
             null : this.props.intl.formatMessage(twMessages.codeTabOnly);
         return (
             <MenuLabel
@@ -1973,7 +1979,7 @@ class MenuBar extends React.Component {
                     )}
                     <MenuSection>
                         <MenuItem
-                            disabled={!this.props.blocksTabVisible}
+                            disabled={!this.isBlocksTabVisible()}
                             onClick={this.handleAddWorkspaceBookmark}
                             shortcut={bookmarkShortcutHint('T')}
                             subtitle={codeTabReason}

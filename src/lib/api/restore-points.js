@@ -1,5 +1,7 @@
 import {base64ToArrayBuffer} from '../utils/base64';
-import {projectFiles as readProjectFiles, projectPicture, refreshProject, settleProject} from '../locked-editor.js';
+import {
+    isStayedInProjectError, projectFiles as readProjectFiles, projectPicture, refreshProject, settleProject
+} from '../locked-editor.js';
 import JSZip from '@turbowarp/jszip';
 import {isLegacyAddonEnabled, local} from '../../modules/storage';
 
@@ -473,7 +475,7 @@ const createRestorePoint = (
 const createSafetyRestorePoint = (vm, title) => settleProject(vm)
     .then(() => createRestorePoint(vm, title || '?', TYPE_MANUAL))
     .catch(error => {
-        if (isStorageUnavailableError(error)) throw error;
+        if (isStorageUnavailableError(error) || isStayedInProjectError(error)) throw error;
         throw new Error(`Could not back up the current project. Nothing was replaced. ${error.message}`);
     });
 

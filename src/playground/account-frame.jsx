@@ -63,7 +63,7 @@ const openReviewWindow = (id, attempt) => {
 const fromReviewWindow = (event, reviewWindow) => Boolean(reviewWindow) && event.source === reviewWindow &&
     event.origin === location.origin && event.data && event.data.type === REVIEW_CHANNEL;
 
-const showPrompt = (type, data, lifetime) => new Promise(resolve => {
+const showPrompt = (type, data, lifetime, signal) => new Promise(resolve => {
     promptOpen = true;
     broadcast({kind: 'show'});
     const reviewId = randomId();
@@ -93,6 +93,7 @@ const showPrompt = (type, data, lifetime) => new Promise(resolve => {
         if (event.data.kind === 'answer') finish(ANSWERS.includes(event.data.answer) ? event.data.answer : false);
     };
     timer = setTimeout(() => finish(false), lifetime);
+    if (signal) signal.addEventListener('abort', () => finish(false), {once: true});
     const render = reviewError => {
         ReactDOM.render(React.createElement(FramePrompt, {
             key: reviewId,
@@ -115,11 +116,11 @@ const showPrompt = (type, data, lifetime) => new Promise(resolve => {
 
 let promptQueue = Promise.resolve();
 
-const prompt = (type, data, lifetime = PROMPT_LIFETIME) => {
+const prompt = (type, data, lifetime = PROMPT_LIFETIME, signal = null) => {
     const deadline = Date.now() + Math.min(lifetime, PROMPT_LIFETIME);
     const run = promptQueue.then(() => {
         const remaining = deadline - Date.now();
-        return remaining > 0 ? showPrompt(type, data, remaining) : false;
+        return remaining > 0 && !signal?.aborted ? showPrompt(type, data, remaining, signal) : false;
     });
     promptQueue = run.catch(() => null);
     return run;

@@ -8,13 +8,18 @@ import Button from '../components/button/button.jsx';
 import SettingsStore from '../addons/settings-store-singleton';
 import WindowManager from '../addons/window-system/window-manager.js';
 import {canLockEditor, lockedEditor} from '../lib/locked-editor.js';
+import {notifyTexts, subscribeTexts, unappliedFileCount} from '../lib/code-mode/text-store.js';
+import {subscribe as subscribeExtensions} from '../lib/extension-dev/session.js';
 import log from '../lib/utils/log.js';
 import {runShortcut} from '../lib/shortcuts/event-router.js';
+import useElementBox from '../lib/use-element-box.js';
 import useLockedEditor from '../lib/use-locked-editor.js';
 import {extensionAccess} from '../modules/extension-access';
 import {lockedEditorAddress, nameWithSettings, readSharedSettings} from '../modules/locked-editor';
 import {LOCKED_SANDBOX} from '../modules/player-frame';
 import {local} from '../modules/storage';
+import {openCollaborationModal} from '../reducers/collaboration.js';
+import {openGitModal, openShortcutManagerModal, openSimpleDialog} from '../reducers/modals.js';
 import {getIsShowingProject} from '../reducers/project-state';
 import styles from './locked-editor-frame.css';
 
@@ -25,6 +30,22 @@ const messages = defineMessages({
         defaultMessage: 'Project editor',
         description: 'Accessible name of the frame that shows the code, sprites and stage of a project',
         id: 'mw.lockedEditor.title'
+    },
+    oldCopyTitle: {
+        defaultMessage: 'Go on without the latest changes?',
+        description: 'Title of the question shown when the newest version of a project cannot be backed up',
+        id: 'mw.lockedEditor.oldCopyTitle'
+    },
+    oldCopy: {
+        defaultMessage: 'The latest version of this project can\'t be read. ' +
+            'Anything changed since {time} would be lost.',
+        description: 'Question shown when the newest version of a project cannot be backed up. {time} is a time of day',
+        id: 'mw.lockedEditor.oldCopy'
+    },
+    oldCopyConfirm: {
+        defaultMessage: 'Go on',
+        description: 'Button that goes on although the newest changes to a project are lost',
+        id: 'mw.lockedEditor.oldCopyConfirm'
     }
 });
 
@@ -39,7 +60,26 @@ const useWithheld = vm => {
     return withheld;
 };
 
-const LockedFrame = ({generation, intl, isFullScreen, isOpen, name, vm}) => {
+const useDrafts = () => {
+    const [count, setCount] = useState(unappliedFileCount());
+    useEffect(() => {
+        const update = () => setCount(unappliedFileCount());
+        update();
+        const stops = [subscribeTexts(update), subscribeExtensions(update)];
+        return () => {
+            for (const stop of stops) stop();
+        };
+    }, []);
+    return count;
+};
+
+const HOST_COMMANDS = {
+    liveCollaboration: openCollaborationModal,
+    projectHistory: openGitModal,
+    shortcutManager: openShortcutManagerModal
+};
+
+const LockedFrame = ({generation, intl, isOpen, isPaused, name, vm}) => {
     const editor = lockedEditor(vm);
     const frame = useRef(null);
     const [address] = useState(() => lockedEditorAddress(window.location));
@@ -52,6 +92,9 @@ const LockedFrame = ({generation, intl, isFullScreen, isOpen, name, vm}) => {
     useEffect(() => {
         if (isOpen && document.activeElement === document.body) frame.current.focus();
     }, [isOpen]);
+    useEffect(() => {
+        frame.current.inert = isPaused;
+    }, [isPaused]);
     useEffect(() => editor.onPressed(() => {
         for (const type of ['mousedown', 'mouseup']) {
             frame.current.dispatchEvent(new MouseEvent(type, {bubbles: true}));
@@ -60,9 +103,10 @@ const LockedFrame = ({generation, intl, isFullScreen, isOpen, name, vm}) => {
     return (
         <iframe
             allow={FRAME_FEATURES}
-            className={classNames(styles.frame, {[styles.fullScreen]: isFullScreen})}
+            className={styles.frame}
             name={name}
             ref={frame}
+            referrerPolicy="no-referrer"
             sandbox={LOCKED_SANDBOX}
             src={source}
             title={intl.formatMessage(messages.title)}
@@ -73,10 +117,40 @@ const LockedFrame = ({generation, intl, isFullScreen, isOpen, name, vm}) => {
 LockedFrame.propTypes = {
     generation: PropTypes.number.isRequired,
     intl: intlShape.isRequired,
-    isFullScreen: PropTypes.bool,
     isOpen: PropTypes.bool,
+    isPaused: PropTypes.bool,
     name: PropTypes.string.isRequired,
     vm: PropTypes.shape({}).isRequired
+};
+
+const StoppedNotice = ({onReopen}) => (
+    <div
+        className={styles.stopped}
+        role="alert"
+    >
+        <p className={styles.text}>
+            <FormattedMessage
+                // eslint-disable-next-line max-len
+                defaultMessage="This project closed its own editor. You can open it again from its last save or backup."
+                description="Shown when the code of a project reloaded or closed the frame its editor is in"
+                id="mw.lockedEditor.stopped"
+            />
+        </p>
+        <Button
+            variant="primary"
+            onClick={onReopen}
+        >
+            <FormattedMessage
+                defaultMessage="Open again"
+                description="Button that opens a project again after its code closed the editor"
+                id="mw.lockedEditor.reopen"
+            />
+        </Button>
+    </div>
+);
+
+StoppedNotice.propTypes = {
+    onReopen: PropTypes.func.isRequired
 };
 
 const useAddonSettingsVersion = () => {
@@ -94,8 +168,9 @@ const useAddonSettingsVersion = () => {
 
 const LockedEditorFrame = props => {
     const {
-        compilerOptions, customStageSize, framerate, highQualityPen, interpolation, intl, isShowingProject, live,
-        locale, projectTitle, roturId, roturUsername, runtimeOptions, settingsOpen, theme, username, vm
+        compilerOptions, customStageSize, dispatch, framerate, highQualityPen, interpolation, intl, isPlayerOnly,
+        isShowingProject, live, locale, projectTitle, roturId, roturUsername, runtimeOptions, settingsOpen, slot, theme,
+        username, vm
     } = props;
     const addonSettingsVersion = useAddonSettingsVersion();
     const options = useMemo(() => ({
@@ -108,10 +183,16 @@ const LockedEditorFrame = props => {
         username: roturUsername || ''
     }), [roturId, roturUsername, username]);
     const editor = lockedEditor(vm);
-    const {busy, generation, guest, held, phase} = useLockedEditor(vm);
+    const {busy, generation, guest, held, paused, phase} = useLockedEditor(vm);
     const withheld = useWithheld(vm);
     const isLocked = phase !== 'off';
-    const wantsLock = canLockEditor() && withheld.length > 0 && isShowingProject && !live && !busy && !held;
+    const anchor = useRef(null);
+    const box = useElementBox(slot, anchor);
+    const drafts = useDrafts();
+    const canLock = canLockEditor() && withheld.length > 0 && isShowingProject && !isPlayerOnly && !live && !busy &&
+        !held;
+    const isWaitingForDrafts = canLock && !isLocked && drafts > 0;
+    const wantsLock = canLock && !isWaitingForDrafts;
     const [name, setName] = useState('');
     const sentOptions = useRef(options);
 
@@ -131,8 +212,30 @@ const LockedEditorFrame = props => {
 
     useEffect(() => editor.onCommand(command => {
         if (command === 'newProject') window.dispatchEvent(new Event('mw:request-new-project'));
+        else if (HOST_COMMANDS[command]) dispatch(HOST_COMMANDS[command]());
         else runShortcut(command);
-    }), [editor]);
+    }), [dispatch, editor]);
+
+    useEffect(() => editor.onUnreadable(copiedAt => new Promise(resolve => {
+        dispatch(openSimpleDialog({
+            type: 'confirm',
+            title: intl.formatMessage(messages.oldCopyTitle),
+            message: intl.formatMessage(messages.oldCopy, {time: intl.formatTime(copiedAt)}),
+            choices: [{value: 'confirm', label: intl.formatMessage(messages.oldCopyConfirm)}],
+            onOk: () => resolve(true),
+            onCancel: () => resolve(false)
+        }));
+    })), [dispatch, editor, intl]);
+
+    useEffect(() => {
+        const update = () => editor.setProjectId(vm.runtime.roturHost ? vm.runtime.roturHost.projectId() : '');
+        window.addEventListener('mw:platform-project-changed', update);
+        return () => window.removeEventListener('mw:platform-project-changed', update);
+    }, [editor, vm]);
+
+    useEffect(() => {
+        notifyTexts();
+    }, [guest.unapplied, isLocked]);
 
     useEffect(() => {
         editor.setTitle(projectTitle);
@@ -166,66 +269,75 @@ const LockedEditorFrame = props => {
         };
     }, [editor, vm]);
 
-    useEffect(() => () => {
-        if (!editor.isLocked()) return;
+    useEffect(() => {
+        if (!isPlayerOnly || !isLocked) return;
         editor.release()
             .then(resume => resume())
-            .catch(error => log.error('Could not bring the project back into the editor', error));
-    }, [editor]);
+            .catch(error => log.error('Could not show the latest version of the project', error));
+    }, [editor, isLocked, isPlayerOnly]);
 
     const handleReopen = useCallback(() => {
         setName(nameWithSettings(readSharedSettings(local)));
         editor.reopen();
     }, [editor]);
 
-    if (!isLocked) return null;
-    if (phase === 'stopped') {
+    if (isWaitingForDrafts) {
         return (
             <div
-                className={styles.stopped}
-                role="alert"
+                className={styles.waiting}
+                role="status"
             >
-                <p className={styles.text}>
-                    <FormattedMessage
-                        // eslint-disable-next-line max-len
-                        defaultMessage="This project closed its own editor. You can open it again from its last save or backup."
-                        description="Shown when the code of a project reloaded or closed the frame its editor is in"
-                        id="mw.lockedEditor.stopped"
-                    />
-                </p>
-                <Button
-                    variant="primary"
-                    onClick={handleReopen}
-                >
-                    <FormattedMessage
-                        defaultMessage="Open again"
-                        description="Button that opens a project again after its code closed the editor"
-                        id="mw.lockedEditor.reopen"
-                    />
-                </Button>
+                <FormattedMessage
+                    // eslint-disable-next-line max-len
+                    defaultMessage="Some parts of this project start once your changes in Code mode are applied or discarded."
+                    description="Shown while unapplied text changes keep part of a project from starting"
+                    id="mw.lockedEditor.waitingForDrafts"
+                />
             </div>
         );
     }
-    return name ? (
-        <LockedFrame
-            generation={generation}
-            intl={intl}
-            isFullScreen={guest.fullScreen}
-            isOpen={phase === 'open'}
-            key={generation}
-            name={name}
-            vm={vm}
-        />
-    ) : null;
+    const isShown = Boolean(slot && box);
+    const isFullScreen = isShown && guest.fullScreen;
+    return (
+        <div
+            className={styles.anchor}
+            ref={anchor}
+        >
+            {isLocked && box ? (
+                <div
+                    className={classNames(styles.box, {
+                        [styles.fullScreen]: isFullScreen,
+                        [styles.hidden]: !isShown
+                    })}
+                    style={isFullScreen ? null : box}
+                >
+                    {phase === 'stopped' ? <StoppedNotice onReopen={handleReopen} /> : null}
+                    {phase !== 'stopped' && name ? (
+                        <LockedFrame
+                            generation={generation}
+                            intl={intl}
+                            isOpen={phase === 'open'}
+                            isPaused={paused}
+                            key={generation}
+                            name={name}
+                            vm={vm}
+                        />
+                    ) : null}
+                </div>
+            ) : null}
+        </div>
+    );
 };
 
 LockedEditorFrame.propTypes = {
     compilerOptions: PropTypes.shape({}),
     customStageSize: PropTypes.shape({}),
+    dispatch: PropTypes.func.isRequired,
     framerate: PropTypes.number,
     highQualityPen: PropTypes.bool,
     interpolation: PropTypes.bool,
     intl: intlShape.isRequired,
+    isPlayerOnly: PropTypes.bool,
     isShowingProject: PropTypes.bool,
     live: PropTypes.bool,
     locale: PropTypes.string,
@@ -234,6 +346,7 @@ LockedEditorFrame.propTypes = {
     roturUsername: PropTypes.string,
     runtimeOptions: PropTypes.shape({}),
     settingsOpen: PropTypes.bool,
+    slot: PropTypes.instanceOf(Element),
     theme: PropTypes.shape({}),
     username: PropTypes.string,
     vm: PropTypes.shape({
@@ -264,4 +377,4 @@ const mapStateToProps = ({locales, scratchGui}) => ({
     vm: scratchGui.vm
 });
 
-export default injectIntl(connect(mapStateToProps)(LockedEditorFrame));
+export default injectIntl(connect(mapStateToProps, dispatch => ({dispatch}))(LockedEditorFrame));

@@ -1,6 +1,6 @@
 import classNames from 'classnames';
 import PropTypes from 'prop-types';
-import React, {useMemo} from 'react';
+import React, {useMemo, useState} from 'react';
 import {injectIntl, intlShape} from 'react-intl';
 import {connect} from 'react-redux';
 import MediaQuery from 'react-responsive';
@@ -197,8 +197,8 @@ const GUIComponent = props => {
     } = props;
     const codeMode = editorMode === CODE_MODE;
     const isLockedGuest = Boolean(lockedGuest());
-    const {guest: lockedState, phase: lockedPhase} = useLockedEditor(vm);
-    const isLockedFullScreen = lockedPhase === 'open' && lockedState.fullScreen;
+    const {phase: lockedPhase} = useLockedEditor(vm);
+    const [lockedFrameSlot, setLockedFrameSlot] = useState(null);
     useShortcutCallbacks(
         children ? null : onStartSelectingFileUpload,
         children ? null : onClickPackager
@@ -241,7 +241,7 @@ const GUIComponent = props => {
         />
     );
 
-    return (<MediaQuery minWidth={unconstrainedWidth}>{isUnconstrained => {
+    const page = (<MediaQuery minWidth={unconstrainedWidth}>{isUnconstrained => {
         const stageSize = resolveStageSize(
             stageSizeMode === STAGE_SIZE_MODES.hidden ? STAGE_SIZE_MODES.small : stageSizeMode,
             isUnconstrained
@@ -348,11 +348,15 @@ const GUIComponent = props => {
                             className={classNames(styles.flexWrapper, {
                                 [styles.stacked]: isStacked,
                                 [styles.stageFirst]: isStageFirst,
-                                [styles.locked]: lockedPhase !== 'off',
-                                [styles.lockedFullScreen]: isLockedFullScreen
+                                [styles.locked]: lockedPhase !== 'off'
                             })}
                         >
-                            {isLockedGuest ? null : <LockedEditorFrame />}
+                            {isLockedGuest ? null : (
+                                <div
+                                    className={styles.lockedFrameSlot}
+                                    ref={setLockedFrameSlot}
+                                />
+                            )}
                             <EditorPane
                                 activeTabIndex={activeTabIndex}
                                 backpackHost={backpackHost}
@@ -442,6 +446,18 @@ const GUIComponent = props => {
             </React.Suspense>
         );
     }}</MediaQuery>);
+
+    return (
+        <React.Fragment>
+            {page}
+            {isLockedGuest ? null : (
+                <LockedEditorFrame
+                    isPlayerOnly={isPlayerOnly}
+                    slot={lockedFrameSlot}
+                />
+            )}
+        </React.Fragment>
+    );
 };
 
 GUIComponent.propTypes = {

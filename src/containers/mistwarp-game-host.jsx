@@ -13,7 +13,7 @@ import GameMarketplaceModal from '../community/components/GameMarketplaceModal.j
 import {getRememberedPlatformProjectState} from '../lib/community/publish.js';
 import {MULTIPLAYER_ENABLED} from '../lib/mistwarp-games/config.js';
 import {blockProjectPrompts, isProjectPromptBlocked} from '../lib/project-prompt-blocking.js';
-import {lockedGuest} from '../lib/locked-editor.js';
+import {lockedGuest, onFrameClosed} from '../lib/locked-editor.js';
 import {GAME_METHODS} from '../modules/locked-editor';
 import {hasRotur} from '../lib/rotur/availability.js';
 
@@ -28,10 +28,14 @@ class MistWarpGameHost extends React.Component {
         this.draftSaveRevision = 0;
         this.handleBlockProject = this.handleBlockProject.bind(this);
         this.handleMarketplaceResult = this.handleMarketplaceResult.bind(this);
+        this.closeMarketplace = this.closeMarketplace.bind(this);
+        this.handleProjectLoading = this.handleProjectLoading.bind(this);
     }
 
     componentDidMount () {
         this.attach();
+        this.stopWatchingFrame = onFrameClosed(this.props.vm, this.closeMarketplace);
+        this.props.vm.on('LOAD_PROGRESS', this.handleProjectLoading);
     }
 
     componentDidUpdate (previous) {
@@ -42,6 +46,8 @@ class MistWarpGameHost extends React.Component {
     }
 
     componentWillUnmount () {
+        this.stopWatchingFrame();
+        this.props.vm.off('LOAD_PROGRESS', this.handleProjectLoading);
         this.detach(this.props.vm);
     }
 
@@ -242,6 +248,14 @@ class MistWarpGameHost extends React.Component {
             marketplace.resolve(result);
         }
         this.setState({marketplace: null});
+    }
+
+    handleProjectLoading ({stage}) {
+        if (stage === 'building') this.closeMarketplace();
+    }
+
+    closeMarketplace () {
+        if (this.state.marketplace) this.handleMarketplaceResult({status: 'cancelled'});
     }
 
     handleBlockProject () {

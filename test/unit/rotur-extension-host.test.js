@@ -115,7 +115,7 @@ test('blocked projects cannot reopen Rotur prompts', async () => {
 
 test('clears project activities when the editor host unmounts', async () => {
     const host = new RoturExtensionHost({
-        vm: {on: jest.fn(), off: jest.fn(), runtime: {}},
+        vm: {addLoadProjectInterceptor: jest.fn(), on: jest.fn(), off: jest.fn(), runtime: {}},
         projectTitle: 'Project'
     });
 
@@ -128,7 +128,7 @@ test('clears project activities when the editor host unmounts', async () => {
 test('clears project activities when the editor loads another project', async () => {
     sessionStorage.removeItem('mw:mistwarp-current-project');
     const host = new RoturExtensionHost({
-        vm: {on: jest.fn(), off: jest.fn(), runtime: {}},
+        vm: {addLoadProjectInterceptor: jest.fn(), on: jest.fn(), off: jest.fn(), runtime: {}},
         projectTitle: 'First project'
     });
     host.componentDidMount();
@@ -142,7 +142,7 @@ test('clears project activities when the editor loads another project', async ()
 
 test('a project with the same title is still another project', async () => {
     const host = new RoturExtensionHost({
-        vm: {on: jest.fn(), off: jest.fn(), runtime: {projectName: 'Same'}},
+        vm: {addLoadProjectInterceptor: jest.fn(), on: jest.fn(), off: jest.fn(), runtime: {projectName: 'Same'}},
         projectTitle: 'Same'
     });
     host.componentDidMount();
@@ -153,4 +153,27 @@ test('a project with the same title is still another project', async () => {
     host.handleProjectLoading({stage: 'building'});
     expect(host.grantMeta().session).not.toBe(first.session);
     expect(callRotur).toHaveBeenLastCalledWith('socket.removeActivity', ['first-project']);
+});
+
+test('questions from a project end with that project', async () => {
+    sessionStorage.removeItem('mw:mistwarp-current-project');
+    const host = new RoturExtensionHost({
+        vm: {addLoadProjectInterceptor: jest.fn(), on: jest.fn(), off: jest.fn(), runtime: {projectName: 'One'}},
+        projectTitle: 'One',
+        username: 'mist'
+    });
+    host.setState = change => {
+        Object.assign(host.state, typeof change === 'function' ? change(host.state) : change);
+    };
+    host.componentDidMount();
+    const first = host.ensureConsent(['blocked:manage']);
+    const second = host.ensureConsent(['blocked:manage']);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(host.state.type).toBe('consent');
+    host.handleProjectLoading({stage: 'building'});
+    await expect(first).resolves.toBe(false);
+    await expect(second).resolves.toBe(false);
+    expect(host.state.type).toBe(null);
+    expect(host.modalLocked).toBe(false);
 });

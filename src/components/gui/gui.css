@@ -46,16 +46,15 @@
     display: none;
 }
 
-.locked > *:not(iframe):not([role="alert"]) {
-    visibility: hidden;
-}
-
 .locked {
+    visibility: hidden;
     isolation: isolate;
 }
 
-.locked-full-screen {
-    z-index: calc($z-index-menu-bar + 1);
+.locked-frame-slot {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
 }
 
 .body-wrapper[data-holds-block-drag] {

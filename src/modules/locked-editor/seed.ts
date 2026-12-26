@@ -6,9 +6,10 @@ const NAME_PREFIX = 'mw-locked-editor:';
 const SHARED_KEYS = new Set([
     'mw:accent-menu-bar', 'mw:blocks-only', 'mw:cat-blocks', 'mw:cat-blocks-watch', 'mw:category-order',
     'mw:compact-save', 'mw:disable-cloud-variables', 'mw:disable-compiler', 'mw:editor-mode', 'mw:editor-welcome',
-    'mw:hide-operator-arrows', 'mw:jump-to-definition', 'mw:loader-settings', 'mw:menu-bar-text', 'mw:stage-size',
-    'mw:two-column-categories', 'mw:vanilla-palette', 'tw:addons', 'tw:custom-themes', 'tw:language', 'tw:shortcuts',
-    'tw:theme'
+    'mw:hide-backpack', 'mw:hide-delete-button', 'mw:hide-extension-button', 'mw:hide-operator-arrows',
+    'mw:jump-to-definition', 'mw:loader-settings', 'mw:menu-bar-text', 'mw:square-stage-corners', 'mw:stage-size',
+    'mw:two-column-categories', 'mw:unclip-palette', 'mw:vanilla-palette', 'tw:addons', 'tw:custom-themes',
+    'tw:language', 'tw:shortcuts', 'tw:theme'
 ]);
 
 const SHARED_PREFIXES = [

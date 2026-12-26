@@ -2,7 +2,7 @@ import {afterEach, beforeEach, describe, expect, jest, test} from '@jest/globals
 
 import {
     createLockedEditorHost, createLockedGuest, guestSettings, lockedEditorAddress, nameWithSettings,
-    readSharedSettings,
+    readSharedSettings, STAYED_IN_PROJECT,
     type HostVm, type LockedEditorHost, type LockedGuest, type ProjectFiles
 } from '../../../src/modules/locked-editor';
 
@@ -176,9 +176,20 @@ describe('locked editor', () => {
         expect(host.picture()).toBe(picture);
     });
 
+    test.each(['webmanifest', 'safetensors', 'my file'])('keeps a file ending in .%s', async extension => {
+        const guest = await openProject();
+        const name = `${hashOf('d')}.${extension}`;
+        guest.onCollect(() => Promise.resolve({
+            files: {'project.json': projectJson(), [name]: bytes('data')}, picture: null
+        }));
+        await host.refresh();
+        expect(host.files()?.[name]).toEqual(bytes('data'));
+    });
+
     test.each([
         ['a file that does not match its name', {'project.json': projectJson(), [`${hashOf('c')}.png`]: bytes('zzz')}],
         ['a file with a path in its name', {'project.json': projectJson(), '../x.png': bytes('x')}],
+        ['a path after the hash', {'project.json': projectJson(), [`${hashOf('x')}.png/../y`]: bytes('x')}],
         ['a project that cannot be read', {'project.json': bytes('nonsense')}],
         ['no project at all', {}]
     ])('refuses %s', async (_name, files) => {
@@ -205,12 +216,18 @@ describe('locked editor', () => {
         await expect(host.refresh()).rejects.toThrow('broken');
     });
 
-    test('a project that will not hand itself back cannot keep the user from leaving', async () => {
+    test('a project that will not hand itself back asks before an older copy is used', async () => {
         const guest = await openProject();
+        const ask = jest.fn(() => Promise.resolve(false));
+        host.onUnreadable(ask);
         guest.onCollect(() => Promise.resolve({files: {'project.json': projectJson('edited')}, picture: null}));
         await host.settle();
-        expect(host.getState().phase).toBe('open');
+        expect(ask).not.toHaveBeenCalled();
         guest.onCollect(() => new Promise(() => undefined));
+        await expect(host.settle()).rejects.toMatchObject({code: STAYED_IN_PROJECT});
+        expect(ask).toHaveBeenCalledWith(expect.any(Number));
+        expect(host.getState().phase).toBe('open');
+        ask.mockResolvedValue(true);
         await host.settle();
         expect(host.getState().phase).toBe('stopped');
         expect(host.files()?.['project.json']).toEqual(projectJson('edited'));
@@ -314,12 +331,85 @@ describe('locked editor', () => {
         const guest = await openProject();
         guest.onCollect(() => Promise.resolve({files: {'project.json': projectJson('edited')}, picture: null}));
         const resume = await host.release();
-        expect(vm.loadProject).toHaveBeenCalledWith(expect.anything(), {mwSameProject: true, skipGitImport: true});
+        expect(vm.loadProject).toHaveBeenCalledWith(expect.anything(), {
+            mwSameProject: true, mwPreserveProjectSource: true, skipGitImport: true
+        });
         expect(host.getState()).toMatchObject({phase: 'off', held: true});
         host.start(handover, {});
         expect(host.isLocked()).toBe(false);
         resume();
         expect(host.getState().held).toBe(false);
+    });
+
+    test('edits survive when the outer editor cannot take them back', async () => {
+        const guest = await openProject();
+        guest.onCollect(() => Promise.resolve({files: {'project.json': projectJson('edited')}, picture: null}));
+        vm.loadProject.mockImplementationOnce((input, options) => interceptor(input, options, () => (
+            Promise.reject(new Error('broken'))
+        )));
+        await expect(host.release()).rejects.toThrow('broken');
+        expect(host.getState()).toMatchObject({phase: 'stopped', held: false, busy: false});
+        expect(host.files()?.['project.json']).toEqual(projectJson('edited'));
+        host.reopen();
+        host.attach(frame);
+        expect((await bootGuest().project).project.byteLength).toBe(9);
+    });
+
+    test('a frame taken off the page is stopped, not left half open', async () => {
+        host.start(handover, {});
+        const detach = host.attach(frame);
+        const guest = bootGuest();
+        await guest.project;
+        guest.opened();
+        await flush();
+        detach();
+        expect(host.getState().phase).toBe('stopped');
+        host.reopen();
+        host.attach(frame);
+        bootGuest();
+        expect(host.getState().phase).toBe('starting');
+    });
+
+    test('changes wait while a backup is made', async () => {
+        const guest = await openProject();
+        const resume = host.pause();
+        expect(host.getState().paused).toBe(true);
+        guest.changed();
+        await flush();
+        expect(vm.runtime.emitProjectChanged).not.toHaveBeenCalled();
+        resume();
+        resume();
+        expect(host.getState().paused).toBe(false);
+        expect(vm.runtime.emitProjectChanged).toHaveBeenCalledTimes(1);
+        const resumeAgain = host.pause();
+        guest.changed();
+        await flush();
+        await interceptor(null, {}, () => Promise.resolve());
+        resumeAgain();
+        expect(vm.runtime.emitProjectChanged).toHaveBeenCalledTimes(1);
+    });
+
+    test('nothing sees the editor unlocked before the next project is loading', async () => {
+        await openProject();
+        const seen: string[] = [];
+        host.subscribe(() => {
+            const {busy, phase} = host.getState();
+            seen.push(`${phase} ${busy ? 'busy' : 'idle'}`);
+        });
+        await interceptor(null, {}, () => Promise.resolve());
+        expect(seen).toEqual(['off busy', 'off idle']);
+    });
+
+    test('says when the project was saved under another id, and when a copy was read', async () => {
+        const guest = await openProject();
+        const refreshed = jest.fn();
+        host.onRefreshed(refreshed);
+        host.setProjectId('p2');
+        await flush();
+        expect(guest.projectId()).toBe('p2');
+        guest.onCollect(() => Promise.resolve({files: {'project.json': projectJson()}, picture: null}));
+        await host.refresh();
+        expect(refreshed).toHaveBeenCalledTimes(1);
     });
 
     test('sends only the settings that changed', async () => {

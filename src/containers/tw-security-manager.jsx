@@ -528,8 +528,9 @@ class TWSecurityManagerComponent extends React.Component {
             <React.Fragment>
                 {canLockEditor() && !this.props.isPlayerOnly && !this.props.live ? null : (
                     <FullAccessNotice
-                        canTurnOn={!this.props.isPlayerOnly && window.top === window}
+                        canTurnOn={!this.props.isPlayerOnly && window.top === window && !canLockEditor()}
                         live={this.props.live}
+                        runsInEditor={canLockEditor()}
                         vm={this.props.vm}
                         onTurnOn={this.handleTurnOn}
                     />
