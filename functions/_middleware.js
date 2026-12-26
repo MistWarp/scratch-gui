@@ -2,7 +2,7 @@ import {
     API_BASE, CARD_HEIGHT, CARD_WIDTH, DEFAULT_IMAGE, FETCH_TIMEOUT_MS, apiJson, cardUrl, escapeAttribute,
     fetchJson, flatten, projectDetails, projectPath
 } from './_share/project.js';
-import {framingPolicy, playerPolicy, relayConfig, relayUrl} from './_share/player-policy.js';
+import {extensionFreePlayerPolicy, framingPolicy, playerPolicy, relayConfig, relayUrl} from './_share/player-policy.js';
 import {needsShell, shellResponse} from './_share/player-shell.js';
 
 const SCRATCH_THEME_API_BASE = 'https://theme.mistwarp.org/api';
@@ -584,7 +584,7 @@ const playerHostResponse = async (url, next) => {
         return type.includes('text/html') ? notFoundFile() : served;
     }
     const response = new Response(served.body, served);
-    response.headers.set('Content-Security-Policy', `frame-ancestors ${ACCOUNT_ORIGIN}`);
+    response.headers.set('Content-Security-Policy', extensionFreePlayerPolicy(url.origin, ACCOUNT_ORIGIN));
     response.headers.set('Origin-Agent-Cluster', '?1');
     response.headers.set('X-Robots-Tag', 'noindex');
     return response;
