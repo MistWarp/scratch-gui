@@ -75,9 +75,12 @@ const askForPass = async (request, url, env, key, address) => {
     if (!env.ALLOWED_ORIGINS.split(',').includes(request.headers.get('origin'))) return refuse('pass');
     if (!await within(env.PASSES_PER_ADDRESS, address)) return refuse('busy');
     const project = url.searchParams.get('project') || 'none';
-    const issued = await issuePass(key, project, Date.now());
+    const now = Date.now();
+    const holder = await readPass(key, url.searchParams.get('pass') || '', now);
+    const play = holder && holder.project === project ? holder.id : null;
+    const issued = await issuePass(key, project, now, play);
     if (!issued) return refuse('pass');
-    const trouble = url.searchParams.has('check') ? await ledgerOf(env).trouble({project, address}) : null;
+    const trouble = url.searchParams.has('check') ? await ledgerOf(env).trouble({project, address, play}) : null;
     return Response.json({...issued, trouble}, {headers: OPEN});
 };
 

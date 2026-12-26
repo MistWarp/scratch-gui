@@ -47,8 +47,9 @@ const createPassSource = ({relay, project, fetch: request, now, onFirstPass, onT
         if (refusal === 'pass') held = null;
     };
 
-    const ask = async (extra = ''): Promise<string> => {
-        const response = await request(`${relay}${PASS_PATH}?project=${encodeURIComponent(project)}${extra}`, {
+    const ask = async (extra = ''): Promise<IssuedPass> => {
+        const query = `project=${encodeURIComponent(project)}${held ? `&pass=${held.pass}` : ''}${extra}`;
+        const response = await request(`${relay}${PASS_PATH}?${query}`, {
             credentials: 'omit',
             referrerPolicy: 'no-referrer'
         }).catch((error: unknown) => {
@@ -59,10 +60,14 @@ const createPassSource = ({relay, project, fetch: request, now, onFirstPass, onT
             report(response.headers.get(REFUSAL_HEADER));
             throw new TypeError('This project cannot reach the internet right now.');
         }
-        held = await response.json() as IssuedPass;
-        if (!started) onFirstPass(held.pass);
+        return response.json() as Promise<IssuedPass>;
+    };
+
+    const keep = (issued: IssuedPass): string => {
+        held = issued;
+        if (!started) onFirstPass(issued.pass);
         started = true;
-        return held.pass;
+        return issued.pass;
     };
 
     const renew = (): Promise<string> => {
@@ -71,6 +76,7 @@ const createPassSource = ({relay, project, fetch: request, now, onFirstPass, onT
             return Promise.reject(new TypeError('This project cannot reach the internet right now.'));
         }
         pending = ask()
+            .then(keep)
             .catch((error: unknown) => {
                 failedAt = now();
                 throw error;
@@ -102,8 +108,8 @@ const createPassSource = ({relay, project, fetch: request, now, onFirstPass, onT
         check: () => {
             if (now() - checkedAt < CHECK_EVERY_MS) return;
             checkedAt = now();
-            ask('&check').then(() => {
-                if (held?.trouble) onTrouble(held.trouble);
+            ask('&check').then(({trouble}) => {
+                if (trouble) onTrouble(trouble);
             }, () => null);
         },
         report

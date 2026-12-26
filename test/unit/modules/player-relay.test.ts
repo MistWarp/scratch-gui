@@ -187,6 +187,6 @@ describe('player relay', () => {
         });
         stop();
         expect(troubles[troubles.length - 1]).toBe('busy');
-        expect(calls.map(({url}) => url)).toEqual([`${RELAY}/v1/pass?project=p1&check`]);
+        expect(calls.map(({url}) => url)).toEqual([`${RELAY}/v1/pass?project=p1&pass=pass1&check`]);
     });
 });

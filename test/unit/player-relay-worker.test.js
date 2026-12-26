@@ -52,6 +52,15 @@ describe('relay passes', () => {
         expect(await issuePass(key, 'not a project', NOW)).toBeNull();
     });
 
+    test('stay the same play when renewed', async () => {
+        const key = await importKey(newSecret());
+        const first = await readPass(key, (await issuePass(key, 'p123', NOW)).pass, NOW);
+        const renewed = await issuePass(key, 'p123', NOW + 1000, first.id);
+        expect(renewed.expires).toBe(NOW + 1000 + (30 * 60 * 1000));
+        expect((await readPass(key, renewed.pass, NOW + 1000)).id).toBe(first.id);
+        expect((await readPass(key, (await issuePass(key, 'p123', NOW)).pass, NOW)).id).not.toBe(first.id);
+    });
+
     test('address tags hide the address, change daily and group an IPv6 network', async () => {
         const key = await importKey(newSecret());
         const tag = await addressTag(key, '198.51.100.7', 1);
@@ -98,6 +107,7 @@ describe('the daily ledger', () => {
         expect(ledger.trouble(request())).toBeNull();
         expect(drain(ledger)).toEqual({total: 600, refusal: 'busy'});
         expect(ledger.trouble(request())).toBe('busy');
+        expect(ledger.trouble(request({play: 'two'}))).toBeNull();
         expect(drain(ledger, {project: 'b'}).total).toBe(600);
     });
 
@@ -189,6 +199,20 @@ describe('leases', () => {
         const results = await Promise.all(Array.from({length: 5}, () => leases.use(ask, grant)));
         expect(results).toEqual(Array(5).fill(null));
         expect(grant).toHaveBeenCalledTimes(1);
+    });
+
+    test.each([[50, 60], [100, 60], [200, 45]])('serve %i requests at once when counting is slow', async (count, steps) => {
+        const leases = new Leases({wait: immediately});
+        let granted = 0;
+        const grant = async wanted => {
+            for (let step = 0; step < steps; step++) await immediately();
+            const amount = Math.min(wanted, 600 - granted);
+            granted += amount;
+            return amount ? {granted: amount} : {granted: 0, refusal: 'busy'};
+        };
+        const results = await Promise.all(Array.from({length: count}, () => leases.use(ask, grant)));
+        expect(results).toEqual(Array(count).fill(null));
+        expect(granted).toBeLessThanOrEqual(count + LEASE_LIMIT);
     });
 
     test('go ahead alone when the request being waited for never finishes', async () => {

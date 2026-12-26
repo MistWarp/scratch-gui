@@ -19,10 +19,10 @@ export const newSecret = () => toBase64Url(crypto.getRandomValues(new Uint8Array
 
 const sign = async (key, text) => new Uint8Array(await crypto.subtle.sign('HMAC', key, ENCODER.encode(text)));
 
-export const issuePass = async (key, project, now) => {
+export const issuePass = async (key, project, now, play = null) => {
     if (!PROJECT.test(project)) return null;
     const expires = now + LIFETIME_MS;
-    const nonce = toBase64Url(crypto.getRandomValues(new Uint8Array(9)));
+    const nonce = play || toBase64Url(crypto.getRandomValues(new Uint8Array(9)));
     const body = `${expires.toString(36)}.${project}.${nonce}`;
     return {pass: `${body}.${toBase64Url(await sign(key, `pass:${body}`))}`, expires};
 };

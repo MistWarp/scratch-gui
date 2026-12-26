@@ -37,12 +37,16 @@ export class Ledger {
         return this.limits.perProject + (plays * this.limits.perPlay) - used;
     }
 
+    isNewPlay (project, address, play) {
+        const plays = this.projects.get(project)?.players.get(address);
+        return !plays || (!plays.has(play) && plays.size < this.limits.playsPerAddress);
+    }
+
     countPlay (project, address, play) {
+        if (!this.isNewPlay(project, address, play)) return;
         if (!this.projects.has(project)) this.projects.set(project, {used: 0, plays: 0, players: new Map()});
         const counted = this.projects.get(project);
-        const plays = counted.players.get(address) || new Set();
-        if (plays.has(play) || plays.size >= this.limits.playsPerAddress) return;
-        counted.players.set(address, plays.add(play));
+        counted.players.set(address, (counted.players.get(address) || new Set()).add(play));
         counted.plays++;
     }
 
@@ -63,10 +67,11 @@ export class Ledger {
         return {granted};
     }
 
-    trouble ({now, project, address}) {
+    trouble ({now, project, address, play}) {
         this.open(dayOf(now));
         if (this.room(false) <= 0) return 'spent';
-        return this.addressShare(address) <= 0 || this.projectShare(project) <= 0 ? 'busy' : null;
+        const earned = this.isNewPlay(project, address, play) ? this.limits.perPlay : 0;
+        return this.addressShare(address) <= 0 || this.projectShare(project) + earned <= 0 ? 'busy' : null;
     }
 }
 
@@ -114,20 +119,28 @@ export class Leases {
         const known = this.refusal([kind, key], now);
         if (known) return known;
 
-        const held = this.held.get(key);
-        const wanted = held && held.day === day ? Math.min(LEASE_LIMIT, held.size * 2) : FIRST_LEASE;
+        const heldToday = () => {
+            const held = this.held.get(key);
+            return held && held.day === day ? held : {left: 0, size: 0};
+        };
+        const isAlone = !this.asking.has(key);
+        const size = Math.min(LEASE_LIMIT, heldToday().size * 2) || FIRST_LEASE;
         this.asking.add(key);
         try {
-            const {granted, refusal} = await request(wanted);
+            const {granted, refusal} = await request(isAlone ? size : 1);
             if (!granted) {
+                if (this.spend(key, day)) return null;
                 const reason = refusal || 'spent';
                 setWithin(this.refusals, this.limit, reason === 'spent' ? kind : key,
                     {day, reason, until: now + REFUSAL_MS});
                 return reason;
             }
-            const current = this.held.get(key);
-            const left = granted - 1 + (current && current.day === day ? current.left : 0);
-            setWithin(this.held, this.limit, key, {day, left, size: wanted});
+            const current = heldToday();
+            setWithin(this.held, this.limit, key, {
+                day,
+                left: granted - 1 + current.left,
+                size: isAlone ? size : current.size
+            });
             return null;
         } finally {
             this.asking.delete(key);
