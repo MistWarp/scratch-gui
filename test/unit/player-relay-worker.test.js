@@ -413,6 +413,15 @@ describe('forwarding', () => {
             expect(await (await load(SHEET)).text()).toBe('url(/c)');
         });
 
+        test('is recognised when the browser says where the page is from or sends no details', async () => {
+            sites[SHEET] = css('a{b:url(/c)}');
+            for (const headers of [{'sec-fetch-dest': 'style', 'sec-fetch-mode': 'no-cors', 'origin': 'null'}, {}]) {
+                const request = new Request('https://relay.example.net/v1/r/x', {headers});
+                const response = await forward(request, SHEET, {...OPTIONS, relayed, now: NOW});
+                expect(await response.text()).toContain('/v1/r/p/https/css.example.com/c');
+            }
+        });
+
         test('keeps its text when it is not written in UTF-8', async () => {
             const latin = Uint8Array.from('a{content:"\u00e9";b:url(/c)}', char => char.charCodeAt(0));
             sites[SHEET] = css(latin, {'content-type': 'text/css; charset=iso-8859-1'});

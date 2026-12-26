@@ -7,9 +7,12 @@ const OWN_CHARSET = /^@charset "([^"]{1,40})";/;
 const BYTE_ORDER_MARKS = [['utf-8', [0xef, 0xbb, 0xbf]], ['utf-16be', [0xfe, 0xff]], ['utf-16le', [0xff, 0xfe]]];
 const DESCRIBES_ORIGINAL = ['accept-ranges', 'content-encoding', 'content-length', 'etag'];
 
+const isPlainLink = headers => (headers.has('sec-fetch-mode') ?
+    headers.get('sec-fetch-mode') === 'no-cors' && headers.get('sec-fetch-dest') === 'style' :
+    !headers.has('origin'));
+
 export const isStylesheet = (request, response) => request.method === 'GET' && response.status === 200 &&
-    Boolean(response.body) && !request.headers.has('origin') &&
-    ['style', null].includes(request.headers.get('sec-fetch-dest')) &&
+    Boolean(response.body) && isPlainLink(request.headers) &&
     STYLESHEET.test(response.headers.get('content-type') || '') &&
     !(Number(response.headers.get('content-length')) > LARGEST);
 
