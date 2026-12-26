@@ -247,6 +247,16 @@ export default defineMessages({
         description: 'Users section title',
         id: 'gui.collaboration.connectedUsers'
     },
+    peopleTitleCount: {
+        defaultMessage: 'People here ({count} / {max})',
+        description: 'Users section title showing current count and maximum room capacity',
+        id: 'mw.collaboration.peopleTitleCount'
+    },
+    roomFullNote: {
+        defaultMessage: 'This session is full ({count} / {max}). Remove someone before letting another person in.',
+        description: 'Shown to the host when pending join requests cannot be approved because the room is full',
+        id: 'mw.collaboration.roomFullNote'
+    },
     you: {
         defaultMessage: '{name} (you)',
         description: 'Your own name in the list of people in a live session',

@@ -61,11 +61,27 @@ const checkTeam = async (apiUrl: string, scope: CollabScope, authorization: stri
     });
     if ([401, 402, 403, 404].includes(response.status)) return null;
     if (!response.ok) throw new Error(`The project check failed with ${String(response.status)}`);
-    const {myRole} = await response.json() as {myRole?: string};
+    const {myRole, maxMembers} = await response.json() as {myRole?: string; maxMembers?: number};
     if (!myRole) return null;
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(authorization));
     const account = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
-    return {role: WATCH_ROLES.has(myRole) ? 'watch' : 'edit', account};
+    return {
+        role: WATCH_ROLES.has(myRole) ? 'watch' : 'edit',
+        account,
+        ...(typeof maxMembers === 'number' ? {maxMembers} : {})
+    };
+};
+
+const checkMemberLimit = async (apiUrl: string, authorization: string): Promise<number | null> => {
+    const response = await fetch(`${apiUrl}/perks`, {
+        method: 'GET',
+        headers: {Authorization: authorization},
+        signal: AbortSignal.timeout(API_TIMEOUT_MS)
+    });
+    if (!response.ok) return null;
+    const body = await response.json() as {current?: {mistwarp?: {maxCollabUsers?: unknown}}};
+    const limit = body.current?.mistwarp?.maxCollabUsers;
+    return typeof limit === 'number' && Number.isFinite(limit) ? limit : null;
 };
 
 export class CollabRoom extends DurableObject<Env> {
@@ -84,7 +100,8 @@ export class CollabRoom extends DurableObject<Env> {
             schedule: at => {
                 ctx.waitUntil(at === null ? ctx.storage.deleteAlarm() : ctx.storage.setAlarm(at));
             },
-            checkTeam: (scope, authorization) => checkTeam(env.API_URL, scope, authorization)
+            checkTeam: (scope, authorization) => checkTeam(env.API_URL, scope, authorization),
+            checkMemberLimit: authorization => checkMemberLimit(env.API_URL, authorization)
         });
         ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
         const sockets = ctx.getWebSockets();

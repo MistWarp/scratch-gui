@@ -288,6 +288,8 @@
   "mw.collaboration.codeHint": "Or give them the code {roomId}. You approve each person who uses it.",
   "mw.collaboration.teamHint": "Your project's team can join without the link.",
   "gui.collaboration.connectedUsers": "People here",
+  "mw.collaboration.peopleTitleCount": "People here ({count} / {max})",
+  "mw.collaboration.roomFullNote": "This session is full ({count} / {max}). Remove someone before letting another person in.",
   "mw.collaboration.personYou": "{name} (you)",
   "gui.collaboration.host": "Host",
   "mw.collaboration.canEdit": "Can edit",

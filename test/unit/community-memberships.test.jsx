@@ -29,6 +29,7 @@ const plans = ['Free', 'Lite', 'Plus', 'Pro'].map((tier, index) => ({
         maxProjects: [100, 500, 2000, 10000][index],
         maxSpaces: [25, 100, 500, 2000][index],
         maxProjectReleases: [20, 50, 100, 500][index],
+        maxCollabUsers: [5, 8, 20, 64][index],
         gameSaveStorageBytes: [5, 25, 100, 1000][index] * 1000000,
         maxGameInventoryItems: [1000, 5000, 20000, 100000][index],
         historyCheckpoints: index >= 1,
@@ -68,6 +69,12 @@ test('shows actual plan entitlements and keeps checkout on Rotur without marking
         expect(cards).toHaveLength(4);
         expect(wrapper.text()).not.toContain('history checkpoints');
         expect(cards.at(0).text()).not.toContain('Custom project branding');
+        expect(cards.at(0).text()).toContain('Up to 5 people in a live collaboration room');
+        expect(cards.at(1).text()).toContain('Up to 8 people in a live collaboration room');
+        expect(cards.at(2).text()).toContain('Up to 20 people in a live collaboration room');
+        expect(cards.at(3).text()).toContain('Up to 64 people in a live collaboration room');
+        expect(wrapper.find('table').text()).toContain('Live collaboration room size');
+        expect(wrapper.find('table').text()).toContain('5 people8 people20 people64 people');
         expect(cards.at(2).text()).toContain('Custom project branding');
         expect(cards.at(2).text()).not.toContain('Custom project URLs');
         expect(cards.at(3).text()).toContain('Custom project URLs');

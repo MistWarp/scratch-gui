@@ -324,6 +324,7 @@ class CollaborationModal extends Component {
         return (
             <LiveScreen
                 users={props.connectedUsers}
+                maxMembers={props.maxMembers}
                 myId={props.currentUserId}
                 isHost={this.isHosting()}
                 myRole={props.myRole}
@@ -475,6 +476,7 @@ CollaborationModal.propTypes = {
     inviteLink: PropTypes.string,
     inviteRole: PropTypes.oneOf(['watch', 'edit']),
     myRole: PropTypes.oneOf(['watch', 'edit']),
+    maxMembers: PropTypes.number,
     pendingInvite: PropTypes.string,
     connectedUsers: PropTypes.arrayOf(PropTypes.shape({
         id: PropTypes.string.isRequired,

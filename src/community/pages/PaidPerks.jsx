@@ -32,6 +32,7 @@ const MISTWARP_ROWS = [
     ['Projects', 'maxProjects', count, 'tools'],
     ['Spaces', 'maxSpaces', count, 'tools'],
     ['Releases per project', 'maxProjectReleases', count, 'tools'],
+    ['Live collaboration room size', 'maxCollabUsers', (value, text) => text('{count} people', {count: value}), 'tools'],
     ['Deleted project recovery', 'recoveryDays', (value, text) => text('{count} days', {count: value}), 'tools'],
     ['Creator analytics history', 'analyticsDays', (value, text) => (value === 0 ? text('All time') : text('{count} days', {count: value})), 'tools'],
     ['Advanced analytics and CSV exports', 'advancedAnalytics', String, 'tools'],
@@ -216,6 +217,7 @@ const PaidPerks = () => {
                                     <p>{planDescriptions[plan.tier]}</p>
                                     <ul>
                                         {plan.tier === 'Free' ? <li><Users size={16} />{communityText('Create, share, and join the community')}</li> : null}
+                                        {plan.mistwarp.maxCollabUsers ? <li><Users size={16} />{communityText('Up to {count} people in a live collaboration room', {count: plan.mistwarp.maxCollabUsers})}</li> : null}
                                         <li><HardDrive size={16} />{communityText('{size} of Rotur storage', {size: unbrokenSize(plan.rotur.storageBytes)})}</li>
                                         <li><RotateCcw size={16} />{communityText('{count} days to undo a deletion', {count: plan.mistwarp.recoveryDays})}</li>
                                         <li><BarChart3 size={16} />{plan.mistwarp.analyticsDays === 0 ? communityText('All-time analytics history') : communityText('{count} days of analytics history', {count: plan.mistwarp.analyticsDays})}</li>

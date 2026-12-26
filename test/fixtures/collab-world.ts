@@ -62,6 +62,8 @@ export class World {
     alarm: number | null = null;
     online = true;
     team: (scope: CollabScope, authorization: string) => Promise<CollabRole | null> = () => Promise.resolve(null);
+    teamLimit: (scope: CollabScope, authorization: string) => Promise<number | null> = () => Promise.resolve(null);
+    memberLimit: (authorization: string) => Promise<number | null> = () => Promise.resolve(null);
     store = memoryStore();
     room: Room;
     private made = 0;
@@ -88,8 +90,11 @@ export class World {
             },
             checkTeam: async (scope, authorization) => {
                 const role = await this.team(scope, authorization);
-                return role && {role, account: authorization};
-            }
+                if (!role) return null;
+                const maxMembers = await this.teamLimit(scope, authorization);
+                return {role, account: authorization, ...(maxMembers === null ? {} : {maxMembers})};
+            },
+            checkMemberLimit: authorization => this.memberLimit(authorization)
         });
     }
 

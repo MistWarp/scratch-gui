@@ -4,9 +4,10 @@ import {
     type ProjectState
 } from '../../src/modules/collab-document';
 import {
-    ASSET_ID, COLLAB_VERSION, MAX_MESSAGE_BYTES, type BaseTarget, type ClientMessage, type CollabCommit,
-    type CollabRole, type CollabScope, type CollabUser, type CreateRoom, type DenialCode, type HelloMessage,
-    type ProjectBase, type ProjectMessage, type RefusalReason, type RoomPrivacy, type ServerMessage
+    ASSET_ID, COLLAB_VERSION, DEFAULT_MAX_MEMBERS, MAX_MESSAGE_BYTES, MAX_ROOM_MEMBERS, type BaseTarget,
+    type ClientMessage, type CollabCommit, type CollabRole, type CollabScope, type CollabUser, type CreateRoom,
+    type DenialCode, type HelloMessage, type ProjectBase, type ProjectMessage, type RefusalReason, type RoomPrivacy,
+    type ServerMessage
 } from '../../src/modules/collab-protocol';
 
 export const LEAVE_GRACE_MS = 20 * 1000;
@@ -14,7 +15,7 @@ export const MEMBER_MEMORY_MS = 15 * 60 * 1000;
 export const EMPTY_ROOM_MS = 15 * 60 * 1000;
 const COMPACT_COMMITS = 400;
 const COMPACT_CHARS = 2 * 1024 * 1024;
-const MAX_MEMBERS = 64;
+const MAX_MEMBERS = MAX_ROOM_MEMBERS;
 const PRESENCE_PER_SECOND = 45;
 const MAX_NAME = 60;
 const BAN_MS = 10 * 60 * 1000;
@@ -56,6 +57,7 @@ export interface MemberRecord {
 export interface TeamMember {
     role: CollabRole;
     account: string;
+    maxMembers?: number;
 }
 
 export interface RoomRecord {
@@ -70,6 +72,7 @@ export interface RoomRecord {
     inviteRole: CollabRole;
     privacy: RoomPrivacy;
     scope: CollabScope | null;
+    maxMembers?: number;
     files: Record<string, string>;
     targets: BaseTarget[];
     members: MemberRecord[];
@@ -92,6 +95,7 @@ export interface RoomOptions {
     secret: () => string;
     schedule: (at: number | null) => void;
     checkTeam: (scope: CollabScope, authorization: string) => Promise<TeamMember | null>;
+    checkMemberLimit?: (authorization: string) => Promise<number | null>;
 }
 
 interface Waiting {
@@ -101,6 +105,10 @@ interface Waiting {
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' && value !== null && !Array.isArray(value);
+const clampMaxMembers = (value: number | null | undefined, fallback: number): number => {
+    if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+    return Math.min(MAX_MEMBERS, Math.max(1, Math.floor(value)));
+};
 const isRole = (value: unknown): value is CollabRole => value === 'edit' || value === 'watch';
 const isPrivacy = (value: unknown): value is RoomPrivacy => value === 'private' || value === 'public';
 const nameOf = ({handle, username}: {handle?: string; username: string}): string =>
@@ -358,6 +366,23 @@ export class Room {
         for (const [id, connection] of this.connections) if (id !== except) connection.send(message);
     }
 
+    private roomLimit (room: RoomRecord = this.record): number {
+        return clampMaxMembers(room.maxMembers, MAX_MEMBERS);
+    }
+
+    private isFull (room: RoomRecord = this.record): boolean {
+        return this.connections.size >= this.roomLimit(room);
+    }
+
+    private raiseLimit (room: RoomRecord, candidate: number | null | undefined): boolean {
+        if (typeof candidate !== 'number' || !Number.isFinite(candidate)) return false;
+        const current = this.roomLimit(room);
+        const next = Math.max(current, clampMaxMembers(candidate, DEFAULT_MAX_MEMBERS));
+        if (next === current) return false;
+        room.maxMembers = next;
+        return true;
+    }
+
     private roomMessage (id: string): ServerMessage {
         const room = this.record;
         return {
@@ -366,7 +391,8 @@ export class Room {
             privacy: room.privacy,
             inviteRole: room.inviteRole,
             inviteKey: id === room.ownerId ? room.inviteKey : null,
-            editorKey: this.member(id)?.role === 'edit' ? room.editorKey : null
+            editorKey: this.member(id)?.role === 'edit' ? room.editorKey : null,
+            maxMembers: this.roomLimit(room)
         };
     }
 
@@ -433,6 +459,7 @@ export class Room {
                 this.deny(connection, 'NOT_ALLOWED');
                 return;
             }
+            this.raiseLimit(room, team.maxMembers);
             ({account} = team);
         }
         const key = hello.create?.key ?? hello.reclaim;
@@ -474,6 +501,7 @@ export class Room {
         const previous = this.room;
         const epoch = previous?.epoch;
         let account: string | undefined;
+        let maxMembers = DEFAULT_MAX_MEMBERS;
         if (hello.scope) {
             const team = await this.teamMember(connection, hello.scope, hello);
             if (team === undefined) return;
@@ -482,6 +510,11 @@ export class Room {
                 this.deny(connection, 'NOT_ALLOWED');
                 return;
             }
+            maxMembers = clampMaxMembers(team.maxMembers, DEFAULT_MAX_MEMBERS);
+        } else if (hello.authorization && this.options.checkMemberLimit) {
+            const limit = await this.memberLimit(connection, hello.authorization);
+            if (limit === undefined) return;
+            maxMembers = clampMaxMembers(limit, DEFAULT_MAX_MEMBERS);
         }
         if (this.room?.epoch !== epoch || this.connections.size) {
             this.deny(connection, 'ROOM_TAKEN');
@@ -501,6 +534,7 @@ export class Room {
             inviteRole: create.inviteRole,
             privacy: create.privacy,
             scope: hello.scope ?? null,
+            maxMembers,
             files: create.base.files,
             targets: create.base.targets,
             members: [],
@@ -512,6 +546,15 @@ export class Room {
         this.seq = 0;
         this.compact();
         this.admit(connection, hello, 'edit', 'owner', {created: true, account});
+    }
+
+    private async memberLimit (connection: Connection, authorization: string): Promise<number | null | undefined> {
+        try {
+            const limit = await this.options.checkMemberLimit?.(authorization) ?? null;
+            return this.gone.has(connection) ? undefined : limit;
+        } catch {
+            return this.gone.has(connection) ? undefined : null;
+        }
     }
 
     private async teamMember (
@@ -549,15 +592,19 @@ export class Room {
             this.deny(connection, 'BANNED');
             return;
         }
-        if (this.connections.size >= MAX_MEMBERS) {
-            this.deny(connection, 'ROOM_FULL');
-            return;
-        }
         if (invited) {
+            if (this.isFull(room)) {
+                this.deny(connection, 'ROOM_FULL');
+                return;
+            }
             this.admit(connection, hello, room.inviteRole, 'link');
             return;
         }
         if (this.returnsTo(room, hello)) {
+            if (this.isFull(room)) {
+                this.deny(connection, 'ROOM_FULL');
+                return;
+            }
             this.admit(connection, hello, 'edit', 'code');
             return;
         }
@@ -565,6 +612,10 @@ export class Room {
             const {scope} = room;
             if (!this.isInScope(room, hello)) {
                 this.deny(connection, 'NOT_ALLOWED', 'Open the same project and branch before joining this session.');
+                return;
+            }
+            if (this.connections.size >= MAX_MEMBERS) {
+                this.deny(connection, 'ROOM_FULL');
                 return;
             }
             const team = await this.teamMember(connection, scope, hello);
@@ -581,7 +632,16 @@ export class Room {
                 this.deny(connection, 'BANNED');
                 return;
             }
+            this.raiseLimit(room, team.maxMembers);
+            if (this.isFull(room)) {
+                this.deny(connection, 'ROOM_FULL');
+                return;
+            }
             this.admit(connection, hello, team.role, 'team', {account: team.account});
+            return;
+        }
+        if (this.isFull(room)) {
+            this.deny(connection, 'ROOM_FULL');
             return;
         }
         if (room.privacy === 'public') {
@@ -830,6 +890,7 @@ export class Room {
         if (this.room !== room || !room.members.includes(member)) return;
         member.verified = this.options.now();
         if (team) member.account = team.account;
+        const limitRaised = team ? this.raiseLimit(room, team.maxMembers) : false;
         const isDemoted = team?.role === 'watch' && member.role === 'edit' && !member.granted;
         if (team === null) {
             this.connections.get(member.id)?.send({type: 'denied', code: 'NOT_ALLOWED'});
@@ -844,6 +905,8 @@ export class Room {
                 room.ownerSecret = this.options.secret();
                 this.promote();
             }
+            this.broadcastRoom();
+        } else if (limitRaised) {
             this.broadcastRoom();
         }
         this.save();
@@ -922,6 +985,11 @@ export class Room {
             if (!request) return;
             this.waiting.delete(message.id);
             if (message.type === 'approve') {
+                if (this.isFull(room)) {
+                    this.deny(request.connection, 'ROOM_FULL');
+                    this.sendToOwner({type: 'request-cancelled', id: message.id, username: request.hello.username});
+                    return;
+                }
                 this.admit(request.connection, request.hello, isRole(message.role) ? message.role : 'watch', 'host');
             } else {
                 this.deny(request.connection, 'DENIED',
@@ -968,7 +1036,11 @@ export class Room {
             if (message.privacy === 'public') {
                 for (const [id, request] of Array.from(this.waiting)) {
                     this.waiting.delete(id);
-                    this.admit(request.connection, request.hello, 'edit', 'code');
+                    if (this.isFull(room)) {
+                        this.deny(request.connection, 'ROOM_FULL');
+                    } else {
+                        this.admit(request.connection, request.hello, 'edit', 'code');
+                    }
                 }
             }
             break;
