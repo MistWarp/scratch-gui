@@ -1,4 +1,10 @@
-jest.mock('../../src/lib/rotur/identity.js', () => ({getRoturToken: () => 'token'}));
+jest.mock('../../src/lib/rotur/identity.js', () => ({
+    getRoturToken: () => 'token',
+    getState: () => ({status: 'ready', user: {username: 'kit'}})
+}));
+jest.mock('../../src/lib/rotur/oauth.js', () => ({
+    readSession: jest.fn(() => ({accessToken: 'token', username: 'kit'}))
+}));
 jest.mock('../../src/lib/rotur/client.js', () => {
     const create = jest.fn(() => Promise.resolve({id: 'sdk'}));
     const vote = jest.fn(() => Promise.resolve({poll: {total: 1}}));
@@ -11,6 +17,7 @@ jest.mock('../../src/lib/rotur/client.js', () => {
 });
 
 import {create, ensureScopes, vote} from '../../src/lib/rotur/client.js';
+import {readSession} from '../../src/lib/rotur/oauth.js';
 import rotur from '../../src/community/rotur.js';
 
 const realFetch = global.fetch;
@@ -189,4 +196,28 @@ describe('claw v2 features', () => {
             'https://api.rotur.dev/v2/feed/following?shape=v2&limit=20&cursor=c'
         ]);
     });
+});
+
+test('profile comments use the current Rotur token without another login', async () => {
+    global.fetch = jest.fn(async () => ({ok: true, json: async () => ({})}));
+    ensureScopes.mockClear();
+    await rotur.postProfileComment('kit', 'alice', 'Hi', 'owner:thread');
+    expect(global.fetch).toHaveBeenCalledWith('https://api.rotur.dev/v2/users/alice/comments', {
+        method: 'POST',
+        headers: {'Authorization': 'Bearer token', 'Content-Type': 'application/json'},
+        body: JSON.stringify({text: 'Hi', parent: 'owner:thread'})
+    });
+    expect(ensureScopes).not.toHaveBeenCalled();
+});
+
+test('a switch in another tab cannot publish a draft or report under the new account', async () => {
+    global.fetch = jest.fn();
+    readSession.mockReturnValueOnce({accessToken: 'new-token', username: 'sam'});
+    await expect(rotur.postProfileComment('kit', 'alice', 'draft')).rejects.toThrow(/account changed/);
+    ensureScopes.mockImplementationOnce(async () => {
+        readSession.mockReturnValueOnce({accessToken: 'token', username: 'sam'});
+        return true;
+    });
+    await expect(rotur.reportProfileComment('kit', 'id', 'spam')).rejects.toThrow(/account changed/);
+    expect(global.fetch).not.toHaveBeenCalled();
 });

@@ -11,7 +11,12 @@ jest.mock('../../src/community/api', () => ({
     default: {getUser: jest.fn(), userReviews: jest.fn(), themes: jest.fn()},
     projectUrl: id => `/project/${id}`
 }));
-jest.mock('../../src/community/rotur', () => ({profile: jest.fn(), avatar: () => '', banner: () => ''}));
+jest.mock('../../src/community/rotur', () => ({
+    profile: jest.fn(),
+    profileComments: jest.fn(async () => ({comments: [], enabled: true})),
+    avatar: () => '',
+    banner: () => ''
+}));
 jest.mock('../../src/community/UserContext.jsx', () => ({useUser: () => ({user: null, loading: false})}));
 jest.mock('../../src/lib/rotur/client.js', () => ({}));
 jest.mock('../../src/lib/themes/custom-themes.js', () => ({
@@ -55,7 +60,8 @@ test('projects, posts and comments are on one page beside the card', async () =>
     expect(wrapper.text()).toContain('the card');
     expect(sections(wrapper)).toEqual(['projects', 'posts', 'comments']);
     expect(wrapper.find('i.card')).toHaveLength(2);
-    expect(wrapper.find('iframe[title="Profile comments"]').prop('src')).toContain('data-rotur-profile-comments=alice');
+    expect(rotur.profileComments).toHaveBeenCalledWith('alice', undefined);
+    expect(wrapper.text()).toContain('Sign in to comment');
     wrapper.unmount();
 });
 

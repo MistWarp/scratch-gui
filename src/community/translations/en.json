@@ -4322,5 +4322,16 @@
   "Add a theme": "Add a theme",
   "Open on Rotur": "Open on Rotur",
   "Your Rotur account is under 18, so MistWarp keeps your profile out of user search and creator leaderboards, and keeps your hearts and saves out of activity feeds. Play activity starts turned off.": "Your Rotur account is under 18, so MistWarp keeps your profile out of user search and creator leaderboards, and keeps your hearts and saves out of activity feeds. Play activity starts turned off.",
-  "Manage profile comments on Rotur": "Manage profile comments on Rotur"
+  "Manage profile comments on Rotur": "Manage profile comments on Rotur",
+  "Could not load or update profile comments.": "Could not load or update profile comments.",
+  "Why are you reporting this?": "Why are you reporting this?",
+  "Write a comment": "Write a comment",
+  "Delete this comment and its replies?": "Delete this comment and its replies?",
+  "Post comment": "Post comment",
+  "Report sent to Rotur.": "Report sent to Rotur.",
+  "Retry": "Retry",
+  "Allow profile comments on Rotur": "Allow profile comments on Rotur",
+  "Posting as @{value1} across Rotur": "Posting as @{value1} across Rotur",
+  "More comments": "More comments",
+  "Your Rotur account changed. Reload the profile and try again.": "Your Rotur account changed. Reload the profile and try again."
 }

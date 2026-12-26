@@ -12,6 +12,7 @@ import {payLink} from '../../lib/rotur/payment-window.js';
 import {useUser} from '../UserContext.jsx';
 import ProjectCard from '../components/ProjectCard.jsx';
 import ReportModal from '../components/ReportModal.jsx';
+import ProfileComments from '../components/ProfileComments.jsx';
 import ProfileCard from '../components/ProfileCard.jsx';
 import ProfileWallpaper from '../components/ProfileWallpaper.jsx';
 import ProfileWearing from '../components/ProfileWearing.jsx';
@@ -137,52 +138,6 @@ const ProfileSection = ({name, title, count, open, onToggle, link, linkLabel, ac
             />
             {children}
         </section>
-    );
-};
-
-const ProfileComments = ({username}) => {
-    const {text} = useCommunityText();
-    const frame = useRef(null);
-    const [height, setHeight] = useState(280);
-    const [theme, setTheme] = useState('dark');
-    useEffect(() => {
-        const syncTheme = () => {
-            const scheme = window.getComputedStyle(frame.current || document.body).colorScheme;
-            setTheme(scheme === 'light' ? 'light' : 'dark');
-        };
-        syncTheme();
-        const observer = new MutationObserver(syncTheme);
-        observer.observe(document.documentElement, {attributes: true});
-        observer.observe(document.body, {attributes: true});
-        return () => observer.disconnect();
-    }, []);
-    useEffect(() => {
-        const resize = event => {
-            if (event.origin !== 'https://embed.rotur.dev' || !frame.current || event.source !== frame.current.contentWindow) return;
-            const {type, h} = event.data || {};
-            if (type === 'rotur-embed:size' && Number.isFinite(h)) {
-                setHeight(Math.min(100000, Math.max(80, Math.ceil(h))));
-            }
-        };
-        window.addEventListener('message', resize);
-        return () => window.removeEventListener('message', resize);
-    }, []);
-    const params = new URLSearchParams({
-        'w': 'data-rotur-profile-comments',
-        'data-rotur-profile-comments': username,
-        'data-theme': theme,
-        'cs': theme
-    });
-    return (
-        <iframe
-            ref={frame}
-            className={styles.commentFrame}
-            title={text('Profile comments')}
-            height={height}
-            loading="lazy"
-            referrerPolicy="origin"
-            src={`https://embed.rotur.dev/static/frame.html?${params}`}
-        />
     );
 };
 
@@ -893,7 +848,7 @@ const Profile = () => {
                                         </Button>
                                     )}
                                 >
-                                    <ProfileComments key={profile.username || name} username={profile.username || name} />
+                                    <ProfileComments key={loadContext} username={profile.username || name} />
                                 </ProfileSection>
                             ) : null}
                         </div>

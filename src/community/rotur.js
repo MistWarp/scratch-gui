@@ -1,5 +1,6 @@
 import {avatarUrl, bannerUrl, ROTUR_APP_ID} from '../modules/rotur-profile';
-import {getRoturToken} from '../lib/rotur/identity.js';
+import {readSession} from '../lib/rotur/oauth.js';
+import {getRoturToken, getState} from '../lib/rotur/identity.js';
 import {ensureScopes, getRotur} from '../lib/rotur/client.js';
 import {responseMessage} from './api-errors.js';
 import {formatCommunityMessage} from './locale.js';
@@ -42,7 +43,7 @@ const CACHE_MAX_ENTRIES = 200;
 const cache = new Map();
 const cacheKey = (path, params) => `${path}|${JSON.stringify(params)}|${roturToken() || ''}`;
 
-const mutate = async (path, {method = 'POST', params = {}, body, scopes = []} = {}) => {
+const mutate = async (path, {method = 'POST', params = {}, body, scopes = [], actingAs = null} = {}) => {
     if (scopes.length && !(await ensureScopes(scopes, {prompt: true}))) {
         throw new Error(formatCommunityMessage('MistWarp needs your permission on Rotur to do this.'));
     }
@@ -52,6 +53,15 @@ const mutate = async (path, {method = 'POST', params = {}, body, scopes = []} = 
     });
     const token = roturToken();
     if (!token) throw new Error(formatCommunityMessage('Sign in to continue'));
+    if (actingAs !== null) {
+        const session = readSession();
+        const {status, user} = getState();
+        const expected = (actingAs || '').toLowerCase();
+        if (!expected || status !== 'ready' || !user || user.username.toLowerCase() !== expected ||
+            (session && (session.accessToken !== token || session.username?.toLowerCase() !== expected))) {
+            throw new Error(formatCommunityMessage('Your Rotur account changed. Reload the profile and try again.'));
+        }
+    }
     const response = await fetch(`${ROTUR_API}${path}${query.toString() ? `?${query}` : ''}`, {
         method,
         headers: {
@@ -297,6 +307,19 @@ const rotur = {
     avatar,
     banner,
     profile: getProfile,
+    profileComments: (username, cursor) => get(`/v2/users/${encodeURIComponent(username)}/comments`, {cursor}),
+    commentPermission: prompt => ensureScopes(['profile:comments'], {prompt}),
+    postProfileComment: (actingAs, username, text, parent) =>
+        mutate(`/v2/users/${encodeURIComponent(username)}/comments`, {actingAs, body: {text, parent}}),
+    editProfileComment: (actingAs, id, text) =>
+        mutate(`/v2/profile-comments/${encodeURIComponent(id)}`, {actingAs, method: 'PUT', body: {text}}),
+    deleteProfileComment: (actingAs, id) =>
+        mutate(`/v2/profile-comments/${encodeURIComponent(id)}`, {actingAs, method: 'DELETE'}),
+    reportProfileComment: (actingAs, id, reason) => mutate('/v2/reports', {
+        actingAs,
+        scopes: ['reports:create'],
+        body: {target_type: 'profile_comment', target_id: id, reason}
+    }),
     follow: username => {
         cache.clear();
         return get('/follow', {username}).then(data => {

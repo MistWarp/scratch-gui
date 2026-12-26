@@ -332,3 +332,21 @@ test('other tabs get the session in the message, not from storage they may not s
         delete global.BroadcastChannel;
     }
 });
+
+test.each([true, false])('comment scope follows API availability (%s)', async supported => {
+    const {popup, answer} = fakePopup();
+    const previous = AbortSignal.timeout;
+    AbortSignal.timeout = () => new AbortController().signal;
+    try {
+        global.fetch = jest.fn(() => tokenResponse({scopes_supported: supported ? ['profile:comments'] : []}));
+        const result = oauth.signIn(['account:view', 'profile:comments']);
+        await waitFor(() => popup.location.href);
+        const scopes = new URL(popup.location.href).searchParams.get('scope').split(' ');
+        expect(scopes.includes('profile:comments')).toBe(supported);
+        expect(scopes).toContain('account:view');
+        answer({error: 'access_denied'});
+        await expect(result).rejects.toMatchObject({code: 'access_denied'});
+    } finally {
+        AbortSignal.timeout = previous;
+    }
+});
