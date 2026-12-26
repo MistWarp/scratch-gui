@@ -211,6 +211,20 @@ const awaitPopup = (popup, state) => new Promise((resolve, reject) => {
     window.addEventListener('message', onMessage);
 });
 
+const supportedScopes = async scopes => {
+    if (!scopes.includes('profile:comments')) return scopes;
+    try {
+        const response = await fetch(`${config.api}/.well-known/oauth-authorization-server`, {
+            signal: AbortSignal.timeout(2500)
+        });
+        const info = await response.json();
+        if (response.ok && info.scopes_supported?.includes('profile:comments')) return scopes;
+    } catch (_) {
+        return scopes.filter(scope => scope !== 'profile:comments');
+    }
+    return scopes.filter(scope => scope !== 'profile:comments');
+};
+
 /**
  * Sign in to MistWarp with these permissions, and keep the session. Call it
  * straight from a click: the popup opens before anything is awaited, or
@@ -232,6 +246,7 @@ const signIn = async (scopes, {redirectFallback = true} = {}) => {
         if (popup && !popup.closed) popup.close();
         throw error;
     }
+    const requested = await supportedScopes(scopes);
     const state = randomString();
     if (!popup) {
         if (!redirectFallback) throw oauthError('popup_blocked', 'Allow pop-ups for this site to sign in with Rotur');
@@ -239,12 +254,16 @@ const signIn = async (scopes, {redirectFallback = true} = {}) => {
             state, verifier, returnTo: `${location.pathname}${location.search}${location.hash}`
         });
         if (!saved) throw oauthError('storage_unavailable', 'Allow site storage to sign in with Rotur');
-        config.navigate(authorizeUrl({scopes, state, challenge, redirectUri: redirectUriFor(false), popup: false}));
+        config.navigate(authorizeUrl({
+            scopes: requested, state, challenge, redirectUri: redirectUriFor(false), popup: false
+        }));
         return new Promise(() => {});
     }
     let session;
     try {
-        popup.location.href = authorizeUrl({scopes, state, challenge, redirectUri: redirectUriFor(true), popup: true});
+        popup.location.href = authorizeUrl({
+            scopes: requested, state, challenge, redirectUri: redirectUriFor(true), popup: true
+        });
         session = await exchangeCode(await awaitPopup(popup, state), verifier, redirectUriFor(true));
     } finally {
         if (!popup.closed) popup.close();

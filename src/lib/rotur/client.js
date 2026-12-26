@@ -32,6 +32,7 @@ const SIGN_IN_SCOPES = [
     'posts:view', // Posts from people you follow, on Home.
     'posts:create', // The composer on your profile's Posts tab.
     'posts:reply',
+    'profile:comments',
     'posts:repost',
     'posts:like',
     'posts:vote',

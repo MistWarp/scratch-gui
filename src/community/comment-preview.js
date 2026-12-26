@@ -20,12 +20,6 @@ const projectThread = (projectId, commentId) => ({
     load: () => api.getComments(projectId, {anchor: commentId, limit: 1}).then(data => data && data.comments)
 });
 
-const profileThread = (profile, commentId) => ({
-    key: `profile:${String(profile).toLowerCase()}:${commentId}`,
-    commentId,
-    load: () => api.getProfileComments(profile, {anchor: commentId, limit: 1}).then(data => data && data.comments)
-});
-
 const spaceThread = (spaceId, commentId) => ({
     key: `space:${spaceId}:${commentId}`,
     commentId,
@@ -49,7 +43,6 @@ const milestoneThread = n => {
     const thread = n.contentId.slice(0, sep);
     const commentId = n.contentId.slice(sep + 1);
     if (!commentId) return null;
-    if (thread.startsWith('profile-')) return profileThread(thread.slice('profile-'.length), commentId);
     if (thread.startsWith('project-')) return projectThread(thread.slice('project-'.length), commentId);
     if (thread.startsWith('space-')) return spaceThread(thread.slice('space-'.length), commentId);
     if (thread.startsWith('roadmap-')) return roadmapThread(thread.slice('roadmap-'.length), commentId);
@@ -67,7 +60,6 @@ const threadFor = n => {
         };
     }
     if (n.projectId && n.commentId) return projectThread(n.projectId, n.commentId);
-    if (n.profile && n.commentId) return profileThread(n.profile, n.commentId);
     if (n.spaceId && n.commentId) return spaceThread(n.spaceId, n.commentId);
     if (n.roadmapId && n.commentId) return roadmapThread(n.roadmapId, n.commentId);
     return milestoneThread(n);

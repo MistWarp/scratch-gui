@@ -73,7 +73,6 @@ describe('Settings privacy for under-18 accounts', () => {
         const wrapper = await renderSettings('privacy');
         expect(wrapper.text()).toContain('Your Rotur account is under 18');
         expect(switchRow(wrapper, 'Show play activity and library').prop('checked')).toBe(false);
-        expect(switchRow(wrapper, 'Allow comments on your profile').prop('checked')).toBe(false);
         wrapper.unmount();
     });
 
@@ -83,22 +82,14 @@ describe('Settings privacy for under-18 accounts', () => {
         const wrapper = await renderSettings('privacy');
         expect(wrapper.text()).not.toContain('under 18');
         expect(switchRow(wrapper, 'Show play activity and library').prop('checked')).toBe(true);
-        expect(switchRow(wrapper, 'Allow comments on your profile').prop('checked')).toBe(true);
         wrapper.unmount();
     });
 
-    test('minors can turn profile comments back on themselves', async () => {
+    test('profile comments are managed on Rotur', async () => {
         mockUser = {username: 'sam', minor: true};
-        setMinorAccount(true);
-        api.getUser.mockResolvedValue({recentActivityVisible: false, commentsOff: true});
+        api.getUser.mockResolvedValue({recentActivityVisible: false});
         const wrapper = await renderSettings('privacy');
-        await act(async () => {
-            switchRow(wrapper, 'Allow comments on your profile').simulate('change', {target: {checked: true}});
-            await Promise.resolve();
-        });
-        wrapper.update();
-        expect(api.updateProfile).toHaveBeenCalledWith({commentsOff: false});
-        expect(switchRow(wrapper, 'Allow comments on your profile').prop('checked')).toBe(true);
+        expect(wrapper.find('[href="https://rotur.dev/@sam/comments"]').length).toBeGreaterThan(0);
         wrapper.unmount();
     });
 

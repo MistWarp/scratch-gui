@@ -7,7 +7,7 @@ import {useCommunityIntl as useCommunityText} from '../../i18n.jsx';
 import {getCommunityLocale} from '../../locale.js';
 import {
     Activity, ArrowLeft, Copy, ExternalLink, Flag, FolderOpen, Gavel, Ghost, LayoutDashboard,
-    MessageSquare, NotebookPen, UserCog
+    MessageSquare, NotebookPen
 } from 'lucide-react';
 import api, {projectUrl} from '../../api';
 import Avatar from '../../components/Avatar.jsx';
@@ -217,7 +217,6 @@ const UserDetailCard = ({username, onBack, onChanged}) => {
         if (done) setMessage('');
     };
 
-    const toggleComments = () => run('comments', () => api.admin.updateUserProfile(data.username, {commentsOff: !data.commentsOff}));
 
     const saveNote = async () => {
         setNoteBusy(true);
@@ -473,8 +472,6 @@ const UserDetailCard = ({username, onBack, onChanged}) => {
                                 <dd>{count(data.followingCount)}</dd>
                                 <dt>{communityText('Credits earned')}</dt>
                                 <dd>{count(totals.revenue)}</dd>
-                                <dt>{communityText('Profile comments')}</dt>
-                                <dd>{data.commentsOff ? communityText('Off') : communityText('On')}</dd>
                                 <dt>{communityText('Reports they filed')}</dt>
                                 <dd>{count(reports.filedCount)}</dd>
                                 <dt>{communityText('Spaces')}</dt>
@@ -693,12 +690,6 @@ const UserDetailCard = ({username, onBack, onChanged}) => {
                                 <span />
                                 <Button disabled={!message.trim()} busy={busyAction === 'message'} onClick={sendMessage}>{communityText('Send')}</Button>
                             </div>
-                        </section>
-                        <section className={styles.panel}>
-                            <SectionHeading as="h3" icon={UserCog} title={communityText('Profile')} />
-                            <Button className={styles.inlineAction} busy={busyAction === 'comments'} onClick={toggleComments}>
-                                {data.commentsOff ? communityText('Turn on profile comments') : communityText('Turn off profile comments')}
-                            </Button>
                         </section>
                     </div>
                 ) : null}

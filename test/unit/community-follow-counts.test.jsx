@@ -17,6 +17,9 @@ jest.mock('../../src/community/api', () => ({
 jest.mock('../../src/community/rotur', () => ({
     follow: jest.fn(),
     profile: jest.fn(),
+    profileComments: jest.fn(async () => ({comments: [], enabled: true, can_comment: true})),
+    postProfileComment: jest.fn(async () => null),
+    commentPermission: jest.fn(async () => true),
     myFollowing: jest.fn(),
     friendState: jest.fn(() => Promise.resolve(null)),
     avatar: () => '',
@@ -35,7 +38,6 @@ jest.mock('../../src/lib/rotur/client.js', () => ({}));
 jest.mock('../../src/lib/themes/custom-themes.js', () => ({
     customThemeManager: {themes: {clear: jest.fn()}, loadCustomThemes: jest.fn()}
 }));
-jest.mock('../../src/community/components/CommentThread.jsx', () => () => null);
 
 const render = path => mount(
     <MemoryRouter
@@ -190,15 +192,39 @@ describe('follower and following counts', () => {
         wrapper.unmount();
     });
 
-    test('the owner sees projects and can turn off comments on one page', async () => {
+    test('the owner sees projects and can open comments on Rotur', async () => {
         setMockUser({username: 'alice'});
         const wrapper = render('/users/alice#comment-id-14');
         await settle(wrapper);
-        expect(wrapper.text()).toContain('Turn off comments');
+        expect(wrapper.text()).toContain('Open on Rotur');
+        expect(wrapper.text()).not.toContain('Sign in to comment');
+        const composer = wrapper.find('section#comments textarea');
+        composer.simulate('change', {target: {value: 'Hi Rotur'}});
+        wrapper.find('section#comments form').simulate('submit');
+        await settle(wrapper);
+        expect(rotur.postProfileComment).toHaveBeenCalledWith('alice', 'alice', 'Hi Rotur');
+        expect(rotur.commentPermission).not.toHaveBeenCalledWith(true);
         expect(links(wrapper)).toEqual(expect.arrayContaining([
             'https://rotur.dev/account/profile?app=mistwarp#apps', 'https://rotur.dev/account/profile'
         ]));
         expect(wrapper.text()).toContain('No shared projects yet');
+        wrapper.unmount();
+    });
+
+    test('an older grant can enable private profile comments without a page reload', async () => {
+        setMockUser({username: 'alice'});
+        rotur.profileComments.mockRejectedValueOnce({status: 404});
+        rotur.commentPermission.mockResolvedValueOnce(false);
+        const wrapper = render('/users/alice');
+        await settle(wrapper);
+        const allow = wrapper.find('section#comments button').filterWhere(b =>
+            b.text() === 'Allow profile comments on Rotur'
+        );
+        expect(allow).toHaveLength(1);
+        allow.simulate('click');
+        await settle(wrapper);
+        expect(rotur.commentPermission).toHaveBeenCalledWith(true);
+        expect(wrapper.find('section#comments textarea')).toHaveLength(1);
         wrapper.unmount();
     });
 
