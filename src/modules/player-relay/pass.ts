@@ -106,6 +106,10 @@ const createPassSource = ({relay, project, fetch: request, now, onFirstPass, onT
             return pass ? Promise.resolve(pass) : renew();
         },
         check: () => {
+            if (!isUsable()) {
+                renew().catch(() => null);
+                return;
+            }
             if (now() - checkedAt < CHECK_EVERY_MS) return;
             checkedAt = now();
             ask('&check').then(({trouble}) => {
