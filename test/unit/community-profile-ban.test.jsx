@@ -11,7 +11,10 @@ jest.mock('../../src/community/api', () => ({
     default: {getUser: jest.fn(), userReviews: jest.fn(), themes: jest.fn()}
 }));
 jest.mock('../../src/community/rotur', () => ({
-    profile: jest.fn(), avatar: () => '', banner: () => ''
+    profileComments: jest.fn(async () => ({comments: [], enabled: true})),
+    profile: jest.fn(),
+    avatar: () => '',
+    banner: () => ''
 }));
 jest.mock('../../src/community/UserContext.jsx', () => ({
     useUser: () => ({user: null, loading: false})
@@ -20,7 +23,6 @@ jest.mock('../../src/lib/rotur/client.js', () => ({}));
 jest.mock('../../src/lib/themes/custom-themes.js', () => ({
     customThemeManager: {themes: {clear: jest.fn()}, loadCustomThemes: jest.fn()}
 }));
-jest.mock('../../src/community/components/CommentThread.jsx', () => () => null);
 
 const Navigation = () => {
     const navigate = useNavigate();
@@ -62,6 +64,7 @@ describe('MistWarp profile bans', () => {
         await settle(wrapper);
         expect(wrapper.find('main').text()).toBe('Banned from MistWarp by site admins.');
         expect(wrapper.find('h1')).toHaveLength(0);
+        expect(rotur.profileComments).not.toHaveBeenCalled();
         expect(wrapper.text()).not.toContain('Public Rotur bio');
         expect(document.querySelector('meta[name="description"]').content)
             .toBe('Banned from MistWarp by site admins.');
