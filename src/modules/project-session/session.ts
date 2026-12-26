@@ -15,19 +15,14 @@ interface WorkspaceState {
     openedFrom: string | null;
 }
 
-export interface ProjectSession extends WorkspaceState {
-    canTrustProject: boolean;
-    projectTrusted: boolean;
-}
+export type ProjectSession = WorkspaceState;
 
 const newSession = (): ProjectSession => ({
     pendingDiskOverwrite: false,
     requireExplicitPush: false,
     approvedRemotes: new Set(),
     historyHydration: null,
-    openedFrom: null,
-    canTrustProject: false,
-    projectTrusted: false
+    openedFrom: null
 });
 
 const detachedWorkspace = (): WorkspaceState => ({

@@ -14,7 +14,7 @@ import CursorOverlay from './cursor-overlay.js';
 import {avatarForCollabUser} from './avatar.js';
 import log from '../utils/log.js';
 import {isStudentSession} from '../rotur/student-flag.js';
-import {isGalleryExtensionUrl} from '../trusted-extension.js';
+import {isReviewedExtensionUrl} from '../trusted-extension.js';
 
 const SERVER = process.env.MW_COLLAB_SERVER || 'https://collab.mistwarp.org';
 const OWNER_KEY = 'mw:collab-owner';
@@ -201,6 +201,7 @@ class CollabService extends Emitter {
         session.on('admitted', ({created}) => {
             this.isConnected = true;
             if (created) this._provideAssets();
+            if (created) this._refuseSharedCode();
             if (this._admitted) return;
             this._admitted = true;
             this.emit(created ? 'room-created' : 'join-approved', {roomId: this.roomId, hostId: session.hostId});
@@ -329,7 +330,8 @@ class CollabService extends Emitter {
             }, SKIPPED_NOTICE_MS);
             return false;
         };
-        if (!builtin && (!url || (isStudentSession() && !isGalleryExtensionUrl(url)))) return skip({denied: true});
+        if (!builtin && (!url || manager.isBuiltinExtension(url) ||
+            (isStudentSession() && !isReviewedExtensionUrl(url)))) return skip({denied: true});
         try {
             const checked = builtin ? (id === 'patching' ? 'builtin:patching' : null) : url;
             if (checked && this.vm.securityManager &&
@@ -340,6 +342,16 @@ class CollabService extends Emitter {
             log.warn(`Could not load extension ${id} for collaboration`, error);
             return skip({error});
         }
+    }
+
+    async _refuseSharedCode () {
+        const manager = this.vm.extensionManager;
+        try {
+            await this.vm.checkIncomingCode(manager._loadedExtensions.keys());
+        } catch (error) {
+            log.warn('Could not check the extensions of the live project', error);
+        }
+        manager.setProjectCodeAllowed(false);
     }
 
     _queueProject (base) {
@@ -389,6 +401,8 @@ class CollabService extends Emitter {
             if (!active()) return;
             if (!scope) detachWorkspace(vm);
             adoptBase(vm, base, editing);
+            await this._refuseSharedCode();
+            if (!active()) return;
             this._bridge.resume();
             vm.emitTargetsUpdate(false);
             vm.emitWorkspaceUpdate();
@@ -420,6 +434,7 @@ class CollabService extends Emitter {
         try {
             return await load();
         } finally {
+            await this._refuseSharedCode();
             if (this._session === session) {
                 if (this.vm.runtime.getTargetForStage() !== stage) {
                     session.replaceProject(this._captureBase());

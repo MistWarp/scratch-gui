@@ -29,6 +29,7 @@ import {setTheme} from '../../reducers/theme';
 import {buildProjectTheme} from '../themes/custom-themes.js';
 import implementGuiAPI from '../api/extension-gui';
 import {isBlocksEditorVisible} from '../editor-visibility.js';
+import {offersFullAccess} from '../extension-link.js';
 import {readProjectThemeIgnoreMap} from '../project-theme-prompts.js';
 
 const projectThemeSuppressed = () => {
@@ -427,7 +428,9 @@ const vmListenerHOC = function (WrappedComponent) {
         onShowExtensionAlert: data => {
             dispatch(showExtensionAlert(data));
         },
-        onExtensionLoadError: () => dispatch(showStandardAlert('extensionLoadError')),
+        onExtensionLoadError: ({url, error}) => {
+            if (!offersFullAccess(url, error)) dispatch(showStandardAlert('extensionLoadError'));
+        },
         onMicListeningUpdate: listening => {
             dispatch(updateMicIndicator(listening));
         }

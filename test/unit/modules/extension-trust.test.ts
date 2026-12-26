@@ -1,5 +1,5 @@
 import {expect, test} from '@jest/globals';
-import {codeRunningExtension, isGalleryUrl, isLockedPage, playerEntry} from '../../../src/modules/extension-trust';
+import {codeRunningExtension, isGalleryUrl, isLockedPage, isReviewedUrl, playerEntry} from '../../../src/modules/extension-trust';
 
 const FEATURED = 'https://extensions.mistium.com/featured';
 
@@ -36,6 +36,21 @@ test('only the two galleries themselves count as galleries', () => {
         'patching',
         null
     ]) expect(isGalleryUrl(url)).toBe(false);
+});
+
+test('only the featured part of the Mistium gallery counts as reviewed', () => {
+    expect(isReviewedUrl('https://extensions.turbowarp.org/Lily/a.js')).toBe(true);
+    expect(isReviewedUrl(`${FEATURED}/Async Skins.js`)).toBe(true);
+    for (const url of [
+        'https://extensions.mistium.com/files/penguinmod/XML.js',
+        'https://extensions.mistium.com/unfeatured/a.js',
+        `${FEATURED}/../files/a.js`,
+        `${FEATURED}/..%2Ffiles%2Fa.js`,
+        `${FEATURED}/..%5Cfiles%5Ca.js`,
+        `${FEATURED}/a/b.js`,
+        `${FEATURED}/`,
+        'https://example.com/featured/a.js'
+    ]) expect(isReviewedUrl(url)).toBe(false);
 });
 
 test('a page is locked only when the browser gave it no origin on the web', () => {

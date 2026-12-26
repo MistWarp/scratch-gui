@@ -2,15 +2,14 @@ import {webcrypto} from 'crypto';
 import {TextEncoder} from 'util';
 import {
     TWSecurityManagerComponent,
-    canTrustLoadedProject,
-    isLocalProjectUrl,
-    isOwnedPlatformProject,
     isPlatformTrustedExtension,
     isTrustedExtension,
     manuallyTrustExtension
 } from '../../src/containers/tw-security-manager.jsx';
+import {loadLinkedExtensions} from '../../src/lib/extension-link.js';
+import {hashExtensionUrl} from '../../src/lib/community/api.js';
 import {rememberPlatformProject} from '../../src/lib/community/publish.js';
-import {projectSession} from '../../src/modules/project-session';
+import {PROJECT_CODE, extensionAccess} from '../../src/modules/extension-access';
 import {
     clearBlockedProjectPrompts,
     unblockProjectPrompts,
@@ -20,50 +19,80 @@ import {
 Object.defineProperty(global, 'crypto', {value: webcrypto, configurable: true});
 Object.defineProperty(global, 'TextEncoder', {value: TextEncoder, configurable: true});
 
-beforeEach(() => {
-    clearBlockedProjectPrompts();
-});
+const CUSTOM = 'https://example.com/custom.js';
+const EMBEDDED = 'data:application/javascript,extension%20source';
+const EVAL_PLUS = 'https://extensions.mistium.com/featured/EvalPlus.js';
+const GALLERY = 'https://extensions.turbowarp.org/Lily/Skins.js';
+const WHOLE = {wholeProject: true};
 
-const trustedVm = vm => {
-    projectSession(vm).projectTrusted = true;
-    return vm;
+const openPlatformProject = project => {
+    window.history.replaceState(null, '', `/editor?platform_project=${project.id}`);
+    rememberPlatformProject(project);
 };
 
-test('blocked projects cannot reopen extension security prompts', async () => {
-    window.history.replaceState(null, '', '/editor');
-    rememberPlatformProject(null);
-    const component = new TWSecurityManagerComponent({
-        vm: {runtime: {projectName: 'Blocked project'}},
-        securityManager: {}
-    });
-    const callback = jest.fn();
-    component.state.callback = callback;
-    component.handleBlocked();
+const install = () => {
+    const manager = {};
+    const vm = {
+        runtime: {projectName: 'Project'},
+        on: () => {},
+        off: () => {},
+        extensionManager: {
+            securityManager: manager,
+            isExtensionLoaded: jest.fn(() => false),
+            loadExtensionIdSync: jest.fn(),
+            loadExtensionURL: jest.fn(() => Promise.resolve()),
+            setProjectCodeAllowed: jest.fn()
+        }
+    };
+    const component = new TWSecurityManagerComponent({vm, securityManager: {}});
+    const showModal = jest.fn(async () => false);
+    component.acquireModalLock = async () => ({showModal, releaseLock: () => {}});
+    component.componentDidMount();
+    component.handleProjectLoading({stage: 'building'});
+    const withheld = () => extensionAccess(vm).withheld()
+        .map(({url}) => url);
+    return {component, manager, showModal, vm, withheld};
+};
 
-    expect(callback).toHaveBeenCalledWith(false);
-    expect(isProjectPromptBlocked({name: 'Blocked project'})).toBe(true);
-    await expect(component.canOpenWindow('https://example.com')).resolves.toBe(false);
-    expect(component.state.type).toBe(null);
+beforeEach(() => {
+    localStorage.clear();
+    clearBlockedProjectPrompts();
+    rememberPlatformProject(null);
+    window.history.replaceState(null, '', '/editor');
 });
 
-test('unblocking a project takes effect without reloading the editor', () => {
-    const component = new TWSecurityManagerComponent({
-        vm: {runtime: {projectName: 'Blocked project'}},
-        securityManager: {}
-    });
-    component.state.callback = jest.fn();
-    component.handleBlocked();
+describe('blocking prompts', () => {
+    const blocked = () => {
+        const component = new TWSecurityManagerComponent({
+            vm: {runtime: {projectName: 'Blocked project'}},
+            securityManager: {}
+        });
+        component.state.callback = jest.fn();
+        component.handleBlocked();
+        return component;
+    };
 
-    expect(component.projectPromptsBlocked()).toBe(true);
-    unblockProjectPrompts('name:Blocked project');
-    expect(component.projectPromptsBlocked()).toBe(false);
+    test('a blocked project can not ask again', async () => {
+        const component = blocked();
+        expect(component.state.callback).toHaveBeenCalledWith(false);
+        expect(isProjectPromptBlocked({name: 'Blocked project'})).toBe(true);
+        await expect(component.canGeolocate()).resolves.toBe(false);
+        expect(component.state.type).toBe(null);
+    });
+
+    test('unblocking takes effect without reloading the editor', () => {
+        const component = blocked();
+        expect(component.projectPromptsBlocked()).toBe(true);
+        unblockProjectPrompts('name:Blocked project');
+        expect(component.projectPromptsBlocked()).toBe(false);
+    });
 });
 
 test('only official or explicitly trusted extensions run unsandboxed', () => {
     const custom = 'https://example.com/extension.js';
     expect(isTrustedExtension('https://extensions.turbowarp.org/example.js')).toBe(true);
     expect(isTrustedExtension('https://extensions.mistium.com/featured/example.js')).toBe(true);
-    expect(isTrustedExtension('https://extensions.mistium.com/unreviewed/example.js')).toBe(true);
+    expect(isTrustedExtension('https://extensions.mistium.com/files/example.js')).toBe(false);
     expect(isTrustedExtension('https://rotur.dev/scratch/beam.js')).toBe(true);
     expect(isTrustedExtension('https://rotur.dev/beam.js')).toBe(false);
     expect(isTrustedExtension('https://rotur.dev/scratch/../beam.js')).toBe(false);
@@ -73,33 +102,8 @@ test('only official or explicitly trusted extensions run unsandboxed', () => {
     expect(isTrustedExtension(custom)).toBe(true);
 });
 
-test('only the verified owner gets the bypass option', () => {
-    window.history.replaceState(null, '', '/editor#mw-project-1');
-    rememberPlatformProject({id: 'project-1', isOwner: false});
-    expect(isOwnedPlatformProject()).toBe(false);
-    rememberPlatformProject({id: 'project-1', isOwner: true});
-    expect(isOwnedPlatformProject()).toBe(true);
-    window.history.replaceState(null, '', '/editor');
-    expect(isOwnedPlatformProject()).toBe(false);
-});
-
-test('file and loopback project loads can offer the bypass option', () => {
-    const fileLoadedVm = {};
-    projectSession(fileLoadedVm).canTrustProject = true;
-    expect(canTrustLoadedProject(fileLoadedVm)).toBe(true);
-    expect(isLocalProjectUrl('http://localhost:8000/project.sb3')).toBe(true);
-    expect(isLocalProjectUrl('http://127.0.0.1/project.sb3')).toBe(true);
-    expect(isLocalProjectUrl('http://localhost.example.com/project.sb3')).toBe(false);
-    expect(isLocalProjectUrl('data:application/json,{}')).toBe(false);
-    window.history.replaceState(null, '', '/editor?project_url=http%3A%2F%2Flocalhost%3A8000%2Fproject.sb3');
-    expect(canTrustLoadedProject({})).toBe(true);
-    window.history.replaceState(null, '', '/editor');
-    expect(canTrustLoadedProject({})).toBe(false);
-});
-
 test('platform projects trust only hashes approved by the server', async () => {
-    window.history.replaceState(null, '', '/editor?platform_project=project-1');
-    rememberPlatformProject({
+    openPlatformProject({
         id: 'project-1',
         trustedExtensions: ['a641c5c6969ea28a3a3053f0a5d6c76a5a1f7017b5c8298d61ba9399fb0cad6f']
     });
@@ -107,342 +111,220 @@ test('platform projects trust only hashes approved by the server', async () => {
     expect(isTrustedExtension('https://example.com/trusted.js')).toBe(false);
     expect(isTrustedExtension('https://extensions.turbowarp.org/unreviewed.js')).toBe(true);
     expect(isTrustedExtension('https://extensions.mistium.com/featured/example.js')).toBe(true);
-    window.history.replaceState(null, '', '/editor');
-    rememberPlatformProject(null);
 });
 
 test('only extensions discovered in a platform project use its saved source URL', async () => {
-    window.history.replaceState(null, '', '/editor?platform_project=project-1');
-    rememberPlatformProject({
-        id: 'project-1',
-        projectJsonUrl: 'https://storage.example/project.json?k=secret'
-    });
-    const component = new TWSecurityManagerComponent({
-        vm: trustedVm({runtime: {}}),
-        securityManager: {}
-    });
-    component.handleProjectLoading({stage: 'building'});
-    projectSession(component.props.vm).projectTrusted = true;
-
-    const pastedText = 'data:application/javascript,extension%20source';
-    expect(await component.rewriteExtensionURL(pastedText)).toBe(pastedText);
-
-    const storedExtension = 'https://example.com/stored.js';
-    await component.canLoadExtensionFromProject(storedExtension, {wholeProject: true});
-    expect(await component.rewriteExtensionURL(storedExtension)).toMatch(
+    openPlatformProject({id: 'project-1', projectJsonUrl: 'https://storage.example/project.json?k=secret'});
+    const {manager} = install();
+    expect(await manager.rewriteExtensionURL(EMBEDDED)).toBe(EMBEDDED);
+    await manager.canLoadExtensionFromProject(CUSTOM, WHOLE);
+    expect(await manager.rewriteExtensionURL(CUSTOM)).toMatch(
         /^https:\/\/api\.mistwarp\.org\/v1\/projects\/project-1\/extensions\/[a-f0-9]{64}\/source\?k=secret$/
     );
-
     const spriteExtension = 'https://example.com/sprite.js';
-    component.acquireModalLock = async () => ({showModal: async () => true});
-    await component.canLoadExtensionFromProject(spriteExtension, {wholeProject: false});
-    expect(await component.rewriteExtensionURL(spriteExtension)).toBe(spriteExtension);
-
-    window.history.replaceState(null, '', '/editor');
-    rememberPlatformProject(null);
+    await manager.canLoadExtensionFromProject(spriteExtension, {wholeProject: false});
+    expect(await manager.rewriteExtensionURL(spriteExtension)).toBe(spriteExtension);
 });
 
-test('trusting a project unsandboxes only its own extensions, not ones added later', async () => {
-    const vmSecurityManager = {};
-    const vm = trustedVm({
-        runtime: {},
-        extensionManager: {securityManager: vmSecurityManager},
-        on: () => {}
-    });
-    const component = new TWSecurityManagerComponent({vm, securityManager: {}});
-    component.componentDidMount();
-    const projectURL = 'data:application/javascript,Scratch.extensions.register({getInfo:()=>({id:"own"})})';
-    const pastedURL = 'data:application/javascript,Scratch.extensions.register({getInfo:()=>({id:"pasted"})})';
-
-    expect(await vmSecurityManager.canLoadExtensionFromProject(projectURL, {wholeProject: true})).toBe(true);
-    expect(await vmSecurityManager.getSandboxMode(projectURL)).toBe('unsandboxed');
-    expect(await vmSecurityManager.getSandboxMode(pastedURL)).toBe('iframe');
-
-    component.handleProjectLoading({stage: 'building'});
-    projectSession(vm).projectTrusted = true;
-    expect(await vmSecurityManager.getSandboxMode(projectURL)).toBe('iframe');
-});
-
-test('the extension whose prompt was answered with Load all runs unsandboxed', async () => {
-    window.history.replaceState(null, '', '/editor');
-    rememberPlatformProject(null);
-    const vmSecurityManager = {};
-    const vm = {
-        runtime: {projectName: 'Trusted project'},
-        extensionManager: {securityManager: vmSecurityManager},
-        on: () => {}
-    };
-    const component = new TWSecurityManagerComponent({vm, securityManager: {}});
-    component.componentDidMount();
-    component.acquireModalLock = async () => ({
-        showModal: async () => {
-            projectSession(vm).projectTrusted = true;
-            return true;
+describe('opening a project in the editor', () => {
+    test('nothing it lists asks for anything', async () => {
+        const {manager, showModal, withheld} = install();
+        for (const url of [CUSTOM, EMBEDDED]) {
+            expect(await manager.canLoadExtensionFromProject(url, WHOLE)).toBe(true);
+            expect(await manager.getSandboxMode(url)).toBe('iframe');
         }
-    });
-    const url = 'https://example.com/first.js';
-    expect(await vmSecurityManager.canLoadExtensionFromProject(url, {wholeProject: true})).toBe(true);
-    expect(await vmSecurityManager.getSandboxMode(url)).toBe('unsandboxed');
-});
-
-const withSyncState = component => {
-    component.setState = update => {
-        const next = typeof update === 'function' ? update(component.state) : update;
-        component.state = {...component.state, ...next};
-    };
-    return component;
-};
-
-const flushPromises = () => new Promise(resolve => setTimeout(resolve, 0));
-
-test('trusting the project answers the prompts already waiting behind it', async () => {
-    window.history.replaceState(null, '', '/editor');
-    rememberPlatformProject(null);
-    const vmSecurityManager = {};
-    const vm = {
-        runtime: {projectName: 'Project with two extensions'},
-        extensionManager: {securityManager: vmSecurityManager},
-        on: () => {}
-    };
-    const component = withSyncState(new TWSecurityManagerComponent({vm, securityManager: {}}));
-    component.componentDidMount();
-
-    const first = vmSecurityManager.canLoadExtensionFromProject('https://example.com/first.js', {wholeProject: true});
-    const second = vmSecurityManager.canLoadExtensionFromProject('https://example.com/second.js', {wholeProject: true});
-    const fetch = vmSecurityManager.canFetch('https://api.example.com/data');
-    await flushPromises();
-    expect(component.state.modalCount).toBe(1);
-
-    component.handleLoadAll();
-
-    await expect(Promise.all([first, second, fetch])).resolves.toEqual([true, true, true]);
-    expect(component.state.modalCount).toBe(1);
-    expect(await vmSecurityManager.getSandboxMode('https://example.com/second.js')).toBe('unsandboxed');
-});
-
-test('allowing one extension still asks about the next', async () => {
-    window.history.replaceState(null, '', '/editor');
-    rememberPlatformProject(null);
-    const vmSecurityManager = {};
-    const vm = {
-        runtime: {projectName: 'Project with two extensions'},
-        extensionManager: {securityManager: vmSecurityManager},
-        on: () => {}
-    };
-    const component = withSyncState(new TWSecurityManagerComponent({vm, securityManager: {}}));
-    component.componentDidMount();
-
-    const first = vmSecurityManager.canLoadExtensionFromProject('https://example.com/first.js', {wholeProject: true});
-    const second = vmSecurityManager.canLoadExtensionFromProject('https://example.com/second.js', {wholeProject: true});
-    await flushPromises();
-    component.handleAllowed();
-    await expect(first).resolves.toBe(true);
-    await flushPromises();
-    expect(component.state.modalCount).toBe(2);
-    component.handleDenied();
-    await expect(second).resolves.toBe(false);
-});
-
-test('after Load all, JavaScript-running extensions still prompt and manual trust still applies', async () => {
-    window.history.replaceState(null, '', '/editor');
-    rememberPlatformProject(null);
-    const vmSecurityManager = {};
-    const vm = trustedVm({
-        runtime: {projectName: 'Trusted project'},
-        extensionManager: {securityManager: vmSecurityManager},
-        on: () => {}
-    });
-    const component = new TWSecurityManagerComponent({vm, securityManager: {}});
-    component.componentDidMount();
-    const showModal = jest.fn(async () => false);
-    component.acquireModalLock = async () => ({showModal});
-
-    expect(await vmSecurityManager.canLoadExtensionFromProject('builtin:patching')).toBe(false);
-    expect(showModal).toHaveBeenCalled();
-
-    const manualURL = 'https://example.com/manual.js';
-    manuallyTrustExtension(manualURL);
-    expect(await vmSecurityManager.getSandboxMode(manualURL)).toBe('unsandboxed');
-});
-
-test('after Load all, extensions from outside the project load still prompt and stay sandboxed', async () => {
-    window.history.replaceState(null, '', '/editor');
-    rememberPlatformProject(null);
-    const vmSecurityManager = {};
-    const vm = trustedVm({
-        runtime: {projectName: 'Trusted project'},
-        extensionManager: {securityManager: vmSecurityManager},
-        on: () => {}
-    });
-    const component = new TWSecurityManagerComponent({vm, securityManager: {}});
-    component.componentDidMount();
-    const showModal = jest.fn(async () => false);
-    component.acquireModalLock = async () => ({showModal});
-
-    const peerURL = 'https://evil.example/peer.js';
-    expect(await vmSecurityManager.canLoadExtensionFromProject(peerURL)).toBe(false);
-    expect(showModal).toHaveBeenCalled();
-    expect(await vmSecurityManager.getSandboxMode(peerURL)).toBe('iframe');
-});
-
-test('an extension from a link that failed in the sandbox can be trusted after asking', async () => {
-    window.history.replaceState(null, '', '/editor');
-    rememberPlatformProject(null);
-    const url = 'https://example.org/needs-the-page.js';
-    const component = new TWSecurityManagerComponent({
-        vm: {runtime: {projectName: 'Link project'}},
-        securityManager: {}
-    });
-    const shown = [];
-    component.acquireModalLock = async () => ({
-        showModal: async (type, data) => {
-            shown.push({type, data});
-            return true;
-        },
-        releaseLock: () => {}
-    });
-    expect(isTrustedExtension(url)).toBe(false);
-    await expect(component.canRetryUnsandboxed(url)).resolves.toBe(true);
-    expect(shown[0].data).toMatchObject({url, host: 'example.org', sandboxFailed: true, unsandboxed: true});
-    expect(isTrustedExtension(url)).toBe(true);
-    await expect(component.canRetryUnsandboxed('javascript:alert(1)')).resolves.toBe(false);
-    await expect(component.canRetryUnsandboxed('http://example.org/x.js')).resolves.toBe(false);
-    expect(shown).toHaveLength(1);
-});
-
-test('saying no to full access for a link leaves the extension sandboxed', async () => {
-    const url = 'https://example.net/declined.js';
-    const component = new TWSecurityManagerComponent({
-        vm: {runtime: {projectName: 'Link project'}},
-        securityManager: {}
-    });
-    component.acquireModalLock = async () => ({showModal: async () => false, releaseLock: () => {}});
-    await expect(component.canRetryUnsandboxed(url)).resolves.toBe(false);
-    expect(isTrustedExtension(url)).toBe(false);
-});
-
-describe('extensions in a player that has no access to the account', () => {
-    const custom = 'https://example.com/custom.js';
-    const setOrigin = value => Object.defineProperty(window, 'origin', {configurable: true, writable: true, value});
-    const originalOrigin = window.origin;
-
-    const open = () => {
-        window.history.replaceState(null, '', '/embed');
-        rememberPlatformProject(null);
-        const manager = {};
-        const vm = {
-            runtime: {projectName: 'Project'},
-            extensionManager: {securityManager: manager},
-            on: () => {}
-        };
-        const component = new TWSecurityManagerComponent({vm, securityManager: {}});
-        const showModal = jest.fn(async () => false);
-        component.acquireModalLock = async () => ({showModal, releaseLock: () => {}});
-        component.componentDidMount();
-        return {manager, showModal};
-    };
-
-    afterEach(() => {
-        setOrigin(originalOrigin);
-        localStorage.clear();
-    });
-
-    test('they load with everything they need and no prompt', async () => {
-        setOrigin('null');
-        const {manager, showModal} = open();
-        for (const url of [custom, 'data:text/javascript,1', 'builtin:patching',
-            'https://extensions.mistium.com/featured/EvalPlus.js']) {
-            expect(await manager.canLoadExtensionFromProject(url, {wholeProject: true})).toBe(true);
-            expect(await manager.getSandboxMode(url)).toBe('unsandboxed');
-        }
-        expect(await manager.canFetch('https://example.com/data')).toBe(true);
-        expect(await manager.canEmbed('https://example.com/')).toBe(true);
-        expect(await manager.canFetch('file:///etc/passwd')).toBe(false);
+        expect(await manager.canLoadExtensionFromProject(GALLERY, WHOLE)).toBe(true);
+        expect(await manager.getSandboxMode(GALLERY)).toBe('unsandboxed');
+        expect(withheld()).toEqual([]);
         expect(showModal).not.toHaveBeenCalled();
     });
 
-    test('leaving the page and using the device still ask', async () => {
-        setOrigin('null');
-        const {manager, showModal} = open();
-        expect(await manager.canOpenWindow('https://example.com/')).toBe(false);
-        expect(await manager.canRedirect('https://example.com/')).toBe(false);
-        expect(await manager.canDownload('data:,x', 'x')).toBe(false);
-        expect(await manager.canReadClipboard()).toBe(false);
-        expect(showModal).toHaveBeenCalledTimes(4);
-    });
-
-    test('class accounts keep their limits', async () => {
-        setOrigin('null');
-        localStorage.setItem('mw:classroom-student', '1');
-        const {manager} = open();
-        expect(await manager.canLoadExtensionFromProject(custom)).toBe(false);
-        expect(await manager.canFetch('https://example.com/data')).toBe(false);
-        await expect(manager.getSandboxMode(custom)).rejects.toThrow();
-    });
-
-    test('a page with the account still asks about each one', async () => {
-        const {manager, showModal} = open();
-        for (const url of [custom, 'https://extensions.mistium.com/featured/Eval%50lus.js?1',
+    test('extensions that run its own code stay off', async () => {
+        const {manager, showModal, withheld} = install();
+        const urls = [PROJECT_CODE, 'https://extensions.mistium.com/featured/Eval%50lus.js?1',
             'https://extensions.mistium.com/featured/Python.js',
-            'https://extensions.mistium.com/featured/HTMLInputs.js']) {
-            expect(await manager.canLoadExtensionFromProject(url)).toBe(false);
+            'https://extensions.mistium.com/featured/HTMLInputs.js'];
+        for (const url of urls) {
+            expect(await manager.canLoadExtensionFromProject(url, WHOLE)).toBe(false);
+            expect(await manager.getSandboxMode(url)).toBe('iframe');
         }
-        expect(showModal).toHaveBeenCalledTimes(4);
-        expect(await manager.getSandboxMode(custom)).toBe('iframe');
+        expect(withheld()).toEqual(urls);
+        expect(showModal).not.toHaveBeenCalled();
     });
 
-    test('full access is never ticked for you', async () => {
-        const {manager, showModal} = open();
-        showModal.mockImplementationOnce(async (type, data) => {
-            data.onChangeUnsandboxed({target: {checked: true}});
-            return true;
+    test('the server approving one of those does not turn it on', async () => {
+        openPlatformProject({id: 'p1', trustedExtensions: [await hashExtensionUrl(EVAL_PLUS)]});
+        const {manager} = install();
+        expect(await manager.canLoadExtensionFromProject(EVAL_PLUS, WHOLE)).toBe(false);
+        expect(await manager.getSandboxMode(EVAL_PLUS)).toBe('iframe');
+    });
+
+    test('an approved extension gets full access only as the copy that was approved', async () => {
+        openPlatformProject({
+            id: 'p1',
+            projectJsonUrl: 'https://storage.example/project.json',
+            trustedExtensions: [await hashExtensionUrl(CUSTOM), await hashExtensionUrl(EMBEDDED)]
         });
-        await manager.canLoadExtensionFromProject('https://example.com/first.js');
-        await manager.canLoadExtensionFromProject('https://example.com/second.js');
-        expect(showModal.mock.calls[1][1].unsandboxed).toBe(false);
+        const {manager} = install();
+        expect(await manager.getSandboxMode(EMBEDDED)).toBe('unsandboxed');
+        expect(await manager.getSandboxMode(CUSTOM)).toBe('iframe');
+        await manager.canLoadExtensionFromProject(CUSTOM, WHOLE);
+        expect(await manager.getSandboxMode(CUSTOM)).toBe('unsandboxed');
+        expect(await manager.getSandboxMode(CUSTOM, {pinned: false})).toBe('iframe');
+    });
+
+    test('adding a code-running extension yourself just works', async () => {
+        const {manager} = install();
+        expect(await manager.getSandboxMode(EVAL_PLUS)).toBe('unsandboxed');
+    });
+
+    test('an extension keeps full access only if this project may have it', async () => {
+        const {component, manager} = install();
+        manuallyTrustExtension(CUSTOM);
+        expect(await manager.canKeepExtension(CUSTOM, WHOLE)).toBe(true);
+        expect(await manager.canKeepExtension(GALLERY, WHOLE)).toBe(true);
+        expect(await manager.canKeepExtension(EVAL_PLUS, WHOLE)).toBe(false);
+        expect(await manager.canKeepExtension(EVAL_PLUS, {wholeProject: false})).toBe(false);
+        component.handleProjectLoading({stage: 'building'});
+        expect(await manager.canKeepExtension(CUSTOM, WHOLE)).toBe(false);
+        expect(await manager.canKeepExtension(CUSTOM, {wholeProject: false})).toBe(true);
     });
 });
 
-describe('sites a project may fetch from without asking', () => {
-    const open = answer => {
-        window.history.replaceState(null, '', '/editor');
-        rememberPlatformProject(null);
-        const component = new TWSecurityManagerComponent({
-            vm: {runtime: {projectName: 'Fetching project'}},
-            securityManager: {}
+describe('turning on what was left off', () => {
+    test('JavaScript blocks', async () => {
+        const {component, manager, vm, withheld} = install();
+        await manager.canLoadExtensionFromProject(PROJECT_CODE, WHOLE);
+        await component.handleTurnOn({url: PROJECT_CODE});
+        expect(vm.extensionManager.setProjectCodeAllowed).toHaveBeenCalledWith(true);
+        expect(vm.extensionManager.loadExtensionIdSync).toHaveBeenCalledWith('patching');
+        expect(withheld()).toEqual([]);
+    });
+
+    test('an extension that needs the page', async () => {
+        const {component, manager, vm, withheld} = install();
+        const error = new Error('This extension must run unsandboxed.');
+        component.handleExtensionLoadError({extensionID: 'custom', url: CUSTOM, error});
+        component.handleExtensionLoadError({
+            extensionID: 'gone',
+            url: 'https://example.com/gone.js',
+            error: new Error('Failed to load extension script')
+        });
+        expect(withheld()).toEqual([CUSTOM]);
+        await component.handleTurnOn({url: CUSTOM});
+        expect(await manager.getSandboxMode(CUSTOM)).toBe('unsandboxed');
+        expect(vm.extensionManager.loadExtensionURL).toHaveBeenCalledWith(CUSTOM);
+    });
+
+    test('JavaScript blocks that a link asks for are still offered once the project opens', async () => {
+        const {component, vm} = install();
+        await loadLinkedExtensions(['patching', EVAL_PLUS], {
+            manager: vm.extensionManager,
+            onNeedsFullAccess: url => extensionAccess(vm).withhold({url, fromLink: true}),
+            onError: jest.fn()
         });
         component.handleProjectLoading({stage: 'building'});
-        const showModal = jest.fn(async () => answer);
-        component.acquireModalLock = async () => ({showModal, releaseLock: () => {}});
-        return {component, showModal};
-    };
-
-    test.each([
-        'https://raw.githubusercontent.com/user/repo/main/data.json',
-        'https://trampoline.turbowarp.org/api/projects/1',
-        'https://gitlab.com/user/repo/-/raw/main/data.json',
-        'https://someone.itch.io/game',
-        'https://gitlab.com/cdn-cgi-notes/data.json',
-        'https://raw.githubusercontent.com/user/repo/main/cdn-cgi/data.json'
-    ])('%s does not ask', async url => {
-        const {component, showModal} = open(false);
-        await expect(component.canFetch(url)).resolves.toBe(true);
-        expect(showModal).not.toHaveBeenCalled();
+        expect(extensionAccess(vm).withheld()).toEqual([
+            {url: PROJECT_CODE, name: null, fromLink: true},
+            {url: EVAL_PLUS, name: 'EvalPlus', fromLink: true}
+        ]);
     });
 
-    test.each([
-        'https://httpbin.org/get',
-        'https://api.github.com/users/someone',
-        'https://scratchdb.lefty.one/v3/user/info/someone'
-    ])('%s asks like any other site', async url => {
-        const refused = open(false);
-        await expect(refused.component.canFetch(url)).resolves.toBe(false);
-        expect(refused.showModal).toHaveBeenCalledTimes(1);
+    test('one that will not load stays in the notice', async () => {
+        const {component, vm} = install();
+        const failed = jest.fn();
+        component.props = {...component.props, onExtensionLoadError: failed};
+        vm.extensionManager.loadExtensionURL.mockRejectedValue(new Error('offline'));
+        const extension = {url: CUSTOM, name: 'custom', fromLink: false};
+        extensionAccess(vm).withhold(extension);
+        await component.handleTurnOn(extension);
+        expect(failed).toHaveBeenCalledTimes(1);
+        expect(extensionAccess(vm).withheld()).toEqual([extension]);
+    });
 
-        const allowed = open(true);
-        await expect(allowed.component.canFetch(url)).resolves.toBe(true);
-        await expect(allowed.component.canFetch(url)).resolves.toBe(true);
-        expect(allowed.showModal).toHaveBeenCalledTimes(1);
+    test('JavaScript is off before any project has loaded', () => {
+        const {vm} = install();
+        expect(vm.extensionManager.setProjectCodeAllowed.mock.calls).toEqual([[false]]);
+    });
+
+    test('Patching added to a project whose JavaScript is off says so', () => {
+        const {component, vm, withheld} = install();
+        component.handleExtensionAdded({id: 'patching'});
+        expect(withheld()).toEqual([]);
+        vm.extensionManager.projectCodeAllowed = false;
+        component.handleExtensionAdded({id: 'pen'});
+        expect(withheld()).toEqual([]);
+        component.handleExtensionAdded({id: 'patching'});
+        expect(withheld()).toEqual([PROJECT_CODE]);
+    });
+
+    test('does not cover code added later, or the next project', async () => {
+        const {component, manager} = install();
+        await component.handleTurnOn({url: PROJECT_CODE});
+        await component.handleTurnOn({url: CUSTOM});
+        expect(await manager.canLoadExtensionFromProject(PROJECT_CODE)).toBe(false);
+        component.handleProjectLoading({stage: 'building'});
+        expect(await manager.canLoadExtensionFromProject(PROJECT_CODE, WHOLE)).toBe(false);
+        expect(await manager.getSandboxMode(CUSTOM)).toBe('iframe');
+    });
+});
+
+describe('what a running project may do', () => {
+    let open;
+    beforeEach(() => {
+        open = jest.spyOn(window, 'open').mockImplementation(() => null);
+    });
+    afterEach(() => {
+        open.mockRestore();
+    });
+
+    test('reaching and showing other sites never asks', async () => {
+        const {manager, showModal} = install();
+        expect(await manager.canFetch('https://example.com/data')).toBe(true);
+        expect(await manager.canFetch('file:///etc/passwd')).toBe(false);
+        expect(await manager.canEmbed('https://example.com/')).toBe(true);
+        expect(await manager.canEmbed(`blob:${window.location.origin}/1`)).toBe(false);
+        expect(await manager.canOpenWindow('https://example.com/')).toBe(true);
+        expect(await manager.canNotify()).toBe(true);
+        expect(await manager.canDownload('data:,x', 'x')).toBe(true);
+        expect(showModal).not.toHaveBeenCalled();
+        expect(open).not.toHaveBeenCalled();
+    });
+
+    test('it can not take the editor to another site', async () => {
+        const {manager} = install();
+        expect(await manager.canRedirect('https://example.com/')).toBe(false);
+        expect(await manager.canDownload('https://example.com/file.zip', 'file.zip')).toBe(false);
+        expect(await manager.canRedirect('javascript:alert(1)')).toBe(false);
+        expect(open.mock.calls).toEqual([
+            ['https://example.com/', '_blank', 'noreferrer'],
+            ['https://example.com/file.zip', '_blank', 'noreferrer']
+        ]);
+    });
+
+    test('tabs only open right after a click or key press', async () => {
+        const {manager} = install();
+        Object.defineProperty(navigator, 'userActivation', {value: {isActive: false}, configurable: true});
+        try {
+            expect(await manager.canOpenWindow('https://example.com/')).toBe(false);
+            await manager.canRedirect('https://example.com/');
+            await manager.canDownload('https://example.com/file.zip', 'file.zip');
+            expect(open).not.toHaveBeenCalled();
+            navigator.userActivation.isActive = true;
+            expect(await manager.canOpenWindow('https://example.com/')).toBe(true);
+            expect(await manager.canOpenWindow('https://example.com/')).toBe(false);
+        } finally {
+            delete navigator.userActivation;
+        }
+    });
+
+    test('the microphone, camera, clipboard and location still ask', async () => {
+        const {manager, showModal} = install();
+        expect(await manager.canRecordAudio()).toBe(false);
+        expect(await manager.canRecordVideo()).toBe(false);
+        expect(await manager.canReadClipboard()).toBe(false);
+        expect(await manager.canGeolocate()).toBe(false);
+        expect(showModal).toHaveBeenCalledTimes(4);
     });
 
     test.each([
@@ -452,9 +334,41 @@ describe('sites a project may fetch from without asking', () => {
         'https://gitlab.com/%63dn-cgi/info',
         'https://gitlab.com/%2Fcdn-cgi%2Finfo',
         'https://gitlab.com/%63dn-cgi/info/%E0%A4%A'
-    ])('%s is refused on a trusted site', async url => {
-        const {component, showModal} = open(true);
-        await expect(component.canFetch(url)).resolves.toBe(false);
+    ])('%s is refused', async url => {
+        await expect(install().manager.canFetch(url)).resolves.toBe(false);
+    });
+
+    test.each([
+        'https://gitlab.com/cdn-cgi-notes/data.json',
+        'https://raw.githubusercontent.com/user/repo/main/cdn-cgi/data.json'
+    ])('%s is allowed', async url => {
+        await expect(install().manager.canFetch(url)).resolves.toBe(true);
+    });
+});
+
+describe('extensions in a player that has no access to the account', () => {
+    const setOrigin = value => Object.defineProperty(window, 'origin', {configurable: true, writable: true, value});
+    const originalOrigin = window.origin;
+
+    beforeEach(() => setOrigin('null'));
+    afterEach(() => setOrigin(originalOrigin));
+
+    test('they load with everything they need and no prompt', async () => {
+        const {manager, showModal, withheld} = install();
+        for (const url of [CUSTOM, 'data:text/javascript,1', PROJECT_CODE, EVAL_PLUS]) {
+            expect(await manager.canLoadExtensionFromProject(url, WHOLE)).toBe(true);
+            expect(await manager.canKeepExtension(url, WHOLE)).toBe(true);
+            expect(await manager.getSandboxMode(url)).toBe('unsandboxed');
+        }
+        expect(withheld()).toEqual([]);
         expect(showModal).not.toHaveBeenCalled();
+    });
+
+    test('class accounts keep their limits', async () => {
+        localStorage.setItem('mw:classroom-student', '1');
+        const {manager} = install();
+        expect(await manager.canLoadExtensionFromProject(CUSTOM)).toBe(false);
+        expect(await manager.canFetch('https://example.com/data')).toBe(false);
+        await expect(manager.getSandboxMode(CUSTOM)).rejects.toThrow();
     });
 });

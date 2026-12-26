@@ -19,6 +19,11 @@ const withoutSilentGrants = grants => {
 // platform project id when known, else a name-based fallback. Hosts that know
 // the project (the community project page) pass meta.projectId themselves, so
 // the project cannot pick which grant it reads.
+const passingGrants = new Map();
+const passingActivityGrants = new Map();
+
+const isPassingProject = key => /^(?:name|id:local):/.test(key);
+
 const readGrants = () => {
     try {
         return withoutSilentGrants(JSON.parse(local.readString(GRANTS_KEY) || '{}') || {});
@@ -39,18 +44,23 @@ const projectKey = meta => {
     if (stored) {
         return `id:${stored}`;
     }
-    return `name:${(meta && meta.name) || 'untitled'}`;
+    return `name:${(meta && meta.session) || ''}:${(meta && meta.name) || 'untitled'}`;
 };
 
 const grantedScopesFor = meta => {
-    const grants = readGrants();
-    const value = grants[projectKey(meta)];
+    const key = projectKey(meta);
+    const value = isPassingProject(key) ? passingGrants.get(key) : readGrants()[key];
     return Array.isArray(value) ? [...new Set(value.map(currentScope))] : [];
 };
 
 const saveGrant = (meta, scopes) => {
+    const key = projectKey(meta);
+    if (isPassingProject(key)) {
+        passingGrants.set(key, [...new Set(scopes)]);
+        return;
+    }
     const grants = readGrants();
-    grants[projectKey(meta)] = [...new Set(scopes)];
+    grants[key] = [...new Set(scopes)];
     writeGrants(grants);
 };
 
@@ -96,12 +106,15 @@ const activityAllowed = (mode, key) => {
     if (mode === 'all') {
         return true;
     }
-    const grants = readActivityGrants();
-    const value = grants[key];
+    const value = isPassingProject(key) ? passingActivityGrants.get(key) : readActivityGrants()[key];
     return typeof value === 'boolean' ? value : null;
 };
 
 const rememberActivityDecision = (key, allowed) => {
+    if (isPassingProject(key)) {
+        passingActivityGrants.set(key, allowed);
+        return;
+    }
     const grants = readActivityGrants();
     grants[key] = allowed;
     writeActivityGrants(grants);
@@ -117,6 +130,8 @@ const isActivityMethod = method => (
 // client. The token lives inside the client and is never returned. Anything
 // outside the allowlist, such as "_http.getToken", is rejected.
 const forgetProjectGrants = () => {
+    passingGrants.clear();
+    passingActivityGrants.clear();
     writeGrants({});
     writeActivityGrants({});
 };

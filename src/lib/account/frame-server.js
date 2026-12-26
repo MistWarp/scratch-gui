@@ -11,7 +11,8 @@ const validProjectId = id => typeof id === 'undefined' ||
     (typeof id === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(id) && !RESERVED_IDS.includes(id));
 
 const validProject = project => project && typeof project === 'object' &&
-    typeof project.name === 'string' && project.name.length <= 200 && validProjectId(project.id);
+    typeof project.name === 'string' && project.name.length <= 200 && validProjectId(project.id) &&
+    validProjectId(project.session);
 
 const TOKEN_REUSE_MARGIN = 300000;
 const RENEW_INTERVAL = 300000;

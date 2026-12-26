@@ -58,9 +58,8 @@ test('signing in and asking for permissions fail with a clear error', async () =
 });
 
 test('projects get "not available offline" from the Rotur bridge', async () => {
-    const {host: {RoturExtensionHost}, session: {projectSession}} = load();
+    const {host: {RoturExtensionHost}} = load();
     const vm = {runtime: {}};
-    projectSession(vm).projectTrusted = true;
     const host = new RoturExtensionHost({vm, projectTitle: 'Game'});
     host.acquireModalLock = jest.fn();
     await expect(host.call('profiles.get', ['sam'])).rejects.toThrow('desktop app');

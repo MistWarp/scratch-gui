@@ -36,6 +36,7 @@ import {defaultStageSize} from '../../reducers/custom-stage-size';
 import {openSimpleDialog} from '../../reducers/modals';
 import {isSplitEditor} from '../account/origins.js';
 import {showStandardAlert} from '../../reducers/alerts';
+import {extensionAccess} from '../../modules/extension-access';
 import {local} from '../../modules/storage';
 
 const USERNAME_KEY = 'tw:username';
@@ -399,7 +400,7 @@ const TWStateManager = function (WrappedComponent) {
             if (!student) {
                 loadLinkedExtensions(urlParams.getAll('extension'), {
                     manager: this.props.vm.extensionManager,
-                    mayAskFullAccess: !this.props.isEmbedded && !this.props.isPlayerOnly && window.top === window,
+                    onNeedsFullAccess: url => extensionAccess(this.props.vm).withhold({url, fromLink: true}),
                     onError: () => this.props.onExtensionLoadError()
                 });
             }

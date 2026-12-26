@@ -13,9 +13,7 @@ describe('projectSession', () => {
             requireExplicitPush: false,
             approvedRemotes: new Set(),
             historyHydration: null,
-            openedFrom: null,
-            canTrustProject: false,
-            projectTrusted: false
+            openedFrom: null
         });
     });
 
@@ -38,16 +36,14 @@ describe('projectSession', () => {
 });
 
 describe('detachProjectSession', () => {
-    test('detaches the workspace and keeps what the last load decided', () => {
+    test('detaches the workspace', () => {
         const vm = {};
         const session = projectSession(vm);
         const remotes = session.approvedRemotes;
         Object.assign(session, {
             pendingDiskOverwrite: true,
             historyHydration: {key: 'p1', ready: true, manifest: null, promise: null},
-            openedFrom: 'project:7',
-            canTrustProject: true,
-            projectTrusted: true
+            openedFrom: 'project:7'
         });
         remotes.add('https://example.com/imported.git');
 
@@ -57,9 +53,7 @@ describe('detachProjectSession', () => {
             requireExplicitPush: true,
             approvedRemotes: new Set(),
             historyHydration: null,
-            openedFrom: null,
-            canTrustProject: true,
-            projectTrusted: true
+            openedFrom: null
         });
         expect(session.approvedRemotes).not.toBe(remotes);
     });

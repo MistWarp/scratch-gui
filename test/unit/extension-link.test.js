@@ -1,15 +1,14 @@
-import {canOfferFullAccessFor, loadLinkedExtensions} from '../../src/lib/extension-link.js';
+import {canOfferFullAccessFor, loadLinkedExtensions, offersFullAccess} from '../../src/lib/extension-link.js';
 import isTrustedExtensionUrl, {isRoturScratchExtensionUrl} from '../../src/lib/trusted-extension.js';
 
-const makeManager = ({mode = 'iframe', loaded = false, retry = true, failures = 1, message = 'Script error.'} = {}) => {
+const makeManager = ({mode = 'iframe', loaded = false, failures = 1, message = 'Script error.'} = {}) => {
     let left = failures;
     return {
         loadExtensionURL: jest.fn(() => (left-- > 0 ? Promise.reject(new Error(message)) : Promise.resolve())),
         isExtensionURLLoaded: jest.fn(() => loaded),
         securityManager: {
             getSandboxMode: jest.fn(() => Promise.resolve(mode)),
-            canLoadExtensionFromProject: jest.fn(() => Promise.resolve(true)),
-            canRetryUnsandboxed: jest.fn(() => Promise.resolve(retry))
+            canLoadExtensionFromProject: jest.fn(() => Promise.resolve(true))
         }
     };
 };
@@ -43,62 +42,49 @@ test('full access is only offered for https links written as the browser loads t
     expect(canOfferFullAccessFor('patching')).toBe(false);
 });
 
-test('a link can not load an extension that runs project code without asking', async () => {
+test('a link can not load an extension that runs project code', async () => {
     const linked = 'https://extensions.mistium.com/featured/EvalPlus.js?1';
     const manager = makeManager({mode: 'unsandboxed', failures: 0});
     manager.securityManager.canLoadExtensionFromProject.mockResolvedValue(false);
-    await loadLinkedExtensions([linked, url], {manager, mayAskFullAccess: true, onError: jest.fn()});
-    expect(manager.securityManager.canLoadExtensionFromProject.mock.calls).toEqual([[linked]]);
+    const onNeedsFullAccess = jest.fn();
+    await loadLinkedExtensions([linked, 'patching', url], {manager, onNeedsFullAccess, onError: jest.fn()});
+    expect(manager.securityManager.canLoadExtensionFromProject.mock.calls)
+        .toEqual([[linked, {fromLink: true}], ['builtin:patching', {fromLink: true}]]);
     expect(manager.loadExtensionURL.mock.calls).toEqual([[url]]);
+    expect(onNeedsFullAccess.mock.calls).toEqual([[linked], ['builtin:patching']]);
 });
 
-test('an extension that fails in the sandbox loads again after the person allows full access', async () => {
+test('an extension that fails in the sandbox is left off and offered, not reported', async () => {
     const manager = makeManager();
     const onError = jest.fn();
-    await loadLinkedExtensions([url], {manager, mayAskFullAccess: true, onError});
-    expect(manager.securityManager.canRetryUnsandboxed).toHaveBeenCalledWith(url);
-    expect(manager.loadExtensionURL).toHaveBeenCalledTimes(2);
+    const onNeedsFullAccess = jest.fn();
+    await loadLinkedExtensions([url, url], {manager, onNeedsFullAccess, onError});
+    expect(onNeedsFullAccess.mock.calls).toEqual([[url]]);
+    expect(manager.loadExtensionURL).toHaveBeenCalledTimes(1);
     expect(onError).not.toHaveBeenCalled();
 });
 
-test('saying no, or a second failure, reports the extension once', async () => {
-    const declined = makeManager({retry: false});
-    const onDeclined = jest.fn();
-    await loadLinkedExtensions([url], {manager: declined, mayAskFullAccess: true, onError: onDeclined});
-    expect(declined.loadExtensionURL).toHaveBeenCalledTimes(1);
-    expect(onDeclined).toHaveBeenCalledTimes(1);
-
-    const broken = makeManager({failures: 2});
-    const onBroken = jest.fn();
-    await loadLinkedExtensions([url], {manager: broken, mayAskFullAccess: true, onError: onBroken});
-    expect(broken.loadExtensionURL).toHaveBeenCalledTimes(2);
-    expect(onBroken).toHaveBeenCalledTimes(1);
-});
-
-test('nothing is offered where asking would not help or could be clicked for someone', async () => {
-    const cases = [
-        [{mayAskFullAccess: false}, {}],
-        [{mayAskFullAccess: true}, {message: 'Error in sandboxed script: x. Check the console for more information.'}],
-        [{mayAskFullAccess: true}, {message: 'Extension did not finish registering within 30 seconds: x'}],
-        [{mayAskFullAccess: true}, {mode: 'unsandboxed'}],
-        [{mayAskFullAccess: true}, {loaded: true}]
-    ];
-    for (const [options, state] of cases) {
+test('nothing is offered where full access would not help', async () => {
+    for (const state of [
+        {message: 'Error in sandboxed script: x. Check the console for more information.'},
+        {message: 'Extension did not finish registering within 30 seconds: x'},
+        {mode: 'unsandboxed'},
+        {loaded: true}
+    ]) {
         const manager = makeManager(state);
         const onError = jest.fn();
-        await loadLinkedExtensions([url], {...options, manager, onError});
-        expect(manager.securityManager.canRetryUnsandboxed).not.toHaveBeenCalled();
+        const onNeedsFullAccess = jest.fn();
+        await loadLinkedExtensions([url], {manager, onNeedsFullAccess, onError});
+        expect(onNeedsFullAccess).not.toHaveBeenCalled();
         expect(onError).toHaveBeenCalledTimes(1);
     }
 });
 
-test('a link asks at most once, and loads each extension once', async () => {
-    const manager = makeManager({failures: 3, retry: false});
-    const onError = jest.fn();
-    await loadLinkedExtensions([url, url, 'https://example.org/other.js'], {
-        manager, mayAskFullAccess: true, onError
-    });
-    expect(manager.loadExtensionURL).toHaveBeenCalledTimes(2);
-    expect(manager.securityManager.canRetryUnsandboxed).toHaveBeenCalledTimes(1);
-    expect(onError).toHaveBeenCalledTimes(2);
+test('a project extension that fails is offered full access only when that may help', () => {
+    const error = new Error('This extension must run unsandboxed.');
+    expect(offersFullAccess(url, error)).toBe(true);
+    expect(offersFullAccess('data:text/javascript,1', error)).toBe(true);
+    expect(offersFullAccess('http://example.org/x.js', error)).toBe(false);
+    expect(offersFullAccess('https://extensions.turbowarp.org/x.js', error)).toBe(false);
+    expect(offersFullAccess(url, new Error('Failed to load extension script from x'))).toBe(false);
 });

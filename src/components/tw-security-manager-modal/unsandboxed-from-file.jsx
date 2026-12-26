@@ -1,7 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import {FormattedMessage} from 'react-intl';
-import styles from './load-extension.css';
+import styles from './unsandboxed-from-file.css';
 import codeStyles from './data-url.css';
 
 const PREVIEW_LINES = 40;

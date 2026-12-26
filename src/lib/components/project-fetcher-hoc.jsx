@@ -136,7 +136,6 @@ const clearProjectSourceOnForeignLoads = vm => {
     if (!vm || vmsClearingProjectSource.has(vm)) return;
     vmsClearingProjectSource.add(vm);
     vm.addLoadProjectInterceptor((input, options, next) => {
-        projectSession(vm).canTrustProject = Boolean(options && options.mwCanTrustProject);
         const foreign = !fetchInitiatedLoad && !(options && options.mwPreserveProjectSource);
         fetchInitiatedLoad = false;
         if (foreign && !(options && options.mwSameProject)) projectSession(vm).openedFrom = null;
