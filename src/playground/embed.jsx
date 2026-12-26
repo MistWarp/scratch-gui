@@ -229,7 +229,7 @@ if (publicEmbedId && !urlParams.get('project_url')) {
 }
 
 window.addEventListener('message', event => {
-    if (!event.data || event.data.type !== 'mw:capture-stage' || !event.source) return;
+    if (!event.data || event.data.type !== 'mw:capture-stage' || event.source !== window.parent) return;
     const source = event.source;
     Promise.resolve(bundledModule0).then(({captureThumbnailDataUri}) => captureThumbnailDataUri(vm))
         .then(dataURL => {

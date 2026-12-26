@@ -439,7 +439,7 @@ describe('ProjectFetcherHOC', () => {
         storage.load = originalLoad;
     });
 
-    test('a load the fetcher did not start clears the project source and records trust', async () => {
+    test('a load the fetcher did not start clears the project source', async () => {
         const loadDirectly = jest.fn(() => Promise.resolve('loaded'));
         const vm = withLoadProjectInterceptors({loadProject: loadDirectly, quit: jest.fn()});
         mountFetcher({vm});
@@ -447,17 +447,15 @@ describe('ProjectFetcherHOC', () => {
         expect(vm._loadProjectInterceptors).toHaveLength(1);
 
         window.history.replaceState({}, '', '/editor?platform_project=1&keep=1#mw-abc');
-        await expect(vm.loadProject('kept', {mwPreserveProjectSource: true, mwCanTrustProject: true}))
+        await expect(vm.loadProject('kept', {mwPreserveProjectSource: true}))
             .resolves.toBe('loaded');
         expect(window.location.search).toBe('?platform_project=1&keep=1');
         expect(window.location.hash).toBe('#mw-abc');
-        expect(projectSession(vm).canTrustProject).toBe(true);
 
         await vm.loadProject('dropped file');
         expect(loadDirectly).toHaveBeenLastCalledWith('dropped file', {});
         expect(window.location.search).toBe('?keep=1');
         expect(window.location.hash).toBe('');
-        expect(projectSession(vm).canTrustProject).toBe(false);
     });
 
     test('when there is an id, it tries to update the store with that id', () => {

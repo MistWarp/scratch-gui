@@ -1,0 +1,53 @@
+@import "../../css/colors.css";
+@import "../../css/units.css";
+@import "../../css/z-index.css";
+
+.notice {
+    position: fixed;
+    left: 50%;
+    bottom: 1rem;
+    transform: translateX(-50%);
+    z-index: $z-index-alerts;
+    box-sizing: border-box;
+    width: min(30rem, calc(100vw - 2rem));
+    max-height: min(20rem, calc(100vh - 2rem));
+    overflow-y: auto;
+    padding: 1rem;
+    border-radius: $radius;
+    background: $ui-modal-background;
+    color: $text-primary;
+    font-size: $text-body;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.header {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+}
+
+.text {
+    flex: 1;
+    margin: 0;
+    line-height: 1.45;
+}
+
+.list {
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.25rem 0;
+}
+
+.name {
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}

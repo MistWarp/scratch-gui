@@ -62,7 +62,7 @@ describe('VMListenerHOC', () => {
                 vm={vm}
             />
         );
-        vm.emit('EXTENSION_LOAD_ERROR', {extensionID: 'fetch', url: 'https://example.com/fetch.js', error: 'failed'});
+        vm.emit('EXTENSION_LOAD_ERROR', {extensionID: 'fetch', url: 'https://example.com/fetch.js', error: 'Failed to load extension script'});
         expect(store.getActions()).toContainEqual(expect.objectContaining({
             type: 'scratch-gui/alerts/SHOW_ALERT',
             alertId: 'extensionLoadError'

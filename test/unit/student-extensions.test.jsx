@@ -4,7 +4,6 @@ import {TWSecurityManagerComponent} from '../../src/containers/tw-security-manag
 import {ExtensionLibrary} from '../../src/containers/extension-library.jsx';
 import {rememberPlatformProject} from '../../src/lib/community/publish.js';
 import {clearBlockedProjectPrompts} from '../../src/lib/project-prompt-blocking.js';
-import {projectSession} from '../../src/modules/project-session';
 
 Object.defineProperty(global, 'crypto', {value: webcrypto, configurable: true});
 Object.defineProperty(global, 'TextEncoder', {value: TextEncoder, configurable: true});
@@ -14,14 +13,13 @@ const GALLERY = 'https://extensions.turbowarp.org/Lily/Skins.js';
 const MISTIUM = 'https://extensions.mistium.com/featured/Example.js';
 const CUSTOM = 'https://example.com/tracker.js';
 
-const installSecurityManager = ({projectTrusted = false} = {}) => {
+const installSecurityManager = () => {
     const vm = {
         on: jest.fn(),
         off: jest.fn(),
         runtime: {projectName: 'Class project', on: jest.fn(), off: jest.fn()},
         extensionManager: {securityManager: {}}
     };
-    projectSession(vm).projectTrusted = projectTrusted;
     const component = new TWSecurityManagerComponent({vm, securityManager: {}});
     component.setState = jest.fn();
     component.componentDidMount();
@@ -64,6 +62,8 @@ describe('security manager for class accounts', () => {
         await expect(manager.canLoadExtensionFromProject('https://extensions.turbowarp.org/EvalPlus.js'))
             .resolves.toBe(false);
         await expect(manager.canLoadExtensionFromProject('builtin:patching')).resolves.toBe(false);
+        await expect(manager.canKeepExtension(GALLERY, {wholeProject: true})).resolves.toBe(true);
+        await expect(manager.canKeepExtension(CUSTOM, {wholeProject: true})).resolves.toBe(false);
         expect(component.setState).not.toHaveBeenCalled();
     });
 
@@ -77,21 +77,11 @@ describe('security manager for class accounts', () => {
         await expect(manager.getSandboxMode('data:text/javascript,1')).rejects.toThrow('class accounts');
     });
 
-    test('the load all bypass does not apply to students', async () => {
-        localStorage.setItem(STUDENT_KEY, '1');
-        const {manager} = installSecurityManager({projectTrusted: true});
-        await expect(manager.canFetch('https://example.com')).resolves.toBe(false);
-        await expect(manager.getSandboxMode(CUSTOM)).rejects.toThrow('class accounts');
-        await expect(manager.canLoadExtensionFromProject(CUSTOM)).resolves.toBe(false);
-    });
-
     test('everyone else keeps the normal checks', async () => {
-        const {manager} = installSecurityManager({projectTrusted: true});
-        expect(await manager.canFetch('https://example.com')).toBe(true);
-        expect(await manager.getSandboxMode(CUSTOM)).toBe('iframe');
-        const plain = installSecurityManager().manager;
-        await expect(plain.getSandboxMode(CUSTOM)).resolves.toBe('iframe');
-        await expect(plain.canFetch('https://raw.githubusercontent.com/a/b/c.json')).resolves.toBe(true);
+        const {manager} = installSecurityManager();
+        await expect(manager.canLoadExtensionFromProject(CUSTOM)).resolves.toBe(true);
+        await expect(manager.getSandboxMode(CUSTOM)).resolves.toBe('iframe');
+        await expect(manager.canFetch('https://example.com')).resolves.toBe(true);
     });
 });
 

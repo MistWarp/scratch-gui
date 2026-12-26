@@ -201,6 +201,7 @@ class CollabService extends Emitter {
         session.on('admitted', ({created}) => {
             this.isConnected = true;
             if (created) this._provideAssets();
+            if (created) this._refuseSharedCode();
             if (this._admitted) return;
             this._admitted = true;
             this.emit(created ? 'room-created' : 'join-approved', {roomId: this.roomId, hostId: session.hostId});
@@ -342,6 +343,16 @@ class CollabService extends Emitter {
         }
     }
 
+    async _refuseSharedCode () {
+        const manager = this.vm.extensionManager;
+        try {
+            await this.vm.checkIncomingCode(manager._loadedExtensions.keys());
+        } catch (error) {
+            log.warn('Could not check the extensions of the live project', error);
+        }
+        manager.setProjectCodeAllowed(false);
+    }
+
     _queueProject (base) {
         const session = this._session;
         const token = ++this._loadToken;
@@ -389,6 +400,8 @@ class CollabService extends Emitter {
             if (!active()) return;
             if (!scope) detachWorkspace(vm);
             adoptBase(vm, base, editing);
+            await this._refuseSharedCode();
+            if (!active()) return;
             this._bridge.resume();
             vm.emitTargetsUpdate(false);
             vm.emitWorkspaceUpdate();
