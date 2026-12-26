@@ -36,6 +36,12 @@ describe('the player\'s page rule', () => {
         expect(attributes).toEqual({});
     });
 
+    test('lets the player load stored files from both asset addresses', () => {
+        const policy = playerPolicy(RELAY, 'https://mistwarp.org');
+        expect(policy).toContain('https://mwassets.mistium.com/assets/');
+        expect(policy).toContain('https://assets.mistwarp.org/assets/');
+    });
+
     test('locks the player to the relay and MistWarp files', async () => {
         const response = await load('/embed', {PLAYER_RELAY_URL: RELAY});
         const policy = response.headers.get('content-security-policy');
