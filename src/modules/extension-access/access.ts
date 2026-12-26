@@ -31,7 +31,7 @@ export const createExtensionAccess = (): ExtensionAccess => {
         },
         withhold: ({url, name = null, fromLink = false}) => {
             const existing = entries.find(entry => entry.url === url);
-            if (existing && (existing.fromLink || !fromLink)) return;
+            if (existing && (fromLink || !existing.fromLink)) return;
             update([...entries.filter(entry => entry !== existing), {url, name, fromLink}]);
         },
         isWithheld,
@@ -73,6 +73,7 @@ export const chooseExtension = (vm: CodeHost, url: string, {live = false} = {}):
         access.remind();
         return false;
     }
-    if (isProjectCode && !live) vm.extensionManager.setProjectCodeAllowed(true);
+    if (isProjectCode && live) access.withhold({url: PROJECT_CODE});
+    else if (isProjectCode) vm.extensionManager.setProjectCodeAllowed(true);
     return true;
 };

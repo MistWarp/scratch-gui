@@ -23,13 +23,13 @@ describe('withheld extensions', () => {
         expect(listener).toHaveBeenCalledTimes(4);
     });
 
-    test('one that a link also asked for outlives the project load', () => {
+    test('one the project wants is never described as coming from the link', () => {
         const access = createExtensionAccess();
-        access.withhold({url: 'a', name: 'A'});
         access.withhold({url: 'a', fromLink: true});
-        access.withhold({url: 'a'});
-        access.beginProject();
-        expect(access.withheld()).toEqual([{url: 'a', name: null, fromLink: true}]);
+        access.withhold({url: 'a', name: 'A'});
+        expect(access.withheld()).toEqual([{url: 'a', name: 'A', fromLink: false}]);
+        access.withhold({url: 'a', fromLink: true});
+        expect(access.withheld()).toEqual([{url: 'a', name: 'A', fromLink: false}]);
     });
 
     test('belongs to one VM', () => {
@@ -65,6 +65,7 @@ describe('extensions someone picks themselves', () => {
         const vm = makeVM();
         expect(chooseExtension(vm, 'patching', {live: true})).toBe(true);
         expect(vm.extensionManager.setProjectCodeAllowed).not.toHaveBeenCalled();
+        expect(extensionAccess(vm).isWithheld(PROJECT_CODE)).toBe(true);
     });
 });
 
