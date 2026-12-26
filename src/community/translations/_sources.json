@@ -1,6 +1,6 @@
 {
   "a11y.skip": [
-    "src/community/App.jsx:242"
+    "src/community/App.jsx:244"
   ],
   "This is taking too long. Try again.": [
     "src/community/api-errors.js:27"
@@ -417,7 +417,7 @@
     "src/community/pages/Classroom.jsx:93",
     "src/community/pages/Classroom.jsx:348",
     "src/community/pages/ManageSpace.jsx:806",
-    "src/community/pages/MyStuff.jsx:1313",
+    "src/community/pages/MyStuff.jsx:1325",
     "src/community/pages/News.jsx:309",
     "src/community/pages/PullRequest.jsx:918",
     "src/community/pages/Roadmap.jsx:534",
@@ -1278,8 +1278,8 @@
     "src/community/components/CommentThread.jsx:1187",
     "src/community/components/NewsItem.jsx:132",
     "src/community/pages/ManageSpace.jsx:830",
-    "src/community/pages/MyStuff.jsx:1340",
-    "src/community/pages/MyStuff.jsx:1356",
+    "src/community/pages/MyStuff.jsx:1352",
+    "src/community/pages/MyStuff.jsx:1368",
     "src/community/pages/Settings.jsx:1007",
     "src/community/pages/Settings.jsx:1022",
     "src/community/pages/Theme.jsx:219",
@@ -1481,7 +1481,8 @@
     "src/community/components/NavBar.jsx:677",
     "src/community/components/NavBar.jsx:783",
     "src/community/components/NavBar.jsx:785",
-    "src/community/pages/MyStuff.jsx:1277",
+    "src/community/pages/MyStuff.jsx:1160",
+    "src/community/pages/MyStuff.jsx:1289",
     "src/community/pages/manage/ManageHeader.jsx:24",
     "src/community/site-pages.js:27"
   ],
@@ -1828,6 +1829,7 @@
   ],
   "Sign in": [
     "src/community/components/HomeHero.jsx:137",
+    "src/community/components/MyStuffThemes.jsx:252",
     "src/community/components/NavBar.jsx:705",
     "src/community/components/NavBar.jsx:707",
     "src/community/components/NavBar.jsx:788",
@@ -1845,7 +1847,7 @@
     "src/community/components/NavBar.jsx:599",
     "src/community/components/NavBar.jsx:759",
     "src/community/components/NavBar.jsx:761",
-    "src/community/pages/MyStuff.jsx:1297"
+    "src/community/pages/MyStuff.jsx:1309"
   ],
   "Continue editing": [
     "src/community/components/HomeHero.jsx:174",
@@ -2058,7 +2060,8 @@
     "src/community/pages/Random.jsx:56",
     "src/community/pages/Settings.jsx:729",
     "src/community/pages/Settings.jsx:791",
-    "src/community/pages/Spaces.jsx:347"
+    "src/community/pages/Spaces.jsx:347",
+    "src/community/pages/ThemeImport.jsx:171"
   ],
   "Could not check who is online. Retrying…": [
     "src/community/components/LiveProjectSession.jsx:47"
@@ -2133,7 +2136,7 @@
   ],
   "Your library is empty": [
     "src/community/components/MyStuffLibrary.jsx:118",
-    "src/community/components/MyStuffThemes.jsx:160"
+    "src/community/components/MyStuffThemes.jsx:171"
   ],
   "Find projects on Explore": [
     "src/community/components/MyStuffLibrary.jsx:119"
@@ -2147,12 +2150,12 @@
   "1 project": [
     "src/community/components/MyStuffLibrary.jsx:133",
     "src/community/components/SharedProjects.jsx:101",
-    "src/community/pages/MyStuff.jsx:1241"
+    "src/community/pages/MyStuff.jsx:1253"
   ],
   "{value1} projects": [
     "src/community/components/MyStuffLibrary.jsx:134",
     "src/community/components/SharedProjects.jsx:102",
-    "src/community/pages/MyStuff.jsx:1241"
+    "src/community/pages/MyStuff.jsx:1253"
   ],
   "{value1}{value2}% on the week before": [
     "src/community/components/MyStuffOverview.jsx:46"
@@ -2288,7 +2291,7 @@
     "src/community/components/MyStuffProjects.jsx:99",
     "src/community/components/ProjectBranches.jsx:115",
     "src/community/pages/ClassroomStudent.jsx:121",
-    "src/community/pages/MyStuff.jsx:1003",
+    "src/community/pages/MyStuff.jsx:1007",
     "src/community/pages/manage/ManageHeader.jsx:47",
     "src/community/pages/project/HistoryList.jsx:139",
     "src/community/pages/project/ProjectStage.jsx:39"
@@ -2338,8 +2341,8 @@
   ],
   "Upload .sb3": [
     "src/community/components/MyStuffProjects.jsx:210",
-    "src/community/pages/MyStuff.jsx:1291",
-    "src/community/pages/MyStuff.jsx:1294"
+    "src/community/pages/MyStuff.jsx:1303",
+    "src/community/pages/MyStuff.jsx:1306"
   ],
   "You have not created any projects yet.": [
     "src/community/components/MyStuffProjects.jsx:214"
@@ -2590,30 +2593,30 @@
     "src/community/components/MyStuffStorage.jsx:254"
   ],
   "Local library": [
-    "src/community/components/MyStuffThemes.jsx:53"
+    "src/community/components/MyStuffThemes.jsx:61"
   ],
   "Published on Scratch Theme": [
-    "src/community/components/MyStuffThemes.jsx:54"
+    "src/community/components/MyStuffThemes.jsx:62"
   ],
   "Could not remove this theme.": [
-    "src/community/components/MyStuffThemes.jsx:116"
+    "src/community/components/MyStuffThemes.jsx:124"
   ],
   "In use on this device": [
-    "src/community/components/MyStuffThemes.jsx:132"
+    "src/community/components/MyStuffThemes.jsx:143"
   ],
   "Saved on this device": [
-    "src/community/components/MyStuffThemes.jsx:133"
+    "src/community/components/MyStuffThemes.jsx:144"
   ],
   "Applied": [
-    "src/community/components/MyStuffThemes.jsx:142"
+    "src/community/components/MyStuffThemes.jsx:153"
   ],
   "Apply": [
-    "src/community/components/MyStuffThemes.jsx:142",
+    "src/community/components/MyStuffThemes.jsx:153",
     "src/community/pages/Profile.jsx:935",
     "src/community/pages/admin/UserDetailCard.jsx:629"
   ],
   "Remove {value1}": [
-    "src/community/components/MyStuffThemes.jsx:146",
+    "src/community/components/MyStuffThemes.jsx:157",
     "src/community/components/classroom/ClassSettings.jsx:266",
     "src/community/pages/ClassroomSchool.jsx:96",
     "src/community/pages/Commit.jsx:542",
@@ -2621,62 +2624,69 @@
     "src/community/pages/manage/TeamTab.jsx:69"
   ],
   "Create a theme": [
-    "src/community/components/MyStuffThemes.jsx:165"
+    "src/community/components/MyStuffThemes.jsx:176"
   ],
   "Browse themes": [
-    "src/community/components/MyStuffThemes.jsx:167",
-    "src/community/components/MyStuffThemes.jsx:215",
+    "src/community/components/MyStuffThemes.jsx:178",
+    "src/community/components/MyStuffThemes.jsx:226",
+    "src/community/pages/ThemeImport.jsx:174",
     "src/community/pages/Themes.jsx:177"
   ],
   "Save a theme from Scratch Theme or create one in Theme settings.": [
-    "src/community/components/MyStuffThemes.jsx:171"
+    "src/community/components/MyStuffThemes.jsx:182"
   ],
   "Could not load your published themes.": [
-    "src/community/components/MyStuffThemes.jsx:177"
+    "src/community/components/MyStuffThemes.jsx:188"
   ],
   "Loading published themes…": [
-    "src/community/components/MyStuffThemes.jsx:181"
+    "src/community/components/MyStuffThemes.jsx:192"
   ],
   "Your themes": [
-    "src/community/components/MyStuffThemes.jsx:186"
+    "src/community/components/MyStuffThemes.jsx:197"
   ],
   "You have not published a theme yet": [
-    "src/community/components/MyStuffThemes.jsx:194"
+    "src/community/components/MyStuffThemes.jsx:205"
   ],
   "Publish a theme": [
-    "src/community/components/MyStuffThemes.jsx:198",
+    "src/community/components/MyStuffThemes.jsx:209",
     "src/community/pages/Themes.jsx:216"
   ],
   "Share your current theme with the Scratch Theme community.": [
-    "src/community/components/MyStuffThemes.jsx:202"
+    "src/community/components/MyStuffThemes.jsx:213"
   ],
   "Themes": [
-    "src/community/components/MyStuffThemes.jsx:210",
+    "src/community/components/MyStuffThemes.jsx:221",
     "src/community/components/NavBar.jsx:109",
     "src/community/pages/MyStuff.jsx:227",
     "src/community/pages/Profile.jsx:798",
     "src/community/site-sections.js:95"
   ],
   "Your saved themes live here. Discover more on Scratch Theme.": [
-    "src/community/components/MyStuffThemes.jsx:211"
+    "src/community/components/MyStuffThemes.jsx:222"
   ],
   "Edit library": [
-    "src/community/components/MyStuffThemes.jsx:214"
+    "src/community/components/MyStuffThemes.jsx:225"
   ],
-  "Theme library sections": [
-    "src/community/components/MyStuffThemes.jsx:224"
-  ],
-  "Remove saved theme?": [
+  "\"{name}\" is in your library. Choose Apply to use it.": [
     "src/community/components/MyStuffThemes.jsx:232"
   ],
+  "Theme library sections": [
+    "src/community/components/MyStuffThemes.jsx:242"
+  ],
+  "These themes are saved on this device. Sign in to keep them on your account.": [
+    "src/community/components/MyStuffThemes.jsx:255"
+  ],
+  "Remove saved theme?": [
+    "src/community/components/MyStuffThemes.jsx:264"
+  ],
   "Remove theme": [
-    "src/community/components/MyStuffThemes.jsx:233"
+    "src/community/components/MyStuffThemes.jsx:265"
   ],
   "\"{value1}\" is active. Removing it will switch MistWarp to its fallback theme.": [
-    "src/community/components/MyStuffThemes.jsx:239"
+    "src/community/components/MyStuffThemes.jsx:271"
   ],
   "\"{value1}\" will be removed from this device.": [
-    "src/community/components/MyStuffThemes.jsx:242"
+    "src/community/components/MyStuffThemes.jsx:274"
   ],
   "Could not load Trash.": [
     "src/community/components/MyStuffTrash.jsx:19"
@@ -2699,7 +2709,7 @@
   ],
   "Delete forever": [
     "src/community/components/MyStuffTrash.jsx:48",
-    "src/community/pages/MyStuff.jsx:1354"
+    "src/community/pages/MyStuff.jsx:1366"
   ],
   "No deleted projects": [
     "src/community/components/MyStuffTrash.jsx:56"
@@ -3995,7 +4005,8 @@
   ],
   "Not now": [
     "src/community/components/RoturConsentModal.jsx:33",
-    "src/community/components/RoturConsentModal.jsx:70"
+    "src/community/components/RoturConsentModal.jsx:70",
+    "src/community/pages/ThemeImport.jsx:46"
   ],
   "Allow all": [
     "src/community/components/RoturConsentModal.jsx:34"
@@ -5316,7 +5327,7 @@
   "My projects": [
     "src/community/components/classroom/StudentHome.jsx:207",
     "src/community/pages/MyStuff.jsx:222",
-    "src/community/pages/MyStuff.jsx:1238"
+    "src/community/pages/MyStuff.jsx:1250"
   ],
   "Edited {value1}.": [
     "src/community/components/classroom/StudentHome.jsx:216",
@@ -6140,7 +6151,8 @@
     "src/community/pages/Bounty.jsx:135",
     "src/community/pages/RemixTree.jsx:60",
     "src/community/pages/RemixTree.jsx:268",
-    "src/community/pages/Theme.jsx:198"
+    "src/community/pages/Theme.jsx:198",
+    "src/community/pages/ThemeImport.jsx:89"
   ],
   "Project unavailable": [
     "src/community/pages/Bounties.jsx:116",
@@ -7681,7 +7693,7 @@
   ],
   "Uploading…": [
     "src/community/pages/ManageSpace.jsx:669",
-    "src/community/pages/MyStuff.jsx:1289",
+    "src/community/pages/MyStuff.jsx:1301",
     "src/community/pages/manage/DetailsTab.jsx:83"
   ],
   "Choose image": [
@@ -7959,7 +7971,7 @@
   ],
   "Accepting…": [
     "src/community/pages/MyStuff.jsx:198",
-    "src/community/pages/MyStuff.jsx:1318"
+    "src/community/pages/MyStuff.jsx:1330"
   ],
   "Accept v{value1}": [
     "src/community/pages/MyStuff.jsx:200"
@@ -7974,74 +7986,74 @@
     "src/community/pages/MyStuff.jsx:231"
   ],
   "My stuff sections": [
-    "src/community/pages/MyStuff.jsx:264",
-    "src/community/pages/MyStuff.jsx:285"
+    "src/community/pages/MyStuff.jsx:265",
+    "src/community/pages/MyStuff.jsx:286"
   ],
   "Restored “{value1}”.": [
-    "src/community/pages/MyStuff.jsx:615"
+    "src/community/pages/MyStuff.jsx:619"
   ],
   "Restored {value1} projects.": [
-    "src/community/pages/MyStuff.jsx:616"
+    "src/community/pages/MyStuff.jsx:620"
   ],
   "Deleted “{value1}” forever.": [
-    "src/community/pages/MyStuff.jsx:635"
+    "src/community/pages/MyStuff.jsx:639"
   ],
   "Deleted {value1} projects forever.": [
-    "src/community/pages/MyStuff.jsx:670"
+    "src/community/pages/MyStuff.jsx:674"
   ],
   "“{value1}” shows in your public library again.": [
-    "src/community/pages/MyStuff.jsx:794"
+    "src/community/pages/MyStuff.jsx:798"
   ],
   "“{value1}” is hidden from your public library.": [
-    "src/community/pages/MyStuff.jsx:795"
+    "src/community/pages/MyStuff.jsx:799"
   ],
   "Removed “{value1}” from your library.": [
-    "src/community/pages/MyStuff.jsx:820"
+    "src/community/pages/MyStuff.jsx:824"
   ],
   "Put “{value1}” back in your library.": [
-    "src/community/pages/MyStuff.jsx:827"
+    "src/community/pages/MyStuff.jsx:831"
   ],
   "Shared “{value1}”. Anyone can find and play it now.": [
-    "src/community/pages/MyStuff.jsx:870"
+    "src/community/pages/MyStuff.jsx:874"
   ],
   "Unshared “{value1}”. It is a draft again.": [
-    "src/community/pages/MyStuff.jsx:871"
+    "src/community/pages/MyStuff.jsx:875"
   ],
   "Moved {value1} of {value2} projects to Trash. {value3}": [
-    "src/community/pages/MyStuff.jsx:918"
+    "src/community/pages/MyStuff.jsx:922"
   ],
   "Moved “{value1}” to Trash.": [
-    "src/community/pages/MyStuff.jsx:927"
+    "src/community/pages/MyStuff.jsx:931"
   ],
   "Moved {value1} projects to Trash.": [
-    "src/community/pages/MyStuff.jsx:928"
+    "src/community/pages/MyStuff.jsx:932"
   ],
   "“{value1}” is featured on your profile.": [
-    "src/community/pages/MyStuff.jsx:954"
+    "src/community/pages/MyStuff.jsx:958"
   ],
   "“{value1}” is no longer featured on your profile.": [
-    "src/community/pages/MyStuff.jsx:955"
+    "src/community/pages/MyStuff.jsx:959"
   ],
   "Uploaded “{value1}”. It stays a draft until you share it.": [
-    "src/community/pages/MyStuff.jsx:1002"
+    "src/community/pages/MyStuff.jsx:1006"
   ],
   "Sign in to see your projects.": [
-    "src/community/pages/MyStuff.jsx:1156"
+    "src/community/pages/MyStuff.jsx:1168"
   ],
   "Upload agreement v{value1}": [
-    "src/community/pages/MyStuff.jsx:1305"
+    "src/community/pages/MyStuff.jsx:1317"
   ],
   "Accept v{value1} & upload": [
-    "src/community/pages/MyStuff.jsx:1320"
+    "src/community/pages/MyStuff.jsx:1332"
   ],
   "You must accept this agreement before you can upload projects.": [
-    "src/community/pages/MyStuff.jsx:1329"
+    "src/community/pages/MyStuff.jsx:1341"
   ],
   "Empty Trash?": [
-    "src/community/pages/MyStuff.jsx:1353"
+    "src/community/pages/MyStuff.jsx:1365"
   ],
   "Permanently delete {value1} projects in the trash? This cannot be undone.": [
-    "src/community/pages/MyStuff.jsx:1363"
+    "src/community/pages/MyStuff.jsx:1375"
   ],
   "Add at least two poll options.": [
     "src/community/pages/News.jsx:117"
@@ -10108,10 +10120,12 @@
     "src/community/pages/Theme.jsx:168"
   ],
   "Loading theme…": [
-    "src/community/pages/Theme.jsx:182"
+    "src/community/pages/Theme.jsx:182",
+    "src/community/pages/ThemeImport.jsx:201"
   ],
   "{value1} theme preview": [
-    "src/community/pages/Theme.jsx:193"
+    "src/community/pages/Theme.jsx:193",
+    "src/community/pages/ThemeImport.jsx:85"
   ],
   "No description provided.": [
     "src/community/pages/Theme.jsx:199"
@@ -10154,6 +10168,72 @@
   ],
   "Edit theme details": [
     "src/community/pages/Theme.jsx:230"
+  ],
+  "You are offline. Connect to the internet and try again.": [
+    "src/community/pages/ThemeImport.jsx:25"
+  ],
+  "This theme is no longer there. Its creator may have removed it.": [
+    "src/community/pages/ThemeImport.jsx:26"
+  ],
+  "This file is too large to be a theme.": [
+    "src/community/pages/ThemeImport.jsx:27"
+  ],
+  "This link leads to a file that is not a MistWarp theme.": [
+    "src/community/pages/ThemeImport.jsx:28"
+  ],
+  "Student accounts cannot open themes from other sites.": [
+    "src/community/pages/ThemeImport.jsx:29"
+  ],
+  "This theme link is broken. Go back and copy the whole address.": [
+    "src/community/pages/ThemeImport.jsx:30"
+  ],
+  "Could not download this theme. The site may be down, or it may not allow MistWarp to open its files.": [
+    "src/community/pages/ThemeImport.jsx:31"
+  ],
+  "This theme also has a wallpaper and fonts from other sites. They are not shown here, and load after you add the theme.": [
+    "src/community/pages/ThemeImport.jsx:37"
+  ],
+  "This theme also has a wallpaper from another site. It is not shown here, and loads after you add the theme.": [
+    "src/community/pages/ThemeImport.jsx:39"
+  ],
+  "This theme also has fonts from Google Fonts. They are not shown here, and load after you add the theme.": [
+    "src/community/pages/ThemeImport.jsx:40"
+  ],
+  "Could not save this theme on this device. Your browser storage may be full or turned off.": [
+    "src/community/pages/ThemeImport.jsx:67"
+  ],
+  "This theme is already in your library as \"{name}\".": [
+    "src/community/pages/ThemeImport.jsx:73"
+  ],
+  "Your library has a different version of this theme, \"{name}\". Adding this one keeps both.": [
+    "src/community/pages/ThemeImport.jsx:75"
+  ],
+  "Your library is full. Remove a theme you no longer use, then come back to add this one.": [
+    "src/community/pages/ThemeImport.jsx:95"
+  ],
+  "Add to library": [
+    "src/community/pages/ThemeImport.jsx:102"
+  ],
+  "Open library": [
+    "src/community/pages/ThemeImport.jsx:111"
+  ],
+  "You are looking at a preview. Your own theme comes back when you leave this page.": [
+    "src/community/pages/ThemeImport.jsx:117"
+  ],
+  "Could not open this theme": [
+    "src/community/pages/ThemeImport.jsx:166"
+  ],
+  "Download a theme from {host}?": [
+    "src/community/pages/ThemeImport.jsx:185"
+  ],
+  "Download theme": [
+    "src/community/pages/ThemeImport.jsx:189"
+  ],
+  "This link leads to a site that is not part of MistWarp. Only continue if you trust it.": [
+    "src/community/pages/ThemeImport.jsx:195"
+  ],
+  "Add a theme": [
+    "src/community/pages/ThemeImport.jsx:207"
   ],
   "Most liked": [
     "src/community/pages/Themes.jsx:22"

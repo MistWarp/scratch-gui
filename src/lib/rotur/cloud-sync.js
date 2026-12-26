@@ -22,14 +22,18 @@ import {
     applyRoturSettingsSnapshot,
     subscribeRoturSettings
 } from './settings.js';
+import {customThemeManager} from '../themes/custom-themes.js';
 import {local as localStore} from '../../modules/storage';
+import {hasSameLook} from '../../modules/theme-import';
 
 let suppressPush = false;
 let pushTimer = null;
 let pushChain = Promise.resolve();
+let pushCount = 0;
 
 const USERNAME_OVERRIDE_KEY = 'tw:username-override';
 const DIRTY_KEY = 'tw:settings-dirty';
+const NEW_THEMES_KEY = 'tw:custom-themes-new';
 
 const MENU_BAR_PARTS = ['order', 'hidden', 'accent', 'text', 'compactSave', 'features'];
 const SECTIONS = [
@@ -94,6 +98,18 @@ const clearPushed = pushed => {
     return dirty;
 };
 
+const readNewThemes = () => {
+    const uuids = localStore.readJSON(NEW_THEMES_KEY, []);
+    return Array.isArray(uuids) ? uuids.filter(uuid => typeof uuid === 'string') : [];
+};
+
+const writeNewThemes = uuids => {
+    if (uuids.length) localStore.writeJSON(NEW_THEMES_KEY, uuids);
+    else localStore.remove(NEW_THEMES_KEY);
+};
+
+const clearNewThemes = pushed => writeNewThemes(readNewThemes().filter(uuid => !pushed.includes(uuid)));
+
 const isDirty = () => Object.keys(readDirty()).length > 0;
 
 const getUsernameOverride = () => localStore.readString(USERNAME_OVERRIDE_KEY) || null;
@@ -136,6 +152,35 @@ const collectLocalSnapshot = () => {
     };
 };
 
+const isSameTheme = (first, second) => {
+    if (first.uuid === second.uuid) return true;
+    const sameOrigin = first.sourceId ? first.sourceId === second.sourceId : first.name === second.name;
+    return sameOrigin && hasSameLook(first, second);
+};
+
+const withFreeName = (theme, themes) => {
+    const taken = new Set(themes.map(({name}) => name));
+    let name = theme.name;
+    for (let number = 2; taken.has(name); number++) name = `${theme.name} (${number})`;
+    return name === theme.name ? theme : {...theme, name};
+};
+
+const withNewThemes = snapshot => {
+    if (!isObject(snapshot) || !Array.isArray(snapshot.customThemes)) return snapshot;
+    const added = readNewThemes();
+    const customThemes = snapshot.customThemes.filter(isObject);
+    const local = collectLocalSnapshot();
+    const inUse = isObject(local.theme) ? local.theme.customThemeUuid : null;
+    const isSaved = theme => customThemes.some(saved => (theme.uuid === inUse ?
+        saved.uuid === theme.uuid :
+        isSameTheme(theme, saved)));
+    for (const theme of local.customThemes) {
+        if (!isObject(theme) || !added.includes(theme.uuid)) continue;
+        if (!isSaved(theme)) customThemes.push(withFreeName(theme, customThemes));
+    }
+    return {...snapshot, customThemes};
+};
+
 const applySnapshotLocally = snapshot => {
     if (!snapshot || typeof snapshot !== 'object') return;
     suppressPush = true;
@@ -150,6 +195,7 @@ const applySnapshotLocally = snapshot => {
                 'tw:custom-themes',
                 snapshot.customThemes.length === 0 ? null : snapshot.customThemes
             );
+            customThemeManager.loadCustomThemes(true);
         }
         if (snapshot.settings && typeof snapshot.settings === 'object') {
             if (snapshot.settings.rotur) {
@@ -241,22 +287,28 @@ const pushToCloud = () => {
         const session = signedInAs();
         if (suppressPush || !session) return NOT_APPLIED;
         let pushed = readDirty();
+        let added = readNewThemes();
         try {
             let cloud = null;
             if (dirtySections(pushed) !== ALL) {
                 cloud = await cloudSnapshot();
                 pushed = readDirty();
+                added = readNewThemes();
             }
             const sections = dirtySections(pushed);
             const seeding = emptySnapshot(cloud);
-            if (sections !== ALL && sections.length === 0 && !seeding) return {ok: true, applied: false};
-            const merged = mergeSnapshot(cloud, collectLocalSnapshot(), sections);
+            if (sections !== ALL && sections.length === 0 && added.length === 0 && !seeding) {
+                return {ok: true, applied: false};
+            }
+            const merged = mergeSnapshot(withNewThemes(cloud), collectLocalSnapshot(), sections);
             await request('/me/settings', {method: 'PUT', body: merged});
+            pushCount += 1;
             const remaining = dirtySections(clearPushed(pushed));
+            clearNewThemes(added);
             if (sections === ALL || seeding || remaining === ALL || signedInAs() !== session) {
                 return {ok: true, applied: false};
             }
-            applySnapshotLocally(mergeSnapshot(merged, collectLocalSnapshot(), remaining));
+            applySnapshotLocally(mergeSnapshot(withNewThemes(merged), collectLocalSnapshot(), remaining));
             return {ok: true, applied: true};
         } catch (e) {
             // eslint-disable-next-line no-console
@@ -274,8 +326,11 @@ const pullFromCloud = async () => {
 
     let snapshot;
     try {
-        const response = await request('/me/settings', {cache: false});
-        snapshot = response.settings;
+        let pushesBefore;
+        do {
+            pushesBefore = pushCount;
+            snapshot = await cloudSnapshot();
+        } while (pushesBefore !== pushCount);
     } catch (e) {
         // eslint-disable-next-line no-console
         console.warn('[cloud-sync] Failed to load settings', e);
@@ -288,13 +343,24 @@ const pullFromCloud = async () => {
         return {applied: false};
     }
 
-    if (isDirty()) {
+    if (isDirty() || readNewThemes().length) {
         const result = await pushToCloud();
-        return {applied: Boolean(result && result.applied)};
+        if (result.ok || isDirty() || !signedInAs()) return {applied: result.applied};
     }
 
-    applySnapshotLocally(snapshot);
+    applySnapshotLocally(withNewThemes(snapshot));
     return {applied: true};
+};
+
+const schedulePush = delay => {
+    if (pushTimer) clearTimeout(pushTimer);
+    pushTimer = setTimeout(() => {
+        pushTimer = null;
+        pushToCloud().catch(err => {
+            // eslint-disable-next-line no-console
+            console.warn('[cloud-sync] push failed', err);
+        });
+    }, delay);
 };
 
 /**
@@ -308,14 +374,12 @@ const notifyLocalChange = (sectionOrDelay, delayMs = 800) => {
     const section = typeof sectionOrDelay === 'string' ? sectionOrDelay : null;
     const delay = typeof sectionOrDelay === 'number' ? sectionOrDelay : delayMs;
     markDirty(section);
-    if (pushTimer) clearTimeout(pushTimer);
-    pushTimer = setTimeout(() => {
-        pushTimer = null;
-        pushToCloud().catch(err => {
-            // eslint-disable-next-line no-console
-            console.warn('[cloud-sync] push failed', err);
-        });
-    }, delay);
+    schedulePush(delay);
+};
+
+const notifyThemeAdded = uuid => {
+    writeNewThemes([...readNewThemes().filter(added => added !== uuid), uuid]);
+    if (!suppressPush && signedInAs()) schedulePush(800);
 };
 
 const setUsernameOverride = value => {
@@ -343,12 +407,14 @@ const onRoturLogout = () => {
         pushTimer = null;
     }
     writeDirty({});
+    writeNewThemes([]);
     localStore.remove(USERNAME_OVERRIDE_KEY);
 };
 
 export {
     mergeSnapshot,
     notifyLocalChange,
+    notifyThemeAdded,
     getUsernameOverride,
     setUsernameOverride,
     onRoturLogin,

@@ -28,9 +28,11 @@ jest.mock('../../src/lib/community/api.js', () => ({
 const {
     mergeSnapshot,
     notifyLocalChange,
+    notifyThemeAdded,
     onRoturLogin,
     onRoturLogout
 } = require('../../src/lib/rotur/cloud-sync.js');
+const {customThemeManager} = require('../../src/lib/themes/custom-themes.js');
 
 const settle = async () => {
     for (let i = 0; i < 20; i++) await Promise.resolve();
@@ -264,4 +266,127 @@ test('signing out while a push is in flight does not bring the cloud copy back',
     await release('PUT');
     await settle();
     expect(localStorage.getItem('tw:username-override')).toBeNull();
+});
+
+describe('themes added on this device', () => {
+    const saved = () => JSON.parse(localStorage.getItem('tw:custom-themes')).map(theme => theme.uuid);
+    const addSignedOut = () => {
+        mockSession = null;
+        mockCloud.customThemes = [{uuid: 'cloud', name: 'Cloud'}];
+        localStorage.setItem('tw:custom-themes', JSON.stringify([{uuid: 'old', name: 'Old'}, {uuid: 'new', name: 'New'}]));
+        notifyThemeAdded('new');
+        mockSession = 'session';
+    };
+
+    test('join the account library at sign-in without replacing it', async () => {
+        addSignedOut();
+        expect(await onRoturLogin()).toEqual({applied: true});
+        expect(mockCloud.customThemes.map(theme => theme.uuid)).toEqual(['cloud', 'new']);
+        expect(mockCloud.theme).toEqual(cloud.theme);
+        expect(saved()).toEqual(['cloud', 'new']);
+        expect(localStorage.getItem('tw:custom-themes-new')).toBeNull();
+    });
+
+    test('stay here when the push fails, and go up with the next change', async () => {
+        jest.spyOn(console, 'warn').mockImplementation(() => {});
+        addSignedOut();
+        mockHolds.fail = 'PUT';
+        expect(await onRoturLogin()).toEqual({applied: true});
+        jest.runOnlyPendingTimers();
+        expect(saved()).toEqual(['cloud', 'new']);
+        delete mockHolds.fail;
+        notifyLocalChange('theme');
+        await flush();
+        expect(mockCloud.customThemes.map(theme => theme.uuid)).toEqual(['cloud', 'new']);
+        expect(saved()).toEqual(['cloud', 'new']);
+    });
+
+    test('stay when the cloud copy could not be read', async () => {
+        jest.spyOn(console, 'warn').mockImplementation(() => {});
+        addSignedOut();
+        mockHolds.fail = 'GET';
+        expect(await onRoturLogin()).toEqual({applied: false});
+        expect(saved()).toEqual(['old', 'new']);
+        delete mockHolds.fail;
+        await onRoturLogin();
+        expect(saved()).toEqual(['cloud', 'new']);
+    });
+
+    test('are not brought back after being removed', async () => {
+        addSignedOut();
+        localStorage.setItem('tw:custom-themes', JSON.stringify([{uuid: 'old'}]));
+        await onRoturLogin();
+        expect(saved()).toEqual(['cloud']);
+    });
+
+    test('added while signed in keep themes the account gained elsewhere', async () => {
+        mockCloud.customThemes = [{uuid: 'elsewhere', name: 'Elsewhere'}];
+        localStorage.setItem('tw:custom-themes', JSON.stringify([{uuid: 'new', name: 'New'}]));
+        notifyThemeAdded('new');
+        await flush();
+        expect(saved()).toEqual(['elsewhere', 'new']);
+        expect(mockCloud.customThemes.map(theme => theme.uuid)).toEqual(['elsewhere', 'new']);
+    });
+
+    const theme = (uuid, name, changes = {}) => ({uuid, name, gui: 'dark', blocks: 'three', accent: 'blue', ...changes});
+
+    test('an edit after an add keeps themes the account gained elsewhere', async () => {
+        mockCloud.customThemes = [theme('a', 'A'), theme('b', 'B')];
+        localStorage.setItem('tw:custom-themes', JSON.stringify([theme('a', 'A')]));
+        customThemeManager.loadCustomThemes(true);
+        customThemeManager.addFromExportData(theme('', 'C'));
+        await flush();
+        customThemeManager.updateTheme('a', {description: 'Edited'});
+        await flush();
+        expect(mockCloud.customThemes.map(({name}) => name)).toEqual(['A', 'B', 'C']);
+        expect(mockCloud.customThemes[0].description).toBe('Edited');
+    });
+
+    test('added while the sign-in copy is loading stay on this device', async () => {
+        mockCloud.customThemes = [theme('a', 'A')];
+        hold('GET');
+        const signingIn = onRoturLogin();
+        await settle();
+        const resume = mockHolds.GET;
+        const before = JSON.parse(JSON.stringify(mockCloud));
+        delete mockHolds.GET;
+        localStorage.setItem('tw:custom-themes', JSON.stringify([theme('new', 'New')]));
+        notifyThemeAdded('new');
+        await flush();
+        const after = mockCloud;
+        mockCloud = before;
+        resume();
+        mockCloud = after;
+        await signingIn;
+        expect(saved()).toEqual(['a', 'new']);
+    });
+
+    test('are not doubled when the account already has them', async () => {
+        addSignedOut();
+        mockCloud.customThemes = [theme('cloud', 'Nebula', {sourceId: 'theme-1'})];
+        localStorage.setItem('tw:custom-themes', JSON.stringify([theme('new', 'Nebula', {sourceId: 'theme-1'})]));
+        await onRoturLogin();
+        expect(saved()).toEqual(['cloud']);
+    });
+
+    test('get their own name beside a different theme of the same name', async () => {
+        addSignedOut();
+        mockCloud.customThemes = [theme('cloud', 'Nebula', {sourceId: 'theme-1', gui: 'light'})];
+        localStorage.setItem('tw:custom-themes', JSON.stringify([theme('new', 'Nebula', {sourceId: 'theme-1'})]));
+        await onRoturLogin();
+        expect(mockCloud.customThemes.map(({name}) => name)).toEqual(['Nebula', 'Nebula (2)']);
+    });
+
+    test('stay when they are in use, even beside a copy the account has', async () => {
+        customThemeManager.loadCustomThemes(true);
+        const added = customThemeManager.addFromExportData(theme('', 'Nebula', {sourceId: 'theme-1'}));
+        mockCloud.customThemes = [{...added.export(), uuid: 'cloud'}];
+        localStorage.setItem('tw:theme', JSON.stringify({isCustom: true, customThemeUuid: added.uuid}));
+        notifyLocalChange('theme');
+        await flush();
+        expect(mockCloud.theme.customThemeUuid).toBe(added.uuid);
+        expect(mockCloud.customThemes.map(({uuid, name}) => [uuid, name]))
+            .toEqual([['cloud', 'Nebula'], [added.uuid, 'Nebula (2)']]);
+        expect(customThemeManager.getTheme(added.uuid)).not.toBeNull();
+    });
 });

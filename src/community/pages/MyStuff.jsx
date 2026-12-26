@@ -242,6 +242,7 @@ const normalizeMyStuffParams = params => {
     if (section === 'overview') next.delete('section');
     else next.set('section', section);
     if (section !== 'themes' || next.get('themeView') !== 'published') next.delete('themeView');
+    if (section !== 'themes') next.delete('saved');
     if (section !== 'projects' || getProjectShow(next.get('show')) === 'all') next.delete('show');
     if (section !== 'projects' || getProjectSort(next.get('sort')) === 'edited') next.delete('sort');
     next.delete('collectionView');
@@ -365,7 +366,10 @@ const MyStuff = () => {
         const next = new URLSearchParams(searchParams);
         if (nextTab === 'overview') next.delete('section');
         else next.set('section', nextTab);
-        if (nextTab !== 'themes') next.delete('themeView');
+        if (nextTab !== 'themes') {
+            next.delete('themeView');
+            next.delete('saved');
+        }
         if (nextTab !== 'projects') {
             next.delete('show');
             next.delete('sort');
@@ -1149,6 +1153,14 @@ const MyStuff = () => {
 
     if (loading) {
         return <main className={styles.page}><StatusMessage /></main>;
+    }
+    if (!user && tab === 'themes') {
+        return (
+            <main className={styles.page}>
+                <PageHeader compact className={styles.header} title={communityText('My stuff')} />
+                <MyStuffThemes onSignIn={login} />
+            </main>
+        );
     }
     if (!user) {
         return (
