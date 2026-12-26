@@ -64,7 +64,7 @@ describe('relay passes', () => {
         const key = await importKey(newSecret());
         const first = await readPass(key, (await issuePass(key, 'p123', NOW)).pass, NOW);
         const renewed = await issuePass(key, 'p123', NOW + 1000, first.id);
-        expect(renewed.expires).toBe(NOW + 1000 + (30 * 60 * 1000));
+        expect(renewed.expires).toBe(NOW + 1000 + (24 * 60 * 60 * 1000));
         expect((await readPass(key, renewed.pass, NOW + 1000)).id).toBe(first.id);
         expect((await readPass(key, (await issuePass(key, 'p123', NOW)).pass, NOW)).id).not.toBe(first.id);
     });
@@ -373,6 +373,94 @@ describe('forwarding', () => {
         const closed = await forward(incoming(), 'https://closed.example.com/', {...OPTIONS, now: NOW});
         expect(open.headers.get('access-control-allow-origin')).toBe('*');
         expect(closed.headers.get('access-control-allow-origin')).toBeNull();
+    });
+
+    describe('a stylesheet', () => {
+        const relayed = url => `https://relay.example.net/v1/r/p/https/${url.host}${url.pathname}${url.search}`;
+        const css = (body, headers) => () => new Response(body, {headers: {'content-type': 'text/css', ...headers}});
+        const load = (url, headers) => forward(new Request('https://relay.example.net/v1/r/x', {
+            headers: {'sec-fetch-dest': 'style', 'sec-fetch-mode': 'no-cors', ...headers}
+        }), url, {...OPTIONS, relayed, now: NOW});
+        const SHEET = 'https://css.example.com/a/site.css';
+
+        test('has its links sent through the relay, starting from its address after redirects', async () => {
+            sites['https://open.example.com/old.css'] = redirect('https://css.example.com/a/site.css');
+            sites[SHEET] = css('@import "more.css";a{src:url(../f.woff2);b:url(/g.png?c=1#d);c:url(//h.example/i)}', {
+                'content-length': '86', 'etag': '"a"'
+            });
+            const response = await load('https://open.example.com/old.css');
+            const start = 'https://relay.example.net/v1/r/p/https/';
+            expect(await response.text()).toBe(`@import "${start}css.example.com/a/more.css";` +
+                `a{src:url(${start}css.example.com/f.woff2);b:url(${start}css.example.com/g.png?c=1#d);` +
+                `c:url(${start}h.example/i)}`);
+            expect(response.headers.get('etag')).toBeNull();
+            expect(response.headers.get('content-length')).toBeNull();
+            expect(response.headers.get('content-security-policy')).toContain('sandbox');
+        });
+
+        test('keeps data, fragments and unusual addresses as they are', async () => {
+            const body = 'a{a:url(data:font/woff2;base64,AA==);b:url(#c);d:url("blob:null/1");e:url("https://")}';
+            sites[SHEET] = css(body);
+            expect(await (await load(SHEET)).text()).toBe(body);
+        });
+
+        test('is not changed when a project reads it or may check its integrity', async () => {
+            sites[SHEET] = css('a{b:url(/c)}', {'access-control-allow-origin': '*'});
+            const read = {'origin': 'null', 'sec-fetch-dest': 'empty', 'sec-fetch-mode': 'cors'};
+            expect(await (await load(SHEET, read)).text()).toBe('a{b:url(/c)}');
+            expect(await (await load(SHEET, {'origin': 'null', 'sec-fetch-mode': 'cors'})).text()).toBe('a{b:url(/c)}');
+            sites[SHEET] = () => new Response('url(/c)', {headers: {'content-type': 'image/png'}});
+            expect(await (await load(SHEET)).text()).toBe('url(/c)');
+        });
+
+        test('is recognised when the browser says where the page is from or sends no details', async () => {
+            sites[SHEET] = css('a{b:url(/c)}');
+            for (const headers of [{'sec-fetch-dest': 'style', 'sec-fetch-mode': 'no-cors', 'origin': 'null'}, {}]) {
+                const request = new Request('https://relay.example.net/v1/r/x', {headers});
+                const response = await forward(request, SHEET, {...OPTIONS, relayed, now: NOW});
+                expect(await response.text()).toContain('/v1/r/p/https/css.example.com/c');
+            }
+        });
+
+        test('keeps its text when it is not written in UTF-8', async () => {
+            const latin = Uint8Array.from('a{content:"\u00e9";b:url(/c)}', char => char.charCodeAt(0));
+            sites[SHEET] = css(latin, {'content-type': 'text/css; charset=iso-8859-1'});
+            const response = await load(SHEET);
+            expect(response.headers.get('content-type')).toBe('text/css; charset=utf-8');
+            expect(await response.text()).toContain('"\u00e9"');
+        });
+
+        test('is passed on unchanged when it is large, has too many links or is still compressed', async () => {
+            const loose = {...OPTIONS, relayed, maxDownload: 9e6, now: NOW};
+            const read = async (body, headers) => {
+                sites[SHEET] = css(body, headers);
+                const response = await forward(new Request('https://relay.example.net/v1/r/x'), SHEET, loose);
+                expect(await response.text()).toBe(body);
+                return response;
+            };
+            const large = 'a{b:url(/c)}'.repeat(200000);
+            await read(large);
+            await read(large, {'content-length': String(large.length)});
+            await read('url(a)'.repeat(100000));
+            await read('url(#)url(blob:)'.repeat(15000));
+            const packed = await read('a{b:url(/c)}', {'content-encoding': 'zstd', 'content-length': '12'});
+            expect(packed.headers.get('content-encoding')).toBe('zstd');
+        });
+
+        test('still respects the download limit', async () => {
+            sites[SHEET] = css('a'.repeat(1001));
+            expect(await load(SHEET).then(() => 'loaded', () => 'refused')).toBe('refused');
+            sites[SHEET] = css('a'.repeat(3e6));
+            const read = forward(new Request('https://relay.example.net/v1/r/x'), SHEET, {
+                ...OPTIONS, relayed, maxDownload: 25e5, now: NOW
+            }).then(response => response.text());
+            expect(await read.then(() => 'loaded', () => 'refused')).toBe('refused');
+            sites[SHEET] = css(new Blob(['a'.repeat(3e6)]).stream(), {'content-encoding': 'gzip', 'content-length': '3'});
+            const squeezed = forward(new Request('https://relay.example.net/v1/r/x'), SHEET, {
+                ...OPTIONS, relayed, maxDownload: 25e5, now: NOW
+            }).then(response => response.text());
+            expect(await squeezed.then(() => 'loaded', () => 'refused')).toBe('refused');
+        });
     });
 
     test('drops cookies and page-level headers from the answer', async () => {

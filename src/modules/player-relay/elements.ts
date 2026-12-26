@@ -1,5 +1,6 @@
 import {type RelayContext, rewriteNow, route} from './network';
 import {relayUrl} from './protocol';
+import {rewriteStyleUrls} from './styles';
 
 const SOURCE_ATTRIBUTES: Record<string, string[]> = {
     audio: ['src'],
@@ -29,8 +30,7 @@ const SOURCE_PROPERTIES: [string, string][] = [
 ];
 
 const EARLY_CONNECTIONS = /\b(?:dns-prefetch|preconnect|prerender)\b/gi;
-const CSS_URL = /(url\(\s*)(["']?)((?:https?:)?\/\/[^"')]+)\2(\s*\))/gi;
-const CSS_IMPORT = /(@import\s+)(["'])((?:https?:)?\/\/[^"']+)\2/gi;
+const OUTSIDE_URL = /^\s*(?:https?:)?[\\/]{2}/i;
 
 interface Rewritten {
     original: string;
@@ -171,26 +171,36 @@ const installElements = (context: RelayContext): void => {
         set(value.replace(EARLY_CONNECTIONS, ''));
     });
 
-    const rewriteStyles = (text: string): string => {
+    const rewriteStyles = (source: unknown): string => {
+        const text = String(source);
         if (!text.includes('//')) return text;
-        const rewrite = (url: string): string => {
+        return rewriteStyleUrls(text, url => {
+            if (!OUTSIDE_URL.test(url)) return null;
             const chosen = route(context, url, true);
-            return chosen.kind === 'direct' ? url : rewriteNow(context, chosen.target);
-        };
-        return text
-            .replace(CSS_URL, (match, start: string, quote: string, url: string, end: string) => (
-                `${start}${quote}${rewrite(url)}${quote}${end}`
-            ))
-            .replace(CSS_IMPORT, (match, start: string, quote: string, url: string) => (
-                `${start}${quote}${rewrite(url)}${quote}`
-            ));
+            return chosen.kind === 'direct' ? null : `${rewriteNow(context, chosen.target)}${chosen.target.hash}`;
+        });
     };
 
-    /* eslint-disable-next-line @typescript-eslint/unbound-method */
-    const {insertRule} = page.CSSStyleSheet.prototype;
-    page.CSSStyleSheet.prototype.insertRule = function (rule, index) {
-        return insertRule.call(this, rewriteStyles(rule), index);
-    };
+    /* eslint-disable @typescript-eslint/unbound-method */
+    for (const owner of [page.CSSStyleSheet, page.CSSGroupingRule]) {
+        if (typeof owner !== 'function') continue;
+        const {insertRule} = owner.prototype;
+        owner.prototype.insertRule = function (this: CSSStyleSheet & CSSGroupingRule, rule: string, index?: number) {
+            return insertRule.call(this, rewriteStyles(rule), index);
+        };
+    }
+    const sheets = page.CSSStyleSheet.prototype;
+    const {replace, replaceSync} = sheets;
+    const {attachShadow} = prototype;
+    /* eslint-enable @typescript-eslint/unbound-method */
+    if (typeof replace === 'function') {
+        sheets.replace = function (text) {
+            return replace.call(this, rewriteStyles(text));
+        };
+        sheets.replaceSync = function (text) {
+            replaceSync.call(this, rewriteStyles(text));
+        };
+    }
     if (typeof page.FontFace === 'function') {
         page.FontFace = new Proxy(page.FontFace, {
             construct: (target, [family, source, ...rest]: [string, unknown, ...unknown[]], newTarget) => (
@@ -238,7 +248,7 @@ const installElements = (context: RelayContext): void => {
         }
     };
 
-    new page.MutationObserver(changes => {
+    const observer = new page.MutationObserver(changes => {
         for (const change of changes) {
             if (change.type === 'attributes') adoptInlineStyle(change.target as Element);
             if (change.target instanceof page.HTMLStyleElement) adopt(change.target);
@@ -248,7 +258,18 @@ const installElements = (context: RelayContext): void => {
                 node.querySelectorAll(selector).forEach(adopt);
             }
         }
-    }).observe(document, {attributeFilter: ['style'], childList: true, subtree: true});
+    });
+    const observe = (root: Node): void => {
+        observer.observe(root, {attributeFilter: ['style'], childList: true, subtree: true});
+    };
+    observe(document);
+    if (typeof attachShadow === 'function') {
+        prototype.attachShadow = function (options) {
+            const root = attachShadow.call(this, options);
+            observe(root);
+            return root;
+        };
+    }
 
     page.addEventListener('error', event => {
         if (event.target instanceof page.Element && rewritten.has(event.target)) pass.check();

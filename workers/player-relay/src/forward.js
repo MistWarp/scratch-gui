@@ -1,4 +1,5 @@
 import {FINAL_URL_HEADER, HEADER_PREFIX, PLAIN_HEADERS} from '../../../src/modules/player-relay/protocol';
+import {isStylesheet, relayedStylesheet} from './stylesheet.js';
 import {parseTarget, resolvesPublicly} from './target.js';
 
 const DECODED_BY_FETCH = ['br', 'gzip'];
@@ -122,7 +123,7 @@ const returnedResponse = (response, {url, readable, maxDownload}) => {
     }
     headers.set('content-security-policy', "default-src 'none'; sandbox");
     headers.set('referrer-policy', 'no-referrer');
-    headers.append('vary', 'Origin, Sec-Fetch-Mode');
+    headers.append('vary', 'Origin, Sec-Fetch-Dest, Sec-Fetch-Mode');
     const length = Number(response.headers.get('content-length'));
     if (length > maxDownload) throw new Refused('size');
     const uncounted = !response.body || length > 0;
@@ -188,7 +189,7 @@ const siteAgrees = async (url, method, headers) => {
         (SIMPLE_METHODS.includes(method) || answer.methods.includes(method));
 };
 
-export const forward = async (request, target, {ownHost, maxDownload, maxUpload, now}) => {
+export const forward = async (request, target, {ownHost, relayed, maxDownload, maxUpload, now}) => {
     if (!METHODS.has(request.method)) throw new Refused('method');
     if (Number(request.headers.get('content-length')) > maxUpload) throw new Refused('size');
     const hasBody = !['GET', 'HEAD'].includes(request.method) && request.body;
@@ -205,7 +206,9 @@ export const forward = async (request, target, {ownHost, maxDownload, maxUpload,
         const response = await send(url, {method, headers: sent, body: payload});
         const permitted = readable && allowsPlayer(response.headers);
         if (![301, 302, 303, 307, 308].includes(response.status) || !response.headers.has('location')) {
-            return returnedResponse(response, {url, readable: permitted, maxDownload});
+            const returned = returnedResponse(response, {url, readable: permitted, maxDownload});
+            return isStylesheet(request, returned) ?
+                relayedStylesheet(returned, url, {ownHost, relayed, maxDownload}) : returned;
         }
         if (response.body) await response.body.cancel();
         if (readable && !permitted) return new Response(null, {status: 403});

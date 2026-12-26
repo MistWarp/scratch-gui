@@ -137,6 +137,15 @@ describe('player relay', () => {
         expect(style.textContent).toContain(`url(${RELAYED}example.com/d.png)`);
     });
 
+    test('rewrites style sheets a project builds in a shadow root', async () => {
+        const root = document.createElement('div').attachShadow({mode: 'open'});
+        root.innerHTML = '<style>p { background: url("https://example.com/e.svg#f"); }</style>';
+        await new Promise(resolve => {
+            setTimeout(resolve);
+        });
+        expect(root.querySelector('style')?.textContent).toContain(`url("${RELAYED}example.com/e.svg#f")`);
+    });
+
     test('drops hints that open a connection early', () => {
         const link = document.createElement('link');
         link.setAttribute('rel', 'preconnect');
