@@ -1,5 +1,5 @@
 import {describe, expect, test} from '@jest/globals';
-import warpthemeApi from '../../src/lib/warptheme-api.js';
+import scratchThemeApi from '../../src/lib/scratch-theme-api.js';
 import account from '../../src/community/api/account.js';
 import bounties from '../../src/community/api/bounties.js';
 import comments from '../../src/community/api/comments.js';
@@ -29,7 +29,7 @@ const spreadGroups = {
     stats,
     support,
     users,
-    warpthemeApi
+    scratchThemeApi
 };
 
 describe('community api resources', () => {

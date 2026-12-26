@@ -172,7 +172,7 @@ const Themes = () => {
         <main className={styles.page}>
             <ExploreHeader
                 active="themes"
-                lead={tab === 'publish' ? communityText('Share your current look with the WarpTheme community.') : communityText('Discover community-made looks for MistWarp.')}
+                lead={tab === 'publish' ? communityText('Share your current look with the Scratch Theme community.') : communityText('Discover community-made looks for MistWarp.')}
                 actions={tab === 'publish' ? (
                     <Button variant="secondary" onClick={() => setTab('browse')}><ArrowLeft size={16} />{communityText('Browse themes')}</Button>
                 ) : (
@@ -213,7 +213,7 @@ const Themes = () => {
             ) : user ? (
                 <form className={styles.publish} onSubmit={publish}>
                     {publishError ? <Notice variant="error">{publishError}</Notice> : null}
-                    <SectionHeading icon={Upload} title={communityText('Publish a theme')} lead={communityText('WarpTheme builds the marketplace preview from your theme colours.')} />
+                    <SectionHeading icon={Upload} title={communityText('Publish a theme')} lead={communityText('Scratch Theme builds the marketplace preview from your theme colours.')} />
                     <div className={styles.sourceRow}>
                         <button className={source === 'current' ? styles.sourceActive : styles.source} onClick={() => selectSource('current')} type="button"><Palette size={19} /><span><strong>{communityText('Current theme')}</strong><small>{communityText('Use the look you have applied now')}</small></span></button>
                         <button className={source === 'file' ? styles.sourceActive : styles.source} onClick={() => selectSource('file')} type="button"><FileJson size={19} /><span><strong>{communityText('Theme JSON')}</strong><small>{communityText('Upload a MistWarp theme export')}</small></span></button>
@@ -225,7 +225,7 @@ const Themes = () => {
                 </form>
             ) : (
                 <SignInPrompt onSignIn={login} title={communityText('Sign in to publish')}>
-                    {communityText('Publishing uses your Rotur account on WarpTheme.')}
+                    {communityText('Publishing uses your Rotur account on Scratch Theme.')}
                 </SignInPrompt>
             )}
         </main>

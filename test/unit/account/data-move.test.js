@@ -160,7 +160,7 @@ test('only editor settings can leave mistwarp.org, never credentials or account 
         expect(movableKey(key)).toBe(true);
     }
     for (const key of ['mw:rotur-token', 'mw:rotur-oauth', 'mw:rotur-oauth-pending', 'mw:mistwarp-session',
-        'mw:warptheme-session', 'mw:git-token', 'mw:analytics-session', 'tw:persisted_unsandboxed',
+        'mw:scratch-theme-session', 'mw:git-token', 'mw:analytics-session', 'tw:persisted_unsandboxed',
         'mw:rotur-grants', 'mw:rotur-activity-grants', 'mw:rotur-settings', 'mw:tier:mist', MOVED_KEY,
         'mw:new-access-token', 'unrelated', '__proto__']) {
         expect(movableKey(key)).toBe(false);

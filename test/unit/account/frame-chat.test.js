@@ -36,7 +36,7 @@ test('validators are only made for MistWarp and OriginChats chat servers', () =>
         `originChats-https://chats.mistwarp.org-${NONCE}x`,
         `originChats-https://evil.example-${NONCE}`,
         `originChats-wss://chats.mistwarp.org-${NONCE}`,
-        'warptheme',
+        'scratch-theme',
         'mistwarp',
         `originChats-https://chats.mistwarp.org-${'a'.repeat(400)}`,
         null,
@@ -51,7 +51,7 @@ test('a chat validator comes from the account Rotur client', async () => {
     const key = `originChats-https://chats.mistwarp.org-${NONCE}`;
     await expect(chat.validator({key})).resolves.toBe(`v:${key.length}`);
     expect(rotur.validators.generate).toHaveBeenCalledWith(key);
-    await expect(chat.validator({key: 'warptheme'})).rejects.toThrow('cannot get a validator');
+    await expect(chat.validator({key: 'scratch-theme'})).rejects.toThrow('cannot get a validator');
     expect(rotur.validators.generate).toHaveBeenCalledTimes(1);
 });
 

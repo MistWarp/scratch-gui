@@ -5,6 +5,7 @@
 
 import {Theme, GUI_MAP} from './index.js';
 import {mergeStoredAppearance} from './appearance.js';
+import {customBlockColors, customGuiColors, hasCustomColors, readCustomColors} from './custom-colors.js';
 import {local} from '../../modules/storage';
 
 const CUSTOM_THEMES_STORAGE_KEY = 'tw:custom-themes';
@@ -357,7 +358,7 @@ const solidAccent = primaryColor => ({
 class CustomTheme extends Theme {
     constructor (
         name, description, accent, gui, blocks, menuBarAlign, wallpaper, fonts, author = 'User',
-        appearance = {}, sourceId = ''
+        appearance = {}, sourceId = '', colors = null
     ) {
         // If accent is an object (custom gradient),
         // pass a default string to parent and store the custom accent separately
@@ -372,6 +373,7 @@ class CustomTheme extends Theme {
         this.author = author;
         /** @readonly */
         this.sourceId = sourceId;
+        this.colors = readCustomColors(colors);
         /** @readonly */
         this.createdAt = new Date().toISOString();
         /** @readonly */
@@ -397,11 +399,12 @@ class CustomTheme extends Theme {
             .substr(2, 9)}`;
     }
 
-    /**
-     * Override getGuiColors to handle custom accent objects
-     * @returns {object} GUI colors
-     */
     getGuiColors () {
+        const colors = this._getAccentGuiColors();
+        return Object.assign(colors, customGuiColors(this.colors, colors));
+    }
+
+    _getAccentGuiColors () {
         if (this.customAccent) {
             // Use dynamic imports to avoid circular dependency issues
             const defaultsDeep = require('lodash.defaultsdeep');
@@ -438,8 +441,19 @@ class CustomTheme extends Theme {
     _getOptions () {
         return {
             ...super._getOptions(),
-            accent: this.originalAccent || this.accent
+            accent: this.originalAccent || this.accent,
+            colors: this.colors
         };
+    }
+
+    set (what, to) {
+        if (what === 'gui' && to !== this.gui && Object.keys(this.colors.ui).length > 0) {
+            return this.set('colors', {blocks: this.colors.blocks}).set(what, to);
+        }
+        if (what === 'blocks' && to !== this.blocks && Object.keys(this.colors.blocks).length > 0) {
+            return this.set('colors', {ui: this.colors.ui}).set(what, to);
+        }
+        return super.set(what, to);
     }
 
     _create (options) {
@@ -454,17 +468,23 @@ class CustomTheme extends Theme {
             options.fonts,
             this.author,
             options.appearance,
-            this.sourceId
+            this.sourceId,
+            options.colors
         );
         theme.createdAt = this.createdAt;
         return theme;
     }
 
-    /**
-     * Override getBlockColors to handle custom accent objects
-     * @returns {object} Block colors
-     */
     getBlockColors () {
+        const colors = this._getAccentBlockColors();
+        const own = customBlockColors(this.colors, this.blocks, this._getAccentGuiColors(), colors);
+        for (const [name, value] of Object.entries(own)) {
+            colors[name] = typeof value === 'object' ? {...colors[name], ...value} : value;
+        }
+        return colors;
+    }
+
+    _getAccentBlockColors () {
         if (this.customAccent) {
             // Use dynamic imports to avoid circular dependency issues
             const defaultsDeep = require('lodash.defaultsdeep');
@@ -533,6 +553,7 @@ class CustomTheme extends Theme {
             menuBarForeground: menuBarForeground || null,
             gui: this.gui,
             blocks: this.blocks,
+            ...(hasCustomColors(this.colors) ? {colors: this.colors} : {}),
             menuBarAlign: this.menuBarAlign,
             appearance: this.appearance,
             wallpaper: this.wallpaper || {url: '', opacity: 0.3, darkness: 0, gridVisible: true, history: []},
@@ -758,7 +779,8 @@ class CustomTheme extends Theme {
                 menuBarLayout: data.menuBarLayout || null,
                 styles: data.styleSettings || null
             },
-            data.sourceId || ''
+            data.sourceId || '',
+            data.colors
         );
 
         // Preserve original UUID and creation date if available
@@ -971,7 +993,8 @@ class CustomThemeManager {
             updates.fonts || existingTheme.fonts,
             existingTheme.author,
             updates.appearance || existingTheme.appearance,
-            existingTheme.sourceId
+            updates.sourceId || existingTheme.sourceId,
+            updates.colors || existingTheme.colors
         );
 
         // Preserve original UUID and creation date
@@ -1016,7 +1039,8 @@ class CustomThemeManager {
             existingTheme.fonts,
             existingTheme.author,
             existingTheme.appearance,
-            existingTheme.sourceId
+            existingTheme.sourceId,
+            existingTheme.colors
         );
 
         // Preserve original UUID and creation date
@@ -1316,6 +1340,12 @@ class CustomThemeManager {
      * @returns {CustomTheme} the new custom theme
      */
     createFromCurrentTheme (currentTheme, name, description = '') {
+        const customTheme = this.describeTheme(currentTheme, name, description);
+        this.addTheme(customTheme);
+        return customTheme;
+    }
+
+    describeTheme (currentTheme, name, description = '') {
         if (!name || typeof name !== 'string') {
             throw new Error('Theme name is required');
         }
@@ -1333,13 +1363,13 @@ class CustomThemeManager {
             currentTheme.wallpaper,
             currentTheme.fonts,
             'User',
-            mergeStoredAppearance(currentTheme.appearance)
+            mergeStoredAppearance(currentTheme.appearance),
+            '',
+            currentTheme.colors
         );
         if (currentTheme instanceof CustomTheme && hasGradientStops(currentTheme.originalAccent)) {
             customTheme.originalAccent = currentTheme.originalAccent;
         }
-
-        this.addTheme(customTheme);
         return customTheme;
     }
 
@@ -1371,7 +1401,9 @@ class CustomThemeManager {
             baseTheme?.wallpaper || null,
             baseTheme?.fonts || null,
             'User',
-            mergeStoredAppearance(baseTheme?.appearance)
+            mergeStoredAppearance(baseTheme?.appearance),
+            '',
+            baseTheme?.colors
         );
 
         this.addTheme(customTheme);

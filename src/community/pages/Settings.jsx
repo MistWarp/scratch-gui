@@ -80,7 +80,7 @@ const DATA_TABS = [
     {key: 'account', label: 'Account data'},
     {key: 'games', label: 'Projects'}
 ];
-const CUSTOM_THEME_ACTIONS = new Set(['create', 'gradient']);
+const CUSTOM_THEME_ACTIONS = new Set(['create', 'gradient', 'browse']);
 const getProjectThemeMode = () => {
     const value = storedProjectThemeMode();
     return PROJECT_THEME_MODES.some(mode => mode.value === value) ? value : 'all';
@@ -607,7 +607,7 @@ const Settings = () => {
                                     initialTab={searchParams.get('themeAction') || 'library'}
                                     theme={theme}
                                     onChangeTheme={applyAndPersist}
-                                    onOpenThemeMarketplace={() => navigate('/themes')}
+                                    onOpenThemeMarketplace={user && user.isStudent ? null : id => navigate(`/themes/${encodeURIComponent(id)}`)}
                                     onPreviewTheme={previewTheme}
                                     onTabChange={setCustomThemeTab}
                                 />

@@ -1,11 +1,12 @@
 import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 /* eslint-disable react/jsx-no-bind, max-len */
-import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {BookmarkPlus, Check, Download, Heart, Palette, Pencil, Trash2} from 'lucide-react';
 import {Link, useLocation, useNavigate, useParams} from 'react-router-dom';
 import api from '../api';
 import ExploreNav from '../components/ExploreNav.jsx';
 import Avatar from '../components/Avatar.jsx';
+import ThemePreview from '../components/ThemePreview.jsx';
 import Button from '../components/ui/Button.jsx';
 import ConfirmModal from '../components/ui/ConfirmModal.jsx';
 import Modal from '../components/ui/Modal.jsx';
@@ -63,28 +64,11 @@ const Theme = () => {
     const [editOpen, setEditOpen] = useState(false);
     const [editName, setEditName] = useState('');
     const [editDescription, setEditDescription] = useState('');
-    const previewFrame = useRef(null);
     const actionInFlight = useRef(false);
     const mounted = useRef(true);
     const releaseAction = () => {
         actionInFlight.current = false;
     };
-    const previewTheme = useMemo(() => (
-        theme ? JSON.stringify({inlineCustomTheme: theme.theme}) : ''
-    ), [theme]);
-    const sendThemeToPreview = useCallback(() => {
-        const frame = previewFrame.current;
-        if (!frame || !frame.contentWindow || !previewTheme) return;
-        frame.contentWindow.postMessage({
-            type: 'mw:apply-theme',
-            theme: previewTheme,
-            customThemes: ''
-        }, '*');
-    }, [previewTheme]);
-
-    useEffect(() => {
-        sendThemeToPreview();
-    }, [sendThemeToPreview]);
 
     useEffect(() => {
         if (!theme) return;
@@ -205,13 +189,9 @@ const Theme = () => {
                     <PageHeader compact icon={Palette} backTo={returnContext.to} backLabel={communityText(returnContext.label)} title={theme.name} />
                     <div className={styles.layout}>
                         <section className={styles.previewCard}>
-                            <iframe
-                                ref={previewFrame}
-                                className={styles.previewFrame}
-                                src="/?mw_theme_preview=1"
-                                title={communityText('{value1} theme preview', {value1: theme.name})}
-                                onLoad={sendThemeToPreview}
-                                sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox"
+                            <ThemePreview
+                                label={communityText('{value1} theme preview', {value1: theme.name})}
+                                theme={theme}
                             />
                         </section>
                         <aside className={styles.info}>
@@ -242,7 +222,7 @@ const Theme = () => {
                             onConfirm={remove}
                             onCancel={closeDelete}
                         >
-                            {communityText('"{value1}" will be removed from WarpTheme. This cannot be undone.', {value1: theme.name})}
+                            {communityText('"{value1}" will be removed from Scratch Theme. This cannot be undone.', {value1: theme.name})}
                         </ConfirmModal>
                     ) : null}
                     {editOpen ? (

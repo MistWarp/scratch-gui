@@ -98,6 +98,11 @@ const setup = (user = {username: 'mist', id: 'u1', bio: 'hi', avatarUrl: 'x'}, {
             signingStatus: jest.fn(async () => true),
             sign: jest.fn(async () => ({signature: 'sig'}))
         },
+        themes: {
+            liked: jest.fn(async () => ['one']),
+            like: jest.fn(async () => ({liked: true, likes: 1})),
+            share: jest.fn(async () => ({theme: {id: 'one'}}))
+        },
         analytics: {
             get: jest.fn(() => analyticsChoice),
             set: jest.fn(value => {
@@ -574,4 +579,13 @@ test('the editor reads and changes the analytics choice kept on the account orig
     expect(deps.analytics.set).toHaveBeenCalledWith(false);
     expect((await send('analytics', {enabled: 'yes'})).result).toEqual({enabled: false});
     expect(deps.analytics.set).toHaveBeenCalledTimes(1);
+});
+
+test('the editor can only share, like and list likes on Scratch Theme', async () => {
+    const {send} = setup();
+    expect((await send('themes', {action: 'liked'})).result).toEqual(['one']);
+    expect((await send('themes', {action: 'share'})).result).toEqual({theme: {id: 'one'}});
+    for (const action of ['deleteTheme', 'constructor', undefined]) {
+        expect((await send('themes', {action})).error.message).toBe('Unknown theme request');
+    }
 });
