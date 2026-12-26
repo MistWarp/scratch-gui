@@ -1,4 +1,4 @@
-const LIFETIME_MS = 30 * 60 * 1000;
+const LIFETIME_MS = 24 * 60 * 60 * 1000;
 const PROJECT = /^[A-Za-z0-9]{1,64}$/;
 const ENCODER = new TextEncoder();
 

@@ -1,5 +1,5 @@
 import {DurableObject} from 'cloudflare:workers';
-import {PASS_PATH, REFUSALS, REFUSAL_HEADER, RELAY_PATH} from '../../../src/modules/player-relay/protocol';
+import {PASS_PATH, REFUSALS, REFUSAL_HEADER, RELAY_PATH, relayUrl} from '../../../src/modules/player-relay/protocol';
 import {Refused, forward, forwardPreflight} from './forward.js';
 import {Leases, Ledger, dayOf} from './ledger.js';
 import {addressTag, importKey, issuePass, newSecret, readPass} from './pass.js';
@@ -109,6 +109,7 @@ const relay = async (request, url, env, key, address) => {
 
     const options = {
         ownHost: url.hostname,
+        relayed: next => relayUrl(url.origin, pass, next),
         maxDownload: Number(env.MAX_DOWNLOAD_MB) * MEGABYTE,
         maxUpload: Number(env.MAX_UPLOAD_MB) * MEGABYTE,
         maxSocketBytes: Number(env.MAX_SOCKET_MB) * MEGABYTE,
