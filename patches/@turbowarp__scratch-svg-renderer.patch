@@ -1,3 +1,100 @@
+diff --git a/src/load-svg-string.js b/src/load-svg-string.js
+index 0000000..1111111 100644
+--- a/src/load-svg-string.js
++++ b/src/load-svg-string.js
+@@ -210,7 +210,9 @@
+     // This allows us to use `getBBox` on the page,
+     // which returns the full bounding-box of all drawn SVG
+     // elements, similar to how Scratch 2.0 did measurement.
+-    const svgSpot = document.createElement('span');
++    // The element must belong to the sandbox's document before the SVG is parsed into it, because WebKit
++    // starts loading images when it parses them, using the rules of the document they were created in.
++    const svgSpot = sandbox.ownerDocument.createElement('span');
+     // Since we're adding user-provided SVG to document.body,
+     // sanitizing is required. This should not affect bounding box calculation.
+     // outerHTML is attribute of Element (and not HTMLElement), so use it instead of
+diff --git a/src/sanitize-svg.js b/src/sanitize-svg.js
+index 0000000..1111111 100644
+--- a/src/sanitize-svg.js
++++ b/src/sanitize-svg.js
+@@ -7,6 +7,39 @@
+ 
+ const sanitizeSvg = {};
+ 
++const purify = rawSvgText => DOMPurify.sanitize(rawSvgText, {
++    USE_PROFILES: {svg: true}
++});
++
++const TRANSPARENT_PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
++
++/**
++ * TW: Remove links to anything that is not embedded in the SVG itself. Images get an empty picture instead,
++ * because the paint editor waits for every image to load.
++ * @param {Element} node element DOMPurify is about to sanitize
++ */
++const removeOutsideLinks = node => {
++    for (const {name, value} of Array.from(node.attributes || [])) {
++        if (!/(^|:)href$/i.test(name) || /^(#|data:)/i.test(value.trim())) continue;
++        if (node.nodeName.toLowerCase() === 'image') {
++            node.setAttribute(name, TRANSPARENT_PIXEL);
++        } else {
++            node.removeAttribute(name);
++        }
++    }
++};
++
++const OUTSIDE_LINK = /href\s*=\s*["']?\s*(?!["'\s]|#|data:)/i;
++
++const purifyWithoutOutsideLinks = rawSvgText => {
++    DOMPurify.addHook('beforeSanitizeAttributes', removeOutsideLinks);
++    try {
++        return purify(rawSvgText);
++    } finally {
++        DOMPurify.removeHook('beforeSanitizeAttributes', removeOutsideLinks);
++    }
++};
++
+ /**
+  * Load an SVG Uint8Array of bytes and "sanitize" it
+  * @param {!Uint8Array} rawData unsanitized SVG daata
+@@ -15,7 +48,7 @@
+ sanitizeSvg.sanitizeByteStream = function (rawData) {
+     const decoder = new TextDecoder();
+     const encoder = new TextEncoder();
+-    const sanitizedText = sanitizeSvg.sanitizeSvgText(decoder.decode(rawData));
++    const sanitizedText = sanitizeSvg.sanitizeSvgText(decoder.decode(rawData), true);
+     return encoder.encode(sanitizedText);
+ };
+ 
+@@ -34,12 +67,11 @@
+  * fixup-svg-string.js, and thus more risky; there are known examples of SVGs that
+  * it will clobber. We use DOMPurify's svg profile, which restricts many types of tag.
+  * @param {!string} rawSvgText unsanitized SVG string
++ * @param {boolean} [keepOutsideLinks] true when the result is saved instead of opened
+  * @return {string} sanitized SVG text
+  */
+-sanitizeSvg.sanitizeSvgText = function (rawSvgText) {
+-    let sanitizedText = DOMPurify.sanitize(rawSvgText, {
+-        USE_PROFILES: {svg: true}
+-    });
++sanitizeSvg.sanitizeSvgText = function (rawSvgText, keepOutsideLinks) {
++    let sanitizedText = keepOutsideLinks ? purify(rawSvgText) : purifyWithoutOutsideLinks(rawSvgText);
+ 
+     // Remove partial XML comment that is sometimes left in the HTML
+     const badTag = sanitizedText.indexOf(']&gt;');
+@@ -50,6 +82,12 @@
+     // also use our custom fixup rules
+     sanitizedText = fixupSvgString(sanitizedText);
+ 
++    // TW: Replacing text can turn an attribute into elements that were never sanitized. Nothing may edit the
++    // text after this.
++    if (!keepOutsideLinks && OUTSIDE_LINK.test(sanitizedText)) {
++        sanitizedText = purifyWithoutOutsideLinks(sanitizedText);
++    }
++
+     // TW: don't remove extra metadata comment
+     const extraMetadataMatch = rawSvgText.match(extraMetadataRegex);
+     if (extraMetadataMatch) {
 diff --git a/src/tw-svg-sandbox.js b/src/tw-svg-sandbox.js
 index 0000000..1111111 100644
 --- a/src/tw-svg-sandbox.js
