@@ -10,6 +10,7 @@ import storage from '../persistence/storage';
 import dataURItoBlob from '../utils/data-uri-to-blob';
 import saveProjectToServer from '../utils/save-project-to-server';
 import {isProjectOperationActive} from '../project-operation.js';
+import {lockedGuest} from '../locked-editor.js';
 import {hasUnappliedCode} from '../code-mode/text-store.js';
 import {flushDraftWrites} from '../code-mode/code-drafts.js';
 import {guardSavedCallback} from '../mw/smart-save.js';
@@ -113,6 +114,7 @@ const ProjectSaverHOC = function (WrappedComponent) {
             this.props.onSetProjectSaver(null);
         }
         leavePageConfirm (e) {
+            if (lockedGuest()) return;
             if (this.props.projectChanged || projectSession(this.props.vm).pendingDiskOverwrite ||
                 isProjectOperationActive(this.props.vm) || hasUnappliedCode()) {
                 if (e && e.preventDefault) e.preventDefault();

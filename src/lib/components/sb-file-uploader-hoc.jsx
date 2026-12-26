@@ -15,6 +15,7 @@ import {
 } from '../community/publish.js';
 import {detachWorkspace} from '../workspace-state.js';
 import {withProjectReplacement} from '../project-replacement.js';
+import {lockedGuest} from '../locked-editor.js';
 
 import {
     LoadingStates,
@@ -86,6 +87,10 @@ const SBFileUploaderHOC = function (WrappedComponent) {
         }
         // step 1: this is where the upload process begins
         handleStartSelectingFileUpload () {
+            if (lockedGuest()) {
+                lockedGuest().command('loadFromComputer');
+                return true;
+            }
             // Older browsers may not emit cancel for file inputs. Allow another
             // attempt while waiting for selection, but never interrupt a selected file.
             if (this.expectingFileUploadFinish && (!this.inputElement || this.fileToUpload)) return false;

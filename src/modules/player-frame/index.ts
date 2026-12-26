@@ -76,8 +76,8 @@ const extensionFreeGate = (requestIsolation: () => void): ExtensionGate => {
 };
 
 export {
-    NEEDS_ISOLATION, extensionFreeGate, isIsolationRequest, isRefusedOutsideRequest, loadsAssetsByAddress, playerPath,
-    playerSandbox
+    LOCKED_SANDBOX, NEEDS_ISOLATION, extensionFreeGate, isIsolationRequest, isRefusedOutsideRequest,
+    loadsAssetsByAddress, playerPath, playerSandbox
 };
 export type {ExtensionGate, FrameOrigins};
 export {decodeSeed, encodeSeed, seedSize} from './seed';

@@ -1,3 +1,5 @@
+import {isLocked, refreshProject} from './locked-editor.js';
+
 // Saves and project replacements must not read or mutate the same workspace concurrently.
 const activeOperations = new WeakSet();
 const revisions = new WeakMap();
@@ -40,9 +42,10 @@ const beginProjectOperation = vm => {
         notify(vm, false);
     };
 };
-const withProjectOperation = async (vm, operation) => {
+const withProjectOperation = async (vm, operation, {readsProject = true} = {}) => {
     const release = beginProjectOperation(vm);
     try {
+        if (readsProject && isLocked(vm)) await refreshProject(vm);
         return await operation();
     } finally {
         release();

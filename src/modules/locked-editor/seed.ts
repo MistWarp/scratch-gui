@@ -1,0 +1,69 @@
+import {isLockedPage} from '../extension-trust';
+import type {Store} from '../storage';
+
+const NAME_PREFIX = 'mw-locked-editor:';
+
+const SHARED_KEYS = new Set([
+    'mw:accent-menu-bar', 'mw:blocks-only', 'mw:cat-blocks', 'mw:cat-blocks-watch', 'mw:category-order',
+    'mw:compact-save', 'mw:disable-cloud-variables', 'mw:disable-compiler', 'mw:editor-mode', 'mw:editor-welcome',
+    'mw:hide-operator-arrows', 'mw:jump-to-definition', 'mw:loader-settings', 'mw:menu-bar-text', 'mw:stage-size',
+    'mw:two-column-categories', 'mw:vanilla-palette', 'tw:addons', 'tw:custom-themes', 'tw:language', 'tw:shortcuts',
+    'tw:theme'
+]);
+
+const SHARED_PREFIXES = [
+    'mw:code-mode:', 'mw:debugger:', 'mw:menu-bar:', 'mw:stage-controls:', 'mw:style-', 'mw:varmanager:'
+];
+
+const SHARED_PARAMETERS = [
+    'clones', 'fps', 'hqpen', 'interpolate', 'limitless', 'nocompile', 'offscreen', 'size', 'stuck', 'turbo',
+    'warp_timer'
+];
+
+export type Settings = Record<string, string>;
+
+export const isSharedSetting = (key: string): boolean => (
+    SHARED_KEYS.has(key) || SHARED_PREFIXES.some(prefix => key.startsWith(prefix))
+);
+
+export const readSharedSettings = (store: Pick<Store, 'keys' | 'readString'>): Settings => {
+    const settings: Settings = {};
+    for (const key of store.keys()) {
+        const value = isSharedSetting(key) ? store.readString(key) : null;
+        if (value !== null) settings[key] = value;
+    }
+    return settings;
+};
+
+export const changedSettings = (before: Settings, after: Settings): [string, string | null][] => [
+    ...Object.entries(after).filter(([key, value]) => before[key] !== value),
+    ...Object.keys(before).filter(key => !(key in after))
+        .map((key): [string, null] => [key, null])
+];
+
+export const nameWithSettings = (settings: Settings): string => `${NAME_PREFIX}${JSON.stringify(settings)}`;
+
+export const settingsFromName = (name: string): Settings | null => {
+    if (!name.startsWith(NAME_PREFIX)) return null;
+    try {
+        return JSON.parse(name.slice(NAME_PREFIX.length)) as Settings;
+    } catch {
+        return {};
+    }
+};
+
+export const guestSettings = (page: Window = window): Settings | null => (
+    page.parent !== page && isLockedPage({origin: page.origin, protocol: page.location.protocol}) ?
+        settingsFromName(page.name) : null
+);
+
+export const lockedEditorAddress = ({pathname, search}: {pathname: string; search: string}): string => {
+    const current = new URLSearchParams(search);
+    const kept = new URLSearchParams();
+    for (const key of SHARED_PARAMETERS) {
+        const value = current.get(key);
+        if (value !== null) kept.set(key, value);
+    }
+    const query = kept.toString();
+    return `${pathname}${query ? `?${query}` : ''}`;
+};

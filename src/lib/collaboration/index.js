@@ -14,6 +14,7 @@ import CursorOverlay from './cursor-overlay.js';
 import {avatarForCollabUser} from './avatar.js';
 import log from '../utils/log.js';
 import {isStudentSession} from '../rotur/student-flag.js';
+import {lockedEditor} from '../locked-editor.js';
 import {isReviewedExtensionUrl} from '../trusted-extension.js';
 
 const SERVER = process.env.MW_COLLAB_SERVER || 'https://collab.mistwarp.org';
@@ -67,6 +68,7 @@ class CollabService extends Emitter {
         this.username = null;
         this.handle = null;
         this.scope = null;
+        this._goBack = null;
         this._activity = {targetId: null, tab: 0, assetIndex: 0};
         this._stopWatchingLoads = null;
         this._stopWatchingWorkspace = null;
@@ -131,6 +133,11 @@ class CollabService extends Emitter {
 
         let create;
         if (isHost) {
+            await this._leaveLockedEditor();
+            if (this.roomId !== roomId) {
+                this._returnToLockedEditor();
+                throw cancelledError();
+            }
             const {base, assets} = captureBase(this.vm);
             this._baseAssets = assets;
             create = {base, privacy, inviteRole: options.inviteRole || 'watch'};
@@ -148,6 +155,17 @@ class CollabService extends Emitter {
             else if (error && typeof error === 'object') error.cancelled = true;
             throw error;
         }
+    }
+
+    async _leaveLockedEditor () {
+        this._returnToLockedEditor();
+        const goBack = await lockedEditor(this.vm).release();
+        this._goBack = goBack;
+    }
+
+    _returnToLockedEditor () {
+        if (this._goBack) this._goBack();
+        this._goBack = null;
     }
 
     _createSession ({create, invite}) {
@@ -453,6 +471,7 @@ class CollabService extends Emitter {
 
     _teardown () {
         this.isConnected = false;
+        this._returnToLockedEditor();
         const wasViewer = this.isViewer;
         this.isViewer = false;
         this.isHost = false;

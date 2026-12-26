@@ -20,6 +20,9 @@ import {CODE_MODE} from '../../reducers/editor-tab';
 import {setStageSize} from '../../reducers/stage-size';
 import {getPageMinHeight, getStagePanelStyle, getUnconstrainedEditorWidth} from '../../modules/editor-layout';
 
+import LockedEditorFrame from '../../containers/locked-editor-frame.jsx';
+import {lockedGuest} from '../../lib/locked-editor.js';
+import useLockedEditor from '../../lib/use-locked-editor.js';
 import StarterGuide from './starter-guide.jsx';
 import EditorPane from './editor-pane.jsx';
 import IsolatedPanel from './isolated-panel.jsx';
@@ -193,6 +196,9 @@ const GUIComponent = props => {
         ...componentProps
     } = props;
     const codeMode = editorMode === CODE_MODE;
+    const isLockedGuest = Boolean(lockedGuest());
+    const {guest: lockedState, phase: lockedPhase} = useLockedEditor(vm);
+    const isLockedFullScreen = lockedPhase === 'open' && lockedState.fullScreen;
     useShortcutCallbacks(
         children ? null : onStartSelectingFileUpload,
         children ? null : onClickPackager
@@ -309,7 +315,7 @@ const GUIComponent = props => {
                             canChangeTheme={canChangeTheme}
                             canEditTitle={canEditTitle}
                             canManageFiles={canManageFiles}
-                            className={styles.menuBarPosition}
+                            className={classNames(styles.menuBarPosition, {[styles.guestMenuBar]: isLockedGuest})}
                             enableCommunity={enableCommunity}
                             isMobileEditor={isMobileEditor}
                             logo={logo}
@@ -331,17 +337,22 @@ const GUIComponent = props => {
                             onToggleLoginOpen={onToggleLoginOpen}
                         />
                     </PanelErrorBoundary>
-                    <StarterGuide
-                        vm={vm}
-                        onImport={onStartSelectingFileUpload}
-                    />
+                    {isLockedGuest || lockedPhase !== 'off' ? null : (
+                        <StarterGuide
+                            vm={vm}
+                            onImport={onStartSelectingFileUpload}
+                        />
+                    )}
                     <Box className={styles.bodyWrapper}>
                         <Box
                             className={classNames(styles.flexWrapper, {
                                 [styles.stacked]: isStacked,
-                                [styles.stageFirst]: isStageFirst
+                                [styles.stageFirst]: isStageFirst,
+                                [styles.locked]: lockedPhase !== 'off',
+                                [styles.lockedFullScreen]: isLockedFullScreen
                             })}
                         >
+                            {isLockedGuest ? null : <LockedEditorFrame />}
                             <EditorPane
                                 activeTabIndex={activeTabIndex}
                                 backpackHost={backpackHost}
@@ -403,7 +414,7 @@ const GUIComponent = props => {
                                 </React.Fragment>
                             )}
                         </Box>
-                        {isStudent ? null : (
+                        {isStudent || isLockedGuest ? null : (
                             <IsolatedPanel
                                 name="Chat"
                                 onClose={handleCloseChat}

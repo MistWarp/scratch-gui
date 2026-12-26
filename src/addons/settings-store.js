@@ -470,6 +470,15 @@ class SettingsStore extends EventTargetShim {
         this.setStore(store);
     }
 
+    followStorage () {
+        const current = this.store;
+        this.store = this.createEmptyStore();
+        this.readLocalStorage();
+        const stored = this.store;
+        this.store = current;
+        this.setStore(stored);
+    }
+
     setStore (newStore) {
         const oldStore = this.store;
         for (const addonId of Object.keys(oldStore)) {

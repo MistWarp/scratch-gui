@@ -1,6 +1,7 @@
 import JSZip from '@turbowarp/jszip';
 import {compareProjects, filesToProject, projectAssetPaths, projectToFiles} from 'fractch';
 import {getSavedProjectFiles} from '../saved-sounds.js';
+import {refreshProject} from '../locked-editor.js';
 
 const KEPT_ROOT_ENTRIES = new Set(['.git', '.gitignore', 'README.md']);
 
@@ -215,6 +216,7 @@ const zipFileReader = zip => name => {
 const loadSb3 = async ({vm, sb3ArrayBuffer, sb3Files}) => {
     let files = sb3Files;
     if (!files && !sb3ArrayBuffer && vm && typeof vm.saveProjectSb3DontZip === 'function') {
+        await refreshProject(vm);
         files = getSavedProjectFiles(vm);
     }
     if (files) {

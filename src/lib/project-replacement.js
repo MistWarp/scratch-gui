@@ -1,5 +1,6 @@
 import RestorePointAPI from './api/restore-points.js';
 import {createRepoBackup} from './git/browser-git.js';
+import {projectZip} from './locked-editor.js';
 import {withProjectOperation, projectRevision} from './project-operation.js';
 import {projectSession} from '../modules/project-session';
 
@@ -13,7 +14,7 @@ const backupCurrentCode = async (vm, title) => {
         return () => RestorePointAPI.loadRestorePoint(vm, backupId);
     } catch (error) {
         if (!RestorePointAPI.isStorageUnavailableError(error)) throw error;
-        const sb3 = await vm.saveProjectSb3('arraybuffer');
+        const sb3 = await projectZip(vm, 'arraybuffer');
         return () => vm.loadProject(sb3, {mwSameProject: true});
     }
 };
@@ -60,6 +61,6 @@ const withProjectReplacement = (vm, title, operation) => withProjectOperation(vm
     } finally {
         removeInterceptor();
     }
-});
+}, {readsProject: false});
 
 export {prepareProjectReplacement, withProjectReplacement};

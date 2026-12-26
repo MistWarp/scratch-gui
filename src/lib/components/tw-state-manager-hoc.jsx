@@ -34,6 +34,7 @@ import {isClassroomUsername, isStudentSession, markStudentFrame} from '../rotur/
 import {setSearchParams} from '../utils/navigation';
 import {defaultStageSize} from '../../reducers/custom-stage-size';
 import {openSimpleDialog} from '../../reducers/modals';
+import {lockedGuest} from '../locked-editor.js';
 import {isSplitEditor} from '../account/origins.js';
 import {showStandardAlert} from '../../reducers/alerts';
 import {extensionAccess} from '../../modules/extension-access';
@@ -250,7 +251,14 @@ class WildcardRouter extends Router {
     }
 }
 
+class LockedRouter extends Router {
+    onhashchange () {
+        return this.onSetProjectId(defaultProjectId);
+    }
+}
+
 const routers = {
+    locked: LockedRouter,
     none: Router,
     hash: HashRouter,
     filehash: FileHashRouter,
@@ -264,7 +272,8 @@ const routers = {
  * @returns {Router} The optimal router for the current environment
  */
 const createRouter = (style, callbacks) => {
-    const supportedStyles = ['none', 'hash'];
+    if (lockedGuest()) style = 'locked';
+    const supportedStyles = ['none', 'hash', 'locked'];
 
     // FileHashRouter is not supported on non-http(s) protocols.
     const isHTTP = location.protocol === 'http:' || location.protocol === 'https:';

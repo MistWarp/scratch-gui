@@ -1,0 +1,202 @@
+import {
+    EMPTY_GUEST_STATE, READY, sameState,
+    type GuestMessage, type GuestState, type HostCommand, type HostMessage, type OpenMessage, type ProjectFiles,
+    type EditorUser
+} from './protocol';
+
+const CHANGE_GAP = 250;
+
+export interface SavedProject {
+    files: ProjectFiles;
+    picture: string | null;
+}
+
+export interface LockedGuest {
+    project: Promise<OpenMessage>;
+    opened: () => void;
+    failed: (error: unknown) => void;
+    changed: () => void;
+    pressed: () => void;
+    setState: (change: Partial<GuestState>) => void;
+    command: (command: HostCommand) => void;
+    onRun: (listener: (command: string, value: unknown) => void) => () => void;
+    onSetting: (listener: (key: string, value: string | null) => void) => () => void;
+    onTitle: (listener: (title: string) => void) => () => void;
+    onUser: (listener: (user: EditorUser) => void) => () => void;
+    onCollect: (collect: () => Promise<SavedProject>) => void;
+    user: () => EditorUser | null;
+    projectId: () => string;
+    grantedScopes: () => string[];
+    askConsent: (scopes: string[]) => Promise<unknown>;
+    callRotur: (method: string, args: unknown[]) => Promise<unknown>;
+    callGame: (method: string, args: unknown[]) => Promise<unknown>;
+}
+
+interface Answer {
+    resolve: (value: unknown) => void;
+    reject: (error: Error) => void;
+}
+
+const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+const listen = <Listener>(listeners: Set<Listener>) => (listener: Listener) => {
+    listeners.add(listener);
+    return () => {
+        listeners.delete(listener);
+    };
+};
+
+export const createLockedGuest = (page: Window = window): LockedGuest => {
+    let port: MessagePort | null = null;
+    let ready = false;
+    let state = EMPTY_GUEST_STATE;
+    let user: EditorUser | null = null;
+    let projectId = '';
+    let granted: string[] = [];
+    let requests = 0;
+    let changeTimer: ReturnType<typeof setTimeout> | null = null;
+    let changePending = false;
+    let collect: (() => Promise<SavedProject>) | null = null;
+    const answers = new Map<number, Answer>();
+    const runListeners = new Set<(command: string, value: unknown) => void>();
+    const settingListeners = new Set<(key: string, value: string | null) => void>();
+    const titleListeners = new Set<(title: string) => void>();
+    const userListeners = new Set<(user: EditorUser) => void>();
+    let openProject: (message: OpenMessage) => void = () => undefined;
+    const project = new Promise<OpenMessage>(resolve => {
+        openProject = resolve;
+    });
+
+    const send = (message: GuestMessage) => port?.postMessage(message);
+
+    const flushChange = () => {
+        if (changeTimer) clearTimeout(changeTimer);
+        changeTimer = null;
+        if (!changePending) return;
+        changePending = false;
+        send({type: 'changed'});
+    };
+
+    const changed = () => {
+        if (!ready) return;
+        changePending = true;
+        if (changeTimer) return;
+        flushChange();
+        changeTimer = setTimeout(flushChange, CHANGE_GAP);
+    };
+
+    const sendProject = async (id: number, have: string[]) => {
+        if (!collect) throw new Error('The project is not open yet.');
+        const {files, picture} = await collect();
+        flushChange();
+        const known = new Set(have);
+        send({
+            type: 'project',
+            id,
+            names: Object.keys(files),
+            files: Object.fromEntries(Object.entries(files).filter(([name]) => (
+                name === 'project.json' || !known.has(name)
+            ))),
+            picture
+        });
+    };
+
+    const receive = (message: HostMessage) => {
+        switch (message.type) {
+        case 'open':
+            ({user, projectId} = message);
+            openProject(message);
+            return;
+        case 'run':
+            for (const listener of runListeners) listener(message.command, message.value);
+            return;
+        case 'setting':
+            for (const listener of settingListeners) listener(message.key, message.value);
+            return;
+        case 'title':
+            for (const listener of titleListeners) listener(message.title);
+            return;
+        case 'user':
+            ({user} = message);
+            for (const listener of userListeners) listener(message.user);
+            return;
+        case 'collect':
+            sendProject(message.id, message.have).catch((error: unknown) => {
+                send({type: 'project-failed', id: message.id, message: messageOf(error)});
+            });
+            return;
+        case 'answer': {
+            const answer = answers.get(message.id);
+            answers.delete(message.id);
+            ({granted} = message);
+            if (typeof message.error === 'string') answer?.reject(new Error(message.error));
+            else answer?.resolve(message.value);
+        }
+        }
+    };
+
+    const onPort = (event: MessageEvent<{type?: unknown} | null>) => {
+        const [received] = event.ports;
+        if (event.source !== page.parent || event.data?.type !== READY || !received) return;
+        page.removeEventListener('message', onPort);
+        port = received;
+        received.onmessage = (incoming: MessageEvent<HostMessage>) => {
+            receive(incoming.data);
+        };
+    };
+    page.addEventListener('message', onPort);
+    page.parent.postMessage({type: READY}, '*');
+
+    type Ask = {action: 'consent'; scopes: string[]} |
+        {action: 'call' | 'game'; method: string; args: unknown[]};
+
+    const askRotur = (request: Ask) => new Promise<unknown>((resolve, reject) => {
+        const id = ++requests;
+        answers.set(id, {resolve, reject});
+        try {
+            send({type: 'rotur', request: {id, ...request}});
+        } catch (error) {
+            answers.delete(id);
+            reject(new Error(messageOf(error)));
+        }
+    });
+
+    return {
+        project,
+        opened: () => {
+            ready = true;
+            send({type: 'opened'});
+            send({type: 'state', state});
+        },
+        failed: error => {
+            send({type: 'failed', message: messageOf(error)});
+        },
+        changed,
+        pressed: () => {
+            send({type: 'pressed'});
+        },
+        setState: change => {
+            const next = {...state, ...change};
+            if (sameState(state, next)) return;
+            state = next;
+            if (ready) send({type: 'state', state});
+        },
+        command: command => {
+            flushChange();
+            send({type: 'command', command});
+        },
+        onRun: listen(runListeners),
+        onSetting: listen(settingListeners),
+        onTitle: listen(titleListeners),
+        onUser: listen(userListeners),
+        onCollect: next => {
+            collect = next;
+        },
+        user: () => user,
+        projectId: () => projectId,
+        grantedScopes: () => [...granted],
+        askConsent: scopes => askRotur({action: 'consent', scopes}),
+        callRotur: (method, args) => askRotur({action: 'call', method, args}),
+        callGame: (method, args) => askRotur({action: 'game', method, args})
+    };
+};

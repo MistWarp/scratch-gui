@@ -1,4 +1,5 @@
 import {lintExtension} from './lint.js';
+import {isLockedPage} from '../../modules/extension-trust';
 
 const createLinter = () => {
     let disposed = false;
@@ -38,7 +39,7 @@ const createLinter = () => {
 
     const startWorker = () => {
         if (workerReady) return workerReady;
-        if (typeof Worker === 'undefined') {
+        if (typeof Worker === 'undefined' || isLockedPage()) {
             workerReady = Promise.resolve(null);
             return workerReady;
         }

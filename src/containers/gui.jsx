@@ -81,6 +81,7 @@ import {projectIdentity} from '../lib/code-mode/code-drafts.js';
 import {latestRedo, latestUndo} from '../lib/code-mode/code-history.js';
 import {flushBlockly, isCollaborating as isCodeLocked} from '../lib/code-mode/apply-pipeline.js';
 import {runCodeHistory} from '../lib/code-mode/code-dialogs.js';
+import {lockedGuest} from '../lib/locked-editor.js';
 import smartSave from '../lib/mw/smart-save.js';
 import MwAutosave from './mw-autosave.jsx';
 import MwCreatorSession from './mw-creator-session.jsx';
@@ -328,8 +329,8 @@ class GUI extends React.Component {
                 >
                     {children}
                 </GUIComponent>
-                <MwAutosave />
-                <MwCreatorSession />
+                {lockedGuest() ? null : <MwAutosave />}
+                {lockedGuest() ? null : <MwCreatorSession />}
             </React.Fragment>
         );
     }

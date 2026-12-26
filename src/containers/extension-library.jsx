@@ -14,6 +14,7 @@ import extensionLibraryContent, {
 } from '../lib/libraries/extensions/index.jsx';
 import extensionTags from '../lib/libraries/tw-extension-tags';
 import {getVanillaPalette} from '../lib/mw-vanilla-palette';
+import {canLockEditor} from '../lib/locked-editor.js';
 import {chooseExtension} from '../modules/extension-access';
 import {isStudentSession} from '../lib/rotur/student-flag.js';
 
@@ -241,7 +242,9 @@ class ExtensionLibrary extends React.PureComponent {
             const {extensionManager} = this.props.vm;
             const isLoaded = extensionManager.isExtensionLoaded(extensionId);
             const isOff = extensionId === 'patching' && extensionManager.projectCodeAllowed === false;
-            if ((!isLoaded || isOff) && !chooseExtension(this.props.vm, url, {live: this.props.live})) return;
+            if ((!isLoaded || isOff) && !chooseExtension(this.props.vm, url, {
+                live: this.props.live, canLock: canLockEditor()
+            })) return;
             if (isLoaded) {
                 if (typeof this.props.onCategorySelected === 'function') {
                     this.props.onCategorySelected(extensionId);

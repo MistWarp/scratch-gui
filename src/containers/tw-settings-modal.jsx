@@ -20,6 +20,7 @@ import {
 } from '../lib/mw-editor-defaults';
 import {setCloud} from '../reducers/tw';
 import {normalizeCustomFramerate} from '../lib/utils/framerate';
+import {runInProject} from '../lib/locked-editor.js';
 import {local} from '../modules/storage';
 
 
@@ -148,18 +149,22 @@ class UsernameModal extends React.Component {
         }
         this.storeStageSizeTimeout = setTimeout(() => {
             this.storeStageSizeTimeout = null;
-            this.props.vm.storeProjectOptions();
+            this.storeProjectOptions();
         }, 500);
+    }
+    storeProjectOptions (extra) {
+        if (runInProject(this.props.vm, 'storeProjectOptions', extra)) return;
+        this.props.vm.storeProjectOptions(extra);
     }
     handleStoreProjectOptions () {
         if (!this.state.storeThemeInProject) {
-            this.props.vm.storeProjectOptions();
+            this.storeProjectOptions();
             return;
         }
 
         const theme = this.props.theme;
         if (!theme) {
-            this.props.vm.storeProjectOptions();
+            this.storeProjectOptions();
             return;
         }
 
@@ -186,7 +191,7 @@ class UsernameModal extends React.Component {
             };
         })();
 
-        this.props.vm.storeProjectOptions({
+        this.storeProjectOptions({
             mistwarpTheme
         });
     }

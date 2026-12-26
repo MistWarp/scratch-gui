@@ -21,6 +21,7 @@ jest.mock('../../../src/components/gui/stage-panel.jsx', () => () => null);
 jest.mock('../../../src/components/gui/stage-panel-resizer.jsx', () => () => null);
 jest.mock('../../../src/components/gui/starter-guide.jsx', () => () => null);
 jest.mock('../../../src/components/mw-chat/chat-dock.jsx', () => () => null);
+jest.mock('../../../src/containers/locked-editor-frame.jsx', () => () => null);
 
 const baseProps = () => ({
     customStageSize: {width: 480, height: 360},

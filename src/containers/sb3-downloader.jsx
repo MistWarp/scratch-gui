@@ -13,6 +13,7 @@ import {projectFilename} from '../lib/utils/safe-filename.js';
 import {trackDaily} from '../community/analytics.js';
 import {guardSavedCallback} from '../lib/mw/smart-save.js';
 import {convertSoundsToWav} from '../lib/saved-sounds.js';
+import {isLocked, projectAssets, projectZip, projectZipStream, refreshProject} from '../lib/locked-editor.js';
 import {hasOpusSounds} from '../modules/sound-compression';
 
 // from sb-file-uploader-hoc.jsx
@@ -100,10 +101,10 @@ class SB3Downloader extends React.Component {
         }
     }
     hasOpusSounds () {
-        return hasOpusSounds(this.props.vm?.assets || []);
+        return hasOpusSounds(projectAssets(this.props.vm));
     }
     async readPlayableProject () {
-        const project = await this.props.saveProjectSb3();
+        const project = await projectZip(this.props.vm);
         if (!this.hasOpusSounds()) return {content: project, converted: true};
         try {
             return {content: await convertSoundsToWav(project), converted: true};
@@ -197,6 +198,7 @@ class SB3Downloader extends React.Component {
         };
 
         try {
+            if (isLocked(this.props.vm)) await refreshProject(this.props.vm);
             if (this.hasOpusSounds()) {
                 const {content, converted} = await this.readPlayableProject();
                 await writable.write(content);
@@ -209,7 +211,7 @@ class SB3Downloader extends React.Component {
             await new Promise((resolve, reject) => {
                 // Projects can be very large, so we'll utilize JSZip's stream API to avoid having the
                 // entire sb3 in memory at the same time.
-                const jszipStream = this.props.saveProjectSb3Stream();
+                const jszipStream = projectZipStream(this.props.vm);
 
                 const abortController = new AbortController();
                 jszipStream.on('error', error => {
@@ -349,8 +351,6 @@ SB3Downloader.propTypes = {
     }),
     onSaveFinished: PropTypes.func,
     projectFilename: PropTypes.string,
-    saveProjectSb3: PropTypes.func,
-    saveProjectSb3Stream: PropTypes.func,
     canSaveProject: PropTypes.bool,
     onSetFileHandle: PropTypes.func,
     onSetProjectTitle: PropTypes.func,
@@ -375,8 +375,6 @@ SB3Downloader.defaultProps = {
 const mapStateToProps = state => ({
     vm: state.scratchGui.vm,
     fileHandle: state.scratchGui.tw.fileHandle,
-    saveProjectSb3: state.scratchGui.vm.saveProjectSb3.bind(state.scratchGui.vm),
-    saveProjectSb3Stream: state.scratchGui.vm.saveProjectSb3Stream.bind(state.scratchGui.vm),
     canSaveProject: getIsShowingProject(state.scratchGui.projectState.loadingState),
     projectFilename: getProjectFilename(state.scratchGui.projectTitle, projectTitleInitialState)
 });

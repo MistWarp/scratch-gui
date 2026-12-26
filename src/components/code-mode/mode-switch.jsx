@@ -7,20 +7,29 @@ import {Blocks as BlocksIcon, Code as CodeIcon} from 'lucide-react';
 
 import {switchToBlocks, switchToCode} from '../../lib/code-mode/mode-switch.js';
 import {isBlocksEditorVisible, isCodeMode} from '../../lib/editor-visibility.js';
+import useLockedEditor from '../../lib/use-locked-editor.js';
+import {runShortcut} from '../../lib/shortcuts/event-router.js';
 import {getShortcutKey} from '../../lib/shortcuts/registry.js';
 import formatShortcutDisplay from '../../lib/shortcuts/display.js';
 import messages from './messages.js';
 import styles from './mode-switch.css';
 
 const ModeSwitch = props => {
-    const {blocksVisible, className, customShortcuts, dispatch, intl, isCode, vm} = props;
+    const {blocksVisible, className, customShortcuts, dispatch, intl, vm} = props;
+    const locked = useLockedEditor(vm);
+    const isLocked = locked.phase !== 'off';
+    const isCode = isLocked ? locked.guest.codeMode : props.isCode;
     const shortcut = formatShortcutDisplay(getShortcutKey('toggleEditorMode', customShortcuts));
     const handleBlocks = useCallback(() => {
-        if (isCode) switchToBlocks({dispatch, vm});
-    }, [dispatch, isCode, vm]);
+        if (!isCode) return;
+        if (isLocked) runShortcut('toggleEditorMode');
+        else switchToBlocks({dispatch, vm});
+    }, [dispatch, isCode, isLocked, vm]);
     const handleCode = useCallback(() => {
-        if (!isCode) switchToCode({dispatch, vm, blocksVisible});
-    }, [blocksVisible, dispatch, isCode, vm]);
+        if (isCode) return;
+        if (isLocked) runShortcut('toggleEditorMode');
+        else switchToCode({dispatch, vm, blocksVisible});
+    }, [blocksVisible, dispatch, isCode, isLocked, vm]);
     const tooltip = label => (shortcut ? `${label} (${shortcut})` : label);
     const blocksLabel = intl.formatMessage(messages.blocksMode);
     const codeLabel = intl.formatMessage(messages.codeMode);

@@ -1,6 +1,7 @@
 import JSZip from '@turbowarp/jszip';
 import {isStudentSession} from '../rotur/student-flag.js';
 import {withProjectOperation} from '../project-operation.js';
+import {projectFiles, projectPicture} from '../locked-editor.js';
 import {
     createProject, uploadProject, publishProject, updateProject, checkProjectAssets, getProject,
     remixProject, deleteProject, collectExtensionSources, bootstrapProjectHistory, fetchWorkspace
@@ -139,6 +140,11 @@ const getScratchOrigin = () => session.readString(SCRATCH_ORIGIN_KEY) || null;
 
 const captureThumbnailDataUri = vm => new Promise(resolve => {
     try {
+        const picture = projectPicture(vm);
+        if (picture) {
+            resolve(picture);
+            return;
+        }
         const renderer = vm && vm.renderer;
         if (!renderer) {
             resolve(null);
@@ -344,7 +350,7 @@ const publishWorkspace = async ({
             Promise.resolve(thumbnailBlob || captureThumbnail(vm));
         await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
         await recallHistorySounds(vm);
-        const openFiles = vm.saveProjectSb3DontZip();
+        const openFiles = projectFiles(vm);
         const sb3Files = await compressProjectSounds(vm, openFiles, missingAssetsFinder(platformId));
         onProgress({phase: 'package', message: 'Preparing pushed history and extensions'});
         const remixBaseHead = createdNow && platformProject?.remixParent ?

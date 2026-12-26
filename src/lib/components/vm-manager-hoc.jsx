@@ -102,7 +102,7 @@ const vmManagerHOC = function (WrappedComponent) {
             vm.quit();
             const {prepareHistory, release, rollback} = takeLoadHandoff(vm);
             const load = () => vm.loadProject(projectData, {skipGitImport: true});
-            return (release ? Promise.resolve().then(load) : withProjectOperation(vm, load))
+            return (release ? Promise.resolve().then(load) : withProjectOperation(vm, load, {readsProject: false}))
                 .then(() => {
                     if (!this._isMounted || loadGeneration !== this.loadGeneration) return false;
                     if (prepareHistory) {

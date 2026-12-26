@@ -14,6 +14,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import {installDatabases} from './locked-storage.js';
 import './import-first';
 import './editor-dependencies';
 
@@ -23,10 +24,17 @@ import {preloadLibraries} from '../lib/libraries/tw-async-libraries.js';
 
 import Interface from './render-interface.jsx';
 import render from './app-target';
+import {lockedGuest} from '../lib/locked-editor.js';
 import {moveEditorData} from '../lib/account/data-move.js';
 import {syncAnalyticsChoice, trackOnce} from '../community/analytics.js';
 
+const guest = lockedGuest();
+
 const prepare = async () => {
+    if (guest) {
+        await Promise.all([installDatabases(), prepareLocale()]);
+        return;
+    }
     if (await moveEditorData()) await new Promise(() => {});
     syncAnalyticsChoice().then(() => trackOnce('editor_open'));
     await prepareLocale();

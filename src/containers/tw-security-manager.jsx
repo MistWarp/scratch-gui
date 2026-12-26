@@ -7,6 +7,7 @@ import FullAccessNotice from '../components/tw-security-manager-modal/full-acces
 import SecurityModals from '../lib/constants/security-manager.js';
 import isTrustedExtensionUrl, {isGalleryExtensionUrl, isReviewedExtensionUrl} from '../lib/trusted-extension.js';
 import log from '../lib/utils/log.js';
+import {canLockEditor} from '../lib/locked-editor.js';
 import {offersFullAccess} from '../lib/extension-link.js';
 import {getRememberedPlatformProjectState} from '../lib/community/publish.js';
 import {extensionSourceUrl, hashExtensionUrl} from '../lib/community/api.js';
@@ -525,12 +526,14 @@ class TWSecurityManagerComponent extends React.Component {
     render () {
         return (
             <React.Fragment>
-                <FullAccessNotice
-                    canTurnOn={!this.props.isPlayerOnly && window.top === window}
-                    live={this.props.live}
-                    vm={this.props.vm}
-                    onTurnOn={this.handleTurnOn}
-                />
+                {canLockEditor() && !this.props.isPlayerOnly && !this.props.live ? null : (
+                    <FullAccessNotice
+                        canTurnOn={!this.props.isPlayerOnly && window.top === window}
+                        live={this.props.live}
+                        vm={this.props.vm}
+                        onTurnOn={this.handleTurnOn}
+                    />
+                )}
                 {this.state.type ? (
                     <SecurityManagerModal
                         type={this.state.type}

@@ -42,6 +42,22 @@
     overflow: hidden;
 }
 
+.guest-menu-bar.guest-menu-bar {
+    display: none;
+}
+
+.locked > *:not(iframe):not([role="alert"]) {
+    visibility: hidden;
+}
+
+.locked {
+    isolation: isolate;
+}
+
+.locked-full-screen {
+    z-index: calc($z-index-menu-bar + 1);
+}
+
 .body-wrapper[data-holds-block-drag] {
     overflow: clip;
 }

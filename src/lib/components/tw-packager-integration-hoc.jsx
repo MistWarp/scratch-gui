@@ -6,6 +6,8 @@ import {getIsShowingProject} from '../../reducers/project-state';
 import {openSimpleDialog} from '../../reducers/modals';
 import PackagerWindow from '../../containers/packager.jsx';
 import windowManager from '../../addons/window-system/window-manager';
+import {lockedGuest, refreshProject} from '../locked-editor.js';
+import log from '../utils/log.js';
 import {isStudentSession} from '../rotur/student-flag.js';
 
 const PackagerIntegrationHOC = WrappedComponent => {
@@ -13,13 +15,19 @@ const PackagerIntegrationHOC = WrappedComponent => {
         state = {open: false};
 
         handleClickPackager = () => {
+            if (lockedGuest()) {
+                lockedGuest().command('packageProject');
+                return;
+            }
             if (!this.props.canOpenPackager || isStudentSession()) return;
             const existing = windowManager.getWindow('mw-packager');
             if (existing) {
                 existing.show();
                 existing.bringToFront();
             }
-            this.setState({open: true});
+            refreshProject(this.props.vm)
+                .catch(error => log.error('Could not read the latest project for packaging', error))
+                .then(() => this.setState({open: true}));
         };
 
         render () {

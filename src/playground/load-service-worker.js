@@ -1,3 +1,4 @@
+import {isLockedPage} from '../modules/extension-trust';
 import log from '../lib/utils/log';
 
 const serviceWorker = `${process.env.ROOT}sw.js`;
@@ -10,7 +11,7 @@ const actuallyLoadServiceWorker = () => {
         });
 };
 const loadServiceWorker = () => {
-    if (process.env.ENABLE_SERVICE_WORKER && 'serviceWorker' in navigator && !loaded) {
+    if (process.env.ENABLE_SERVICE_WORKER && 'serviceWorker' in navigator && !loaded && !isLockedPage()) {
         loaded = true;
         if (document.readyState === 'complete') {
             actuallyLoadServiceWorker();

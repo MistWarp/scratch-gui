@@ -13,6 +13,8 @@ import GameMarketplaceModal from '../community/components/GameMarketplaceModal.j
 import {getRememberedPlatformProjectState} from '../lib/community/publish.js';
 import {MULTIPLAYER_ENABLED} from '../lib/mistwarp-games/config.js';
 import {blockProjectPrompts, isProjectPromptBlocked} from '../lib/project-prompt-blocking.js';
+import {lockedGuest} from '../lib/locked-editor.js';
+import {GAME_METHODS} from '../modules/locked-editor';
 import {hasRotur} from '../lib/rotur/availability.js';
 
 class MistWarpGameHost extends React.Component {
@@ -53,9 +55,10 @@ class MistWarpGameHost extends React.Component {
 
     attach () {
         if (this.isParentBridged() || !this.props.vm || !this.props.vm.runtime) return;
+        const guest = lockedGuest();
         this.props.vm.runtime.mistwarpGameHost = {
             whenReady: () => Promise.resolve(),
-            getUser: () => ({
+            getUser: () => (guest ? guest.user() : {
                 loggedIn: Boolean(this.props.username),
                 username: this.props.username || '',
                 id: this.props.userId || ''
@@ -64,7 +67,8 @@ class MistWarpGameHost extends React.Component {
                 this.listeners.add(listener);
                 return () => this.listeners.delete(listener);
             },
-            call: (method, args) => this.call(method, args)
+            call: (method, args) => (guest && guest.projectId() && GAME_METHODS.includes(method) ?
+                guest.callGame(method, args || []) : this.call(method, args))
         };
         delete this.props.vm.runtime._mistwarpGamesHost;
     }

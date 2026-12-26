@@ -1,0 +1,371 @@
+import {
+    EMPTY_GUEST_STATE, READY, readGuestMessage, sameState,
+    type GuestState, type HostCommand, type HostMessage, type OpenMessage, type ProjectFiles, type RoturRequest,
+    type EditorUser
+} from './protocol';
+import {acceptProject} from './project-copy';
+import {changedSettings, type Settings} from './seed';
+
+export type LockedPhase = 'off' | 'starting' | 'open' | 'stopped';
+
+export interface LockedEditorState {
+    phase: LockedPhase;
+    generation: number;
+    busy: boolean;
+    held: boolean;
+    guest: GuestState;
+}
+
+export interface RoturHost {
+    call: (method: string, args: unknown[]) => Promise<unknown>;
+    ensureConsent: (scopes: string[]) => Promise<unknown>;
+    grantedScopes: () => string[];
+}
+
+export interface HostVm {
+    addLoadProjectInterceptor: (
+        interceptor: (input: unknown, options: unknown, next: () => Promise<unknown>) => Promise<unknown>
+    ) => () => void;
+    loadProject: (input: ArrayBuffer, options: Record<string, unknown>) => Promise<unknown>;
+    runtime: {emitProjectChanged: () => void; mistwarpGameHost?: Pick<RoturHost, 'call'>; roturHost?: RoturHost};
+    saveProjectSb3: (type: 'arraybuffer') => Promise<ArrayBuffer>;
+    saveProjectSb3DontZip: () => ProjectFiles;
+    stopAll: () => void;
+}
+
+export interface HostOptions {
+    vm: HostVm;
+    md5: (bytes: Uint8Array) => string;
+    zip: (files: ProjectFiles) => Promise<ArrayBuffer>;
+    timeout?: number;
+    host?: Window;
+    isUserActive?: () => boolean;
+}
+
+export type Handover = Omit<OpenMessage, 'type' | 'project'>;
+
+export interface LockedEditorHost {
+    getState: () => LockedEditorState;
+    subscribe: (listener: () => void) => () => void;
+    onCommand: (listener: (command: HostCommand) => void) => () => void;
+    onPressed: (listener: () => void) => () => void;
+    isLocked: () => boolean;
+    start: (handover: Handover, settings: Settings) => void;
+    attach: (frame: HTMLIFrameElement) => () => void;
+    reopen: () => void;
+    run: (command: string, value?: unknown) => boolean;
+    syncSettings: (settings: Settings) => void;
+    setTitle: (title: string) => void;
+    setUser: (user: EditorUser) => void;
+    refresh: () => Promise<void>;
+    settle: () => Promise<void>;
+    files: () => ProjectFiles | null;
+    picture: () => string | null;
+    release: () => Promise<() => void>;
+}
+
+interface Waiting {
+    resolve: (project: {names: string[]; files: Record<string, unknown>; picture: string | null}) => void;
+    reject: (error: Error) => void;
+}
+
+const COLLECT_TIMEOUT = 30000;
+const COMMAND_GAP = 500;
+const MOST_ROTUR_REQUESTS = 16;
+
+const notResponding = () => new Error(
+    'The project is not responding, so its latest changes could not be read. Stop the project and try again.'
+);
+
+export const createLockedEditorHost = ({
+    vm, md5, zip, timeout = COLLECT_TIMEOUT, host = window,
+    isUserActive = () => (host.navigator as Partial<Navigator>).userActivation?.isActive ?? true
+}: HostOptions): LockedEditorHost => {
+    const off = {phase: 'off', guest: EMPTY_GUEST_STATE} as const;
+    let state: LockedEditorState = {...off, generation: 0, busy: false, held: false};
+    let port: MessagePort | null = null;
+    let handover: Handover | null = null;
+    let settings: Settings = {};
+    let project: ArrayBuffer | null = null;
+    let collected: ProjectFiles | null = null;
+    let known: ProjectFiles = {};
+    let picture: string | null = null;
+    let requests = 0;
+    let roturRequests = 0;
+    let lastCommand = -Infinity;
+    const waiting = new Map<number, Waiting>();
+    const listeners = new Set<() => void>();
+    const pressListeners = new Set<() => void>();
+    const commandListeners = new Set<(command: HostCommand) => void>();
+
+    const update = (change: Partial<LockedEditorState>) => {
+        state = {...state, ...change};
+        for (const listener of listeners) listener();
+    };
+
+    const send = (message: HostMessage) => port?.postMessage(message);
+
+    const disconnect = () => {
+        port?.close();
+        port = null;
+        roturRequests = 0;
+        for (const {reject} of waiting.values()) reject(notResponding());
+        waiting.clear();
+    };
+
+    const stop = () => {
+        disconnect();
+        handover = null;
+        project = null;
+        collected = null;
+        known = {};
+        picture = null;
+        if (state.phase !== 'off') update(off);
+    };
+
+    const halt = () => {
+        disconnect();
+        update({phase: 'stopped', guest: EMPTY_GUEST_STATE});
+    };
+
+    const answerRotur = async (request: RoturRequest) => {
+        const answering = port;
+        const reply = (answer: {value?: unknown; error?: string}) => {
+            if (port !== answering) return;
+            roturRequests--;
+            const granted = vm.runtime.roturHost?.grantedScopes() ?? [];
+            send({type: 'answer', id: request.id, granted: [...granted], ...answer});
+        };
+        if (roturRequests >= MOST_ROTUR_REQUESTS) {
+            send({type: 'answer', id: request.id, granted: [], error: 'Too many Rotur requests at once.'});
+            return;
+        }
+        roturRequests++;
+        try {
+            const {mistwarpGameHost: games, roturHost: rotur} = vm.runtime;
+            if (!rotur || !games) throw new Error('Rotur is not available.');
+            let value: unknown;
+            if (request.action === 'consent') value = await rotur.ensureConsent(request.scopes);
+            else value = await (request.action === 'game' ? games : rotur).call(request.method, request.args);
+            const answer = typeof value === 'undefined' ? null : JSON.parse(JSON.stringify(value)) as unknown;
+            reply({value: answer});
+        } catch (error) {
+            reply({error: error instanceof Error ? error.message : String(error)});
+        }
+    };
+
+    const receive = (data: unknown) => {
+        const message = readGuestMessage(data);
+        if (!message) return;
+        switch (message.type) {
+        case 'opened':
+            if (state.phase === 'starting') update({phase: 'open'});
+            return;
+        case 'failed':
+            halt();
+            return;
+        case 'changed':
+            if (state.phase === 'open') vm.runtime.emitProjectChanged();
+            return;
+        case 'pressed':
+            for (const listener of pressListeners) listener();
+            return;
+        case 'state':
+            if (!sameState(state.guest, message.state)) update({guest: message.state});
+            return;
+        case 'command': {
+            const now = Date.now();
+            if (state.phase !== 'open' || !isUserActive() || now - lastCommand < COMMAND_GAP) return;
+            lastCommand = now;
+            for (const listener of commandListeners) listener(message.command);
+            return;
+        }
+        case 'project':
+            waiting.get(message.id)?.resolve(message);
+            return;
+        case 'project-failed':
+            waiting.get(message.id)?.reject(new Error(message.message || 'The project could not be saved.'));
+            return;
+        case 'rotur':
+            void answerRotur(message.request);
+        }
+    };
+
+    const connect = (frame: Window) => {
+        const channel = new MessageChannel();
+        port = channel.port1;
+        const own = channel.port1;
+        own.onmessage = event => {
+            if (port === own) receive(event.data);
+        };
+        frame.postMessage({type: READY}, '*', [channel.port2]);
+        if (handover && project) send({type: 'open', project, ...handover});
+    };
+
+    const begin = async (generation: number) => {
+        const opening = collected ? await zip(collected) : await vm.saveProjectSb3('arraybuffer');
+        if (state.generation !== generation || state.phase !== 'starting' || !handover) return;
+        project = opening;
+        if (port) send({type: 'open', project, ...handover});
+    };
+
+    const start = (next: Handover, nextSettings: Settings) => {
+        if (state.phase !== 'off' || state.busy || state.held) return;
+        vm.stopAll();
+        handover = next;
+        settings = nextSettings;
+        known = vm.saveProjectSb3DontZip();
+        const generation = state.generation + 1;
+        update({phase: 'starting', generation});
+        begin(generation).catch(() => {
+            if (state.generation === generation) halt();
+        });
+    };
+
+    const reopen = () => {
+        if (state.phase !== 'stopped' || !handover) return;
+        project = null;
+        const generation = state.generation + 1;
+        update({phase: 'starting', generation});
+        begin(generation).catch(() => {
+            if (state.generation === generation) halt();
+        });
+    };
+
+    const attach = (frame: HTMLIFrameElement) => {
+        const {generation} = state;
+        const onMessage = (event: MessageEvent<{type?: unknown} | null>) => {
+            if (!frame.contentWindow || event.source !== frame.contentWindow || event.data?.type !== READY) return;
+            if (state.generation !== generation) return;
+            if (port || state.phase !== 'starting') halt();
+            else connect(frame.contentWindow);
+        };
+        host.addEventListener('message', onMessage);
+        return () => {
+            host.removeEventListener('message', onMessage);
+        };
+    };
+
+    const refresh = async () => {
+        if (state.phase !== 'open') return;
+        const {generation} = state;
+        const id = ++requests;
+        const answer = await new Promise<Parameters<Waiting['resolve']>[0]>((resolve, reject) => {
+            const timer = setTimeout(() => {
+                waiting.delete(id);
+                reject(notResponding());
+            }, timeout);
+            const settle = <Value>(finish: (value: Value) => void) => (value: Value) => {
+                clearTimeout(timer);
+                waiting.delete(id);
+                finish(value);
+            };
+            waiting.set(id, {resolve: settle(resolve), reject: settle(reject)});
+            send({type: 'collect', id, have: Object.keys(known)});
+        });
+        const files = acceptProject(answer, known, md5);
+        if (state.generation !== generation) throw notResponding();
+        collected = files;
+        known = {...known, ...files};
+        ({picture} = answer);
+    };
+
+    const settle = async () => {
+        const {generation} = state;
+        try {
+            await refresh();
+        } catch {
+            if (state.generation === generation && state.phase !== 'off') halt();
+        }
+    };
+
+    const setHeld = (held: boolean) => {
+        if (state.held !== held) update({held});
+    };
+
+    const release = async () => {
+        if (state.phase === 'off') {
+            setHeld(true);
+            return () => {
+                setHeld(false);
+            };
+        }
+        await refresh();
+        const latest = collected && await zip(collected);
+        setHeld(true);
+        try {
+            if (latest) await vm.loadProject(latest, {mwSameProject: true, skipGitImport: true});
+            else stop();
+        } catch (error) {
+            setHeld(false);
+            throw error;
+        }
+        return () => {
+            setHeld(false);
+        };
+    };
+
+    let loads = 0;
+    vm.addLoadProjectInterceptor(async (_input, _options, next) => {
+        stop();
+        loads++;
+        update({busy: true});
+        try {
+            return await next();
+        } finally {
+            loads--;
+            if (loads === 0) update({busy: false});
+        }
+    });
+
+    return {
+        getState: () => state,
+        subscribe: listener => {
+            listeners.add(listener);
+            return () => {
+                listeners.delete(listener);
+            };
+        },
+        onCommand: listener => {
+            commandListeners.add(listener);
+            return () => {
+                commandListeners.delete(listener);
+            };
+        },
+        onPressed: listener => {
+            pressListeners.add(listener);
+            return () => {
+                pressListeners.delete(listener);
+            };
+        },
+        isLocked: () => state.phase !== 'off',
+        start,
+        attach,
+        reopen,
+        run: (command, value) => {
+            if (state.phase === 'off') return false;
+            if (state.phase === 'open') send({type: 'run', command, value});
+            return true;
+        },
+        syncSettings: next => {
+            if (state.phase !== 'open') return;
+            for (const [key, value] of changedSettings(settings, next)) send({type: 'setting', key, value});
+            settings = next;
+        },
+        setTitle: title => {
+            if (!handover || handover.title === title) return;
+            handover = {...handover, title};
+            send({type: 'title', title});
+        },
+        setUser: user => {
+            if (!handover) return;
+            handover = {...handover, user};
+            send({type: 'user', user});
+        },
+        refresh,
+        settle,
+        files: () => collected,
+        picture: () => (collected ? picture : null),
+        release
+    };
+};

@@ -1,0 +1,192 @@
+import PropTypes from 'prop-types';
+import {useEffect, useRef} from 'react';
+import {connect} from 'react-redux';
+
+import SettingsStore from '../addons/settings-store-singleton';
+import {flushBlockly} from '../lib/code-mode/apply-pipeline.js';
+import {isCodeMode} from '../lib/editor-visibility.js';
+import {LANGUAGE_KEY} from '../lib/utils/detect-locale.js';
+import {detectTheme} from '../lib/themes/themePersistance.js';
+import {applyGuiColors} from '../lib/themes/guiHelpers.js';
+import log from '../lib/utils/log.js';
+import {initAppearanceSettings} from '../lib/mw-appearance-settings';
+import {initStyleSettings} from '../lib/mw-style-settings';
+import {lockedGuest} from '../lib/locked-editor.js';
+import {captureThumbnailDataUri} from '../lib/community/publish.js';
+import {runShortcut} from '../lib/shortcuts/event-router.js';
+import {PROJECT_CODE} from '../modules/extension-access';
+import {local} from '../modules/storage';
+import {countAllProblems} from '../reducers/extension-dev.js';
+import {selectLocale} from '../reducers/locales.js';
+import {closeSettingsModal} from '../reducers/modals.js';
+import {getIsShowingProject} from '../reducers/project-state';
+import {setProjectTitle} from '../reducers/project-title.js';
+import {setTheme} from '../reducers/theme.js';
+import {setUsername} from '../reducers/tw.js';
+
+const PICTURE_WAIT = 2000;
+
+const takePicture = vm => Promise.race([
+    captureThumbnailDataUri(vm).catch(() => null),
+    new Promise(resolve => setTimeout(resolve, PICTURE_WAIT, null))
+]);
+
+const loadExtensions = (vm, urls) => Promise.all(urls.map(async url => {
+    const manager = vm.extensionManager;
+    try {
+        if (url === PROJECT_CODE) {
+            if (!manager.isExtensionLoaded('patching')) manager.loadExtensionIdSync('patching');
+        } else if (!manager.isExtensionURLLoaded(url)) {
+            await manager.loadExtensionURL(url);
+        }
+    } catch (error) {
+        log.error(`Could not load ${url}`, error);
+    }
+}));
+
+const applyOptions = (vm, options) => {
+    if (typeof options.framerate === 'number') vm.setFramerate(options.framerate);
+    if (typeof options.interpolation === 'boolean') vm.setInterpolation(options.interpolation);
+    if (typeof options.highQualityPen === 'boolean') vm.renderer.setUseHighQualityRender(options.highQualityPen);
+    if (options.compilerOptions) vm.setCompilerOptions(options.compilerOptions);
+    if (options.runtimeOptions) vm.setRuntimeOptions(options.runtimeOptions);
+    if (options.customStageSize) vm.setStageSize(options.customStageSize.width, options.customStageSize.height);
+};
+
+const LockedGuest = ({codeMode, dispatch, errors, fullScreen, isShowingProject, problems, restoreDeletion, settingsOpen,
+    turbo, vm}) => {
+    const guest = lockedGuest();
+    const opened = useRef(false);
+
+    useEffect(() => {
+        const removeInterceptor = vm.addLoadProjectInterceptor((input, options, next) => {
+            if (opened.current) throw new Error('Open another project from the File menu.');
+            return next();
+        });
+        const onChanged = () => guest.changed();
+        vm.on('PROJECT_CHANGED', onChanged);
+        guest.onCollect(async () => {
+            flushBlockly(vm);
+            const picture = await takePicture(vm);
+            return {files: vm.saveProjectSb3DontZip(), picture};
+        });
+        const stops = [
+            guest.onTitle(title => dispatch(setProjectTitle(title))),
+            guest.onUser(user => dispatch(setUsername(user.name))),
+            guest.onSetting((key, value) => {
+                if (value === null) local.remove(key);
+                else local.writeString(key, value);
+                if (key === LANGUAGE_KEY && value) {
+                    dispatch(selectLocale(value));
+                } else if (key === 'tw:theme' || key === 'tw:custom-themes') {
+                    const theme = detectTheme();
+                    applyGuiColors(theme);
+                    dispatch(setTheme(theme));
+                } else if (key === 'tw:addons') {
+                    SettingsStore.followStorage();
+                } else {
+                    window.dispatchEvent(new Event(`${key}-changed`));
+                    initAppearanceSettings();
+                    initStyleSettings();
+                }
+            }),
+            guest.onRun((command, value) => {
+                if (command === 'shortcut') runShortcut(value);
+                else if (command === 'toggleTurbo') vm.setTurboMode(!vm.runtime.turboMode);
+                else if (command === 'options') applyOptions(vm, value);
+                else if (command === 'storeProjectOptions') vm.storeProjectOptions(value);
+                else if (command === 'products') vm.setProducts(value);
+                else if (command === 'items') vm.setItems(value);
+                else if (command === 'entitlements') vm.setTestEntitlements(value);
+            })
+        ];
+        return () => {
+            removeInterceptor();
+            vm.off('PROJECT_CHANGED', onChanged);
+            for (const stop of stops) stop();
+        };
+    }, [dispatch, guest, vm]);
+
+    useEffect(() => {
+        const handlePress = () => {
+            window.focus();
+            guest.pressed();
+        };
+        window.addEventListener('pointerdown', handlePress, true);
+        return () => window.removeEventListener('pointerdown', handlePress, true);
+    }, [guest]);
+
+    useEffect(() => {
+        if (!isShowingProject || opened.current) return;
+        opened.current = true;
+        guest.project
+            .then(({extensions, user}) => {
+                dispatch(setUsername(user.name));
+                guest.opened();
+                return loadExtensions(vm, extensions);
+            })
+            .catch(error => guest.failed(error));
+    }, [dispatch, guest, isShowingProject, vm]);
+
+    useEffect(() => {
+        guest.setState({
+            codeMode,
+            errors: errors.map(({id, sprite, error}) => ({id, sprite: String(sprite), error: String(error)})),
+            fullScreen,
+            problems,
+            restorable: typeof restoreDeletion.restoreFun === 'function' ? restoreDeletion.deletedItem || 'item' : '',
+            turbo
+        });
+    }, [codeMode, errors, fullScreen, guest, problems, restoreDeletion, turbo]);
+
+    useEffect(() => {
+        if (!settingsOpen) return;
+        dispatch(closeSettingsModal());
+        guest.command('settings');
+    }, [dispatch, guest, settingsOpen]);
+
+    return null;
+};
+
+LockedGuest.propTypes = {
+    codeMode: PropTypes.bool,
+    dispatch: PropTypes.func.isRequired,
+    errors: PropTypes.arrayOf(PropTypes.shape({})),
+    fullScreen: PropTypes.bool,
+    isShowingProject: PropTypes.bool,
+    problems: PropTypes.number,
+    restoreDeletion: PropTypes.shape({
+        deletedItem: PropTypes.string,
+        restoreFun: PropTypes.func
+    }),
+    settingsOpen: PropTypes.bool,
+    turbo: PropTypes.bool,
+    vm: PropTypes.shape({
+        addLoadProjectInterceptor: PropTypes.func,
+        off: PropTypes.func,
+        on: PropTypes.func,
+        runtime: PropTypes.shape({turboMode: PropTypes.bool}),
+        saveProjectSb3DontZip: PropTypes.func,
+        setItems: PropTypes.func,
+        setProducts: PropTypes.func,
+        setTestEntitlements: PropTypes.func,
+        setTurboMode: PropTypes.func,
+        storeProjectOptions: PropTypes.func
+    }).isRequired
+};
+
+const mapStateToProps = state => ({
+    codeMode: isCodeMode(state),
+    errors: state.scratchGui.tw.compileErrors,
+    fullScreen: state.scratchGui.mode.isFullScreen,
+    isShowingProject: getIsShowingProject(state.scratchGui.projectState.loadingState),
+    problems: countAllProblems(state.scratchGui.extensionDev),
+    restoreDeletion: state.scratchGui.restoreDeletion,
+    settingsOpen: state.scratchGui.modals.settingsModal,
+    turbo: state.scratchGui.vmStatus.turbo,
+    vm: state.scratchGui.vm
+});
+
+const ConnectedLockedGuest = connect(mapStateToProps, dispatch => ({dispatch}))(LockedGuest);
+
+export default ConnectedLockedGuest;

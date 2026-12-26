@@ -1,4 +1,5 @@
 import {base64ToArrayBuffer} from '../utils/base64';
+import {projectFiles as readProjectFiles, projectPicture, refreshProject, settleProject} from '../locked-editor.js';
 import JSZip from '@turbowarp/jszip';
 import {isLegacyAddonEnabled, local} from '../../modules/storage';
 
@@ -317,6 +318,11 @@ const removeExtraneousRestorePoints = () => openDB().then(db => new Promise((res
 const BLANK_THUMBNAIL = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
 const generateThumbnail = vm => new Promise(resolve => {
+    const picture = projectPicture(vm);
+    if (picture) {
+        resolve({type: 'image/png', data: base64ToArrayBuffer(picture.slice(picture.indexOf(',') + 1))});
+        return;
+    }
     const renderer = vm.renderer;
     if (!renderer) {
         resolve({
@@ -345,6 +351,8 @@ const generateThumbnail = vm => new Promise(resolve => {
     });
 });
 
+const openDBForProject = vm => refreshProject(vm).then(openDB);
+
 /**
  * @param {VirtualMachine} vm scratch-vm instance
  * @param {string} title project title
@@ -355,9 +363,9 @@ const createRestorePoint = (
     vm,
     title,
     type
-) => openDB().then(db => new Promise((resolveTransaction, rejectTransaction) => {
+) => openDBForProject(vm).then(db => new Promise((resolveTransaction, rejectTransaction) => {
     /** @type {Record<string, Uint8Array>} */
-    const projectFiles = vm.saveProjectSb3DontZip();
+    const projectFiles = readProjectFiles(vm);
     const jsonData = projectFiles['project.json'];
     const projectAssetIDs = Object.keys(projectFiles).filter(i => i !== 'project.json');
     if (projectAssetIDs.length === 0) {
@@ -462,7 +470,8 @@ const createRestorePoint = (
 
 // Safety copies are retained until the user deletes them. A failed backup must
 // stop the replacement that promised to preserve the current work.
-const createSafetyRestorePoint = (vm, title) => createRestorePoint(vm, title || '?', TYPE_MANUAL)
+const createSafetyRestorePoint = (vm, title) => settleProject(vm)
+    .then(() => createRestorePoint(vm, title || '?', TYPE_MANUAL))
     .catch(error => {
         if (isStorageUnavailableError(error)) throw error;
         throw new Error(`Could not back up the current project. Nothing was replaced. ${error.message}`);
