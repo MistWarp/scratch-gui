@@ -122,6 +122,21 @@ describe('Sound Editor Container', () => {
         expect(samples(wrapper)).toEqual([0.1, 0.2, 0.3, 0.4].map(Math.fround));
     });
 
+    test('only renders again when the sound list or sound changes', () => {
+        const scratchGui = store.getState().scratchGui;
+        store = mockStore(() => ({scratchGui}));
+        const render = jest.spyOn(SoundEditorContainer.prototype, 'render');
+        const wrapper = mount();
+        const renders = render.mock.calls.length;
+        store.dispatch({type: 'unrelated'});
+        store.dispatch({type: 'unrelated'});
+        expect(render.mock.calls.length).toBe(renders);
+        vm.editingTarget.sprite.sounds[1].name = 'renamed';
+        store.dispatch({type: 'renamed'});
+        expect(props(wrapper).mixSources).toEqual([{id: 'b', index: 1, name: 'renamed'}]);
+        render.mockRestore();
+    });
+
     test('keeps both channels of a stereo sound', () => {
         const wrapper = mount(1);
         expect(props(wrapper).isStereo).toBe(true);

@@ -198,13 +198,12 @@ class CursorOverlay {
         // workspace change (including remote edits being applied) would
         // re-show our cursor to everyone after it left.
         if (!this._pointerInside || !this._lastLocalCursor || !this.workspace) return;
-        const metrics = this.workspace.getMetrics && this.workspace.getMetrics();
-        const scale = this.workspace.scale || 1;
+        const {scrollX, scrollY, scale = 1} = this.workspace;
         const {x, y} = this._lastLocalCursor;
         const {targetId, targetName, isStage} = this._editingTargetInfo();
         this.presence.sendCursor({
-            x: metrics ? (metrics.viewLeft + x) / scale : x,
-            y: metrics ? (metrics.viewTop + y) / scale : y,
+            x: (x - scrollX) / scale,
+            y: (y - scrollY) / scale,
             targetId,
             targetName,
             isStage
@@ -381,10 +380,9 @@ class CursorOverlay {
             cursor.el.style.display = 'none';
             return;
         }
-        const metrics = this.workspace.getMetrics && this.workspace.getMetrics();
-        const scale = this.workspace.scale || 1;
-        const x = (position.x * scale) - (metrics ? metrics.viewLeft : 0);
-        const y = (position.y * scale) - (metrics ? metrics.viewTop : 0);
+        const {scrollX, scrollY, scale = 1} = this.workspace;
+        const x = (position.x * scale) + scrollX;
+        const y = (position.y * scale) + scrollY;
         cursor.el.style.left = `${x}px`;
         cursor.el.style.top = `${y}px`;
         cursor.el.style.display = 'block';

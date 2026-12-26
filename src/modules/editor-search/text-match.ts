@@ -63,7 +63,17 @@ const isSubsequence = (needle: string, word: string): boolean => {
     return false;
 };
 
+const hasCharactersInOrder = (needle: string, text: string): boolean => {
+    let from = 0;
+    for (let index = 0; index < needle.length; index++) {
+        from = text.indexOf(needle.charAt(index), from) + 1;
+        if (from === 0) return false;
+    }
+    return true;
+};
+
 const scoreFuzzy = (text: string, needle: string, terms: readonly string[]): number => {
+    if (!hasCharactersInOrder(terms[0] ?? needle, text)) return 0;
     const words = text.split(WORD_BREAK).filter(Boolean);
     const closeWord = (term: string): boolean => (
         term.length > 2 && words.some(word => word.startsWith(term.charAt(0)) && isSubsequence(term, word))

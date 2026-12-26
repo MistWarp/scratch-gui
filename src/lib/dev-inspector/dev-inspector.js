@@ -1,6 +1,5 @@
-import * as bundledModule0 from 'jsoneditor/dist/jsoneditor-minimalist.min.js';
-import * as bundledModule1 from 'jsoneditor/dist/jsoneditor.css?global';
-import * as bundledModule2 from './dev-inspector.module.css';
+import * as inspectorStylesheet from './dev-inspector.module.css';
+import {importWithRetry} from '../lazy-with-retry.js';
 
 import WindowManager from '../../addons/window-system/window-manager.js';
 import {createModalSidebar} from '../../components/modal-sidebar/modal-sidebar-vanilla.js';
@@ -12,13 +11,16 @@ let jsonEditorLoader;
 const loadJSONEditor = () => {
     if (!jsonEditorLoader) {
         jsonEditorLoader = Promise.all([
-            Promise.resolve(bundledModule0),
-            Promise.resolve(bundledModule1),
-            Promise.resolve(bundledModule2)
-        ]).then(([module, , stylesheet]) => {
-            inspectorStyles = stylesheet.default;
+            importWithRetry(() => import('jsoneditor/dist/jsoneditor-minimalist.min.js')),
+            importWithRetry(() => import('jsoneditor/dist/jsoneditor.css?global'))
+        ]).then(([module]) => {
+            inspectorStyles = inspectorStylesheet.default;
             return module.default || module;
-        });
+        })
+            .catch(error => {
+                jsonEditorLoader = null;
+                throw error;
+            });
     }
     return jsonEditorLoader;
 };

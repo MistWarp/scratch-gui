@@ -19,6 +19,7 @@ import {resetSession} from '../lib/extension-dev/session.js';
 import messages from '../components/extension-dev/messages.js';
 import '../components/extension-dev/extension-dev.css';
 import {getActiveWorkspace} from '../modules/blocks-registry';
+import {spriteUndo} from '../modules/sprite-undo';
 
 const FLUSH_MS = 250;
 
@@ -171,7 +172,7 @@ const ExtensionDevListener = props => {
             setTimeout(() => {
                 if (usesChanged) vm.emitWorkspaceUpdate();
                 if ((event.removed && event.removed.length) || (event.changed && event.changed.length)) {
-                    if (workspace && typeof workspace.clearUndo === 'function') workspace.clearUndo();
+                    spriteUndo.forget(workspace);
                 }
             });
         };

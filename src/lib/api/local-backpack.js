@@ -20,6 +20,18 @@ const SOUND_FORMAT_BY_MIME = {
     'audio/x-wav': 'wav'
 };
 
+const defineBodyUrl = (item, mime) => {
+    let url = null;
+    Object.defineProperty(item, 'bodyUrl', {
+        configurable: true,
+        enumerable: true,
+        get: () => {
+            url = url || `data:${mime};base64,${arrayBufferToBase64(item.bodyData)}`;
+            return url;
+        }
+    });
+};
+
 const idbItemToBackpackItem = item => {
     // convert id to string
     item.id = `${item.id}`;
@@ -36,9 +48,9 @@ const idbItemToBackpackItem = item => {
 
     let assetType;
     if (item.type === 'script') {
-        item.bodyUrl = `data:application/json;base64,${arrayBufferToBase64(item.bodyData)}`;
+        defineBodyUrl(item, 'application/json');
     } else if (item.type === 'sprite') {
-        item.bodyUrl = `data:application/zip;base64,${arrayBufferToBase64(item.bodyData)}`;
+        defineBodyUrl(item, 'application/zip');
     } else if (item.type === 'costume') {
         if (item.mime === 'image/svg+xml') {
             assetType = storage.AssetType.ImageVector;

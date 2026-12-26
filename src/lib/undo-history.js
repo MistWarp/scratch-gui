@@ -6,6 +6,8 @@
  * last and the two behave as a single stack.
  */
 
+import {spriteUndo} from '../modules/sprite-undo';
+
 const SEQUENCE = '_mwUndoSequence';
 
 let lastSequence = 0;
@@ -70,6 +72,7 @@ const trackWorkspaceUndo = workspace => {
  */
 const recordDeletion = () => {
     clearWorkspaceRedo();
+    spriteUndo.deletionRecorded();
     for (const listener of Array.from(deletionListeners)) listener();
     return nextUndoSequence();
 };

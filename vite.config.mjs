@@ -480,6 +480,15 @@ export default defineConfig(async ({mode, command}) => {
                 rolldownOptions: {output: {
                     comments: {legal: true},
                     codeSplitting: {groups: [
+                        {name: 'preload-helper', test: /vite\/preload-helper/, priority: 2},
+                        {
+                            name: 'icons',
+                            test: /\/node_modules\/lucide-react\//,
+                            priority: 1,
+                            includeDependenciesRecursively: false,
+                            entriesAware: true,
+                            entriesAwareMergeThreshold: 20000
+                        },
                         {name: 'editor-locales', test: /\/generated\/editor-locales\/(?:index\.js|en\.json)$/}
                     ]}
                 }}

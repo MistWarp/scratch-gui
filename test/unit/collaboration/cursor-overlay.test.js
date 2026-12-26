@@ -19,15 +19,15 @@ const makeWorkspace = () => {
     return {
         container,
         scale: 1,
-        metrics: {viewLeft: 0, viewTop: 0},
+        scrollX: 0,
+        scrollY: 0,
         getParentSvg: () => svg,
-        getMetrics () {
-            return this.metrics;
-        },
+        getMetrics: jest.fn(),
         addChangeListener: fn => listeners.add(fn),
         removeChangeListener: fn => listeners.delete(fn),
         translate (x, y) {
-            this.metrics = {viewLeft: -x, viewTop: -y};
+            this.scrollX = x;
+            this.scrollY = y;
         },
         fireChange: () => listeners.forEach(fn => fn({})),
         listenerCount: () => listeners.size
@@ -75,6 +75,20 @@ describe('CursorOverlay', () => {
         expect(cursor.style.left).toBe('10px');
         expect(cursor.textContent).toContain('Alice');
         expect(cursor.textContent).toContain('hello');
+    });
+
+    test('places cursors from the scroll position without measuring the scripts', () => {
+        workspace.scale = 2;
+        workspace.scrollX = -30;
+        workspace.scrollY = 40;
+
+        workspace.container.dispatchEvent(new MouseEvent('mousemove', {clientX: 10, clientY: 60}));
+        expect(presence.sendCursor).toHaveBeenLastCalledWith(expect.objectContaining({x: 20, y: 10}));
+
+        presence.emit('cursor-move', 'a', {x: 20, y: 10, targetId: 's1'});
+        expect(remoteCursor(overlay).style.left).toBe('10px');
+        expect(remoteCursor(overlay).style.top).toBe('60px');
+        expect(workspace.getMetrics).not.toHaveBeenCalled();
     });
 
     test('departed users lose their cursor element', () => {

@@ -1,4 +1,6 @@
+import WavEncoder from 'wav-encoder';
 import {
+    encodeClip,
     computeRMS,
     computeChunkedRMS,
     encodeAndAddSoundToVM,
@@ -119,5 +121,23 @@ describe('dropEveryOtherSample', () => {
     test('result sampleRate is given sampleRate / 2', () => {
         const {sampleRate} = dropEveryOtherSample(buffer);
         expect(sampleRate).toEqual(buffer.sampleRate / 2);
+    });
+});
+
+describe('encodeClip', () => {
+    const awkward = [0, -0, 1, -1, 1.5, -1.5, NaN, Infinity, -Infinity, 0.5 / 32767, -0.5 / 32768, 1e-9];
+    const channel = seed => Float32Array.from({length: 2000}, (_, i) => (
+        i < awkward.length ? awkward[i] : Math.sin((i + seed) * 0.37) * 1.2
+    ));
+
+    test.each([
+        [1, 44100],
+        [2, 22050],
+        [2, 11025.5]
+    ])('writes the same bytes as wav-encoder for %i channels at %d Hz', async (count, sampleRate) => {
+        const channels = Array.from({length: count}, (_, c) => channel(c * 100));
+        const expected = await WavEncoder.encode({sampleRate, channelData: channels});
+        const actual = await encodeClip({sampleRate, channels});
+        expect(Buffer.from(actual).equals(Buffer.from(new Uint8Array(expected)))).toBe(true);
     });
 });

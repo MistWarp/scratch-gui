@@ -127,6 +127,13 @@ const createTextController = ({vm, client = getFractchClient()}) => {
     let backupDeclined = false;
     const retries = new Map();
     let liveQueue = null;
+    const canonicalHashes = new WeakMap();
+
+    const canonicalHash = state => {
+        const canonical = state.canonicalBaseline || state.baseline;
+        if (!canonicalHashes.has(canonical)) canonicalHashes.set(canonical, baseHash(canonical.text));
+        return canonicalHashes.get(canonical);
+    };
 
     const configure = next => {
         options = {...options, ...next};
@@ -141,7 +148,7 @@ const createTextController = ({vm, client = getFractchClient()}) => {
         const dirty = state.baseline && state.doc !== state.baseline.text;
         scheduleDraftWrite(id, info, dirty ? {
             text: state.doc,
-            baseHash: baseHash(canonicalText(state)),
+            baseHash: canonicalHash(state),
             units: state.units || null
         } : null);
     };

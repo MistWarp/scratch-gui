@@ -77,6 +77,7 @@ import {gentlyRequestPersistentStorage} from '../lib/utils/storage-request.js';
 import CollaborationService from '../lib/collaboration/index.js';
 import {trackWorkspaceUndo, untrackWorkspaceUndo} from '../lib/undo-history.js';
 import {installBlockDragOverflow} from '../modules/block-drawing';
+import {spriteUndo} from '../modules/sprite-undo';
 import {
     getActiveWorkspace,
     limitBlockKeys,
@@ -174,6 +175,7 @@ class Blocks extends React.Component {
             'onTargetsUpdate',
             'onVisualReport',
             'onWorkspaceUpdate',
+            'handleUndoableEdit',
             'handleScriptLoadProgress',
             'onWorkspaceMetricsChange',
             'setBlocks',
@@ -214,6 +216,7 @@ class Blocks extends React.Component {
         this.workspaceVisibilityRaf = null;
         this.workspaceLoadSeq = 0;
         this.inCodeMode = false;
+        this.lastWorkspaceTarget = null;
     }
     componentDidMount () {
         SettingsStore.addEventListener('setting-changed', this.handleAddonSettingChanged);
@@ -482,6 +485,7 @@ class Blocks extends React.Component {
         window.removeEventListener(CATEGORY_ORDER_CHANGED, this.handleToolboxPreferenceChanged);
         window.removeEventListener(CAT_BLOCKS_CHANGED, this.handleCatBlocksChanged);
         window.removeEventListener(TWO_COLUMN_CATEGORIES_CHANGED, this.handleTwoColumnCategoriesChanged);
+        this.keepUndoHistory();
         this.detachVM();
         this.unmounted = true;
         setWorkspaceReadyCheck(null);
@@ -526,14 +530,17 @@ class Blocks extends React.Component {
         if (this.ScratchBlocks.Events.fireNow_) this.ScratchBlocks.Events.fireNow_();
         this.cancelDeferredWorkspaceLoad();
         this.workspace.removeChangeListener(this.props.vm.blockListener);
+        this.workspace.removeChangeListener(this.handleUndoableEdit);
         this.ScratchBlocks.Events.disable();
         try {
             this.workspace.clear();
         } finally {
             this.ScratchBlocks.Events.enable();
         }
+        this.keepUndoHistory();
         this.workspace.clearUndo();
         this.lastWorkspaceTargetId = null;
+        this.lastWorkspaceTarget = null;
         this.workspace._mwEditingTargetId = null;
         this.inCodeMode = true;
     }
@@ -541,6 +548,7 @@ class Blocks extends React.Component {
         if (!this.inCodeMode || !this.workspace) return;
         this.inCodeMode = false;
         this.workspace.addChangeListener(this.props.vm.blockListener);
+        this.workspace.addChangeListener(this.handleUndoableEdit);
         this.props.vm.emitWorkspaceUpdate();
     }
     isWorkspaceReady (targetId) {
@@ -1111,6 +1119,7 @@ class Blocks extends React.Component {
 
     attachVM () {
         this.workspace.addChangeListener(this.props.vm.blockListener);
+        this.workspace.addChangeListener(this.handleUndoableEdit);
         this.flyoutWorkspace = this.workspace
             .getFlyout()
             .getWorkspace();
@@ -1228,6 +1237,13 @@ class Blocks extends React.Component {
             return null;
         }
     }
+    handleUndoableEdit (event) {
+        const target = this.props.vm.editingTarget;
+        if (target && target === this.lastWorkspaceTarget) spriteUndo.edited(target, event);
+    }
+    keepUndoHistory () {
+        if (this.lastWorkspaceTarget) spriteUndo.keep(this.lastWorkspaceTarget, this.workspace);
+    }
     onWorkspaceUpdate (data) {
         if (this.inCodeMode) return;
         const commandEditing = this.props.vm.editingCommands?.handler;
@@ -1254,6 +1270,7 @@ class Blocks extends React.Component {
         // Remove and reattach the workspace listener (but allow flyout events)
         this.cancelDeferredWorkspaceLoad();
         this.workspace.removeChangeListener(this.props.vm.blockListener);
+        this.workspace.removeChangeListener(this.handleUndoableEdit);
         this.ScratchBlocks.Events.disable();
         const loadSeq = ++this.workspaceLoadSeq;
         let loadFinished = false;
@@ -1287,6 +1304,7 @@ class Blocks extends React.Component {
             this.ScratchBlocks.Events.enable();
         }
         this.workspace.addChangeListener(this.props.vm.blockListener);
+        this.workspace.addChangeListener(this.handleUndoableEdit);
 
         if (this.props.vm.editingTarget && this.props.workspaceMetrics.targets[this.props.vm.editingTarget.id]) {
             const {scrollX, scrollY, scale} = this.props.workspaceMetrics.targets[this.props.vm.editingTarget.id];
@@ -1296,13 +1314,14 @@ class Blocks extends React.Component {
             this.workspace.resize();
         }
 
-        // Clear the undo state of the workspace since this is a
-        // fresh workspace and we don't want any changes made to another sprites
-        // workspace to be 'undone' here.
-        const editingTargetId = this.props.vm.editingTarget && this.props.vm.editingTarget.id;
+        const editingTarget = this.props.vm.editingTarget;
+        const editingTargetId = editingTarget && editingTarget.id;
         if (!this.props.vm.editingCommands?.handler || this.lastWorkspaceTargetId !== editingTargetId) {
-            this.workspace.clearUndo();
+            this.keepUndoHistory();
+            if (editingTarget) spriteUndo.restore(editingTarget, this.workspace);
+            else this.workspace.clearUndo();
         }
+        this.lastWorkspaceTarget = editingTarget;
         this.lastWorkspaceTargetId = editingTargetId;
         this.workspace._mwEditingTargetId = editingTargetId;
         dropWorkspaceWaiters(editingTargetId);

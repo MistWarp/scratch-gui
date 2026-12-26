@@ -88,6 +88,22 @@ describe('local backpack change notifications', () => {
         expect(await tabA.getBackpackContents({limit: 20, offset: 0})).toEqual([]);
     });
 
+    test('gives script and sprite bodies as data urls that are only encoded once', async () => {
+        const tab = loadTab();
+        const saved = await tab.saveBackpackObject(item('Walk'));
+        await tab.saveBackpackObject({...item('Cat'), type: 'sprite', mime: 'application/zip', body: btoa('PK')});
+
+        const [sprite, script] = await tab.getBackpackContents({limit: 20, offset: 0});
+        expect(script.bodyUrl).toBe(`data:application/json;base64,${btoa('[]')}`);
+        expect(sprite.bodyUrl).toBe(`data:application/zip;base64,${btoa('PK')}`);
+        expect({...saved}.bodyUrl).toBe(script.bodyUrl);
+
+        const encode = jest.spyOn(global, 'btoa');
+        expect(sprite.bodyUrl).toBe(sprite.bodyUrl);
+        expect(encode).not.toHaveBeenCalled();
+        encode.mockRestore();
+    });
+
     test('works without BroadcastChannel', async () => {
         delete global.BroadcastChannel;
         const tab = loadTab();

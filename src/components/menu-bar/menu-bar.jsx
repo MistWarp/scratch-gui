@@ -191,6 +191,7 @@ import sharedMessages from '../../lib/constants/shared-messages';
 
 import SeeInsideButton from './tw-see-inside.jsx';
 import {projectSession} from '../../modules/project-session';
+import {spriteUndo} from '../../modules/sprite-undo';
 
 const twMessages = defineMessages({
     compileError: {
@@ -639,6 +640,7 @@ class MenuBar extends React.Component {
                     }, 0);
                 };
                 workspace.addChangeListener(this.undoRedoChangeListener);
+                this.stopWatchingUndo = spriteUndo.onRestored(this.undoRedoChangeListener);
                 setTimeout(() => this.updateUndoRedoState(), 100);
             }
         });
@@ -675,6 +677,7 @@ class MenuBar extends React.Component {
 
         if (this.undoRedoChangeListener && this.undoRedoWorkspace) {
             this.undoRedoWorkspace.removeChangeListener(this.undoRedoChangeListener);
+            this.stopWatchingUndo();
             this.undoRedoChangeListener = null;
             this.undoRedoWorkspace = null;
         }

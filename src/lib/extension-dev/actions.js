@@ -12,6 +12,7 @@ import {prepareProjectReplacement} from '../project-replacement.js';
 import {allowUnsandboxedExtensionCreation} from '../../containers/tw-security-manager.jsx';
 import {clearDraft, getEntries, markAuthored} from './session.js';
 import {getActiveWorkspace} from '../../modules/blocks-registry';
+import {spriteUndo} from '../../modules/sprite-undo';
 
 let outputCounter = 0;
 
@@ -163,7 +164,7 @@ const removeExtensionsFromProject = async ({vm, dispatch, intl, messages, ids, p
         intl.formatMessage(messages.outputRemoved, {name})))));
     const workspace = getActiveWorkspace();
     setTimeout(() => {
-        if (workspace && typeof workspace.clearUndo === 'function') workspace.clearUndo();
+        spriteUndo.forget(workspace);
     });
 };
 

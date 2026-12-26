@@ -1,1 +1,4 @@
 This is basically https://github.com/LLK/scratch-render-fonts except the fonts are loaded as files instead of as base64 URIs in the JS.
+
+The other .woff2 files are lossless woff2_compress conversions of the same named fonts in the
+scratch-render-fonts package, which also holds their license files.
