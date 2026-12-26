@@ -239,6 +239,22 @@ test('publishing a saved project goes through the full account session', async (
     expect(deps.publishProject).toHaveBeenCalledTimes(1);
 });
 
+test('an AI answer is only saved when the owner shares their own private project', async () => {
+    const {send, deps} = setup();
+    const {readProject} = deps;
+    const aiDisclosure = {level: 'assisted', uses: ['art'], title: 'x'};
+    readProject.mockResolvedValueOnce({id: 'p123', isOwner: false, shared: false});
+    expect((await send('publishProject', {id: 'p123', aiDisclosure})).error.message).toBe('Unknown project');
+    readProject.mockResolvedValueOnce({id: 'p123', isOwner: true, labelsAiAsModerator: true, shared: false});
+    expect((await send('publishProject', {id: 'p123', aiDisclosure})).error.message).toBe('Unknown project');
+    readProject.mockResolvedValueOnce({id: 'p123', isOwner: true, shared: true});
+    expect((await send('publishProject', {id: 'p123', aiDisclosure})).error).toBeFalsy();
+    expect(deps.publishProject).not.toHaveBeenCalled();
+    readProject.mockResolvedValueOnce({id: 'p123', isOwner: true, shared: false});
+    await send('publishProject', {id: 'p123', aiDisclosure});
+    expect(deps.publishProject.mock.calls).toEqual([['p123', {level: 'assisted', uses: ['art']}]]);
+});
+
 test('replacing saved history needs a yes in the frame', async () => {
     const {send, deps} = setup();
     expect((await send('replaceHistory', {id: 'p123', revision: 'rev-1'})).result).toEqual({approval: 'approval-1'});

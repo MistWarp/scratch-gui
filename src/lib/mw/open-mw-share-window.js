@@ -86,8 +86,10 @@ const openMistWarpShareWindow = ({vm, initialTitle, initialError, initialMessage
                         if (!shareWindow?.fitToViewport || shareWindow.isMaximized || windowsFillScreen()) return;
                         const headerHeight = shareWindow.element.clientHeight - container.clientHeight;
                         container.style.height = 'auto';
+                        container.style.minHeight = 'max-content';
                         const height = headerHeight + container.scrollHeight;
                         container.style.height = '100%';
+                        container.style.minHeight = '0';
                         shareWindow.minHeight = Math.min(height, 160);
                         shareWindow.y += (shareWindow.height - height) / 2;
                         shareWindow.height = height;

@@ -238,9 +238,13 @@ const createFrameServer = ({
     const handlers = {
         identity: () => publicIdentity(identity.getState()),
         editorSession: ({stale}) => lock(() => editorSession(stale)),
-        publishProject: ({id}) => {
+        publishProject: async ({id, aiDisclosure}) => {
             requireAccountProject(id);
-            return publishProject(id);
+            if (!aiDisclosure) return publishProject(id);
+            const project = await readProject(id);
+            if (!project?.isOwner || project.labelsAiAsModerator) throw new Error('Unknown project');
+            if (project.shared) return {ok: true, project};
+            return publishProject(id, {level: aiDisclosure.level, uses: aiDisclosure.uses});
         },
         replaceHistory: ({id, revision}) => {
             requireAccountProject(id);

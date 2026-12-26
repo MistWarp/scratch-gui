@@ -269,9 +269,12 @@ const bootstrapProjectHistory = (id, {workspace, git, expectedRevision} = {}) =>
     return uploadXhr(`/projects/${id}/history/bootstrap`, form);
 };
 
-const publishProject = id => request(`/projects/${id}/publish`, {method: 'POST'});
 
 const updateProject = (id, patch) => request(`/projects/${id}`, {method: 'PUT', body: patch});
+const publishProject = async (id, aiDisclosure = null) => {
+    if (aiDisclosure) await updateProject(id, {aiDisclosure});
+    return request(`/projects/${id}/publish`, {method: 'POST'});
+};
 
 const getProject = (id, {cache = true} = {}) => request(`/projects/${id}`, {cache});
 

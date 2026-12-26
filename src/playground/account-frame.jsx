@@ -1,7 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom';
 import * as identity from '../lib/rotur/identity.js';
-import {request, storeSession} from '../lib/community/api.js';
+import {publishProject, request, storeSession} from '../lib/community/api.js';
 import {callRotur} from '../lib/rotur/extension-bridge.js';
 import {clearActivity, ensureScopes, getRotur, syncActivity} from '../lib/rotur/client.js';
 import {signMessage} from '../lib/originchats/signing.js';
@@ -183,10 +183,7 @@ const startFrame = () => {
             dropMistSession: () => storeSession(null),
             mint: () => request('/auth/editor-session', {method: 'POST', cache: false, timeoutMs: 20000})
         }),
-        publishProject: id => request(`/projects/${encodeURIComponent(id)}/publish`, {
-            method: 'POST',
-            cache: false
-        }),
+        publishProject,
         readProject: id => request(`/projects/${encodeURIComponent(id)}`, {cache: false, timeoutMs: 15000})
             .then(({project}) => project),
         confirmHistoryReplacement: (data, lifetime) => prompt('replace-history', data, lifetime),
