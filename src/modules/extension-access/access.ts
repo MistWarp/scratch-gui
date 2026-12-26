@@ -1,3 +1,5 @@
+import {codeRunningExtension} from '../extension-trust';
+
 export const PROJECT_CODE = 'builtin:patching';
 
 export interface WithheldExtension {
@@ -66,9 +68,14 @@ interface CodeHost {
     extensionManager: {setProjectCodeAllowed: (allowed: boolean) => void};
 }
 
-export const chooseExtension = (vm: CodeHost, url: string, {live = false} = {}): boolean => {
+export const chooseExtension = (vm: CodeHost, url: string, {live = false, canLock = false} = {}): boolean => {
     const access = extensionAccess(vm);
     const isProjectCode = url === 'patching';
+    const name = codeRunningExtension(url);
+    if (canLock && !live && (isProjectCode || name)) {
+        access.withhold({url: isProjectCode ? PROJECT_CODE : url, name});
+        return false;
+    }
     if (access.isWithheld(isProjectCode ? PROJECT_CODE : url)) {
         access.remind();
         return false;

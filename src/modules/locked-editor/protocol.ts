@@ -1,0 +1,202 @@
+export const READY = 'mw:locked-editor-ready';
+
+export type ProjectFiles = Record<string, Uint8Array>;
+
+export interface GuestState {
+    blocksTab: boolean;
+    blockCount: string;
+    bookmarkCategories: string[];
+    bookmarks: {name: string; category: string; timestamp: number}[];
+    canRedo: boolean;
+    canUndo: boolean;
+    codeMode: boolean;
+    collapsedBookmarkCategories: string[];
+    errors: {id: number; sprite: string; error: string}[];
+    fullScreen: boolean;
+    problems: number;
+    restorable: string;
+    turbo: boolean;
+    unapplied: number;
+}
+
+export const EMPTY_GUEST_STATE: GuestState = {
+    blocksTab: true,
+    blockCount: '',
+    bookmarkCategories: ['General'],
+    bookmarks: [],
+    canRedo: false,
+    canUndo: false,
+    codeMode: false,
+    collapsedBookmarkCategories: [],
+    errors: [],
+    fullScreen: false,
+    problems: 0,
+    restorable: '',
+    turbo: false,
+    unapplied: 0
+};
+
+export interface EditorUser {
+    id: string;
+    loggedIn: boolean;
+    name: string;
+    username: string;
+}
+
+export interface OpenMessage {
+    type: 'open';
+    project: ArrayBuffer;
+    title: string;
+    extensions: string[];
+    projectId: string;
+    user: EditorUser;
+}
+
+export type HostMessage = OpenMessage |
+    {type: 'run'; command: string; value?: unknown} |
+    {type: 'setting'; key: string; value: string | null} |
+    {type: 'title'; title: string} |
+    {type: 'user'; user: EditorUser} |
+    {type: 'project-id'; projectId: string} |
+    {type: 'collect'; id: number; have: string[]} |
+    {type: 'answer'; id: number; value?: unknown; error?: string; granted: string[]};
+
+const COMMANDS_FOR_HOST = [
+    'save', 'saveAsCopy', 'loadFromComputer', 'packageProject', 'restorePoints', 'settings', 'newProject',
+    'projectHistory', 'liveCollaboration', 'shortcutManager'
+] as const;
+
+export type HostCommand = typeof COMMANDS_FOR_HOST[number];
+
+export const isHostCommand = (value: unknown): value is HostCommand => (
+    (COMMANDS_FOR_HOST as readonly unknown[]).includes(value)
+);
+
+export type RoturRequest = {id: number; action: 'consent'; scopes: string[]} |
+    {id: number; action: 'call' | 'game'; method: string; args: unknown[]};
+
+export const GAME_METHODS: readonly string[] = [
+    'data.load', 'data.save', 'inventory.load', 'inventory.grant', 'marketplace.open', 'marketplace.owns',
+    'marketplace.purchase'
+];
+
+export type GuestMessage = {type: 'opened'} |
+    {type: 'failed'; message: string} |
+    {type: 'changed'} |
+    {type: 'pressed'} |
+    {type: 'state'; state: GuestState} |
+    {type: 'command'; command: HostCommand} |
+    {type: 'project'; id: number; names: string[]; files: Record<string, unknown>; picture: string | null} |
+    {type: 'project-failed'; id: number; message: string} |
+    {type: 'rotur'; request: RoturRequest};
+
+const LONGEST_TEXT = 300;
+const MOST_ROWS = 100;
+const MOST_FILES = 50000;
+const LARGEST_PICTURE = 12 * 1024 * 1024;
+
+type Loose = Record<string, unknown>;
+
+const isLoose = (value: unknown): value is Loose => typeof value === 'object' && value !== null;
+
+const text = (value: unknown): string => (typeof value === 'string' ? value.slice(0, LONGEST_TEXT) : '');
+
+const count = (value: unknown): number => (Number.isSafeInteger(value) ? Math.max(0, value as number) : 0);
+
+const rows = (value: unknown): unknown[] => (Array.isArray(value) ? (value as unknown[]).slice(0, MOST_ROWS) : []);
+
+const looseRows = (value: unknown): Loose[] => rows(value).filter(isLoose);
+
+const readState = (value: unknown): GuestState => {
+    const state = isLoose(value) ? value : {};
+    return {
+        blocksTab: state.blocksTab !== false,
+        blockCount: text(state.blockCount),
+        bookmarkCategories: rows(state.bookmarkCategories).map(text),
+        bookmarks: looseRows(state.bookmarks).map(({name, category, timestamp}) => ({
+            name: text(name),
+            category: text(category),
+            timestamp: count(timestamp)
+        })),
+        canRedo: state.canRedo === true,
+        canUndo: state.canUndo === true,
+        codeMode: state.codeMode === true,
+        collapsedBookmarkCategories: rows(state.collapsedBookmarkCategories).map(text),
+        errors: looseRows(state.errors).map((error, index) => ({
+            id: index,
+            sprite: text(error.sprite),
+            error: text(error.error)
+        })),
+        fullScreen: state.fullScreen === true,
+        problems: count(state.problems),
+        restorable: text(state.restorable),
+        turbo: state.turbo === true,
+        unapplied: count(state.unapplied)
+    };
+};
+
+const plain = (value: unknown): unknown => {
+    try {
+        return JSON.parse(JSON.stringify(value)) as unknown;
+    } catch {
+        return null;
+    }
+};
+
+const isTextList = (value: unknown): value is string[] => (
+    Array.isArray(value) && value.length <= MOST_FILES && value.every(item => typeof item === 'string')
+);
+
+const readRotur = (value: unknown): RoturRequest | null => {
+    if (!isLoose(value) || !Number.isSafeInteger(value.id)) return null;
+    const id = value.id as number;
+    if (value.action === 'consent') {
+        return isTextList(value.scopes) ? {id, action: 'consent', scopes: value.scopes} : null;
+    }
+    if ((value.action !== 'call' && value.action !== 'game') || typeof value.method !== 'string') return null;
+    if (value.action === 'game' && !GAME_METHODS.includes(value.method)) return null;
+    const args = plain(value.args);
+    return {id, action: value.action, method: value.method, args: Array.isArray(args) ? args as unknown[] : []};
+};
+
+const readPicture = (value: unknown): string | null => (
+    typeof value === 'string' && value.length <= LARGEST_PICTURE &&
+        /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(value) ? value : null
+);
+
+export const readGuestMessage = (data: unknown): GuestMessage | null => {
+    if (!isLoose(data)) return null;
+    switch (data.type) {
+    case 'opened':
+    case 'changed':
+    case 'pressed':
+        return {type: data.type};
+    case 'failed':
+        return {type: 'failed', message: text(data.message)};
+    case 'state':
+        return {type: 'state', state: readState(data.state)};
+    case 'command':
+        return isHostCommand(data.command) ? {type: 'command', command: data.command} : null;
+    case 'project':
+        return Number.isSafeInteger(data.id) && isTextList(data.names) && isLoose(data.files) ? {
+            type: 'project',
+            id: data.id as number,
+            names: data.names,
+            files: data.files,
+            picture: readPicture(data.picture)
+        } : null;
+    case 'project-failed':
+        return Number.isSafeInteger(data.id) ?
+            {type: 'project-failed', id: data.id as number, message: text(data.message)} : null;
+    case 'rotur': {
+        const request = readRotur(data.request);
+        return request && {type: 'rotur', request};
+    }
+    default:
+        return null;
+    }
+};
+
+export const sameState = (one: GuestState, other: GuestState): boolean => (
+    JSON.stringify(one) === JSON.stringify(other)
+);

@@ -51,27 +51,26 @@ import {FIXED_WIDTH} from '../lib/constants/layout-constants';
 
 import styles from './interface.css';
 
-// The player's page column: as wide as the stage (see usePlayerStageWidth), and never narrower than the usual stage, so
-// the text below it stays readable.
-const PlayerColumn = ({className, customStageSize, children}) => {
-    const stageWidth = usePlayerStageWidth(true, customStageSize);
+const PageColumn = ({className, customStageSize, isPlayerOnly, children}) => {
+    const stageWidth = usePlayerStageWidth(isPlayerOnly, customStageSize);
     return (
         <div
             className={className}
-            style={{width: `${Math.max(FIXED_WIDTH + 2, stageWidth || 0)}px`}}
+            style={isPlayerOnly ? {width: `${Math.max(FIXED_WIDTH + 2, stageWidth || 0)}px`} : null}
         >
             {children}
         </div>
     );
 };
 
-PlayerColumn.propTypes = {
+PageColumn.propTypes = {
     children: PropTypes.node,
     className: PropTypes.string,
     customStageSize: PropTypes.shape({
         width: PropTypes.number,
         height: PropTypes.number
-    })
+    }),
+    isPlayerOnly: PropTypes.bool
 };
 
 const messages = defineMessages({
@@ -356,8 +355,6 @@ class Interface extends React.Component {
         } = this.props;
         const isHomepage = isPlayerOnly && !isFullScreen;
         const isEditor = !isPlayerOnly;
-        const Column = isPlayerOnly ? PlayerColumn : 'div';
-        const columnProps = isPlayerOnly ? {customStageSize: props.customStageSize} : {};
         return (
             <div
                 className={classNames(styles.container, {
@@ -377,9 +374,10 @@ class Interface extends React.Component {
                         />
                     </div>
                 ) : null}
-                <Column
+                <PageColumn
                     className={styles.center}
-                    {...columnProps}
+                    customStageSize={props.customStageSize}
+                    isPlayerOnly={isPlayerOnly}
                 >
                     <GUI
                         onClickAddonSettings={handleClickAddonSettings}
@@ -478,7 +476,7 @@ class Interface extends React.Component {
                             )}
                         </React.Fragment>
                     ) : null}
-                </Column>
+                </PageColumn>
                 {isHomepage && <Footer />}
             </div>
         );

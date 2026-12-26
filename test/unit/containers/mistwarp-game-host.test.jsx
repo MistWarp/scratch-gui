@@ -31,6 +31,9 @@ describe('MistWarp game host', () => {
 
     test('opens the shop modal for unsaved projects so creators can test purchases', async () => {
         const vm = {
+            addLoadProjectInterceptor: jest.fn(),
+            off: jest.fn(),
+            on: jest.fn(),
             runtime: {},
             ownsProduct: jest.fn(() => false),
             grantProduct: jest.fn()
@@ -54,6 +57,10 @@ describe('MistWarp game host', () => {
         host.handleMarketplaceResult({status: 'purchased', product: {id: 'vip_pass'}});
         await expect(pending).resolves.toEqual({status: 'purchased', product: {id: 'vip_pass'}});
         expect(vm.grantProduct).toHaveBeenCalledWith('vip_pass', 'tester');
+        expect(wrapper.state('marketplace')).toBe(null);
+        const abandoned = host.call('marketplace.open', []);
+        vm.on.mock.calls.find(([event]) => event === 'LOAD_PROGRESS')[1]({stage: 'building'});
+        await expect(abandoned).resolves.toEqual({status: 'cancelled'});
         expect(wrapper.state('marketplace')).toBe(null);
         wrapper.unmount();
     });

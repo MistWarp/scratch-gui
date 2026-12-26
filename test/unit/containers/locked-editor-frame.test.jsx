@@ -1,0 +1,240 @@
+import PropTypes from 'prop-types';
+import React, {useState} from 'react';
+import {act} from 'react-dom/test-utils';
+import {Provider} from 'react-redux';
+import {createStore} from 'redux';
+
+import {mountWithIntl} from '../../helpers/intl-helpers.jsx';
+import LockedEditorFrame from '../../../src/containers/locked-editor-frame.jsx';
+import {setText} from '../../../src/lib/code-mode/text-store.js';
+import {lockedEditor} from '../../../src/lib/locked-editor.js';
+import {beginProjectOperation} from '../../../src/lib/project-operation.js';
+import useLockedEditor from '../../../src/lib/use-locked-editor.js';
+import {PROJECT_CODE, extensionAccess} from '../../../src/modules/extension-access';
+import {runShortcut} from '../../../src/lib/shortcuts/event-router.js';
+
+jest.mock('../../../src/addons/settings-store-singleton', () => ({
+    addEventListener: () => {}, removeEventListener: () => {}
+}));
+jest.mock('../../../src/lib/shortcuts/event-router.js', () => ({runShortcut: jest.fn()}));
+jest.mock('../../../src/lib/rotur/availability.js', () => ({hasRotur: () => true}));
+
+const makeVM = () => ({
+    addLoadProjectInterceptor: jest.fn(),
+    loadProject: jest.fn(() => Promise.resolve()),
+    runtime: {emitProjectChanged: jest.fn(), off: jest.fn(), on: jest.fn()},
+    saveProjectSb3: jest.fn(() => Promise.resolve(new ArrayBuffer(1))),
+    saveProjectSb3DontZip: jest.fn(() => ({})),
+    stopAll: jest.fn()
+});
+
+const makeStore = (vm, {live = false} = {}) => {
+    const actions = [];
+    const store = createStore((state, action) => {
+        actions.push(action);
+        return {
+            locales: {locale: 'en'},
+            scratchGui: {
+                collaboration: {isConnected: live},
+                modals: {settingsModal: false},
+                projectState: {loadingState: 'SHOWING_WITH_ID'},
+                projectTitle: 'Game',
+                rotur: {id: '1', username: 'mist'},
+                theme: {theme: {}},
+                tw: {username: 'mist'},
+                vm
+            }
+        };
+    });
+    return {actions, store};
+};
+
+const Editor = ({isPlayerOnly, vm}) => {
+    const [slot, setSlot] = useState(null);
+    const {phase} = useLockedEditor(vm);
+    return (
+        <div data-phase={phase}>
+            {isPlayerOnly ? null : <div ref={setSlot} />}
+            <LockedEditorFrame
+                isPlayerOnly={isPlayerOnly}
+                slot={slot}
+            />
+        </div>
+    );
+};
+
+Editor.propTypes = {
+    isPlayerOnly: PropTypes.bool,
+    vm: PropTypes.shape({})
+};
+
+const Page = ({isPlayerOnly, store, vm}) => (
+    <Provider store={store}>
+        <Editor
+            isPlayerOnly={isPlayerOnly}
+            vm={vm}
+        />
+    </Provider>
+);
+
+Page.propTypes = {
+    isPlayerOnly: PropTypes.bool,
+    store: PropTypes.shape({}),
+    vm: PropTypes.shape({})
+};
+
+const mountFrame = (vm, options) => mountWithIntl(
+    <Page
+        store={makeStore(vm, options).store}
+        vm={vm}
+    />
+);
+
+describe('LockedEditorFrame', () => {
+    test('stays out of the way of a project that needs nothing', () => {
+        const wrapper = mountFrame(makeVM());
+        expect(wrapper.find('iframe')).toHaveLength(0);
+        wrapper.unmount();
+    });
+
+    test('opens a locked frame once something needs the whole page', () => {
+        const vm = makeVM();
+        const wrapper = mountFrame(vm);
+        act(() => extensionAccess(vm).withhold({url: PROJECT_CODE}));
+        wrapper.update();
+        const frame = wrapper.find('iframe');
+        expect(frame.prop('sandbox')).not.toContain('allow-same-origin');
+        expect(frame.prop('sandbox')).not.toContain('allow-top-navigation');
+        expect(frame.prop('referrerPolicy')).toBe('no-referrer');
+        expect(frame.prop('allow')).not.toMatch(/camera|microphone|geolocation|clipboard-read/);
+        expect(lockedEditor(vm).isLocked()).toBe(true);
+        expect(wrapper.text()).toContain('Opening the project');
+        wrapper.unmount();
+    });
+
+    test('a live session is left as it is', () => {
+        const vm = makeVM();
+        extensionAccess(vm).withhold({url: PROJECT_CODE});
+        const wrapper = mountFrame(vm, {live: true});
+        wrapper.update();
+        expect(wrapper.find('iframe')).toHaveLength(0);
+        expect(lockedEditor(vm).isLocked()).toBe(false);
+        wrapper.unmount();
+    });
+
+    test('offers to open the project again after it closed its frame', async () => {
+        const vm = makeVM();
+        vm.saveProjectSb3.mockImplementationOnce(() => Promise.reject(new Error('broken')));
+        extensionAccess(vm).withhold({url: PROJECT_CODE});
+        const wrapper = mountFrame(vm);
+        await act(async () => {
+            for (let index = 0; index < 5; index++) await Promise.resolve();
+        });
+        wrapper.update();
+        expect(wrapper.find('iframe')).toHaveLength(0);
+        act(() => wrapper.find('button').prop('onClick')());
+        wrapper.update();
+        expect(wrapper.find('iframe')).toHaveLength(1);
+        wrapper.unmount();
+    });
+
+    test('runs what the project asks for through the usual shortcuts', () => {
+        const vm = makeVM();
+        const editor = lockedEditor(vm);
+        const onCommand = jest.spyOn(editor, 'onCommand');
+        const wrapper = mountFrame(vm);
+        const requested = jest.fn();
+        window.addEventListener('mw:request-new-project', requested);
+        onCommand.mock.calls[0][0]('save');
+        onCommand.mock.calls[0][0]('newProject');
+        expect(runShortcut.mock.calls).toEqual([['save']]);
+        expect(requested).toHaveBeenCalledTimes(1);
+        window.removeEventListener('mw:request-new-project', requested);
+        wrapper.unmount();
+    });
+
+    test('opens a project again only once it has loaded', async () => {
+        const vm = makeVM();
+        extensionAccess(vm).withhold({url: PROJECT_CODE});
+        const wrapper = mountFrame(vm);
+        const editor = lockedEditor(vm);
+        const first = editor.getState().generation;
+        const [[interceptor]] = vm.addLoadProjectInterceptor.mock.calls;
+        let finish;
+        let loading;
+        act(() => {
+            loading = interceptor(null, {}, () => new Promise(resolve => {
+                finish = resolve;
+            }));
+        });
+        expect(editor.isLocked()).toBe(false);
+        await act(async () => {
+            finish();
+            await loading;
+        });
+        expect(editor.getState()).toMatchObject({generation: first + 1, phase: 'starting'});
+        wrapper.unmount();
+    });
+
+    test('leaving the editor brings the latest version out before the frame goes', async () => {
+        const vm = makeVM();
+        extensionAccess(vm).withhold({url: PROJECT_CODE});
+        const {store} = makeStore(vm);
+        const wrapper = mountWithIntl(
+            <Page
+                store={store}
+                vm={vm}
+            />
+        );
+        const editor = lockedEditor(vm);
+        const release = jest.spyOn(editor, 'release').mockImplementation(() => new Promise(() => {}));
+        const finishSave = beginProjectOperation(vm);
+        wrapper.setProps({isPlayerOnly: true});
+        await Promise.resolve();
+        expect(release).not.toHaveBeenCalled();
+        finishSave();
+        for (let index = 0; index < 5; index++) await Promise.resolve();
+        wrapper.update();
+        expect(release).toHaveBeenCalledTimes(1);
+        expect(wrapper.find('iframe')).toHaveLength(1);
+        expect(editor.getState().phase).toBe('starting');
+        wrapper.unmount();
+        expect(editor.getState().phase).toBe('stopped');
+    });
+
+    test('waits for code that is not applied yet', () => {
+        const vm = makeVM();
+        extensionAccess(vm).withhold({url: PROJECT_CODE});
+        setText('sprite', {targetId: 'sprite', draft: true, doc: 'x'});
+        const wrapper = mountFrame(vm);
+        wrapper.update();
+        expect(lockedEditor(vm).isLocked()).toBe(false);
+        expect(wrapper.text()).toContain('Code mode');
+        act(() => {
+            setText('sprite', null);
+        });
+        wrapper.update();
+        expect(lockedEditor(vm).isLocked()).toBe(true);
+        expect(wrapper.find('iframe')).toHaveLength(1);
+        wrapper.unmount();
+    });
+
+    test('asks before going on with an older copy', async () => {
+        const vm = makeVM();
+        const editor = lockedEditor(vm);
+        const onUnreadable = jest.spyOn(editor, 'onUnreadable');
+        const {actions, store} = makeStore(vm);
+        const wrapper = mountWithIntl(
+            <Page
+                store={store}
+                vm={vm}
+            />
+        );
+        const answer = onUnreadable.mock.calls[0][0](Date.now());
+        const {dialogConfig} = actions[actions.length - 1];
+        expect(dialogConfig.type).toBe('confirm');
+        dialogConfig.onCancel();
+        await expect(answer).resolves.toBe(false);
+        wrapper.unmount();
+    });
+});

@@ -42,6 +42,21 @@
     overflow: hidden;
 }
 
+.guest-menu-bar.guest-menu-bar {
+    display: none;
+}
+
+.locked {
+    visibility: hidden;
+    isolation: isolate;
+}
+
+.locked-frame-slot {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
 .body-wrapper[data-holds-block-drag] {
     overflow: clip;
 }

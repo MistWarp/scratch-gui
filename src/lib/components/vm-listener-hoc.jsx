@@ -29,6 +29,7 @@ import {setTheme} from '../../reducers/theme';
 import {buildProjectTheme} from '../themes/custom-themes.js';
 import implementGuiAPI from '../api/extension-gui';
 import {isBlocksEditorVisible} from '../editor-visibility.js';
+import {isLocked, lockedGuest} from '../locked-editor.js';
 import {offersFullAccess} from '../extension-link.js';
 import {readProjectThemeIgnoreMap} from '../project-theme-prompts.js';
 
@@ -168,7 +169,7 @@ const vmListenerHOC = function (WrappedComponent) {
             if (!runtime || typeof runtime.getStoredProjectOptions !== 'function') return;
 
             const stored = runtime.getStoredProjectOptions();
-            if (!stored || !stored.mistwarpTheme) return;
+            if (!stored || !stored.mistwarpTheme || lockedGuest()) return;
 
             // On the community project page the project runs embedded, so the
             // theme just applies (no prompt) unless the page suppressed it.
@@ -231,6 +232,7 @@ const vmListenerHOC = function (WrappedComponent) {
             }
         }
         handleKeyDown (e) {
+            if (isLocked(this.props.vm)) return;
             // Don't capture keys intended for Blockly inputs.
             if (e.target !== document && e.target !== document.body) return;
 

@@ -3,6 +3,7 @@ import {
     getExtensionSignatureHash,
     getExtensionSignatures
 } from 'scratch-vm/src/serialization/fractch-context';
+import {isLockedPage} from '../../modules/extension-trust';
 import {createEngine} from './fractch-engine.js';
 
 const generationOf = vm => vm._projectLoadGeneration || 0;
@@ -54,7 +55,7 @@ const createFractchClient = ({spawn = null} = {}) => {
 
     const startWorker = () => {
         if (workerReady) return workerReady;
-        if (typeof Worker === 'undefined') {
+        if (typeof Worker === 'undefined' || isLockedPage()) {
             workerReady = Promise.resolve(null);
             return workerReady;
         }

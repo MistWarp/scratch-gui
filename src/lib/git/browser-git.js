@@ -26,6 +26,7 @@ import {
 import {GIT_DATABASE} from '../../modules/project-data';
 import {projectSession} from '../../modules/project-session';
 import {getSavedProjectFiles, recallSounds} from '../saved-sounds.js';
+import {refreshProject} from '../locked-editor.js';
 import {createHistorySounds} from './history-sounds.js';
 import {local, session} from '../../modules/storage';
 
@@ -888,6 +889,7 @@ const commitProject = async ({
 
     try {
         if (!projectFiles && typeof vm.saveProjectSb3DontZip === 'function') {
+            await refreshProject(vm);
             await recallHistorySounds(vm);
             projectFiles = getSavedProjectFiles(vm);
         } else if (!projectFiles) {

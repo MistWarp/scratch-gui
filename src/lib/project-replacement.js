@@ -1,5 +1,6 @@
 import RestorePointAPI from './api/restore-points.js';
 import {createRepoBackup} from './git/browser-git.js';
+import {pauseProject, projectZip} from './locked-editor.js';
 import {withProjectOperation, projectRevision} from './project-operation.js';
 import {projectSession} from '../modules/project-session';
 
@@ -13,12 +14,12 @@ const backupCurrentCode = async (vm, title) => {
         return () => RestorePointAPI.loadRestorePoint(vm, backupId);
     } catch (error) {
         if (!RestorePointAPI.isStorageUnavailableError(error)) throw error;
-        const sb3 = await vm.saveProjectSb3('arraybuffer');
+        const sb3 = await projectZip(vm, 'arraybuffer');
         return () => vm.loadProject(sb3, {mwSameProject: true});
     }
 };
 
-const prepareProjectReplacement = async (vm, title) => {
+const prepareReplacement = async (vm, title) => {
     const {historyHydration: hydration, openedFrom} = projectSession(vm);
     if (hydration && hydration.promise) await hydration.promise;
     const revision = projectRevision(vm);
@@ -34,8 +35,17 @@ const prepareProjectReplacement = async (vm, title) => {
     };
 };
 
-const withProjectReplacement = (vm, title, operation) => withProjectOperation(vm, async () => {
-    const rollback = await prepareProjectReplacement(vm, title);
+const prepareProjectReplacement = async (vm, title) => {
+    const resume = pauseProject(vm);
+    try {
+        return await prepareReplacement(vm, title);
+    } finally {
+        resume();
+    }
+};
+
+const replaceProject = async (vm, title, operation) => {
+    const rollback = await prepareReplacement(vm, title);
     const revision = projectRevision(vm);
     let replacedCode = false;
     const removeInterceptor = vm.addLoadProjectInterceptor((input, options, next) => {
@@ -60,6 +70,15 @@ const withProjectReplacement = (vm, title, operation) => withProjectOperation(vm
     } finally {
         removeInterceptor();
     }
-});
+};
+
+const withProjectReplacement = (vm, title, operation) => withProjectOperation(vm, async () => {
+    const resume = pauseProject(vm);
+    try {
+        return await replaceProject(vm, title, operation);
+    } finally {
+        resume();
+    }
+}, {readsProject: false});
 
 export {prepareProjectReplacement, withProjectReplacement};

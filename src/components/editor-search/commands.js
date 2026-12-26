@@ -28,6 +28,7 @@ import {defineMessages} from 'react-intl';
 
 import {HELP_ENTRIES} from '../../lib/help/index.js';
 import {switchToBlocks, switchToCode} from '../../lib/code-mode/mode-switch.js';
+import {lockedGuest} from '../../lib/locked-editor.js';
 import {formatShortcutKey} from '../../lib/shortcuts/command-palette.js';
 import {executeShortcut, getShortcuts} from '../../lib/shortcuts/event-router.js';
 import {searchable} from '../../modules/editor-search';
@@ -246,6 +247,7 @@ const COMMANDS = [
         label: labels.shortcuts,
         icon: Keyboard,
         action: openShortcutManagerModal,
+        hostCommand: 'shortcutManager',
         keywords: 'keys hotkeys keybinds'
     },
     {
@@ -360,6 +362,7 @@ const COMMANDS = [
         label: labels.history,
         icon: History,
         action: openGitModal,
+        hostCommand: 'projectHistory',
         keywords: 'git version control commits restore undo'
     },
     {
@@ -367,6 +370,7 @@ const COMMANDS = [
         label: labels.backups,
         icon: Archive,
         action: openRestorePointModal,
+        hostCommand: 'restorePoints',
         shortcut: 'restorePoints',
         keywords: 'recover restore points autosave lost'
     },
@@ -382,6 +386,7 @@ const COMMANDS = [
         label: labels.collaboration,
         icon: Users,
         action: openCollaborationModal,
+        hostCommand: 'liveCollaboration',
         keywords: 'live collaboration share invite room multiplayer friends'
     },
     {
@@ -410,6 +415,8 @@ const COMMANDS = [
 const SUGGESTED_IDS = ['green-flag', 'save', 'add-sprite', 'open-extensions', 'open-settings', 'open-help'];
 
 const runCommand = (command, context) => {
+    const guest = lockedGuest();
+    if (guest && command.hostCommand) return guest.command(command.hostCommand);
     if (command.run) return command.run(context);
     if (command.action) return context.dispatch(command.action());
     const shortcut = getShortcuts().find(candidate => candidate.id === command.shortcut);

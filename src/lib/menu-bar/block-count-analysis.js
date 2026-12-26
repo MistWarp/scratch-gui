@@ -16,7 +16,7 @@ const SETTLE_MS = 500;
  * @returns {object} Controller.
  */
 export default function (options) {
-    const {vm, display, getSetting, getBlockly, msg} = options;
+    const {vm, display, getSetting, getBlockly, getLockedText, msg, onUpdate, openLocked} = options;
     let analysisWindow = null;
     let analysisRoot = null;
     let navigation = null;
@@ -67,6 +67,11 @@ export default function (options) {
     };
 
     const updateDisplay = () => {
+        const lockedText = getLockedText && getLockedText();
+        if (lockedText) {
+            display.textContent = lockedText;
+            return;
+        }
         const showComplexity = getSetting('show_complexity_score');
         const metrics = showComplexity ? analyzeProject(vm.runtime) : countProject(vm.runtime);
         if (display) {
@@ -78,6 +83,7 @@ export default function (options) {
                 parts.push(msg('complexity-menu', {score: metrics.complexityScore}));
             }
             display.textContent = parts.length ? parts.join(' · ') : msg('analysis-short');
+            if (onUpdate) onUpdate(display.textContent);
         }
     };
 
@@ -108,7 +114,10 @@ export default function (options) {
     vm.runtime.on('PROJECT_LOADED', updateDisplay);
     display.type = 'button';
     display.title = msg('open-analysis');
-    display.addEventListener('click', showAnalysis);
+    const handleClick = () => {
+        if (!getLockedText || !openLocked()) showAnalysis();
+    };
+    display.addEventListener('click', handleClick);
     updateDisplay();
 
     return {
@@ -116,7 +125,7 @@ export default function (options) {
         destroy: () => {
             vm.off('PROJECT_CHANGED', scheduleUpdate);
             vm.runtime.off('PROJECT_LOADED', updateDisplay);
-            display.removeEventListener('click', showAnalysis);
+            display.removeEventListener('click', handleClick);
             clearTimeout(refreshTimer);
             if (analysisWindow) analysisWindow.close();
         }

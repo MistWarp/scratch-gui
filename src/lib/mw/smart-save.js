@@ -2,6 +2,7 @@ import {projectSession} from '../../modules/project-session';
 import {withHistoryWorkspace} from '../../modules/project-history';
 import {guardSavedCallback} from './save-guard.js';
 import {isProjectOperationActive, isProjectOperationActiveError, withProjectOperation} from '../project-operation.js';
+import {lockedGuest} from '../locked-editor.js';
 import openMistWarpShareWindow from './open-mw-share-window.js';
 import {getRememberedPlatformProjectState, publishToMistWarp} from '../community/publish.js';
 import {request} from '../community/api.js';
@@ -103,6 +104,10 @@ const runSmartSave = async ({vm, title, onSaved}) => {
 const EXPLICIT_SAVE_EVENT = 'mw:explicit-save';
 
 const smartSave = async ({vm, title, onSaved = () => {}}) => {
+    if (lockedGuest()) {
+        lockedGuest().command('save');
+        return false;
+    }
     if (vm && (savesInFlight.has(vm) || isProjectOperationActive(vm))) return false;
     if (vm) savesInFlight.add(vm);
     try {

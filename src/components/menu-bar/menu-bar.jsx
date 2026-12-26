@@ -134,7 +134,8 @@ import {removeRestore} from '../../reducers/restore-deletion';
 import {nextUndoSource, undoLatest} from '../../lib/undo-history';
 import {latestRedo, latestUndo, subscribeCodeHistory} from '../../lib/code-mode/code-history.js';
 import {describeCodeEntry, textUndo} from '../../lib/code-mode/undo-scope.js';
-import {executeShortcut} from '../../lib/shortcuts/event-router.js';
+import {isStayedInProjectError, lockedEditor, lockedGuest, runInProject} from '../../lib/locked-editor.js';
+import {runShortcut} from '../../lib/shortcuts/event-router.js';
 import {isCollaborating as isCodeLocked} from '../../lib/code-mode/apply-pipeline.js';
 import {runCodeHistory} from '../../lib/code-mode/code-dialogs.js';
 import collectMetadata from '../../lib/collect-metadata';
@@ -470,6 +471,16 @@ const shortcutHint = (shortcutId, customShortcuts) =>
     formatShortcutDisplay(getShortcutKey(shortcutId, customShortcuts));
 
 const COLLAPSE_MENU_WIDTH = 700;
+const PROJECT_HANDLERS = [
+    'handleClickBlockCount', 'handleClickDebugger', 'handleClickMediaRecorder', 'handleClickProjectMetadata',
+    'handleClickRedo', 'handleClickToggleEditorMode', 'handleClickTurbo', 'handleClickUndo',
+    'handleClickVariableManager', 'handleNewExtension', 'handleOpenExtensionLibrary', 'handleOpenExtensionManager',
+    'handleOpenExtensionProblems', 'handleRestoreDeleted', 'handleAddWorkspaceBookmark',
+    'handleClearAllWorkspaceBookmarks', 'handleDeleteWorkspaceBookmark', 'handleEditWorkspaceBookmark',
+    'handleExportWorkspaceBookmarks', 'handleMergeWorkspaceBookmarks', 'handleSwitchWorkspaceBookmark',
+    'handleToggleWorkspaceBookmarkCategoryCollapsed'
+];
+const KEEPS_BOOKMARKS_OPEN = ['handleDeleteWorkspaceBookmark', 'handleToggleWorkspaceBookmarkCategoryCollapsed'];
 const addonMessage = (intl, addonId) => (id, values) => intl.formatMessage({
     id: `${addonId}/${id}`,
     defaultMessage: addonEnglish[`${addonId}/${id}`] || id
@@ -493,6 +504,7 @@ class MenuBar extends React.Component {
             menuFitLevel: 0,
             moreMenuOpen: false,
             exportMenuOpen: false,
+            locked: this.readLocked(),
             mediaRecorderOpenRequest: 0,
             menuBarSettings: getMenuBarSettings(),
             mistwarpProject: getRememberedPlatformProjectState()
@@ -531,6 +543,9 @@ class MenuBar extends React.Component {
             'handleClickMistWarpShare',
             'handleClickSeeMistWarpPage',
             'refreshMistWarpShared',
+            'handleRestoreDeleted',
+            'handleClickBlockCount',
+            'handleClickTurbo',
             'handleClickUndo',
             'handleClickToggleEditorMode',
             'handleClickRedo',
@@ -571,14 +586,44 @@ class MenuBar extends React.Component {
             'handleToggleWorkspaceBookmarkCategoryCollapsed',
             'handleExportWorkspaceBookmarks',
             'handleImportWorkspaceBookmarks',
+            'handleMergeWorkspaceBookmarks',
             'handleClearAllWorkspaceBookmarks',
             'showAlert',
             'showPrompt',
             'showConfirm'
         ]);
+        for (const name of PROJECT_HANDLERS) {
+            const own = this[name];
+            this[name] = (...args) => {
+                const plain = args.filter(arg => typeof arg !== 'object' || !arg || !arg.nativeEvent);
+                if (!runInProject(this.props.vm, 'menu', {name, args: plain})) return own(...args);
+                if (!KEEPS_BOOKMARKS_OPEN.includes(name)) this.props.onRequestCloseWorkspaceBookmarks();
+                this.props.onRequestCloseEdit();
+                this.props.onRequestCloseTools();
+                this.setState({moreMenuOpen: false});
+            };
+        }
     }
     componentDidMount () {
         this.unmounted = false;
+        this.stopWatchingLocked = lockedEditor(this.props.vm).subscribe(() => {
+            const locked = this.readLocked();
+            this.setState({locked});
+            if (locked) {
+                this.setState({
+                    workspaceBookmarks: locked.bookmarks,
+                    workspaceBookmarksCategories: locked.bookmarkCategories,
+                    workspaceBookmarksCollapsedCategories: locked.collapsedBookmarkCategories
+                });
+            }
+            if (this.blockCountController) this.blockCountController.update();
+        });
+        const guest = lockedGuest();
+        if (guest) {
+            this.stopGuestCommands = guest.onRun((command, value) => {
+                if (command === 'menu' && PROJECT_HANDLERS.includes(value.name)) this[value.name](...value.args);
+            });
+        }
         window.addEventListener('mw:request-new-project', this.handleClickNew);
         document.addEventListener('keydown', this.handleKeyPress);
         document.addEventListener('mousedown', this.handleDocumentMouseDown);
@@ -604,6 +649,9 @@ class MenuBar extends React.Component {
                 display: this.blockCountRef.current,
                 getSetting: getMenuBarSetting,
                 getBlockly: this.ensureScratchBlocks,
+                getLockedText: () => this.state.locked && (this.state.locked.blockCount || ' '),
+                onUpdate: text => lockedGuest() && lockedGuest().setState({blockCount: text}),
+                openLocked: () => runInProject(this.props.vm, 'menu', {name: 'handleClickBlockCount', args: []}),
                 msg: addonMessage(this.props.intl, 'block-count')
             });
         }
@@ -646,6 +694,7 @@ class MenuBar extends React.Component {
         });
     }
     componentDidUpdate (prevProps) {
+        this.reportToOuterEditor();
         if (prevProps.restoreDeletion !== this.props.restoreDeletion) {
             this.updateUndoRedoState();
         }
@@ -655,6 +704,8 @@ class MenuBar extends React.Component {
     }
     componentWillUnmount () {
         this.unmounted = true;
+        this.stopWatchingLocked();
+        if (this.stopGuestCommands) this.stopGuestCommands();
         if (this.disposeCodeHistory) this.disposeCodeHistory();
         window.removeEventListener('mw:request-new-project', this.handleClickNew);
         document.removeEventListener('keydown', this.handleKeyPress);
@@ -681,6 +732,39 @@ class MenuBar extends React.Component {
             this.undoRedoChangeListener = null;
             this.undoRedoWorkspace = null;
         }
+    }
+
+    readLocked () {
+        const {guest, phase} = lockedEditor(this.props.vm).getState();
+        return phase === 'off' ? null : guest;
+    }
+
+    isBlocksTabVisible () {
+        return this.state.locked ? this.state.locked.blocksTab : this.props.blocksTabVisible;
+    }
+
+    reportToOuterEditor () {
+        const guest = lockedGuest();
+        if (!guest) return;
+        guest.setState({
+            blocksTab: Boolean(this.props.blocksTabVisible),
+            bookmarks: this.state.workspaceBookmarks.map(({name, category, timestamp}) => ({
+                name, category, timestamp
+            })),
+            bookmarkCategories: this.state.workspaceBookmarksCategories,
+            canRedo: Boolean(this.resolveUndo('redo')),
+            canUndo: Boolean(this.resolveUndo('undo')),
+            collapsedBookmarkCategories: this.state.workspaceBookmarksCollapsedCategories
+        });
+    }
+
+    handleClickBlockCount () {
+        this.blockCountRef.current.click();
+    }
+
+    handleClickTurbo () {
+        this.props.vm.setTurboMode(!this.props.vm.runtime.turboMode);
+        this.props.onRequestCloseEdit();
     }
 
     observeMenuBarWidth () {
@@ -775,6 +859,7 @@ class MenuBar extends React.Component {
             await RestorePointAPI.createSafetyRestorePoint(this.props.vm, this.props.projectTitle);
             return true;
         } catch (error) {
+            if (isStayedInProjectError(error)) return false;
             // Private browsing and full storage both end up here.
             // eslint-disable-next-line no-console
             console.warn('Could not back up the project before starting a new one:', error);
@@ -790,6 +875,10 @@ class MenuBar extends React.Component {
 
     async handleClickNew () {
         if (this.newProjectPending || isProjectOperationActive(this.props.vm)) return false;
+        if (lockedGuest()) {
+            lockedGuest().command('newProject');
+            return false;
+        }
         this.newProjectPending = true;
         this.props.onRequestCloseFile();
         try {
@@ -882,6 +971,9 @@ class MenuBar extends React.Component {
     handleOpenExtensionProblems () {
         this.props.onRequestCloseTools();
         this.props.onOpenExtensionProblemsFor(this.props.extensionProblemFirstId);
+    }
+    handleRestoreDeleted () {
+        this.restoreDeletionOnly();
     }
     refreshMistWarpShared () {
         const remembered = communityEnabled ? getRememberedPlatformProjectState() : null;
@@ -1190,6 +1282,7 @@ class MenuBar extends React.Component {
     }
 
     loadWorkspaceBookmarksFromProject () {
+        if (this.state.locked) return;
         const vm = this.props.vm;
         const stage = vm && vm.runtime && vm.runtime.getTargetForStage();
         if (!stage || !stage.comments) {
@@ -1497,31 +1590,7 @@ class MenuBar extends React.Component {
                     if (!data || !Array.isArray(data.bookmarks)) {
                         throw new Error('Invalid format');
                     }
-                    const importCount = data.bookmarks.length;
-                    this.setState(prev => {
-                        const merged = mergeWorkspaceBookmarksPayload({
-                            bookmarks: prev.workspaceBookmarks,
-                            categories: prev.workspaceBookmarksCategories,
-                            collapsedCategories: prev.workspaceBookmarksCollapsedCategories
-                        }, data);
-                        return {
-                            workspaceBookmarks: merged.bookmarks,
-                            workspaceBookmarksCategories: merged.categories
-                        };
-                    }, async () => {
-                        this.saveWorkspaceBookmarksToProject();
-                        await this.showAlert(
-                            this.props.intl.formatMessage({
-                                defaultMessage: 'Success',
-                                id: 'tw.workspaceBookmarks.importTitle'
-                            }),
-                            this.props.intl.formatMessage({
-                                defaultMessage: 'Successfully imported {count} bookmarks!',
-                                description: 'Alert after importing bookmarks',
-                                id: 'tw.workspaceBookmarks.importSuccess'
-                            }, {count: importCount})
-                        );
-                    });
+                    this.handleMergeWorkspaceBookmarks(data);
                 } catch {
                     this.showAlert(
                         this.props.intl.formatMessage({
@@ -1540,6 +1609,33 @@ class MenuBar extends React.Component {
         });
         input.click();
         this.props.onRequestCloseWorkspaceBookmarks();
+    }
+
+    handleMergeWorkspaceBookmarks (data) {
+        this.setState(prev => {
+            const merged = mergeWorkspaceBookmarksPayload({
+                bookmarks: prev.workspaceBookmarks,
+                categories: prev.workspaceBookmarksCategories,
+                collapsedCategories: prev.workspaceBookmarksCollapsedCategories
+            }, data);
+            return {
+                workspaceBookmarks: merged.bookmarks,
+                workspaceBookmarksCategories: merged.categories
+            };
+        }, async () => {
+            this.saveWorkspaceBookmarksToProject();
+            await this.showAlert(
+                this.props.intl.formatMessage({
+                    defaultMessage: 'Success',
+                    id: 'tw.workspaceBookmarks.importTitle'
+                }),
+                this.props.intl.formatMessage({
+                    defaultMessage: 'Successfully imported {count} bookmarks!',
+                    description: 'Alert after importing bookmarks',
+                    id: 'tw.workspaceBookmarks.importSuccess'
+                }, {count: data.bookmarks.length})
+            );
+        });
     }
 
     async handleClearAllWorkspaceBookmarks () {
@@ -1720,7 +1816,7 @@ class MenuBar extends React.Component {
     handleClickToggleEditorMode () {
         this.props.onRequestCloseEdit();
         this.setState({moreMenuOpen: false});
-        executeShortcut({actionType: 'callback', action: 'toggleEditorMode'});
+        runShortcut('toggleEditorMode');
     }
     redoBlocks () {
         if (!this.props.isPlayerOnly && this.props.blocksTabVisible && this.state.canRedo) {
@@ -1810,7 +1906,7 @@ class MenuBar extends React.Component {
     }
     renderWorkspaceBookmarkItems () {
         const bookmarks = this.state.workspaceBookmarks;
-        const switchDisabled = !this.props.blocksTabVisible;
+        const switchDisabled = !this.isBlocksTabVisible();
         const renderItem = index => (
             <WorkspaceBookmarkItem
                 key={`${bookmarks[index].timestamp}-${index}`}
@@ -1851,7 +1947,7 @@ class MenuBar extends React.Component {
     renderWorkspaceBookmarksMenu () {
         const label = this.props.intl.formatMessage(menuLabelMessages.bookmarks);
         const hasBookmarks = this.state.workspaceBookmarks.length > 0;
-        const codeTabReason = this.props.blocksTabVisible ?
+        const codeTabReason = this.isBlocksTabVisible() ?
             null : this.props.intl.formatMessage(twMessages.codeTabOnly);
         return (
             <MenuLabel
@@ -1883,7 +1979,7 @@ class MenuBar extends React.Component {
                     )}
                     <MenuSection>
                         <MenuItem
-                            disabled={!this.props.blocksTabVisible}
+                            disabled={!this.isBlocksTabVisible()}
                             onClick={this.handleAddWorkspaceBookmark}
                             shortcut={bookmarkShortcutHint('T')}
                             subtitle={codeTabReason}
@@ -1940,13 +2036,19 @@ class MenuBar extends React.Component {
         // Show the About button only if we have a handler for it (like in the desktop app)
         const aboutButton = this.buildAboutMenu(this.props.onClickAbout);
         const codeLocked = isCodeLocked(this.props.vm);
-        const undoAction = this.resolveUndo('undo');
-        const redoAction = this.resolveUndo('redo');
+        const {locked} = this.state;
+        const undoAction = locked ? locked.canUndo && {} : this.resolveUndo('undo');
+        const redoAction = locked ? locked.canRedo && {} : this.resolveUndo('redo');
+        const errors = locked ? locked.errors : this.props.errors;
+        const codeMode = locked ? locked.codeMode : this.props.codeMode;
+        const problemCount = locked ? locked.problems : this.props.extensionProblemCount;
         const codeHistoryReason = codeLocked ?
             this.props.intl.formatMessage(twMessages.codeHistoryCollaborating) : null;
         let undoUnavailableReason = null;
         const unappliedText = this.props.codeMode && !this.props.isPlayerOnly ? textUndo() : null;
-        if (codeLocked) {
+        if (locked) {
+            undoUnavailableReason = null;
+        } else if (codeLocked) {
             undoUnavailableReason = codeHistoryReason;
         } else if (unappliedText && unappliedText.dirty) {
             undoUnavailableReason = this.props.intl.formatMessage(twMessages.applyBeforeUndo);
@@ -2011,7 +2113,7 @@ class MenuBar extends React.Component {
                             [styles.fileGroupExpanded]: this.state.menuCollapsed && this.state.moreMenuOpen
                         })}
                     >
-                        {this.props.errors.length > 0 && <div data-mw-item="__errors">
+                        {errors.length > 0 && <div data-mw-item="__errors">
                             <MenuLabel
                                 ariaLabel={this.props.intl.formatMessage(menuLabelMessages.errors)}
                                 open={this.props.errorsMenuOpen}
@@ -2047,7 +2149,7 @@ class MenuBar extends React.Component {
                                         </MenuSection>
                                     )}
                                     <MenuSection>
-                                        {this.props.errors.map(({id, sprite, error}) => (
+                                        {errors.map(({id, sprite, error}) => (
                                             <MenuItem key={id}>
                                                 {this.props.intl.formatMessage(twMessages.compileError, {
                                                     sprite,
@@ -2301,8 +2403,8 @@ class MenuBar extends React.Component {
                                             onClick={this.handleClickToggleEditorMode}
                                             shortcut={shortcutHint('toggleEditorMode', this.props.customShortcuts)}
                                         >
-                                            {this.props.codeMode ? <BlocksIcon /> : <Code />}
-                                            {this.props.intl.formatMessage(this.props.codeMode ?
+                                            {codeMode ? <BlocksIcon /> : <Code />}
+                                            {this.props.intl.formatMessage(codeMode ?
                                                 codeModeMessages.switchToBlocks :
                                                 codeModeMessages.switchToCode)}
                                         </MenuItem>
@@ -2312,11 +2414,12 @@ class MenuBar extends React.Component {
                                     {this.props.isPlayerOnly ? null : (
                                         <DeletionRestorer>{(handleRestore, {restorable, deletedItem}) => (
                                             <MenuItem
-                                                disabled={!restorable}
-                                                onClick={this.handleRestoreOption(handleRestore)}
+                                                disabled={locked ? !locked.restorable : !restorable}
+                                                onClick={locked ?
+                                                    this.handleRestoreDeleted : this.handleRestoreOption(handleRestore)}
                                             >
                                                 <ArchiveRestore />
-                                                {this.restoreOptionMessage(deletedItem)}
+                                                {this.restoreOptionMessage(locked ? locked.restorable : deletedItem)}
                                             </MenuItem>
                                         )}</DeletionRestorer>
                                     )}
@@ -2345,9 +2448,9 @@ class MenuBar extends React.Component {
                                 )}
                                 <MenuSection>
                                     <TurboMode>{(toggleTurboMode, {turboMode}) => (
-                                        <MenuItem onClick={toggleTurboMode}>
+                                        <MenuItem onClick={locked ? this.handleClickTurbo : toggleTurboMode}>
                                             <Zap />
-                                            {turboMode ? (
+                                            {(locked ? locked.turbo : turboMode) ? (
                                                 <FormattedMessage
                                                     defaultMessage="Turn off Turbo Mode"
                                                     description="Menu bar item for turning off turbo mode"
@@ -2564,13 +2667,13 @@ class MenuBar extends React.Component {
                                                 id="mw.menuBar.extensions.reveal"
                                             />
                                         </MenuItem>
-                                        {this.props.extensionProblemCount > 0 ? (
+                                        {problemCount > 0 ? (
                                             <MenuItem
                                                 onClick={this.handleOpenExtensionProblems}
                                             >
                                                 <TriangleAlert />
                                                 {this.props.intl.formatMessage(extensionDevMessages.problemsMenu, {
-                                                    count: this.props.extensionProblemCount
+                                                    count: problemCount
                                                 })}
                                             </MenuItem>
                                         ) : null}

@@ -4,6 +4,8 @@ import React from 'react';
 import NotificationsProvider from '../../lib/notifications-provider.jsx';
 import TWSecurityManager from '../../containers/tw-security-manager.jsx';
 import TWInvalidProjectModal from '../../containers/tw-invalid-project-modal.jsx';
+import LockedGuest from '../../containers/locked-guest.jsx';
+import {lockedGuest} from '../../lib/locked-editor.js';
 import RoturSession from '../../containers/rotur-session.jsx';
 import RoturExtensionHost from '../../containers/rotur-extension-host.jsx';
 import MistWarpGameHost from '../../containers/mistwarp-game-host.jsx';
@@ -67,15 +69,16 @@ const GuiWindows = ({
         TWUnknownPlatformModal,
         TWGitModal
     } = getGuiComponents();
+    const isGuest = Boolean(lockedGuest());
     return (
         <React.Fragment>
-            <RoturSession />
+            {isGuest ? <LockedGuest /> : <RoturSession />}
             {!isEmbedded && <RoturExtensionHost />}
             <MistWarpGameHost />
             <NotificationsProvider />
             <TWSecurityManager securityManager={securityManager} />
             {isEmbedded ? <PlayerRelayNotice /> : null}
-            {!isPlayerOnly && (
+            {!isPlayerOnly && !isGuest && (
                 <IsolatedPanel
                     name="Restore points"
                     closeAction={closeRestorePointModal}

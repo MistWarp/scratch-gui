@@ -15,22 +15,31 @@ const activityKey = project => project.id || `name:${project.session || ''}:${pr
 
 const createProjectRotur = ({prompt, getUsername, call = callRotur}) => {
     let queue = Promise.resolve();
+    let openPrompts = [];
     const scopes = new Map();
 
     const ask = (project, type, data, deadline = Infinity) => {
+        const controller = new AbortController();
+        const {signal} = controller;
+        const entry = {key: activityKey(project), controller};
+        openPrompts.push(entry);
         const run = queue.then(async () => {
+            if (signal.aborted) return null;
             if (isProjectPromptBlocked(promptDetails(project))) return false;
             const remaining = deadline - Date.now();
             if (remaining <= 0) return false;
             const answer = await prompt(type, {...data, username: getUsername(), name: project.name},
-                Math.min(remaining, PROMPT_LIFETIME));
+                Math.min(remaining, PROMPT_LIFETIME), signal);
+            if (signal.aborted) return null;
             if (answer === 'block') {
                 blockProjectPrompts(promptDetails(project));
                 return false;
             }
             return answer;
         });
-        queue = run.catch(() => null);
+        queue = run.catch(() => null).then(() => {
+            openPrompts = openPrompts.filter(item => item !== entry);
+        });
         return run;
     };
 
@@ -45,6 +54,7 @@ const createProjectRotur = ({prompt, getUsername, call = callRotur}) => {
         const decision = activityAllowed(getRoturSettings().activitySharing, key);
         if (decision !== null) return decision;
         const choice = await ask(project, 'share', {}, deadline);
+        if (choice === null) return false;
         if (choice === 'all') {
             setRoturSetting('activitySharing', 'all');
             return true;
@@ -81,6 +91,9 @@ const createProjectRotur = ({prompt, getUsername, call = callRotur}) => {
 
     const clear = async project => {
         const key = activityKey(project);
+        for (const entry of openPrompts) {
+            if (entry.key === key) entry.controller.abort();
+        }
         const scope = scopes.get(key);
         scopes.delete(key);
         if (scope) await scope.clear();

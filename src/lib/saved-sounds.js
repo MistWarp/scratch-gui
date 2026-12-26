@@ -4,6 +4,7 @@ import {
     withCompressedSounds
 } from '../modules/sound-compression';
 import log from './utils/log.js';
+import {projectAssets, projectFiles} from './locked-editor.js';
 
 const compressedByProject = new WeakMap();
 
@@ -16,7 +17,7 @@ const compressedSoundsOf = vm => {
 
 const recallSounds = async (vm, findInHistory) => {
     const compressed = compressedSoundsOf(vm);
-    for (const asset of vm.assets || []) {
+    for (const asset of projectAssets(vm)) {
         if (asset?.dataFormat !== 'wav' || !asset.data) continue;
         const name = `${asset.assetId}.wav`;
         if (compressed.has(name)) continue;
@@ -43,7 +44,7 @@ const compressFiles = async (files, compressed, findMissing) => {
     }
 };
 
-const getSavedProjectFiles = vm => withCompressedSounds(vm.saveProjectSb3DontZip(), compressedSoundsOf(vm));
+const getSavedProjectFiles = vm => withCompressedSounds(projectFiles(vm), compressedSoundsOf(vm));
 
 const compressProjectSounds = (vm, files, findMissing) => compressFiles(files, compressedSoundsOf(vm), findMissing);
 

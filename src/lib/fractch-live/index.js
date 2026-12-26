@@ -1,4 +1,5 @@
 import {isStudentSession} from '../rotur/student-flag.js';
+import {isLocked, lockedEditor, lockedGuest, runInProject} from '../locked-editor.js';
 import {getFractchClient} from '../code-mode/fractch-client.js';
 import {getTextController} from '../code-mode/text-controller.js';
 import {ask, confirmBackupFailure, confirmImpact} from '../code-mode/code-dialogs.js';
@@ -61,7 +62,40 @@ const waitForProject = vm => new Promise(resolve => {
     }, 100);
 });
 
+const createSync = (vm, {dispatch, intl}) => createLiveSync({
+    vm,
+    client: getFractchClient(),
+    controller: getTextController(vm),
+    intl,
+    dispatchProblems: problems => dispatch(setLiveProblems(problems)),
+    ask: config => ask(dispatch, config),
+    reveal: targetId => dispatch(revealInCode({kind: 'target', targetId})),
+    confirmImpact: impact => confirmImpact(dispatch, intl, impact),
+    confirmBackupFailure: error => confirmBackupFailure(dispatch, intl, error)
+});
+
+const reloadFrom = (vm, sb3) => vm.loadProject(sb3, {skipGitImport: true, mwSameProject: true});
+
+const reportTo = dispatch => error => dispatch(setLiveProblems({project: [(error && error.message) || String(error)]}));
+
+const followOuterReload = (vm, options) => {
+    let live = null;
+    let running = Promise.resolve();
+    const receive = async ({base, project, sb3}) => {
+        if (base) {
+            live = createSync(vm, options);
+            await live.prime(base);
+        } else if (live) {
+            await live.sync(project, {loadProject: () => reloadFrom(vm, sb3)});
+        }
+    };
+    return lockedGuest().onRun((command, value) => {
+        if (command === 'fractchLive') running = running.then(() => receive(value)).catch(reportTo(options.dispatch));
+    });
+};
+
 const startFractchLiveReload = (vm, {dispatch, intl}) => {
+    if (lockedGuest()) return followOuterReload(vm, {dispatch, intl});
     if (typeof window === 'undefined' || typeof WebSocket === 'undefined' || isStudentSession()) return null;
     let query;
     try {
@@ -78,18 +112,19 @@ const startFractchLiveReload = (vm, {dispatch, intl}) => {
         return null;
     }
 
-    const live = createLiveSync({
-        vm,
-        client: getFractchClient(),
-        controller: getTextController(vm),
-        intl,
-        dispatchProblems: problems => dispatch(setLiveProblems(problems)),
-        ask: config => ask(dispatch, config),
-        reveal: targetId => dispatch(revealInCode({kind: 'target', targetId})),
-        confirmImpact: impact => confirmImpact(dispatch, intl, impact),
-        confirmBackupFailure: error => confirmBackupFailure(dispatch, intl, error)
-    });
+    const live = createSync(vm, {dispatch, intl});
 
+    const synced = {project: null, outside: null, waiting: null};
+    let isSameProject = true;
+    let stopWatchingLoads = () => {};
+    const markSynced = (project, isOutside) => {
+        synced.project = project;
+        if (!isOutside) return;
+        synced.outside = project;
+        synced.waiting = null;
+    };
+    const editor = lockedEditor(vm);
+    let lastPhase = editor.getState().phase;
     let disposed = false;
     let running = Promise.resolve();
     const report = error => dispatch(setLiveProblems({project: [error instanceof NotLoopbackError ?
@@ -100,9 +135,36 @@ const startFractchLiveReload = (vm, {dispatch, intl}) => {
         running = running.then(() => (disposed ? null : task())).catch(report);
     };
 
+    const canSendInside = () => isSameProject && editor.getState().phase === 'open';
+    const sendWaiting = () => {
+        if (!synced.waiting || !canSendInside()) return;
+        const {project, sb3} = synced.waiting;
+        synced.waiting = null;
+        runInProject(vm, 'fractchLive', {project, sb3});
+        markSynced(project, false);
+    };
+    const startInside = () => {
+        if (!synced.project || !canSendInside()) return;
+        runInProject(vm, 'fractchLive', {base: synced.project});
+        sendWaiting();
+    };
+    const stopWatching = editor.subscribe(() => {
+        const {phase} = editor.getState();
+        if (phase === lastPhase) return;
+        lastPhase = phase;
+        startInside();
+    });
+
     enqueue(async () => {
         await waitForProject(vm);
-        await live.prime(await parseProjectBuffer(await fetchSb3(projectUrl)));
+        stopWatchingLoads = vm.addLoadProjectInterceptor((input, loadOptions, next) => {
+            if (!loadOptions?.mwSameProject) isSameProject = false;
+            return next();
+        });
+        const project = await parseProjectBuffer(await fetchSb3(projectUrl));
+        await live.prime(project);
+        markSynced(project, true);
+        startInside();
     });
 
     const socket = new WebSocket(socketUrl);
@@ -118,15 +180,23 @@ const startFractchLiveReload = (vm, {dispatch, intl}) => {
             const project = data.manifestUrl ?
                 await fetchChecked(data.manifestUrl, response => response.json()) :
                 await parseProjectBuffer(await fetchSb3(data.projectUrl || projectUrl));
-            await live.sync(project, {
-                loadProject: async () => vm.loadProject(await fetchSb3(data.projectUrl || projectUrl),
-                    {skipGitImport: true, mwSameProject: true})
-            });
+            const fetchLatest = () => fetchSb3(data.projectUrl || projectUrl);
+            if (isLocked(vm)) {
+                if (!isSameProject) return;
+                synced.waiting = {project, sb3: await fetchLatest()};
+                sendWaiting();
+                return;
+            }
+            if (synced.outside !== synced.project) await live.prime(synced.project);
+            await live.sync(project, {loadProject: async () => reloadFrom(vm, await fetchLatest())});
+            markSynced(project, true);
         });
     });
 
     return () => {
         disposed = true;
+        stopWatching();
+        stopWatchingLoads();
         socket.close();
     };
 };

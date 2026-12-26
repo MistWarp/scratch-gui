@@ -17,6 +17,9 @@ class SimpleDialogContainer extends React.PureComponent {
         if (currentConfig && currentConfig !== previousConfig) {
             this.settled = false;
             if (previousConfig && previousConfig.onCancel) previousConfig.onCancel();
+        } else if (!currentConfig && previousConfig && !this.settled) {
+            this.settled = true;
+            if (previousConfig.onCancel) previousConfig.onCancel();
         }
     }
 

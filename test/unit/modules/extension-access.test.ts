@@ -69,6 +69,22 @@ describe('extensions someone picks themselves', () => {
     });
 });
 
+describe('choosing an extension where the editor can be locked', () => {
+    const evalPlus = 'https://extensions.mistium.com/featured/EvalPlus.js';
+    const makeVM = () => ({extensionManager: {setProjectCodeAllowed: jest.fn()}});
+
+    test.each([['patching', PROJECT_CODE], [evalPlus, evalPlus]])('%s is held back for the locked editor', (url, held) => {
+        const vm = makeVM();
+        expect(chooseExtension(vm, url, {canLock: true})).toBe(false);
+        expect(extensionAccess(vm).isWithheld(held)).toBe(true);
+        expect(vm.extensionManager.setProjectCodeAllowed).not.toHaveBeenCalled();
+    });
+
+    test('an extension that runs in its own sandbox loads as usual', () => {
+        expect(chooseExtension(makeVM(), 'https://extensions.turbowarp.org/files.js', {canLock: true})).toBe(true);
+    });
+});
+
 describe('where a project may send people', () => {
     test('it can embed other sites but nothing that shares the editor origin', () => {
         expect(canEmbedPage('https://example.com/', OWN)).toBe(true);

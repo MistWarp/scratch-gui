@@ -35,6 +35,8 @@ import {SUGGESTED_TAGS, toggleTag} from '../../modules/project-tags';
 import {AI_USES, toggleAiUse} from '../../modules/ai-disclosure';
 import {projectSession} from '../../modules/project-session';
 import Button from '../button/button.jsx';
+import {projectZip, refreshProject} from '../../lib/locked-editor.js';
+import log from '../../lib/utils/log.js';
 import styles from './share-window.css';
 
 const SAVE_FALLBACK_ERROR =
@@ -457,7 +459,7 @@ class ShareWindow extends React.Component {
         if (this.props.action === 'update') {
             return;
         }
-        captureThumbnailDataUri(this.props.vm).then(thumbnail => {
+        this.takeThumbnail().then(thumbnail => {
             if (thumbnail && !this.state.thumbnail) {
                 this.prepareThumbnail(thumbnail);
             }
@@ -497,8 +499,17 @@ class ShareWindow extends React.Component {
         });
         return this.thumbnailPreparation;
     }
+    async takeThumbnail () {
+        const {vm} = this.props;
+        try {
+            await refreshProject(vm);
+        } catch (error) {
+            log.warn('Could not take a new picture of the project', error);
+        }
+        return captureThumbnailDataUri(vm);
+    }
     handleRetake () {
-        captureThumbnailDataUri(this.props.vm).then(thumbnail => {
+        this.takeThumbnail().then(thumbnail => {
             if (thumbnail) {
                 this.prepareThumbnail(thumbnail);
             }
@@ -626,7 +637,7 @@ class ShareWindow extends React.Component {
         const {vm, intl} = this.props;
         await withProjectOperation(vm, () => withHistoryWorkspace(async () => {
             const local = projectSession(vm).historyHydration;
-            let blob = await makePortable(await vm.saveProjectSb3());
+            let blob = await makePortable(await projectZip(vm));
             if (local?.ready && local.projectId === this.initialDestination) {
                 try {
                     blob = await embedRepoIntoSb3Blob(blob, {strict: true});

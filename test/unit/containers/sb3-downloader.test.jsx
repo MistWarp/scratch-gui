@@ -11,7 +11,7 @@ opusHeader[26] = 1;
 opusHeader.set(new TextEncoder().encode('OpusHead'), 28);
 const opusProject = {assets: [{data: opusHeader}]};
 
-const makeProps = overrides => ({
+const makeProps = ({vm, saveProjectSb3, saveProjectSb3Stream, ...overrides} = {}) => ({
     canSaveProject: true,
     children: () => null,
     fileHandle: null,
@@ -23,9 +23,11 @@ const makeProps = overrides => ({
     onShowSavingAlert: jest.fn(),
     onShowSoundsNotConvertedAlert: jest.fn(),
     projectFilename: 'Project.sb3',
-    saveProjectSb3: jest.fn(() => Promise.resolve(new Blob())),
-    saveProjectSb3Stream: jest.fn(),
-    vm: {},
+    vm: {
+        saveProjectSb3: saveProjectSb3 || jest.fn(() => Promise.resolve(new Blob())),
+        saveProjectSb3Stream: saveProjectSb3Stream || jest.fn(),
+        ...vm
+    },
     ...overrides
 });
 
@@ -41,7 +43,7 @@ describe('SB3Downloader save results', () => {
 
         const firstSave = downloader.downloadProject();
         await expect(downloader.downloadProject()).resolves.toBe(false);
-        expect(props.saveProjectSb3).toHaveBeenCalledTimes(1);
+        expect(props.vm.saveProjectSb3).toHaveBeenCalledTimes(1);
 
         finishSave(new Blob());
         await expect(firstSave).resolves.toBe(true);
@@ -113,7 +115,7 @@ describe('SB3Downloader save results', () => {
         await expect(downloader.saveToLastFile()).resolves.toBe(true);
         expect(writable.write).toHaveBeenCalledWith(converted);
         expect(writable.close).toHaveBeenCalledTimes(1);
-        expect(props.saveProjectSb3Stream).not.toHaveBeenCalled();
+        expect(props.vm.saveProjectSb3Stream).not.toHaveBeenCalled();
         expect(props.onShowSoundsNotConvertedAlert).not.toHaveBeenCalled();
     });
 

@@ -10,6 +10,7 @@ import {
 } from '../community/publish.js';
 import {importRepoFromSb3} from '../git/browser-git.js';
 import {openSimpleDialog} from '../../reducers/modals';
+import {isLocked} from '../locked-editor.js';
 import {canStudentSessionLoadUrl} from '../rotur/student-flag.js';
 
 /**
@@ -104,6 +105,8 @@ const SB3PostMessageHOC = function (WrappedComponent) {
             if (!message || message.type !== 'LOAD_SB3') {
                 return false;
             }
+
+            if (isLocked(this.props.vm) && e.source !== window.opener) return false;
 
             // Allow messages from various sources:
             // 1. Same origin (iframe scenarios)

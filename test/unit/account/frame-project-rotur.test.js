@@ -106,3 +106,28 @@ test('a file with no project id asks again each time it is opened', async () => 
     expect(prompts).toHaveLength(2);
     expect(localStorage.getItem('mw:rotur-grants') || '').not.toContain('Game');
 });
+
+test('clearing a project closes its question and grants nothing', async () => {
+    const answers = [];
+    const signals = [];
+    const prompt = jest.fn((type, data, lifetime, signal) => new Promise(resolve => {
+        signals.push(signal);
+        answers.push(resolve);
+        signal.addEventListener('abort', () => resolve(false));
+    }));
+    const host = createProjectRotur({prompt, getUsername: () => 'mist', call: async () => 'ok'});
+    const closing = {name: 'Closing', id: 'p11'};
+    const shown = host.ensureConsent(closing, ['blocked:manage']);
+    const queued = host.ensureConsent(closing, ['blocked:manage']);
+    const other = host.ensureConsent({name: 'Other', id: 'p12'}, ['blocked:manage']);
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    await host.clear(closing);
+    expect(signals[0].aborted).toBe(true);
+    await expect(shown).resolves.toBe(false);
+    await expect(queued).resolves.toBe(false);
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+    expect(prompt).toHaveBeenCalledTimes(2);
+    answers[1](true);
+    await expect(other).resolves.toBe(true);
+    expect(ensureScopes).toHaveBeenCalledTimes(1);
+});

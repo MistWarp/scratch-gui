@@ -1,6 +1,7 @@
 import {isMac} from '../utils/browser';
 import {getDefaultShortcuts, applyCustomShortcuts, matchShortcut, TEXT_TAB_CONTEXT} from './registry.js';
 import WindowManager from '../../addons/window-system/window-manager.js';
+import {lockedGuest, runInProject} from '../locked-editor.js';
 import {local} from '../../modules/storage';
 
 let dispatch = null;
@@ -393,7 +394,17 @@ const executeCallbackAction = shortcut => {
     }
 };
 
+const HOST_SHORTCUTS = [
+    'save', 'saveAsCopy', 'loadFromComputer', 'packageProject', 'restorePoints', 'settings'
+];
+
 const executeShortcut = shortcut => {
+    const forHost = HOST_SHORTCUTS.includes(shortcut.id);
+    if (forHost && lockedGuest()) {
+        lockedGuest().command(shortcut.id);
+        return;
+    }
+    if (!forHost && runInProject(vm, 'shortcut', shortcut.id)) return;
     if (shortcut.actionType === 'redux') {
         executeReduxAction(shortcut);
     } else if (shortcut.actionType === 'vm') {
@@ -464,6 +475,11 @@ const handleKeyDown = event => {
     executeShortcut(matchingShortcut);
 };
 
+const runShortcut = id => {
+    const shortcut = shortcuts.find(item => item.id === id);
+    if (shortcut) executeShortcut(shortcut);
+};
+
 const updateShortcuts = customShortcuts => {
     shortcuts = applyCustomShortcuts(getDefaultShortcuts(), customShortcuts);
     
@@ -510,5 +526,6 @@ export {
     normalizeEventKey,
     findMatchingShortcut,
     executeShortcut,
+    runShortcut,
     TEXT_TAB_GLOBALS
 };

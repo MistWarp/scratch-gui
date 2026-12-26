@@ -2,6 +2,7 @@ import Packager from './packager/web/export';
 import {downloadProject} from './packager/download-project';
 import {getRememberedPlatformProjectState} from '../lib/community/publish';
 import {convertSoundsToWav} from '../lib/saved-sounds.js';
+import {projectAssets, projectZip} from '../lib/locked-editor.js';
 import {hasOpusSounds} from '../modules/sound-compression';
 
 const assertActive = signal => {
@@ -9,8 +10,8 @@ const assertActive = signal => {
 };
 
 const readProject = async vm => {
-    const buffer = await vm.saveProjectSb3('arraybuffer');
-    if (!hasOpusSounds(vm.assets || [])) return buffer;
+    const buffer = await projectZip(vm, 'arraybuffer');
+    if (!hasOpusSounds(projectAssets(vm))) return buffer;
     return (await convertSoundsToWav(new Blob([buffer]))).arrayBuffer();
 };
 
