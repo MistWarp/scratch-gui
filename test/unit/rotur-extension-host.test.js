@@ -22,35 +22,15 @@ import {
     isProjectPromptBlocked
 } from '../../src/lib/project-prompt-blocking.js';
 import {RoturExtensionHost} from '../../src/containers/rotur-extension-host.jsx';
-import {projectSession} from '../../src/modules/project-session';
-
-const trustedVm = vm => {
-    projectSession(vm).projectTrusted = true;
-    return vm;
-};
 
 beforeEach(() => {
     localStorage.removeItem(BLOCKED_PROJECT_PROMPTS_KEY);
     sessionStorage.removeItem('mw:mistwarp-current-project');
 });
 
-test('trusted projects skip Rotur permission prompts', async () => {
+test('sensitive Rotur actions are confirmed', async () => {
     const host = new RoturExtensionHost({
-        vm: trustedVm({runtime: {}}),
-        projectTitle: 'Project'
-    });
-    host.acquireModalLock = jest.fn();
-
-    await expect(host.ensureConsent(['posts:create'], {name: 'Project'})).resolves.toBe(true);
-    await expect(host.ensureActivitySharing()).resolves.toBe(true);
-
-    expect(commitGrant).toHaveBeenCalledWith({name: ''}, ['posts:create']);
-    expect(host.acquireModalLock).not.toHaveBeenCalled();
-});
-
-test('trusted projects still confirm sensitive Rotur actions', async () => {
-    const host = new RoturExtensionHost({
-        vm: trustedVm({runtime: {}})
+        vm: {runtime: {}}
     });
     const showModal = jest.fn(() => Promise.resolve(true));
     host.acquireModalLock = jest.fn(() => Promise.resolve({showModal}));

@@ -316,7 +316,7 @@ class Blocks extends React.Component {
             const docsURI = block.callbackData_;
             const url = new URL(docsURI);
             if (url.protocol === 'http:' || url.protocol === 'https:') {
-                window.open(docsURI, '_blank');
+                window.open(docsURI, '_blank', 'noopener,noreferrer');
             }
         });
 

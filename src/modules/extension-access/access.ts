@@ -1,0 +1,59 @@
+export const PROJECT_CODE = 'builtin:patching';
+
+export interface WithheldExtension {
+    url: string;
+    name: string | null;
+    fromLink: boolean;
+}
+
+export interface ExtensionAccess {
+    beginProject: () => void;
+    withhold: (extension: {url: string; name?: string | null; fromLink?: boolean}) => void;
+    isWithheld: (url: string) => boolean;
+    release: (url: string) => void;
+    withheld: () => readonly WithheldExtension[];
+    subscribe: (listener: () => void) => () => void;
+}
+
+export const createExtensionAccess = (): ExtensionAccess => {
+    let entries: readonly WithheldExtension[] = [];
+    const listeners = new Set<() => void>();
+    const update = (next: readonly WithheldExtension[]) => {
+        if (next.length === entries.length && next.every((entry, index) => entry === entries[index])) return;
+        entries = next;
+        for (const listener of listeners) listener();
+    };
+    const isWithheld = (url: string) => entries.some(entry => entry.url === url);
+    return {
+        beginProject: () => {
+            update(entries.filter(entry => entry.fromLink));
+        },
+        withhold: ({url, name = null, fromLink = false}) => {
+            const existing = entries.find(entry => entry.url === url);
+            if (existing && (existing.fromLink || !fromLink)) return;
+            update([...entries.filter(entry => entry !== existing), {url, name, fromLink}]);
+        },
+        isWithheld,
+        release: url => {
+            update(entries.filter(entry => entry.url !== url));
+        },
+        withheld: () => entries,
+        subscribe: listener => {
+            listeners.add(listener);
+            return () => {
+                listeners.delete(listener);
+            };
+        }
+    };
+};
+
+const accessByVm = new WeakMap<object, ExtensionAccess>();
+
+export const extensionAccess = (vm: object): ExtensionAccess => {
+    let access = accessByVm.get(vm);
+    if (!access) {
+        access = createExtensionAccess();
+        accessByVm.set(vm, access);
+    }
+    return access;
+};

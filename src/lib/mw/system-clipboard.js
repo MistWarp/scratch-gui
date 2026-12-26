@@ -54,6 +54,7 @@ const installSystemClipboardForBlocks = (ScratchBlocks, vm, onImportError) => {
 
     let readAccessDenied = false;
     let writeAccessDenied = false;
+    let copied = null;
 
     const getExtensionMetaForXml = xml => {
         if (!vm || !vm.extensionManager || !xml) return null;
@@ -210,27 +211,29 @@ const installSystemClipboardForBlocks = (ScratchBlocks, vm, onImportError) => {
         }
     };
 
-    const ensureExtensionsLoaded = async meta => {
-        if (!meta || !vm || !vm.extensionManager) return;
-        const ids = Array.isArray(meta.ids) ? meta.ids : [];
-        const urls = meta.urls && typeof meta.urls === 'object' ? meta.urls : {};
+    const currentStage = () => (vm && vm.runtime ? vm.runtime.getTargetForStage() : null);
 
-        for (const id of ids) {
-            if (!id) continue;
-            if (vm.extensionManager.isExtensionLoaded(id)) continue;
+    const blockTypesIn = xml => [xml, ...xml.querySelectorAll('block, shadow')]
+        .map(node => node.getAttribute('type') || '');
 
-            const url = urls[id];
-            if (url) {
-                if (!await vm.extensionManager.securityManager.canLoadExtensionFromProject(url)) continue;
-                await vm.extensionManager.loadExtensionURL(url, id);
-            } else {
-                if (id === 'patching' &&
-                    !await vm.extensionManager.securityManager.canLoadExtensionFromProject('builtin:patching')) {
-                    continue;
-                }
-                vm.extensionManager.loadExtensionIdSync(id);
-            }
-        }
+    const checkIncomingBlocks = async (xml, meta) => {
+        if (!vm || !vm.extensionManager || !xml) return;
+        const manager = vm.extensionManager;
+        const listed = meta && Array.isArray(meta.ids) ? meta.ids.filter(Boolean) : [];
+        const urls = meta && meta.urls && typeof meta.urls === 'object' ? meta.urls : {};
+        const extensionOf = type => (
+            type.startsWith('mistsutils_patch') ? 'patching' : type.slice(0, Math.max(0, type.indexOf('_')))
+        );
+        const isKnown = id => id && (manager.isExtensionLoaded(id) || manager.isBuiltinExtension(id));
+        const used = blockTypesIn(xml).map(extensionOf)
+            .filter(isKnown);
+        const ids = [...new Set([...listed, ...used])];
+        const fromThisProject = copied !== null && copied.stage === currentStage() &&
+            (copied.xml === xml || copied.text === ScratchBlocks.Xml.domToText(xml));
+        await vm.checkIncomingCode(
+            fromThisProject ? ids.filter(id => !manager.isExtensionLoaded(id)) : ids,
+            new Map(Object.entries(urls))
+        );
     };
 
     const pasteFromCurrentClipboardXml = () => {
@@ -247,6 +250,14 @@ const installSystemClipboardForBlocks = (ScratchBlocks, vm, onImportError) => {
         }
     };
 
+    const pasteFromAnotherProject = () => checkIncomingBlocks(ScratchBlocks.clipboardXml_, null)
+        .then(pasteFromCurrentClipboardXml)
+        .catch(() => {
+            if (typeof ScratchBlocks.__mistwarpSystemBlocksClipboardImportError === 'function') {
+                ScratchBlocks.__mistwarpSystemBlocksClipboardImportError();
+            }
+        });
+
     const originalCopy = ScratchBlocks.copy_;
     const originalDuplicate = ScratchBlocks.duplicate_;
     const originalOnKeyDown = ScratchBlocks.onKeyDown_;
@@ -262,6 +273,12 @@ const installSystemClipboardForBlocks = (ScratchBlocks, vm, onImportError) => {
 
     ScratchBlocks.copy_ = function (...args) {
         const result = originalCopy.apply(this, args);
+        const copiedXml = ScratchBlocks.clipboardXml_;
+        if (copiedXml) {
+            const clone = copiedXml.cloneNode(true);
+            stripBlockPositionAttributes(clone);
+            copied = {stage: currentStage(), xml: copiedXml, text: ScratchBlocks.Xml.domToText(clone)};
+        }
 
         if (
             systemClipboardActive ||
@@ -296,6 +313,7 @@ const installSystemClipboardForBlocks = (ScratchBlocks, vm, onImportError) => {
         }
 
         if (!canReadText() || readAccessDenied) {
+            if (copied && copied.stage !== currentStage()) return pasteFromAnotherProject();
             return pasteFromCurrentClipboardXml();
         }
 
@@ -312,6 +330,7 @@ const installSystemClipboardForBlocks = (ScratchBlocks, vm, onImportError) => {
             .then(async text => {
                 const parsed = parseClipboardTextToBlockXml(text);
                 if (!parsed || !parsed.xml) {
+                    if (copied && copied.stage !== currentStage()) return pasteFromAnotherProject();
                     return pasteFromCurrentClipboardXml();
                 }
 
@@ -322,16 +341,15 @@ const installSystemClipboardForBlocks = (ScratchBlocks, vm, onImportError) => {
                 ScratchBlocks.__mistwarpSystemClipboardExtensionMeta =
                 meta || guessExtensionMetaForXml(xml);
 
-                await ensureExtensionsLoaded(
-                    ScratchBlocks.__mistwarpSystemClipboardExtensionMeta
-                );
+                await checkIncomingBlocks(xml, ScratchBlocks.__mistwarpSystemClipboardExtensionMeta);
 
                 pasteFromCurrentClipboardXml();
             }, err => {
                 if (err.name === 'NotAllowedError') {
                     readAccessDenied = true;
                 }
-                pasteFromCurrentClipboardXml();
+                if (copied && copied.stage !== currentStage()) return pasteFromAnotherProject();
+                return pasteFromCurrentClipboardXml();
             });
 
         pasteSystemClipboard

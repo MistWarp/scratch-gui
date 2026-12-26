@@ -70,12 +70,9 @@ describe('system block clipboard failure handling', () => {
             `<!--mistwarp-extensions-base64:${meta}--><block type="missing_do"></block>`
         );
         const vm = {
-            extensionManager: {
-                isExtensionLoaded: () => false,
-                loadExtensionIdSync: jest.fn(() => {
-                    throw new Error('extension failed');
-                })
-            }
+            runtime: {getTargetForStage: () => null},
+            checkIncomingCode: jest.fn(() => Promise.reject(new Error('extension failed'))),
+            extensionManager: {isExtensionLoaded: () => false, isBuiltinExtension: () => false}
         };
 
         installSystemClipboardForBlocks(ScratchBlocks, vm, onImportError);
@@ -84,5 +81,34 @@ describe('system block clipboard failure handling', () => {
 
         expect(ScratchBlocks.mainWorkspace.paste).not.toHaveBeenCalled();
         expect(onImportError).toHaveBeenCalledTimes(1);
+    });
+
+    test('blocks from outside the project are checked by what they contain, not by what they claim', async () => {
+        const ScratchBlocks = makeScratchBlocks();
+        const meta = btoa(JSON.stringify({v: 1, ids: [], urls: {}}));
+        const text = `<!--mistwarp-extensions-base64:${meta}--><block type="event_x"><next>` +
+            '<block type="mistsutils_patchcommand"></block></next></block>';
+        navigator.clipboard.readText.mockResolvedValue(text);
+        let stage = {};
+        const vm = {
+            runtime: {getTargetForStage: () => stage},
+            checkIncomingCode: jest.fn(() => Promise.resolve()),
+            extensionManager: {isExtensionLoaded: () => true, isBuiltinExtension: id => id === 'patching'}
+        };
+        installSystemClipboardForBlocks(ScratchBlocks, vm, jest.fn());
+        const pasted = async () => {
+            vm.checkIncomingCode.mockClear();
+            ScratchBlocks.onKeyDown_(pasteShortcut);
+            await flushPromises();
+            return vm.checkIncomingCode.mock.calls[0][0];
+        };
+        expect(await pasted()).toContain('patching');
+
+        ScratchBlocks.copy_();
+        expect(await pasted()).not.toContain('patching');
+
+        stage = {};
+        expect(await pasted()).toContain('patching');
+        expect(ScratchBlocks.mainWorkspace.paste).toHaveBeenCalledTimes(3);
     });
 });
