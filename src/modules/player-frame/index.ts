@@ -24,7 +24,33 @@ const isIsolationRequest = (
 interface ExtensionGate {
     canLoadExtensionFromProject: (url: string) => Promise<boolean>;
     getSandboxMode: (url: string) => Promise<string>;
+    canFetch: (url: string) => Promise<boolean>;
 }
+
+const ADDRESS_ASSET = /"FORMAT"\s*:\s*\[\s*"url"/;
+
+const OPENING_BRACE = 0x7b;
+
+const projectText = (project: unknown): string => {
+    if (typeof project === 'string') return project;
+    if (ArrayBuffer.isView(project)) {
+        const bytes = new Uint8Array(project.buffer, project.byteOffset, project.byteLength);
+        return bytes[0] === OPENING_BRACE ? new TextDecoder().decode(bytes) : '';
+    }
+    if (project instanceof ArrayBuffer) return projectText(new Uint8Array(project));
+    return typeof project === 'object' && project ? JSON.stringify(project) : '';
+};
+
+const loadsAssetsByAddress = (project: unknown): boolean => {
+    const text = projectText(project);
+    return text.includes('"assets_set"') && ADDRESS_ASSET.test(text);
+};
+
+const isRefusedOutsideRequest = (
+    {blockedURI, effectiveDirective}: Pick<SecurityPolicyViolationEvent, 'blockedURI' | 'effectiveDirective'>,
+    origin: string
+): boolean => effectiveDirective === 'connect-src' && /^(?:https?|wss?):\/\//.test(blockedURI) &&
+    new URL(blockedURI).origin !== origin;
 
 const extensionFreeGate = (requestIsolation: () => void): ExtensionGate => {
     let requested = false;
@@ -41,10 +67,17 @@ const extensionFreeGate = (requestIsolation: () => void): ExtensionGate => {
         getSandboxMode: () => {
             request();
             return Promise.reject(new Error('Extensions need the isolated player.'));
+        },
+        canFetch: () => {
+            request();
+            return Promise.resolve(false);
         }
     };
 };
 
-export {NEEDS_ISOLATION, extensionFreeGate, isIsolationRequest, playerPath, playerSandbox};
+export {
+    NEEDS_ISOLATION, extensionFreeGate, isIsolationRequest, isRefusedOutsideRequest, loadsAssetsByAddress, playerPath,
+    playerSandbox
+};
 export type {ExtensionGate, FrameOrigins};
 export {decodeSeed, encodeSeed, seedSize} from './seed';

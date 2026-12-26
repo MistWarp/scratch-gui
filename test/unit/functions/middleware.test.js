@@ -1161,7 +1161,9 @@ describe('player host', () => {
         expect(next).toHaveBeenCalledTimes(1);
         expect(result.status).toBe(200);
         expect(result.headers.get('etag')).toBe('a');
-        expect(result.headers.get('content-security-policy')).toBe('frame-ancestors https://mistwarp.org');
+        const policy = result.headers.get('content-security-policy');
+        expect(policy).toContain("default-src 'none'");
+        expect(policy).toMatch(/; frame-ancestors https:\/\/mistwarp\.org$/);
         expect(result.headers.get('origin-agent-cluster')).toBe('?1');
     });
 
