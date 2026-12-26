@@ -1,5 +1,3 @@
-import WavEncoder from 'wav-encoder';
-
 export const SOUND_BYTE_LIMIT = 10 * 1000 * 1000; // 10mb
 
 const _computeRMS = function (samples, start, end, scaling = 0.55) {
@@ -28,11 +26,46 @@ const computeChunkedRMS = function (samples, chunkSize = 1024) {
     return chunkLevels;
 };
 
+const WAV_HEADER_BYTES = 44;
+
+const writeWavHeader = (view, sampleRate, channelCount) => {
+    const text = (offset, value) => {
+        for (let i = 0; i < value.length; i++) view.setUint8(offset + i, value.charCodeAt(i));
+    };
+    const rate = sampleRate | 0;
+    text(0, 'RIFF');
+    view.setUint32(4, view.byteLength - 8, true);
+    text(8, 'WAVE');
+    text(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, channelCount, true);
+    view.setUint32(24, rate, true);
+    view.setUint32(28, rate * channelCount * 2, true);
+    view.setUint16(32, channelCount * 2, true);
+    view.setUint16(34, 16, true);
+    text(36, 'data');
+    view.setUint32(40, view.byteLength - WAV_HEADER_BYTES, true);
+};
+
+const encodeWav = (sampleRate, channelData) => new Promise(resolve => {
+    const channelCount = channelData.length;
+    const length = channelData[0].length;
+    const wav = new ArrayBuffer(WAV_HEADER_BYTES + (length * channelCount * 2));
+    writeWavHeader(new DataView(wav), sampleRate, channelCount);
+    const pcm = new Int16Array(wav, WAV_HEADER_BYTES);
+    for (let c = 0; c < channelCount; c++) {
+        const samples = channelData[c];
+        for (let i = 0, out = c; i < length; i++, out += channelCount) {
+            const value = Math.max(-1, Math.min(samples[i], 1));
+            pcm[out] = Math.round(value < 0 ? value * 32768 : value * 32767);
+        }
+    }
+    resolve(wav);
+});
+
 const encodeAndAddSoundToVM = function (vm, samples, sampleRate, name, callback, targetId) {
-    return WavEncoder.encode({
-        sampleRate: sampleRate,
-        channelData: [samples]
-    }).then(wavBuffer => {
+    return encodeWav(sampleRate, [samples]).then(wavBuffer => {
         const vmSound = {
             format: '',
             dataFormat: 'wav',
@@ -148,10 +181,7 @@ const downsampleClipIfNeeded = (clip, resampler = resampleClip) => {
     return resampler(clip, 22050);
 };
 
-const encodeClip = clip => WavEncoder.encode({
-    sampleRate: clip.sampleRate,
-    channelData: clip.channels
-}).then(wavBuffer => new Uint8Array(wavBuffer));
+const encodeClip = clip => encodeWav(clip.sampleRate, clip.channels).then(wavBuffer => new Uint8Array(wavBuffer));
 
 const encodeAndAddClipToVM = (vm, clip, name, targetId) => encodeClip(clip).then(wavData => {
     const storage = vm.runtime.storage;

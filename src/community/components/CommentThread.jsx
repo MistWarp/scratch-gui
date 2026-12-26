@@ -22,6 +22,7 @@ import Dropdown, {DropdownItem} from './ui/Dropdown.jsx';
 import {collapseBlankLines, timeAgo, sameUser, formatPlaytime} from '../format';
 import {payWithRotur} from '../../lib/rotur/payment-window.js';
 import useLatest from '../use-latest.js';
+import withStableHandlers from '../with-stable-handlers.jsx';
 import {readSessionDraft, writeSessionDraft} from '../session-draft.js';
 import {commentIssueNumber, commentIssueState, mergeCommentUpdate} from '../comment-issues.js';
 import styles from './CommentThread.module.css';
@@ -90,7 +91,7 @@ const kindLabel = (kind, text) => commentKindOptions(text).find(item => item.val
 const CommentRow = ({
     comment, onReply, onDelete, onEdit, onSaveEdit, onCancelEdit, onReact, onPin, onReport, canReply, canDelete,
     canEdit, canPin, canReport, deleting, editing, editText, editBusy, onEditTextChange, reacting, pinning,
-    isReply, id, authorBadge, canIssue, canTrackIssue, onIssue, issueBusy, issueHref
+    isReply, id, authorBadge, canIssue, canTrackIssue, onIssue, issueBusy, issueLink
 }) => {
     const {text: communityText} = useCommunityText();
     const issueState = commentIssueState(comment);
@@ -160,8 +161,8 @@ const CommentRow = ({
                             {communityText('Edited')}
                         </span>
                     ) : null}
-                    {issueState && issueHref ? (
-                        <Link className={issueClass} to={issueHref(issueNumber)}>{issueBadge}</Link>
+                    {issueState && issueLink ? (
+                        <Link className={issueClass} to={issueLink}>{issueBadge}</Link>
                     ) : issueState ? <span className={issueClass}>{issueBadge}</span> : null}
                     {comment.pinned ? (
                         <span className={styles.pinned} title={communityText('Pinned comment')}>
@@ -291,6 +292,8 @@ const CommentRow = ({
         </div>
     );
 };
+
+const MemoCommentRow = withStableHandlers(CommentRow);
 
 const InlineComposer = ({
     user, value, onChange, onSubmit, onCancel, placeholder, ariaLabel, busy, error, small, kind, onKindChange,
@@ -994,7 +997,7 @@ const CommentThread = ({
                             id={`comment-group-${comment.id}`}
                             className={`${styles.commentGroup} ${comment.pinned ? styles.commentGroupPinned : ''}`}
                         >
-                            <CommentRow
+                            <MemoCommentRow
                                 comment={comment}
                                 id={`comment-id-${comment.id}`}
                                 authorBadge={authorBadgeFor(comment.author)}
@@ -1010,7 +1013,7 @@ const CommentThread = ({
                                 }}
                                 onSaveEdit={() => saveEdit(comment.id)}
                                 onCancelEdit={() => setEditingId(null)}
-                                editText={editText}
+                                editText={editingId === comment.id ? editText : ''}
                                 onEditTextChange={setEditText}
                                 onReact={type => react(comment.id, type)}
                                 onPin={() => pin(comment.id, !comment.pinned)}
@@ -1023,7 +1026,8 @@ const CommentThread = ({
                                 canTrackIssue={Boolean(issues && issues.enabled)}
                                 onIssue={state => setIssue(comment.id, state)}
                                 issueBusy={Boolean(issueIds[comment.id])}
-                                issueHref={issues && issues.href}
+                                issueLink={issues && issues.href && commentIssueState(comment) ?
+                                    issues.href(commentIssueNumber(comment)) : null}
                                 editing={editingId === comment.id}
                                 editBusy={editBusy}
                                 canReport={canReport(comment)}
@@ -1040,7 +1044,7 @@ const CommentThread = ({
                                     return (
                                         <>
                                             {visible.map(reply => (
-                                                <CommentRow
+                                                <MemoCommentRow
                                                     key={reply.id}
                                                     comment={reply}
                                                     id={`comment-id-${reply.id}`}
@@ -1066,7 +1070,7 @@ const CommentThread = ({
                                                     }}
                                                     onSaveEdit={() => saveEdit(reply.id)}
                                                     onCancelEdit={() => setEditingId(null)}
-                                                    editText={editText}
+                                                    editText={editingId === reply.id ? editText : ''}
                                                     onEditTextChange={setEditText}
                                                     onReact={type => react(reply.id, type)}
                                                     onPin={() => pin(reply.id, !reply.pinned)}

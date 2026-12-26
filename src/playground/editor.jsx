@@ -19,6 +19,7 @@ import './editor-dependencies';
 
 import React from 'react';
 import {prepareLocale} from '../lib/editor-locales';
+import {preloadLibraries} from '../lib/libraries/tw-async-libraries.js';
 
 import Interface from './render-interface.jsx';
 import render from './app-target';
@@ -31,4 +32,7 @@ const prepare = async () => {
     await prepareLocale();
 };
 
-render(<Interface />, prepare);
+render(<Interface />, prepare).then(() => {
+    const whenIdle = window.requestIdleCallback || (callback => setTimeout(callback, 2000));
+    whenIdle(preloadLibraries);
+});

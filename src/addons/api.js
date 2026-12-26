@@ -34,6 +34,7 @@ import * as conditionalStyles from './conditional-style';
 import getPrecedence from './addon-precedence';
 import reduxInstance from './redux';
 import createRecolorableImage from './recolorable-image';
+import {watchForElement} from './element-observer';
 
 /* eslint-disable no-console */
 
@@ -88,27 +89,6 @@ const getScratchClassNames = () => {
         childList: true
     });
     return _scratchClassNames;
-};
-
-let _mutationObserver;
-let _mutationObserverCallbacks = [];
-const addMutationObserverCallback = newCallback => {
-    if (!_mutationObserver) {
-        _mutationObserver = new MutationObserver(() => {
-            for (const cb of _mutationObserverCallbacks) {
-                cb();
-            }
-        });
-        _mutationObserver.observe(document.documentElement, {
-            attributes: false,
-            childList: true,
-            subtree: true
-        });
-    }
-    _mutationObserverCallbacks.push(newCallback);
-};
-const removeMutationObserverCallback = callback => {
-    _mutationObserverCallbacks = _mutationObserverCallbacks.filter(i => i !== callback);
 };
 
 const getEditorMode = () => {
@@ -247,7 +227,8 @@ class Tab extends EventTargetShim {
             return true;
         };
 
-        if (evaluateCondition()) {
+        const alreadyQueried = evaluateCondition();
+        if (alreadyQueried) {
             const firstQuery = document.querySelectorAll(selector);
             for (const element of firstQuery) {
                 if (this._seenElements.has(element)) continue;
@@ -272,23 +253,24 @@ class Tab extends EventTargetShim {
         }
 
         return new Promise(resolve => {
-            const callback = () => {
-                if (!evaluateCondition()) {
-                    return;
-                }
-                const elements = document.querySelectorAll(selector);
-                for (const element of elements) {
-                    if (this._seenElements.has(element)) continue;
-                    resolve(element);
-                    removeMutationObserverCallback(callback);
-                    if (markAsSeen) this._seenElements.add(element);
-                    if (reduxListener) {
-                        this.redux.removeEventListener('statechanged', reduxListener);
+            const stopWatching = watchForElement({
+                selector,
+                alreadyQueried,
+                isReady: evaluateCondition,
+                query: () => {
+                    const elements = document.querySelectorAll(selector);
+                    for (const element of elements) {
+                        if (this._seenElements.has(element)) continue;
+                        resolve(element);
+                        stopWatching();
+                        if (markAsSeen) this._seenElements.add(element);
+                        if (reduxListener) {
+                            this.redux.removeEventListener('statechanged', reduxListener);
+                        }
+                        break;
                     }
-                    break;
                 }
-            };
-            addMutationObserverCallback(callback);
+            });
         });
     }
 

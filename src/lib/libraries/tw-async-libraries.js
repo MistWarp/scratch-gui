@@ -1,7 +1,4 @@
-import * as bundledModule0 from './backdrops.json';
-import * as bundledModule1 from './costumes.json';
-import * as bundledModule2 from './sounds.json';
-import * as bundledModule3 from './sprites.json';
+import {importWithRetry} from '../lazy-with-retry.js';
 
 const libraryData = {};
 
@@ -17,21 +14,28 @@ const asyncLibrary = (name, callback) => {
 
 export const getBackdropLibrary = asyncLibrary(
     'backdrops',
-    () => Promise.resolve(bundledModule0)
+    () => importWithRetry(() => import('./backdrops.json'))
 );
 export const getCostumeLibrary = asyncLibrary(
     'costumes',
-    () => Promise.resolve(bundledModule1)
+    () => importWithRetry(() => import('./costumes.json'))
 );
 export const getSoundLibrary = asyncLibrary(
     'sounds',
-    () => Promise.resolve(bundledModule2)
+    () => importWithRetry(() => import('./sounds.json'))
 );
 export const getSpriteLibrary = asyncLibrary(
     'sprites',
-    () => Promise.resolve(bundledModule3)
+    () => importWithRetry(() => import('./sprites.json'))
 );
 
 export const setLibraryData = data => {
     Object.assign(libraryData, data);
 };
+
+export const preloadLibraries = () => Promise.all([
+    getBackdropLibrary(),
+    getCostumeLibrary(),
+    getSoundLibrary(),
+    getSpriteLibrary()
+]).catch(() => {});

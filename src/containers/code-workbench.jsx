@@ -151,6 +151,7 @@ import {
     watchBlockDrag
 } from '../modules/block-drop';
 import {lineProblemsExtension} from '../modules/line-problems';
+import {createRenderPacer, onlyTargetDetailsChanged} from '../modules/render-pacing';
 import {getActiveWorkspace, getScratchBlocks} from '../modules/blocks-registry';
 import {isPaletteBesideCode} from '../lib/editor-visibility.js';
 import {
@@ -379,6 +380,8 @@ const severityCounts = diagnostics => {
     return {errors, warnings, total: errors + warnings};
 };
 
+const TARGET_DETAIL_INTERVAL = 250;
+
 let restoredOnce = false;
 
 class CodeWorkbench extends React.Component {
@@ -558,6 +561,10 @@ class CodeWorkbench extends React.Component {
     }
     componentDidMount () {
         const {vm} = this.props;
+        this.targetPacer = createRenderPacer(TARGET_DETAIL_INTERVAL, () => this.forceUpdate());
+        this.targetPacer.rendered();
+        this.renderedSprites = this.props.sprites;
+        this.renderedStage = this.props.stage;
         this.releaseTextUndo = setTextUndoProvider(() => this.textUndoState());
         this.uninstallKeyScope = installKeyScope(document);
         this.assets.attach();
@@ -633,7 +640,16 @@ class CodeWorkbench extends React.Component {
         this.handleReveal(this.props.reveal);
         this.afterTabsChange({focus: false});
     }
+    shouldComponentUpdate (nextProps, nextState) {
+        if (nextState !== this.state || !this.targetPacer) return true;
+        return !onlyTargetDetailsChanged(this.props, nextProps) || this.targetPacer.allow();
+    }
     componentDidUpdate (prevProps, prevState) {
+        const spritesChanged = this.props.sprites !== this.renderedSprites;
+        const stageChanged = this.props.stage !== this.renderedStage;
+        this.renderedSprites = this.props.sprites;
+        this.renderedStage = this.props.stage;
+        this.targetPacer.rendered();
         if (this.props.reveal && this.props.reveal !== prevProps.reveal) {
             this.handleReveal(this.props.reveal);
         }
@@ -641,7 +657,7 @@ class CodeWorkbench extends React.Component {
             this.revealTargetInExplorer(this.props.editingTarget);
             this.followSprite(this.props.editingTarget);
         }
-        if (this.props.sprites !== prevProps.sprites || this.props.stage !== prevProps.stage ||
+        if (spritesChanged || stageChanged ||
             this.state.entries !== prevState.entries) {
             this.updateLayout(layout => mapGroups(layout, group => pruneTabs(group,
                 tab => resolveTab(this.props.vm, tab, this.state.entries).exists)));
@@ -650,7 +666,7 @@ class CodeWorkbench extends React.Component {
             saveSession(this.state.projectKey, {layout: this.state.layout, expanded: this.state.expanded});
         }
         if (this.props.projectReady && !prevProps.projectReady) this.restoreTiles();
-        if (this.state.layout !== prevState.layout || this.props.sprites !== prevProps.sprites) this.scheduleRemember();
+        if (this.state.layout !== prevState.layout || spritesChanged) this.scheduleRemember();
         if (activeId(this.state.layout) !== activeId(prevState.layout)) {
             this.acceptPendingRegions();
             this.afterTabsChange({focus: true});
@@ -668,6 +684,7 @@ class CodeWorkbench extends React.Component {
     }
     componentWillUnmount () {
         const {vm} = this.props;
+        this.targetPacer.cancel();
         this.rememberTiles();
         window.removeEventListener('pagehide', this.rememberTiles);
         if (this.releaseTextUndo) this.releaseTextUndo();

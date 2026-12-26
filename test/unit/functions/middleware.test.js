@@ -1372,3 +1372,36 @@ describe('editor pages on mistwarp.org', () => {
         expect(result.status).not.toBe(404);
     });
 });
+
+describe('page navigations', () => {
+    const navigate = headers => {
+        let serve;
+        const asset = new Promise(respond => {
+            serve = () => respond(htmlResponse());
+        });
+        const done = onRequest({
+            request: new Request('https://mistwarp.org/project/123', {headers}),
+            next: () => asset,
+            env: {}
+        });
+        return {done, serve};
+    };
+
+    test('look up the project while the page is still being served', async () => {
+        stubApi({[`${API}/projects/123`]: sharedProject()});
+        const {done, serve} = navigate({accept: 'text/html,*/*'});
+        expect(fetchedUrls()).toEqual([`${API}/projects/123`]);
+        serve();
+        const {title} = (await done).rewriter.render();
+        expect(title).toContain('Cool Game');
+        expect(global.fetch).toHaveBeenCalledTimes(1);
+    });
+
+    test('wait for the page before looking anything up when revalidating', async () => {
+        const {done, serve} = navigate({'accept': 'text/html', 'if-none-match': '"abc"'});
+        expect(global.fetch).not.toHaveBeenCalled();
+        serve();
+        await done;
+        expect(global.fetch).toHaveBeenCalledTimes(1);
+    });
+});

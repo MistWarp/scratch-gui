@@ -1,3 +1,5 @@
+const CHUNK = 0x8000;
+
 export const base64ToArrayBuffer = base64 => {
     const binaryString = atob(base64);
     const len = binaryString.length;
@@ -9,11 +11,10 @@ export const base64ToArrayBuffer = base64 => {
 };
 
 export const arrayBufferToBase64 = buffer => {
-    let binary = '';
     const bytes = new Uint8Array(buffer);
-    const len = bytes.byteLength;
-    for (let i = 0; i < len; i++) {
-        binary += String.fromCharCode(bytes[i]);
+    const parts = [];
+    for (let start = 0; start < bytes.byteLength; start += CHUNK) {
+        parts.push(String.fromCharCode.apply(null, bytes.subarray(start, start + CHUNK)));
     }
-    return btoa(binary);
+    return btoa(parts.join(''));
 };

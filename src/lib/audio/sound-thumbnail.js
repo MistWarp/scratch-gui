@@ -3,12 +3,18 @@ import {computePeaks} from './sound-data.js';
 const WIDTH = 52;
 const HEIGHT = 32;
 const COLUMNS = 26;
-const CACHE_LIMIT = 400;
 
-const cache = new Map();
+const cache = new WeakMap();
 
-const lanePath = (samples, top, height, scale) => {
-    const {min, max} = computePeaks(samples, 0, samples.length, COLUMNS);
+const absolutePeak = (samples, {min, max}) => {
+    let peak = Math.abs(samples[samples.length - 1]) || 0;
+    for (let x = 0; x < COLUMNS; x++) {
+        peak = Math.max(peak, Math.abs(min[x]), Math.abs(max[x]));
+    }
+    return peak;
+};
+
+const lanePath = ({min, max}, top, height, scale) => {
     const middle = top + (height / 2);
     const half = (height / 2) - 1;
     const step = WIDTH / COLUMNS;
@@ -26,19 +32,17 @@ const lanePath = (samples, top, height, scale) => {
 
 const buildThumbnail = (buffer, color) => {
     const channelCount = Math.min(2, buffer.numberOfChannels);
-    const channels = [];
+    const lanes = [];
     let peak = 0;
     for (let c = 0; c < channelCount; c++) {
         const samples = buffer.getChannelData(c);
-        channels.push(samples);
-        for (let i = 0; i < samples.length; i++) {
-            const value = Math.abs(samples[i]);
-            if (value > peak) peak = value;
-        }
+        const lane = computePeaks(samples, 0, samples.length, COLUMNS);
+        lanes.push(lane);
+        peak = Math.max(peak, absolutePeak(samples, lane));
     }
     const scale = peak > 0 ? 1 / peak : 1;
     const laneHeight = HEIGHT / channelCount;
-    const path = channels.map((samples, c) => lanePath(samples, c * laneHeight, laneHeight, scale)).join('');
+    const path = lanes.map((lane, c) => lanePath(lane, c * laneHeight, laneHeight, scale)).join('');
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" ` +
         `viewBox="0 0 ${WIDTH} ${HEIGHT}"><path fill="${color}" d="${path}"/></svg>`;
     return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
@@ -47,11 +51,16 @@ const buildThumbnail = (buffer, color) => {
 const soundThumbnail = (key, buffer, color) => {
     if (!buffer || !buffer.numberOfChannels || typeof buffer.getChannelData !== 'function') return null;
     const cacheKey = `${key}:${color}`;
-    const cached = cache.get(cacheKey);
-    if (cached) return cached;
-    const url = buildThumbnail(buffer, color);
-    if (cache.size >= CACHE_LIMIT) cache.clear();
-    cache.set(cacheKey, url);
+    let urls = cache.get(buffer);
+    if (!urls) {
+        urls = new Map();
+        cache.set(buffer, urls);
+    }
+    let url = urls.get(cacheKey);
+    if (!url) {
+        url = buildThumbnail(buffer, color);
+        urls.set(cacheKey, url);
+    }
     return url;
 };
 

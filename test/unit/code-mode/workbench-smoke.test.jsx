@@ -290,3 +290,31 @@ describe('code workbench', () => {
         });
     });
 });
+
+describe('code workbench target updates', () => {
+    test('renders sprite movement once per interval and an added sprite at once', () => {
+        jest.useFakeTimers();
+        let now = 1000;
+        jest.spyOn(Date, 'now').mockImplementation(() => now);
+        const renders = jest.spyOn(CodeWorkbench.prototype, 'render');
+        const sprites = x => ({sprite: {order: 0, x}});
+        const vm = makeVm();
+        vm.runtime.threads = [];
+        const wrapper = render({sprites: sprites(0), vm});
+        now += 1000;
+        wrapper.setProps({sprites: sprites(1)});
+        const before = renders.mock.calls.length;
+        for (let x = 2; x < 10; x++) {
+            now += 16;
+            wrapper.setProps({sprites: sprites(x)});
+        }
+        expect(renders.mock.calls.length).toBe(before);
+        jest.advanceTimersByTime(250);
+        expect(renders.mock.calls.length).toBe(before + 1);
+        wrapper.setProps({sprites: {...sprites(9), other: {order: 1}}});
+        expect(renders.mock.calls.length).toBe(before + 2);
+        wrapper.unmount();
+        jest.useRealTimers();
+        jest.restoreAllMocks();
+    });
+});

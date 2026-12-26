@@ -7,36 +7,35 @@ const Marker = require('./Knewave.woff2?base64');
 const Curly = require('./Griffy-Regular.woff2?base64');
 const Pixel = require('./Grand9K-Pixel.woff2?base64');
 const Scratch = require('./ScratchSavers_b2.woff2?base64');
-const Playful = require('scratch-render-fonts/src/BadComic-Regular.ttf?base64');
-const Bubbly = require('scratch-render-fonts/src/QTKooper.otf?base64');
-const BitsAndBytes = require('scratch-render-fonts/src/freecam-v2.ttf?base64');
-const Technological = require('scratch-render-fonts/src/MonospaceBold.ttf?base64');
-const Arcade = require('scratch-render-fonts/src/PressStart2P.ttf?base64');
-const Archivo = require('scratch-render-fonts/src/Archivo-Regular.ttf?base64');
-const ArchivoBlack = require('scratch-render-fonts/src/Archivo-Black.ttf?base64');
+const Playful = require('./BadComic-Regular.woff2?base64');
+const Bubbly = require('./QTKooper.woff2?base64');
+const BitsAndBytes = require('./freecam-v2.woff2?base64');
+const Technological = require('./MonospaceBold.woff2?base64');
+const Arcade = require('./PressStart2P.woff2?base64');
+const Archivo = require('./Archivo-Regular.woff2?base64');
+const ArchivoBlack = require('./Archivo-Black.woff2?base64');
 
 const fontSource = {
-    'Sans Serif': {data: SansSerif, mime: 'font/woff2'},
-    'Serif': {data: Serif, mime: 'font/woff2'},
-    'Handwriting': {data: Handwriting, mime: 'font/woff2'},
-    'Marker': {data: Marker, mime: 'font/woff2'},
-    'Curly': {data: Curly, mime: 'font/woff2'},
-    'Pixel': {data: Pixel, mime: 'font/woff2'},
-    'Scratch': {data: Scratch, mime: 'font/woff2'},
-    'Playful': {data: Playful, mime: 'font/ttf'},
-    'Bubbly': {data: Bubbly, mime: 'font/otf'},
-    'Bits and Bytes': {data: BitsAndBytes, mime: 'font/ttf'},
-    'Technological': {data: Technological, mime: 'font/ttf'},
-    'Arcade': {data: Arcade, mime: 'font/ttf'},
-    'Archivo': {data: Archivo, mime: 'font/ttf'},
-    'Archivo Black': {data: ArchivoBlack, mime: 'font/ttf'}
+    'Sans Serif': SansSerif,
+    'Serif': Serif,
+    'Handwriting': Handwriting,
+    'Marker': Marker,
+    'Curly': Curly,
+    'Pixel': Pixel,
+    'Scratch': Scratch,
+    'Playful': Playful,
+    'Bubbly': Bubbly,
+    'Bits and Bytes': BitsAndBytes,
+    'Technological': Technological,
+    'Arcade': Arcade,
+    'Archivo': Archivo,
+    'Archivo Black': ArchivoBlack
 };
 
 const fontData = {};
 for (const fontName of Object.keys(fontSource)) {
-    const {data, mime} = fontSource[fontName];
     fontData[fontName] =
-        `@font-face{font-family:"${fontName}";src:url("data:${mime};base64,${data}");}`;
+        `@font-face{font-family:"${fontName}";src:url("data:font/woff2;base64,${fontSource[fontName]}");}`;
 }
 
 const addFontsToDocument = () => {

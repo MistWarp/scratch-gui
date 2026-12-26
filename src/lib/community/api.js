@@ -1,4 +1,3 @@
-import JSZip from '@turbowarp/jszip';
 import {clearContentCache} from './cached-fetch.js';
 import {isGalleryExtensionUrl} from '../trusted-extension.js';
 import {trackApiSuccess} from '../../community/analytics.js';
@@ -11,6 +10,7 @@ import {reportActionableError} from '../error-reporter.js';
 import {createPlatformApi, staleCacheTest} from '../../modules/platform-api';
 import {fileSizes, uploadLimitError, uploadProjectForm} from '../../modules/project-upload';
 import {session as sessionStore} from '../../modules/storage';
+import {importWithRetry} from '../lazy-with-retry.js';
 
 const API_BASE = process.env.MW_API_BASE || 'https://api.mistwarp.org/v1';
 
@@ -150,7 +150,10 @@ const createExtensionSourceError = (url, {status = 0, cause} = {}) => {
     return error;
 };
 
+const loadJSZip = () => importWithRetry(() => import('@turbowarp/jszip')).then(module => module.default);
+
 const collectExtensionSources = async sb3Blob => {
+    const JSZip = await loadJSZip();
     const zip = await JSZip.loadAsync(sb3Blob);
     const projectFile = zip.file('project.json');
     if (!projectFile) throw new Error('Project has no project.json');
@@ -173,6 +176,7 @@ const PROJECT_ASSET_NAME = /^[0-9a-f]{32}\.[0-9a-zA-Z]{1,5}$/;
 const SPARSE_COMPRESSABLE = ['.json', '.svg', '.wav', '.ttf', '.otf'];
 
 const prepareSparseProjectUpload = async (id, sb3Blob) => {
+    const JSZip = await loadJSZip();
     const source = await JSZip.loadAsync(sb3Blob);
     const projectFile = source.file('project.json');
     if (!projectFile) throw new Error('Project has no project.json');

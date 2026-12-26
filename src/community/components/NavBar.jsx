@@ -11,6 +11,7 @@ import {fetchNotifications} from '../../lib/rotur/client.js';
 import logo from '../assets/mistwarp-logo.png';
 import Avatar from './Avatar.jsx';
 import setFaviconBadge from '../faviconBadge';
+import {loadSession} from '../../lib/community/api.js';
 import searchPath from '../search-path.js';
 import {searchKeyAction} from '../search-keyboard.js';
 import {initialsAvatar} from '../classroom.js';
@@ -230,6 +231,9 @@ const NavBar = () => {
         loginInFlight.current = false;
     };
     const isStudent = Boolean(user && user.isStudent);
+    const username = (user && user.username) || '';
+    const isAdmin = Boolean(user && user.isAdmin);
+    const session = username ? loadSession() : null;
     const {available: classroomAvailable} = useClassroomAvailable();
     const classroomItems = user && classroomAvailable ? [{
         key: 'classroom',
@@ -270,7 +274,7 @@ const NavBar = () => {
     }, []);
 
     useEffect(() => {
-        if (!user || user.isStudent) {
+        if (!username || isStudent) {
             setUnread(0);
             setOpenReports(0);
             setOpenErrors(0);
@@ -284,7 +288,7 @@ const NavBar = () => {
                     if (!stale) setUnread(items.filter(n => !n.read).length);
                 })
                 .catch(() => {});
-            if (user.isAdmin) {
+            if (isAdmin) {
                 api.admin.reports()
                     .then(data => {
                         if (!stale) setOpenReports((data.reports || []).filter(r => !r.resolved).length);
@@ -325,7 +329,7 @@ const NavBar = () => {
             window.removeEventListener('mw:errors-updated', refresh);
             document.removeEventListener('visibilitychange', refresh);
         };
-    }, [user]);
+    }, [username, isStudent, isAdmin, session]);
 
     useEffect(() => {
         setFaviconBadge(unread > 0);

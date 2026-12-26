@@ -707,6 +707,19 @@ const metaForPath = pathname => {
     return NOT_FOUND_META;
 };
 
+const isPageNavigation = (url, request) => request.method === 'GET' &&
+    (request.headers.get('Accept') || '').includes('text/html') &&
+    !request.headers.has('If-None-Match') && !request.headers.has('If-Modified-Since') &&
+    !isFilePath(url.pathname) && !SKIP_PATHS.has(url.pathname) && !DOCS_PATH.test(url.pathname);
+
+const lookupMeta = async pathname => {
+    try {
+        return await metaForPath(pathname);
+    } catch (e) {
+        return null;
+    }
+};
+
 export const onRequest = async context => {
     const {request, next} = context;
     const url = new URL(request.url);
@@ -755,6 +768,7 @@ export const onRequest = async context => {
 
     if (pagePath(url.pathname) === '/embed') return lockedEmbedResponse(request, next);
 
+    const earlyMeta = isPageNavigation(url, request) ? lookupMeta(url.pathname) : null;
     const response = await next();
     const contentType = response.headers.get('content-type') || '';
     if (STATIC_FILE_PATH.test(url.pathname) && contentType.includes('text/html')) return notFoundFile();
@@ -762,13 +776,7 @@ export const onRequest = async context => {
     if (!contentType.includes('text/html')) return response;
     if (SKIP_PATHS.has(url.pathname) || DOCS_PATH.test(url.pathname)) return response;
 
-    let meta;
-    try {
-        meta = await metaForPath(url.pathname);
-    } catch (e) {
-        // Unexpected API data must not take the page down; serve it with its default tags.
-        return response;
-    }
+    const meta = await (earlyMeta || lookupMeta(url.pathname));
     if (!meta) return response;
 
     const canonicalUrl = `${url.origin}${meta.canonicalPath || url.pathname}`;

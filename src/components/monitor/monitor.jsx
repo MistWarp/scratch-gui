@@ -2,7 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom';
 import PropTypes from 'prop-types';
 import Draggable from 'react-draggable';
-import {FormattedMessage} from 'react-intl';
+import {FormattedMessage, injectIntl} from 'react-intl';
 import {ContextMenuTrigger} from 'react-contextmenu';
 import {BorderedMenuItem, ContextMenu, MenuItem} from '../context-menu/context-menu.jsx';
 import Box from '../box/box.jsx';
@@ -32,13 +32,125 @@ const modes = {
     list: ListMonitor
 };
 
+const stageColorsByTheme = new WeakMap();
+
+const getStageColors = theme => {
+    let colors = stageColorsByTheme.get(theme);
+    if (!colors) {
+        colors = theme.getStageBlockColors();
+        stageColorsByTheme.set(theme, colors);
+    }
+    return colors;
+};
+
 const getCategoryColor = (theme, category) => {
-    const colors = theme.getStageBlockColors();
+    const colors = getStageColors(theme);
     return {
         background: colors[categoryColorMap[category]].primary,
         text: colors.text
     };
 };
+
+const ContextMenuPortal = props => ReactDOM.createPortal((
+    // Use a portal to render the context menu outside the flow to avoid
+    // positioning conflicts between the monitors `transform: scale` and
+    // the context menus `position: fixed`. For more details, see
+    // http://meyerweb.com/eric/thoughts/2011/09/12/un-fixing-fixed-elements-with-css-transforms/
+    <ContextMenu id={`monitor-${props.id}`}>
+        {props.draggable && props.onSetModeToDefault &&
+            <MenuItem
+                icon="normalReadout"
+                onClick={props.onSetModeToDefault}
+            >
+                <FormattedMessage
+                    defaultMessage="normal readout"
+                    description="Menu item to switch to the default monitor"
+                    id="gui.monitor.contextMenu.default"
+                />
+            </MenuItem>}
+        {props.draggable && props.onSetModeToLarge &&
+            <MenuItem
+                icon="largeReadout"
+                onClick={props.onSetModeToLarge}
+            >
+                <FormattedMessage
+                    defaultMessage="large readout"
+                    description="Menu item to switch to the large monitor"
+                    id="gui.monitor.contextMenu.large"
+                />
+            </MenuItem>}
+        {props.draggable && props.onSetModeToSlider &&
+            <MenuItem
+                icon="slider"
+                onClick={props.onSetModeToSlider}
+            >
+                <FormattedMessage
+                    defaultMessage="slider"
+                    description="Menu item to switch to the slider monitor"
+                    id="gui.monitor.contextMenu.slider"
+                />
+            </MenuItem>}
+        {props.draggable && props.onSliderPromptOpen && props.mode === 'slider' &&
+            <BorderedMenuItem
+                icon="sliderRange"
+                onClick={props.onSliderPromptOpen}
+            >
+                <FormattedMessage
+                    defaultMessage="change slider range"
+                    description="Menu item to change the slider range"
+                    id="gui.monitor.contextMenu.sliderRange"
+                />
+            </BorderedMenuItem>}
+        {props.onImport &&
+            <MenuItem
+                icon="import"
+                onClick={props.onImport}
+            >
+                <FormattedMessage
+                    defaultMessage="import"
+                    description="Menu item to import into list monitors"
+                    id="gui.monitor.contextMenu.import"
+                />
+            </MenuItem>}
+        {props.onExport &&
+            <MenuItem
+                icon="export"
+                onClick={props.onExport}
+            >
+                <FormattedMessage
+                    defaultMessage="export"
+                    description="Menu item to export from list monitors"
+                    id="gui.monitor.contextMenu.export"
+                />
+            </MenuItem>}
+        {props.draggable && props.onHide &&
+            <BorderedMenuItem
+                icon="hide"
+                onClick={props.onHide}
+            >
+                <FormattedMessage
+                    defaultMessage="hide"
+                    description="Menu item to hide the monitor"
+                    id="gui.monitor.contextMenu.hide"
+                />
+            </BorderedMenuItem>}
+    </ContextMenu>
+), document.body);
+
+ContextMenuPortal.propTypes = {
+    draggable: PropTypes.bool.isRequired,
+    id: PropTypes.string.isRequired,
+    mode: PropTypes.string,
+    onExport: PropTypes.func,
+    onHide: PropTypes.func,
+    onImport: PropTypes.func,
+    onSetModeToDefault: PropTypes.func,
+    onSetModeToLarge: PropTypes.func,
+    onSetModeToSlider: PropTypes.func,
+    onSliderPromptOpen: PropTypes.func
+};
+
+const MonitorContextMenu = injectIntl(React.memo(ContextMenuPortal));
 
 const MonitorComponent = props => (
     <>
@@ -72,91 +184,18 @@ const MonitorComponent = props => (
                 </Box>
             </Draggable>
         </ContextMenuTrigger>
-        {ReactDOM.createPortal((
-            // Use a portal to render the context menu outside the flow to avoid
-            // positioning conflicts between the monitors `transform: scale` and
-            // the context menus `position: fixed`. For more details, see
-            // http://meyerweb.com/eric/thoughts/2011/09/12/un-fixing-fixed-elements-with-css-transforms/
-            <ContextMenu id={`monitor-${props.id}`}>
-                {props.draggable && props.onSetModeToDefault &&
-                    <MenuItem
-                        icon="normalReadout"
-                        onClick={props.onSetModeToDefault}
-                    >
-                        <FormattedMessage
-                            defaultMessage="normal readout"
-                            description="Menu item to switch to the default monitor"
-                            id="gui.monitor.contextMenu.default"
-                        />
-                    </MenuItem>}
-                {props.draggable && props.onSetModeToLarge &&
-                    <MenuItem
-                        icon="largeReadout"
-                        onClick={props.onSetModeToLarge}
-                    >
-                        <FormattedMessage
-                            defaultMessage="large readout"
-                            description="Menu item to switch to the large monitor"
-                            id="gui.monitor.contextMenu.large"
-                        />
-                    </MenuItem>}
-                {props.draggable && props.onSetModeToSlider &&
-                    <MenuItem
-                        icon="slider"
-                        onClick={props.onSetModeToSlider}
-                    >
-                        <FormattedMessage
-                            defaultMessage="slider"
-                            description="Menu item to switch to the slider monitor"
-                            id="gui.monitor.contextMenu.slider"
-                        />
-                    </MenuItem>}
-                {props.draggable && props.onSliderPromptOpen && props.mode === 'slider' &&
-                    <BorderedMenuItem
-                        icon="sliderRange"
-                        onClick={props.onSliderPromptOpen}
-                    >
-                        <FormattedMessage
-                            defaultMessage="change slider range"
-                            description="Menu item to change the slider range"
-                            id="gui.monitor.contextMenu.sliderRange"
-                        />
-                    </BorderedMenuItem>}
-                {props.onImport &&
-                    <MenuItem
-                        icon="import"
-                        onClick={props.onImport}
-                    >
-                        <FormattedMessage
-                            defaultMessage="import"
-                            description="Menu item to import into list monitors"
-                            id="gui.monitor.contextMenu.import"
-                        />
-                    </MenuItem>}
-                {props.onExport &&
-                    <MenuItem
-                        icon="export"
-                        onClick={props.onExport}
-                    >
-                        <FormattedMessage
-                            defaultMessage="export"
-                            description="Menu item to export from list monitors"
-                            id="gui.monitor.contextMenu.export"
-                        />
-                    </MenuItem>}
-                {props.draggable && props.onHide &&
-                    <BorderedMenuItem
-                        icon="hide"
-                        onClick={props.onHide}
-                    >
-                        <FormattedMessage
-                            defaultMessage="hide"
-                            description="Menu item to hide the monitor"
-                            id="gui.monitor.contextMenu.hide"
-                        />
-                    </BorderedMenuItem>}
-            </ContextMenu>
-        ), document.body)}
+        <MonitorContextMenu
+            draggable={props.draggable}
+            id={props.id}
+            mode={props.mode}
+            onExport={props.onExport}
+            onHide={props.onHide}
+            onImport={props.onImport}
+            onSetModeToDefault={props.onSetModeToDefault}
+            onSetModeToLarge={props.onSetModeToLarge}
+            onSetModeToSlider={props.onSetModeToSlider}
+            onSliderPromptOpen={props.onSliderPromptOpen}
+        />
     </>
 );
 
