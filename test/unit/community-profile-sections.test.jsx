@@ -18,7 +18,6 @@ jest.mock('../../src/lib/themes/custom-themes.js', () => ({
     customThemeManager: {themes: {clear: jest.fn()}, loadCustomThemes: jest.fn()}
 }));
 jest.mock('../../src/modules/rotur-shop', () => ({fetchWorn: () => Promise.resolve([])}));
-jest.mock('../../src/community/components/CommentThread.jsx', () => () => 'the comments');
 jest.mock('../../src/community/components/ProfilePosts.jsx', () => ({posts, limit}) =>
     `posts ${limit ? Math.min(limit, posts.length) : posts.length}`);
 jest.mock('../../src/community/components/ProjectCard.jsx', () => ({project}) => <i className="card">{project.id}</i>);
@@ -56,7 +55,7 @@ test('projects, posts and comments are on one page beside the card', async () =>
     expect(wrapper.text()).toContain('the card');
     expect(sections(wrapper)).toEqual(['projects', 'posts', 'comments']);
     expect(wrapper.find('i.card')).toHaveLength(2);
-    expect(wrapper.text()).toContain('the comments');
+    expect(wrapper.find('iframe[title="Profile comments"]').prop('src')).toContain('data-rotur-profile-comments=alice');
     wrapper.unmount();
 });
 

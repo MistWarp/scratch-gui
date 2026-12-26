@@ -35,7 +35,6 @@ jest.mock('../../src/lib/rotur/client.js', () => ({}));
 jest.mock('../../src/lib/themes/custom-themes.js', () => ({
     customThemeManager: {themes: {clear: jest.fn()}, loadCustomThemes: jest.fn()}
 }));
-jest.mock('../../src/community/components/CommentThread.jsx', () => () => null);
 
 const render = path => mount(
     <MemoryRouter
@@ -190,11 +189,11 @@ describe('follower and following counts', () => {
         wrapper.unmount();
     });
 
-    test('the owner sees projects and can turn off comments on one page', async () => {
+    test('the owner sees projects and can open comments on Rotur', async () => {
         setMockUser({username: 'alice'});
         const wrapper = render('/users/alice#comment-id-14');
         await settle(wrapper);
-        expect(wrapper.text()).toContain('Turn off comments');
+        expect(wrapper.text()).toContain('Open on Rotur');
         expect(links(wrapper)).toEqual(expect.arrayContaining([
             'https://rotur.dev/account/profile?app=mistwarp#apps', 'https://rotur.dev/account/profile'
         ]));
