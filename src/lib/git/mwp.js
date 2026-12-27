@@ -27,6 +27,10 @@ import {
     buildSb3FromFractchTree, projectFilesFromSb3, worktreeAssetPaths, writeProjectToFractchTree
 } from './fractch-tree.js';
 import {metaFromSavedCloud} from '../../modules/cloud-server';
+import {
+    MAX_MWP_UNCOMPRESSED_BYTES, MWP_COMPACT_VERSION, MWP_FORMAT, MWP_MANIFEST, MWP_VERSION, isMwpArchive, loadMwp,
+    safeArchivePath
+} from '../../modules/project-file';
 import {buildWorktreeDelta, validBranchName} from '../../modules/project-history';
 import {getMistWarpAuthor} from '../rotur/identity.js';
 import {appendUnifiedHunks} from './unified-diff.js';
@@ -36,15 +40,6 @@ import {
     listFilesInTree
 } from './git-diff.js';
 
-const MWP_FORMAT = 'mistwarp-project';
-const MWP_VERSION = 1;
-const MWP_COMPACT_VERSION = 2;
-const MWP_VERSIONS = new Set([MWP_VERSION, MWP_COMPACT_VERSION]);
-const FRACTCH_SOURCE = /^[^/]+\/.+\.fractch$/;
-const MWP_MANIFEST = 'mwp.json';
-const MWP_HEAD = '.git/HEAD';
-const MAX_MWP_FILES = 20000;
-const MAX_MWP_UNCOMPRESSED_BYTES = 512 * 1024 * 1024;
 const TEXT_FILE = /\.(fractch|json|txt|md|gitignore)$/i;
 const READABLE_FILE = new RegExp(
     '(?:^|/)(?:\\.gitignore|README(?:\\.[^/]*)?)$|' +
@@ -76,64 +71,6 @@ const mediaTypeForPath = path => MEDIA_TYPES[path.split('.')
     .pop()
     .toLowerCase()] || '';
 
-const safeArchivePath = path => {
-    if (!path || path.startsWith('/') || path.includes('\\')) return false;
-    return !path.split('/').some(part => !part || part === '.' || part === '..');
-};
-
-const readArchiveHead = async zip => {
-    const entry = zip.file(MWP_HEAD);
-    if (!entry) return {branch: '', head: ''};
-    const value = (await entry.async('text')).trim();
-    const ref = /^ref:\s*refs\/heads\/(\S+)$/.exec(value);
-    if (!ref) return {branch: '', head: value};
-    const refEntry = zip.file(`.git/refs/heads/${ref[1]}`);
-    return {branch: ref[1], head: refEntry ? (await refEntry.async('text')).trim() : ''};
-};
-
-const isProjectFolderArchive = paths => (
-    !paths.includes('project.json') &&
-    !paths.includes(MWP_HEAD) &&
-    !paths.some(path => path.startsWith('.git/')) &&
-    paths.some(path => FRACTCH_SOURCE.test(path))
-);
-
-const deriveMwpManifest = async (zip, paths) => {
-    const {branch, head} = await readArchiveHead(zip);
-    return {
-        projectFolder: !zip.file(MWP_HEAD),
-        format: MWP_FORMAT,
-        version: MWP_VERSION,
-        createdWith: '',
-        projectId: null,
-        remixParent: null,
-        baseCommit: null,
-        branch,
-        head,
-        worktree: paths.some(path => path !== MWP_MANIFEST && !path.startsWith('.git/')),
-        baseHead: null,
-        delta: false
-    };
-};
-
-const loadMwp = async input => {
-    const zip = await JSZip.loadAsync(input);
-    const paths = Object.keys(zip.files).filter(path => !zip.files[path].dir);
-    if (paths.length > MAX_MWP_FILES || paths.some(path => !safeArchivePath(path))) {
-        throw new Error('Unsafe or oversized MistWarp project');
-    }
-    const entry = zip.file(MWP_MANIFEST);
-    if (!entry || isProjectFolderArchive(paths)) {
-        if (!zip.file(MWP_HEAD) && !isProjectFolderArchive(paths)) throw new Error('This file is missing mwp.json');
-        return {zip, manifest: await deriveMwpManifest(zip, paths), paths, derived: true};
-    }
-    const manifest = JSON.parse(await entry.async('text'));
-    if (manifest.format !== MWP_FORMAT || !MWP_VERSIONS.has(manifest.version)) {
-        throw new Error('Unsupported MistWarp project version');
-    }
-    return {zip, manifest, paths, derived: false};
-};
-
 const removeDiffDirectory = async (pfs, path) => {
     let stat;
     try {
@@ -148,24 +85,6 @@ const removeDiffDirectory = async (pfs, path) => {
     const entries = await pfs.readdir(path);
     await Promise.all(entries.map(entry => removeDiffDirectory(pfs, `${path}/${entry}`)));
     await pfs.rmdir(path);
-};
-
-
-const isMwpArchive = async input => {
-    let bytes = null;
-    if (input instanceof ArrayBuffer) {
-        bytes = new Uint8Array(input, 0, Math.min(2, input.byteLength));
-    } else if (ArrayBuffer.isView(input)) {
-        bytes = new Uint8Array(input.buffer, input.byteOffset, Math.min(2, input.byteLength));
-    }
-    if (!bytes || bytes.length < 2 || bytes[0] !== 0x50 || bytes[1] !== 0x4b) return false;
-    try {
-        const zip = await JSZip.loadAsync(input);
-        if (zip.file(MWP_MANIFEST) || zip.file(MWP_HEAD)) return true;
-        return isProjectFolderArchive(Object.keys(zip.files).filter(path => !zip.files[path].dir));
-    } catch (e) {
-        return false;
-    }
 };
 
 const importMwp = async (input, destinationDir = REPO_DIR) => {

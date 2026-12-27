@@ -10,6 +10,7 @@ import {getEditorProjectData} from '../packager/editor-project';
 import {exportProject} from '../packager/export-project';
 import {getTranslator} from '../packager/locales';
 import deepClone from '../packager/settings/deep-clone';
+import cleanOptions from '../packager/settings/clean-options';
 import merge from '../packager/settings/merge';
 import serialize from '../packager/settings/serialize';
 import {recursivelySerializeBlobs, recursivelyDeserializeBlobs} from '../packager/settings/blob-serializer';
@@ -227,7 +228,9 @@ class PackagerWindow extends React.Component {
         try {
             const parsed = JSON.parse(await file.text());
             const usesAutomaticId = Boolean(parsed.cloudVariables?.projectId);
-            const options = merge(recursivelyDeserializeBlobs(parsed), deepClone(this.defaults));
+            const options = cleanOptions(
+                merge(recursivelyDeserializeBlobs(parsed), deepClone(this.defaults)), this.defaults
+            );
             this.keepOwnCloudId(options, usesAutomaticId);
             if (this.disposed) return;
             if (Packager.usesUnsafeOptions(options)) {

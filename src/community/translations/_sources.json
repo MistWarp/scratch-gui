@@ -13076,7 +13076,7 @@
   "Packager": [
     "src/community/site-sections.js:116"
   ],
-  "Turn a project into an app or web page.": [
+  "Turn a project into an app or web page, or get one back.": [
     "src/community/site-sections.js:117"
   ],
   "This remix changed while it was syncing. Sync again to include the new changes.": [

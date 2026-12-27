@@ -107,7 +107,11 @@ class SB3Downloader extends React.Component {
         const project = await projectZip(this.props.vm);
         if (!this.hasOpusSounds()) return {content: project, converted: true};
         try {
-            return {content: await convertSoundsToWav(project), converted: true};
+            let converted = true;
+            const content = await convertSoundsToWav(project, () => {
+                converted = false;
+            });
+            return {content, converted};
         } catch (e) {
             log.error('Could not convert the project sounds for Scratch', e);
             return {content: project, converted: false};

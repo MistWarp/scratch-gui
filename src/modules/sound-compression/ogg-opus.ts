@@ -114,6 +114,7 @@ export interface OpusFile {
     packets: Uint8Array[];
 }
 
+const LONGEST_PACKET = 5760;
 const HEADER_PACKETS = 2;
 
 const startsWith = (bytes: Uint8Array, offset: number, text: string): boolean =>
@@ -144,7 +145,9 @@ export const readOggOpus = (bytes: Uint8Array): OpusFile => {
             const segment = view.getUint8(offset + PAGE_HEADER_BYTES + index);
             length += segment;
             if (segment === MAX_SEGMENTS) continue;
-            packets.push(concatenate([...unfinished, bytes.subarray(start, start + length)]));
+            if (length || unfinished.length || packets.length < HEADER_PACKETS) {
+                packets.push(concatenate([...unfinished, bytes.subarray(start, start + length)]));
+            }
             unfinished = [];
             start += length;
             length = 0;
@@ -158,5 +161,7 @@ export const readOggOpus = (bytes: Uint8Array): OpusFile => {
     const channels = header.getUint8(9);
     if (channels !== 1 && channels !== 2) throw new Error('Only mono and stereo Opus files can be played.');
     const preSkip = header.getUint16(10, true);
-    return {channels, preSkip, samples: Math.max(0, granule - preSkip), packets: packets.slice(HEADER_PACKETS)};
+    const sound = packets.slice(HEADER_PACKETS);
+    const samples = Math.max(0, Math.min(granule - preSkip, sound.length * LONGEST_PACKET));
+    return {channels, preSkip, samples, packets: sound};
 };
