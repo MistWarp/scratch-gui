@@ -1,10 +1,13 @@
 export {adoptBase} from './base-loader';
+export {FrameSession} from './frame-session';
+export {PageRelay} from './page-relay';
 export {localAsset} from './vm-assets';
 export {READ_ONLY_MESSAGE, VmBridge} from './vm-bridge';
-export {captureBase, zipBase} from './vm-state';
+export {baseTargets, captureBase, zipBase} from './vm-state';
 export {Session, SessionError} from './session';
 export {WorkspaceView} from './workspace-view';
 export type {PresenceEnvelope, SessionErrorCode, SessionEvents, SessionOptions} from './session';
 export type {EditorVm} from './vm-types';
+export type {RelayProject, RelayRoom} from './page-relay';
 export {NO_EXTENSION_URL} from './missing-extensions';
 export {parseInvite, type RoomInvite} from './invite-link';

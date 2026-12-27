@@ -53,7 +53,7 @@ const renameMonitors = (vm: EditorVm, oldId: string, id: string): void => {
     monitorBlocks.resetCache();
 };
 
-const adoptTargetIds = (vm: EditorVm, base: ProjectBase): void => {
+const adoptTargetIds = (vm: EditorVm, base: Pick<ProjectBase, 'targets'>): void => {
     const remaining = new Set(originalTargets(vm));
     const pairs: [VmTarget, string][] = [];
     for (const wanted of base.targets) {
@@ -71,7 +71,7 @@ const adoptTargetIds = (vm: EditorVm, base: ProjectBase): void => {
     }
 };
 
-const adoptEditIds = (vm: EditorVm, base: ProjectBase): void => {
+const adoptEditIds = (vm: EditorVm, base: Pick<ProjectBase, 'snapshot'>): void => {
     const state = createState(base.snapshot);
     for (const target of originalTargets(vm)) {
         const wanted = state.targets.get(target.id);
@@ -88,7 +88,9 @@ const adoptEditIds = (vm: EditorVm, base: ProjectBase): void => {
     }
 };
 
-export const adoptBase = (vm: EditorVm, base: ProjectBase, editingTargetId: string | null): void => {
+export const adoptBase = (
+    vm: EditorVm, base: Pick<ProjectBase, 'snapshot' | 'targets'>, editingTargetId: string | null
+): void => {
     adoptTargetIds(vm, base);
     vm.runtime.invalidateTargetCaches();
     adoptEditIds(vm, base);

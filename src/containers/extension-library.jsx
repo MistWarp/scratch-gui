@@ -14,7 +14,7 @@ import {getEntries, isCollaborating} from '../lib/extension-dev/session.js';
 import {messageText} from '../lib/libraries/extension-search.js';
 import extensionLibraryContent from '../lib/libraries/extensions/index.jsx';
 import {getVanillaPalette} from '../lib/mw-vanilla-palette';
-import {canLockEditor} from '../lib/locked-editor.js';
+import {canLockEditor, lockedGuest} from '../lib/locked-editor.js';
 import {isStudentSession} from '../lib/rotur/student-flag.js';
 import log from '../lib/utils/log';
 import {selectCategory} from '../lib/extension-blocks.js';
@@ -199,7 +199,7 @@ const ExtensionLibrary = ({
     const add = item => run(item.extensionId, messages.addFailed, messageText(item.name, intl), async () => {
         const url = item.extensionURL || item.extensionId;
         await checkStoreExtension(url, request);
-        if (!chooseExtension(vm, url, {live: collaborating, canLock: canLockEditor()})) {
+        if (!chooseExtension(vm, url, {live: collaborating && !lockedGuest(), canLock: canLockEditor()})) {
             onRequestClose();
             return;
         }

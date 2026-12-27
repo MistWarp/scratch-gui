@@ -1,11 +1,15 @@
+import md5 from 'js-md5';
 import {withProjectReplacement} from '../project-replacement.js';
 import {detachWorkspace} from '../workspace-state.js';
 import {leaveProjectSource} from '../../modules/project-session';
 import {getActiveWorkspace, getScratchBlocks, onActiveWorkspace} from '../../modules/blocks-registry';
 import {local as localStore} from '../../modules/storage';
 import {
-    adoptBase, captureBase, localAsset, Session, VmBridge, WorkspaceView, zipBase, NO_EXTENSION_URL
+    adoptBase, baseTargets, captureBase, FrameSession, localAsset, PageRelay, Session, VmBridge, WorkspaceView,
+    zipBase, NO_EXTENSION_URL
 } from '../../modules/collab-client';
+import {PROJECT_CODE, extensionAccess} from '../../modules/extension-access';
+import {createFrameGuest, createFrameHost} from '../../modules/frame-link';
 import {loadSession, refreshSession} from '../community/api.js';
 import Emitter from './emitter.js';
 import PresenceChannel from './presence.js';
@@ -14,7 +18,7 @@ import CursorOverlay from './cursor-overlay.js';
 import {avatarForCollabUser} from './avatar.js';
 import log from '../utils/log.js';
 import {isStudentSession} from '../rotur/student-flag.js';
-import {lockedEditor} from '../locked-editor.js';
+import {canLockEditor, lockedEditor} from '../locked-editor.js';
 import {isReviewedExtensionUrl} from '../trusted-extension.js';
 
 const SERVER = process.env.MW_COLLAB_SERVER || 'https://collab.mistwarp.org';
@@ -23,11 +27,18 @@ const MAX_OWNED_ROOMS = 20;
 const EDIT_ERROR_REPEAT_MS = 4000;
 const SKIPPED_NOTICE_MS = 1000;
 const ACTIVITY_MS = 5000;
+const ASSET_TOO_LARGE = 'A costume or sound is too large to share, so other people cannot see it.';
+const FRAME_LINK = 'mw:live-session';
 
 const EDIT_REFUSED = {
     tooLarge: 'That change is too large to share, so it was taken back.',
     watching: 'You are watching this session, so your changes were not kept. Ask the host to let you edit.',
     invalid: 'The live session could not accept your last change, so it was undone.'
+};
+const FRAME_PROBLEMS = {
+    'edit-too-large': EDIT_REFUSED.tooLarge,
+    'file-too-large': ASSET_TOO_LARGE,
+    'read-only': EDIT_REFUSED.watching
 };
 
 const roomCodeError = () => {
@@ -69,6 +80,9 @@ class CollabService extends Emitter {
         this.handle = null;
         this.scope = null;
         this._goBack = null;
+        this._frames = new Set();
+        this._relay = null;
+        this._isFrameFollowing = false;
         this._activity = {targetId: null, tab: 0, assetIndex: 0};
         this._stopWatchingLoads = null;
         this._stopWatchingWorkspace = null;
@@ -92,6 +106,7 @@ class CollabService extends Emitter {
         this._skippedTimer = null;
         this._skipped = new Set();
         this._baseAssets = new Map();
+        this._frameFiles = {ids: new Set(), size: 0};
         this._loads = Promise.resolve();
         this._loadToken = 0;
         this._ownLoads = 0;
@@ -148,6 +163,7 @@ class CollabService extends Emitter {
             if (this._session !== session) throw cancelledError();
             this.isConnected = true;
             this._watchProjectLoads();
+            this._returnToLockedEditor();
             this.onEditingTargetChange();
             return id;
         } catch (error) {
@@ -177,8 +193,7 @@ class CollabService extends Emitter {
             authorization,
             rebuild: () => this._captureBase(),
             localAsset: id => localAsset(this.vm, id) || this._baseAssets.get(id) || null,
-            onAssetTooLarge: () => this._reportEditError(
-                'A costume or sound is too large to share, so other people cannot see it.')
+            onAssetTooLarge: () => this._reportEditError(ASSET_TOO_LARGE)
         };
         if (this.handle) options.handle = this.handle;
         if (this.scope) options.scope = {projectId: String(this.scope.projectId), branch: this.scope.branch};
@@ -188,21 +203,175 @@ class CollabService extends Emitter {
             options.ownerSecret = ownerSecretFor(this.roomId);
         }
         const session = new Session(options);
+        this._connectEditor(session);
+        if (create) this._resumeBridge();
+        this._listen(session);
+        return session;
+    }
+
+    _connectEditor (session) {
         this._session = session;
         const view = new WorkspaceView(this.vm, {workspace: getActiveWorkspace, blocks: getScratchBlocks});
         this._bridge = new VmBridge({
             vm: this.vm,
             session,
             view,
-            isReadOnly: () => this.isViewer || (session.role || (this.isHost ? 'edit' : 'watch')) !== 'edit',
-            loadExtension: (id, record) => this._loadExtension(id, record)
+            isReadOnly: () => this._isReadOnly(session),
+            loadExtension: (id, record) => this._loadExtension(id, record),
+            onExtensionRemoved: id => this._forgetExtension(id)
         });
-        if (create) this._bridge.resume();
-        this._listen(session);
         this._setupPresence(session);
         this._attachWorkspace(getActiveWorkspace());
         this._stopWatchingWorkspace = onActiveWorkspace(workspace => this._attachWorkspace(workspace));
-        return session;
+    }
+
+    _resumeBridge () {
+        this._bridge.resume();
+        this.emit('bridge-ready');
+    }
+
+    async joinThroughPage (prepare) {
+        const session = new FrameSession({
+            link: options => createFrameGuest({name: FRAME_LINK, ...options}),
+            localAsset: id => localAsset(this.vm, id)
+        });
+        const project = await session.join().catch(() => null);
+        if (!project) return false;
+        await prepare(await session.wantedExtensions());
+        if (!session.isConnected) return false;
+        const {vm} = this;
+        this.username = null;
+        this.isViewer = session.isViewer;
+        this._connectEditor(session);
+        session.on('room', () => this._frameRoomChanged());
+        session.on('left', user => this._presenceSession.emit('user-left', user));
+        session.on('presence', ({from, envelope}) => this._presenceSession.emit('presence', from, envelope));
+        session.on('follow', () => this.followPresenter());
+        session.on('ended', () => {
+            this._teardown();
+            this.emit('disconnected', {isQuiet: true});
+        });
+        adoptBase(vm, project, null);
+        this._resumeBridge();
+        this.isConnected = true;
+        this.emit('connected-to-host');
+        this._frameRoomChanged();
+        vm.emitTargetsUpdate(false);
+        vm.emitWorkspaceUpdate();
+        this._follow.targetShown();
+        this.setActivity();
+        if (!this._isReadOnly(session)) await prepare(await session.wantedExtensions());
+        return true;
+    }
+
+    _frameRoomChanged () {
+        const session = this._session;
+        this._shareView(session.isHost);
+        this.emit('users-updated', {users: this.getConnectedUsers()});
+    }
+
+    shareLatestEdits () {
+        if (this._bridge) this._bridge.finish();
+    }
+
+    _isShared () {
+        return Boolean(this._session && this._admitted && this._bridge && !this._bridge.isSuspended);
+    }
+
+    async _shared () {
+        while (this._session && this._admitted && !this._isShared()) {
+            await new Promise(resolve => this.once('bridge-ready', resolve));
+        }
+        return this._isShared();
+    }
+
+    serveFrame (frame) {
+        const editor = () => lockedEditor(this.vm);
+        let relay = null;
+        let joins = 0;
+        const stop = () => {
+            joins++;
+            if (!relay) return;
+            relay.close();
+            if (this._relay === relay) this._relay = null;
+            relay = null;
+        };
+        const link = createFrameHost({
+            frame,
+            name: FRAME_LINK,
+            events: {
+                edits: value => relay && relay.takeEdits(value),
+                file: value => relay && relay.takeFile(value),
+                following: value => relay && this._frameFollowed(value === true),
+                presence: value => relay && !this.isViewer && relay.takePresence(value),
+                resync: () => relay && relay.startOver()
+            },
+            handlers: {
+                extensions: () => this._wantedExtensions(),
+                file: id => (relay ? relay.file(id) : Promise.reject(new Error('The live session ended'))),
+                join: async () => {
+                    stop();
+                    const join = joins;
+                    const isShared = await this._shared();
+                    if (join !== joins) throw new Error('This editor closed');
+                    if (!isShared) return null;
+                    relay = this._createRelay(link);
+                    this._relay = relay;
+                    editor().setMirrored(true);
+                    return relay.project;
+                }
+            },
+            onDisconnect: () => {
+                const wasLive = relay !== null;
+                stop();
+                if (wasLive) editor().close();
+            }
+        });
+        const end = () => {
+            const wasLive = relay !== null;
+            stop();
+            if (!wasLive) return;
+            editor().setMirrored(false);
+            link.send('ended');
+        };
+        this._frames.add(end);
+        return () => {
+            this._frames.delete(end);
+            stop();
+            link.dispose();
+        };
+    }
+
+    _wantedExtensions () {
+        return extensionAccess(this.vm).withheld()
+            .map(({url}) => url);
+    }
+
+    _createRelay (link) {
+        this._isFrameFollowing = this.isViewer;
+        return new PageRelay({
+            session: this._session,
+            canEdit: () => this._isShared() && !this._isReadOnly(this._session),
+            isViewer: this.isViewer,
+            keepFile: (id, bytes) => {
+                if (!this._baseAssets.has(id)) this._baseAssets.set(id, bytes);
+            },
+            files: this._frameFiles,
+            md5,
+            onProblem: problem => this._reportEditError(FRAME_PROBLEMS[problem]),
+            send: link.send,
+            targets: () => baseTargets(this.vm)
+        });
+    }
+
+    _frameFollowed (isFollowing) {
+        if (this._isFrameFollowing === isFollowing) return;
+        this._isFrameFollowing = isFollowing;
+        this.emit('follow-changed', isFollowing);
+    }
+
+    _isReadOnly (session) {
+        return this.isViewer || (session.role || (this.isHost ? 'edit' : 'watch')) !== 'edit';
     }
 
     _captureBase () {
@@ -278,10 +447,7 @@ class CollabService extends Emitter {
         if (!session) return;
         const wasHost = this.isHost;
         this.isHost = session.isHost;
-        if (this._follow) {
-            this._follow.shareView(this.isHost ?
-                this.getConnectedUsers().filter(user => user.role === 'watch').length : 0);
-        }
+        this._shareView(this.isHost);
         if (this._privacy !== session.privacy) {
             this._privacy = session.privacy;
             this.emit('room-privacy-changed', session.privacy);
@@ -300,13 +466,21 @@ class CollabService extends Emitter {
         this.emit('users-updated', {users: this.getConnectedUsers()});
     }
 
+    _shareView (isPresenting) {
+        if (!this._follow) return;
+        this._follow.shareView(isPresenting ?
+            this.getConnectedUsers().filter(user => user.role === 'watch').length : 0);
+    }
+
     _setupPresence (session) {
         const relay = new Emitter();
         Object.defineProperties(relay, {
             id: {get: () => session.id},
             users: {get: () => session.users}
         });
-        relay.submitLocalPresence = ({type, payload}) => session.sharePresence(type, payload);
+        relay.submitLocalPresence = ({type, payload}) => {
+            if (!this._relay) session.sharePresence(type, payload);
+        };
         this._presenceSession = relay;
         this._presence = new PresenceChannel({session: relay, silent: this.isViewer});
         this._activityTimer = setInterval(() => this.setActivity(), ACTIVITY_MS);
@@ -315,7 +489,11 @@ class CollabService extends Emitter {
             presence: this._presence,
             getHostId: () => session.hostId,
             watching: this.isViewer,
-            onFollowChanged: following => this.emit('follow-changed', following),
+            onFollowChanged: following => {
+                if (this._relay) return;
+                if (session.shareFollowing) session.shareFollowing(following);
+                this.emit('follow-changed', following);
+            },
             onActivity: activity => this.emit('presenter-activity', activity)
         });
         this._cursorOverlay = new CursorOverlay({
@@ -340,6 +518,7 @@ class CollabService extends Emitter {
         const builtin = manager.isBuiltinExtension(id);
         const skip = details => {
             if (!builtin) manager.recordUnloadedExtension(id, url || NO_EXTENSION_URL, details);
+            if (canLockEditor()) return false;
             this._skipped.add(id);
             clearTimeout(this._skippedTimer);
             this._skippedTimer = setTimeout(() => {
@@ -360,6 +539,13 @@ class CollabService extends Emitter {
             log.warn(`Could not load extension ${id} for collaboration`, error);
             return skip({error});
         }
+    }
+
+    _forgetExtension (id) {
+        const manager = this.vm.extensionManager;
+        const url = id === 'patching' ? PROJECT_CODE : manager.getExtensionURLs()[id];
+        if (manager.isExtensionUnloaded(id)) manager.forgetProjectExtension(id);
+        if (url) extensionAccess(this.vm).release(url);
     }
 
     async _refuseSharedCode () {
@@ -421,7 +607,7 @@ class CollabService extends Emitter {
             adoptBase(vm, base, editing);
             await this._refuseSharedCode();
             if (!active()) return;
-            this._bridge.resume();
+            this._resumeBridge();
             vm.emitTargetsUpdate(false);
             vm.emitWorkspaceUpdate();
         } finally {
@@ -458,7 +644,7 @@ class CollabService extends Emitter {
                     session.replaceProject(this._captureBase());
                     if (this._session === session) this._provideAssets();
                 }
-                if (this._session === session) this._bridge.resume();
+                if (this._session === session) this._resumeBridge();
             }
         }
     }
@@ -471,6 +657,9 @@ class CollabService extends Emitter {
 
     _teardown () {
         this.isConnected = false;
+        for (const end of this._frames) end();
+        this._relay = null;
+        if (this._admitted) queueMicrotask(() => lockedEditor(this.vm).restart(this._wantedExtensions()));
         this._returnToLockedEditor();
         const wasViewer = this.isViewer;
         this.isViewer = false;
@@ -492,6 +681,7 @@ class CollabService extends Emitter {
         if (overlay) overlay.destroy();
         if (presence) presence.destroy();
         if (session) session.leave();
+        this.emit('bridge-ready');
         if (wasViewer) this.emit('follow-changed', false);
     }
 
@@ -509,11 +699,12 @@ class CollabService extends Emitter {
     }
 
     isFollowingPresenter () {
-        return Boolean(this._follow && this._follow.following);
+        return this._relay ? this._isFrameFollowing : Boolean(this._follow && this._follow.following);
     }
 
     followPresenter () {
-        if (this._follow) this._follow.follow();
+        if (this._relay) this._relay.follow();
+        else if (this._follow) this._follow.follow();
     }
 
     onPresenterTargetShown () {
@@ -635,7 +826,7 @@ class CollabService extends Emitter {
 
     changeUsername (username) {
         this.username = username;
-        if (this._session) this._session.rename(username);
+        if (this._session && this._session.rename) this._session.rename(username);
     }
 }
 

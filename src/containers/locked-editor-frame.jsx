@@ -9,6 +9,7 @@ import Spinner from '../components/spinner/spinner.jsx';
 import SettingsStore from '../addons/settings-store-singleton';
 import WindowManager from '../addons/window-system/window-manager.js';
 import {ASK_METHODS} from '../lib/constants/security-manager.js';
+import CollaborationService from '../lib/collaboration/index.js';
 import {keepProjectData} from '../lib/locked-data.js';
 import {canLockEditor, lockedEditor} from '../lib/locked-editor.js';
 import {notifyTexts, subscribeTexts, unappliedFileCount} from '../lib/code-mode/text-store.js';
@@ -79,6 +80,7 @@ const useDrafts = () => {
     return count;
 };
 
+const LIVE_WINDOW = 'collaborationModal';
 const HOST_COMMANDS = {
     liveCollaboration: openCollaborationModal,
     projectHistory: openGitModal,
@@ -100,6 +102,7 @@ const LockedFrame = ({generation, intl, isDragging, isFullScreen, isOpen, isPaus
         frame: () => frame.current
     }).dispose, [generation, vm]);
     useEffect(() => keepProjectData({frame: () => frame.current, vm}), [generation, vm]);
+    useEffect(() => CollaborationService.getInstance().serveFrame(() => frame.current), [generation, vm]);
     useEffect(() => {
         if (isOpen && document.activeElement === document.body) frame.current.focus();
     }, [isOpen]);
@@ -209,7 +212,7 @@ const useAddonSettingsVersion = () => {
 const LockedEditorFrame = props => {
     const {
         compilerOptions, customStageSize, dispatch, framerate, highQualityPen, interpolation, intl, isDragging,
-        isPlayerOnly, isShowingProject, live, locale, projectTitle, roturId, roturUsername, runtimeOptions,
+        isPlayerOnly, isShowingProject, locale, projectTitle, roturId, roturUsername, runtimeOptions,
         settingsOpen, slot, theme, username, vm
     } = props;
     const addonSettingsVersion = useAddonSettingsVersion();
@@ -229,8 +232,7 @@ const LockedEditorFrame = props => {
     const anchor = useRef(null);
     const box = useElementBox(slot, anchor);
     const drafts = useDrafts();
-    const canLock = canLockEditor() && withheld.length > 0 && isShowingProject && !isPlayerOnly && !live && !busy &&
-        !held;
+    const canLock = canLockEditor() && withheld.length > 0 && isShowingProject && !isPlayerOnly && !busy && !held;
     const isWaitingForDrafts = canLock && !isLocked && drafts > 0;
     const wantsLock = canLock && !isWaitingForDrafts;
     const [name, setName] = useState('');
@@ -238,7 +240,9 @@ const LockedEditorFrame = props => {
 
     useEffect(() => {
         if (!wantsLock || isLocked) return;
-        for (const open of WindowManager.getAllWindows()) open.close();
+        for (const open of WindowManager.getAllWindows()) {
+            if (open.id !== LIVE_WINDOW) open.close();
+        }
         const settings = readSharedSettings(local);
         setName(nameWithSettings(settings));
         sentOptions.current = options;
@@ -327,8 +331,8 @@ const LockedEditorFrame = props => {
 
     const handleReopen = useCallback(() => {
         setName(nameWithSettings(readSharedSettings(local)));
-        editor.reopen();
-    }, [editor]);
+        editor.reopen(withheld.map(({url}) => url));
+    }, [editor, withheld]);
 
     if (isWaitingForDrafts) {
         return (
@@ -392,7 +396,6 @@ LockedEditorFrame.propTypes = {
     isDragging: PropTypes.bool,
     isPlayerOnly: PropTypes.bool,
     isShowingProject: PropTypes.bool,
-    live: PropTypes.bool,
     locale: PropTypes.string,
     projectTitle: PropTypes.string,
     roturId: PropTypes.string,
@@ -419,7 +422,6 @@ const mapStateToProps = ({locales, scratchGui}) => ({
     interpolation: scratchGui.tw.interpolation,
     isDragging: Boolean(scratchGui.assetDrag.dragging),
     isShowingProject: getIsShowingProject(scratchGui.projectState.loadingState),
-    live: scratchGui.collaboration.isConnected,
     locale: locales.locale,
     projectTitle: scratchGui.projectTitle,
     roturId: scratchGui.rotur.id,

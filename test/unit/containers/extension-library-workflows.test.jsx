@@ -13,7 +13,9 @@ jest.mock('../../../src/lib/extension-dev/actions.js', () => ({
     openExtension: jest.fn(),
     openRemoveExtensions: jest.fn()
 }));
-jest.mock('../../../src/lib/locked-editor.js', () => ({canLockEditor: jest.fn(() => false)}));
+jest.mock('../../../src/lib/locked-editor.js', () => ({
+    canLockEditor: jest.fn(() => false), lockedGuest: () => null
+}));
 jest.mock('../../../src/lib/community/api.js', () => ({request: jest.fn()}));
 
 const STUDENT_KEY = 'mw:classroom-student';

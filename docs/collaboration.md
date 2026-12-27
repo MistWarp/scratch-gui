@@ -85,6 +85,34 @@ in the editor, never while the project runs.
 `WorkspaceView` redraws the scripts that changed, waits while someone is dragging a block, and leaves a script alone
 while its text field is open. Undo still works afterwards because blocks keep their ids.
 
+## Projects in the locked editor
+
+A project that runs its own code is open in a sandboxed copy of the editor (`src/modules/locked-editor`), and that
+code can change anything in there. The page outside therefore keeps the real `Session`: the connection, the room keys,
+the account and everything only a host may do. Its own copy of the project never runs the code.
+
+`serveFrame` in the page outside and `joinThroughPage` in the locked editor connect the two over a frame link:
+
+1. The locked editor asks to join. It gets the shared document and a short description of the room, and never the
+   invite, the owner secret or the token.
+2. `FrameSession` stands in for `Session` there, with its own `Replica`, so the `VmBridge` inside works as it does
+   everywhere else. It sends numbered edits.
+3. `PageRelay` checks who may edit and the shape of every message, limits sizes and rates, checks files against their
+   md5, and submits the edits to the real session. Edits and presence cross as JSON text, because a structured clone
+   can hold shared references that take forever to walk.
+4. `StateFollower` works out what changed in the page's copy and sends that back, with the number of the last edit it
+   has heard and a hash. When the hashes differ the locked editor gets the whole project again, at most twice a second.
+
+While the session lasts, the copy in the page outside is the newest one. If the locked editor closes or stops
+answering, saving and "Open again" use that copy. Once the session ends, a locked editor that is still open has the
+newest copy again.
+
+Treat everything that comes out of the locked editor as hostile. Project code can change what its own person may change,
+and nothing else.
+
+The code runs for everyone in the session, each in their own locked editor. Blocks whose built-in extension the shared
+document does not list, such as JavaScript blocks, turn that extension on for whoever receives them.
+
 ## Running and deploying the server
 
 ```sh
@@ -101,4 +129,4 @@ not work with the new server. Old editors are then told to reload.
 
 `collab-document.test.ts` applies random simultaneous edits and checks that every copy ends up the same.
 `collab-room.test.ts` runs real sessions against the real room over fake sockets. `service.test.js` connects two VMs
-through the whole service.
+through the whole service. `locked-session.test.js` adds a locked editor to a page and connects the two.

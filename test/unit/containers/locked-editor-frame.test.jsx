@@ -6,6 +6,7 @@ import {createStore} from 'redux';
 
 import {mountWithIntl} from '../../helpers/intl-helpers.jsx';
 import LockedEditorFrame from '../../../src/containers/locked-editor-frame.jsx';
+import WindowManager from '../../../src/addons/window-system/window-manager.js';
 import {setText} from '../../../src/lib/code-mode/text-store.js';
 import {lockedEditor} from '../../../src/lib/locked-editor.js';
 import {beginProjectOperation} from '../../../src/lib/project-operation.js';
@@ -114,13 +115,17 @@ describe('LockedEditorFrame', () => {
         wrapper.unmount();
     });
 
-    test('a live session is left as it is', () => {
+    test('locks during a live session too, and leaves the window with the invite link open', () => {
+        const windows = ['collaborationModal', 'other'].map(id => ({id, close: jest.fn()}));
+        jest.spyOn(WindowManager, 'getAllWindows').mockReturnValue(windows);
         const vm = makeVM();
         extensionAccess(vm).withhold({url: PROJECT_CODE});
         const wrapper = mountFrame(vm, {live: true});
         wrapper.update();
-        expect(wrapper.find('iframe')).toHaveLength(0);
-        expect(lockedEditor(vm).isLocked()).toBe(false);
+        expect(wrapper.find('iframe')).toHaveLength(1);
+        expect(lockedEditor(vm).isLocked()).toBe(true);
+        expect(windows.map(({close}) => close.mock.calls.length)).toEqual([0, 1]);
+        WindowManager.getAllWindows.mockRestore();
         wrapper.unmount();
     });
 

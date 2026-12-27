@@ -2,7 +2,7 @@ import {
     assetOrder, listOf, plainCopy, RECORD_KINDS, recordOf, textOf, type Json, type JsonRecord, type ProjectSnapshot,
     type RecordKind, type TargetSnapshot, type TargetState
 } from '../collab-document';
-import {ASSET_ID, type ProjectBase} from '../collab-protocol';
+import {ASSET_ID, type BaseTarget, type ProjectBase} from '../collab-protocol';
 import type {EditorVm, EngineTargetState, VmAssetItem, VmTarget} from './vm-types';
 
 export type AssetKind = 'costumes' | 'sounds';
@@ -102,6 +102,10 @@ const contentId = (vm: EditorVm, bytes: Uint8Array, extension: string): string =
     return `${asset.assetId}.${extension}`;
 };
 
+export const baseTargets = (vm: EditorVm): BaseTarget[] => originalTargets(vm).map(target => ({
+    id: target.id, name: target.getName(), isStage: target.isStage
+}));
+
 export const captureBase = (vm: EditorVm): {base: ProjectBase; assets: Map<string, Uint8Array>} => {
     const snapshot = captureProject(vm);
     const files = vm.saveProjectSb3DontZip({allowOptimization: false});
@@ -126,10 +130,7 @@ export const captureBase = (vm: EditorVm): {base: ProjectBase; assets: Map<strin
             }
         }
     }
-    const targets = originalTargets(vm).map(target => ({
-        id: target.id, name: target.getName(), isStage: target.isStage
-    }));
-    return {base: {files: names, targets, snapshot}, assets};
+    return {base: {files: names, targets: baseTargets(vm), snapshot}, assets};
 };
 
 export const zipBase = async (

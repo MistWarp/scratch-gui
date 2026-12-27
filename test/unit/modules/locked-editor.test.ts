@@ -442,6 +442,87 @@ describe('locked editor', () => {
         expect(host.files()).toBeNull();
     });
 
+    describe('while the page follows a live session', () => {
+        const closeFrame = async () => {
+            bootGuest();
+            await flush();
+            expect(host.getState().phase).toBe('stopped');
+        };
+
+        test('a frame that stops leaves the copy of the page as the latest one', async () => {
+            const guest = await openProject();
+            const ask = jest.fn(() => Promise.resolve(false));
+            host.onUnreadable(ask);
+            host.setMirrored(true);
+            guest.onCollect(() => Promise.resolve({files: {'project.json': projectJson('early')}, picture: null}));
+            await host.refresh();
+            expect(host.files()).not.toBeNull();
+            await closeFrame();
+            expect(host.files()).toBeNull();
+            await host.settle();
+            expect(ask).not.toHaveBeenCalled();
+            vm.saveProjectSb3.mockClear();
+            host.reopen(['other']);
+            expect(vm.saveProjectSb3).toHaveBeenCalledTimes(1);
+            host.attach(frame);
+            const {extensions} = await bootGuest().project;
+            expect(extensions).toEqual(['other']);
+        });
+
+        test('a frame that opens again without the session is the latest copy from then on', async () => {
+            await openProject();
+            host.setMirrored(true);
+            await closeFrame();
+            host.reopen();
+            host.attach(frame);
+            const guest = bootGuest();
+            await guest.project;
+            guest.opened();
+            await flush();
+            guest.onCollect(() => Promise.resolve({files: {'project.json': projectJson('alone')}, picture: null}));
+            await host.release();
+            expect(vm.loadProject).toHaveBeenCalledTimes(1);
+        });
+
+        test('leaving the session drops the older save and keeps the frame in charge', async () => {
+            const guest = await openProject();
+            host.setMirrored(true);
+            guest.onCollect(() => Promise.resolve({files: {'project.json': projectJson('early')}, picture: null}));
+            await host.refresh();
+            host.setMirrored(false);
+            expect(host.files()).toBeNull();
+            await host.release();
+            expect(vm.loadProject).toHaveBeenCalledTimes(1);
+        });
+
+        test('a frame that does not answer is not needed', async () => {
+            const guest = await openProject();
+            host.setMirrored(true);
+            guest.onCollect(() => Promise.reject(new Error('broken')));
+            await host.settle();
+            expect(host.files()).toBeNull();
+            await host.release();
+            expect(vm.loadProject).not.toHaveBeenCalled();
+            expect(host.getState()).toMatchObject({phase: 'off', held: true});
+        });
+
+        test('a frame that is still opening can start over with the newest project', async () => {
+            host.start(handover, {});
+            host.attach(frame);
+            const {generation} = host.getState();
+            await flush();
+            vm.saveProjectSb3.mockClear();
+            host.restart();
+            expect(host.getState()).toMatchObject({phase: 'starting', generation: generation + 1});
+            expect(vm.saveProjectSb3).toHaveBeenCalledTimes(1);
+            host.attach(frame);
+            bootGuest().opened();
+            await flush();
+            host.restart();
+            expect(host.getState()).toMatchObject({phase: 'open', generation: generation + 1});
+        });
+    });
+
     test('a project opened while release loads is not replaced by the old copy', async () => {
         const guest = await openProject();
         guest.onCollect(() => Promise.resolve({files: {'project.json': projectJson('edited')}, picture: null}));

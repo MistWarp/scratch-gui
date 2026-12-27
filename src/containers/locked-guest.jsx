@@ -4,6 +4,7 @@ import {connect} from 'react-redux';
 
 import SettingsStore from '../addons/settings-store-singleton';
 import {subscribe as subscribeExtensions} from '../lib/extension-dev/session.js';
+import CollaborationService from '../lib/collaboration/index.js';
 import {flushBlockly} from '../lib/code-mode/apply-pipeline.js';
 import {flushDraftWrites} from '../lib/code-mode/code-drafts.js';
 import {subscribeTexts, unappliedFileCount} from '../lib/code-mode/text-store.js';
@@ -33,6 +34,7 @@ import {setUsername} from '../reducers/tw.js';
 
 const PICTURE_WAIT = 2000;
 const SAVE_WAIT = 3000;
+const EXTENSION_WAIT = 15000;
 
 const takePicture = vm => Promise.race([
     captureThumbnailDataUri(vm).catch(() => null),
@@ -56,6 +58,11 @@ const loadExtensions = (vm, urls) => Promise.all(urls.map(async url => {
         log.error(`Could not load ${url}`, error);
     }
 }));
+
+const joinLiveSession = vm => CollaborationService.getInstance().joinThroughPage(extensions => Promise.race([
+    loadExtensions(vm, extensions),
+    new Promise(resolve => setTimeout(resolve, EXTENSION_WAIT))
+]));
 
 const openPreview = async (vm, [url]) => {
     await vm.extensionManager.loadExtensionURL(url);
@@ -90,6 +97,7 @@ const LockedGuest = ({codeMode, dispatch, errors, fullScreen, isShowingProject, 
         vm.on('PROJECT_CHANGED', onChanged);
         guest.onCollect(async () => {
             flushBlockly(vm);
+            CollaborationService.getInstance().shareLatestEdits();
             const [picture] = await Promise.all([takePicture(vm), saveKeptData()]);
             return {files: vm.saveProjectSb3DontZip(), picture};
         });
@@ -149,11 +157,12 @@ const LockedGuest = ({codeMode, dispatch, errors, fullScreen, isShowingProject, 
         if (!isShowingProject || opened.current) return;
         opened.current = true;
         guest.project
-            .then(({extensions, user}) => {
+            .then(async ({extensions, user}) => {
                 dispatch(setUsername(user.name));
                 if (isExtensionPreview()) return openPreview(vm, extensions).then(guest.opened);
+                const isLive = await joinLiveSession(vm);
                 guest.opened();
-                return loadExtensions(vm, extensions);
+                return isLive ? null : loadExtensions(vm, extensions);
             })
             .catch(error => guest.failed(error));
     }, [dispatch, guest, isShowingProject, vm]);

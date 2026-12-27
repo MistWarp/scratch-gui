@@ -73,6 +73,12 @@ describe('choosing an extension where the editor can be locked', () => {
     const evalPlus = 'https://extensions.mistium.com/featured/EvalPlus.js';
     const makeVM = () => ({extensionManager: {setProjectCodeAllowed: jest.fn()}});
 
+    test('a live session makes no difference', () => {
+        const vm = makeVM();
+        expect(chooseExtension(vm, 'patching', {live: true, canLock: true})).toBe(false);
+        expect(extensionAccess(vm).isWithheld(PROJECT_CODE)).toBe(true);
+    });
+
     test.each([['patching', PROJECT_CODE], [evalPlus, evalPlus]])('%s is held back for the locked editor', (url, held) => {
         const vm = makeVM();
         expect(chooseExtension(vm, url, {canLock: true})).toBe(false);
