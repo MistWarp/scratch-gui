@@ -166,3 +166,41 @@ test('serves the smaller copy of a sound, and the sound itself when the copy is 
     expect(postMessage.mock.calls[0][0].buffer).toBeTruthy();
     wrapper.unmount();
 });
+
+test('fetches private files with the key and never tells the player what it is', async () => {
+    cachedFetchBuffer.mockReset();
+    cachedFetchBuffer.mockImplementation(() => Promise.resolve(new Uint8Array([1]).buffer));
+    const postMessage = jest.fn();
+    const frame = {contentWindow: {postMessage}};
+    const open = 'https://api.test/project.json';
+    const source = `https://api.mistwarp.org/v1/projects/1/extensions/${'a'.repeat(64)}/source`;
+    const current = {...project, projectJsonUrl: `${open}?k=secret`};
+    const wrapper = mount(
+        <Bridge
+            current={current}
+            frame={frame}
+        />
+    );
+
+    await act(async () => {
+        window.dispatchEvent(new MessageEvent('message', {
+            source: frame.contentWindow,
+            data: {type: 'mw:embed-ready'}
+        }));
+        await Promise.resolve();
+        await Promise.resolve();
+    });
+    await requestThroughBridge(frame, open);
+    await requestThroughBridge(frame, source);
+    await requestThroughBridge(frame, source.replace('/1/', '/2/'));
+
+    expect(cachedFetchBuffer.mock.calls.map(([url]) => url)).toEqual([
+        `${open}?k=secret`, `${open}?k=secret`, `${source}?k=secret`
+    ]);
+    const messages = postMessage.mock.calls.map(([message]) => message);
+    expect(messages).toHaveLength(4);
+    expect(messages[0]).toMatchObject({type: 'mw:preload-resource', url: open});
+    expect(messages.slice(1).map(({buffer}) => Boolean(buffer))).toEqual([true, true, false]);
+    expect(JSON.stringify(messages)).not.toContain('secret');
+    wrapper.unmount();
+});

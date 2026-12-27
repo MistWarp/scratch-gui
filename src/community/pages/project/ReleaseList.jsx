@@ -114,7 +114,10 @@ const ReleaseList = ({id, isOwner, viewerName}) => {
                             as="a"
                             variant="primary"
                             className={styles.releasePlay}
-                            href={embedUrl({id, projectJsonUrl: release.jsonUrl, assetsBase: release.assetsBase})}
+                            href={embedUrl(
+                                {id, projectJsonUrl: release.jsonUrl, assetsBase: release.assetsBase},
+                                {bridge: false}
+                            )}
                         >
                             <Play size={15} />{communityText('Play this release')}</Button>
                     ) : null}

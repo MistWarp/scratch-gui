@@ -1,5 +1,5 @@
 import {webcrypto} from 'crypto';
-import {TextEncoder} from 'util';
+import {TextDecoder, TextEncoder} from 'util';
 import {
     TWSecurityManagerComponent,
     isPlatformTrustedExtension,
@@ -23,8 +23,13 @@ jest.mock('../../src/lib/community/api.js', () => ({
 
 jest.mock('../../src/lib/rotur/availability.js', () => ({hasRotur: jest.fn(() => true)}));
 
+jest.mock('../../src/lib/community/embed-bridge.js', () => ({
+    bridgeFetch: jest.fn(), hasBridge: jest.fn(() => false)
+}));
+
 Object.defineProperty(global, 'crypto', {value: webcrypto, configurable: true});
 Object.defineProperty(global, 'TextEncoder', {value: TextEncoder, configurable: true});
+Object.defineProperty(global, 'TextDecoder', {value: TextDecoder, configurable: true});
 
 const CUSTOM = 'https://example.com/custom.js';
 const EMBEDDED = 'data:application/javascript,extension%20source';
@@ -157,6 +162,21 @@ test('the player inside a project page uses the saved source as code, never as a
         Object.defineProperty(globalThis, 'origin', {value: origin, configurable: true});
         delete global.fetch;
     }
+});
+
+test('a player inside a page asks that page for saved sources', async () => {
+    const {bridgeFetch, hasBridge} = jest.requireMock('../../src/lib/community/embed-bridge.js');
+    hasBridge.mockReturnValue(true);
+    bridgeFetch.mockResolvedValue(new TextEncoder().encode('saved copy').buffer);
+    global.fetch = jest.fn();
+    openPlatformProject({id: 'project-1', projectJsonUrl: 'https://storage.example/project.json'});
+    const {manager} = install();
+    await manager.canLoadExtensionFromProject(CUSTOM, WHOLE);
+    expect(await manager.rewriteExtensionURL(CUSTOM)).toBe('data:application/javascript,saved%20copy');
+    expect(bridgeFetch).toHaveBeenCalledWith(expect.stringMatching(/\/project-1\/extensions\/[a-f0-9]{64}\/source$/));
+    expect(global.fetch).not.toHaveBeenCalled();
+    hasBridge.mockReturnValue(false);
+    delete global.fetch;
 });
 
 describe('opening a project in the editor', () => {

@@ -13,11 +13,12 @@ import {readDataURL, toDataURL} from '../lib/extension-dev/syntax.js';
 import {offersFullAccess} from '../lib/extension-link.js';
 import {getRememberedPlatformProjectState} from '../lib/community/publish.js';
 import {extensionSourceUrl, hashExtensionUrl, request} from '../lib/community/api.js';
+import {bridgeFetch, hasBridge} from '../lib/community/embed-bridge.js';
 import {blockProjectPrompts, isProjectPromptBlocked} from '../lib/project-prompt-blocking.js';
 import {isStudentSession} from '../lib/rotur/student-flag.js';
 import {ACCOUNT_ORIGIN, EDITOR_ORIGIN, PLAYER_ORIGIN, isPlayerOrigin} from '../lib/account/origins.js';
 import {
-    NEEDS_ISOLATION, extensionFreeGate, isRefusedOutsideRequest, loadsAssetsByAddress
+    NEEDS_ISOLATION, extensionFreeGate, isRefusedOutsideRequest, loadsAssetsByAddress, withoutViewKey
 } from '../modules/player-frame';
 import {
     PROJECT_CODE, canEmbedPage, canOpenPage, downloadAction, extensionAccess
@@ -65,11 +66,9 @@ const isPlatformProjectLoad = () => {
     }
 };
 
-const withoutViewKey = address => {
-    const url = new URL(address);
-    url.searchParams.delete('k');
-    return url.href;
-};
+const readSavedCopy = async address => (
+    hasBridge() ? new TextDecoder().decode(await bridgeFetch(withoutViewKey(address))) : readSource(address)
+);
 
 const OPEN_TO_LINKS = /^(?:unsaved$|starter:|link:|project:\d+$)/;
 
@@ -530,7 +529,7 @@ class TWSecurityManagerComponent extends React.Component {
         }
         const address = await this.savedCopyOf(url);
         if (!address) return url;
-        const code = await readSource(address).catch(() => null);
+        const code = await readSavedCopy(address).catch(() => null);
         return code === null ? withoutViewKey(address) : toDataURL(code);
     }
 

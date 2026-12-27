@@ -1,6 +1,6 @@
 import {ACCOUNT_ORIGIN, PLAYER_ORIGIN, currentOrigin, editorRoot} from '../../lib/account/origins.js';
 import {STUDENT_HINT_PARAM, isStudentSession} from '../../lib/rotur/student-flag.js';
-import {encodeSeed, playerPath, playerSandbox} from '../../modules/player-frame';
+import {encodeSeed, playerPath, playerSandbox, withoutViewKey} from '../../modules/player-frame';
 import {local} from '../../modules/storage';
 import {EMBED_STORAGE_PREFIX, EMBED_STORAGE_SEED_LIMIT, storedSize} from '../embed-storage.js';
 
@@ -88,7 +88,7 @@ export const embedUrl = (project, {
     isolated = true
 } = {}) => {
     const params = new URLSearchParams();
-    params.set('project_url', project.projectJsonUrl);
+    params.set('project_url', bridge ? withoutViewKey(project.projectJsonUrl) : project.projectJsonUrl);
     params.set('mw_assets', project.assetsBase);
     if (project.assetsMirrorBase) params.set('mw_assets_mirror', project.assetsMirrorBase);
     if (bridge) params.set('mw_bridge', '1');

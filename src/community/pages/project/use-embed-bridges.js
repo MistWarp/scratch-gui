@@ -4,6 +4,8 @@ import {isBlockedProjectStorageKey} from './embed-helpers.js';
 import {createProjectStorage} from '../../embed-storage.js';
 import {answerPlayer, createProjectDataStore} from '../../../modules/project-data';
 import {warmProjectAssets} from '../../project-assets.js';
+import {extensionSourcesUrl} from '../../../lib/community/api.js';
+import {privateFileAddress, withoutViewKey} from '../../../modules/player-frame';
 import {fetchPlayerFile, readPlayerSounds} from '../../../modules/player-sounds';
 
 const parseUrl = url => {
@@ -54,7 +56,11 @@ export const useEmbedFetchBridge = (project, stageFrame) => {
             const file = assetFile(url);
             return Boolean(file) && !parseUrl(url).search && isContentAddressedFile(file);
         };
-        const allowed = url => typeof url === 'string' && (url === project.projectJsonUrl || isAsset(url));
+        const played = {
+            projectJsonUrl: project.projectJsonUrl,
+            extensionSources: project.id ? extensionSourcesUrl(project.id) : null
+        };
+        const realAddress = url => privateFileAddress(url, played) || (isAsset(url) ? url : null);
         const onMessage = event => {
             const frame = stageFrame.current;
             if (!frame || event.source !== frame.contentWindow) return;
@@ -67,7 +73,7 @@ export const useEmbedFetchBridge = (project, stageFrame) => {
                             const copy = buffer.slice(0);
                             event.source.postMessage({
                                 type: 'mw:preload-resource',
-                                url: project.projectJsonUrl,
+                                url: withoutViewKey(project.projectJsonUrl),
                                 buffer: copy
                             }, '*', [copy]);
                         } catch (e) {
@@ -85,14 +91,15 @@ export const useEmbedFetchBridge = (project, stageFrame) => {
                     // ignore
                 }
             };
-            if (!allowed(data.url)) {
+            const address = realAddress(data.url);
+            if (!address) {
                 reply({type: 'mw:fetch-result', id: data.id});
                 return;
             }
             const fetchUrl = url => cachedFetchBuffer(url, {immutable: isImmutableAsset(url)});
-            const file = assetFile(data.url);
+            const file = assetFile(address);
             fetchPlayerFile(playerSounds, file, name => (
-                fetchUrl(name === file ? data.url : new URL(name, data.url).href)
+                fetchUrl(name === file ? address : new URL(name, address).href)
             ))
                 .then(buffer => {
                     const copy = buffer.slice(0);

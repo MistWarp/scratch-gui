@@ -62,6 +62,7 @@ const ProjectPreview = ({project}) => {
                         src={src}
                         title={project.title}
                         allow="autoplay; fullscreen"
+                        referrerPolicy="no-referrer"
                         sandbox={embedSandbox(src)}
                     />
                 ) : (
