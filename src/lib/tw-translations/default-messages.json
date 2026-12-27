@@ -869,8 +869,6 @@
   "mw.saveStatus.autosaveEvery": "Autosave uploads your changes to MistWarp every {minutes, plural, one {minute} other {# minutes}}.",
   "mw.saveStatus.autosaveDisabled": "Autosave is off.",
   "tw.menuBar.seeInside": "See inside",
-  "tw.viewCounter.viewsLabel": "Views",
-  "tw.viewCounter.views": "{count, number} {count, plural, one {view} other {views}}",
   "tw.workspaceBookmarks.rename": "Rename {name}",
   "tw.workspaceBookmarks.remove": "Delete {name}",
   "gui.monitor.listMonitor.empty": "(empty)",

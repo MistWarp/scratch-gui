@@ -42,43 +42,6 @@
 
             <h2>Playing projects</h2>
             <p>A randomly generated username may be saved in your browser. You can replace this with a custom username. Randomly generated usernames are anonymized by removing the random numbers before being sent to any cloud variable server.</p>
-            <p>When you start a project that is loaded from Scratch, TurboWarp's server may log this so that a view counter can be incremented over time. Views are anonymous and can not be tied back to any user. You can prevent your views from being counted by unchecking the box below. This checkbox will not affect your ability to see view counts.</p>
-            <p>
-                <label>
-                    <input type="checkbox" class="windchimes-optout">
-                    Allow counting my views
-                </label>
-            </p>
-            <script>
-                (function() {
-                    const isOptedOut = () => {
-                        try {
-                            const local = localStorage.getItem('tw:windchime_opt_out');
-                            if (local !== null) {
-                                return local === 'true';
-                            }
-                        } catch (e) {
-                            // ignore
-                        }
-                        // These headers are really intended to be about third-parties so we don't need to follow them,
-                        // but if someone has these set, it's good to assume that they would opt out if given the choice.
-                        // So we'll just respect that preemptively.
-                        return navigator.globalPrivacyControl === 'true' || navigator.doNotTrack === '1';
-                    };
-                    const setOptedOut = optedOut => {
-                        try {
-                            localStorage.setItem('tw:windchime_opt_out', optedOut);
-                        } catch (e) {
-                            // ignore
-                        }
-                    };
-                    const checkbox = document.querySelector('.windchimes-optout');
-                    checkbox.checked = !isOptedOut();
-                    checkbox.addEventListener('change', (e) => {
-                        setOptedOut(!e.target.checked);
-                    });
-                })();
-            </script>
 
             <h2>Loading projects</h2>
             <p>When you load a project from another website, you are subject to the privacy practices of that website. For example, when loading projects from Scratch, you are subject to the <a href="https://scratch.mit.edu/privacy_policy">Scratch privacy policy</a>. When loading projects from Scratch specifically, the project ID will also be shared with TurboWarp as part of Scratch's API does not allow direct access. TurboWarp may briefly log the project ID for caching.</p>

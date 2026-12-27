@@ -5,7 +5,7 @@ const ZONES = [
         id: 'left',
         items: [
             '__errors', 'file', 'edit', 'mode', 'tools', 'view', 'help',
-            'editor-mode', '__divider', 'project-title', '__view-counter', 'community', 'block-count'
+            'editor-mode', '__divider', 'project-title', 'community', 'block-count'
         ],
         extras: []
     },
