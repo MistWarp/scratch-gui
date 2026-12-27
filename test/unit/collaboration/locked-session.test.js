@@ -10,6 +10,8 @@ jest.mock('../../../src/lib/git/browser-git.js', () => ({
     createRepoBackup: jest.fn(async () => jest.fn())
 }));
 
+jest.setTimeout(20000);
+
 const {MessageChannel: NodeChannel} = jest.requireActual('worker_threads');
 
 const originalFetch = global.fetch;
@@ -201,4 +203,24 @@ test('damaged messages from the frame are ignored', async () => {
     await wait(30);
     expect(text(page)).toBe(before);
     await expect(link.request('file', '../project')).rejects.toThrow('Unknown file');
+});
+
+test('someone who joins is asked about JavaScript that the page of the host left off', async () => {
+    const guard = () => ({
+        canKeepExtension: jest.fn(() => false),
+        canLoadExtensionFromProject: jest.fn(() => Promise.resolve(false))
+    });
+    const page = editor();
+    addBlock(page.vm, 'script', 'patching_command');
+    page.vm.securityManager = guard();
+    await page.service.connectToRoom('test', 'host', true, 'public');
+    await until(() => page.service.getInviteLink());
+    const person = editor();
+    person.vm.securityManager = guard();
+    await person.service.connectToRoom('test', 'friend', false, 'private', null, null,
+        {invite: page.service._session.inviteKey});
+    const {canLoadExtensionFromProject: ask} = person.vm.securityManager;
+    await until(() => ask.mock.calls.length > 0);
+    expect(ask).toHaveBeenCalledWith('builtin:patching');
+    expect(person.vm.editingTarget.blocks.getBlock('script')).toBeTruthy();
 });

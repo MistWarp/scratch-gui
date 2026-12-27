@@ -72,7 +72,7 @@ export const chooseExtension = (vm: CodeHost, url: string, {live = false, canLoc
     const access = extensionAccess(vm);
     const isProjectCode = url === 'patching';
     const name = codeRunningExtension(url);
-    if (canLock && !live && (isProjectCode || name)) {
+    if (canLock && (isProjectCode || name)) {
         access.withhold({url: isProjectCode ? PROJECT_CODE : url, name});
         return false;
     }

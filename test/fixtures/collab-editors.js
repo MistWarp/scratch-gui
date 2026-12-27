@@ -49,12 +49,12 @@ export const until = async predicate => {
     throw new Error('Collaboration did not settle');
 };
 
-export const addBlock = (vm, id) => vm.blockListener({
+export const addBlock = (vm, id, opcode = 'motion_ifonedgebounce') => vm.blockListener({
     type: 'create',
     blockId: id,
     ids: [id],
     workspaceId: 'w',
-    xml: {outerHTML: `<block type="motion_ifonedgebounce" id="${id}" x="10" y="10"></block>`}
+    xml: {outerHTML: `<block type="${opcode}" id="${id}" x="10" y="10"></block>`}
 });
 
 export const assetServer = world => {

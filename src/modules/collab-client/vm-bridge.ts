@@ -3,7 +3,7 @@ import {
     type JsonRecord, type ProjectState, type RecordKind, type TargetState, type Touched, type TouchedTarget
 } from '../collab-document';
 import {isEdit, reconcileEvent} from './block-events';
-import {recordMissingExtension} from './missing-extensions';
+import {missingBuiltin, recordMissingExtension} from './missing-extensions';
 import {decodeAsset, releaseSkins, restoreItem} from './vm-assets';
 import {
     ASSET_KINDS, assetIds, assetList, captureTarget, editIds, engineState, liveRecords, loadedExtensions, ORDER_PROPS,
@@ -143,6 +143,9 @@ export class VmBridge {
         this.suspended = false;
         vm.editingCommands.loadingSnapshot = false;
         this.pullEverything();
+        for (const target of this.state.targets.values()) {
+            for (const block of target.blocks.values()) this.noteExtension(block);
+        }
         this.sweepTimer = setInterval(() => {
             this.sweep();
         }, SWEEP_MS);
@@ -503,7 +506,7 @@ export class VmBridge {
     }
 
     private pullExtension (id: string): void {
-        const {vm, view, loadExtension} = this.options;
+        const {vm, view} = this.options;
         const record = this.state.extensions.get(id);
         const isLoaded = vm.extensionManager._loadedExtensions.has(id);
         if (!record) {
@@ -513,16 +516,22 @@ export class VmBridge {
             view.redrawEverything();
             return;
         }
-        if (isLoaded || this.loadingExtensions.has(id) || this.refusedExtensions.has(id)) return;
+        if (!isLoaded) this.startExtension(id, record);
+    }
+
+    private startExtension (id: string, record: JsonRecord): void {
+        if (this.loadingExtensions.has(id) || this.refusedExtensions.has(id)) return;
+        const {vm, view, loadExtension} = this.options;
+        const isListed = this.state.extensions.has(id);
         this.loadingExtensions.add(id);
         view.hold();
         const loading = loadExtension(id, record).catch(() => false);
         void loading.then(ok => {
             this.loadingExtensions.delete(id);
             if (!this.closed) {
-                if (ok && vm.extensionManager._loadedExtensions.has(id)) this.extensions.add(id);
-                else this.refusedExtensions.add(id);
-                if (!this.state.extensions.has(id)) this.pullExtension(id);
+                if (!ok || !vm.extensionManager._loadedExtensions.has(id)) this.refusedExtensions.add(id);
+                else if (isListed) this.extensions.add(id);
+                if (isListed && !this.state.extensions.has(id)) this.pullExtension(id);
                 view.redrawEverything();
             }
             view.release();
@@ -603,6 +612,8 @@ export class VmBridge {
         const opcode = textOf(block?.opcode);
         if (!opcode) return;
         const isLoading = (id: string): boolean => this.loadingExtensions.has(id);
+        const builtin = missingBuiltin(this.options.vm, opcode);
+        if (builtin && !this.state.extensions.has(builtin)) this.startExtension(builtin, {});
         recordMissingExtension(this.options.vm, opcode, isLoading, this.state.extensions);
     }
 

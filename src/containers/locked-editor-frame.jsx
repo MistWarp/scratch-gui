@@ -80,6 +80,7 @@ const useDrafts = () => {
     return count;
 };
 
+const LIVE_WINDOW = 'collaborationModal';
 const HOST_COMMANDS = {
     liveCollaboration: openCollaborationModal,
     projectHistory: openGitModal,
@@ -239,7 +240,9 @@ const LockedEditorFrame = props => {
 
     useEffect(() => {
         if (!wantsLock || isLocked) return;
-        for (const open of WindowManager.getAllWindows()) open.close();
+        for (const open of WindowManager.getAllWindows()) {
+            if (open.id !== LIVE_WINDOW) open.close();
+        }
         const settings = readSharedSettings(local);
         setName(nameWithSettings(settings));
         sentOptions.current = options;
