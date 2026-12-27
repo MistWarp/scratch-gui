@@ -5,7 +5,10 @@ const STORE_URL = /^https:\/\/api\.mistwarp\.org\/v1\/extensions\/([a-z0-9-]{1,8
 const CODE_RUNNING_EXTENSIONS = new Map([
     ['evalplus.js', 'EvalPlus'],
     ['python.js', 'Python'],
-    ['htmlinputs.js', 'HTMLInputs']
+    ['htmlinputs.js', 'HTMLInputs'],
+    ['javascript.js', 'JavaScript'],
+    ['lambda.js', 'Lambda'],
+    ['prism.js', 'Prism']
 ]);
 
 const parse = (url: unknown): URL | null => {
