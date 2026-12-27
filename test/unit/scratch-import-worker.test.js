@@ -348,13 +348,16 @@ describe('looking up a Scratch project', () => {
     const anotherPlace = () => kept.clear();
 
     test('answers other Cloudflare locations without another lookup, until the token is about to expire', async () => {
+        now = NOW;
         jest.spyOn(Date, 'now').mockImplementation(() => now);
+        const fresh = `${(NOW / 1000) + 300}_abc`;
+        scratch = () => Response.json({title: 'Cat', project_token: fresh});
         try {
             await ask('123');
             anotherPlace();
             now += 60 * 1000;
-            expect(JSON.parse((await ask('123', {address: 'b'})).text)).toEqual({title: 'Cat', token, ...details});
-            expect(kept.get(`${RELAY}/v1/scratch/123`).headers.get('cache-control')).toMatch(/^public, max-age=(?:209|210)$/);
+            expect(JSON.parse((await ask('123', {address: 'b'})).text)).toMatchObject({title: 'Cat', token: fresh});
+            expect(kept.get(`${RELAY}/v1/scratch/123`).headers.get('cache-control')).toBe('public, max-age=210');
             expect(sent).toHaveLength(1);
             expect(store.read(Math.floor(now / DAY))).toBe(1);
             now += 212 * 1000;
