@@ -379,3 +379,17 @@ test('flushing waits until every change is saved, also while the saver rests', a
     const [kept] = await createProjectDataStore('p1', {factory: pageFactory}).load();
     expect(kept?.stores.find(({name}) => name === 'files')?.values).toEqual(['two']);
 });
+
+test('flushing ends while a project keeps writing, and leaves the rest to the saver', async () => {
+    const {factory, flush, sent} = await visit();
+    const game = await openGame(factory);
+    const busy = {on: true};
+    const writing = (async () => {
+        for (let turn = 0; busy.on; turn++) await write(game, 'files', turn, 'level');
+    })();
+    await flush();
+    busy.on = false;
+    await writing;
+    const saves = sent.mock.calls.filter(([message]) => (message as {type: string}).type === 'mw:data-save');
+    expect(saves.length).toBeLessThanOrEqual(2);
+});

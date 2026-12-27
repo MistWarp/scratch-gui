@@ -120,7 +120,7 @@ const createSaver = (save: (name: string) => Promise<void>) => {
         flush: async () => {
             await new Promise(resolve => setTimeout(resolve, COMPLETE_WAIT));
             if (saving) await saving;
-            while (waiting.size) await run();
+            if (waiting.size) await run();
         },
         saveNow: () => {
             hurry = saving !== null;
