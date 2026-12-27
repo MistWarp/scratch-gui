@@ -15,7 +15,7 @@ import {initAppearanceSettings} from '../lib/mw-appearance-settings';
 import {initOperatorArrows} from '../lib/mw-operator-arrows';
 import {initStyleSettings} from '../lib/mw-style-settings';
 import {isExtensionPreview, lockedGuest} from '../lib/locked-editor.js';
-import {selectCategory} from '../lib/extension-blocks.js';
+import {openCategory} from '../lib/extension-blocks.js';
 import {captureThumbnailDataUri} from '../lib/community/publish.js';
 import {runShortcut, updateShortcuts} from '../lib/shortcuts/event-router.js';
 import {PROJECT_CODE} from '../modules/extension-access';
@@ -53,7 +53,7 @@ const openPreview = async (vm, [url]) => {
     await vm.extensionManager.loadExtensionURL(url);
     const added = Object.entries(vm.extensionManager.getExtensionURLs()).find(([, address]) => address === url);
     if (!added) throw new Error('The extension added no blocks.');
-    setTimeout(selectCategory, 300, added[0]);
+    await openCategory(added[0]);
 };
 
 const applyOptions = (vm, options) => {
