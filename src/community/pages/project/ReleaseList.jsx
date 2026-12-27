@@ -18,7 +18,11 @@ import styles from '../Project.module.css';
 const ReleasePlayer = ({id, release, title}) => {
     const {jsonUrl, assetsBase} = release;
     const project = useMemo(() => ({id, title, projectJsonUrl: jsonUrl, assetsBase}), [id, title, jsonUrl, assetsBase]);
-    return <FramedPlayer project={project} />;
+    return (
+        <div className={styles.releasePlayer}>
+            <FramedPlayer project={project} />
+        </div>
+    );
 };
 
 const ReleaseList = ({id, isOwner, title, viewerName}) => {

@@ -1256,3 +1256,8 @@ a.remixDelta:hover {
 .releasePlay {
     justify-self: start;
 }
+
+.releasePlayer {
+    width: 100%;
+    max-width: 640px;
+}
