@@ -1077,11 +1077,35 @@ const mergeBranchesApply = async ({ours, theirs, resolutions, author, preview}) 
 const getBranchLogs = async ({depth = 50} = {}) => {
     const fs = getFs();
     const branches = await git.listBranches({fs, dir: REPO_DIR});
+    const shallow = new Set(String(
+        await fs.promises.readFile(`${REPO_DIR}/.git/shallow`, 'utf8').catch(() => '')
+    ).split('\n'));
     const cache = {};
+    const known = new Map();
+    const readCommit = async oid => {
+        if (!known.has(oid)) {
+            const {commit} = await git.readCommit({fs, dir: REPO_DIR, oid, cache});
+            known.set(oid, {oid, commit});
+        }
+        return known.get(oid);
+    };
     const out = [];
-    for (const b of branches) {
-        const commits = await git.log({fs, dir: REPO_DIR, ref: b, depth, cache});
-        out.push({branch: b, commits});
+    for (const branch of branches) {
+        const head = await git.resolveRef({fs, dir: REPO_DIR, ref: branch});
+        const listed = new Set([head]);
+        const tips = [await readCommit(head)];
+        const commits = [];
+        while (tips.length && commits.length < depth) {
+            const next = tips.pop();
+            commits.push(next);
+            for (const oid of shallow.has(next.oid) ? [] : next.commit.parent) {
+                if (listed.has(oid)) continue;
+                listed.add(oid);
+                tips.push(await readCommit(oid));
+            }
+            tips.sort((a, b) => a.commit.committer.timestamp - b.commit.committer.timestamp);
+        }
+        out.push({branch, commits});
     }
     return out;
 };
@@ -1219,6 +1243,7 @@ const computeCommitGraph = async ({depth = 50} = {}) => {
     }
     const allNodes = Array.from(map.values())
         .map(n => ({oid: n.oid, commit: n.commit, branches: Array.from(n.branches), parents: n.parents}));
+    const nodeOf = new Map(allNodes.map(node => [node.oid, node]));
     const childrenRemaining = new Map(allNodes.map(node => [node.oid, 0]));
     for (const node of allNodes) {
         for (const parent of node.parents) {
@@ -1238,7 +1263,7 @@ const computeCommitGraph = async ({depth = 50} = {}) => {
             const remaining = childrenRemaining.get(parent) - 1;
             childrenRemaining.set(parent, remaining);
             if (remaining === 0) {
-                ready.push(allNodes.find(candidate => candidate.oid === parent));
+                ready.push(nodeOf.get(parent));
                 ready.sort(newestFirst);
             }
         }

@@ -1,7 +1,7 @@
 import {HISTORY_LIMIT_CODE} from './archive';
 import {
-    createCommitList, createFolderSize, createPause, createWorkLimit, historyDamaged, historyTooLarge, measureEntries,
-    type FolderSize, type ObjectCost
+    createCommitList, createFolderSize, createPause, createTextLimit, createWorkLimit, historyDamaged, historyTooLarge,
+    measureEntries, type FolderSize, type ObjectCost
 } from './history-limits';
 
 const OBJECT_NAME = /^[0-9a-f]{40}$/;
@@ -79,6 +79,7 @@ export const createHistoryMeasure = (
 ): HistoryMeasure => {
     const reader = createHistoryReader(readStored, options);
     const commits = createCommitList();
+    const countText = createTextLimit();
     const files = new Map<string, Partial<FolderSize>>();
     const folders = new Map<string, FolderSize>();
     const open = new Set<string>();
@@ -122,6 +123,7 @@ export const createHistoryMeasure = (
             for (let oid = commits.next(); typeof oid === 'string'; oid = commits.next()) {
                 const commit = oid && await reader.read(oid, 'commit');
                 if (!commit) continue;
+                countText(commit);
                 await measureFolder(Array.from(commit.tree).join(''), 0, 0);
                 commits.add(commit.parent ?? []);
             }

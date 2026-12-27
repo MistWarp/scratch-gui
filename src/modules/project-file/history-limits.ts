@@ -8,6 +8,8 @@ const LIMITS = {
     object: MAX_MWP_UNCOMPRESSED_BYTES,
     folder: 16 * MEGABYTE,
     record: RECORD_BYTES,
+    commit: MEGABYTE / 16,
+    commitText: 64 * MEGABYTE,
     config: MEGABYTE / 4,
     configLine: 2048,
     index: 16 * MEGABYTE,
@@ -39,6 +41,7 @@ const LINK_WORK = 16384;
 const STEP_WORK = 64;
 const READ_WORK = 16384;
 const ENTRY_WORK = 2048;
+const MISSING_WORK = 131072;
 const ENTRY_BYTES = 256;
 const PATH_COPIES = 4;
 const CONFIG = '.git/config';
@@ -110,7 +113,7 @@ const inflateThrough = (data: Uint8Array, read: (chunk: Uint8Array) => boolean):
 };
 
 const checkLooseObject = (data: Uint8Array, limits: HistoryLimits): void => {
-    if (data.byteLength * MAX_DEFLATE_GROWTH <= Math.min(limits.record, limits.folder)) return;
+    if (data.byteLength * MAX_DEFLATE_GROWTH <= Math.min(limits.commit, limits.folder)) return;
     const blobFits = data.byteLength * MAX_DEFLATE_GROWTH <= limits.object;
     let size = 0;
     let limit = 0;
@@ -120,7 +123,7 @@ const checkLooseObject = (data: Uint8Array, limits: HistoryLimits): void => {
             if (isBlob && blobFits) return false;
             const isFolder = chunk[0] === 0x74 && chunk[1] === 0x72;
             if (isBlob) limit = limits.object;
-            else limit = isFolder ? limits.folder : limits.record;
+            else limit = isFolder ? limits.folder : limits.commit;
         }
         size += chunk.byteLength;
         if (size > limit) throw historyTooLarge();
@@ -241,7 +244,7 @@ const readPackObject = (
         position += 20;
     }
     const delta = base === null ? null : createDeltaReader(limits);
-    const limit = {[FOLDER]: limits.folder, [TAG]: limits.record, [COMMIT]: limits.record}[type] ?? limits.object;
+    const limit = {[FOLDER]: limits.folder, [TAG]: limits.commit, [COMMIT]: limits.commit}[type] ?? limits.object;
     let size = 0;
     const packed = inflateThrough(pack.subarray(position), chunk => {
         size += chunk.byteLength;
@@ -499,6 +502,7 @@ export const createWorkLimit = (custom: Partial<HistoryLimits> = {}): WorkLimit 
             const loose = cost?.loose ?? 0;
             if (object instanceof Uint8Array) spend(Math.max(object.byteLength, cost?.stored ?? 0));
             else if (Array.isArray(object)) spend((object.length * ENTRY_WORK) + (cost?.stored ?? 0));
+            else if (!object && !cost) spend(MISSING_WORK);
             else spend((cost?.stored ?? 0) + (object ? Math.min(loose, RECORD_BYTES) : loose));
         }
     };
@@ -508,6 +512,14 @@ export interface CommitList {
     add: (found: string[]) => void;
     next: () => string | undefined;
 }
+
+export const createTextLimit = (custom: Partial<HistoryLimits> = {}): (record: unknown) => void => {
+    let left = {...LIMITS, ...custom}.commitText;
+    return record => {
+        left -= JSON.stringify(record).length;
+        if (left < 0) throw historyTooLarge();
+    };
+};
 
 export const createCommitList = (custom: Partial<HistoryLimits> = {}): CommitList => {
     const limits = {...LIMITS, ...custom};

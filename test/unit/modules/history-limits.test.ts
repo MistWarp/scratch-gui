@@ -3,7 +3,8 @@ import {createHash} from 'crypto';
 import {deflate} from 'pako';
 import {HISTORY_LIMIT_CODE} from '../../../src/modules/project-file';
 import {
-    checkBranchCount, createCommitList, createFolderSize, createHistoryCheck, createWorkLimit, historyTooLarge,
+    checkBranchCount, createCommitList, createFolderSize, createHistoryCheck, createTextLimit, createWorkLimit,
+    historyTooLarge,
     measureEntries
 } from '../../../src/modules/project-file/history-limits';
 import {createHistoryMeasure} from '../../../src/modules/project-file/history-objects';
@@ -64,20 +65,20 @@ const changeNamed = (item: number, delta: Uint8Array): Uint8Array => (
 );
 
 describe('loose objects', () => {
-    const add = (value: string, limits: {object: number; record: number; folder?: number}): boolean => {
+    const add = (value: string, limits: {object: number; commit: number; folder?: number}): boolean => {
         createHistoryCheck(limits).add(`.git/objects/ab/${'c'.repeat(38)}`, deflate(text(value)));
         return true;
     };
 
     test('an object within its limit is accepted', () => {
-        expect(() => add(`blob 5000\0${'a'.repeat(5000)}`, {object: 6000, record: 100})).not.toThrow();
-        expect(() => add(`tree 50\0${'a'.repeat(50)}`, {object: 100, record: 40, folder: 100})).not.toThrow();
+        expect(() => add(`blob 5000\0${'a'.repeat(5000)}`, {object: 6000, commit: 100})).not.toThrow();
+        expect(() => add(`tree 50\0${'a'.repeat(50)}`, {object: 100, commit: 40, folder: 100})).not.toThrow();
     });
 
     test('files and records have their own limits', () => {
-        expect(() => add(`blob 5000\0${'a'.repeat(5000)}`, {object: 4000, record: 100})).toThrow(refused);
-        expect(() => add(`tree 5000\0${'a'.repeat(5000)}`, {object: 6000, record: 6000, folder: 100})).toThrow(refused);
-        expect(() => add(`commit 5000\0${'a'.repeat(5000)}`, {object: 6000, record: 100, folder: 6000})).toThrow(refused);
+        expect(() => add(`blob 5000\0${'a'.repeat(5000)}`, {object: 4000, commit: 100})).toThrow(refused);
+        expect(() => add(`tree 5000\0${'a'.repeat(5000)}`, {object: 6000, commit: 6000, folder: 100})).toThrow(refused);
+        expect(() => add(`commit 5000\0${'a'.repeat(5000)}`, {object: 6000, commit: 100, folder: 6000})).toThrow(refused);
     });
 });
 
@@ -179,8 +180,8 @@ describe('packed objects', () => {
         const folder = plain('tree', text('a'.repeat(5000)));
         const file = plain('blob', text('a'.repeat(5000)));
         await expect(check([pack([folder])], {folder: 1000})).rejects.toThrow(refused);
-        await expect(check([pack([plain('commit', text('a'.repeat(5000)))])], {record: 1000})).rejects.toThrow(refused);
-        await expect(check([pack([file])], {record: 1000, folder: 1000})).resolves.toBe('accepted');
+        await expect(check([pack([plain('commit', text('a'.repeat(5000)))])], {commit: 1000})).rejects.toThrow(refused);
+        await expect(check([pack([file])], {commit: 1000, folder: 1000})).resolves.toBe('accepted');
         const small = plain('tree', text('a'.repeat(100)));
         const grown = change(small.length, copy(100, 5000, 50));
         await expect(check([pack([small, grown])], {folder: 1000})).rejects.toThrow(refused);
@@ -274,6 +275,11 @@ describe('folders', () => {
         }).toThrow(refused);
         expect(() => {
             commits.add(['c', 'd']);
+        }).toThrow(refused);
+        const countText = createTextLimit({commitText: 30});
+        countText({message: 'aaaa'});
+        expect(() => {
+            countText({message: 'aaaa'});
         }).toThrow(refused);
         expect(() => {
             checkBranchCount(4, {branches: 3});
