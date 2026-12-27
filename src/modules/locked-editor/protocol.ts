@@ -46,6 +46,8 @@ export interface EditorUser {
 export interface OpenMessage {
     type: 'open';
     project: ArrayBuffer;
+    direct?: boolean;
+    assets?: {base: string; mirror?: string | null};
     title: string;
     extensions: string[];
     show?: string;

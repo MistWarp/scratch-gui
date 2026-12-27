@@ -4,6 +4,17 @@ const PROJECT_JSON = 'project.json';
 const ASSET_NAME = /^([0-9a-f]{32})\.[^/\\\p{Cc}]{0,100}$/iu;
 const MOST_NAMES_PER_FILE = 4;
 
+export const projectBytes = (input: unknown): ArrayBuffer => {
+    if (input instanceof ArrayBuffer) return input;
+    if (ArrayBuffer.isView(input)) {
+        const {buffer, byteOffset, byteLength} = input;
+        if (buffer instanceof ArrayBuffer && byteOffset === 0 && byteLength === buffer.byteLength) return buffer;
+        return new Uint8Array(buffer, byteOffset, byteLength).slice().buffer;
+    }
+    const json = typeof input === 'string' ? input : JSON.stringify(input);
+    return new TextEncoder().encode(json).buffer;
+};
+
 const isProject = (bytes: Uint8Array): boolean => {
     try {
         const project = JSON.parse(new TextDecoder().decode(bytes)) as {targets?: unknown} | null;

@@ -137,7 +137,8 @@ describe('locked editor', () => {
             }),
             loadProject: jest.fn((input: ArrayBuffer, options: Record<string, unknown>) => interceptor(input, options,
                 () => Promise.resolve())),
-            runtime: {emitProjectChanged: jest.fn()},
+            emitLoadProgress: jest.fn(),
+            runtime: {emitProjectChanged: jest.fn(), handleProjectLoaded: jest.fn()},
             saveProjectSb3: jest.fn(() => Promise.resolve(new ArrayBuffer(3))),
             saveProjectSb3DontZip: jest.fn((): ProjectFiles => ({
                 'project.json': projectJson(), [`${hashOf('a')}.svg`]: bytes('a-original')
@@ -224,6 +225,210 @@ describe('locked editor', () => {
         await host.refresh();
         expect(host.files()).toBeNull();
         expect(host.picture()).toBeNull();
+    });
+
+    describe('opening directly in the frame', () => {
+        const next = jest.fn<() => Promise<unknown>>();
+        const start = async (input: unknown) => {
+            const loading = interceptor(input, {}, next);
+            await flush();
+            host.start(handover, {});
+            const detach = host.attach(frame);
+            const guest = bootGuest();
+            await guest.project;
+            return {loading, guest, detach};
+        };
+
+        beforeEach(() => {
+            next.mockClear();
+            host.isolate();
+        });
+
+        afterEach(() => {
+            expect(next).not.toHaveBeenCalled();
+            expect(vm.saveProjectSb3).not.toHaveBeenCalled();
+            expect(vm.saveProjectSb3DontZip).not.toHaveBeenCalled();
+        });
+
+        test('a waiting frame sees nothing until the page has chosen the project and connected its services', async () => {
+            host.attach(frame);
+            const guest = bootGuest();
+            const received = jest.fn();
+            void guest.project.then(received);
+            const input = projectJson();
+            const loading = interceptor(input, {}, next);
+            await flush();
+            expect(received).not.toHaveBeenCalled();
+            expect(vm.emitLoadProgress).toHaveBeenCalledWith('building');
+            const assets = {base: 'https://assets.example.com'};
+            host.start({...handover, assets}, {});
+            const message = await guest.project;
+            const sources = {'https://example.com/a.js': 'code of https://api.mistwarp.org/copy'};
+            expect(message).toMatchObject({...handover, assets, sources});
+            expect(guest.sourceOf('https://example.com/a.js')).toBe('code of https://api.mistwarp.org/copy');
+            expect(JSON.stringify(message)).not.toContain('"https://api.mistwarp.org');
+            expect(new Uint8Array(message.project)).toEqual(input);
+            expect(received).toHaveBeenCalledTimes(1);
+            expect(vm.runtime.handleProjectLoaded).not.toHaveBeenCalled();
+            guest.opened();
+            await loading;
+            expect(vm.runtime.handleProjectLoaded).toHaveBeenCalledTimes(1);
+            expect(host.getState()).toMatchObject({phase: 'open', busy: false, direct: true});
+            expect(() => host.files()).toThrow('not responding');
+            await expect(host.release()).rejects.toThrow('own editor');
+        });
+
+        test.each([
+            ['text', '{"targets":[]}'],
+            ['a project object', {targets: []}],
+            ['a partial byte view', bytes('x{"targets":[]}yy').subarray(1, -2)]
+        ])('accepts %s without sending any unrelated bytes', async (_, input) => {
+            const {guest, loading} = await start(input);
+            expect(new TextDecoder().decode((await guest.project).project)).toBe('{"targets":[]}');
+            guest.opened();
+            await loading;
+        });
+
+        test('only the page can approve a large file, and cancelling keeps the previous frame', async () => {
+            const {guest, loading} = await start(projectJson());
+            guest.opened();
+            await loading;
+            const ask = jest.fn(() => Promise.resolve(false));
+            const remove = setSizeQuestion(ask);
+            try {
+                const large = await largeZip();
+                await expect(interceptor(large, {}, next)).rejects.toMatchObject({declined: true});
+                expect(host.getState().phase).toBe('open');
+                expect(ask).toHaveBeenCalledTimes(1);
+                approveSize(large);
+                const second = await start(large);
+                expect((await second.guest.project).project).toEqual(large);
+                second.guest.opened();
+                await second.loading;
+                expect(ask).toHaveBeenCalledTimes(1);
+            } finally {
+                remove();
+            }
+        });
+
+        test('declining a second project leaves the first free to finish opening', async () => {
+            const {guest, loading} = await start(projectJson());
+            const remove = setSizeQuestion(() => Promise.resolve(false));
+            try {
+                await expect(interceptor(await largeZip(), {}, next)).rejects.toMatchObject({declined: true});
+                expect(host.getState().phase).toBe('starting');
+                guest.opened();
+                await loading;
+                expect(vm.runtime.handleProjectLoaded).toHaveBeenCalledTimes(1);
+            } finally {
+                remove();
+            }
+        });
+
+        test('concurrent reads use the asset list that each request sent to the frame', async () => {
+            const {guest, loading} = await start(projectJson());
+            guest.opened();
+            await loading;
+            const costume = `${hashOf('a')}.svg`;
+            const withCostume = {'project.json': projectJson(), [costume]: bytes('a-costume')};
+            const withoutCostume = {'project.json': projectJson('removed')};
+            const copies: ProjectFiles[] = [withCostume, withoutCostume, withCostume];
+            guest.onCollect(() => Promise.resolve({files: copies.shift() ?? {}, picture: null}));
+            await host.refresh();
+            await Promise.all([host.refresh(), host.refresh()]);
+            expect(host.files()).toEqual(withCostume);
+        });
+
+        test('a rejected load reaches the page without waiting for the frame to finish opening', async () => {
+            const {guest, loading} = await start(projectJson());
+            const error = new Error('This project could not be read');
+            await Promise.all([
+                expect(loading).rejects.toThrow(error.message),
+                expect(guest.load(() => Promise.reject(error))).rejects.toBe(error)
+            ]);
+            expect(host.getState()).toMatchObject({phase: 'stopped', busy: false});
+        });
+
+        test('a crash before the first save offers an original backup only after consent', async () => {
+            const input = projectJson();
+            const {guest, loading} = await start(input);
+            guest.opened();
+            await loading;
+            host.close();
+            expect(host.restoreOriginal()).toBeNull();
+            host.onUnreadable(() => Promise.resolve(false));
+            await expect(host.settle()).rejects.toMatchObject({code: STAYED_IN_PROJECT});
+            expect(host.restoreOriginal()).toBeNull();
+            host.onUnreadable(() => Promise.resolve(true));
+            await host.settle();
+            const restore = host.restoreOriginal();
+            expect(restore).toBeInstanceOf(Function);
+            const restoring = restore?.();
+            await flush();
+            host.start(handover, {});
+            host.attach(frame);
+            const reopened = bootGuest();
+            expect(new Uint8Array((await reopened.project).project)).toEqual(input);
+            reopened.opened();
+            await restoring;
+            expect(host.restoreOriginal()).toBeNull();
+        });
+
+        test('a load error and a detached frame reject the waiting caller', async () => {
+            const first = await start(projectJson());
+            first.guest.failed(new Error('Could not read the file'));
+            await expect(first.loading).rejects.toThrow('Could not read the file');
+            expect(host.getState()).toMatchObject({phase: 'stopped', busy: false});
+            const second = await start(projectJson());
+            second.detach();
+            await expect(second.loading).rejects.toThrow('not responding');
+            expect(vm.runtime.handleProjectLoaded).not.toHaveBeenCalled();
+        });
+
+        test('a stale frame cannot complete the next load or write into it', async () => {
+            const first = await start(projectJson());
+            const [, second] = await Promise.all([
+                expect(first.loading).rejects.toThrow(),
+                start(projectJson('second'))
+            ]);
+            first.guest.opened();
+            first.guest.changed();
+            first.detach();
+            await flush();
+            expect(host.getState().phase).toBe('starting');
+            expect(vm.runtime.emitProjectChanged).not.toHaveBeenCalled();
+            second.guest.opened();
+            await second.loading;
+            expect(vm.runtime.handleProjectLoaded).toHaveBeenCalledTimes(1);
+        });
+
+        test('reopens the original until a validated copy with edits replaces it', async () => {
+            const input = projectJson('original');
+            const first = await start(input);
+            first.guest.opened();
+            await first.loading;
+            host.close();
+            host.reopen();
+            host.attach(frame);
+            const reopened = bootGuest();
+            expect(new Uint8Array((await reopened.project).project)).toEqual(input);
+            reopened.opened();
+            await flush();
+            const saved = {'project.json': projectJson('edited')};
+            reopened.onCollect(() => Promise.resolve({files: saved, picture: null}));
+            await host.refresh();
+            host.setMirrored(true);
+            host.setMirrored(false);
+            host.close();
+            expect(host.files()).toEqual(saved);
+            host.reopen();
+            host.attach(frame);
+            const latest = bootGuest();
+            expect((await latest.project).project).toBe(zipped);
+            latest.opened();
+            await flush();
+            expect(host.getState().phase).toBe('open');
+        });
     });
 
     test('saves what the project looks like inside', async () => {

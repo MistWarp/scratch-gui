@@ -13,6 +13,7 @@ export interface SavedProject {
 
 export interface LockedGuest {
     project: Promise<OpenMessage>;
+    load: (next: () => Promise<unknown>) => Promise<unknown>;
     opened: () => void;
     failed: (error: unknown) => void;
     changed: () => void;
@@ -51,6 +52,7 @@ const listen = <Listener>(listeners: Set<Listener>) => (listener: Listener) => {
 export const createLockedGuest = (page: Window = window): LockedGuest => {
     let port: MessagePort | null = null;
     let ready = false;
+    let direct = false;
     let state = EMPTY_GUEST_STATE;
     let user: EditorUser | null = null;
     let projectId = '';
@@ -113,6 +115,7 @@ export const createLockedGuest = (page: Window = window): LockedGuest => {
         switch (message.type) {
         case 'open':
             ({user, projectId} = message);
+            direct = message.direct === true;
             keepSources(message.sources);
             openProject(message);
             return;
@@ -176,6 +179,15 @@ export const createLockedGuest = (page: Window = window): LockedGuest => {
 
     return {
         project,
+        load: async next => {
+            if (!direct || ready) return next();
+            try {
+                return await next();
+            } catch (error) {
+                send({type: 'failed', message: messageOf(error)});
+                throw error;
+            }
+        },
         opened: () => {
             ready = true;
             send({type: 'opened'});
