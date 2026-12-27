@@ -1,3 +1,5 @@
+import {projectSession} from '../modules/project-session';
+
 const SET_FRAMERATE = 'tw/SET_FRAMERATE';
 const SET_INTERPOLATION = 'tw/SET_INTERPOLATION';
 const SET_COMPILER_OPTIONS = 'tw/SET_COMPILER_OPTIONS';
@@ -237,9 +239,10 @@ const setScratchDetails = function (details) {
 };
 
 const scratchDetailsOf = function (state) {
-    const {projectState, tw} = state.scratchGui;
+    const {projectState, tw, vm} = state.scratchGui;
     const details = tw.scratchDetails;
-    return details && details.projectId === projectState.projectId ? details : null;
+    if (!details || details.projectId !== projectState.projectId) return null;
+    return projectSession(vm).openedFrom === `project:${details.projectId}` ? details : null;
 };
 
 const setHasCloudVariables = function (hasCloudVariables) {

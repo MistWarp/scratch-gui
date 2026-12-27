@@ -2,6 +2,7 @@ import React from 'react';
 import {mountWithIntl} from '../../helpers/intl-helpers.jsx';
 import AuthorInfo from '../../../src/components/menu-bar/author-info.jsx';
 import Description from '../../../src/components/tw-description/description.jsx';
+import {projectSession} from '../../../src/modules/project-session';
 import reducer, {scratchDetailsOf, setScratchDetails} from '../../../src/reducers/tw.js';
 
 describe('the details of a Scratch project', () => {
@@ -36,9 +37,13 @@ describe('the details of a Scratch project', () => {
         const details = {projectId: '123', author: 'someone'};
         const empty = reducer(void 0, {type: 'start'});
         const tw = reducer(empty, setScratchDetails(details));
-        const open = projectId => scratchDetailsOf({scratchGui: {tw, projectState: {projectId}}});
+        const vm = {};
+        projectSession(vm).openedFrom = 'project:123';
+        const open = projectId => scratchDetailsOf({scratchGui: {tw, vm, projectState: {projectId}}});
         expect(open('123')).toBe(details);
         expect(open('0')).toBeNull();
-        expect(scratchDetailsOf({scratchGui: {tw: empty, projectState: {projectId: '123'}}})).toBeNull();
+        projectSession(vm).openedFrom = null;
+        expect(open('123')).toBeNull();
+        expect(scratchDetailsOf({scratchGui: {tw: empty, vm, projectState: {projectId: '123'}}})).toBeNull();
     });
 });
