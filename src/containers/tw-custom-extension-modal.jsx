@@ -5,8 +5,11 @@ import {connect} from 'react-redux';
 import log from '../lib/utils/log';
 import CustomExtensionModalComponent from '../components/tw-custom-extension-modal/custom-extension-modal.jsx';
 import {closeCustomExtensionModal} from '../reducers/modals';
-import {manuallyTrustExtension} from './tw-security-manager.jsx';
+import {isTrustedExtension, manuallyTrustExtension} from './tw-security-manager.jsx';
 import {openNewExtension} from '../lib/extension-dev/actions.js';
+import {checkSyntax, toDataURL} from '../lib/extension-dev/syntax.js';
+import {canLockEditor, runsUnsandboxed} from '../lib/locked-editor.js';
+import {chooseExtension} from '../modules/extension-access';
 
 /**
  * @param {Blob} blob Blob
@@ -67,11 +70,22 @@ class CustomExtensionModal extends React.Component {
 
         if (this.state.type === 'text') {
             return Promise.resolve([
-                `data:application/javascript,${encodeURIComponent(this.state.text)}`
+                toDataURL(this.state.text)
             ]);
         }
 
         return Promise.reject(new Error('Unknown type'));
+    }
+
+    runsLocked () {
+        return runsUnsandboxed() && !(this.state.type === 'url' && isTrustedExtension(this.state.url.trim()));
+    }
+
+    async checkInput () {
+        if (this.state.type === 'text') await checkSyntax(this.state.text);
+        if (this.state.type === 'file') {
+            for (const file of this.state.files) await checkSyntax(await file.text());
+        }
     }
 
     hasValidInput () {
@@ -140,14 +154,19 @@ class CustomExtensionModal extends React.Component {
             try {
                 const urls = await this.getExtensionURLs();
 
-                if (this.state.type !== 'url') {
+                const canLock = canLockEditor();
+                if (canLock) {
+                    await this.checkInput();
+                } else if (this.state.type !== 'url') {
                     for (const url of urls) {
                         manuallyTrustExtension(url);
                     }
                 }
 
                 for (const url of urls) {
-                    await this.props.vm.extensionManager.loadExtensionURL(url);
+                    if (chooseExtension(this.props.vm, url, {canLock, isTrusted: isTrustedExtension(url)})) {
+                        await this.props.vm.extensionManager.loadExtensionURL(url);
+                    }
                 }
                 this.props.onClose();
                 return true;
@@ -233,6 +252,7 @@ class CustomExtensionModal extends React.Component {
                 onDragOver={this.handleDragOver}
                 onDragLeave={this.handleDragLeave}
                 onDrop={this.handleDrop}
+                runsLocked={this.runsLocked()}
                 url={this.state.url}
                 onChangeURL={this.handleChangeURL}
                 onKeyDown={this.handleKeyDown}

@@ -81,7 +81,7 @@ describe('security manager for class accounts', () => {
 
     test('everyone else keeps the normal checks', async () => {
         const {manager} = installSecurityManager();
-        await expect(manager.canLoadExtensionFromProject(CUSTOM)).resolves.toBe(true);
+        await expect(manager.canLoadExtensionFromProject(CUSTOM)).resolves.toBe(false);
         await expect(manager.getSandboxMode(CUSTOM)).resolves.toBe('iframe');
         await expect(manager.canFetch('https://example.com')).resolves.toBe(true);
     });

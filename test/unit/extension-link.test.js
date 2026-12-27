@@ -45,11 +45,11 @@ test('full access is only offered for https links written as the browser loads t
 test('a link can not load an extension that runs project code', async () => {
     const linked = 'https://extensions.mistium.com/featured/EvalPlus.js?1';
     const manager = makeManager({mode: 'unsandboxed', failures: 0});
-    manager.securityManager.canLoadExtensionFromProject.mockResolvedValue(false);
+    manager.securityManager.canLoadExtensionFromProject.mockImplementation(checked => Promise.resolve(checked === url));
     const onNeedsFullAccess = jest.fn();
     await loadLinkedExtensions([linked, 'patching', url], {manager, onNeedsFullAccess, onError: jest.fn()});
     expect(manager.securityManager.canLoadExtensionFromProject.mock.calls)
-        .toEqual([[linked, {fromLink: true}], ['builtin:patching', {fromLink: true}]]);
+        .toEqual([[linked, {fromLink: true}], ['builtin:patching', {fromLink: true}], [url, {fromLink: true}]]);
     expect(manager.loadExtensionURL.mock.calls).toEqual([[url]]);
     expect(onNeedsFullAccess.mock.calls).toEqual([[linked], ['builtin:patching']]);
 });

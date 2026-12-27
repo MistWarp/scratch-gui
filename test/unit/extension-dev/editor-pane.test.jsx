@@ -4,6 +4,8 @@ import {IntlProvider} from 'react-intl';
 
 import EditorPane from '../../../src/components/extension-dev/editor-pane.jsx';
 
+jest.mock('../../../src/lib/rotur/availability.js', () => ({hasRotur: () => false}));
+
 jest.mock('../../../src/components/extension-dev/code-editor.jsx', () => {
     const MockReact = require('react');
     return {

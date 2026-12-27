@@ -49,7 +49,15 @@ export const connectPreview = (
             receive(incoming.data);
         };
         frame.contentWindow.postMessage({type: READY}, '*', [channel.port2]);
-        send({type: 'open', project: new ArrayBuffer(0), title: '', extensions: [url], projectId: '', user: NOBODY});
+        send({
+            type: 'open',
+            project: new ArrayBuffer(0),
+            title: '',
+            extensions: [url],
+            sources: {},
+            projectId: '',
+            user: NOBODY
+        });
     };
     host.addEventListener('message', onMessage);
     return () => {

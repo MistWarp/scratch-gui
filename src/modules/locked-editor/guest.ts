@@ -20,12 +20,14 @@ export interface LockedGuest {
     setState: (change: Partial<GuestState>) => void;
     command: (command: HostCommand) => void;
     onRun: (listener: (command: string, value: unknown) => void) => () => void;
+    onExtensions: (listener: (extensions: string[]) => void) => () => void;
     onSetting: (listener: (key: string, value: string | null) => void) => () => void;
     onTitle: (listener: (title: string) => void) => () => void;
     onUser: (listener: (user: EditorUser) => void) => () => void;
     onCollect: (collect: () => Promise<SavedProject>) => void;
     user: () => EditorUser | null;
     projectId: () => string;
+    sourceOf: (url: string) => string | null;
     grantedScopes: () => string[];
     askConsent: (scopes: string[]) => Promise<unknown>;
     callRotur: (method: string, args: unknown[]) => Promise<unknown>;
@@ -52,6 +54,7 @@ export const createLockedGuest = (page: Window = window): LockedGuest => {
     let state = EMPTY_GUEST_STATE;
     let user: EditorUser | null = null;
     let projectId = '';
+    const sources = new Map<string, string>();
     let granted: string[] = [];
     let requests = 0;
     let changeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -59,6 +62,7 @@ export const createLockedGuest = (page: Window = window): LockedGuest => {
     let collect: (() => Promise<SavedProject>) | null = null;
     const answers = new Map<number, Answer>();
     const runListeners = new Set<(command: string, value: unknown) => void>();
+    const extensionListeners = new Set<(extensions: string[]) => void>();
     const settingListeners = new Set<(key: string, value: string | null) => void>();
     const titleListeners = new Set<(title: string) => void>();
     const userListeners = new Set<(user: EditorUser) => void>();
@@ -101,11 +105,20 @@ export const createLockedGuest = (page: Window = window): LockedGuest => {
         });
     };
 
+    const keepSources = (added: Record<string, string>) => {
+        for (const [url, code] of Object.entries(added)) sources.set(url, code);
+    };
+
     const receive = (message: HostMessage) => {
         switch (message.type) {
         case 'open':
             ({user, projectId} = message);
+            keepSources(message.sources);
             openProject(message);
+            return;
+        case 'extensions':
+            keepSources(message.sources);
+            for (const listener of extensionListeners) listener(message.extensions);
             return;
         case 'run':
             for (const listener of runListeners) listener(message.command, message.value);
@@ -186,6 +199,7 @@ export const createLockedGuest = (page: Window = window): LockedGuest => {
             send({type: 'command', command});
         },
         onRun: listen(runListeners),
+        onExtensions: listen(extensionListeners),
         onSetting: listen(settingListeners),
         onTitle: listen(titleListeners),
         onUser: listen(userListeners),
@@ -194,6 +208,7 @@ export const createLockedGuest = (page: Window = window): LockedGuest => {
         },
         user: () => user,
         projectId: () => projectId,
+        sourceOf: url => sources.get(url) ?? null,
         grantedScopes: () => [...granted],
         askConsent: scopes => askRotur(id => ({id, action: 'consent', scopes})),
         callRotur: (method, args) => askRotur(id => ({id, action: 'call', method, args: JSON.stringify(args)})),

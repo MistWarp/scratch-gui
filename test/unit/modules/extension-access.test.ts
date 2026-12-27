@@ -15,12 +15,15 @@ describe('withheld extensions', () => {
         access.withhold({url: 'b', fromLink: true});
         expect(access.withheld().map(({url}) => url)).toEqual(['a', 'b']);
         expect(listener).toHaveBeenCalledTimes(2);
-        access.beginProject();
+        access.beginProject(({fromLink}) => fromLink);
         expect(access.withheld().map(({url}) => url)).toEqual(['b']);
         access.release('b');
         expect(access.isWithheld('b')).toBe(false);
         access.release('b');
         expect(listener).toHaveBeenCalledTimes(4);
+        access.withhold({url: 'b', fromLink: true});
+        access.beginProject();
+        expect(access.withheld()).toEqual([]);
     });
 
     test('one the project wants is never described as coming from the link', () => {
@@ -30,6 +33,10 @@ describe('withheld extensions', () => {
         expect(access.withheld()).toEqual([{url: 'a', name: 'A', fromLink: false}]);
         access.withhold({url: 'a', fromLink: true});
         expect(access.withheld()).toEqual([{url: 'a', name: 'A', fromLink: false}]);
+        access.withhold({url: 'b', source: 'copy of b'});
+        expect(access.withheld()[1]).toEqual({url: 'b', name: null, fromLink: false, source: 'copy of b'});
+        access.withhold({url: 'a', source: 'copy of a'});
+        expect(access.withheld()[0]).toEqual({url: 'a', name: 'A', fromLink: false, source: 'copy of a'});
     });
 
     test('belongs to one VM', () => {
@@ -86,7 +93,15 @@ describe('choosing an extension where the editor can be locked', () => {
         expect(vm.extensionManager.setProjectCodeAllowed).not.toHaveBeenCalled();
     });
 
-    test('an extension that runs in its own sandbox loads as usual', () => {
+    test('one from an unknown address is held back too, and only where the editor can be locked', () => {
+        const url = 'https://example.com/a.js';
+        const vm = makeVM();
+        expect(chooseExtension(vm, url, {canLock: true, isTrusted: false})).toBe(false);
+        expect(extensionAccess(vm).isWithheld(url)).toBe(true);
+        expect(chooseExtension(makeVM(), url, {isTrusted: false})).toBe(true);
+    });
+
+    test('a reviewed extension loads as usual', () => {
         expect(chooseExtension(makeVM(), 'https://extensions.turbowarp.org/files.js', {canLock: true})).toBe(true);
     });
 });

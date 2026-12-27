@@ -115,6 +115,39 @@ describe('LockedEditorFrame', () => {
         wrapper.unmount();
     });
 
+    test('hands over the saved copies, and extensions that come later once it is open', () => {
+        const vm = makeVM();
+        const editor = lockedEditor(vm);
+        const start = jest.spyOn(editor, 'start');
+        const add = jest.spyOn(editor, 'addExtensions').mockImplementation(() => {});
+        const {subscribe} = editor;
+        const listeners = new Set();
+        jest.spyOn(editor, 'subscribe').mockImplementation(listener => {
+            listeners.add(listener);
+            return subscribe(listener);
+        });
+        const notify = () => listeners.forEach(listener => listener());
+        const access = extensionAccess(vm);
+        const wrapper = mountFrame(vm);
+        act(() => access.withhold({url: 'https://example.com/a.js', source: 'https://api.mistwarp.org/copy'}));
+        expect(start.mock.calls[0][0]).toMatchObject({
+            extensions: ['https://example.com/a.js'],
+            sources: {'https://example.com/a.js': 'https://api.mistwarp.org/copy'}
+        });
+        act(() => access.withhold({url: 'https://example.com/b.js'}));
+        expect(add).not.toHaveBeenCalled();
+        const state = {...editor.getState(), phase: 'open'};
+        jest.spyOn(editor, 'getState').mockReturnValue(state);
+        act(() => notify());
+        expect(add).toHaveBeenCalledWith({extensions: ['https://example.com/b.js'], sources: {}});
+        act(() => access.withhold({url: 'https://example.com/c.js', source: 'https://api.mistwarp.org/c'}));
+        expect(add).toHaveBeenLastCalledWith({
+            extensions: ['https://example.com/c.js'],
+            sources: {'https://example.com/c.js': 'https://api.mistwarp.org/c'}
+        });
+        wrapper.unmount();
+    });
+
     test('locks during a live session too, and leaves the window with the invite link open', () => {
         const windows = ['collaborationModal', 'other'].map(id => ({id, close: jest.fn()}));
         jest.spyOn(WindowManager, 'getAllWindows').mockReturnValue(windows);

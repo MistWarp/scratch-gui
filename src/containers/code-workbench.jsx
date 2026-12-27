@@ -2611,7 +2611,7 @@ class CodeWorkbench extends React.Component {
         }
     }
     loadExtensionFiles (files) {
-        const {dispatch, vm} = this.props;
+        const {dispatch, intl, vm} = this.props;
         if (!files.length) return;
         if (this.props.collaborating) {
             dispatch(showStandardAlert('assetImportError'));
@@ -2619,13 +2619,12 @@ class CodeWorkbench extends React.Component {
         }
         Promise.all(files.map(file => file.text()))
             .then(sources => sources.reduce((chain, source, index) => chain.then(() =>
-                vm.extensionManager.createExtension(source, {unsandboxed: false}).then(ids => {
+                createExtensionFromSource({
+                    vm, dispatch, intl, messages: extensionMessages, source, unsandboxed: false
+                }).then(ids => {
                     for (const id of ids) rememberFileName(id, files[index].name);
                 })), Promise.resolve()))
-            .then(() => {
-                if (vm.runtime && typeof vm.runtime.emitProjectChanged === 'function') vm.runtime.emitProjectChanged();
-                this.handleRefreshEntries();
-            })
+            .then(() => this.handleRefreshEntries())
             .catch(error => {
                 log.error(error);
                 dispatch(showStandardAlert('assetImportError'));

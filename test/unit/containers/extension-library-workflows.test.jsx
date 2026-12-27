@@ -268,7 +268,7 @@ describe('the extension window', () => {
         const {handlers, wrapper} = await openWindow(vm);
         await choose(wrapper, 'Clock');
         await press(wrapper, 'Add to project');
-        expect(extensionAccess(vm).withheld()).toEqual([{url, name: 'Clock', fromLink: false}]);
+        expect(extensionAccess(vm).withheld()).toEqual([{url, name: 'Clock', fromLink: false, isNew: true}]);
         expect(vm.extensionManager.loadExtensionURL).not.toHaveBeenCalled();
         expect(handlers.onRequestClose).toHaveBeenCalled();
     });

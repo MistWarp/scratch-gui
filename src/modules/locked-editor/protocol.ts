@@ -48,12 +48,15 @@ export interface OpenMessage {
     project: ArrayBuffer;
     title: string;
     extensions: string[];
+    show?: string;
+    sources: Record<string, string>;
     projectId: string;
     user: EditorUser;
 }
 
 export type HostMessage = OpenMessage |
     {type: 'run'; command: string; value?: unknown} |
+    {type: 'extensions'; extensions: string[]; sources: Record<string, string>} |
     {type: 'setting'; key: string; value: string | null} |
     {type: 'title'; title: string} |
     {type: 'user'; user: EditorUser} |

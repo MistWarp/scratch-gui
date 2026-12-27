@@ -604,7 +604,10 @@ class CollabService extends Emitter {
             const load = () => {
                 if (!scope) leaveProjectSource(vm);
                 return vm.loadProject(input, {
-                    mwPreserveProjectSource: true, skipGitImport: true, editSessionActive: active
+                    mwPreserveProjectSource: true,
+                    skipGitImport: true,
+                    editSessionActive: active,
+                    ...(scope && {mwSavedProject: String(scope.projectId)})
                 });
             };
             if (this._backedUp) {

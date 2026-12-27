@@ -7,6 +7,7 @@ import {
     manuallyTrustExtension
 } from '../../src/containers/tw-security-manager.jsx';
 import {loadLinkedExtensions} from '../../src/lib/extension-link.js';
+import {hasRotur} from '../../src/lib/rotur/availability.js';
 import {hashExtensionUrl, request} from '../../src/lib/community/api.js';
 import {rememberPlatformProject} from '../../src/lib/community/publish.js';
 import {PROJECT_CODE, extensionAccess} from '../../src/modules/extension-access';
@@ -19,6 +20,8 @@ import {
 jest.mock('../../src/lib/community/api.js', () => ({
     ...jest.requireActual('../../src/lib/community/api.js'), request: jest.fn()
 }));
+
+jest.mock('../../src/lib/rotur/availability.js', () => ({hasRotur: jest.fn(() => true)}));
 
 Object.defineProperty(global, 'crypto', {value: webcrypto, configurable: true});
 Object.defineProperty(global, 'TextEncoder', {value: TextEncoder, configurable: true});
@@ -34,7 +37,7 @@ const openPlatformProject = project => {
     rememberPlatformProject(project);
 };
 
-const install = () => {
+const install = ({isLoading = false} = {}) => {
     const manager = {};
     const vm = {
         runtime: {projectName: 'Project'},
@@ -42,6 +45,7 @@ const install = () => {
         off: () => {},
         extensionManager: {
             securityManager: manager,
+            getExtensionURLs: () => ({}),
             isExtensionLoaded: jest.fn(() => false),
             loadExtensionIdSync: jest.fn(),
             loadExtensionURL: jest.fn(() => Promise.resolve()),
@@ -52,7 +56,7 @@ const install = () => {
     const showModal = jest.fn(async () => false);
     component.acquireModalLock = async () => ({showModal, releaseLock: () => {}});
     component.componentDidMount();
-    component.handleProjectLoading({stage: 'building'});
+    if (!isLoading) component.handleProjectLoading({stage: 'building'});
     const withheld = () => extensionAccess(vm).withheld()
         .map(({url}) => url);
     return {component, manager, showModal, vm, withheld};
@@ -130,11 +134,34 @@ test('only extensions discovered in a platform project use its saved source, wit
     const spriteExtension = 'https://example.com/sprite.js';
     await manager.canLoadExtensionFromProject(spriteExtension, {wholeProject: false});
     expect(await manager.rewriteExtensionURL(spriteExtension)).toBe(spriteExtension);
+    global.fetch.mockRejectedValue(new Error('offline'));
+    expect(await manager.rewriteExtensionURL(CUSTOM)).toMatch(/\/projects\/project-1\/extensions\/[a-f0-9]{64}\/source$/);
     delete global.fetch;
 });
 
+test('the player inside a project page uses the saved source as code, never as an address with a key', async () => {
+    const {origin} = globalThis;
+    Object.defineProperty(globalThis, 'origin', {value: 'null', configurable: true});
+    global.fetch = jest.fn(() => Promise.resolve({ok: true, text: () => Promise.resolve('saved copy')}));
+    try {
+        openPlatformProject({id: 'project-1', projectJsonUrl: 'https://storage.example/project.json?k=secret'});
+        const {manager} = install();
+        await manager.canLoadExtensionFromProject(CUSTOM, WHOLE);
+        expect(await manager.rewriteExtensionURL(CUSTOM)).toBe('data:application/javascript,saved%20copy');
+        global.fetch.mockResolvedValue({ok: false});
+        expect(await manager.rewriteExtensionURL(CUSTOM)).toMatch(/\/extensions\/[a-f0-9]{64}\/source$/);
+        const added = 'https://example.com/added.js';
+        await manager.canLoadExtensionFromProject(added, {});
+        expect(await manager.rewriteExtensionURL(added)).toBe(added);
+    } finally {
+        Object.defineProperty(globalThis, 'origin', {value: origin, configurable: true});
+        delete global.fetch;
+    }
+});
+
 describe('opening a project in the editor', () => {
-    test('nothing it lists asks for anything', async () => {
+    test('where the editor cannot be locked, its extensions keep their sandbox', async () => {
+        hasRotur.mockReturnValue(false);
         const {manager, showModal, withheld} = install();
         for (const url of [CUSTOM, EMBEDDED]) {
             expect(await manager.canLoadExtensionFromProject(url, WHOLE)).toBe(true);
@@ -144,6 +171,7 @@ describe('opening a project in the editor', () => {
         expect(await manager.getSandboxMode(GALLERY)).toBe('unsandboxed');
         expect(withheld()).toEqual([]);
         expect(showModal).not.toHaveBeenCalled();
+        hasRotur.mockReturnValue(true);
     });
 
     test('extensions that run its own code stay off', async () => {
@@ -237,6 +265,7 @@ describe('turning on what was left off', () => {
             url: 'https://example.com/gone.js',
             error: new Error('Failed to load extension script')
         });
+        await new Promise(resolve => setTimeout(resolve));
         expect(withheld()).toEqual([CUSTOM]);
         await component.handleTurnOn({url: CUSTOM});
         expect(await manager.getSandboxMode(CUSTOM)).toBe('unsandboxed');
@@ -244,7 +273,7 @@ describe('turning on what was left off', () => {
     });
 
     test('JavaScript blocks that a link asks for are still offered once the project opens', async () => {
-        const {component, vm} = install();
+        const {component, vm} = install({isLoading: true});
         await loadLinkedExtensions(['patching', EVAL_PLUS], {
             manager: vm.extensionManager,
             onNeedsFullAccess: url => extensionAccess(vm).withhold({url, fromLink: true}),

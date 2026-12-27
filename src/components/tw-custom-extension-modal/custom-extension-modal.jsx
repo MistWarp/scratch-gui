@@ -132,14 +132,16 @@ const CustomExtensionModal = props => (
                 </React.Fragment>
             )}
 
-            <p className={windowStyles.warning}>
-                <FormattedMessage
-                    // eslint-disable-next-line max-len
-                    defaultMessage="Ensure you trust this source with your computer and all your user's computers, this will be loaded unsandboxed"
-                    description="Message that appears in custom extension prompt"
-                    id="tw.customExtensionModal.trusted"
-                />
-            </p>
+            {props.runsLocked ? null : (
+                <p className={windowStyles.warning}>
+                    <FormattedMessage
+                        // eslint-disable-next-line max-len
+                        defaultMessage="Ensure you trust this source with your computer and all your user's computers, this will be loaded unsandboxed"
+                        description="Message that appears in custom extension prompt"
+                        id="tw.customExtensionModal.trusted"
+                    />
+                </p>
+            )}
 
             {props.error && (
                 <p className={windowStyles.error}>
@@ -190,6 +192,7 @@ CustomExtensionModal.propTypes = {
     canLoadExtension: PropTypes.bool.isRequired,
     error: PropTypes.string,
     loading: PropTypes.bool.isRequired,
+    runsLocked: PropTypes.bool,
     type: PropTypes.oneOf(['url', 'file', 'text']).isRequired,
     onSwitchToFile: PropTypes.func.isRequired,
     onSwitchToURL: PropTypes.func.isRequired,

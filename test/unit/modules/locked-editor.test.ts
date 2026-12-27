@@ -71,7 +71,13 @@ const hashOf = (letter: string) => letter.repeat(32);
 const md5 = (data: Uint8Array) => hashOf(String.fromCharCode(data[0] ?? 48));
 
 const user = {id: '1', loggedIn: true, name: 'mist', username: 'mist'};
-const handover = {title: 'Game', extensions: ['mw:project-code'], projectId: 'p1', user};
+const handover = {
+    title: 'Game',
+    extensions: ['mw:project-code'],
+    sources: {'https://example.com/a.js': 'https://api.mistwarp.org/copy'},
+    projectId: 'p1',
+    user
+};
 
 describe('locked editor', () => {
     let vm: jest.Mocked<HostVm>;
@@ -82,6 +88,8 @@ describe('locked editor', () => {
     let framePage: ReturnType<typeof makePage> & {parent: unknown; postMessage: (...args: unknown[]) => void};
     let active: boolean;
     let zipped: ArrayBuffer;
+    let finishImport: () => void;
+    let readSource: jest.MockedFunction<(address: string) => Promise<string | null>>;
     const original = globalThis.MessageChannel;
 
     const bootGuest = (): LockedGuest => createLockedGuest(framePage as unknown as Window);
@@ -116,7 +124,13 @@ describe('locked editor', () => {
             }
         };
         frame = {contentWindow: framePage} as unknown as HTMLIFrameElement;
+        readSource = jest.fn((address: string) => Promise.resolve(`code of ${address}`));
         const fakeVm: unknown = {
+            addSprite: jest.fn(() => new Promise(resolve => {
+                finishImport = () => {
+                    resolve('added');
+                };
+            })),
             addLoadProjectInterceptor: jest.fn((next: typeof interceptor) => {
                 interceptor = next;
                 return () => undefined;
@@ -136,6 +150,7 @@ describe('locked editor', () => {
             md5,
             host: outside as unknown as Window,
             isUserActive: () => active,
+            readSource,
             timeout: 50,
             zip: () => Promise.resolve(zipped)
         });
@@ -383,6 +398,53 @@ describe('locked editor', () => {
         expect(host.getState().phase).toBe('starting');
     });
 
+    test('the project loads the saved copies of its extensions', async () => {
+        const guest = await openProject();
+        expect(guest.sourceOf('https://example.com/a.js')).toBe('code of https://api.mistwarp.org/copy');
+        expect(guest.sourceOf('https://example.com/b.js')).toBeNull();
+        expect(guest.sourceOf('constructor')).toBeNull();
+        expect(JSON.stringify(await guest.project)).not.toContain('"https://api.mistwarp.org');
+    });
+
+    test('a saved copy that cannot be read is left out', async () => {
+        readSource.mockRejectedValue(new Error('offline'));
+        const guest = await openProject();
+        expect(guest.sourceOf('https://example.com/a.js')).toBeNull();
+        expect(host.getState().phase).toBe('open');
+    });
+
+    test('extensions added later arrive with their saved copies', async () => {
+        const guest = await openProject();
+        const listener = jest.fn();
+        guest.onExtensions(listener);
+        host.addExtensions({extensions: ['b.js', 'c.js'], sources: {'b.js': 'https://api.mistwarp.org/b'}});
+        await flush();
+        expect(listener.mock.calls).toEqual([[['b.js', 'c.js']]]);
+        expect(guest.sourceOf('b.js')).toBe('code of https://api.mistwarp.org/b');
+        expect(guest.sourceOf('c.js')).toBeNull();
+    });
+
+    test('nothing is copied while a sprite is still being added', async () => {
+        const imported = vm.addSprite?.('sprite');
+        expect(host.getState().busy).toBe(true);
+        host.start(handover, {});
+        expect(host.getState().phase).toBe('off');
+        finishImport();
+        await expect(imported).resolves.toBe('added');
+        expect(host.getState().busy).toBe(false);
+        host.start(handover, {});
+        expect(host.getState().phase).toBe('starting');
+    });
+
+    test('leaving while the project opens loads it in the page again', async () => {
+        host.start(handover, {});
+        await host.release();
+        expect(vm.loadProject).toHaveBeenCalledWith(zipped, {
+            mwKeepsNewExtensions: true, mwSameProject: true, mwPreserveProjectSource: true, skipGitImport: true
+        });
+        expect(host.getState()).toMatchObject({phase: 'off', held: true});
+    });
+
     test('Rotur calls go to the outer host, which decides', async () => {
         const call = jest.fn(() => Promise.resolve({ok: true}));
         const game = jest.fn(() => Promise.resolve('loaded'));
@@ -607,7 +669,7 @@ describe('locked editor', () => {
             await host.settle();
             expect(ask).not.toHaveBeenCalled();
             vm.saveProjectSb3.mockClear();
-            host.reopen(['other']);
+            host.reopen({extensions: ['other'], sources: {}});
             expect(vm.saveProjectSb3).toHaveBeenCalledTimes(1);
             host.attach(frame);
             const {extensions} = await bootGuest().project;

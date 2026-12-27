@@ -173,7 +173,10 @@ describe('editor URL parameters for class accounts', () => {
                 setFramerate: jest.fn(),
                 setCompilerOptions: jest.fn(),
                 setRuntimeOptions: jest.fn(),
-                extensionManager: {loadExtensionURL: jest.fn()}
+                extensionManager: {
+                    loadExtensionURL: jest.fn(),
+                    securityManager: {canLoadExtensionFromProject: () => Promise.resolve(true)}
+                }
             },
             onSetUsername: jest.fn(),
             onSetCloud: jest.fn(),
