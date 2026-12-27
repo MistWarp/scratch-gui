@@ -93,7 +93,7 @@ const LockedGuest = ({codeMode, dispatch, errors, fullScreen, isShowingProject, 
     useEffect(() => {
         const removeInterceptor = vm.addLoadProjectInterceptor((input, options, next) => {
             if (opened.current && !options?.mwSameProject) throw new Error('Open another project from the File menu.');
-            return next();
+            return guest.load(next);
         });
         const onChanged = () => guest.changed();
         vm.on('PROJECT_CHANGED', onChanged);
