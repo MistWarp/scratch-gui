@@ -251,6 +251,7 @@ class CollabService extends Emitter {
         vm.emitWorkspaceUpdate();
         this._follow.targetShown();
         this.setActivity();
+        if (!this._isReadOnly(session)) await prepare();
         return true;
     }
 

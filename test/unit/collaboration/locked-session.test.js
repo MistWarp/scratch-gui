@@ -69,12 +69,12 @@ const editor = () => {
     return made;
 };
 
-const lock = async page => {
+const lock = async (page, prepare = () => {}) => {
     const frame = editor();
     await frame.vm.loadProject(await page.vm.saveProjectSb3('arraybuffer'));
     const element = {contentWindow: window, addEventListener: () => {}, removeEventListener: () => {}};
     stops.push(page.service.serveFrame(() => element));
-    const joined = await frame.service.joinThroughPage(() => Promise.resolve());
+    const joined = await frame.service.joinThroughPage(async () => prepare(frame.vm));
     return {...frame, joined};
 };
 
@@ -223,4 +223,38 @@ test('someone who joins is asked about JavaScript that the page of the host left
     await until(() => ask.mock.calls.length > 0);
     expect(ask).toHaveBeenCalledWith('builtin:patching');
     expect(person.vm.editingTarget.blocks.getBlock('script')).toBeTruthy();
+});
+
+test('a frame that keeps asking for the whole project gets it at a limited pace', async () => {
+    const page = await host();
+    const frame = await lock(page);
+    const session = frame.service._session;
+    const load = jest.spyOn(session.replica, 'load');
+    for (let round = 0; round < 50; round++) session.link.send('resync');
+    addBlock(page.vm, 'meanwhile');
+    await until(() => frame.vm.editingTarget.blocks.getBlock('meanwhile'));
+    await until(() => text(frame) === text(page));
+    expect(load.mock.calls.length).toBeLessThanOrEqual(2);
+});
+
+test('JavaScript someone adds during the session stays on when their editor locks, for everyone', async () => {
+    const page = await host();
+    const frame = await lock(page, vm => {
+        if (!vm.extensionManager.isExtensionLoaded('patching')) vm.extensionManager.loadExtensionIdSync('patching');
+    });
+    expect(frame.vm.extensionManager.isExtensionLoaded('patching')).toBe(true);
+    addBlock(frame.vm, 'nudge');
+    await until(() => page.service._session.replica.state.extensions.has('patching'));
+});
+
+test('someone who watches does not add extensions to the project', async () => {
+    const page = await host();
+    const watcher = await join(page, false);
+    const frame = await lock(watcher, vm => {
+        if (!vm.extensionManager.isExtensionLoaded('patching')) vm.extensionManager.loadExtensionIdSync('patching');
+    });
+    await wait(30);
+    expect(frame.vm.extensionManager.isExtensionLoaded('patching')).toBe(false);
+    expect(page.service._session.replica.state.extensions.has('patching')).toBe(false);
+    expect(frame.problems).toEqual([]);
 });

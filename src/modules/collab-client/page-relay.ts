@@ -9,6 +9,7 @@ const MOST_WAITING = 10000;
 const LONGEST_PRESENCE = 4000;
 const PRESENCE_WINDOW_MS = 1000;
 const MOST_PRESENCE = 100;
+const START_OVER_MS = 500;
 
 export interface RelayRoom {
     id: string | null;
@@ -45,6 +46,8 @@ export class PageRelay {
     private told = 0;
     private kept = 0;
     private presence = {since: 0, count: 0};
+    private startedOver = -Infinity;
+    private startingOver: ReturnType<typeof setTimeout> | null = null;
 
     constructor (private readonly options: PageRelayOptions) {
         const {send, session} = options;
@@ -132,12 +135,27 @@ export class PageRelay {
     }
 
     startOver (): void {
+        if (this.startingOver) return;
+        const wait = this.startedOver + START_OVER_MS - Date.now();
+        if (wait > 0) {
+            this.startingOver = setTimeout(() => {
+                this.startingOver = null;
+                this.sendProject();
+            }, wait);
+            return;
+        }
+        this.sendProject();
+    }
+
+    private sendProject (): void {
+        this.startedOver = Date.now();
         this.follower.startOver();
         this.told = this.heard;
         this.options.send('project', {snapshot: this.options.session.currentSnapshot(), upTo: this.heard});
     }
 
     private tellChanges (touched: Touched): void {
+        if (this.startingOver) return;
         const edits = this.follower.catchUp(touched);
         if (!edits) {
             this.startOver();
@@ -155,6 +173,7 @@ export class PageRelay {
     }
 
     close (): void {
+        if (this.startingOver) clearTimeout(this.startingOver);
         for (const stop of this.stops) stop();
     }
 }
