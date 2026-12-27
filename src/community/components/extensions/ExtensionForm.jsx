@@ -9,6 +9,7 @@ import {useCommunityIntl} from '../../i18n.jsx';
 import Button from '../ui/Button.jsx';
 import Notice from '../ui/Notice.jsx';
 import SectionHeading from '../ui/SectionHeading.jsx';
+import BannerPicker from './BannerPicker.jsx';
 import styles from './ExtensionForm.module.css';
 
 const EMPTY = {name: '', description: '', blockId: '', version: '1.0', tags: '', homepage: '', notes: '', source: ''};
@@ -27,6 +28,7 @@ const ExtensionForm = ({extension, onSent}) => {
     const {text: communityText} = useCommunityIntl();
     const [fields, setFields] = useState(() => fieldsOf(extension));
     const [fileName, setFileName] = useState('');
+    const [banner, setBanner] = useState(null);
     const [allowance, setAllowance] = useState(null);
     const [sending, setSending] = useState(false);
     const [error, setError] = useState('');
@@ -82,8 +84,12 @@ const ExtensionForm = ({extension, onSent}) => {
         setError('');
         const body = {...fields, tags: splitTags(fields.tags)};
         try {
-            await (extension ? api.submitExtensionVersion(extension.id, body) : api.submitExtension(body));
-            onSent();
+            const sent = await (extension ?
+                api.submitExtensionVersion(extension.id, body) :
+                api.submitExtension(body));
+            const bannerFailed = Boolean(banner) &&
+                await api.setExtensionBanner(sent.extension.id, banner).then(() => false, () => true);
+            onSent({bannerFailed});
         } catch (sendError) {
             setError(sendError.message);
             setSending(false);
@@ -138,6 +144,10 @@ const ExtensionForm = ({extension, onSent}) => {
                 {communityText('Description')}
                 <textarea maxLength="500" minLength="10" required {...field('description')} />
             </label>
+            <BannerPicker
+                image={extension && extension.banner ? extension.image : ''}
+                onPick={setBanner}
+            />
             {extension ? null : (
                 <label>
                     {communityText('Extension ID')}
@@ -181,10 +191,12 @@ const ExtensionForm = ({extension, onSent}) => {
 
 ExtensionForm.propTypes = {
     extension: PropTypes.shape({
+        banner: PropTypes.bool,
         blockId: PropTypes.string,
         description: PropTypes.string,
         homepage: PropTypes.string,
         id: PropTypes.string,
+        image: PropTypes.string,
         name: PropTypes.string,
         tags: PropTypes.arrayOf(PropTypes.string),
         version: PropTypes.string

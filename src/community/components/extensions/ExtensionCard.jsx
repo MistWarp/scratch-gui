@@ -3,6 +3,7 @@ import React from 'react';
 import {Boxes, Heart} from 'lucide-react';
 import {useCommunityIntl} from '../../i18n.jsx';
 import ExtensionCover from '../../../components/extension-cover/extension-cover.jsx';
+import {cardThumbnail} from '../../sized-thumbnail.js';
 import {CardStats, MediaCard, OwnerLink} from '../GameCard.jsx';
 import styles from './ExtensionCard.module.css';
 
@@ -10,7 +11,7 @@ const ExtensionImage = ({extension}) => (extension.image ? (
     <img
         alt=""
         loading="lazy"
-        src={extension.image}
+        src={cardThumbnail(extension.image)}
     />
 ) : <ExtensionCover name={extension.name} />);
 

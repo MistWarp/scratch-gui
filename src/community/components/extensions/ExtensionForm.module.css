@@ -68,6 +68,13 @@
     color: var(--accent-strong);
 }
 
+.banner {
+    width: 120px;
+    aspect-ratio: 2 / 1;
+    border-radius: var(--radius-xs);
+    object-fit: cover;
+}
+
 .fileText {
     display: grid;
     gap: 2px;

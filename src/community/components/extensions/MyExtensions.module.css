@@ -67,10 +67,10 @@
     }
 
     .text {
-        flex-basis: calc(100% - 120px);
+        flex-basis: calc(100% - 180px);
     }
 
-    .actions {
+    .actions:has(> :nth-child(2)) {
         flex-basis: 100%;
     }
 }

@@ -1,11 +1,13 @@
 import PropTypes from 'prop-types';
 import React from 'react';
+import {Check, Heart, Loader2} from 'lucide-react';
 import {injectIntl} from 'react-intl';
 
 import ExtensionCover from '../extension-cover/extension-cover.jsx';
 import {messageText} from '../../lib/libraries/extension-search.js';
 import {storeExtensionVersion} from '../../modules/extension-trust';
 import messages from './messages.js';
+import styles from './extension-window.css';
 
 const itemShape = PropTypes.shape({
     credits: PropTypes.arrayOf(PropTypes.shape({link: PropTypes.string, name: PropTypes.string})),
@@ -58,4 +60,54 @@ const originOf = (entry, intl) => {
     return version ? intl.formatMessage(messages.communityVersion, {version}) : hostOf(entry.url);
 };
 
-export {Cover, entryShape, itemShape, nameOf, originOf, rowShape};
+const optionId = key => `extension-option-${key}`;
+
+const aboutRow = (row, intl, withSource) => {
+    const {entry, item} = row;
+    if (!item) return originOf(entry, intl);
+    const about = messageText(item.description, intl);
+    return withSource ? `${intl.formatMessage(messages[item.source])} · ${about}` : about;
+};
+
+const Mark = injectIntl(({busy, entry, intl, item, name, update}) => {
+    if (busy) {
+        return (
+            <Loader2
+                aria-hidden="true"
+                className={styles.spin}
+                size={18}
+            />
+        );
+    }
+    if (update) return <span className={styles.update}>{intl.formatMessage(messages.updateShort)}</span>;
+    if (entry && entry.status === 'loaded') {
+        return (
+            <span
+                aria-label={intl.formatMessage(messages.added, {name})}
+                className={styles.added}
+                role="img"
+            >
+                <Check
+                    aria-hidden="true"
+                    size={18}
+                />
+            </span>
+        );
+    }
+    if (!item || !item.votes) return null;
+    return (
+        <span
+            aria-label={intl.formatMessage(messages.votes, {count: item.votes})}
+            className={styles.voteCount}
+            role="img"
+        >
+            <Heart
+                aria-hidden="true"
+                size={14}
+            />
+            {item.votes}
+        </span>
+    );
+});
+
+export {Cover, Mark, aboutRow, entryShape, itemShape, nameOf, optionId, originOf, rowShape};

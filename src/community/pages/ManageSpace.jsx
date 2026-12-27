@@ -21,6 +21,7 @@ import {useUser} from '../UserContext.jsx';
 import usePublishableOrgs from '../use-publishable-orgs.js';
 import {isOrgOwned, ownershipMovable} from '../components/OrgLabel.jsx';
 import OrgMoveRow from '../components/OrgMoveRow.jsx';
+import cropImage from '../crop-image.js';
 import useLatest from '../use-latest.js';
 import {formatDateTime} from '../format.js';
 import styles from './Spaces.module.css';
@@ -121,30 +122,6 @@ const spaceConfirmationDetails = (confirmation, space) => {
     }
     return null;
 };
-
-const prepareThumbnail = file => new Promise((resolve, reject) => {
-    const image = new Image();
-    const url = URL.createObjectURL(file);
-    image.onload = () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 640;
-        canvas.height = 480;
-        const scale = Math.max(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight);
-        const width = image.naturalWidth * scale;
-        const height = image.naturalHeight * scale;
-        canvas.getContext('2d').drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
-        URL.revokeObjectURL(url);
-        canvas.toBlob(blob => {
-            if (blob) resolve(blob);
-            else reject(new Error('Could not process this image.'));
-        }, 'image/png');
-    };
-    image.onerror = () => {
-        URL.revokeObjectURL(url);
-        reject(new Error('Could not read this image.'));
-    };
-    image.src = url;
-});
 
 const buildSpacePatch = (form, section, criteriaLocked) => {
     const patch = {
@@ -323,7 +300,7 @@ const ManageSpace = () => {
         setError('');
         setStatus('');
         try {
-            const thumbnail = await prepareThumbnail(file);
+            const thumbnail = await cropImage(file, {width: 640, height: 480});
             await api.setSpaceThumbnail(id, thumbnail);
             if (currentLoadContext.current === context) {
                 await load();

@@ -1,6 +1,7 @@
 import {expect, test} from '@jest/globals';
 import {
-    type CatalogItem, groupRows, itemOfEntry, itemState, loadStoreItems, mistiumItems, turboWarpItems, updateFor
+    type CatalogItem, groupRows, itemOfEntry, itemState, loadStoreItems, mistiumItems, searchRows,
+    turboWarpItems, updateFor
 } from '../../../src/modules/extension-catalog';
 
 const STORE = 'https://api.mistwarp.org/v1/extensions';
@@ -97,12 +98,17 @@ test('the list starts with the project, then goes source by source', async () =>
     expect(groups[2]?.rows.map(({entry}) => entry?.id)).toEqual([undefined, 'usedBlocks', undefined]);
 });
 
-test('a search looks at the listing, or at the loaded extension when there is none', async () => {
-    const items = await store(listing('clock'));
+test('a search puts the best matches first, whatever list they come from', async () => {
+    const items = await store(listing('clock'), listing('alarm-clock', {votes: 9}));
+    const pen = {extensionId: 'pen', source: 'scratch'} as CatalogItem;
     const entries = [loaded('clockBlocks', address('clock', '1.0')), loaded('mine', 'data:text/javascript,1')];
-    const seen: string[] = [];
-    groupRows(items, entries, found => Boolean(seen.push('extensionId' in found ? 'listing' : found.id)));
-    expect(seen).toEqual(['listing', 'mine', 'listing']);
+    const ranks: Record<string, number> = {'clockBlocks': 0, 'mine': 1, 'alarm-clockBlocks': 2, 'pen': -1};
+    const [results, ...others] = searchRows([pen, ...items], entries,
+        found => ranks['extensionId' in found ? found.extensionId : found.id] ?? -1);
+    expect(others).toEqual([]);
+    expect(results?.name).toBe('results');
+    expect(results?.rows.map(({key}) => key)).toEqual(['community:clock', 'project:mine', 'community:alarm-clock']);
+    expect(results?.rows[0]?.entry?.id).toBe('clockBlocks');
 });
 
 test('the state of an extension follows what the project really loaded', async () => {

@@ -63,7 +63,7 @@ import {hasBridge, bridgeFetch} from '../community/embed-bridge.js';
 import {projectCloudServer} from '../../modules/cloud-server';
 import {isLockedPage} from '../../modules/extension-trust';
 import {playerSoundsFromParam, readPlayerSounds} from '../../modules/player-sounds';
-import {lockedGuest} from '../locked-editor.js';
+import {isExtensionPreview, lockedGuest} from '../locked-editor.js';
 import {cachedFetchBuffer} from '../community/cached-fetch.js';
 import {createStarterProject, getStarter} from '../starter-projects.js';
 import defaultProjectData from '../default-project/project-data.js';
@@ -355,7 +355,7 @@ const ProjectFetcherHOC = function (WrappedComponent) {
             let sourceProvidesHistory = false;
             let scratchOrigin = null;
             let openedFrom = null;
-            if (lockedGuest()) {
+            if (lockedGuest() && !isExtensionPreview()) {
                 assetPromise = lockedGuest().project.then(({project, title}) => ({data: project, title}));
             } else if (hashProjectId || platformProject) {
                 sourceProvidesHistory = true;

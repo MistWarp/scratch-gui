@@ -1,8 +1,8 @@
 import {afterEach, beforeEach, describe, expect, jest, test} from '@jest/globals';
 
 import {
-    createLockedEditorHost, createLockedGuest, guestSettings, lockedEditorAddress, nameWithSettings,
-    readSharedSettings, STAYED_IN_PROJECT,
+    connectPreview, createLockedEditorHost, createLockedGuest, guestSettings, lockedEditorAddress, nameWithSettings,
+    previewSettings, readSharedSettings, STAYED_IN_PROJECT,
     type HostVm, type LockedEditorHost, type LockedGuest, type ProjectFiles
 } from '../../../src/modules/locked-editor';
 
@@ -129,6 +129,46 @@ describe('locked editor', () => {
 
     afterEach(() => {
         globalThis.MessageChannel = original;
+    });
+
+    test('a preview opens one extension without an account, and answers for a missing one', async () => {
+        const onPhase = jest.fn();
+        const stop = connectPreview(frame, 'https://example.com/a.js', onPhase, outside as unknown as Window);
+        const guest = bootGuest();
+        await flush();
+        const {extensions, user: nobody} = await guest.project;
+        expect(extensions).toEqual(['https://example.com/a.js']);
+        expect(nobody).toMatchObject({loggedIn: false, name: '', username: ''});
+        guest.opened();
+        await flush();
+        expect(onPhase).toHaveBeenLastCalledWith('open', '');
+        guest.failed(new Error('No blocks'));
+        await flush();
+        expect(onPhase).toHaveBeenLastCalledWith('failed', expect.stringContaining('No blocks'));
+        stop();
+    });
+
+    test('a preview that reloads itself counts as failed, and other windows are ignored', async () => {
+        const onPhase = jest.fn();
+        const stop = connectPreview(frame, 'https://example.com/a.js', onPhase, outside as unknown as Window);
+        outside.dispatch({data: {type: 'mw:locked-editor-ready'}, source: {}});
+        bootGuest();
+        await flush();
+        expect(onPhase).not.toHaveBeenCalled();
+        bootGuest();
+        await flush();
+        expect(onPhase).toHaveBeenCalledWith('failed', '');
+        stop();
+    });
+
+    test('a preview gets the look and language of the site and nothing else', () => {
+        const stored: Record<string, string> = {
+            'mw:rotur-token': 'secret', 'tw:addons': '{}', 'tw:language': 'de', 'tw:theme': 'dark'
+        };
+        const settings = previewSettings({readString: key => stored[key] ?? null});
+        expect(settings).toMatchObject({'tw:language': 'de', 'tw:theme': 'dark'});
+        expect(settings).not.toHaveProperty(['mw:rotur-token']);
+        expect(settings).not.toHaveProperty(['tw:addons']);
     });
 
     test('hands the project over and runs commands inside', async () => {
