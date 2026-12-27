@@ -324,7 +324,7 @@ const zipProject = ({projectJson, assets}) => {
     return zip.generateAsync({type: 'uint8array'});
 };
 
-const buildSb3FromFractchTree = async ({fs, dir, onProgress} = {}) => {
+const buildSb3FromFractchTree = async ({fs, dir, onProgress, meta = {}} = {}) => {
     if (!fs || !dir) {
         throw new Error('Invalid filesystem or directory');
     }
@@ -335,7 +335,8 @@ const buildSb3FromFractchTree = async ({fs, dir, onProgress} = {}) => {
     if (typeof onProgress === 'function') {
         onProgress({phase: 'pack', message: 'Compressing project…', completed: 1, total: 1});
     }
-    return zipProject(built);
+    const projectJson = {...built.projectJson, meta: {...built.projectJson.meta, ...meta}};
+    return zipProject({...built, projectJson});
 };
 
 export {

@@ -26,6 +26,7 @@ import {
 import {
     buildSb3FromFractchTree, projectFilesFromSb3, worktreeAssetPaths, writeProjectToFractchTree
 } from './fractch-tree.js';
+import {metaFromSavedCloud} from '../../modules/cloud-server';
 import {buildWorktreeDelta, validBranchName} from '../../modules/project-history';
 import {getMistWarpAuthor} from '../rotur/identity.js';
 import {appendUnifiedHunks} from './unified-diff.js';
@@ -373,7 +374,7 @@ const currentRepoMeta = async ({dir, baseHead = '', baseHistory = null}) => {
 
 const exportCurrentMwp = async (metadata, {
     baseHead = '', includeWorktree = false, assumeBaseKnown = false, baseHistory = null, knownBaseHeads = [],
-    worktreeAssetRefs = null, compact = false, cloud = false, completeRefs = false, dir = REPO_DIR
+    worktreeAssetRefs = null, compact = false, cloud = false, completeRefs = false, savedCloud = null, dir = REPO_DIR
 } = {}) => {
     const repo = await currentRepoMeta({
         dir,
@@ -421,6 +422,7 @@ const exportCurrentMwp = async (metadata, {
         version: report.omittedBlobs ? MWP_COMPACT_VERSION : MWP_VERSION,
         ...(report.omittedBlobs ? {worktreeBlobs: true} : {}),
         createdWith: 'MistWarp',
+        ...(savedCloud && !cloud ? {savedCloud} : {}),
         projectId: metadata.projectId || null,
         remixParent: metadata.remixParent || null,
         baseCommit: metadata.baseCommit || null,
@@ -450,7 +452,7 @@ const packageMwp = async ({
     vm, sb3Files, projectId, remixParent, baseCommit, remoteHead, branch = 'main', additionalParents = [],
     message = 'Save project', commitChanges = true, requireChanges = false, baseHistory = null,
     referenceStoredAssets = false, allowLoss = true, compact = false, cloud = false, completeRefs = false,
-    dir = REPO_DIR, onRollback, savedHeads = []
+    dir = REPO_DIR, onRollback, savedHeads = [], savedCloud = null
 }) => {
     // Cloud history records the Rotur account. A save to the user's computer
     // uploads nothing, so it falls back to the local author when signed out.
@@ -521,7 +523,8 @@ const packageMwp = async ({
             knownBaseHeads: shallowBase ? [...additionalParents, ...savedHeads] : savedHeads,
             worktreeAssetRefs: referenceStoredAssets && !commitChanges && remoteHead && sb3Files ?
                 await worktreeAssetPaths(sb3Files) : null,
-            compact
+            compact,
+            savedCloud
         }
     );
 };
@@ -592,14 +595,16 @@ const createMwp = async options => {
     }
 };
 
-const buildSb3FromCurrentRepo = async () => {
+const buildSb3FromCurrentRepo = async ({savedCloud} = {}) => {
     try {
         const legacySnapshot = await readWorktreeFile('project.sb3');
         return new Blob([legacySnapshot], {type: 'application/x.scratch.sb3'});
     } catch (e) {
         // API-generated baseline histories use the legacy binary snapshot.
     }
-    const bytes = await buildSb3FromFractchTree({fs: getFs().promises, dir: REPO_DIR});
+    const bytes = await buildSb3FromFractchTree({
+        fs: getFs().promises, dir: REPO_DIR, meta: metaFromSavedCloud(savedCloud)
+    });
     return new Blob([bytes], {type: 'application/x.scratch.sb3'});
 };
 
