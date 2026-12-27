@@ -154,6 +154,14 @@ export const createPause = (): () => Promise<void> => {
     };
 };
 
+export const createTurns = (): () => Promise<void> => {
+    let last = Promise.resolve();
+    return () => {
+        last = last.then(nextTurn);
+        return last;
+    };
+};
+
 interface DeltaReader {
     read: (chunk: Uint8Array) => void;
     target: () => number;

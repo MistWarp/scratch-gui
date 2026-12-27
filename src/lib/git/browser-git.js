@@ -26,7 +26,7 @@ import {
 import {GIT_DATABASE} from '../../modules/project-data';
 import {
     HISTORY_LIMIT_CODE, MAX_MWP_UNCOMPRESSED_BYTES, checkBranchCount, createHistoryCheck, createHistoryMeasure,
-    createPause, readEntry
+    createPause, createTurns, readEntry
 } from '../../modules/project-file';
 import {keepingCloudIdentity} from '../../modules/cloud-server';
 import {projectSession} from '../../modules/project-session';
@@ -276,6 +276,8 @@ const deleteOrphanWorkspaces = async current => {
     }
 };
 
+const LOOSE_OBJECT = /\/objects\/[0-9a-f]{2}\/[0-9a-f]{38}$/;
+
 const getFs = () => {
     if (!fsSingleton) {
         // Each page owns a separate database, held by a Web Lock while the page is open.
@@ -320,10 +322,11 @@ const getFs = () => {
         ready.catch(() => {});
         // Git and the editor only see methods that wait for the workspace to be ready.
         const pause = createPause();
+        const takeTurn = createTurns();
         next.promises = new Proxy(next.promises, {
             get: (target, property) => (typeof target[property] === 'function' ?
                 async (...args) => {
-                    await pause();
+                    await (property === 'readFile' && LOOSE_OBJECT.test(args[0]) ? takeTurn() : pause());
                     return (await ready)[property](...args);
                 } :
                 target[property])
