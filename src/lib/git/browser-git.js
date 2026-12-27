@@ -319,9 +319,13 @@ const getFs = () => {
         // Reads below still reject on copy failure, even if nobody has requested one yet.
         ready.catch(() => {});
         // Git and the editor only see methods that wait for the workspace to be ready.
+        const pause = createPause();
         next.promises = new Proxy(next.promises, {
             get: (target, property) => (typeof target[property] === 'function' ?
-                async (...args) => (await ready)[property](...args) :
+                async (...args) => {
+                    await pause();
+                    return (await ready)[property](...args);
+                } :
                 target[property])
         });
         fsSingleton = next;
