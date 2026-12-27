@@ -4,9 +4,10 @@ import {leaveProjectSource} from '../../modules/project-session';
 import {getActiveWorkspace, getScratchBlocks, onActiveWorkspace} from '../../modules/blocks-registry';
 import {local as localStore} from '../../modules/storage';
 import {
-    adoptBase, baseTargets, captureBase, FrameSession, localAsset, PageRelay, Session, VmBridge, WorkspaceView,
-    zipBase, NO_EXTENSION_URL
+    adoptBase, baseTargets, captureBase, FrameSession, liveValues, localAsset, PageRelay, restoreValues, Session,
+    VmBridge, WorkspaceView, zipBase, NO_EXTENSION_URL
 } from '../../modules/collab-client';
+import {PROJECT_CODE, extensionAccess} from '../../modules/extension-access';
 import {createFrameGuest, createFrameHost} from '../../modules/frame-link';
 import {loadSession, refreshSession} from '../community/api.js';
 import Emitter from './emitter.js';
@@ -25,6 +26,7 @@ const MAX_OWNED_ROOMS = 20;
 const EDIT_ERROR_REPEAT_MS = 4000;
 const SKIPPED_NOTICE_MS = 1000;
 const ACTIVITY_MS = 5000;
+const ASSET_TOO_LARGE = 'A costume or sound is too large to share, so other people cannot see it.';
 const FRAME_LINK = 'mw:live-session';
 
 const EDIT_REFUSED = {
@@ -184,8 +186,7 @@ class CollabService extends Emitter {
             authorization,
             rebuild: () => this._captureBase(),
             localAsset: id => localAsset(this.vm, id) || this._baseAssets.get(id) || null,
-            onAssetTooLarge: () => this._reportEditError(
-                'A costume or sound is too large to share, so other people cannot see it.')
+            onAssetTooLarge: () => this._reportEditError(ASSET_TOO_LARGE)
         };
         if (this.handle) options.handle = this.handle;
         if (this.scope) options.scope = {projectId: String(this.scope.projectId), branch: this.scope.branch};
@@ -209,7 +210,8 @@ class CollabService extends Emitter {
             session,
             view,
             isReadOnly: () => this._isReadOnly(session),
-            loadExtension: (id, record) => this._loadExtension(id, record)
+            loadExtension: (id, record) => this._loadExtension(id, record),
+            onExtensionRemoved: id => this._forgetExtension(id)
         });
         this._setupPresence(session);
         this._attachWorkspace(getActiveWorkspace());
@@ -244,6 +246,7 @@ class CollabService extends Emitter {
         });
         adoptBase(vm, project, null);
         this._resumeBridge();
+        restoreValues(vm, project.values);
         this.isConnected = true;
         this.emit('connected-to-host');
         this._frameRoomChanged();
@@ -261,6 +264,10 @@ class CollabService extends Emitter {
         this.emit('users-updated', {users: this.getConnectedUsers()});
     }
 
+    shareLatestEdits () {
+        if (this._bridge) this._bridge.finish();
+    }
+
     _isShared () {
         return Boolean(this._session && this._admitted && this._bridge && !this._bridge.isSuspended);
     }
@@ -273,8 +280,11 @@ class CollabService extends Emitter {
     }
 
     serveFrame (frame) {
+        const editor = lockedEditor(this.vm);
         let relay = null;
+        let joins = 0;
         const stop = () => {
+            joins++;
             if (!relay) return;
             relay.close();
             if (this._relay === relay) this._relay = null;
@@ -294,10 +304,17 @@ class CollabService extends Emitter {
                 file: id => (relay ? relay.file(id) : Promise.reject(new Error('The live session ended'))),
                 join: async () => {
                     stop();
-                    if (!await this._shared()) return null;
+                    const join = joins;
+                    const wasLive = Boolean(this._session && this._admitted);
+                    const isShared = await this._shared();
+                    if (join !== joins) throw new Error('This editor closed');
+                    if (!isShared) {
+                        if (wasLive) editor.restart();
+                        return null;
+                    }
                     relay = this._createRelay(link);
                     this._relay = relay;
-                    lockedEditor(this.vm).setMirrored(true);
+                    editor.setMirrored(true);
                     return relay.project;
                 }
             },
@@ -306,8 +323,9 @@ class CollabService extends Emitter {
         const end = () => {
             if (!relay) return;
             stop();
-            lockedEditor(this.vm).setMirrored(false);
+            editor.setMirrored(false);
             link.send('ended');
+            queueMicrotask(editor.restart);
         };
         this._frames.add(end);
         return () => {
@@ -327,8 +345,10 @@ class CollabService extends Emitter {
                 if (!this._baseAssets.has(id)) this._baseAssets.set(id, bytes);
             },
             onReadOnly: () => this._reportEditError(EDIT_REFUSED.watching),
+            onTooLarge: () => this._reportEditError(ASSET_TOO_LARGE),
             send: link.send,
-            targets: () => baseTargets(this.vm)
+            targets: () => baseTargets(this.vm),
+            values: () => liveValues(this.vm)
         });
     }
 
@@ -509,6 +529,13 @@ class CollabService extends Emitter {
         }
     }
 
+    _forgetExtension (id) {
+        const manager = this.vm.extensionManager;
+        const url = id === 'patching' ? PROJECT_CODE : manager.getExtensionURLs()[id];
+        if (manager.isExtensionUnloaded(id)) manager.forgetProjectExtension(id);
+        if (url) extensionAccess(this.vm).release(url);
+    }
+
     async _refuseSharedCode () {
         const manager = this.vm.extensionManager;
         try {
@@ -582,9 +609,31 @@ class CollabService extends Emitter {
 
     _watchProjectLoads () {
         if (this._stopWatchingLoads) return;
-        this._stopWatchingLoads = this.vm.addLoadProjectInterceptor((input, options, next) => (
-            this._ownLoads > 0 || !this.isConnected ? next() : this._onOtherProjectLoad(next)
-        ));
+        this._stopWatchingLoads = this.vm.addLoadProjectInterceptor((input, options, next) => {
+            if (this._ownLoads > 0 || !this.isConnected) return next();
+            return options?.mwFromLockedEditor ? this._bringOut(next) : this._onOtherProjectLoad(next);
+        });
+    }
+
+    async _bringOut (load) {
+        const {vm, _loadToken: token, _session: session} = this;
+        if (!this._isShared()) return load();
+        const targets = baseTargets(vm);
+        const editing = vm.editingTarget ? vm.editingTarget.id : null;
+        this._bridge.suspend();
+        try {
+            return await load();
+        } finally {
+            await this._refuseSharedCode();
+            if (this._session === session && this._loadToken === token) {
+                adoptBase(vm, {snapshot: session.currentSnapshot(), targets}, editing);
+                const values = liveValues(vm);
+                this._resumeBridge();
+                restoreValues(vm, values);
+                vm.emitTargetsUpdate(false);
+                vm.emitWorkspaceUpdate();
+            }
+        }
     }
 
     async _onOtherProjectLoad (load) {
@@ -619,6 +668,7 @@ class CollabService extends Emitter {
     _teardown () {
         this.isConnected = false;
         for (const end of this._frames) end();
+        this._relay = null;
         this._returnToLockedEditor();
         const wasViewer = this.isViewer;
         this.isViewer = false;

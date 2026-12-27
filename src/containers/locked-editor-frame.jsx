@@ -331,8 +331,8 @@ const LockedEditorFrame = props => {
 
     const handleReopen = useCallback(() => {
         setName(nameWithSettings(readSharedSettings(local)));
-        editor.reopen();
-    }, [editor]);
+        editor.reopen(withheld.map(({url}) => url));
+    }, [editor, withheld]);
 
     if (isWaitingForDrafts) {
         return (

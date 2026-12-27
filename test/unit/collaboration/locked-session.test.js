@@ -1,6 +1,8 @@
 import {CollabService} from '../../../src/lib/collaboration';
 import {addBlock, assetServer, makeVM, until, wait} from '../../fixtures/collab-editors';
 import {World} from '../../fixtures/collab-world';
+import {lockedEditor} from '../../../src/lib/locked-editor';
+import {PROJECT_CODE, extensionAccess} from '../../../src/modules/extension-access';
 
 jest.mock('../../../src/lib/api/restore-points', () => ({
     createRestorePoint: jest.fn(() => Promise.resolve()),
@@ -69,13 +71,15 @@ const editor = () => {
     return made;
 };
 
+const element = {contentWindow: window, addEventListener: () => {}, removeEventListener: () => {}};
+
 const lock = async (page, prepare = () => {}) => {
     const frame = editor();
     await frame.vm.loadProject(await page.vm.saveProjectSb3('arraybuffer'));
-    const element = {contentWindow: window, addEventListener: () => {}, removeEventListener: () => {}};
-    stops.push(page.service.serveFrame(() => element));
+    const close = page.service.serveFrame(() => element);
+    stops.push(close);
     const joined = await frame.service.joinThroughPage(async () => prepare(frame.vm));
-    return {...frame, joined};
+    return {...frame, close, joined};
 };
 
 const host = async () => {
@@ -257,4 +261,92 @@ test('someone who watches does not add extensions to the project', async () => {
     expect(frame.vm.extensionManager.isExtensionLoaded('patching')).toBe(false);
     expect(page.service._session.replica.state.extensions.has('patching')).toBe(false);
     expect(frame.problems).toEqual([]);
+});
+
+const loadPatching = vm => {
+    if (!vm.extensionManager.isExtensionLoaded('patching')) vm.extensionManager.loadExtensionIdSync('patching');
+};
+
+test('an extension someone removes does not come back with the next frame', async () => {
+    const page = await host();
+    extensionAccess(page.vm).withhold({url: PROJECT_CODE});
+    const frame = await lock(page, loadPatching);
+    const shared = () => page.service._session.replica.state.extensions.has('patching');
+    addBlock(frame.vm, 'nudge');
+    await until(shared);
+    await frame.vm.extensionManager.removeExtension('patching');
+    addBlock(frame.vm, 'again');
+    await until(() => !shared());
+    expect(extensionAccess(page.vm).isWithheld(PROJECT_CODE)).toBe(false);
+});
+
+test('a frame that goes away while it waits for the project gets no relay', async () => {
+    const page = await host();
+    page.service._bridge.suspend();
+    const close = page.service.serveFrame(() => element);
+    const frame = editor();
+    const joined = frame.service.joinThroughPage(() => Promise.resolve());
+    await wait(20);
+    close();
+    page.service._resumeBridge();
+    expect(await joined).toBe(false);
+    await wait(20);
+    expect(page.service._relay).toBe(null);
+});
+
+test('a frame that is still opening when the session ends starts over', async () => {
+    const page = await host();
+    const restart = jest.spyOn(lockedEditor(page.vm), 'restart');
+    let finish;
+    const frame = lock(page, () => new Promise(resolve => {
+        finish = resolve;
+    }));
+    await until(() => finish);
+    page.service.disconnect();
+    await wait(10);
+    finish();
+    expect((await frame).joined).toBe(false);
+    expect(restart).toHaveBeenCalledTimes(1);
+});
+
+test('values that running the project changed go in and out of the frame, and are not shared', async () => {
+    const page = await host();
+    page.vm.runtime.targets[0].createVariable('score', 'score', '');
+    page.vm.setVariableValue(page.vm.runtime.targets[0].id, 'score', 1);
+    const friend = await join(page);
+    const score = ({vm}) => vm.runtime.getTargetForStage().lookupVariableById('score');
+    await until(() => score(friend) && score(friend).value === 1);
+    score(page).value = 5;
+    const frame = await lock(page);
+    expect(score(frame).value).toBe(5);
+    score(frame).value = 9;
+    const [{id}] = page.vm.runtime.targets;
+    const load = page.vm.loadProject(await frame.vm.saveProjectSb3('arraybuffer'), {
+        mwSameProject: true, mwPreserveProjectSource: true, mwFromLockedEditor: true, skipGitImport: true
+    });
+    frame.close();
+    await load;
+    expect(score(page).value).toBe(9);
+    expect(page.vm.runtime.getTargetForStage().id).toBe(id);
+    expect(page.service.isConnected).toBe(true);
+    addBlock(page.vm, 'later');
+    await until(() => friend.vm.runtime.targets.some(({blocks}) => blocks.getBlock('later')));
+    expect(score(friend).value).toBe(1);
+    expect(friend.problems).toEqual([]);
+});
+
+test('the same file counts once, and files over the limit are reported', async () => {
+    const page = await host();
+    const frame = await lock(page);
+    const {link} = frame.service._session;
+    const relay = page.service._relay;
+    const id = letter => `${letter.repeat(32)}.png`;
+    for (let round = 0; round < 3; round++) link.send('file', {id: id('a'), bytes: new Uint8Array(1000)});
+    await until(() => relay.kept > 0);
+    await wait(10);
+    expect(relay.kept).toBe(1000);
+    relay.kept = 400 * 1024 * 1024;
+    link.send('file', {id: id('b'), bytes: new Uint8Array(1000)});
+    await until(() => page.problems.length);
+    expect(page.problems[0].error).toContain('too large to share');
 });

@@ -42,6 +42,7 @@ export interface BridgeOptions {
     view: WorkspaceView;
     isReadOnly: () => boolean;
     loadExtension: (id: string, record: JsonRecord) => Promise<boolean>;
+    onExtensionRemoved?: (id: string) => void;
 }
 
 interface Dirty {
@@ -151,12 +152,15 @@ export class VmBridge {
         }, SWEEP_MS);
     }
 
+    finish (): void {
+        if (!this.active) return;
+        this.options.view.finishEvents();
+        this.flush();
+    }
+
     close (): void {
         if (this.closed) return;
-        if (!this.suspended) {
-            this.options.view.finishEvents();
-            this.flush();
-        }
+        this.finish();
         this.closed = true;
         this.suspended = true;
         this.stopListening();
@@ -511,6 +515,7 @@ export class VmBridge {
         const isLoaded = vm.extensionManager._loadedExtensions.has(id);
         if (!record) {
             this.refusedExtensions.delete(id);
+            this.options.onExtensionRemoved?.(id);
             if (!isLoaded || !this.extensions.delete(id)) return;
             vm.editingCommands.extensions.removeExtension?.(id);
             view.redrawEverything();

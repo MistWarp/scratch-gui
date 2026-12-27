@@ -97,6 +97,7 @@ const LockedGuest = ({codeMode, dispatch, errors, fullScreen, isShowingProject, 
         vm.on('PROJECT_CHANGED', onChanged);
         guest.onCollect(async () => {
             flushBlockly(vm);
+            CollaborationService.getInstance().shareLatestEdits();
             const [picture] = await Promise.all([takePicture(vm), saveKeptData()]);
             return {files: vm.saveProjectSb3DontZip(), picture};
         });

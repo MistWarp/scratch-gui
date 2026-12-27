@@ -2,6 +2,7 @@ import {hashOf, isEditList, type JsonRecord, type ProjectSnapshot, type Touched}
 import {ASSET_ID, type BaseTarget, type CollabRole, type CollabUser} from '../collab-protocol';
 import {StateFollower} from './follow';
 import type {Session} from './session';
+import type {LiveValues} from './vm-state';
 
 const LARGEST_FILE = 100 * 1024 * 1024;
 const MOST_KEPT = 400 * 1024 * 1024;
@@ -23,6 +24,7 @@ export interface RelayProject {
     room: RelayRoom;
     snapshot: ProjectSnapshot;
     targets: BaseTarget[];
+    values: LiveValues;
 }
 
 export interface PageRelayOptions {
@@ -31,8 +33,10 @@ export interface PageRelayOptions {
     isViewer: boolean;
     keepFile: (id: string, bytes: Uint8Array) => void;
     onReadOnly: () => void;
+    onTooLarge: () => void;
     send: (type: string, value: unknown) => void;
     targets: () => BaseTarget[];
+    values: () => LiveValues;
 }
 
 type Loose = Record<string, unknown>;
@@ -45,6 +49,7 @@ export class PageRelay {
     private heard = 0;
     private told = 0;
     private kept = 0;
+    private readonly files = new Set<string>();
     private presence = {since: 0, count: 0};
     private startedOver = -Infinity;
     private startingOver: ReturnType<typeof setTimeout> | null = null;
@@ -74,7 +79,8 @@ export class PageRelay {
         return {
             room: this.room,
             snapshot: this.options.session.currentSnapshot(),
-            targets: this.options.targets()
+            targets: this.options.targets(),
+            values: this.options.values()
         };
     }
 
@@ -109,11 +115,16 @@ export class PageRelay {
     }
 
     takeFile (value: unknown): void {
-        const {bytes, id} = loose(value);
-        if (typeof id !== 'string' || !ASSET_ID.test(id) || !(bytes instanceof Uint8Array)) return;
-        if (!this.options.canEdit() || bytes.byteLength > LARGEST_FILE) return;
+        const {bytes: view, id} = loose(value);
+        if (typeof id !== 'string' || !ASSET_ID.test(id) || !ArrayBuffer.isView(view)) return;
+        if (!this.options.canEdit() || this.files.has(id)) return;
+        if (view.byteLength > LARGEST_FILE || this.kept + view.byteLength > MOST_KEPT) {
+            this.options.onTooLarge();
+            return;
+        }
+        const bytes = new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
+        this.files.add(id);
         this.kept += bytes.byteLength;
-        if (this.kept > MOST_KEPT) return;
         this.options.keepFile(id, bytes);
         this.options.session.assets.provide(id, bytes);
     }

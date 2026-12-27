@@ -53,7 +53,8 @@ export interface LockedEditorHost {
     isLocked: () => boolean;
     start: (handover: Handover, settings: Settings) => void;
     attach: (frame: HTMLIFrameElement) => () => void;
-    reopen: () => void;
+    reopen: (extensions?: string[]) => void;
+    restart: () => void;
     run: (command: string, value?: unknown) => boolean;
     syncSettings: (settings: Settings) => void;
     setTitle: (title: string) => void;
@@ -110,6 +111,7 @@ export const createLockedEditorHost = ({
     let askAboutOldCopy: AskAboutOldCopy | null = null;
     let isAsking = false;
     let isMirrored = false;
+    let hasJoined = false;
     let loadsStarted = 0;
     let requests = 0;
     let roturRequests = 0;
@@ -148,8 +150,15 @@ export const createLockedEditorHost = ({
         update({...off, ...change});
     };
 
+    const useOuterCopy = () => {
+        collected = null;
+        picture = null;
+        copiedAt = Date.now();
+    };
+
     const halt = () => {
         disconnect();
+        if (isMirrored) useOuterCopy();
         update({phase: 'stopped', guest: EMPTY_GUEST_STATE});
     };
 
@@ -184,7 +193,9 @@ export const createLockedEditorHost = ({
         if (!message) return;
         switch (message.type) {
         case 'opened':
-            if (state.phase === 'starting') update({phase: 'open'});
+            if (state.phase !== 'starting') return;
+            if (!hasJoined) isMirrored = false;
+            update({phase: 'open'});
             return;
         case 'failed':
             halt();
@@ -237,13 +248,9 @@ export const createLockedEditorHost = ({
         if (port) send({type: 'open', project, ...handover});
     };
 
-    const start = (next: Handover, nextSettings: Settings) => {
-        if (state.phase !== 'off' || state.busy || state.held) return;
-        vm.stopAll();
-        handover = next;
-        settings = nextSettings;
-        known = vm.saveProjectSb3DontZip();
-        copiedAt = Date.now();
+    const openNext = () => {
+        project = null;
+        hasJoined = false;
         const generation = state.generation + 1;
         update({phase: 'starting', generation});
         begin(generation).catch(() => {
@@ -251,14 +258,26 @@ export const createLockedEditorHost = ({
         });
     };
 
-    const reopen = () => {
+    const start = (next: Handover, nextSettings: Settings) => {
+        if (state.phase !== 'off' || state.busy || state.held) return;
+        vm.stopAll();
+        handover = next;
+        settings = nextSettings;
+        known = vm.saveProjectSb3DontZip();
+        copiedAt = Date.now();
+        openNext();
+    };
+
+    const reopen = (extensions?: string[]) => {
         if (state.phase !== 'stopped' || !handover) return;
-        project = null;
-        const generation = state.generation + 1;
-        update({phase: 'starting', generation});
-        begin(generation).catch(() => {
-            if (state.generation === generation) halt();
-        });
+        if (extensions) handover = {...handover, extensions};
+        openNext();
+    };
+
+    const restart = () => {
+        if (state.phase !== 'starting' || !handover) return;
+        disconnect();
+        openNext();
     };
 
     const attach = (frame: HTMLIFrameElement) => {
@@ -276,9 +295,7 @@ export const createLockedEditorHost = ({
         };
     };
 
-    const refresh = async () => {
-        if (state.phase !== 'open') return;
-        const {generation} = state;
+    const collect = async (generation: number) => {
         const id = ++requests;
         const answer = await new Promise<Parameters<Waiting['resolve']>[0]>((resolve, reject) => {
             const timer = setTimeout(() => {
@@ -299,6 +316,17 @@ export const createLockedEditorHost = ({
         known = {...known, ...files};
         copiedAt = Date.now();
         ({picture} = answer);
+    };
+
+    const refresh = async () => {
+        if (state.phase !== 'open') return;
+        const {generation} = state;
+        try {
+            await collect(generation);
+        } catch (error) {
+            if (!isMirrored || state.generation !== generation) throw error;
+            useOuterCopy();
+        }
         for (const listener of refreshListeners) listener();
     };
 
@@ -325,6 +353,7 @@ export const createLockedEditorHost = ({
                 if (!askAboutOldCopy) throw error;
             }
         }
+        if (isMirrored) return;
         await askOnce(generation);
         if (isSame() && state.phase === 'open') halt();
     };
@@ -362,11 +391,8 @@ export const createLockedEditorHost = ({
         const letGo = () => {
             setHeld(false);
         };
-        if (isMirrored) {
-            stop({held: true});
-            return letGo;
-        }
         if (state.phase !== 'off') await refresh();
+        const isOuterCurrent = isMirrored;
         const latest = collected && await zip(collected);
         if (state.phase === 'off' || loadsStarted !== loadsBefore) {
             setHeld(true);
@@ -377,12 +403,16 @@ export const createLockedEditorHost = ({
         try {
             if (latest) {
                 await vm.loadProject(latest, {
-                    mwSameProject: true, mwPreserveProjectSource: true, skipGitImport: true
+                    mwSameProject: true, mwPreserveProjectSource: true, mwFromLockedEditor: true, skipGitImport: true
                 });
             } else {
                 stop();
             }
         } catch (error) {
+            if (loadsStarted <= loadsBefore + 1 && isOuterCurrent) {
+                stop({held: true});
+                return letGo;
+            }
             if (loadsStarted > loadsBefore + 1) letGo();
             else goBack();
             throw error;
@@ -427,6 +457,7 @@ export const createLockedEditorHost = ({
         start,
         attach,
         reopen,
+        restart,
         run: (command, value) => {
             if (state.phase === 'off') return false;
             if (state.phase === 'open') send({type: 'run', command, value});
@@ -472,6 +503,8 @@ export const createLockedEditorHost = ({
         release,
         setMirrored: value => {
             isMirrored = value;
+            if (value) hasJoined = true;
+            else useOuterCopy();
         }
     };
 };
