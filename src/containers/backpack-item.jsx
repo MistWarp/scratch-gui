@@ -38,7 +38,9 @@ class BackpackItem extends React.PureComponent {
             img: this.props.item.thumbnailUrl,
             currentOffset: currentOffset,
             dragging: true,
-            dragType: dragTypeMap[this.props.item.type],
+            dragType: this.props.isForFrame ?
+                DragConstants.FRAMED_BACKPACK :
+                dragTypeMap[this.props.item.type],
             index: null,
             payload: this.props.item
         });
@@ -70,6 +72,7 @@ class BackpackItem extends React.PureComponent {
         const {
             /* eslint-disable no-unused-vars */
             dragging,
+            isForFrame,
             onDrag,
             onClick,
             /* eslint-enable no-unused-vars */
@@ -88,6 +91,7 @@ class BackpackItem extends React.PureComponent {
 
 BackpackItem.propTypes = {
     dragging: PropTypes.bool,
+    isForFrame: PropTypes.bool,
     item: PropTypes.shape({
         id: PropTypes.string,
         name: PropTypes.string,

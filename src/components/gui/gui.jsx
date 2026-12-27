@@ -337,7 +337,7 @@ const GUIComponent = props => {
                             <EditorPane
                                 activeTabIndex={activeTabIndex}
                                 backpackHost={backpackHost}
-                                backpackVisible={backpackVisible}
+                                backpackVisible={backpackVisible && lockedPhase === 'off'}
                                 blocksPanel={
                                     <BlocksWorkspace
                                         basePath={basePath}

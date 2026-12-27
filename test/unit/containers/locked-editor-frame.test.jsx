@@ -16,6 +16,7 @@ import {runShortcut} from '../../../src/lib/shortcuts/event-router.js';
 jest.mock('../../../src/addons/settings-store-singleton', () => ({
     addEventListener: () => {}, removeEventListener: () => {}
 }));
+jest.mock('../../../src/containers/locked-backpack.jsx', () => () => null);
 jest.mock('../../../src/lib/shortcuts/event-router.js', () => ({runShortcut: jest.fn()}));
 jest.mock('../../../src/lib/rotur/availability.js', () => ({hasRotur: () => true}));
 
@@ -35,6 +36,7 @@ const makeStore = (vm, {live = false} = {}) => {
         return {
             locales: {locale: 'en'},
             scratchGui: {
+                assetDrag: {dragging: false},
                 collaboration: {isConnected: live},
                 modals: {settingsModal: false},
                 projectState: {loadingState: 'SHOWING_WITH_ID'},

@@ -25,6 +25,7 @@ import {local} from '../modules/storage';
 import {openCollaborationModal} from '../reducers/collaboration.js';
 import {openGitModal, openShortcutManagerModal, openSimpleDialog} from '../reducers/modals.js';
 import {getIsShowingProject} from '../reducers/project-state';
+import LockedBackpack from './locked-backpack.jsx';
 import styles from './locked-editor-frame.css';
 
 const FRAME_FEATURES = 'autoplay; clipboard-write; fullscreen; gamepad';
@@ -83,7 +84,7 @@ const HOST_COMMANDS = {
     shortcutManager: openShortcutManagerModal
 };
 
-const LockedFrame = ({generation, intl, isOpen, isPaused, name, vm}) => {
+const LockedFrame = ({generation, intl, isDragging, isFullScreen, isOpen, isPaused, name, vm}) => {
     const editor = lockedEditor(vm);
     const frame = useRef(null);
     const [address] = useState(() => lockedEditorAddress(window.location));
@@ -109,22 +110,30 @@ const LockedFrame = ({generation, intl, isOpen, isPaused, name, vm}) => {
         }
     }), [editor]);
     return (
-        <iframe
-            allow={FRAME_FEATURES}
-            className={styles.frame}
-            name={name}
-            ref={frame}
-            referrerPolicy="no-referrer"
-            sandbox={LOCKED_SANDBOX}
-            src={source}
-            title={intl.formatMessage(messages.title)}
-        />
+        <React.Fragment>
+            <iframe
+                allow={FRAME_FEATURES}
+                className={classNames(styles.frame, {[styles.passThrough]: isDragging})}
+                name={name}
+                ref={frame}
+                referrerPolicy="no-referrer"
+                sandbox={LOCKED_SANDBOX}
+                src={source}
+                title={intl.formatMessage(messages.title)}
+            />
+            <LockedBackpack
+                frame={frame}
+                isHidden={!isOpen || isPaused || isFullScreen}
+            />
+        </React.Fragment>
     );
 };
 
 LockedFrame.propTypes = {
     generation: PropTypes.number.isRequired,
     intl: intlShape.isRequired,
+    isDragging: PropTypes.bool,
+    isFullScreen: PropTypes.bool,
     isOpen: PropTypes.bool,
     isPaused: PropTypes.bool,
     name: PropTypes.string.isRequired,
@@ -197,9 +206,9 @@ const useAddonSettingsVersion = () => {
 
 const LockedEditorFrame = props => {
     const {
-        compilerOptions, customStageSize, dispatch, framerate, highQualityPen, interpolation, intl, isPlayerOnly,
-        isShowingProject, live, locale, projectTitle, roturId, roturUsername, runtimeOptions, settingsOpen, slot, theme,
-        username, vm
+        compilerOptions, customStageSize, dispatch, framerate, highQualityPen, interpolation, intl, isDragging,
+        isPlayerOnly, isShowingProject, live, locale, projectTitle, roturId, roturUsername, runtimeOptions,
+        settingsOpen, slot, theme, username, vm
     } = props;
     const addonSettingsVersion = useAddonSettingsVersion();
     const options = useMemo(() => ({
@@ -355,6 +364,8 @@ const LockedEditorFrame = props => {
                         <LockedFrame
                             generation={generation}
                             intl={intl}
+                            isDragging={isDragging}
+                            isFullScreen={guest.fullScreen}
                             isOpen={phase === 'open'}
                             isPaused={paused}
                             key={generation}
@@ -376,6 +387,7 @@ LockedEditorFrame.propTypes = {
     highQualityPen: PropTypes.bool,
     interpolation: PropTypes.bool,
     intl: intlShape.isRequired,
+    isDragging: PropTypes.bool,
     isPlayerOnly: PropTypes.bool,
     isShowingProject: PropTypes.bool,
     live: PropTypes.bool,
@@ -403,6 +415,7 @@ const mapStateToProps = ({locales, scratchGui}) => ({
     framerate: scratchGui.tw.framerate,
     highQualityPen: scratchGui.tw.highQualityPen,
     interpolation: scratchGui.tw.interpolation,
+    isDragging: Boolean(scratchGui.assetDrag.dragging),
     isShowingProject: getIsShowingProject(scratchGui.projectState.loadingState),
     live: scratchGui.collaboration.isConnected,
     locale: locales.locale,

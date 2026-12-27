@@ -2,7 +2,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import styles from './drag-layer.css';
 
-const DragLayer = ({dragging, img, currentOffset}) => (dragging ? (
+const DragLayer = ({dragging, img, currentOffset}) => (dragging && img ? (
     <div className={styles.dragLayer}>
         <div
             className={styles.imageWrapper}

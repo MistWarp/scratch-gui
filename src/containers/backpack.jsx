@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useEffect} from 'react';
 import PropTypes from 'prop-types';
 import bindAll from 'lodash.bindall';
 import {defineMessages, injectIntl, intlShape} from 'react-intl';
@@ -20,6 +20,7 @@ import {
     fetchSprite,
     LOCAL_API
 } from '../lib/api/backpack';
+import {openBackpackItem} from '../lib/api/local-backpack.js';
 import DragConstants from '../lib/constants/drag-constants';
 import storage from '../lib/persistence/storage';
 import {updateCallbacks} from '../lib/shortcuts/event-router.js';
@@ -29,9 +30,12 @@ import {getBackpackHeight, setBackpackHeight} from '../lib/backpack/preferences.
 import {ensurePatched, subscribeBlockDrag} from '../lib/backpack/block-drag-hooks.js';
 import installBlockContextMenu from '../lib/backpack/block-context-menu.js';
 import collectStackBlocks from '../lib/backpack/script-stack.js';
+import {framedBackpack} from '../lib/backpack/framed.js';
+import {NOWHERE} from '../modules/framed-backpack';
 import {registerBackpackSaver} from '../lib/backpack/save-to-backpack.js';
 import lazyScratchBlocks from '../lib/tw-lazy-scratch-blocks';
 import log from '../lib/utils/log';
+import {updateAssetDrag} from '../reducers/asset-drag';
 import {closeAlertWithId, showStandardAlert} from '../reducers/alerts';
 
 const incomingDragTypes = [DragConstants.COSTUME, DragConstants.SOUND, DragConstants.SPRITE];
@@ -41,6 +45,43 @@ const STRIP_DEFAULT_HEIGHT = STRIP_MIN_HEIGHT;
 const MIN_WORKSPACE_HEIGHT = 240;
 const ALERT_DURATION = 3000;
 const CHANGE_REFRESH_DELAY = 100;
+const COVER_CHECK_INTERVAL = 250;
+const COVER_CHECK_GAP = 40;
+const COVER_CHECK_EDGE = {x: 12, y: 3};
+const COVERING_EVENTS = ['pointerup', 'contextmenu', 'keyup'];
+
+const PASSED_DRAG_TYPES = {
+    script: DragConstants.BACKPACK_CODE,
+    costume: DragConstants.BACKPACK_COSTUME,
+    sound: DragConstants.BACKPACK_SOUND,
+    sprite: DragConstants.BACKPACK_SPRITE
+};
+
+const openFramedItem = item => openBackpackItem({...item, thumbnailData: new ArrayBuffer(0)});
+
+const AfterRender = ({onRender}) => {
+    useEffect(onRender);
+    return null;
+};
+
+AfterRender.propTypes = {
+    onRender: PropTypes.func.isRequired
+};
+
+const pointsAlong = (start, length, edge) => {
+    const usable = length - (2 * edge);
+    const steps = Math.max(1, Math.ceil(usable / COVER_CHECK_GAP));
+    return Array.from({length: steps + 1}, (_, step) => start + edge + (usable * step / steps));
+};
+
+const isCovered = element => {
+    const {left, top, width, height} = element.getBoundingClientRect();
+    const rows = pointsAlong(top, height, COVER_CHECK_EDGE.y);
+    return pointsAlong(left, width, COVER_CHECK_EDGE.x).some(x => rows.some(y => {
+        const found = document.elementFromPoint(x, y);
+        return Boolean(found) && !element.contains(found);
+    }));
+};
 
 const messages = defineMessages({
     scriptAutoName: {
@@ -131,8 +172,26 @@ class Backpack extends React.Component {
             'setPanelRef',
             'setHandleRef',
             'handleMore',
-            'handleSearchChange'
+            'handleSearchChange',
+            'handleDragFromPage',
+            'handleFramePlace',
+            'insertItem',
+            'handleLook',
+            'handleMeasure',
+            'handleMeasureSoon',
+            'handlePressOutside',
+            'handleShowLook',
+            'saveFromFrame',
+            'handleFrameFailure'
         ]);
+
+        this.framed = framedBackpack();
+        this.stripRef = React.createRef();
+        this.framedStops = [];
+        this.placeSent = '';
+        this.lookSent = '';
+        this.draggedItem = null;
+        this.openedDrag = null;
 
         this.dropZones = {panel: null, handle: null};
         this.lastPointer = {x: null, y: null};
@@ -175,7 +234,10 @@ class Backpack extends React.Component {
             searchQuery: '',
             filter: 'all',
             renamingId: null,
-            busyId: null
+            busyId: null,
+            look: {count: 0, height: STRIP_DEFAULT_HEIGHT, isExpanded: false},
+            isFrameDragging: false,
+            isOverFromFrame: false
         };
 
         if (props.host && !storage._hasAddedBackpackSource && props.host !== LOCAL_API) {
@@ -202,11 +264,31 @@ class Backpack extends React.Component {
         }, 0);
         this.unsubscribeChanges = subscribeBackpackChanges(this.props.host, this.handleExternalChange);
         this.getContents();
+        if (this.framed) {
+            this.framedStops = [
+                this.framed.onDrag(this.handleDragFromPage),
+                this.framed.onLook(this.handleLook),
+                this.framed.onPress(this.handlePressOutside),
+                this.framed.onInsert(item => this.insertItem(openFramedItem(item)))
+            ];
+            this.measureTimer = setInterval(this.handleMeasure, COVER_CHECK_INTERVAL);
+            window.addEventListener('resize', this.handleMeasure);
+            for (const type of COVERING_EVENTS) document.addEventListener(type, this.handleMeasureSoon, true);
+        }
+        if (this.props.frame) {
+            this.framedStops = [this.props.frame.connect({
+                onFail: this.handleFrameFailure,
+                onPlace: this.handleFramePlace,
+                onToggle: this.handleToggle,
+                save: this.saveFromFrame
+            })];
+        }
     }
     UNSAFE_componentWillReceiveProps (nextProps) {
         const previous = this.props.dragInfo;
         const next = nextProps.dragInfo;
         if (previous === next) return;
+        if (this.props.frame) this.passDrag(next);
 
         const wasIncoming = isIncomingAssetDrag(previous);
         const isIncoming = isIncomingAssetDrag(next);
@@ -237,6 +319,11 @@ class Backpack extends React.Component {
         if (this.unsubscribeBlockDrag) this.unsubscribeBlockDrag();
         if (this.unsubscribeChanges) this.unsubscribeChanges();
         this.unregisterSaver();
+        clearInterval(this.measureTimer);
+        window.removeEventListener('resize', this.handleMeasure);
+        for (const type of COVERING_EVENTS) document.removeEventListener(type, this.handleMeasureSoon, true);
+        for (const stop of this.framedStops) stop();
+        if (this.framed) this.framed.setPlace(NOWHERE);
         clearTimeout(this.changeTimer);
         clearTimeout(this.shortcutTimer);
         clearTimeout(this.pendingBlockDropTimer);
@@ -245,6 +332,95 @@ class Backpack extends React.Component {
         this.setHandleRef(null);
     }
 
+    handleMeasure () {
+        const strip = this.stripRef.current;
+        if (!strip) return;
+        const isDragging = this.isBlockDragActive() || isIncomingAssetDrag(this.props.dragInfo);
+        const {left, width} = strip.getBoundingClientRect();
+        const place = {
+            isDragging,
+            isOver: this.state.blockDragOverBackpack || this.state.assetDragOver,
+            left,
+            width: !isDragging && isCovered(strip) ? 0 : width,
+            workspaceHeight: this.getWorkspaceHeight() || 0
+        };
+        const sent = JSON.stringify(place);
+        if (sent === this.placeSent) return;
+        this.placeSent = sent;
+        this.framed.setPlace(place);
+    }
+    handleMeasureSoon () {
+        requestAnimationFrame(() => {
+            if (!this.unmounted) this.handleMeasure();
+        });
+    }
+    handleLook (look) {
+        const wasExpanded = this.state.look.isExpanded;
+        this.setState({look}, () => {
+            this.emitResize();
+            if (!wasExpanded && look.isExpanded) this.handlePressOutside();
+        });
+    }
+    handlePressOutside () {
+        const strip = this.stripRef.current;
+        if (!strip) return;
+        const header = strip.querySelector('[data-backpack-drop-zone]');
+        header.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true}));
+        for (const type of ['mousedown', 'mouseup', 'click']) {
+            header.dispatchEvent(new MouseEvent(type, {bubbles: true}));
+        }
+        if (lazyScratchBlocks.isLoaded()) lazyScratchBlocks.get().hideChaff();
+    }
+    handleShowLook () {
+        const {contents, expanded, height} = this.state;
+        const look = {count: contents.length, height, isExpanded: expanded};
+        const sent = JSON.stringify(look);
+        if (sent === this.lookSent) return;
+        this.lookSent = sent;
+        this.props.frame.setLook(look);
+    }
+    passDrag ({currentOffset, dragging, dragType, payload}) {
+        if (!dragging) {
+            if (this.draggedItem) this.props.frame.drag({isDragging: false});
+            this.draggedItem = null;
+            return;
+        }
+        if (!payload || dragType !== DragConstants.FRAMED_BACKPACK) return;
+        const isNew = this.draggedItem !== payload;
+        this.draggedItem = payload;
+        this.props.frame.drag({isDragging: true, offset: currentOffset, item: isNew ? payload : null});
+    }
+    handleDragFromPage ({isDragging, item, offset}) {
+        if (item) this.openedDrag = openFramedItem(item);
+        if (!isDragging) {
+            this.openedDrag = null;
+            this.props.onDrag({img: null, currentOffset: null, dragging: false, dragType: null, index: null});
+            return;
+        }
+        if (!this.openedDrag) return;
+        this.props.onDrag({
+            img: null,
+            currentOffset: offset,
+            dragging: true,
+            dragType: PASSED_DRAG_TYPES[this.openedDrag.type],
+            index: null,
+            payload: this.openedDrag
+        });
+    }
+    handleFramePlace ({isDragging, isOver}) {
+        this.setState({isFrameDragging: isDragging, isOverFromFrame: isOver});
+    }
+    async saveFromFrame (item) {
+        this.setState({error: false});
+        this.props.frame.hold();
+        const isStored = await this.storeItem(item);
+        this.props.frame.hold();
+        return isStored;
+    }
+    handleFrameFailure (error) {
+        this.handleError(error);
+        this.props.frame.hold();
+    }
     setDropZone (name, element) {
         this.dropZones[name] = element;
     }
@@ -289,6 +465,7 @@ class Backpack extends React.Component {
         window.dispatchEvent(new Event('resize'));
     }
     getWorkspaceHeight () {
+        if (this.props.frame) return this.props.frame.height();
         if (!lazyScratchBlocks.isLoaded()) return null;
         try {
             const workspace = lazyScratchBlocks.get().getMainWorkspace();
@@ -323,6 +500,10 @@ class Backpack extends React.Component {
         }
     }
     handleToggle () {
+        if (this.framed) {
+            this.framed.toggle();
+            return;
+        }
         this.setExpanded(!this.state.expanded);
     }
     handleFilterChange (filter) {
@@ -417,6 +598,7 @@ class Backpack extends React.Component {
         }
         if (!payloader) return Promise.resolve(false);
 
+        let isSent = false;
         this.setState({loading: true, error: false});
         return Promise.resolve()
             .then(() => payloader(dragInfo.payload, this.props.vm))
@@ -434,23 +616,34 @@ class Backpack extends React.Component {
                 }
                 return payload;
             })
-            .then(payload => saveBackpackObject({
-                host: this.props.host,
-                token: this.props.token,
-                username: this.props.username,
-                ...payload
-            }))
-            .then(item => {
-                if (this.unmounted) return false;
-                this.queueRefreshIfLoading();
-                this.setState(oldState => ({
-                    loading: false,
-                    contents: [item].concat(oldState.contents.filter(existing => existing.id !== item.id))
-                }));
-                this.showAlert('backpackSaved');
-                return true;
+            .then(payload => {
+                isSent = true;
+                return this.framed ? this.framed.save(payload) : this.storeItem(payload);
             })
-            .catch(error => this.handleError(error));
+            .then(isSaved => {
+                if (this.unmounted) return false;
+                this.setState({loading: false});
+                if (isSaved) this.showAlert('backpackSaved');
+                return isSaved;
+            })
+            .catch(error => {
+                if (this.framed && !isSent) this.framed.fail();
+                return this.handleError(error);
+            });
+    }
+    async storeItem (payload) {
+        const item = await saveBackpackObject({
+            host: this.props.host,
+            token: this.props.token,
+            username: this.props.username,
+            ...payload
+        });
+        if (this.unmounted) return false;
+        this.queueRefreshIfLoading();
+        this.setState(oldState => ({
+            contents: [item].concat(oldState.contents.filter(existing => existing.id !== item.id))
+        }));
+        return true;
     }
     handleDelete (id) {
         if (this.deletingItems.has(id)) return Promise.resolve(false);
@@ -492,39 +685,45 @@ class Backpack extends React.Component {
             return null;
         }
     }
+    async insertItem (item) {
+        const {vm} = this.props;
+        const target = vm.editingTarget;
+        if (!target) return false;
+        const targetId = target.id;
+        if (item.type === 'script') {
+            const payload = await fetchCode(item.bodyUrl);
+            const metrics = this.props.workspaceMetrics.targets[targetId];
+            placeInViewport(payload, metrics, this.props.isRtl, this.getViewport());
+            await vm.shareBlocksToTarget(payload, targetId);
+            vm.refreshWorkspace();
+        } else if (item.type === 'costume') {
+            await vm.addCostume(item.body, {name: item.name}, targetId);
+        } else if (item.type === 'sound') {
+            await vm.addSound({md5: item.body, name: item.name}, targetId);
+        } else if (item.type === 'sprite') {
+            const sprite3Zip = await fetchSprite(item.bodyUrl);
+            await vm.addSprite(sprite3Zip);
+            const added = vm.editingTarget;
+            if (added && added.sprite && item.name && added.sprite.name !== item.name) {
+                vm.renameSprite(added.id, item.name);
+            }
+        }
+        if (this.unmounted) return false;
+        this.showAlert('backpackInserted');
+        return true;
+    }
     async handleInsert (id) {
         if (this.insertingItems.has(id)) return false;
         const item = this.findItemById(id);
-        const vm = this.props.vm;
-        const target = vm.editingTarget;
-        if (!item || !target) return false;
+        if (!item) return false;
 
         this.insertingItems.add(id);
         this.setState({busyId: id, error: false});
         try {
-            const targetId = target.id;
-            if (item.type === 'script') {
-                const payload = await fetchCode(item.bodyUrl);
-                const metrics = this.props.workspaceMetrics.targets[targetId];
-                placeInViewport(payload, metrics, this.props.isRtl, this.getViewport());
-                await vm.shareBlocksToTarget(payload, targetId);
-                vm.refreshWorkspace();
-            } else if (item.type === 'costume') {
-                await vm.addCostume(item.body, {name: item.name}, targetId);
-            } else if (item.type === 'sound') {
-                await vm.addSound({md5: item.body, name: item.name}, targetId);
-            } else if (item.type === 'sprite') {
-                const sprite3Zip = await fetchSprite(item.bodyUrl);
-                await vm.addSprite(sprite3Zip);
-                const added = vm.editingTarget;
-                if (added && added.sprite && item.name && added.sprite.name !== item.name) {
-                    vm.renameSprite(added.id, item.name);
-                }
-            }
+            const isInserted = await (this.props.frame ? this.props.frame.insert(item) : this.insertItem(item));
             if (this.unmounted) return false;
             this.setState({busyId: null});
-            this.showAlert('backpackInserted');
-            return true;
+            return isInserted;
         } catch (error) {
             return this.handleError(error);
         } finally {
@@ -576,6 +775,7 @@ class Backpack extends React.Component {
         return this.props.host === LOCAL_API;
     }
     canLoadContents () {
+        if (this.framed) return false;
         return this.props.host === LOCAL_API || Boolean(this.props.token && this.props.username);
     }
     getContents (loadAll = false) {
@@ -733,6 +933,7 @@ class Backpack extends React.Component {
         if (!e) return;
         if (!this.state.expanded) return;
         if (typeof e.preventDefault === 'function') e.preventDefault();
+        if (e.currentTarget && e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId);
 
         const workspaceHeight = this.getWorkspaceHeight();
         this.resizeSession = {
@@ -781,18 +982,37 @@ class Backpack extends React.Component {
         return filterBackpackContents(byType, this.state.searchQuery);
     }
     render () {
-        const dragOver = this.state.blockDragOverBackpack;
-        return (
+        if (this.framed) {
+            const {count, height, isExpanded} = this.state.look;
+            return (
+                <div ref={this.stripRef}>
+                    <BackpackComponent
+                        dragActive={this.isBlockDragActive()}
+                        dragOver={this.state.blockDragOverBackpack}
+                        expanded={isExpanded}
+                        handleRef={this.setHandleRef}
+                        height={height}
+                        panelRef={this.setPanelRef}
+                        totalCount={count}
+                        onToggle={this.handleToggle}
+                    />
+                    <AfterRender onRender={this.handleMeasure} />
+                </div>
+            );
+        }
+        const dragOver = this.state.blockDragOverBackpack || this.state.isOverFromFrame;
+        const strip = (
             <BackpackComponent
                 busyId={this.state.busyId}
                 canRename={this.canRename()}
                 canToggle={Boolean(this.props.host)}
                 contents={this.getFilteredContents()}
-                dragActive={this.isBlockDragActive()}
+                dragActive={this.isBlockDragActive() || this.state.isFrameDragging}
                 dragOver={dragOver}
                 error={this.state.error}
                 expanded={this.state.expanded}
                 filter={this.state.filter}
+                isForFrame={Boolean(this.props.frame)}
                 handleRef={this.setHandleRef}
                 height={this.state.height}
                 loading={this.state.loading && this.state.contents.length === 0}
@@ -815,6 +1035,12 @@ class Backpack extends React.Component {
                 onToggle={this.handleToggle}
             />
         );
+        return this.props.frame ? (
+            <React.Fragment>
+                {strip}
+                <AfterRender onRender={this.handleShowLook} />
+            </React.Fragment>
+        ) : strip;
     }
 }
 
@@ -828,10 +1054,19 @@ Backpack.propTypes = {
         dragging: PropTypes.bool,
         payload: PropTypes.object
     }),
+    frame: PropTypes.shape({
+        connect: PropTypes.func,
+        drag: PropTypes.func,
+        height: PropTypes.func,
+        hold: PropTypes.func,
+        insert: PropTypes.func,
+        setLook: PropTypes.func
+    }),
     host: PropTypes.string,
     intl: intlShape,
     isRtl: PropTypes.bool,
     onCloseAlert: PropTypes.func,
+    onDrag: PropTypes.func,
     onShowAlert: PropTypes.func,
     token: PropTypes.string,
     username: PropTypes.string,
@@ -845,6 +1080,7 @@ Backpack.defaultProps = {
     dragInfo: {dragging: false, currentOffset: null},
     isRtl: false,
     onCloseAlert: () => {},
+    onDrag: () => {},
     onShowAlert: () => {},
     workspaceMetrics: {targets: {}}
 };
@@ -876,6 +1112,7 @@ const mapStateToProps = state => Object.assign(
 
 const mapDispatchToProps = dispatch => ({
     onCloseAlert: alertId => dispatch(closeAlertWithId(alertId)),
+    onDrag: drag => dispatch(updateAssetDrag(drag)),
     onShowAlert: alertId => dispatch(showStandardAlert(alertId))
 });
 

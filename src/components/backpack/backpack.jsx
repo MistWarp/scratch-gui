@@ -58,6 +58,7 @@ const Backpack = ({
     handleRef,
     height,
     intl,
+    isForFrame,
     loading,
     panelRef,
     refreshing,
@@ -175,7 +176,7 @@ const Backpack = ({
                     <BackpackStatus
                         error={error}
                         filter={filter}
-                        hasItems={contents.length > 0}
+                        hasItems={contents.length > 0 || (totalCount > 0 && !searchQuery && filter === 'all')}
                         loading={loading}
                         searchQuery={searchQuery}
                     />
@@ -185,6 +186,7 @@ const Backpack = ({
                                 busyId={busyId}
                                 canRename={canRename}
                                 contents={contents}
+                                isForFrame={isForFrame}
                                 itemClassName={styles.backpackItem}
                                 renamingId={renamingId}
                                 showMore={showMore}
@@ -222,6 +224,7 @@ Backpack.propTypes = {
     handleRef: PropTypes.func,
     height: PropTypes.number,
     intl: intlShape,
+    isForFrame: PropTypes.bool,
     loading: PropTypes.bool,
     panelRef: PropTypes.func,
     refreshing: PropTypes.bool,

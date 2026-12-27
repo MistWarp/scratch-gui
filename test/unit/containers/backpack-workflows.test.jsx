@@ -477,4 +477,17 @@ describe('backpack workflows', () => {
         expect(backpack.state.contents).toEqual([]);
         expect(backpack.state.error).toBe(false);
     });
+
+    test('a change made by a locked project makes the strip wait before it takes presses', async () => {
+        let shown = null;
+        const backpack = makeBackpack({
+            frame: {hold: jest.fn(() => {
+                shown = [backpack.state.contents.length, Boolean(backpack.state.error)];
+            })}
+        });
+        await backpack.saveFromFrame({type: 'script'});
+        expect(shown).toEqual([1, false]);
+        backpack.handleFrameFailure(new Error('too big'));
+        expect(shown).toEqual([1, true]);
+    });
 });

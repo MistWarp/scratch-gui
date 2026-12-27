@@ -284,6 +284,7 @@ const updateBackpackObject = async ({
     });
 };
 
+export {idbItemToBackpackItem as openBackpackItem};
 export default {
     getBackpackContents,
     saveBackpackObject,

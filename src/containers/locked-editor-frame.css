@@ -9,6 +9,17 @@
     background-color: $ui-primary;
 }
 
+.pass-through {
+    pointer-events: none;
+}
+
+.backpack {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    max-width: 100%;
+}
+
 .anchor {
     position: absolute;
     top: 0;
