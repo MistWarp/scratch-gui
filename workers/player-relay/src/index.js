@@ -2,9 +2,9 @@ import {DurableObject} from 'cloudflare:workers';
 import {PASS_PATH, REFUSALS, REFUSAL_HEADER, RELAY_PATH, relayUrl} from '../../../src/modules/player-relay/protocol';
 import {IMPORT_PATH} from '../../../src/modules/scratch-import';
 import {Refused, forward, forwardPreflight} from './forward.js';
-import {ImportAllowance, importProject} from './imports.js';
+import {ImportAllowance, ImportDesk, importProject} from './imports.js';
 import {Leases, Ledger, dayOf} from './ledger.js';
-import {addressTag, importKey, issuePass, newSecret, readPass} from './pass.js';
+import {addressTag, importKey, importTag, issuePass, newSecret, readPass} from './pass.js';
 import {forwardSocket} from './socket.js';
 
 const MEGABYTE = 1024 * 1024;
@@ -32,7 +32,7 @@ export class RelayLedger extends DurableObject {
             perAddress: Number(env.DAILY_PER_ADDRESS)
         });
         this.sql.exec('CREATE TABLE IF NOT EXISTS pauses (name TEXT PRIMARY KEY, until INTEGER NOT NULL)');
-        this.imports = new ImportAllowance({
+        this.imports = new ImportDesk(new ImportAllowance({
             read: day => this.requestsOn(day),
             write: (day, requests) => this.recordRequests(day, requests),
             pausedUntil: () => this.sql.exec('SELECT until FROM pauses').toArray()[0]?.until || 0,
@@ -41,7 +41,7 @@ export class RelayLedger extends DurableObject {
             perDay: Number(env.DAILY_IMPORTS),
             perAddress: Number(env.DAILY_IMPORTS_PER_ADDRESS),
             perSecond: Number(env.IMPORTS_PER_SECOND)
-        });
+        }));
     }
 
     requestsOn (day) {
@@ -65,12 +65,8 @@ export class RelayLedger extends DurableObject {
         return this.ledger.trouble({...request, now: Date.now()});
     }
 
-    takeImport (request) {
-        return this.imports.take({...request, now: Date.now()});
-    }
-
-    pauseImports (request) {
-        this.imports.pause({...request, now: Date.now()});
+    findImport (request) {
+        return this.imports.find(request);
     }
 }
 
@@ -165,7 +161,8 @@ export default {
                 return await askForPass(request, url, env, key, address);
             }
             if (url.pathname.startsWith(IMPORT_PATH) && request.method === 'GET') {
-                return await importProject(request, url, env, {allowance: importLedgerOf(env), address});
+                const network = await importTag(key, caller, dayOf(Date.now()));
+                return await importProject(request, url, env, {desk: importLedgerOf(env), address: network});
             }
             if (url.pathname.startsWith(RELAY_PATH)) return await relay(request, url, env, key, address);
             return new Response('Not found', {status: 404});

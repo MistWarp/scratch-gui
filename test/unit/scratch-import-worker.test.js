@@ -1,6 +1,7 @@
 /** @jest-environment node */
 
-import {IMPORT_AGENT, ImportAllowance, importProject} from '../../workers/player-relay/src/imports.js';
+import {IMPORT_AGENT, ImportAllowance, ImportDesk, importProject} from '../../workers/player-relay/src/imports.js';
+import {importKey, importTag, newSecret} from '../../workers/player-relay/src/pass.js';
 
 const DAY = 86400000;
 const NOW = Date.UTC(2026, 0, 1);
@@ -74,17 +75,43 @@ describe('importing a Scratch project', () => {
     let sent;
     let scratch;
     let kept;
-    let taken;
-    let pauses;
-    let refusal;
+    let desk;
+    let store;
+    let now;
+    let sleepers;
     let withinLimit;
+
+    const deskWith = limits => new ImportDesk(
+        new ImportAllowance(store, {perDay: 1000, perAddress: 100, perSecond: 2, ...limits}),
+        {
+            clock: () => now,
+            wait: milliseconds => new Promise(resolve => {
+                sleepers.push({at: now + milliseconds, resolve});
+            })
+        }
+    );
+    const settle = () => new Promise(resolve => {
+        setImmediate(resolve);
+    });
+    const wakeSleepers = () => {
+        sleepers.filter(({at}) => at <= now).forEach(({resolve}) => resolve());
+        sleepers = sleepers.filter(({at}) => at > now);
+    };
+    const passTime = async milliseconds => {
+        for (const end = now + milliseconds; now < end;) {
+            now += 100;
+            wakeSleepers();
+            await settle();
+        }
+    };
 
     beforeEach(() => {
         sent = [];
         kept = new Map();
-        taken = [];
-        pauses = [];
-        refusal = null;
+        now = Date.now();
+        sleepers = [];
+        store = memoryStore();
+        desk = deskWith();
         withinLimit = true;
         scratch = () => Response.json({title: 'Cat', project_token: token, author: {username: 'someone'}});
         global.fetch = (url, init) => {
@@ -102,7 +129,7 @@ describe('importing a Scratch project', () => {
         global.caches = realCaches;
     });
 
-    const ask = async (path, {origin = EDITOR, env} = {}) => {
+    const ask = async (path, {origin = EDITOR, address = 'tag', env} = {}) => {
         const url = new URL(`${RELAY}/v1/scratch/${path}`);
         const request = new Request(url, {
             headers: {origin, 'cf-connecting-ip': PERSON, 'cookie': 'a=b', 'user-agent': 'Someone', 'accept-language': 'cy'}
@@ -113,17 +140,8 @@ describe('importing a Scratch project', () => {
             IMPORTS_PER_ADDRESS: {limit: () => Promise.resolve({success: withinLimit})},
             ...env
         }, {
-            address: 'tag',
-            allowance: {
-                takeImport: request_ => {
-                    taken.push(request_);
-                    return Promise.resolve(refusal ? {refusal} : {wait: 0});
-                },
-                pauseImports: ({seconds}) => {
-                    pauses.push(seconds);
-                    return Promise.resolve();
-                }
-            }
+            address,
+            desk: {findImport: asked => desk.find(asked)}
         });
         return {status: response.status, text: await response.text(), headers: response.headers};
     };
@@ -143,7 +161,7 @@ describe('importing a Scratch project', () => {
         expect(sent[0].headers).toEqual({'accept': 'application/json', 'user-agent': IMPORT_AGENT});
         expect(sent[0].redirect).toBe('manual');
         expect(sent[0].signal).toBeInstanceOf(AbortSignal);
-        expect(JSON.stringify([sent, taken, [...kept.keys()]])).not.toContain(PERSON);
+        expect(JSON.stringify([sent, [...kept.keys()]])).not.toContain(PERSON);
     });
 
     test.each([
@@ -176,9 +194,38 @@ describe('importing a Scratch project', () => {
     test('asks Scratch once for the same project', async () => {
         await ask('123');
         expect(JSON.parse((await ask('123')).text)).toEqual({title: 'Cat', token});
+        now += 1000;
         await ask('124');
         expect(sent.map(({url}) => url.split('/').pop())).toEqual(['123', '124']);
-        expect(taken).toHaveLength(2);
+    });
+
+    test('lets a whole class open the same project with one lookup', async () => {
+        const answers = await Promise.all(Array.from({length: 40}, () => ask('123')));
+        expect(answers.every(({status}) => status === 200)).toBe(true);
+        expect(sent).toHaveLength(1);
+        withinLimit = false;
+        expect((await ask('123')).status).toBe(200);
+    });
+
+    test('lets one address hold only three places in the queue', async () => {
+        const mine = ['1', '2', '3', '4', '5'].map(id => ask(id, {address: 'a'}));
+        await settle();
+        const other = ask('6', {address: 'b'});
+        await passTime(3000);
+        expect((await Promise.all(mine)).filter(({text}) => text === 'busy')).toHaveLength(2);
+        expect((await other).status).toBe(200);
+        expect((await ask('7', {address: 'a'})).status).toBe(200);
+    });
+
+    test('drops the imports still waiting when Scratch refuses one', async () => {
+        scratch = () => new Response('', {status: 429});
+        const answers = Array.from({length: 10}, (_, index) => ask(`${index + 1}`, {address: `a${index}`}));
+        await settle();
+        await passTime(6000);
+        expect((await Promise.all(answers)).every(({text}) => text === 'scratch')).toBe(true);
+        expect(sent).toHaveLength(1);
+        expect((await ask('99')).text).toBe('scratch');
+        expect(sent).toHaveLength(1);
     });
 
     test('does not keep a token that is about to expire', async () => {
@@ -194,17 +241,17 @@ describe('importing a Scratch project', () => {
         expect(await ask('123')).toMatchObject({status: 404, text: 'missing'});
         expect(sent).toHaveLength(1);
         scratch = () => Response.json({title: 'Cat'});
+        now += 1000;
         expect((await ask('124')).text).toBe('missing');
     });
 
-    test('stops asking for a while when Scratch refuses', async () => {
-        scratch = () => new Response('', {status: 403});
+    test.each([
+        [403, null, 600], [401, null, 600], [429, '5', 600], [429, '3600', 3600], [429, '99999999', 86400],
+        [429, 'Wed, 21 Oct 2026 07:28:00 GMT', 600]
+    ])('stops asking for a while on a %p that says %p', async (status, retryAfter, seconds) => {
+        scratch = () => new Response('', {status, headers: retryAfter ? {'retry-after': retryAfter} : {}});
         expect(await ask('1')).toMatchObject({status: 502, text: 'scratch'});
-        scratch = () => new Response('', {status: 429, headers: {'retry-after': '3600'}});
-        await ask('2');
-        scratch = () => new Response('', {status: 429, headers: {'retry-after': '99999999'}});
-        await ask('3');
-        expect(pauses).toEqual([600, 3600, 86400]);
+        expect(store.pausedUntil()).toBe(now + (seconds * 1000));
         expect(kept.size).toBe(0);
     });
 
@@ -218,7 +265,7 @@ describe('importing a Scratch project', () => {
         scratch = answer;
         expect(await ask('123')).toMatchObject({status: 502, text: 'scratch'});
         expect(sent).toHaveLength(1);
-        expect(pauses).toEqual([]);
+        expect(store.pausedUntil()).toBe(0);
         expect(kept.size).toBe(0);
     });
 
@@ -227,10 +274,25 @@ describe('importing a Scratch project', () => {
         withinLimit = false;
         expect(await ask('123')).toMatchObject({status: 429, text: 'busy'});
         withinLimit = true;
-        for (const [reason, status] of [['busy', 429], ['spent', 503], ['scratch', 502]]) {
-            refusal = reason;
-            expect(await ask('123')).toMatchObject({status, text: reason});
-        }
+        desk = deskWith({perDay: 0});
+        expect(await ask('123')).toMatchObject({status: 503, text: 'spent'});
         expect(sent).toHaveLength(0);
     });
+
+    test('says so when the lookup itself fails', async () => {
+        desk = {find: () => Promise.reject(new Error('reset'))};
+        const {status, text, headers} = await ask('123');
+        expect({status, text}).toEqual({status: 502, text: 'scratch'});
+        expect(headers.get('access-control-allow-origin')).toBe(EDITOR);
+    });
+});
+
+test('import tags hide the address and group a home connection', async () => {
+    const key = await importKey(newSecret());
+    const tag = address => importTag(key, address, 1);
+    expect(await tag(PERSON)).not.toContain('198');
+    expect(await tag(PERSON)).not.toBe(await tag('198.51.100.8'));
+    expect(await tag('2001:470:1:1200::5')).toBe(await tag('2001:470:1:12ff:9:9:9:9'));
+    expect(await tag('2001:470:1:1200::5')).not.toBe(await tag('2001:470:1:1300::5'));
+    expect(await tag('2001:470::5')).toBe(await tag('2001:470:0:00ff::1'));
 });
