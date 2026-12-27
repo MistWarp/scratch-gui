@@ -722,6 +722,10 @@
     transform: translateX(-0.5rem);
 }
 
+.window .back:focus-visible {
+    outline-offset: -2px;
+}
+
 [dir="rtl"] .body-grid .back {
     transform: translateX(0.5rem);
 }

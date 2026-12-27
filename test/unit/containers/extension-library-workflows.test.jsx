@@ -290,12 +290,14 @@ describe('the extension window', () => {
 
     test('the grid adds with one press, opens details and is remembered', async () => {
         const vm = makeVm([]);
-        const {wrapper} = await openWindow(vm);
+        const place = document.body.appendChild(document.createElement('div'));
+        const {wrapper} = await openWindow(vm, {}, {attachTo: place});
         await press(wrapper, 'Show as a grid');
         expect(wrapper.find('li[role="option"]').exists()).toBe(false);
         await press(wrapper, 'Add Clock');
         expect(vm.extensionManager.loadExtensionURL).toHaveBeenCalledWith(address('1.1'));
         expect(button(wrapper, 'Add Clock').exists()).toBe(false);
+        expect(document.activeElement.textContent).toBe('Clock');
         await search(wrapper, 'pen');
         expect(wrapper.find('[data-extension-card]').first()
             .text()).toBe('Pen');
