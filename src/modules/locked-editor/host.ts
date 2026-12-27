@@ -1,4 +1,4 @@
-import {confirmProjectSize, passApproval} from '../project-file';
+import {approveSize, confirmProjectSize, isSizeApproved, passApproval} from '../project-file';
 import {
     EMPTY_GUEST_STATE, READY, readGuestMessage, sameState,
     type GuestState, type HostCommand, type HostMessage, type OpenMessage, type ProjectFiles, type RoturRequest,
@@ -394,6 +394,13 @@ export const createLockedEditorHost = ({
         };
     };
 
+    const readLatest = async () => {
+        if (state.phase !== 'off') await refresh();
+        const latest = collected && await zip(collected);
+        if (latest) passApproval(opened, latest);
+        return latest;
+    };
+
     const release = async () => {
         const loadsBefore = loadsStarted;
         const letGo = () => {
@@ -403,11 +410,13 @@ export const createLockedEditorHost = ({
             stop({held: true});
             return letGo;
         }
-        if (state.phase !== 'off') await refresh();
-        const latest = collected && await zip(collected);
-        if (latest) {
-            passApproval(opened, latest);
+        let latest = await readLatest();
+        if (latest && !isSizeApproved(opened)) {
             await confirmProjectSize(latest);
+            if (isSizeApproved(latest) && loadsStarted === loadsBefore) {
+                approveSize(opened);
+                latest = await readLatest();
+            }
         }
         if (state.phase === 'off' || loadsStarted !== loadsBefore) {
             setHeld(true);
@@ -432,8 +441,8 @@ export const createLockedEditorHost = ({
     };
 
     let loads = 0;
-    vm.addLoadProjectInterceptor(async (input, _options, next) => {
-        opened = {};
+    vm.addLoadProjectInterceptor(async (input, options, next) => {
+        if (!(options as {mwSameProject?: boolean} | null)?.mwSameProject) opened = {};
         if (input && typeof input === 'object') passApproval(input, opened);
         loads++;
         loadsStarted++;

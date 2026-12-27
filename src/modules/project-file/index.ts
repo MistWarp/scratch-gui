@@ -8,6 +8,6 @@ export {NO_LIMITS, checkBranchCount, createHistoryCheck, createPause, createTurn
 export {createHistoryMeasure} from './history-objects';
 export {readMwpProject} from './read';
 export {
-    approveSize, checkProjectSize, confirmProjectSize, isTooLarge, openAnySize, passApproval, reportDamagedHistory,
-    setSizeQuestion, tooLarge
+    approveSize, checkProjectSize, confirmProjectSize, isSizeApproved, isTooLarge, openAnySize, passApproval,
+    reportDamagedHistory, setSizeQuestion, tooLarge
 } from './size-limits';

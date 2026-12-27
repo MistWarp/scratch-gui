@@ -2,6 +2,7 @@ import RestorePointAPI from './api/restore-points.js';
 import {createRepoBackup} from './git/browser-git.js';
 import {pauseProject, projectZip} from './locked-editor.js';
 import {withProjectOperation, projectRevision} from './project-operation.js';
+import {approveSize} from '../modules/project-file';
 import {projectSession, projectSource} from '../modules/project-session';
 
 // Consent belongs to the caller. This protects both code and history if the
@@ -15,6 +16,7 @@ const backupCurrentCode = async (vm, title) => {
     } catch (error) {
         if (!RestorePointAPI.isStorageUnavailableError(error)) throw error;
         const sb3 = await projectZip(vm, 'arraybuffer');
+        approveSize(sb3);
         return () => vm.loadProject(sb3, {mwSameProject: true});
     }
 };

@@ -172,6 +172,8 @@ export const approveSize = (input: object): void => {
     approved.add(input);
 };
 
+export const isSizeApproved = (input: object): boolean => approved.has(input);
+
 export const passApproval = (from: object, to: object): void => {
     if (approved.has(from)) approved.add(to);
 };

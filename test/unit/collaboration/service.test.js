@@ -123,6 +123,32 @@ describe('a very large shared project', () => {
         expect(ask).toHaveBeenCalledTimes(1);
     });
 
+    test.each([true, false])('is asked about once when the host sends another one meanwhile, answer %p', async reply => {
+        let answer;
+        ask.mockImplementation(() => new Promise(resolve => {
+            answer = resolve;
+        }));
+        const host = editor();
+        const guest = editor();
+        await host.service.connectToRoom('test', 'host', true, 'public');
+        await guest.service.connectToRoom('test', 'guest');
+        await until(() => answer);
+        const other = makeVM();
+        other.runtime.targets[1].sprite.name = 'Replacement';
+        const project = await other.saveProjectSb3('arraybuffer');
+        other.quit();
+        const token = guest.service._loadToken;
+        await host.vm.loadProject(project);
+        await until(() => guest.service._loadToken > token);
+        answer(reply);
+        const isReplaced = () => guest.vm.runtime.targets.some(target => target.getName() === 'Replacement');
+        await until(() => (reply ? isReplaced() : !guest.service.isConnected));
+        await wait(50);
+        expect(isReplaced()).toBe(reply);
+        expect(guest.service.isConnected).toBe(reply);
+        expect(ask).toHaveBeenCalledTimes(1);
+    });
+
     test('is left alone after a no, and the open project stays', async () => {
         ask.mockResolvedValue(false);
         const host = editor();

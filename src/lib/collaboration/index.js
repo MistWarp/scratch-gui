@@ -566,8 +566,8 @@ class CollabService extends Emitter {
         this._bridge.suspend();
         this.emit('project-sync-download-start', {});
         this._loads = this._loads.then(() => (active() ? this._loadProject(base, active) : null)).catch(error => {
-            if (!active()) return;
-            log.error('The live project could not be loaded', error);
+            if (error.declined ? this._session !== session : !active()) return;
+            if (!error.declined) log.error('The live project could not be loaded', error);
             this.emit('project-sync-download-error', {error, willRetry: false});
             if (error.declined) {
                 this.disconnect();
@@ -592,11 +592,13 @@ class CollabService extends Emitter {
         this.emit('project-sync-apply-start');
         this._baseAssets = files;
         const editing = vm.editingTarget ? vm.editingTarget.id : null;
+        const session = this._session;
         const input = await zipBase(vm, base, files);
-        passApproval(this._session, input);
-        await confirmProjectSize(input);
         if (!active()) return;
-        passApproval(input, this._session);
+        passApproval(session, input);
+        await confirmProjectSize(input);
+        passApproval(input, session);
+        if (!active()) return;
         this._ownLoads++;
         try {
             const load = () => {
