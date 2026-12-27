@@ -182,7 +182,8 @@ describe('importing a Scratch project', () => {
         'https://scratch-gui.pages.dev.example.com', 'https://a.b.scratch-gui.pages.dev', 'https://evilscratch-gui.pages.dev',
         'http://packager.mistwarp.org', 'https://packager.mistwarp.org.example.com', 'https://evil-packager.mistwarp.org',
         'https://a.packager.mistwarp.org', 'https://packager.warp.mistium.com.example.com', 'https://warp.mistium.com',
-        'https://a.packager.warp.mistium.com', 'https://packager.mistwarp.org:8443'
+        'https://a.packager.warp.mistium.com', 'https://packager.mistwarp.org:8443',
+        'https://evil-packager.warp.mistium.com', 'http://packager.warp.mistium.com'
     ])('refuses a page at %p', async origin => {
         const {status, headers} = await ask('123', {origin});
         expect(status).toBe(403);
