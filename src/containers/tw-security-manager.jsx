@@ -12,6 +12,7 @@ import {canLockEditor} from '../lib/locked-editor.js';
 import {offersFullAccess} from '../lib/extension-link.js';
 import {getRememberedPlatformProjectState} from '../lib/community/publish.js';
 import {extensionSourceUrl, hashExtensionUrl, request} from '../lib/community/api.js';
+import {bridgeFetch, hasBridge} from '../lib/community/embed-bridge.js';
 import {blockProjectPrompts, isProjectPromptBlocked} from '../lib/project-prompt-blocking.js';
 import {isStudentSession} from '../lib/rotur/student-flag.js';
 import {ACCOUNT_ORIGIN, EDITOR_ORIGIN, PLAYER_ORIGIN, isPlayerOrigin} from '../lib/account/origins.js';
@@ -26,6 +27,7 @@ import {
     checkStoreExtension, codeRunningExtension, isLockedPage, storeExtensionId
 } from '../modules/extension-trust';
 import {whenRelayReady} from '../modules/player-relay';
+import {savedExtensionAddress} from '../modules/saved-extension';
 import {showStandardAlert} from '../reducers/alerts';
 
 /* eslint-disable require-atomic-updates */
@@ -419,8 +421,8 @@ class TWSecurityManagerComponent extends React.Component {
 
     async rewriteExtensionURL (url) {
         if (!this.usesPinnedCopy(url)) return url;
-        const rewritten = await extensionSourceUrl(getRememberedPlatformProjectState(), url);
-        return rewritten;
+        const address = await extensionSourceUrl(getRememberedPlatformProjectState(), url);
+        return savedExtensionAddress(address, hasBridge() ? bridgeFetch : null);
     }
 
     async canLoadExtensionFromProject (url, options) {

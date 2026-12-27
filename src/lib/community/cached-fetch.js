@@ -138,6 +138,12 @@ const fetchAndStore = async (url, immutable) => {
     return buffer;
 };
 
+const fetchWithoutKeeping = async url => {
+    const response = await fetch(url, {cache: 'no-store'});
+    if (!response.ok) throw new Error(`Request returned status ${response.status}`);
+    return readProjectResponse(response);
+};
+
 const sharedFetch = (url, immutable = false) => {
     let promise = inflight.get(url);
     if (!promise) {
@@ -198,4 +204,6 @@ const clearContentCache = () => {
     }
 };
 
-export {cachedFetchBuffer, cachedFetchJson, clearContentCache, isContentAddressedFile, preloadContent};
+export {
+    cachedFetchBuffer, cachedFetchJson, clearContentCache, fetchWithoutKeeping, isContentAddressedFile, preloadContent
+};

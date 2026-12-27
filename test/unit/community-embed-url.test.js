@@ -38,3 +38,17 @@ test('project embeds pass the asset mirror when the API offers one', () => {
     }), window.location.origin);
     expect(withoutMirror.searchParams.has('mw_assets_mirror')).toBe(false);
 });
+
+test('the player never gets the key of a private project', () => {
+    const project = {
+        id: 'project-1',
+        projectJsonUrl: 'https://api.example/project.json?k=secret',
+        assetsBase: 'https://api.example/assets'
+    };
+    for (const isolated of [true, false]) {
+        const address = embedUrl(project, {isolated});
+        expect(address).not.toContain('secret');
+        const url = new URL(address, window.location.origin);
+        expect(url.searchParams.get('project_url')).toBe('https://api.example/project.json');
+    }
+});

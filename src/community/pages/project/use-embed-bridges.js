@@ -1,9 +1,13 @@
 import {useEffect} from 'react';
-import {cachedFetchBuffer, isContentAddressedFile, preloadContent} from '../../../lib/community/cached-fetch.js';
+import {
+    cachedFetchBuffer, fetchWithoutKeeping, isContentAddressedFile, preloadContent
+} from '../../../lib/community/cached-fetch.js';
 import {isBlockedProjectStorageKey} from './embed-helpers.js';
 import {createProjectStorage} from '../../embed-storage.js';
 import {answerPlayer, createProjectDataStore} from '../../../modules/project-data';
 import {warmProjectAssets} from '../../project-assets.js';
+import {extensionSourcesUrl} from '../../../lib/community/api.js';
+import {privateFileAddress, withoutViewKey} from '../../../modules/player-frame';
 import {fetchPlayerFile, readPlayerSounds} from '../../../modules/player-sounds';
 
 const parseUrl = url => {
@@ -16,11 +20,11 @@ const parseUrl = url => {
 };
 
 // Serves the project file and its assets to the player frame from this page's cache.
-export const useEmbedFetchBridge = (project, stageFrame) => {
+export const useEmbedFetchBridge = (project, stageFrame, {keepsFiles = true} = {}) => {
     const projectJsonUrl = project && project.projectJsonUrl;
     const assetsBase = project && (project.assetsMirrorBase || project.assetsBase);
     useEffect(() => {
-        if (!projectJsonUrl) return;
+        if (!projectJsonUrl || !keepsFiles) return;
         const playerSounds = readPlayerSounds(project.playerSounds);
         let warming = null;
         let left = false;
@@ -33,7 +37,7 @@ export const useEmbedFetchBridge = (project, stageFrame) => {
             left = true;
             if (warming) warming.stop();
         };
-    }, [projectJsonUrl, assetsBase]);
+    }, [projectJsonUrl, assetsBase, keepsFiles]);
     useEffect(() => {
         if (!project || !project.projectJsonUrl) return;
         const playerSounds = readPlayerSounds(project.playerSounds);
@@ -54,20 +58,27 @@ export const useEmbedFetchBridge = (project, stageFrame) => {
             const file = assetFile(url);
             return Boolean(file) && !parseUrl(url).search && isContentAddressedFile(file);
         };
-        const allowed = url => typeof url === 'string' && (url === project.projectJsonUrl || isAsset(url));
+        const played = {
+            projectJsonUrl: project.projectJsonUrl,
+            extensionSources: project.id ? extensionSourcesUrl(project.id) : null
+        };
+        const realAddress = url => privateFileAddress(url, played) || (isAsset(url) ? url : null);
+        const fetchUrl = url => (
+            keepsFiles ? cachedFetchBuffer(url, {immutable: isImmutableAsset(url)}) : fetchWithoutKeeping(url)
+        );
         const onMessage = event => {
             const frame = stageFrame.current;
             if (!frame || event.source !== frame.contentWindow) return;
             const data = event.data;
             if (!data) return;
             if (data.type === 'mw:embed-ready') {
-                cachedFetchBuffer(project.projectJsonUrl)
+                fetchUrl(project.projectJsonUrl)
                     .then(buffer => {
                         try {
                             const copy = buffer.slice(0);
                             event.source.postMessage({
                                 type: 'mw:preload-resource',
-                                url: project.projectJsonUrl,
+                                url: withoutViewKey(project.projectJsonUrl),
                                 buffer: copy
                             }, '*', [copy]);
                         } catch (e) {
@@ -85,14 +96,14 @@ export const useEmbedFetchBridge = (project, stageFrame) => {
                     // ignore
                 }
             };
-            if (!allowed(data.url)) {
+            const address = realAddress(data.url);
+            if (!address) {
                 reply({type: 'mw:fetch-result', id: data.id});
                 return;
             }
-            const fetchUrl = url => cachedFetchBuffer(url, {immutable: isImmutableAsset(url)});
-            const file = assetFile(data.url);
+            const file = assetFile(address);
             fetchPlayerFile(playerSounds, file, name => (
-                fetchUrl(name === file ? data.url : new URL(name, data.url).href)
+                fetchUrl(name === file ? address : new URL(name, address).href)
             ))
                 .then(buffer => {
                     const copy = buffer.slice(0);
@@ -102,7 +113,7 @@ export const useEmbedFetchBridge = (project, stageFrame) => {
         };
         window.addEventListener('message', onMessage);
         return () => window.removeEventListener('message', onMessage);
-    }, [project]);
+    }, [project, keepsFiles]);
 };
 
 // Keeps the sandboxed player's saved data in this page's storage, under a prefix for the project.

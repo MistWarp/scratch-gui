@@ -3,10 +3,11 @@ import {act} from 'react-dom/test-utils';
 import {mount} from 'enzyme';
 import {useEmbedFetchBridge} from '../../src/community/pages/project/use-embed-bridges.js';
 import {warmProjectAssets} from '../../src/community/project-assets.js';
-import {cachedFetchBuffer, preloadContent} from '../../src/lib/community/cached-fetch.js';
+import {cachedFetchBuffer, fetchWithoutKeeping, preloadContent} from '../../src/lib/community/cached-fetch.js';
 
 jest.mock('../../src/lib/community/cached-fetch.js', () => ({
     cachedFetchBuffer: jest.fn(),
+    fetchWithoutKeeping: jest.fn(),
     isContentAddressedFile: jest.requireActual('../../src/lib/community/cached-fetch.js').isContentAddressedFile,
     preloadContent: jest.fn(() => Promise.resolve(null))
 }));
@@ -22,9 +23,9 @@ const project = {
     assetsMirrorBase: 'https://r2.test/assets'
 };
 
-const Bridge = ({frame, current = project}) => {
+const Bridge = ({frame, current = project, options}) => {
     const ref = useRef(frame);
-    useEmbedFetchBridge(current, ref);
+    useEmbedFetchBridge(current, ref, options);
     return null;
 };
 
@@ -164,5 +165,67 @@ test('serves the smaller copy of a sound, and the sound itself when the copy is 
     ]);
     expect(postMessage).toHaveBeenCalledTimes(1);
     expect(postMessage.mock.calls[0][0].buffer).toBeTruthy();
+    wrapper.unmount();
+});
+
+test('fetches private files with the key and never tells the player what it is', async () => {
+    cachedFetchBuffer.mockReset();
+    cachedFetchBuffer.mockImplementation(() => Promise.resolve(new Uint8Array([1]).buffer));
+    const postMessage = jest.fn();
+    const frame = {contentWindow: {postMessage}};
+    const open = 'https://api.test/project.json';
+    const source = `https://api.mistwarp.org/v1/projects/1/extensions/${'a'.repeat(64)}/source`;
+    const current = {...project, projectJsonUrl: `${open}?k=secret`};
+    const wrapper = mount(
+        <Bridge
+            current={current}
+            frame={frame}
+        />
+    );
+
+    await act(async () => {
+        window.dispatchEvent(new MessageEvent('message', {
+            source: frame.contentWindow,
+            data: {type: 'mw:embed-ready'}
+        }));
+        await Promise.resolve();
+        await Promise.resolve();
+    });
+    await requestThroughBridge(frame, open);
+    await requestThroughBridge(frame, source);
+    await requestThroughBridge(frame, source.replace('/1/', '/2/'));
+
+    expect(cachedFetchBuffer.mock.calls.map(([url]) => url)).toEqual([
+        `${open}?k=secret`, `${open}?k=secret`, `${source}?k=secret`
+    ]);
+    const messages = postMessage.mock.calls.map(([message]) => message);
+    expect(messages).toHaveLength(4);
+    expect(messages[0]).toMatchObject({type: 'mw:preload-resource', url: open});
+    expect(messages.slice(1).map(({buffer}) => Boolean(buffer))).toEqual([true, true, false]);
+    expect(JSON.stringify(messages)).not.toContain('secret');
+    wrapper.unmount();
+});
+
+test('leaves nothing behind for a page that must not keep the files', async () => {
+    cachedFetchBuffer.mockReset();
+    preloadContent.mockClear();
+    warmProjectAssets.mockClear();
+    fetchWithoutKeeping.mockImplementation(() => Promise.resolve(new Uint8Array([1]).buffer));
+    const postMessage = jest.fn();
+    const frame = {contentWindow: {postMessage}};
+    const asset = `${project.assetsBase}/0123456789abcdef0123456789abcdef.png`;
+    const wrapper = mount(
+        <Bridge
+            frame={frame}
+            options={{keepsFiles: false}}
+        />
+    );
+    await requestThroughBridge(frame, project.projectJsonUrl);
+    await requestThroughBridge(frame, asset);
+    expect(fetchWithoutKeeping.mock.calls).toEqual([[project.projectJsonUrl], [asset]]);
+    expect(postMessage.mock.calls.every(([message]) => message.buffer)).toBe(true);
+    expect(cachedFetchBuffer).not.toHaveBeenCalled();
+    expect(preloadContent).not.toHaveBeenCalled();
+    expect(warmProjectAssets).not.toHaveBeenCalled();
     wrapper.unmount();
 });

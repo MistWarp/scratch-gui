@@ -460,7 +460,7 @@ const ProjectCodePage = ({id, vanitySlug}) => {
                             <PullList id={id} baseUrl={baseUrl} onCount={setOpenPulls} onNew={() => navigate(`${baseUrl}#contribute`)} />
                         ) : null}
                         {tab === 'releases' ? (
-                            <ReleaseList key={id} id={id} isOwner={project.isOwner} viewerName={viewerName} />
+                            <ReleaseList key={id} id={id} title={project.title} isOwner={project.isOwner} viewerName={viewerName} />
                         ) : null}
                     </div>
                 </React.Fragment>

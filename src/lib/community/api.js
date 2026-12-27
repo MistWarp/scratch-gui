@@ -92,6 +92,8 @@ const hashExtensionUrl = async url => {
     return [...bytes].map(byte => byte.toString(16).padStart(2, '0')).join('');
 };
 
+const extensionSourcesUrl = id => `${API_BASE}/projects/${encodeURIComponent(id)}/extensions/`;
+
 const extensionSourceUrl = async (project, url) => {
     const params = new URLSearchParams();
     try {
@@ -102,7 +104,7 @@ const extensionSourceUrl = async (project, url) => {
     }
     const query = params.toString();
     const hash = await hashExtensionUrl(url);
-    const sourceUrl = `${API_BASE}/projects/${encodeURIComponent(project.id)}/extensions/${hash}/source`;
+    const sourceUrl = `${extensionSourcesUrl(project.id)}${hash}/source`;
     return `${sourceUrl}${query ? `?${query}` : ''}`;
 };
 
@@ -388,6 +390,7 @@ export {
     prepareSparseProjectUpload,
     hashExtensionUrl,
     extensionSourceUrl,
+    extensionSourcesUrl,
     fetchWorkspace,
     bootstrapProjectHistory,
     clearApiCache,
