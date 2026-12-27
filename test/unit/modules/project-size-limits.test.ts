@@ -77,6 +77,14 @@ describe('project size limits', () => {
         await expect(checkEntrySizes(new Uint8Array(20))).resolves.toBeUndefined();
     });
 
+    test('leaves a damaged file to the code that opens the project', async () => {
+        const zip = await makeZip({'note.txt': 'some text that is long enough to be packed '.repeat(20)});
+        zip.fill(0xff, 42, 46);
+        const [file] = Object.values((await JSZip.loadAsync(zip)).files);
+        await expect(file?.async('uint8array')).rejects.toThrow();
+        await expect(checkEntrySizes(zip)).resolves.toBeUndefined();
+    });
+
     test('reads an ArrayBuffer and a view into a larger buffer', async () => {
         const zip = await makeZip(FILES);
         const padded = new Uint8Array(zip.byteLength + 20);

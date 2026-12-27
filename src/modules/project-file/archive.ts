@@ -53,9 +53,13 @@ export const readEntry = (
     })
 );
 
+class LargerThanStated extends Error {}
+
 export const readWhole = (file: JSZip.JSZipObject): Promise<Uint8Array> => {
     const stated = (file as unknown as {_data?: {uncompressedSize?: number}})._data?.uncompressedSize;
-    return readEntry(file, stated ?? Infinity, () => new Error('Corrupted zip: a file is larger than it should be'));
+    return readEntry(file, stated ?? Infinity, () => (
+        new LargerThanStated('Corrupted zip: a file is larger than it should be')
+    ));
 };
 
 const STORED = '\x00\x00';
@@ -65,7 +69,11 @@ export const checkEntrySizes = async (input: ArchiveInput): Promise<void> => {
     if (!zip) return;
     for (const file of Object.values(zip.files)) {
         const {compression} = (file as unknown as {_data: {compression?: {magic: string}}})._data;
-        if (!file.dir && compression?.magic !== STORED) await readWhole(file);
+        if (!file.dir && compression?.magic !== STORED) {
+            await readWhole(file).catch((error: unknown) => {
+                if (error instanceof LargerThanStated) throw error;
+            });
+        }
     }
 };
 
