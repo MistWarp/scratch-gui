@@ -1,6 +1,8 @@
 const TITLE = 'Unpackage a project - MistWarp';
 const DESCRIPTION = 'Get the project file back out of a packaged Scratch, TurboWarp or MistWarp web page or zip.';
 
+export const canUnpackage = page => /<title>[^<]*unpackage/i.test(page);
+
 export const unpackagePage = page => {
     const parts = [
         [/<head>/, '<head><base href="/package/">'],
