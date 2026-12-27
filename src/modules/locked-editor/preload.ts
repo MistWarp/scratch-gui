@@ -35,7 +35,7 @@ export const preloadEditor = (page: Page = window): (() => void) | undefined => 
     const address = new URL(lockedEditorAddress(page.location), page.location.href);
     if (address.origin !== page.location.origin) return;
     const frame = page.document.createElement('iframe');
-    frame.hidden = true;
+    frame.style.cssText = 'position:fixed;top:0;left:0;visibility:hidden;width:1px;height:1px;pointer-events:none';
     frame.inert = true;
     frame.setAttribute('sandbox', LOCKED_SANDBOX);
     frame.referrerPolicy = 'no-referrer';

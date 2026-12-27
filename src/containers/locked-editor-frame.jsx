@@ -108,7 +108,7 @@ const LockedFrame = ({generation, intl, isDragging, isFullScreen, isOpen, isPaus
         preloaded.stop();
         frame.current = preloaded.frame;
         mount.current.moveBefore(frame.current, null);
-        frame.current.hidden = false;
+        frame.current.removeAttribute('style');
         const detach = editor.attach(frame.current, preloaded.ready, preloaded.loaded);
         return () => {
             forgetEditorSource(preloaded.source);

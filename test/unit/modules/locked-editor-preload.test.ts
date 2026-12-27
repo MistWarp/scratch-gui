@@ -78,7 +78,10 @@ describe('preparing an isolated editor', () => {
         if (!frame) throw new Error('Expected the prepared editor');
         expect(frame.getAttribute('sandbox')).toBe(LOCKED_SANDBOX);
         expect(frame.allow).toBe(FRAME_FEATURES);
-        expect(frame.hidden).toBe(true);
+        expect(frame.hidden).toBe(false);
+        expect(frame.style.visibility).toBe('hidden');
+        expect(frame.style.position).toBe('fixed');
+        expect(frame.style.pointerEvents).toBe('none');
         expect(frame.inert).toBe(true);
         expect(frame.referrerPolicy).toBe('no-referrer');
         expect(frame.src).toBe(`${page.location.origin}/editor?size=640x360`);

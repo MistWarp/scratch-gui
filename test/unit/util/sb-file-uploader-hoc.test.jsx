@@ -218,8 +218,9 @@ describe('SBFileUploaderHOC', () => {
         Object.defineProperty(document.body, 'moveBefore', {configurable: true, value: jest.fn()});
         try {
             expect(instance.handleStartSelectingFileUpload()).toBe(true);
-            const frame = document.querySelector('iframe[hidden]');
-            expect(frame).toBeTruthy();
+            const frame = document.querySelector('iframe[name^="mw-locked-editor:"]');
+            expect(frame.style.visibility).toBe('hidden');
+            expect(frame.inert).toBe(true);
             expect(frame.getAttribute('sandbox')).not.toContain('allow-same-origin');
             instance.inputElement.dispatchEvent(new Event('cancel'));
             expect(frame.isConnected).toBe(false);
