@@ -1,5 +1,5 @@
 /* eslint-disable max-len */
-import React, {useState} from 'react';
+import React, {useMemo, useRef, useState} from 'react';
 import {useCommunityIntl as useCommunityText} from '../../i18n.jsx';
 import {Eye} from 'lucide-react';
 import api, {embedUrl} from '../../api';
@@ -7,10 +7,17 @@ import Button from '../../components/ui/Button.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import StatusMessage from '../../components/ui/StatusMessage.jsx';
 import {formatDateTime} from '../../format';
+import {useEmbedFetchBridge} from '../project/use-embed-bridges.js';
 import styles from '../Admin.module.css';
 
 const EvidenceDetails = ({data}) => {
     const {text: communityText} = useCommunityText();
+    const frame = useRef(null);
+    const project = useMemo(
+        () => ({projectJsonUrl: data.projectJsonUrl, assetsBase: data.assetsBase}),
+        [data.projectJsonUrl, data.assetsBase]
+    );
+    useEmbedFetchBridge(project, frame, {keepsFiles: false});
     const config = data.config || {};
     const buyers = config.buyers || [];
     const visibility = config.visibility || (config.shared ? 'public' : 'private');
@@ -31,7 +38,9 @@ const EvidenceDetails = ({data}) => {
             {config.instructions ? <p className={styles.evidenceText}>{config.instructions}</p> : null}
             <iframe
                 className={styles.evidenceStage}
-                src={embedUrl({projectJsonUrl: data.projectJsonUrl, assetsBase: data.assetsBase})}
+                ref={frame}
+                referrerPolicy="no-referrer"
+                src={embedUrl(project)}
                 title={communityText('Reported project copy')}
                 sandbox="allow-scripts allow-pointer-lock"
             />

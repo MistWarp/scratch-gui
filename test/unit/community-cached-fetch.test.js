@@ -1,7 +1,8 @@
 import {
     cachedFetchBuffer,
     clearContentCache,
-    preloadContent
+    preloadContent,
+    fetchWithoutKeeping
 } from '../../src/lib/community/cached-fetch.js';
 
 describe('community project content cache', () => {
@@ -222,4 +223,21 @@ describe('community project content cache', () => {
         await cachedFetchBuffer(assetUrl);
         expect(global.fetch).toHaveBeenCalledTimes(1);
     });
+});
+
+test('a file that must not be kept is neither read from nor written to the cache', async () => {
+    const {caches: savedCaches, fetch: savedFetch} = global;
+    const open = jest.fn();
+    global.caches = {open};
+    global.fetch = jest.fn(() => Promise.resolve({
+        ok: true, status: 200, arrayBuffer: () => Promise.resolve(new Uint8Array([1, 2]).buffer)
+    }));
+    const url = 'https://api.test/evidence/project.json?k=key';
+    expect(new Uint8Array(await fetchWithoutKeeping(url))).toHaveLength(2);
+    expect(global.fetch).toHaveBeenCalledWith(url, {cache: 'no-store'});
+    global.fetch.mockResolvedValue({ok: false, status: 404});
+    await expect(fetchWithoutKeeping(url)).rejects.toThrow('404');
+    expect(open).not.toHaveBeenCalled();
+    global.caches = savedCaches;
+    global.fetch = savedFetch;
 });
