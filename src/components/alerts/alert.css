@@ -18,6 +18,7 @@
     pointer-events: all;
 }
 
+.alert.info,
 .alert.warn,
 .alert.success {
     background: $ui-modal-background;
