@@ -342,13 +342,13 @@ describe('what a running project may do', () => {
         }
     });
 
-    test('the microphone, camera, clipboard and location still ask', async () => {
+    test('the microphone, camera and location still ask, and the clipboard does not', async () => {
         const {manager, showModal} = install();
         expect(await manager.canRecordAudio()).toBe(false);
         expect(await manager.canRecordVideo()).toBe(false);
-        expect(await manager.canReadClipboard()).toBe(false);
+        expect(await manager.canReadClipboard()).toBe(true);
         expect(await manager.canGeolocate()).toBe(false);
-        expect(showModal).toHaveBeenCalledTimes(4);
+        expect(showModal).toHaveBeenCalledTimes(3);
     });
 
     test.each([

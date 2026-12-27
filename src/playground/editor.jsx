@@ -24,11 +24,13 @@ import {preloadLibraries} from '../lib/libraries/tw-async-libraries.js';
 
 import Interface from './render-interface.jsx';
 import render from './app-target';
+import {framedDevices} from '../lib/framed-devices.js';
 import {lockedGuest} from '../lib/locked-editor.js';
 import {moveEditorData} from '../lib/account/data-move.js';
 import {syncAnalyticsChoice, trackOnce} from '../community/analytics.js';
 
 const guest = lockedGuest();
+framedDevices();
 
 const prepare = async () => {
     if (guest) {

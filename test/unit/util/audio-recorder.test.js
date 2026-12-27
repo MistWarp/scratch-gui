@@ -1,8 +1,9 @@
-import getUserMedia from 'get-user-media-promise';
 import AudioRecorder from '../../../src/lib/audio/audio-recorder';
 
-jest.mock('get-user-media-promise', () => jest.fn());
 jest.mock('../../../src/lib/audio/shared-audio-context.js', () => jest.fn(() => ({})));
+
+const getUserMedia = jest.fn();
+Object.defineProperty(navigator, 'mediaDevices', {configurable: true, value: {getUserMedia}});
 
 const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 

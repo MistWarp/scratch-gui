@@ -8,7 +8,6 @@ import Modal from '../../containers/windowed-modal.jsx';
 import SecurityModals from '../../lib/constants/security-manager.js';
 import RecordAudio from './record-audio.jsx';
 import RecordVideo from './record-video.jsx';
-import ReadClipboard from './read-clipboard.jsx';
 import Geolocate from './geolocate.jsx';
 import UnsandboxedFromFile from './unsandboxed-from-file.jsx';
 import DelayedMountPropertyHOC from './delayed-mount-property-hoc.jsx';
@@ -19,7 +18,7 @@ const messages = defineMessages({
     title: {
         defaultMessage: 'Extension Security',
         // eslint-disable-next-line max-len
-        description: 'Title of modal thats asks the user for permission to let the project use the microphone, camera, clipboard, etc.',
+        description: 'Title of modal thats asks the user for permission to let the project use the microphone, camera, location, etc.',
         id: 'tw.securityManager.title'
     }
 });
@@ -40,8 +39,6 @@ const SecurityManagerModalComponent = props => (
                 <RecordAudio {...props.data} />
             ) : props.type === SecurityModals.RecordVideo ? (
                 <RecordVideo {...props.data} />
-            ) : props.type === SecurityModals.ReadClipboard ? (
-                <ReadClipboard {...props.data} />
             ) : props.type === SecurityModals.Geolocate ? (
                 <Geolocate {...props.data} />
             ) : props.type === SecurityModals.UnsandboxedFromFile ? (
@@ -138,6 +135,10 @@ SecurityManagerModalComponent.propTypes = {
 
 // grr no
 const BUTTON_DELAY = 10;
-export default DelayedMountPropertyHOC(injectIntl(SecurityManagerModalComponent), BUTTON_DELAY, {
+const DEVICE_BUTTON_DELAY = 500;
+const DEVICE_TYPES = [SecurityModals.Geolocate, SecurityModals.RecordAudio, SecurityModals.RecordVideo];
+const buttonDelay = ({type}) => (DEVICE_TYPES.includes(type) ? DEVICE_BUTTON_DELAY : BUTTON_DELAY);
+
+export default DelayedMountPropertyHOC(injectIntl(SecurityManagerModalComponent), buttonDelay, {
     enableButtons: true
 });

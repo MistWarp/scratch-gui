@@ -8,6 +8,7 @@ import Button from '../components/button/button.jsx';
 import Spinner from '../components/spinner/spinner.jsx';
 import SettingsStore from '../addons/settings-store-singleton';
 import WindowManager from '../addons/window-system/window-manager.js';
+import {ASK_METHODS} from '../lib/constants/security-manager.js';
 import {canLockEditor, lockedEditor} from '../lib/locked-editor.js';
 import {notifyTexts, subscribeTexts, unappliedFileCount} from '../lib/code-mode/text-store.js';
 import {subscribe as subscribeExtensions} from '../lib/extension-dev/session.js';
@@ -16,6 +17,7 @@ import {projectIdle, withProjectOperation} from '../lib/project-operation.js';
 import {runShortcut} from '../lib/shortcuts/event-router.js';
 import useElementBox from '../lib/use-element-box.js';
 import useLockedEditor from '../lib/use-locked-editor.js';
+import {createDeviceHost} from '../modules/device-access';
 import {extensionAccess} from '../modules/extension-access';
 import {lockedEditorAddress, nameWithSettings, readSharedSettings} from '../modules/locked-editor';
 import {LOCKED_SANDBOX} from '../modules/player-frame';
@@ -91,6 +93,10 @@ const LockedFrame = ({generation, intl, isOpen, isPaused, name, vm}) => {
         setSource(address);
         return detach;
     }, [address, editor, generation]);
+    useEffect(() => createDeviceHost({
+        ask: kind => vm.extensionManager.securityManager[ASK_METHODS[kind]](),
+        frame: () => frame.current
+    }).dispose, [generation, vm]);
     useEffect(() => {
         if (isOpen && document.activeElement === document.body) frame.current.focus();
     }, [isOpen]);
@@ -122,7 +128,9 @@ LockedFrame.propTypes = {
     isOpen: PropTypes.bool,
     isPaused: PropTypes.bool,
     name: PropTypes.string.isRequired,
-    vm: PropTypes.shape({}).isRequired
+    vm: PropTypes.shape({
+        extensionManager: PropTypes.shape({securityManager: PropTypes.shape({})})
+    }).isRequired
 };
 
 const StoppedNotice = ({onReopen}) => (

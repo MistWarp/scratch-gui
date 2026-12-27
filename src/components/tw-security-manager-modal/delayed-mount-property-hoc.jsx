@@ -13,7 +13,7 @@ const DelayedMountPropertyHOC = function (WrappedComponent, duration, delayedPro
                 this.setState({
                     done: true
                 });
-            }, duration);
+            }, typeof duration === 'function' ? duration(this.props) : duration);
         }
         componentWillUnmount () {
             clearTimeout(this.timeout);

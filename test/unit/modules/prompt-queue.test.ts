@@ -38,6 +38,23 @@ test('a double-click does not answer the prompt that follows', () => {
     expect(state.shown).toBe(null);
 });
 
+test('a prompt that needs reading can not be answered right away, even when it is the first', () => {
+    const {state, queue, prompt} = setup();
+    const [first, second] = [prompt('camera'), prompt('microphone')];
+    for (const question of [first, second]) queue.open({...question, needsReading: true});
+    state.shown?.onAllow?.();
+    state.shown?.onDeny?.();
+    expect(state.shown?.type).toBe('camera');
+    state.time += 700;
+    state.shown?.onAllow?.();
+    state.shown?.onAllow?.();
+    expect(first.onAllow).toHaveBeenCalledTimes(1);
+    expect(second.onAllow).not.toHaveBeenCalled();
+    state.time += 700;
+    state.shown?.onAllow?.();
+    expect(second.onAllow).toHaveBeenCalledTimes(1);
+});
+
 test('the same question is asked once and answers everyone who asked', () => {
     const {state, queue, prompt} = setup();
     const asked = [prompt('share', 's'), prompt('share', 's'), prompt('share', 's')];

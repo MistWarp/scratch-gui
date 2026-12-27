@@ -19,6 +19,7 @@ import TWEmbedFullScreenHOC from '../lib/components/tw-embed-fullscreen-hoc.jsx'
 import TWStateManagerHOC from '../lib/components/tw-state-manager-hoc.jsx';
 import {applyEmbedThemeMessage} from '../lib/themes/embed-theme';
 import {request} from '../lib/community/api.js';
+import {framedDevices} from '../lib/framed-devices.js';
 import {ACCOUNT_ORIGIN, isSplitEditor} from '../lib/account/origins.js';
 import {STUDENT_HINT_PARAM, isStudentSession, markStudentFrame} from '../lib/rotur/student-flag.js';
 import {playerSoundsToParam, readPlayerSounds} from '../modules/player-sounds';
@@ -45,6 +46,7 @@ const getProjectId = () => {
 
 // Listen before locale preparation/rendering so early parent messages are retained.
 window.addEventListener('message', applyEmbedThemeMessage);
+framedDevices();
 
 if (
     document.documentElement.hasAttribute('data-class-account') ||

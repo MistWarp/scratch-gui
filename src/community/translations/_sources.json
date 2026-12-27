@@ -1311,6 +1311,52 @@
     "src/community/components/CommentThread.jsx:1199",
     "src/community/components/ProfileComments.jsx:208"
   ],
+  "This project": [
+    "src/community/components/DeviceModal.jsx:16",
+    "src/community/components/RoturConsentModal.jsx:23"
+  ],
+  "Use your camera?": [
+    "src/community/components/DeviceModal.jsx:20"
+  ],
+  "\"{value1}\" wants to see video from your camera.": [
+    "src/community/components/DeviceModal.jsx:21"
+  ],
+  "It may be able to share the pictures with other people.": [
+    "src/community/components/DeviceModal.jsx:22"
+  ],
+  "Share your location?": [
+    "src/community/components/DeviceModal.jsx:26"
+  ],
+  "\"{value1}\" wants to know where you are.": [
+    "src/community/components/DeviceModal.jsx:27"
+  ],
+  "It may be able to share your location with other people.": [
+    "src/community/components/DeviceModal.jsx:28"
+  ],
+  "Use your microphone?": [
+    "src/community/components/DeviceModal.jsx:32"
+  ],
+  "\"{value1}\" wants to hear sound from your microphone.": [
+    "src/community/components/DeviceModal.jsx:33"
+  ],
+  "It may be able to share the sound with other people.": [
+    "src/community/components/DeviceModal.jsx:34"
+  ],
+  "Block this project": [
+    "src/community/components/DeviceModal.jsx:45",
+    "src/community/components/GameMarketplaceModal.jsx:184",
+    "src/community/components/RoturConsentModal.jsx:32",
+    "src/community/components/RoturConsentModal.jsx:68"
+  ],
+  "Not now": [
+    "src/community/components/DeviceModal.jsx:46",
+    "src/community/components/RoturConsentModal.jsx:33",
+    "src/community/components/RoturConsentModal.jsx:70",
+    "src/community/pages/ThemeImport.jsx:47"
+  ],
+  "Allow": [
+    "src/community/components/DeviceModal.jsx:47"
+  ],
   "Costumes": [
     "src/community/components/DiffView.jsx:19"
   ],
@@ -1426,7 +1472,7 @@
   ],
   "Play {value1}": [
     "src/community/components/FeaturedProject.jsx:69",
-    "src/community/pages/project/ProjectPreview.jsx:62"
+    "src/community/pages/project/ProjectPreview.jsx:71"
   ],
   "Loading project…": [
     "src/community/components/FeaturedProject.jsx:83",
@@ -1671,11 +1717,6 @@
   ],
   "Project shop": [
     "src/community/components/GameMarketplaceModal.jsx:176"
-  ],
-  "Block this project": [
-    "src/community/components/GameMarketplaceModal.jsx:184",
-    "src/community/components/RoturConsentModal.jsx:32",
-    "src/community/components/RoturConsentModal.jsx:68"
   ],
   "Loading shop…": [
     "src/community/components/GameMarketplaceModal.jsx:187"
@@ -3739,7 +3780,7 @@
   "Preview": [
     "src/community/components/ProjectFiles.jsx:322",
     "src/community/pages/News.jsx:214",
-    "src/community/pages/project/ProjectPreview.jsx:43"
+    "src/community/pages/project/ProjectPreview.jsx:52"
   ],
   "Source": [
     "src/community/components/ProjectFiles.jsx:327",
@@ -4043,16 +4084,8 @@
   "Add anything that helps a moderator understand the problem.": [
     "src/community/components/ReportModal.jsx:182"
   ],
-  "This project": [
-    "src/community/components/RoturConsentModal.jsx:23"
-  ],
   "Show activity on your profile?": [
     "src/community/components/RoturConsentModal.jsx:28"
-  ],
-  "Not now": [
-    "src/community/components/RoturConsentModal.jsx:33",
-    "src/community/components/RoturConsentModal.jsx:70",
-    "src/community/pages/ThemeImport.jsx:47"
   ],
   "Allow all": [
     "src/community/components/RoturConsentModal.jsx:34"
@@ -5621,22 +5654,22 @@
     "src/community/components/extensions/TryExtension.jsx:58"
   ],
   "Try it": [
-    "src/community/components/extensions/TryExtension.jsx:81"
+    "src/community/components/extensions/TryExtension.jsx:83"
   ],
   "Drag the blocks out and run them. Nothing you make here is saved.": [
-    "src/community/components/extensions/TryExtension.jsx:82"
+    "src/community/components/extensions/TryExtension.jsx:84"
   ],
   "Version to try": [
-    "src/community/components/extensions/TryExtension.jsx:88"
-  ],
-  "Version {version}": [
     "src/community/components/extensions/TryExtension.jsx:90"
   ],
+  "Version {version}": [
+    "src/community/components/extensions/TryExtension.jsx:92"
+  ],
   "Start again": [
-    "src/community/components/extensions/TryExtension.jsx:99"
+    "src/community/components/extensions/TryExtension.jsx:101"
   ],
   "Show the blocks": [
-    "src/community/components/extensions/TryExtension.jsx:121"
+    "src/community/components/extensions/TryExtension.jsx:123"
   ],
   "when {flag} clicked": [
     "src/community/components/perks/PerkScript.jsx:25"

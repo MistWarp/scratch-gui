@@ -1,0 +1,6 @@
+.text {
+    margin: 0;
+    font-size: var(--fs-md);
+    line-height: 1.5;
+    color: var(--mw-text);
+}
