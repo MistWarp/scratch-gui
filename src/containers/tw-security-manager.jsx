@@ -65,6 +65,12 @@ const isPlatformProjectLoad = () => {
     }
 };
 
+const withoutViewKey = address => {
+    const url = new URL(address);
+    url.searchParams.delete('k');
+    return url.href;
+};
+
 const OPEN_TO_LINKS = /^(?:unsaved$|starter:|link:|project:\d+$)/;
 
 const READ_DIFFERENTLY = /#|;\s+base64\s*,/i;
@@ -520,16 +526,20 @@ class TWSecurityManagerComponent extends React.Component {
         if (isLockedPage()) {
             const isUnclear = url.startsWith('data:') && READ_DIFFERENTLY.test(url);
             const code = lockedGuest()?.sourceOf(url) ?? (isUnclear ? await readDataURL(url) : null);
-            return code === null ? url : toDataURL(code);
+            if (code !== null) return toDataURL(code);
         }
         const address = await this.savedCopyOf(url);
         if (!address) return url;
         const code = await readSource(address).catch(() => null);
-        return code === null ? address : toDataURL(code);
+        return code === null ? withoutViewKey(address) : toDataURL(code);
     }
 
     async canLoadExtensionFromProject (url, options) {
-        if (isLockedPage()) return true;
+        const isSavedWithProject = isPlatformProjectLoad() && options?.wholeProject === true;
+        if (isLockedPage()) {
+            if (isSavedWithProject) platformProjectExtensionUrls.add(url);
+            return true;
+        }
         const load = this.projectLoads;
         const fromLink = Boolean(options && options.fromLink === true);
         await checkStoreExtension(url, request);
@@ -539,7 +549,7 @@ class TWSecurityManagerComponent extends React.Component {
             return false;
         }
         if (!this.isCurrentLoad(load, fromLink)) return false;
-        if (isPlatformProjectLoad() && options && options.wholeProject === true) platformProjectExtensionUrls.add(url);
+        if (isSavedWithProject) platformProjectExtensionUrls.add(url);
         if (!runsProjectCode(url) && !await this.opensLocked(url)) return true;
         if (this.isCurrentLoad(load, fromLink)) await this.withhold(url, {fromLink});
         return false;

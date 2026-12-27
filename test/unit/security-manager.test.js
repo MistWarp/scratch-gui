@@ -135,8 +135,28 @@ test('only extensions discovered in a platform project use its saved source, wit
     await manager.canLoadExtensionFromProject(spriteExtension, {wholeProject: false});
     expect(await manager.rewriteExtensionURL(spriteExtension)).toBe(spriteExtension);
     global.fetch.mockRejectedValue(new Error('offline'));
-    expect(await manager.rewriteExtensionURL(CUSTOM)).toContain('/projects/project-1/extensions/');
+    expect(await manager.rewriteExtensionURL(CUSTOM)).toMatch(/\/projects\/project-1\/extensions\/[a-f0-9]{64}\/source$/);
     delete global.fetch;
+});
+
+test('the player inside a project page uses the saved source as code, never as an address with a key', async () => {
+    const {origin} = globalThis;
+    Object.defineProperty(globalThis, 'origin', {value: 'null', configurable: true});
+    global.fetch = jest.fn(() => Promise.resolve({ok: true, text: () => Promise.resolve('saved copy')}));
+    try {
+        openPlatformProject({id: 'project-1', projectJsonUrl: 'https://storage.example/project.json?k=secret'});
+        const {manager} = install();
+        await manager.canLoadExtensionFromProject(CUSTOM, WHOLE);
+        expect(await manager.rewriteExtensionURL(CUSTOM)).toBe('data:application/javascript,saved%20copy');
+        global.fetch.mockResolvedValue({ok: false});
+        expect(await manager.rewriteExtensionURL(CUSTOM)).toMatch(/\/extensions\/[a-f0-9]{64}\/source$/);
+        const added = 'https://example.com/added.js';
+        await manager.canLoadExtensionFromProject(added, {});
+        expect(await manager.rewriteExtensionURL(added)).toBe(added);
+    } finally {
+        Object.defineProperty(globalThis, 'origin', {value: origin, configurable: true});
+        delete global.fetch;
+    }
 });
 
 describe('opening a project in the editor', () => {
