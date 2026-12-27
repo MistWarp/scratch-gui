@@ -15,6 +15,7 @@ import {
     getRepoChanges,
     git,
     initRepo,
+    readLog,
     measureRepoHistory,
     readWorktreeFile,
     repoExists,
@@ -285,7 +286,7 @@ const currentRepoMeta = async ({dir, baseHead = '', baseHistory = null}) => {
     }
     const head = await git.resolveRef({fs, dir, ref: 'HEAD'});
     if (baseHead) return shallowRepoMeta({dir, branch, head, baseHead, baseHistory});
-    const log = await git.log({fs, dir, ref: `refs/heads/${branch}`, depth: 50});
+    const log = await readLog({dir, ref: `refs/heads/${branch}`, depth: 50});
     const rawGraph = await computeCommitGraph({depth: 100});
     const graph = {
         branches: rawGraph.branches,

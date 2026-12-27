@@ -12,7 +12,9 @@ jest.mock('@isomorphic-git/lightning-fs', () => class TestFs {
     }
 });
 
-const {computeCommitGraph, deleteRepo, getBranchLogs, git, getFs, REPO_DIR} = require('../../../src/lib/git/browser-git.js');
+const {
+    computeCommitGraph, deleteRepo, getBranchLogs, git, getFs, readLog, REPO_DIR
+} = require('../../../src/lib/git/browser-git.js');
 
 const commit = (message, time, parent, ref) => {
     const author = {name: 'Test', email: 'test@example.com', timestamp: time, timezoneOffset: 0};
@@ -131,4 +133,23 @@ test('commits without an author or a committer are still listed', async () => {
     await expect(listed()).resolves.toEqual([['main', ['merge', 'base', 'bare']]]);
     const {nodes} = await computeCommitGraph();
     expect(nodes.map(({oid}) => oid)).toEqual([expect.any(String), base, bare]);
+});
+
+test('the project status lists commits the same way', async () => {
+    const fs = getFs();
+    const base = await commit('base', 1000, [], 'refs/heads/main');
+    const {commit: {tree}} = await git.readCommit({fs, dir: REPO_DIR, oid: base});
+    const bare = await git.writeObject({
+        fs, dir: REPO_DIR, type: 'commit', format: 'content', object: new TextEncoder().encode(`tree ${tree}\n\nbare\n`)
+    });
+    const merge = await commit('merge', 2000, [bare, base], 'refs/heads/main');
+    const commits = await readLog({depth: 20});
+    expect(commits.map(({oid}) => oid)).toEqual([merge, base, bare]);
+    await expect(readLog({ref: 'refs/heads/missing', depth: 20})).rejects.toThrow('missing');
+});
+
+test('a branch that cannot be found does not hide the others', async () => {
+    const base = await commit('base', 1000, [], 'refs/heads/main');
+    await getFs().promises.writeFile(`${REPO_DIR}/.git/packed-refs`, `${base} refs/headsx/odd\n`);
+    await expect(listed()).resolves.toEqual([['main', ['base']]]);
 });
