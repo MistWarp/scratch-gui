@@ -41,8 +41,12 @@ export const turnOpusIntoWav = async (
                 continue;
             }
             const {channels, samples} = readOggOpus(data);
-            total += samples * channels * 2;
-            if (total > MAX_WAV_BYTES) throw new Error('The sounds are too large to convert.');
+            const size = samples * channels * 2;
+            if (total + size > MAX_WAV_BYTES) {
+                converted.set(fileName, null);
+                continue;
+            }
+            total += size;
             const {data: wav, rate, sampleCount} = await convert(data);
             replacement = {assetId: hash(wav), rate, sampleCount};
             converted.set(fileName, replacement);

@@ -559,6 +559,40 @@ describe('exporting a project file', () => {
         expect(Object.keys(saved.files).sort()).toEqual([`${hash(new Uint8Array(244))}.wav`, 'sprite.json']);
     });
 
+    test('a sound too large for a WAV stays as it is and the others are converted', async () => {
+        const pages = Array.from({length: 460}, () => {
+            const page = new Uint8Array(27 + 255 + 255);
+            page.set([0x4f, 0x67, 0x67, 0x53]);
+            new DataView(page.buffer).setBigInt64(6, 10000000000n, true);
+            page[26] = 255;
+            return page.fill(1, 27);
+        });
+        const small = await opusFile();
+        const huge = Uint8Array.from([small, ...pages, ...pages].flatMap(part => Array.from(part)));
+        const project = await makeProject([
+            {name: 'huge', assetId: 'aa', dataFormat: 'ogg'}, {name: 'small', assetId: 'bb', dataFormat: 'ogg'}
+        ], {'aa.ogg': huge, 'bb.ogg': small});
+        const convert = jest.fn(() => Promise.resolve({data: new Uint8Array(244), rate: 48000, sampleCount: 100}));
+        const zip = await JSZip.loadAsync(await turnOpusIntoWav(project, {hash, convert}));
+        expect(convert).toHaveBeenCalledTimes(1);
+        expect(Object.keys(zip.files)).toContain('aa.ogg');
+        expect(Object.keys(zip.files)).not.toContain('bb.ogg');
+    });
+
+    test('a sound longer than an hour can still be read', async () => {
+        const {loadLibrary} = makeLibrary();
+        const file = await encodeOggOpus({...from(ramp(100))}, SOURCE, loadLibrary);
+        const page = new Uint8Array(27 + 255 + 255);
+        page.set([0x4f, 0x67, 0x67, 0x53]);
+        new DataView(page.buffer).setBigInt64(6, 10000000000n, true);
+        page[26] = 255;
+        page.fill(1, 27);
+        const bytes = new Uint8Array(file.byteLength + (page.byteLength * 130));
+        bytes.set(file);
+        for (let index = 0; index < 130; index++) bytes.set(page, file.byteLength + (index * page.byteLength));
+        expect(readOggOpus(bytes).samples).toBeGreaterThan(48000 * 3600);
+    });
+
     test('leaves Ogg Vorbis sounds alone', async () => {
         const project = await makeProject([{name: 'music', assetId: 'aa', dataFormat: 'ogg'}], {
             'aa.ogg': new TextEncoder().encode('OggS and then something that is not Opus')
