@@ -8,4 +8,7 @@ export {GAME_METHODS} from './protocol';
 export {STAYED_IN_PROJECT, createLockedEditorHost} from './host';
 export {createLockedGuest} from './guest';
 export {connectPreview, isPreviewGuest, previewSettings, type PreviewPhase} from './preview';
-export {guestSettings, lockedEditorAddress, nameWithSettings, readSharedSettings} from './seed';
+export {
+    PROJECT_DATA_LINK, guestSettings, isKeptInProject, isKeptOutside, isLayoutSetting, lockedEditorAddress,
+    nameWithSettings, readSharedSettings
+} from './seed';

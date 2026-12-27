@@ -3,7 +3,7 @@ import {beforeEach, expect, jest, test} from '@jest/globals';
 import 'fake-indexeddb/auto';
 import {IDBFactory} from 'fake-indexeddb';
 import {
-    GIT_DATABASE, answerPlayer, createProjectDataStore, keepProjectDatabases,
+    GIT_DATABASE, answerPlayer, createMemoryDataStore, createProjectDataStore, keepProjectDatabases,
     type PageMessage, type ProjectDataStore, type StoredDatabase
 } from '../../../src/modules/project-data';
 import {dataSize} from '../../../src/modules/project-data/size';
@@ -40,12 +40,14 @@ beforeEach(() => {
     warnings = [];
 });
 
-const visit = async (store: ProjectDataStore = createProjectDataStore('p1', pageFactory)) => {
+const visit = async (
+    store: Pick<ProjectDataStore, 'load' | 'save'> = createProjectDataStore('p1', {factory: pageFactory})
+) => {
     const {default: factory, IDBDatabase: databaseClass} = loadPlayerLibrary();
     const listeners = new Set<(message: PageMessage) => void>();
     const answers: PageMessage[] = [];
     const sent = jest.fn();
-    const {saveNow} = await keepProjectDatabases({
+    const {flush, saveNow} = await keepProjectDatabases({
         factory,
         databaseClass,
         warn: message => {
@@ -71,7 +73,7 @@ const visit = async (store: ProjectDataStore = createProjectDataStore('p1', page
             await new Promise(resolve => setTimeout(resolve, 10));
         }
     };
-    return {factory, saveNow, saves, sent};
+    return {factory, flush, saveNow, saves, sent};
 };
 
 const openGame = (factory: IDBFactory, version = 1) => {
@@ -175,7 +177,7 @@ test('many quick writes are sent together, ending with the last one', async () =
 });
 
 test('a project over its limit keeps its last save and hears about it', async () => {
-    const store = createProjectDataStore('p1', pageFactory, 5000);
+    const store = createProjectDataStore('p1', {factory: pageFactory, limit: 5000});
     const first = await visit(store);
     const game = await openGame(first.factory);
     await write(game, 'files', 'small', 'save');
@@ -198,8 +200,8 @@ test('the limit covers every database of a project, and only that project', asyn
             name: 's', keyPath: null, autoIncrement: false, indexes: [], keys: [1], values: [new ArrayBuffer(size)]
         }]
     });
-    const one = createProjectDataStore('p1', pageFactory, 5000);
-    const two = createProjectDataStore('p2', pageFactory, 5000);
+    const one = createProjectDataStore('p1', {factory: pageFactory, limit: 5000});
+    const two = createProjectDataStore('p2', {factory: pageFactory, limit: 5000});
     expect(await one.save('a', saved('a', 3000))).toBe('saved');
     expect(await one.save('b', saved('b', 3000))).toBe('too_large');
     expect(await one.save('a', saved('a', 3500))).toBe('saved');
@@ -222,7 +224,7 @@ test('nothing is overwritten when the kept data could not be loaded', async () =
 });
 
 test('a damaged database is left as it is while the others work', async () => {
-    const store = createProjectDataStore('p1', pageFactory);
+    const store = createProjectDataStore('p1', {factory: pageFactory});
     await store.save('broken', {name: 'broken', version: 1, stores: 'nope'} as unknown as StoredDatabase);
     const first = await visit(store);
     (await openGame(first.factory)).close();
@@ -237,7 +239,7 @@ test('a damaged database is left as it is while the others work', async () => {
 
 test('messages that are not about databases are ignored', async () => {
     const reply = jest.fn();
-    const store = createProjectDataStore('p1', pageFactory);
+    const store = createProjectDataStore('p1', {factory: pageFactory});
     await answerPlayer(store, {type: 'mw:data-other'}, reply);
     await answerPlayer(store, {type: 'mw:data-save', name: 5}, reply);
     expect(reply).not.toHaveBeenCalled();
@@ -265,7 +267,7 @@ test('a database stuck behind an unfinished delete does not stop the others', as
     const other = first.factory.open('other', 1);
     await settled(other);
     await first.saves(2);
-    expect((await createProjectDataStore('p1', pageFactory).load()).map(({name}) => name)).toContain('other');
+    expect((await createProjectDataStore('p1', {factory: pageFactory}).load()).map(({name}) => name)).toContain('other');
 }, 15000);
 
 const holding = (value: unknown) => ({name: 'x', version: 1, stores: [], value}) as unknown as StoredDatabase;
@@ -279,12 +281,12 @@ test.each([
     ['a regular expression', new RegExp('x'.repeat(6000))],
     ['a small view of a big buffer', new Uint8Array(new ArrayBuffer(12000), 0, 1)]
 ])('%s counts towards the limit', async (_, value) => {
-    const store = createProjectDataStore('p1', pageFactory, 10000);
+    const store = createProjectDataStore('p1', {factory: pageFactory, limit: 10000});
     expect(await store.save('x', holding(value))).toBe('too_large');
 });
 
 test('values that cannot be measured are not kept', async () => {
-    const store = createProjectDataStore('p1', pageFactory);
+    const store = createProjectDataStore('p1', {factory: pageFactory});
     expect(await store.save('x', holding(new DOMException('x')))).toBe('unsupported');
 });
 
@@ -315,7 +317,7 @@ test('a database deleted by a number is forgotten too', async () => {
     await first.saves(1);
     await settled(first.factory.deleteDatabase(5 as unknown as string));
     await first.saves(2);
-    expect(await createProjectDataStore('p1', pageFactory).load()).toEqual([]);
+    expect(await createProjectDataStore('p1', {factory: pageFactory}).load()).toEqual([]);
 });
 
 test('a browser without IndexedDB still answers the player', async () => {
@@ -337,6 +339,57 @@ test('the git databases MistWarp makes for itself are not kept', async () => {
     await make(`${GIT_DATABASE}-1-abc_lock`);
     await make('iris');
     await first.saves(1);
-    const kept = await createProjectDataStore('p1', pageFactory).load();
+    const kept = await createProjectDataStore('p1', {factory: pageFactory}).load();
     expect(kept.map(({name}) => name)).toEqual(['iris']);
+});
+
+test('data of links shares one limit, and the oldest goes first', async () => {
+    let time = 0;
+    const open = (projectId: string) => createProjectDataStore(projectId, {
+        factory: pageFactory, database: 'links', now: () => ++time, shared: {prefix: 'from:', limit: 5000}
+    });
+    const text = 'x'.repeat(1000);
+    const save = (projectId: string) => open(projectId).update('entries', () => ({text}));
+    for (const project of ['project:mine', 'from:1', 'from:2']) expect(await save(project)).toBe('saved');
+    expect(await save('from:1')).toBe('saved');
+    expect(await save('from:3')).toBe('saved');
+    expect(await open('from:2').read('entries')).toBeUndefined();
+    for (const project of ['project:mine', 'from:1', 'from:3']) {
+        expect(await open(project).read('entries')).toEqual({text});
+    }
+});
+
+test('data that is not saved yet has the same limits, and a database cannot pose as another', async () => {
+    const store = createMemoryDataStore(1000);
+    expect(await store.update('a', () => ({text: 'x'.repeat(300)}))).toBe('saved');
+    expect(await store.update('b', () => ({text: 'x'.repeat(300)}))).toBe('too_large');
+    const reply = jest.fn();
+    const database = {name: ['x'], version: 1, stores: []};
+    await answerPlayer(store, {type: 'mw:data-save', name: 'x', database}, reply);
+    expect(reply).toHaveBeenCalledWith(expect.objectContaining({result: 'failed'}));
+});
+
+test('flushing waits until every change is saved, also while the saver rests', async () => {
+    const {factory, flush} = await visit();
+    const game = await openGame(factory);
+    await write(game, 'files', 'one', 'level');
+    await flush();
+    await write(game, 'files', 'two', 'level');
+    await flush();
+    const [kept] = await createProjectDataStore('p1', {factory: pageFactory}).load();
+    expect(kept?.stores.find(({name}) => name === 'files')?.values).toEqual(['two']);
+});
+
+test('flushing ends while a project keeps writing, and leaves the rest to the saver', async () => {
+    const {factory, flush, sent} = await visit();
+    const game = await openGame(factory);
+    const busy = {on: true};
+    const writing = (async () => {
+        for (let turn = 0; busy.on; turn++) await write(game, 'files', turn, 'level');
+    })();
+    await flush();
+    busy.on = false;
+    await writing;
+    const saves = sent.mock.calls.filter(([message]) => (message as {type: string}).type === 'mw:data-save');
+    expect(saves.length).toBeLessThanOrEqual(2);
 });

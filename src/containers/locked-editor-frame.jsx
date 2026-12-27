@@ -9,6 +9,7 @@ import Spinner from '../components/spinner/spinner.jsx';
 import SettingsStore from '../addons/settings-store-singleton';
 import WindowManager from '../addons/window-system/window-manager.js';
 import {ASK_METHODS} from '../lib/constants/security-manager.js';
+import {keepProjectData} from '../lib/locked-data.js';
 import {canLockEditor, lockedEditor} from '../lib/locked-editor.js';
 import {notifyTexts, subscribeTexts, unappliedFileCount} from '../lib/code-mode/text-store.js';
 import {subscribe as subscribeExtensions} from '../lib/extension-dev/session.js';
@@ -98,6 +99,7 @@ const LockedFrame = ({generation, intl, isDragging, isFullScreen, isOpen, isPaus
         ask: kind => vm.extensionManager.securityManager[ASK_METHODS[kind]](),
         frame: () => frame.current
     }).dispose, [generation, vm]);
+    useEffect(() => keepProjectData({frame: () => frame.current, vm}), [generation, vm]);
     useEffect(() => {
         if (isOpen && document.activeElement === document.body) frame.current.focus();
     }, [isOpen]);

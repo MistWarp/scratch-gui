@@ -991,7 +991,7 @@ class MenuBar extends React.Component {
                 if (e && e.status === 404) {
                     const current = getRememberedPlatformProjectState();
                     if (!current || String(current.id) !== String(remembered.id)) return;
-                    rememberPlatformProject(null);
+                    rememberPlatformProject(null, {isSameProject: true});
                     this.setState({mistwarpProject: null});
                 }
             });

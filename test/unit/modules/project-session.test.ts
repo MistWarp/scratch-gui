@@ -2,6 +2,7 @@ import {describe, expect, jest, test} from '@jest/globals';
 import {
     projectSession,
     detachProjectSession,
+    leaveProjectSource,
     setLoadHandoff,
     takeLoadHandoff
 } from '../../../src/modules/project-session';
@@ -13,7 +14,9 @@ describe('projectSession', () => {
             requireExplicitPush: false,
             approvedRemotes: new Set(),
             historyHydration: null,
-            openedFrom: null
+            openedFrom: null,
+            isReplacedByFile: false,
+            unsavedData: null
         });
     });
 
@@ -38,12 +41,14 @@ describe('projectSession', () => {
 describe('detachProjectSession', () => {
     test('detaches the workspace', () => {
         const vm = {};
+        const data = {};
         const session = projectSession(vm);
         const remotes = session.approvedRemotes;
         Object.assign(session, {
             pendingDiskOverwrite: true,
             historyHydration: {key: 'p1', ready: true, manifest: null, promise: null},
-            openedFrom: 'project:7'
+            openedFrom: 'project:7',
+            unsavedData: data
         });
         remotes.add('https://example.com/imported.git');
 
@@ -53,7 +58,9 @@ describe('detachProjectSession', () => {
             requireExplicitPush: true,
             approvedRemotes: new Set(),
             historyHydration: null,
-            openedFrom: null
+            openedFrom: null,
+            isReplacedByFile: false,
+            unsavedData: data
         });
         expect(session.approvedRemotes).not.toBe(remotes);
     });
@@ -64,6 +71,18 @@ describe('detachProjectSession', () => {
         detachProjectSession({});
         expect(projectSession(other).pendingDiskOverwrite).toBe(true);
         expect(projectSession(other).requireExplicitPush).toBe(false);
+    });
+});
+
+describe('leaveProjectSource', () => {
+    test('forgets where the project came from, and can put that back', () => {
+        const vm = {};
+        const source = {openedFrom: 'project:7', isReplacedByFile: true, unsavedData: {}};
+        Object.assign(projectSession(vm), source);
+        const putBack = leaveProjectSource(vm);
+        expect(projectSession(vm)).toMatchObject({openedFrom: null, isReplacedByFile: false, unsavedData: null});
+        putBack();
+        expect(projectSession(vm)).toMatchObject(source);
     });
 });
 

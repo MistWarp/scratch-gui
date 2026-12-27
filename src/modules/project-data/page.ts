@@ -14,7 +14,9 @@ interface PlayerMessage {
 
 type Reply = (message: object) => void;
 
-const answerPlayer = async (store: ProjectDataStore, message: PlayerMessage, reply: Reply): Promise<void> => {
+const answerPlayer = async (
+    store: Pick<ProjectDataStore, 'load' | 'save'>, message: PlayerMessage, reply: Reply
+): Promise<void> => {
     if (message.type === LOAD) {
         const databases = await store.load().catch(() => null);
         reply({type: LOADED, databases});
@@ -22,7 +24,9 @@ const answerPlayer = async (store: ProjectDataStore, message: PlayerMessage, rep
     }
     if (message.type !== SAVE || typeof message.name !== 'string') return;
     const database = typeof message.database === 'object' ? message.database as StoredDatabase | null : null;
-    reply({type: SAVED, name: message.name, result: await store.save(message.name, database)});
+    const isNamed = database === null || database.name === message.name;
+    const result = isNamed ? await store.save(message.name, database) : 'failed';
+    reply({type: SAVED, name: message.name, result});
 };
 
 export {LOAD, LOADED, SAVE, SAVED, answerPlayer};

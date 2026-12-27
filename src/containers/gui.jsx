@@ -77,7 +77,7 @@ import startFractchLiveReload from '../lib/fractch-live';
 import LazyScratchBlocks from '../lib/tw-lazy-scratch-blocks.js';
 import {undoLatest} from '../lib/undo-history';
 import {attachCodeMode} from '../lib/code-mode/text-controller.js';
-import {projectIdentity} from '../lib/code-mode/code-drafts.js';
+import {LOCKED_PROJECT, projectIdentity} from '../lib/code-mode/code-drafts.js';
 import {latestRedo, latestUndo} from '../lib/code-mode/code-history.js';
 import {flushBlockly, isCollaborating as isCodeLocked} from '../lib/code-mode/apply-pipeline.js';
 import {runCodeHistory} from '../lib/code-mode/code-dialogs.js';
@@ -105,11 +105,11 @@ class GUI extends React.Component {
         this.props.onVmInit(this.props.vm);
         setProjectIdMetadata(this.props.projectId);
         this.detachCodeMode = attachCodeMode(this.props.vm, {
-            getIdentity: () => projectIdentity({
+            getIdentity: () => (lockedGuest() ? LOCKED_PROJECT : projectIdentity({
                 projectId: this.props.projectId,
                 fileHandle: this.props.fileHandle,
                 isScratchDesktop: this.props.isScratchDesktop
-            })
+            }))
         });
 
         initializeShortcuts(

@@ -21,9 +21,16 @@ interface PlayerPage {
     subscribe: (listener: (message: PageMessage) => void) => () => void;
 }
 
+interface KeptDatabases {
+    flush: () => Promise<void>;
+    saveNow: () => void;
+}
+
 interface PlayerDatabases {
     factory: IDBFactory;
     databaseClass: {prototype: IDBDatabase};
+    eager?: readonly string[];
+    ignored?: readonly string[];
     page: PlayerPage;
     warn: (message: string) => void;
 }
@@ -77,21 +84,20 @@ const watchChanges = (
     };
 };
 
+const COMPLETE_WAIT = 20;
+
 const createSaver = (save: (name: string) => Promise<void>) => {
     const waiting = new Set<string>();
-    let saving = false;
+    let saving: Promise<void> | null = null;
     let hurry = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
 
-    const run = async (): Promise<void> => {
-        timer = null;
-        if (saving) return;
-        saving = true;
+    const saveWaiting = async (): Promise<void> => {
         const started = performance.now();
         const names = [...waiting];
         waiting.clear();
         for (const name of names) await save(name);
-        saving = false;
+        saving = null;
         timer = setTimeout(() => {
             timer = null;
             if (waiting.size) void run();
@@ -99,26 +105,36 @@ const createSaver = (save: (name: string) => Promise<void>) => {
         hurry = false;
     };
 
+    const run = (): Promise<void> => {
+        if (timer !== null) clearTimeout(timer);
+        timer = null;
+        saving ??= saveWaiting();
+        return saving;
+    };
+
     return {
         changed: (name: string) => {
             waiting.add(name);
             if (!saving && timer === null) timer = setTimeout(() => void run(), 0);
         },
+        flush: async () => {
+            await new Promise(resolve => setTimeout(resolve, COMPLETE_WAIT));
+            if (saving) await saving;
+            if (waiting.size) await run();
+        },
         saveNow: () => {
-            hurry = saving;
-            if (!waiting.size || saving) return;
-            if (timer !== null) clearTimeout(timer);
-            void run();
+            hurry = saving !== null;
+            if (waiting.size && !saving) void run();
         }
     };
 };
 
-const keepProjectDatabases = async (player: PlayerDatabases): Promise<{saveNow: () => void}> => {
-    const {factory, page, warn} = player;
+const keepProjectDatabases = async (player: PlayerDatabases): Promise<KeptDatabases> => {
+    const {eager = [], factory, ignored = [], page, warn} = player;
     const answer = await pageAnswer(page, {type: LOAD}, ({type}) => type === LOADED, LOAD_WAIT);
     if (!answer || !Array.isArray(answer.databases)) {
         warn('Saved project data could not be loaded, so IndexedDB changes will not be kept this time.');
-        return {saveNow: () => undefined};
+        return {flush: () => Promise.resolve(), saveNow: () => undefined};
     }
     const unreadable = new Set<string>();
     for (const saved of answer.databases as StoredDatabase[]) {
@@ -152,11 +168,12 @@ const keepProjectDatabases = async (player: PlayerDatabases): Promise<{saveNow: 
     };
     const saver = createSaver(save);
     watchChanges(player, (name, deleted) => {
-        if (name.startsWith(GIT_DATABASE)) return;
+        if (name.startsWith(GIT_DATABASE) || ignored.includes(name)) return;
         if (deleted) unreadable.delete(name);
         saver.changed(name);
+        if (eager.includes(name)) saver.saveNow();
     });
-    return {saveNow: saver.saveNow};
+    return {flush: saver.flush, saveNow: saver.saveNow};
 };
 
 export {GIT_DATABASE, keepProjectDatabases};

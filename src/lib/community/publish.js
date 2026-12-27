@@ -69,7 +69,11 @@ const getRememberedPlatformProjectState = () => {
     }
 };
 
-const rememberPlatformProject = (project, {resetSaveBase = false} = {}) => {
+const announceProject = (isSameProject, previousId = null, isUndone = false) => window.dispatchEvent(new CustomEvent(
+    'mw:platform-project-changed', {detail: isSameProject ? {isUndone, previousId} : null}
+));
+
+const rememberPlatformProject = (project, {isSameProject = false, resetSaveBase = false} = {}) => {
     try {
         const previous = session.readString(PLATFORM_ID_KEY);
         const previousProject = getRememberedPlatformProjectState();
@@ -104,7 +108,7 @@ const rememberPlatformProject = (project, {resetSaveBase = false} = {}) => {
             return;
         }
         if (previous !== session.readString(PLATFORM_ID_KEY)) {
-            window.dispatchEvent(new Event('mw:platform-project-changed'));
+            announceProject(isSameProject, previousProject && previousProject.id);
         }
     } catch (e) {
         // ignore
@@ -118,11 +122,12 @@ const rememberSavedCloudServer = cloudServer => {
 
 const snapshotPlatformProject = () => session.readString(PLATFORM_ID_KEY);
 
-const restorePlatformProject = snapshot => {
+const restorePlatformProject = (snapshot, {isSameProject = false} = {}) => {
+    const previousId = getRememberedPlatformProjectState()?.id;
     const restored = snapshot === null ?
         session.remove(PLATFORM_ID_KEY) :
         session.writeString(PLATFORM_ID_KEY, snapshot);
-    if (restored) window.dispatchEvent(new Event('mw:platform-project-changed'));
+    if (restored) announceProject(isSameProject, previousId, true);
 };
 
 const getRememberedPlatformProject = () => {
@@ -340,7 +345,7 @@ const publishWorkspace = async ({
             platformProject = {id: platformId, isOwner: true, shared: false};
         }
 
-        if (createdNow) rememberPlatformProject(platformProject);
+        if (createdNow) rememberPlatformProject(platformProject, {isSameProject: true});
         let replaceApproval = '';
         if (replaceHistory) {
             if (createdNow) adoptImportedProjectHistory(vm, importedHistory.manifest, platformProject);
@@ -467,6 +472,10 @@ const publishWorkspace = async ({
         };
         rememberPlatformProject(platformProject, {resetSaveBase: true});
         projectSession(vm).pendingDiskOverwrite = false;
+        if (projectSession(vm).isReplacedByFile) {
+            projectSession(vm).isReplacedByFile = false;
+            announceProject(true);
+        }
         syncLocal = localHistoryComplete && !mwp.shallow && platformProject.gitHead === mwp.manifest.head &&
             (!mwp.manifest.branch || platformProject.gitBranch === mwp.manifest.branch);
         if (syncLocal) {
@@ -500,7 +509,7 @@ const publishWorkspace = async ({
             } catch (_) {
                 // best-effort cleanup
             }
-            restorePlatformProject(previousProject);
+            restorePlatformProject(previousProject, {isSameProject: true});
             setRemoteProjectHistory(originalProject);
             if (replaceHistory) projectSession(vm).historyHydration = importedHistory;
         }

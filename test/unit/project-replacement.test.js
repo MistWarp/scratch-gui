@@ -1,7 +1,7 @@
 import {EventEmitter} from 'events';
 import {withProjectReplacement} from '../../src/lib/project-replacement.js';
 import {withProjectOperation, isProjectOperationActive} from '../../src/lib/project-operation.js';
-import {projectSession} from '../../src/modules/project-session';
+import {leaveProjectSource, projectSession} from '../../src/modules/project-session';
 import RestorePointAPI from '../../src/lib/api/restore-points.js';
 import {createRepoBackup} from '../../src/lib/git/browser-git.js';
 import withLoadProjectInterceptors from '../helpers/load-interceptors.js';
@@ -41,16 +41,17 @@ test('backup failure prevents every mutation', async () => {
 });
 
 test('a failed load restores code and the whole previous repository', async () => {
-    projectSession(vm).openedFrom = 'project:7';
+    const unsavedData = {};
+    Object.assign(projectSession(vm), {openedFrom: 'project:7', unsavedData});
     await expect(withProjectReplacement(vm, 'Before import', async () => {
-        projectSession(vm).openedFrom = null;
+        leaveProjectSource(vm);
         await vm.loadProject('partially loaded');
         throw new Error('missing asset');
     })).rejects.toThrow('missing asset');
     expect(restoreRepo).toHaveBeenCalledTimes(1);
     expect(RestorePointAPI.loadRestorePoint).toHaveBeenCalledWith(vm, 42);
     expect(vm.code).toBe('original');
-    expect(projectSession(vm).openedFrom).toBe('project:7');
+    expect(projectSession(vm)).toMatchObject({openedFrom: 'project:7', unsavedData});
 });
 
 test('edits during a slow operation are preserved and cancel the replacement', async () => {
