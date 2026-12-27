@@ -5,6 +5,7 @@ export const MWP_VERSION = 1;
 export const MWP_COMPACT_VERSION = 2;
 export const MWP_MANIFEST = 'mwp.json';
 export const MWP_HEAD = '.git/HEAD';
+export const HISTORY_LIMIT_CODE = 'history_limits';
 export const MAX_MWP_UNCOMPRESSED_BYTES = 512 * 1024 * 1024;
 
 const MAX_MANIFEST_BYTES = 16 * 1024 * 1024;
@@ -31,7 +32,9 @@ export const readEntry = (file: JSZip.JSZipObject, limit: number): Promise<Uint8
             if (size > limit) {
                 stream.pause();
                 chunks.length = 0;
-                reject(new Error('MistWarp project expands beyond 512 MB'));
+                reject(Object.assign(
+                    new Error('MistWarp project expands beyond 512 MB'), {code: HISTORY_LIMIT_CODE}
+                ));
                 return;
             }
             chunks.push(chunk);
@@ -122,7 +125,7 @@ const deriveMwpManifest = async (zip: JSZip, paths: string[]): Promise<MwpManife
 export const loadMwp = async (input: ArchiveInput): Promise<MwpArchive> => {
     const zip = await JSZip.loadAsync(input);
     const paths = filePaths(zip);
-    if (paths.length > MAX_MWP_FILES || paths.some(path => !safeArchivePath(path))) {
+    if (paths.length > MAX_MWP_FILES || paths.some(path => path === '.git' || !safeArchivePath(path))) {
         throw new Error('Unsafe or oversized MistWarp project');
     }
     const entry = zip.file(MWP_MANIFEST);

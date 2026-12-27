@@ -13,10 +13,6 @@ const mockBuildRepoZip = jest.fn();
 const mockGit = {
     currentBranch: jest.fn(() => Promise.resolve('main')),
     listBranches: jest.fn(() => Promise.resolve(['main'])),
-    log: jest.fn(() => Promise.resolve([{
-        oid: HEAD,
-        commit: {message: 'Change remix', author: {name: 'Mist', timestamp: 100}}
-    }])),
     readCommit: jest.fn(({oid}) => {
         if (oid === BASE) throw new Error('shallow base must not be read');
         return Promise.resolve({
@@ -49,6 +45,10 @@ jest.mock('../../../src/lib/git/browser-git.js', () => ({
     getFs: jest.fn(() => ({promises: {}})),
     git: mockGit,
     initRepo: (...args) => mockInitRepo(...args),
+    readLog: jest.fn(() => Promise.resolve([{
+        oid: HEAD,
+        commit: {message: 'Change remix', author: {name: 'Mist', timestamp: 100}}
+    }])),
     readWorktreeFile: jest.fn(),
     repoExists: (...args) => mockRepoExists(...args),
     resolveEditorMergeBinary: jest.fn(),
