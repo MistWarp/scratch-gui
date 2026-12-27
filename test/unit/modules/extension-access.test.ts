@@ -15,12 +15,15 @@ describe('withheld extensions', () => {
         access.withhold({url: 'b', fromLink: true});
         expect(access.withheld().map(({url}) => url)).toEqual(['a', 'b']);
         expect(listener).toHaveBeenCalledTimes(2);
-        access.beginProject();
+        access.beginProject(true);
         expect(access.withheld().map(({url}) => url)).toEqual(['b']);
         access.release('b');
         expect(access.isWithheld('b')).toBe(false);
         access.release('b');
         expect(listener).toHaveBeenCalledTimes(4);
+        access.withhold({url: 'b', fromLink: true});
+        access.beginProject();
+        expect(access.withheld()).toEqual([]);
     });
 
     test('one the project wants is never described as coming from the link', () => {
@@ -32,6 +35,8 @@ describe('withheld extensions', () => {
         expect(access.withheld()).toEqual([{url: 'a', name: 'A', fromLink: false}]);
         access.withhold({url: 'b', source: 'copy of b'});
         expect(access.withheld()[1]).toEqual({url: 'b', name: null, fromLink: false, source: 'copy of b'});
+        access.withhold({url: 'a', source: 'copy of a'});
+        expect(access.withheld()[0]).toEqual({url: 'a', name: 'A', fromLink: false, source: 'copy of a'});
     });
 
     test('belongs to one VM', () => {

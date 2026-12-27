@@ -2,7 +2,7 @@ import log from './utils/log';
 import isTrustedExtensionUrl from './trusted-extension';
 import {isStudentSession} from './rotur/student-flag';
 import {request} from './community/api.js';
-import {checkStoreExtension, isLockedPage} from '../modules/extension-trust';
+import {checkStoreExtension, codeRunningExtension, isLockedPage} from '../modules/extension-trust';
 import {PROJECT_CODE} from '../modules/extension-access';
 
 // The sandbox's own errors for a script it couldn't fetch or that never registered.
@@ -54,7 +54,7 @@ const loadLinkedExtensions = (urls, {manager, onNeedsFullAccess, onError}) => {
         const checked = url === 'patching' ? PROJECT_CODE : url;
         try {
             if (!await security.canLoadExtensionFromProject(checked, {fromLink: true})) {
-                onNeedsFullAccess(checked);
+                if (checked === PROJECT_CODE || codeRunningExtension(url)) onNeedsFullAccess(checked);
                 return;
             }
             await manager.loadExtensionURL(url);

@@ -6,12 +6,13 @@ export interface WithheldExtension {
     url: string;
     name: string | null;
     fromLink: boolean;
+    show?: boolean;
     source?: string;
 }
 
 export interface ExtensionAccess {
-    beginProject: () => void;
-    withhold: (extension: {url: string; name?: string | null; fromLink?: boolean; source?: string}) => void;
+    beginProject: (keepsLinked?: boolean) => void;
+    withhold: (extension: Partial<WithheldExtension> & {url: string}) => void;
     isWithheld: (url: string) => boolean;
     release: (url: string) => void;
     remind: () => void;
@@ -29,13 +30,19 @@ export const createExtensionAccess = (): ExtensionAccess => {
     };
     const isWithheld = (url: string) => entries.some(entry => entry.url === url);
     return {
-        beginProject: () => {
-            update(entries.filter(entry => entry.fromLink));
+        beginProject: (keepsLinked = false) => {
+            update(entries.filter(entry => keepsLinked && entry.fromLink));
         },
-        withhold: ({url, name = null, fromLink = false, source}) => {
+        withhold: ({url, name = null, fromLink = false, show, source}) => {
             const existing = entries.find(entry => entry.url === url);
-            if (existing && (fromLink || !existing.fromLink)) return;
-            update([...entries.filter(entry => entry !== existing), {url, name, fromLink, ...(source && {source})}]);
+            if (existing && (fromLink || !existing.fromLink)) {
+                if (source && !existing.source) {
+                    update(entries.map(entry => (entry === existing ? {...entry, source} : entry)));
+                }
+                return;
+            }
+            const added = {url, name, fromLink, ...(show && {show}), ...(source && {source})};
+            update([...entries.filter(entry => entry !== existing), added]);
         },
         isWithheld,
         release: url => {

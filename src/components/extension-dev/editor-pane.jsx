@@ -27,7 +27,7 @@ import styles from './extension-dev.css';
 
 import {createLinter} from '../../lib/extension-dev/lint-client.js';
 import {findOpcodeDefinition} from '../../lib/extension-dev/source-locate.js';
-import {applySource, convertEntry, reloadEntry} from '../../lib/extension-dev/actions.js';
+import {applySource, convertEntry, editInLockedEditor, reloadEntry} from '../../lib/extension-dev/actions.js';
 import {
     clearDraft,
     downloadSource,
@@ -41,7 +41,7 @@ import {
     needsFirstApplyRestorePoint
 } from '../../lib/extension-dev/session.js';
 import {baseHash, classifyDraft, loadDraft, scheduleDraftWrite} from '../../lib/code-mode/code-drafts.js';
-import {runsUnsandboxed} from '../../lib/locked-editor.js';
+import {canLockEditor, runsUnsandboxed} from '../../lib/locked-editor.js';
 import RestorePointAPI from '../../lib/api/restore-points.js';
 import {DOCS_BASE} from '../../lib/help/index.js';
 
@@ -423,6 +423,10 @@ const EditorPane = props => {
 
     const onEdit = () => {
         setNotice(null);
+        if (canLockEditor()) {
+            editInLockedEditor(vm, entry.id);
+            return;
+        }
         setUnlocked(true);
         markAuthored(entry.id);
     };

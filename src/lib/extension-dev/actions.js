@@ -9,7 +9,7 @@ import {
 import {applyExtensionSource, extensionConfirm} from '../code-mode/extension-apply.js';
 import {clearExtensionHistory} from '../code-mode/code-history.js';
 import {prepareProjectReplacement} from '../project-replacement.js';
-import {allowUnsandboxedExtensionCreation} from '../../containers/tw-security-manager.jsx';
+import {allowUnsandboxedExtensionCreation, isTrustedExtension} from '../../containers/tw-security-manager.jsx';
 import {canLockEditor, runsUnsandboxed} from '../locked-editor.js';
 import {checkSyntax, toDataURL} from './syntax.js';
 import {clearDraft, getEntries, markAuthored} from './session.js';
@@ -65,8 +65,19 @@ const diagnosticsFromError = error => {
     }];
 };
 
-const applySource = async ({vm, dispatch, entry, source, keepURL, intl, messages, confirm = null, auto = false}) => {
+const editInLockedEditor = (vm, id) => {
+    const {url} = getEntries(vm).find(entry => entry.id === id);
+    extensionAccess(vm).withhold({url, name: id, show: true});
+};
+
+const applySource = async ({
+    vm, dispatch, entry, source, keepURL, intl, messages, confirm = null, auto = false, isUnedited = false
+}) => {
     try {
+        if (canLockEditor() && !isUnedited) {
+            editInLockedEditor(vm, entry.id);
+            throw new Error('Change this extension after the project has opened again.');
+        }
         const result = await applyExtensionSource({vm, id: entry.id, source, keepURL, confirm, auto});
         if (!keepURL) markAuthored(entry.id);
         dispatch(clearRuntimeProblems(entry.id));
@@ -91,6 +102,10 @@ const applySource = async ({vm, dispatch, entry, source, keepURL, intl, messages
 
 const reloadEntry = async ({vm, dispatch, entry, intl, messages, confirm}) => {
     const manager = vm.extensionManager;
+    if (entry.kind === 'url' && canLockEditor() && !isTrustedExtension(entry.url)) {
+        editInLockedEditor(vm, entry.id);
+        return {ok: false, diagnostics: []};
+    }
     const source = await manager.getExtensionSource(entry.id, {fresh: true});
     if (typeof source !== 'string') return {ok: false, diagnostics: []};
     const outcome = await applySource({
@@ -101,7 +116,8 @@ const reloadEntry = async ({vm, dispatch, entry, intl, messages, confirm}) => {
         keepURL: entry.kind === 'url',
         intl,
         messages,
-        confirm
+        confirm,
+        isUnedited: true
     });
     dispatch(setLoadProblems(entry.id, outcome.ok ? [] : outcome.diagnostics));
     return {...outcome, source};
@@ -114,6 +130,7 @@ const convertEntry = async ({vm, dispatch, entry, intl, messages}) => {
         name: entry.name
     }))]));
     if (vm.runtime && typeof vm.runtime.emitProjectChanged === 'function') vm.runtime.emitProjectChanged();
+    if (canLockEditor()) editInLockedEditor(vm, entry.id);
 };
 
 const describeCreateError = (intl, messages, error) => {
@@ -206,6 +223,7 @@ export {
     convertEntry,
     createExtensionFromSource,
     diagnosticsFromError,
+    editInLockedEditor,
     openExtension,
     openExtensionAt,
     openNewExtension,

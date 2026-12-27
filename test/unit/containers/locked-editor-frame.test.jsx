@@ -119,7 +119,7 @@ describe('LockedEditorFrame', () => {
         const vm = makeVM();
         const editor = lockedEditor(vm);
         const start = jest.spyOn(editor, 'start');
-        const run = jest.spyOn(editor, 'run').mockReturnValue(true);
+        const add = jest.spyOn(editor, 'addExtensions').mockImplementation(() => {});
         const {subscribe} = editor;
         const listeners = new Set();
         jest.spyOn(editor, 'subscribe').mockImplementation(listener => {
@@ -135,13 +135,16 @@ describe('LockedEditorFrame', () => {
             sources: {'https://example.com/a.js': 'https://api.mistwarp.org/copy'}
         });
         act(() => access.withhold({url: 'https://example.com/b.js'}));
-        expect(run).not.toHaveBeenCalledWith('extensions', expect.anything());
+        expect(add).not.toHaveBeenCalled();
         const state = {...editor.getState(), phase: 'open'};
         jest.spyOn(editor, 'getState').mockReturnValue(state);
         act(() => notify());
-        expect(run).toHaveBeenCalledWith('extensions', ['https://example.com/b.js']);
-        act(() => access.withhold({url: 'https://example.com/c.js'}));
-        expect(run).toHaveBeenLastCalledWith('extensions', ['https://example.com/c.js']);
+        expect(add).toHaveBeenCalledWith({extensions: ['https://example.com/b.js'], sources: {}});
+        act(() => access.withhold({url: 'https://example.com/c.js', source: 'https://api.mistwarp.org/c'}));
+        expect(add).toHaveBeenLastCalledWith({
+            extensions: ['https://example.com/c.js'],
+            sources: {'https://example.com/c.js': 'https://api.mistwarp.org/c'}
+        });
         wrapper.unmount();
     });
 

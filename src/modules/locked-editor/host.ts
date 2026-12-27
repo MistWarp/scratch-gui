@@ -24,6 +24,10 @@ export interface RoturHost {
     grantedScopes: () => string[];
 }
 
+type Import = (...args: unknown[]) => Promise<unknown>;
+
+const IMPORTS = ['addSprite', 'shareBlocksToTarget'] as const;
+
 export interface HostVm {
     addLoadProjectInterceptor: (
         interceptor: (input: unknown, options: unknown, next: () => Promise<unknown>) => Promise<unknown>
@@ -33,18 +37,23 @@ export interface HostVm {
     saveProjectSb3: (type: 'arraybuffer') => Promise<ArrayBuffer>;
     saveProjectSb3DontZip: () => ProjectFiles;
     stopAll: () => void;
+    addSprite?: Import;
+    shareBlocksToTarget?: Import;
 }
 
 export interface HostOptions {
     vm: HostVm;
     md5: (bytes: Uint8Array) => string;
     zip: (files: ProjectFiles) => Promise<ArrayBuffer>;
+    readSource?: (address: string) => Promise<string | null>;
     timeout?: number;
     host?: Window;
     isUserActive?: () => boolean;
 }
 
 export type Handover = Omit<OpenMessage, 'type' | 'project'>;
+
+export type Extensions = Pick<Handover, 'extensions' | 'sources'>;
 
 export interface LockedEditorHost {
     getState: () => LockedEditorState;
@@ -54,8 +63,9 @@ export interface LockedEditorHost {
     isLocked: () => boolean;
     start: (handover: Handover, settings: Settings) => void;
     attach: (frame: HTMLIFrameElement) => () => void;
-    reopen: (extensions?: string[]) => void;
+    reopen: (added?: Extensions) => void;
     restart: (extensions?: string[]) => void;
+    addExtensions: (added: Extensions) => void;
     close: () => void;
     run: (command: string, value?: unknown) => boolean;
     syncSettings: (settings: Settings) => void;
@@ -96,7 +106,7 @@ const stayedInProject = () => Object.assign(
 );
 
 export const createLockedEditorHost = ({
-    vm, md5, zip, timeout = COLLECT_TIMEOUT, host = window,
+    vm, md5, zip, readSource = () => Promise.resolve(null), timeout = COLLECT_TIMEOUT, host = window,
     isUserActive = () => (host.navigator as Partial<Navigator>).userActivation?.isActive ?? true
 }: HostOptions): LockedEditorHost => {
     const off = {phase: 'off', guest: EMPTY_GUEST_STATE} as const;
@@ -105,6 +115,8 @@ export const createLockedEditorHost = ({
     let handover: Handover | null = null;
     let settings: Settings = {};
     let project: ArrayBuffer | null = null;
+    let code: Record<string, string> = {};
+    const copies = new Map<string, Promise<string | null>>();
     let collected: ProjectFiles | null = null;
     let known: ProjectFiles = {};
     let picture: string | null = null;
@@ -146,6 +158,8 @@ export const createLockedEditorHost = ({
         disconnect();
         handover = null;
         project = null;
+        code = {};
+        copies.clear();
         collected = null;
         known = {};
         picture = null;
@@ -234,6 +248,21 @@ export const createLockedEditorHost = ({
         }
     };
 
+    const readSources = async (addresses: Record<string, string>) => {
+        const read: Record<string, string> = {};
+        await Promise.all(Object.entries(addresses).map(async ([url, address]) => {
+            const copy = copies.get(address) ?? readSource(address).catch(() => null);
+            copies.set(address, copy);
+            const text = await copy;
+            if (text !== null) read[url] = text;
+        }));
+        return read;
+    };
+
+    const sendProject = () => {
+        if (handover && project) send({type: 'open', project, ...handover, sources: code});
+    };
+
     const connect = (frame: Window) => {
         const channel = new MessageChannel();
         port = channel.port1;
@@ -242,14 +271,18 @@ export const createLockedEditorHost = ({
             if (port === own) receive(event.data);
         };
         frame.postMessage({type: READY}, '*', [channel.port2]);
-        if (handover && project) send({type: 'open', project, ...handover});
+        sendProject();
     };
 
     const begin = async (generation: number) => {
-        const opening = collected ? await zip(collected) : await vm.saveProjectSb3('arraybuffer');
-        if (state.generation !== generation || state.phase !== 'starting' || !handover) return;
+        const [opening, read] = await Promise.all([
+            collected ? zip(collected) : vm.saveProjectSb3('arraybuffer'),
+            readSources(handover?.sources ?? {})
+        ]);
+        if (state.generation !== generation || state.phase !== 'starting') return;
         project = opening;
-        if (port) send({type: 'open', project, ...handover});
+        code = read;
+        if (port) sendProject();
     };
 
     const openNext = () => {
@@ -272,10 +305,17 @@ export const createLockedEditorHost = ({
         openNext();
     };
 
-    const reopen = (extensions?: string[]) => {
+    const reopen = (added?: Extensions) => {
         if (state.phase !== 'stopped' || !handover) return;
-        if (extensions) handover = {...handover, extensions};
+        handover = {...handover, ...added};
         openNext();
+    };
+
+    const addExtensions = async ({extensions, sources}: Extensions) => {
+        const {generation} = state;
+        const read = await readSources(sources);
+        if (state.generation !== generation || state.phase !== 'open') return;
+        send({type: 'extensions', extensions, sources: read});
     };
 
     const restart = (extensions?: string[]) => {
@@ -419,20 +459,20 @@ export const createLockedEditorHost = ({
                 latest = await readLatest();
             }
         }
-        if (state.phase === 'off' || loadsStarted !== loadsBefore) {
+        if (!latest && state.phase !== 'off') {
+            latest = await zip(known);
+            passApproval(opened, latest);
+        }
+        if (!latest || state.phase === 'off' || loadsStarted !== loadsBefore) {
             setHeld(true);
             return letGo;
         }
         const goBack = keepCopy();
         setHeld(true);
         try {
-            if (latest) {
-                await vm.loadProject(latest, {
-                    mwSameProject: true, mwPreserveProjectSource: true, skipGitImport: true
-                });
-            } else {
-                stop();
-            }
+            await vm.loadProject(latest, {
+                mwSameProject: true, mwPreserveProjectSource: true, skipGitImport: true
+            });
         } catch (error) {
             if (loadsStarted > loadsBefore + 1) letGo();
             else goBack();
@@ -442,6 +482,27 @@ export const createLockedEditorHost = ({
     };
 
     let loads = 0;
+    let imports = 0;
+    const settleBusy = () => {
+        if (loads === 0 && imports === 0) update({busy: false});
+    };
+
+    const whileImporting = (run: Import): Import => async (...args) => {
+        imports++;
+        update({busy: true});
+        try {
+            return await run.apply(vm, args);
+        } finally {
+            imports--;
+            settleBusy();
+        }
+    };
+
+    for (const name of IMPORTS) {
+        const run = vm[name];
+        if (run) vm[name] = whileImporting(run);
+    }
+
     vm.addLoadProjectInterceptor(async (input, options, next) => {
         if (!(options as {mwSameProject?: boolean} | null)?.mwSameProject) opened = {};
         if (input && typeof input === 'object') passApproval(input, opened);
@@ -452,7 +513,7 @@ export const createLockedEditorHost = ({
             return await next();
         } finally {
             loads--;
-            if (loads === 0) update({busy: false});
+            settleBusy();
         }
     });
 
@@ -481,6 +542,9 @@ export const createLockedEditorHost = ({
         attach,
         reopen,
         restart,
+        addExtensions: added => {
+            void addExtensions(added);
+        },
         close,
         run: (command, value) => {
             if (state.phase === 'off') return false;

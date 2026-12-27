@@ -13,23 +13,39 @@ const EMBEDDED = 'data:application/javascript,extension%20source';
 const GALLERY = 'https://extensions.turbowarp.org/Lily/Skins.js';
 const WHOLE = {wholeProject: true};
 
-const install = (props = {}) => {
+const install = ({isLoading = false, loaded = {custom: 'iframe', skins: 'unsandboxed'}, ...props} = {}) => {
     const manager = {};
+    const modes = {...loaded};
+    let interceptor;
     const vm = {
+        addLoadProjectInterceptor: next => {
+            interceptor = next;
+            return () => {};
+        },
         runtime: {projectName: 'Project'},
         on: () => {},
         off: () => {},
         extensionManager: {
-            getExtensionMode: id => ({custom: 'iframe', skins: 'unsandboxed'})[id] || null,
-            getExtensionURLs: () => ({custom: CUSTOM, skins: GALLERY}),
+            getExtensionMode: id => modes[id] || null,
+            getExtensionURLs: () => Object.fromEntries(
+                Object.entries({custom: CUSTOM, skins: GALLERY}).filter(([id]) => modes[id])
+            ),
+            isExtensionURLLoaded: () => false,
+            removeExtension: id => delete modes[id],
             securityManager: manager,
             setProjectCodeAllowed: jest.fn()
         }
     };
     const component = new TWSecurityManagerComponent({vm, securityManager: {}, ...props});
     component.componentDidMount();
-    component.handleProjectLoading({stage: 'building'});
-    return {component, manager, withheld: () => extensionAccess(vm).withheld()};
+    if (!isLoading) component.handleProjectLoading({stage: 'building'});
+    return {
+        component,
+        load: options => interceptor(null, options, () => component.handleProjectLoading({stage: 'building'})),
+        manager,
+        modes,
+        withheld: () => extensionAccess(vm).withheld()
+    };
 };
 
 const openPlatformProject = project => {
@@ -52,11 +68,51 @@ test('extensions from anywhere go straight to the locked editor, and reviewed on
     ]);
 });
 
-test('one a link asks for stays when the project opens after it', async () => {
-    const {component, manager, withheld} = install();
+test('one a link asks for belongs to the first project only', async () => {
+    const {component, manager, withheld} = install({isLoading: true});
     await manager.canLoadExtensionFromProject(CUSTOM, {fromLink: true});
     component.handleProjectLoading({stage: 'building'});
     expect(withheld()).toEqual([{url: CUSTOM, name: null, fromLink: true}]);
+    component.handleProjectLoading({stage: 'building'});
+    expect(withheld()).toEqual([]);
+    expect(await manager.canLoadExtensionFromProject(CUSTOM, {fromLink: true})).toBe(false);
+});
+
+test('a link cannot add an extension to a saved project that does not use it', async () => {
+    openPlatformProject({id: 'p1', projectJsonUrl: 'https://storage.example/project.json'});
+    const onLinkLeftOut = jest.fn();
+    const {component, manager, withheld} = install({isLoading: true, onLinkLeftOut});
+    const show = () => {
+        const before = component.props;
+        component.props = {...before, isShowingProject: true};
+        component.componentDidUpdate(before);
+    };
+    expect(await manager.canLoadExtensionFromProject(CUSTOM, {fromLink: true})).toBe(false);
+    component.handleProjectLoading({stage: 'building'});
+    expect(withheld()).toEqual([]);
+    expect(onLinkLeftOut).not.toHaveBeenCalled();
+    show();
+    expect(onLinkLeftOut).toHaveBeenCalledTimes(1);
+
+    expect(await manager.canLoadExtensionFromProject(GALLERY, {fromLink: true})).toBe(true);
+    await manager.canLoadExtensionFromProject(CUSTOM, WHOLE);
+    await manager.canLoadExtensionFromProject(CUSTOM, {fromLink: true});
+    expect(withheld()).toMatchObject([{url: CUSTOM, fromLink: false}]);
+    expect(onLinkLeftOut).toHaveBeenCalledTimes(1);
+});
+
+test('a file opened over a saved project never gets that project\'s address', async () => {
+    openPlatformProject({id: 'p1', projectJsonUrl: 'https://storage.example/project.json?k=key'});
+    const {load, manager, withheld} = install();
+    load({mwPreserveProjectSource: true});
+    await manager.canLoadExtensionFromProject(CUSTOM, WHOLE);
+    expect(withheld()).toEqual([{url: CUSTOM, name: null, fromLink: false}]);
+    load({mwPreserveProjectSource: true, mwSameProject: true});
+    await manager.canLoadExtensionFromProject(CUSTOM, WHOLE);
+    expect(withheld()[0].source).toBeUndefined();
+    load({skipGitImport: true});
+    await manager.canLoadExtensionFromProject(CUSTOM, WHOLE);
+    expect(withheld()[0].source).toContain('/projects/p1/extensions/');
 });
 
 test('a project on MistWarp keeps using the saved copy of its extension', async () => {
@@ -88,7 +144,7 @@ test('a project that was replaced while it loaded holds nothing back', async () 
 });
 
 test('the project page keeps the sandbox, and going into the editor moves what ran in it', async () => {
-    const {component, manager, withheld} = install({isPlayerOnly: true});
+    const {component, manager, modes, withheld} = install({isPlayerOnly: true});
     expect(await manager.canLoadExtensionFromProject(CUSTOM, WHOLE)).toBe(true);
     expect(await manager.getSandboxMode(CUSTOM)).toBe('iframe');
     const before = component.props;
@@ -96,4 +152,21 @@ test('the project page keeps the sandbox, and going into the editor moves what r
     component.componentDidUpdate(before);
     await new Promise(resolve => setTimeout(resolve));
     expect(withheld()).toEqual([{url: CUSTOM, name: 'custom', fromLink: false}]);
+    component.handleProjectLoading({stage: 'building'});
+    expect(modes).toEqual({skins: 'unsandboxed'});
+});
+
+test('one that finishes loading in the sandbox after going into the editor moves too', async () => {
+    const {component, modes, withheld} = install({loaded: {}});
+    modes.custom = 'iframe';
+    component.handleExtensionAdded({id: 'custom'});
+    await new Promise(resolve => setTimeout(resolve));
+    expect(withheld()).toEqual([{url: CUSTOM, name: 'custom', fromLink: false}]);
+});
+
+test('code can not leave the sandbox for the signed-in page', async () => {
+    const {component, manager} = install();
+    component.acquireModalLock = jest.fn();
+    expect(await manager.canRunUnsandboxedFromFile('a.js', 'code')).toBe(false);
+    expect(component.acquireModalLock).not.toHaveBeenCalled();
 });

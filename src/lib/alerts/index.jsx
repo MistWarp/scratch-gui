@@ -652,6 +652,19 @@ const alerts = [
             />
         ),
         level: AlertLevels.WARN
+    },
+    {
+        alertId: 'linkedExtensionLeftOut',
+        clearList: ['linkedExtensionLeftOut'],
+        closeButton: true,
+        content: (
+            <FormattedMessage
+                defaultMessage="This project doesn't use the extension in the link. Add it yourself if you want it."
+                description="Shown when the page address has both a saved project and an extension it doesn't use"
+                id="mw.alerts.linkedExtensionLeftOut"
+            />
+        ),
+        level: AlertLevels.INFO
     }
 ];
 

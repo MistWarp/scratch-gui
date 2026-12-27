@@ -11,6 +11,8 @@ import {
 const COMPRESSED = /\.(?:json|svg|ttf|otf)$/;
 const ZIP_DATE = new Date(1591657163000);
 
+const SOURCE_WAIT = 15000;
+
 const zipFiles = files => {
     const zip = new JSZip();
     for (const [name, data] of Object.entries(files)) {
@@ -25,6 +27,11 @@ const withOwnCloud = (vm, files) => {
     return own === saved ? files : {...files, 'project.json': new TextEncoder().encode(own)};
 };
 
+const readSource = async address => {
+    const response = await fetch(address, {credentials: 'omit', signal: AbortSignal.timeout(SOURCE_WAIT)});
+    return response.ok ? response.text() : null;
+};
+
 const hosts = new WeakMap();
 let currentHost = null;
 
@@ -34,6 +41,7 @@ const lockedEditor = vm => {
         host = createLockedEditorHost({
             vm,
             md5,
+            readSource,
             zip: files => zipFiles(withOwnCloud(vm, files)).generateAsync({type: 'arraybuffer'})
         });
         hosts.set(vm, host);

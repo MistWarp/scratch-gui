@@ -37,7 +37,7 @@ const openPlatformProject = project => {
     rememberPlatformProject(project);
 };
 
-const install = () => {
+const install = ({isLoading = false} = {}) => {
     const manager = {};
     const vm = {
         runtime: {projectName: 'Project'},
@@ -45,6 +45,7 @@ const install = () => {
         off: () => {},
         extensionManager: {
             securityManager: manager,
+            getExtensionURLs: () => ({}),
             isExtensionLoaded: jest.fn(() => false),
             loadExtensionIdSync: jest.fn(),
             loadExtensionURL: jest.fn(() => Promise.resolve()),
@@ -55,7 +56,7 @@ const install = () => {
     const showModal = jest.fn(async () => false);
     component.acquireModalLock = async () => ({showModal, releaseLock: () => {}});
     component.componentDidMount();
-    component.handleProjectLoading({stage: 'building'});
+    if (!isLoading) component.handleProjectLoading({stage: 'building'});
     const withheld = () => extensionAccess(vm).withheld()
         .map(({url}) => url);
     return {component, manager, showModal, vm, withheld};
@@ -239,6 +240,7 @@ describe('turning on what was left off', () => {
             url: 'https://example.com/gone.js',
             error: new Error('Failed to load extension script')
         });
+        await new Promise(resolve => setTimeout(resolve));
         expect(withheld()).toEqual([CUSTOM]);
         await component.handleTurnOn({url: CUSTOM});
         expect(await manager.getSandboxMode(CUSTOM)).toBe('unsandboxed');
@@ -246,7 +248,7 @@ describe('turning on what was left off', () => {
     });
 
     test('JavaScript blocks that a link asks for are still offered once the project opens', async () => {
-        const {component, vm} = install();
+        const {component, vm} = install({isLoading: true});
         await loadLinkedExtensions(['patching', EVAL_PLUS], {
             manager: vm.extensionManager,
             onNeedsFullAccess: url => extensionAccess(vm).withhold({url, fromLink: true}),

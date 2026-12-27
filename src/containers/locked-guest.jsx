@@ -19,9 +19,9 @@ import {initOperatorArrows} from '../lib/mw-operator-arrows';
 import {initStyleSettings} from '../lib/mw-style-settings';
 import {isExtensionPreview, lockedGuest} from '../lib/locked-editor.js';
 import {openCategory} from '../lib/extension-blocks.js';
+import {idOfExtension, loadExtensions} from '../lib/locked-extensions.js';
 import {captureThumbnailDataUri} from '../lib/community/publish.js';
 import {runShortcut, updateShortcuts} from '../lib/shortcuts/event-router.js';
-import {PROJECT_CODE} from '../modules/extension-access';
 import {local} from '../modules/storage';
 import {flushKeptData} from '../playground/locked-storage.js';
 import {countAllProblems} from '../reducers/extension-dev.js';
@@ -47,29 +47,6 @@ const saveKeptData = () => Promise.race([
     flushDraftWrites().then(flushKeptData),
     new Promise(resolve => setTimeout(resolve, SAVE_WAIT))
 ]).catch(error => log.error('Could not save the data of this project', error));
-
-const idOfExtension = (vm, url) => Object.entries(vm.extensionManager.getExtensionURLs())
-    .find(([, address]) => address === url)?.[0];
-
-const loadExtensions = async (vm, urls) => {
-    const manager = vm.extensionManager;
-    const added = [];
-    const failed = [];
-    await Promise.all(urls.map(async url => {
-        try {
-            if (url === PROJECT_CODE) {
-                if (!manager.isExtensionLoaded('patching')) manager.loadExtensionIdSync('patching');
-            } else if (!manager.isExtensionURLLoaded(url) && !manager.isExtensionUnloaded(idOfExtension(vm, url))) {
-                await manager.loadExtensionURL(url);
-                added.push(url);
-            }
-        } catch (error) {
-            failed.push(url);
-            log.error(`Could not load ${url}`, error);
-        }
-    }));
-    return {added, failed};
-};
 
 const joinLiveSession = vm => CollaborationService.getInstance().joinThroughPage(extensions => Promise.race([
     loadExtensions(vm, extensions),
@@ -102,12 +79,13 @@ const LockedGuest = ({codeMode, dispatch, errors, fullScreen, isShowingProject, 
     const isInCodeMode = useRef(codeMode);
     isInCodeMode.current = codeMode;
 
-    const addExtensions = useRef(async urls => {
-        const {added, failed} = await loadExtensions(vm, urls);
+    const addExtensions = useRef(async (urls, show) => {
+        const {added, failed} = await loadExtensions(vm, urls, {isNew: true});
         if (failed.length) dispatch(showStandardAlert('extensionLoadError'));
-        const [id] = added.map(url => idOfExtension(vm, url)).filter(Boolean);
+        const shown = show && idOfExtension(vm, show);
+        if (shown) markAuthored(shown);
+        const id = shown || added[0];
         if (!id) return;
-        for (const url of added.filter(address => address.startsWith('data:'))) markAuthored(idOfExtension(vm, url));
         if (isInCodeMode.current) openExtension(dispatch, id);
         else await openCategory(id);
     });
@@ -157,9 +135,9 @@ const LockedGuest = ({codeMode, dispatch, errors, fullScreen, isShowingProject, 
                 else if (command === 'storeProjectOptions') vm.storeProjectOptions(value);
                 else if (command === 'products') vm.setProducts(value);
                 else if (command === 'items') vm.setItems(value);
-                else if (command === 'extensions') addExtensions.current(value).catch(error => log.error(error));
                 else if (command === 'entitlements') vm.setTestEntitlements(value);
-            })
+            }),
+            guest.onExtensions(urls => addExtensions.current(urls).catch(error => log.error(error)))
         ];
         return () => {
             removeInterceptor();
@@ -182,13 +160,13 @@ const LockedGuest = ({codeMode, dispatch, errors, fullScreen, isShowingProject, 
         if (!isShowingProject || opened.current) return;
         opened.current = true;
         guest.project
-            .then(async ({extensions, user}) => {
+            .then(async ({extensions, show, user}) => {
                 dispatch(setUsername(user.name));
                 if (isExtensionPreview()) return openPreview(vm, extensions).then(guest.opened);
                 const isLive = await joinLiveSession(vm);
                 guest.opened();
                 if (isLive) return;
-                await addExtensions.current(extensions);
+                await addExtensions.current(extensions, show);
             })
             .catch(error => guest.failed(error));
     }, [dispatch, guest, isShowingProject, vm]);

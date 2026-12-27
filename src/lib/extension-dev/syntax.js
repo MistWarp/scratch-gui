@@ -5,4 +5,6 @@ const checkSyntax = async source => {
 
 const toDataURL = source => `data:application/javascript,${encodeURIComponent(source)}`;
 
-export {checkSyntax, toDataURL};
+const readDataURL = async url => (await fetch(url)).text();
+
+export {checkSyntax, readDataURL, toDataURL};

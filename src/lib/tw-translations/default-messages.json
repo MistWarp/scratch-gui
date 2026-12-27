@@ -2211,6 +2211,7 @@
   "gui.alerts.assetImportError": "The asset could not be imported. Check the file and try again.",
   "gui.alerts.listImportError": "The list could not be imported. Check the file and column number, then try again.",
   "gui.alerts.blockImportError": "The blocks could not be imported. Try copying or dragging them again.",
+  "mw.alerts.linkedExtensionLeftOut": "This project doesn't use the extension in the link. Add it yourself if you want it.",
   "mw.codeMode.impactTitle": "Keep these changes?",
   "mw.codeMode.impactAllTitle": "Keep the changes in every file?",
   "mw.codeMode.impactApplyAll": "Keep all",

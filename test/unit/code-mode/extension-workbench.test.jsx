@@ -31,8 +31,10 @@ import {scriptTab} from '../../../src/lib/code-mode/tabs.js';
 import {TWSecurityManagerComponent} from '../../../src/containers/tw-security-manager.jsx';
 import SecurityModals from '../../../src/lib/constants/security-manager.js';
 import {previewOf} from '../../../src/components/tw-security-manager-modal/unsandboxed-from-file.jsx';
+import {hasRotur} from '../../../src/lib/rotur/availability.js';
 import {clearBlockedProjectPrompts} from '../../../src/lib/project-prompt-blocking.js';
 
+jest.mock('../../../src/lib/rotur/availability.js', () => ({hasRotur: jest.fn(() => true)}));
 jest.mock('../../../src/lib/code-mode/text-controller.js', () => {
     const controller = {
         configure: () => {},
@@ -203,6 +205,7 @@ describe('unsandboxedFromFile prompt', () => {
         component.setState = update => Object.assign(component.state,
             typeof update === 'function' ? update(component.state) : update);
         const source = Array.from({length: 60}, (_, index) => `line ${index + 1}`).join('\n');
+        hasRotur.mockReturnValue(false);
         const pending = component.canRunUnsandboxedFromFile('thing.js', source, 'thing');
         await flush();
         expect(component.state.type).toBe(SecurityModals.UnsandboxedFromFile);
@@ -214,6 +217,7 @@ describe('unsandboxedFromFile prompt', () => {
         await flush();
         component.handleDenied();
         expect(await denied).toBe(false);
+        hasRotur.mockReturnValue(true);
     });
 });
 
@@ -350,6 +354,7 @@ describe('extension tabs in the workbench', () => {
     const entry = {id: 'myext', name: 'My Ext', kind: 'embedded', status: 'loaded', mode: 'iframe', url: 'data:,'};
 
     test('Mod+Enter in an extension tab applies the edited source', async () => {
+        hasRotur.mockReturnValue(false);
         const vm = makeVm([entry]);
         Object.assign(vm.extensionManager, {
             getExtensionSource: jest.fn(() => Promise.resolve('v1')),
@@ -373,6 +378,7 @@ describe('extension tabs in the workbench', () => {
             expect.objectContaining({confirm: expect.any(Function)}));
         expect(session.getDraft('myext')).toBeNull();
         wrapper.unmount();
+        hasRotur.mockReturnValue(true);
     });
 
     test('Go to definition on myext.double in text opens myext.js at the method', () => {

@@ -56,6 +56,11 @@ const messages = defineMessages({
     }
 });
 
+const asHandover = withheld => ({
+    extensions: withheld.map(({url}) => url),
+    sources: Object.fromEntries(withheld.filter(({source}) => source).map(({url, source}) => [url, source]))
+});
+
 const useWithheld = vm => {
     const access = extensionAccess(vm);
     const [withheld, setWithheld] = useState(access.withheld());
@@ -250,8 +255,8 @@ const LockedEditorFrame = props => {
         sentExtensions.current = withheld;
         editor.start({
             title: projectTitle,
-            extensions: withheld.map(({url}) => url),
-            sources: Object.fromEntries(withheld.filter(({source}) => source).map(({url, source}) => [url, source])),
+            ...asHandover(withheld),
+            show: withheld.find(({show}) => show)?.url,
             projectId: vm.runtime.roturHost ? vm.runtime.roturHost.projectId() : '',
             user
         }, settings);
@@ -261,7 +266,7 @@ const LockedEditorFrame = props => {
         if (phase !== 'open' || isLive) return;
         const late = withheld.filter(({url}) => !sentExtensions.current.some(sent => sent.url === url));
         sentExtensions.current = withheld;
-        if (late.length) editor.run('extensions', late.map(({url}) => url));
+        if (late.length) editor.addExtensions(asHandover(late));
     }, [editor, isLive, phase, withheld]);
 
     useEffect(() => editor.onCommand(command => {
@@ -342,7 +347,7 @@ const LockedEditorFrame = props => {
     const handleReopen = useCallback(() => {
         setName(nameWithSettings(readSharedSettings(local)));
         sentExtensions.current = withheld;
-        editor.reopen(withheld.map(({url}) => url));
+        editor.reopen(asHandover(withheld));
     }, [editor, withheld]);
 
     if (isWaitingForDrafts) {

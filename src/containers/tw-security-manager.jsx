@@ -9,6 +9,7 @@ import isTrustedExtensionUrl, {isGalleryExtensionUrl, isReviewedExtensionUrl} fr
 import log from '../lib/utils/log.js';
 import {framedDevices} from '../lib/framed-devices.js';
 import {canLockEditor, lockedGuest} from '../lib/locked-editor.js';
+import {readDataURL, toDataURL} from '../lib/extension-dev/syntax.js';
 import {offersFullAccess} from '../lib/extension-link.js';
 import {getRememberedPlatformProjectState} from '../lib/community/publish.js';
 import {extensionSourceUrl, hashExtensionUrl, request} from '../lib/community/api.js';
@@ -27,6 +28,7 @@ import {
 } from '../modules/extension-trust';
 import {whenRelayReady} from '../modules/player-relay';
 import {showStandardAlert} from '../reducers/alerts';
+import {getIsShowingProject} from '../reducers/project-state';
 
 /* eslint-disable require-atomic-updates */
 
@@ -61,6 +63,8 @@ const isPlatformProjectLoad = () => {
         return false;
     }
 };
+
+const READ_DIFFERENTLY = /#|;\s+base64\s*,/i;
 
 const isPlatformTrustedExtension = async url => {
     if (!isPlatformProjectLoad()) return false;
@@ -208,6 +212,8 @@ class TWSecurityManagerComponent extends React.Component {
         this.nextModalCallbacks = [];
         this.modalLocked = false;
         this.projectLoads = 0;
+        this.loadsSavedProject = true;
+        this.leftOutLinks = [];
         this.state = {
             type: null,
             data: null,
@@ -238,6 +244,10 @@ class TWSecurityManagerComponent extends React.Component {
                 document.removeEventListener('securitypolicyviolation', handleRefused);
             };
         }
+        this.stopWatchingLoads = this.props.vm.addLoadProjectInterceptor?.((input, options, next) => {
+            if (!options?.mwSameProject) this.loadsSavedProject = !options?.mwPreserveProjectSource;
+            return next();
+        });
         if (!isLockedPage()) this.props.vm.extensionManager.setProjectCodeAllowed(false);
         if (!framedDevices()) {
             this.stopAsking = askBeforeRecording(kind => vmSecurityManager[ASK_METHODS[kind]]());
@@ -248,16 +258,14 @@ class TWSecurityManagerComponent extends React.Component {
     }
 
     componentDidUpdate (prevProps) {
-        if (!prevProps.isPlayerOnly || this.props.isPlayerOnly || !canLockEditor()) return;
-        const manager = this.props.vm.extensionManager;
-        for (const [id, url] of Object.entries(manager.getExtensionURLs())) {
-            const mode = manager.getExtensionMode(id);
-            if (mode && mode !== 'unsandboxed') this.withhold(url, {name: id});
-        }
+        this.reportLeftOutLinks();
+        if (!prevProps.isPlayerOnly || !this.locksHere()) return;
+        for (const [id, url] of this.sandboxedExtensions()) this.withhold(url, {name: id});
     }
 
     componentWillUnmount () {
         if (this.stopWatchingRequests) this.stopWatchingRequests();
+        if (this.stopWatchingLoads) this.stopWatchingLoads();
         if (this.stopAsking) this.stopAsking();
         this.props.vm.off('LOAD_PROGRESS', this.handleProjectLoading);
         this.props.vm.off('EXTENSION_LOAD_ERROR', this.handleExtensionLoadError);
@@ -341,6 +349,7 @@ class TWSecurityManagerComponent extends React.Component {
     async canRunUnsandboxedFromFile (fileName, source) {
         if (typeof source !== 'string') return false;
         if (isLockedPage()) return true;
+        if (canLockEditor()) return false;
         const {showModal} = await this.acquireModalLock();
         const allowed = await showModal(SecurityModals.UnsandboxedFromFile, {
             fileName: String(fileName || 'extension.js'),
@@ -365,7 +374,10 @@ class TWSecurityManagerComponent extends React.Component {
     handleProjectLoading ({stage}) {
         if (stage !== 'building') return;
         this.projectLoads++;
-        extensionAccess(this.props.vm).beginProject();
+        extensionAccess(this.props.vm).beginProject(this.projectLoads === 1);
+        if (this.locksHere()) {
+            for (const [id] of this.sandboxedExtensions()) this.props.vm.extensionManager.removeExtension(id);
+        }
         extensionsTrustedByUser.clear();
         platformProjectExtensionUrls.clear();
         this.deviceAsker.reset();
@@ -377,10 +389,14 @@ class TWSecurityManagerComponent extends React.Component {
 
     handleExtensionLoadError ({extensionID, url, error}) {
         if (!offersFullAccess(url, error)) return;
-        extensionAccess(this.props.vm).withhold({url, name: extensionID});
+        this.withhold(url, {name: extensionID});
     }
 
     handleExtensionAdded ({id}) {
+        if (this.locksHere()) {
+            const added = this.sandboxedExtensions().find(([sandboxed]) => sandboxed === id);
+            if (added) this.withhold(added[1], {name: id});
+        }
         if (id !== 'patching' || this.props.vm.extensionManager.projectCodeAllowed !== false) return;
         extensionAccess(this.props.vm).withhold({url: PROJECT_CODE});
     }
@@ -407,7 +423,7 @@ class TWSecurityManagerComponent extends React.Component {
     }
 
     usesPinnedCopy (url) {
-        const project = isPlatformProjectLoad() && getRememberedPlatformProjectState();
+        const project = this.loadsSavedProject && isPlatformProjectLoad() && getRememberedPlatformProjectState();
         return Boolean(
             project &&
             project.id &&
@@ -430,19 +446,54 @@ class TWSecurityManagerComponent extends React.Component {
         return sameCode && await isPlatformTrustedExtension(url) ? 'unsandboxed' : 'iframe';
     }
 
+    locksHere () {
+        return canLockEditor() && !this.props.isPlayerOnly;
+    }
+
+    sandboxedExtensions () {
+        const manager = this.props.vm.extensionManager;
+        return Object.entries(manager.getExtensionURLs()).filter(([id]) => {
+            const mode = manager.getExtensionMode(id);
+            return mode && mode !== 'unsandboxed';
+        });
+    }
+
     async opensLocked (url) {
-        return canLockEditor() && !this.props.isPlayerOnly && await this.getSandboxMode(url) !== 'unsandboxed';
+        return this.locksHere() && await this.getSandboxMode(url) !== 'unsandboxed';
+    }
+
+    async isLeftOutLink (url) {
+        return canLockEditor() && isPlatformProjectLoad() && !runsProjectCode(url) &&
+            await this.getSandboxMode(url) !== 'unsandboxed';
+    }
+
+    reportLeftOutLinks () {
+        if (!this.props.isShowingProject || !this.leftOutLinks.length) return;
+        const access = extensionAccess(this.props.vm);
+        const isMissing = this.leftOutLinks.some(url => (
+            !access.isWithheld(url) && !this.props.vm.extensionManager.isExtensionURLLoaded(url)
+        ));
+        this.leftOutLinks = [];
+        if (isMissing) this.props.onLinkLeftOut();
+    }
+
+    isCurrentLoad (load, fromLink) {
+        return load === this.projectLoads || (fromLink && this.projectLoads <= 1);
     }
 
     async withhold (url, {name = codeRunningExtension(url), fromLink = false} = {}) {
         const load = this.projectLoads;
         const source = url === PROJECT_CODE ? url : await this.rewriteExtensionURL(url);
-        if (load !== this.projectLoads && !fromLink) return;
+        if (!this.isCurrentLoad(load, fromLink)) return;
         extensionAccess(this.props.vm).withhold({url, name, fromLink, ...(source !== url && {source})});
     }
 
     async rewriteExtensionURL (url) {
-        if (isLockedPage()) return lockedGuest()?.sourceOf(url) || url;
+        if (isLockedPage()) {
+            const isUnclear = url.startsWith('data:') && READ_DIFFERENTLY.test(url);
+            const code = lockedGuest()?.sourceOf(url) ?? (isUnclear ? await readDataURL(url) : null);
+            return code === null ? url : toDataURL(code);
+        }
         if (!this.usesPinnedCopy(url)) return url;
         const rewritten = await extensionSourceUrl(getRememberedPlatformProjectState(), url);
         return rewritten;
@@ -453,10 +504,15 @@ class TWSecurityManagerComponent extends React.Component {
         const load = this.projectLoads;
         const fromLink = Boolean(options && options.fromLink === true);
         await checkStoreExtension(url, request);
-        if (load !== this.projectLoads && !fromLink) return false;
+        if (!this.isCurrentLoad(load, fromLink)) return false;
+        if (fromLink && await this.isLeftOutLink(url)) {
+            this.leftOutLinks.push(url);
+            this.reportLeftOutLinks();
+            return false;
+        }
         if (isPlatformProjectLoad() && options && options.wholeProject === true) platformProjectExtensionUrls.add(url);
         if (!runsProjectCode(url) && !await this.opensLocked(url)) return true;
-        if (load === this.projectLoads || fromLink) await this.withhold(url, {fromLink});
+        if (this.isCurrentLoad(load, fromLink)) await this.withhold(url, {fromLink});
         return false;
     }
 
@@ -576,7 +632,9 @@ class TWSecurityManagerComponent extends React.Component {
 TWSecurityManagerComponent.propTypes = {
     isPlayerOnly: PropTypes.bool,
     live: PropTypes.bool,
+    isShowingProject: PropTypes.bool,
     onExtensionLoadError: PropTypes.func,
+    onLinkLeftOut: PropTypes.func,
     vm: PropTypes.shape({
         addLoadProjectInterceptor: PropTypes.func,
         on: PropTypes.func.isRequired,
@@ -590,9 +648,11 @@ TWSecurityManagerComponent.propTypes = {
             getExtensionMode: PropTypes.func,
             getExtensionURLs: PropTypes.func,
             isExtensionLoaded: PropTypes.func,
+            isExtensionURLLoaded: PropTypes.func,
             loadExtensionIdSync: PropTypes.func,
             loadExtensionURL: PropTypes.func,
             projectCodeAllowed: PropTypes.bool,
+            removeExtension: PropTypes.func,
             setProjectCodeAllowed: PropTypes.func,
             securityManager: PropTypes.shape(
                 SECURITY_MANAGER_METHODS.reduce((obj, method) => {
@@ -607,17 +667,20 @@ TWSecurityManagerComponent.propTypes = {
 
 TWSecurityManagerComponent.defaultProps = {
     onExtensionLoadError: () => {},
+    onLinkLeftOut: () => {},
     securityManager: {}
 };
 
 const mapStateToProps = state => ({
     isPlayerOnly: state.scratchGui.mode.isPlayerOnly,
+    isShowingProject: getIsShowingProject(state.scratchGui.projectState.loadingState),
     live: state.scratchGui.collaboration.isConnected,
     vm: state.scratchGui.vm
 });
 
 const mapDispatchToProps = dispatch => ({
-    onExtensionLoadError: () => dispatch(showStandardAlert('extensionLoadError'))
+    onExtensionLoadError: () => dispatch(showStandardAlert('extensionLoadError')),
+    onLinkLeftOut: () => dispatch(showStandardAlert('linkedExtensionLeftOut'))
 });
 
 const ConnectedSecurityManagerComponent = connect(
