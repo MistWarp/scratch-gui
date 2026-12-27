@@ -1,4 +1,4 @@
-export const HELLO = 'mw:devices';
+export const LINK_NAME = 'mw:devices';
 
 export const DEVICE_KINDS = ['microphone', 'camera', 'location'] as const;
 
@@ -29,15 +29,6 @@ export interface LocationOptions {
     timeout?: number;
 }
 
-export type GuestRequest = {type: 'ask'; id: number; kind: DeviceKind} |
-    {type: 'media'; id: number; request: MediaRequest} |
-    {type: 'stop-track'; id: number; track: 'audio' | 'video'} |
-    {type: 'drawn'; id: number} |
-    {type: 'locate'; id: number; watch: boolean; options: LocationOptions} |
-    {type: 'stop-locating'; id: number} |
-    {type: 'read-clipboard'; id: number; textOnly: boolean} |
-    {type: 'list-devices'; id: number};
-
 export interface AudioDetails {
     channels: number;
     label: string;
@@ -56,14 +47,16 @@ export interface StreamDetails {
     video?: VideoDetails;
 }
 
-export type HostReply = {type: 'ready'} |
-    {type: 'answer'; id: number; value: unknown} |
-    {type: 'refused'; id: number; name: string; message: string} |
-    {type: 'stream'; id: number; stream: StreamDetails} |
-    {type: 'picture'; id: number; picture: ImageBitmap} |
-    {type: 'ended'; id: number; track: 'audio' | 'video'} |
-    {type: 'place'; id: number; place: Place} |
-    {type: 'no-place'; id: number; code: number; message: string};
+export interface LocateRequest {
+    id: number;
+    options: LocationOptions;
+    watch: boolean;
+}
+
+export interface TrackAt {
+    id: number;
+    track: 'audio' | 'video';
+}
 
 export const PLACE_NUMBERS = [
     'latitude', 'longitude', 'accuracy', 'altitude', 'altitudeAccuracy', 'heading', 'speed'
@@ -110,29 +103,24 @@ export const readLocationOptions = (value: unknown): LocationOptions => {
     return options;
 };
 
-const isKind = (value: unknown): value is DeviceKind => (DEVICE_KINDS as readonly unknown[]).includes(value);
+export const readKind = (value: unknown): DeviceKind | null => (
+    (DEVICE_KINDS as readonly unknown[]).includes(value) ? value as DeviceKind : null
+);
 
-export const readGuestRequest = (data: unknown): GuestRequest | null => {
-    if (!isLoose(data) || !Number.isSafeInteger(data.id)) return null;
-    const id = data.id as number;
-    switch (data.type) {
-    case 'ask':
-        return isKind(data.kind) ? {type: 'ask', id, kind: data.kind} : null;
-    case 'media':
-        return {type: 'media', id, request: readMediaRequest(data.request)};
-    case 'stop-track':
-        return data.track === 'audio' || data.track === 'video' ? {type: 'stop-track', id, track: data.track} : null;
-    case 'drawn':
-    case 'stop-locating':
-    case 'list-devices':
-        return {type: data.type, id};
-    case 'locate':
-        return {type: 'locate', id, watch: data.watch === true, options: readLocationOptions(data.options)};
-    case 'read-clipboard':
-        return {type: 'read-clipboard', id, textOnly: data.textOnly === true};
-    default:
-        return null;
-    }
+export const readId = (value: unknown): number | null => (
+    isLoose(value) && Number.isSafeInteger(value.id) ? value.id as number : null
+);
+
+export const readLocate = (value: unknown): LocateRequest | null => {
+    const id = readId(value);
+    if (id === null || !isLoose(value)) return null;
+    return {id, watch: value.watch === true, options: readLocationOptions(value.options)};
+};
+
+export const readTrack = (value: unknown): TrackAt | null => {
+    const id = readId(value);
+    if (id === null || !isLoose(value) || (value.track !== 'audio' && value.track !== 'video')) return null;
+    return {id, track: value.track};
 };
 
 export const kindsOf = ({audio, video}: MediaRequest): DeviceKind[] => [

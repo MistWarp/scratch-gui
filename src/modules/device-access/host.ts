@@ -1,7 +1,8 @@
+import {createFrameHost, withTransfer} from '../frame-link';
 import {openStream, type OutgoingStream} from './outgoing-stream';
 import {
-    HELLO, kindsOf, placeOf, readGuestRequest,
-    type DeviceKind, type GuestRequest, type HostReply, type ListedDevice, type MediaRequest
+    LINK_NAME, kindsOf, placeOf, readId, readKind, readLocate, readMediaRequest, readTrack,
+    type DeviceKind, type ListedDevice
 } from './protocol';
 
 export type AskForDevice = (kind: DeviceKind) => Promise<boolean>;
@@ -13,14 +14,13 @@ export interface DeviceHostOptions {
 }
 
 const MOST_STREAMS = 8;
-const MOST_REQUESTS = 32;
 const CLIPBOARD_TYPES = ['text/plain', 'text/html', 'image/png'];
 
 const failure = (name: string, message: string) => new DOMException(message, name);
 
-const refusedByUser = () => failure('NotAllowedError', 'Permission denied');
-
-const readClipboard = async ({clipboard}: Navigator, textOnly: boolean): Promise<string | Record<string, Blob>[]> => {
+const readClipboard = async (
+    {clipboard}: Navigator, textOnly: boolean
+): Promise<string | Record<string, Blob>[]> => {
     if (textOnly || typeof clipboard.read !== 'function') return clipboard.readText();
     const items = await clipboard.read();
     return Promise.all(items.map(async item => {
@@ -44,9 +44,11 @@ export const createDeviceHost = ({ask, frame, page = window}: DeviceHostOptions)
     const asking = new Map<DeviceKind, Promise<boolean>>();
     const streams = new Map<number, OutgoingStream>();
     const watches = new Map<number, number>();
-    let port: MessagePort | null = null;
+    const waitingForPlace = new Set<number>();
     let isDisposed = false;
-    let requests = 0;
+    let connection = 0;
+    let lastStream = 0;
+    let opening = 0;
 
     const mayUse = (kind: DeviceKind): Promise<boolean> => {
         if (isDisposed) return Promise.resolve(false);
@@ -63,121 +65,100 @@ export const createDeviceHost = ({ask, frame, page = window}: DeviceHostOptions)
 
     const requireAll = async (kinds: DeviceKind[]) => {
         for (const kind of kinds) {
-            if (!await mayUse(kind)) throw refusedByUser();
+            if (!await mayUse(kind)) throw failure('NotAllowedError', 'Permission denied');
         }
     };
 
-    const closeAll = () => {
-        for (const stream of streams.values()) stream.stop();
-        streams.clear();
-        for (const watch of watches.values()) navigator.geolocation.clearWatch(watch);
-        watches.clear();
-        port?.close();
-        port = null;
-    };
-
-    const openMedia = async (id: number, request: MediaRequest, send: typeof reply, from: MessagePort) => {
+    const openMedia = async (value: unknown) => {
+        const request = readMediaRequest(value);
+        const startedIn = connection;
         await requireAll(kindsOf(request));
-        if (streams.size >= MOST_STREAMS) throw failure('AbortError', 'Too many streams are open.');
-        const media = await navigator.mediaDevices.getUserMedia(request);
-        const stream = await openStream(id, media, send);
-        if (port !== from || streams.has(id)) {
-            stream.stop();
-            return;
+        const running = [...streams.values()].filter(stream => !stream.isStopped()).length;
+        if (running + opening >= MOST_STREAMS) throw failure('AbortError', 'Too many streams are open.');
+        opening++;
+        try {
+            const media = await navigator.mediaDevices.getUserMedia(request);
+            const id = ++lastStream;
+            const stream = await openStream(id, media, link.send);
+            if (connection !== startedIn) {
+                stream.stop();
+                throw failure('AbortError', 'The project was closed.');
+            }
+            streams.set(id, stream);
+            return withTransfer({id, stream: stream.details}, stream.transfer);
+        } finally {
+            opening--;
         }
-        streams.set(id, stream);
-        send({type: 'stream', id, stream: stream.details}, stream.transfer);
-        stream.start();
     };
 
-    const locate = async (id: number, {watch, options}: {watch: boolean; options: PositionOptions}) => {
+    const locate = async (value: unknown) => {
+        const request = readLocate(value);
+        if (!request) return;
+        const {id, options, watch} = request;
+        const startedIn = connection;
+        waitingForPlace.add(id);
         await requireAll(['location']);
-        const from = port;
+        if (!waitingForPlace.delete(id) || connection !== startedIn) return;
         const onPlace = (position: GeolocationPosition) => {
-            if (port === from) reply({type: 'place', id, place: placeOf(position)});
+            if (connection === startedIn) link.send('place', {id, place: placeOf(position)});
         };
         const onNoPlace = ({code, message}: GeolocationPositionError) => {
-            if (port === from) reply({type: 'no-place', id, code, message});
+            if (connection === startedIn) link.send('no-place', {id, code, message});
         };
         if (watch) watches.set(id, navigator.geolocation.watchPosition(onPlace, onNoPlace, options));
         else navigator.geolocation.getCurrentPosition(onPlace, onNoPlace, options);
     };
 
-    const reply = (message: HostReply, transfer: Transferable[] = []) => port?.postMessage(message, transfer);
-
-    const answer = async (request: GuestRequest, from: MessagePort): Promise<unknown> => {
-        switch (request.type) {
-        case 'ask':
-            return mayUse(request.kind);
-        case 'read-clipboard':
-            return readClipboard(navigator, request.textOnly);
-        case 'list-devices':
-            return listDevices(navigator, kind => allowed.has(kind));
-        case 'media':
-            await openMedia(request.id, request.request, reply, from);
-            return undefined;
-        case 'locate':
-            await locate(request.id, request);
-            return undefined;
-        default:
-            return undefined;
-        }
+    const stopLocating = (value: unknown) => {
+        const id = readId(value);
+        if (id === null) return;
+        waitingForPlace.delete(id);
+        const watch = watches.get(id);
+        if (typeof watch !== 'number') return;
+        navigator.geolocation.clearWatch(watch);
+        watches.delete(id);
     };
 
-    const receive = async (data: unknown, from: MessagePort) => {
-        const request = readGuestRequest(data);
-        if (!request) return;
-        const {id} = request;
-        if (request.type === 'drawn') {
-            streams.get(id)?.drawn();
-            return;
-        }
-        if (request.type === 'stop-track') {
-            streams.get(id)?.stopTrack(request.track);
-            return;
-        }
-        if (request.type === 'stop-locating') {
-            const watch = watches.get(id);
-            if (typeof watch === 'number') navigator.geolocation.clearWatch(watch);
-            watches.delete(id);
-            return;
-        }
-        if (requests >= MOST_REQUESTS) {
-            reply({type: 'refused', id, name: 'AbortError', message: 'Too many requests at once.'});
-            return;
-        }
-        requests++;
-        try {
-            const value = await answer(request, from);
-            if (port === from && request.type !== 'media' && request.type !== 'locate') {
-                reply({type: 'answer', id, value});
-            }
-        } catch (error) {
-            const {name, message} = error instanceof Error || error instanceof DOMException ? error :
-                failure('AbortError', String(error));
-            if (port === from) reply({type: 'refused', id, name, message});
-        } finally {
-            requests--;
-        }
+    const stopTrack = (value: unknown) => {
+        const at = readTrack(value);
+        const stream = at && streams.get(at.id);
+        if (!stream) return;
+        stream.stopTrack(at.track);
+        if (stream.isStopped()) streams.delete(at.id);
     };
 
-    const onMessage = (event: MessageEvent<{type?: unknown} | null>) => {
-        const [given] = event.ports;
-        if (!given || event.data?.type !== HELLO || !event.source || event.source !== frame()) return;
-        closeAll();
-        port = given;
-        given.onmessage = ({data}: MessageEvent<unknown>) => {
-            if (port === given) void receive(data, given);
-        };
-        reply({type: 'ready'});
-    };
-    page.addEventListener('message', onMessage);
+    const link = createFrameHost({
+        frame,
+        name: LINK_NAME,
+        page,
+        onDisconnect: () => {
+            connection++;
+            for (const stream of streams.values()) stream.stop();
+            streams.clear();
+            for (const watch of watches.values()) navigator.geolocation.clearWatch(watch);
+            watches.clear();
+            waitingForPlace.clear();
+        },
+        handlers: {
+            'ask': value => {
+                const kind = readKind(value);
+                return kind ? mayUse(kind) : false;
+            },
+            'drawn': value => streams.get(readId(value) ?? 0)?.drawn(),
+            'list-devices': () => listDevices(navigator, kind => allowed.has(kind)),
+            locate,
+            'media': openMedia,
+            'read-clipboard': value => readClipboard(navigator, value === 'text'),
+            'start': value => streams.get(readId(value) ?? 0)?.start(),
+            'stop-locating': stopLocating,
+            'stop-track': stopTrack
+        }
+    });
 
     return {
         dispose: () => {
             isDisposed = true;
-            page.removeEventListener('message', onMessage);
-            closeAll();
+            link.dispose();
         }
     };
 };

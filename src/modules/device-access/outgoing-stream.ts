@@ -1,4 +1,4 @@
-import type {HostReply, StreamDetails} from './protocol';
+import type {StreamDetails} from './protocol';
 import {sendSound} from './worklets';
 
 export interface OutgoingStream {
@@ -6,6 +6,7 @@ export interface OutgoingStream {
     transfer: Transferable[];
     start: () => void;
     drawn: () => void;
+    isStopped: () => boolean;
     stopTrack: (track: 'audio' | 'video') => void;
     stop: () => void;
 }
@@ -17,7 +18,7 @@ interface Part<Details> {
     stop: () => void;
 }
 
-type Send = (reply: HostReply, transfer?: Transferable[]) => void;
+type Send = (type: string, value: unknown, transfer?: Transferable[]) => void;
 
 const openSound = async (
     track: MediaStreamTrack, stream: MediaStream
@@ -67,7 +68,7 @@ const openPicture = async (
         isDrawn = false;
         createImageBitmap(video).then(picture => {
             if (isStopped) picture.close();
-            else send({type: 'picture', id, picture}, [picture]);
+            else send('picture', {id, picture}, [picture]);
             next();
         }, () => {
             isDrawn = true;
@@ -113,7 +114,7 @@ export const openStream = async (id: number, stream: MediaStream, send: Send): P
     for (const [name, track] of [['audio', sound], ['video', picture]] as const) {
         track?.addEventListener('ended', () => {
             stopTrack(name);
-            send({type: 'ended', id, track: name});
+            send('ended', {id, track: name});
         });
     }
     return {
@@ -121,6 +122,7 @@ export const openStream = async (id: number, stream: MediaStream, send: Send): P
         transfer: parts.audio ? [parts.audio.details.port] : [],
         start: () => parts.video?.start?.(),
         drawn: () => parts.video?.drawn?.(),
+        isStopped: () => !parts.audio && !parts.video,
         stopTrack,
         stop
     };

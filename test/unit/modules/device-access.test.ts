@@ -212,7 +212,7 @@ describe('device access', () => {
     test('ignores requests from anywhere but its own frame', async () => {
         const channel = new FakeChannel();
         setup.receive({data: {type: 'mw:devices'}, ports: [channel.port2], source: {}});
-        channel.port1.postMessage({type: 'read-clipboard', id: 1, textOnly: true});
+        channel.port1.postMessage({type: 'read-clipboard', id: 1, value: 'text'});
         await flush();
         expect(ask).not.toHaveBeenCalled();
     });
@@ -221,8 +221,8 @@ describe('device access', () => {
         const channel = new FakeChannel();
         setup.receive({data: {type: 'mw:devices'}, ports: [channel.port2], source: frame.source});
         for (const message of [
-            null, 'ask', {type: 'ask', id: 1, kind: 'account'}, {type: 'ask', kind: 'camera'}, {type: 'token', id: 2},
-            {type: 'stop-track', id: 3, track: 'other'}
+            null, 'ask', {type: 'ask', id: 1, value: 'account'}, {type: 'ask', id: 'x', value: 'camera'},
+            {type: 'token', id: 2}, {type: 'stop-track', value: {id: 3, track: 'other'}}, {type: 'constructor', id: 4}
         ]) channel.port1.postMessage(message);
         await flush();
         expect(ask).not.toHaveBeenCalled();
