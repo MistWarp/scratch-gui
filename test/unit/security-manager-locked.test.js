@@ -158,8 +158,8 @@ test('the project page keeps the sandbox, and going into the editor moves what r
 
 test('one that finishes loading in the sandbox after going into the editor moves too', async () => {
     const {component, modes, withheld} = install({loaded: {}});
-    modes.custom = 'iframe';
     component.handleExtensionAdded({id: 'custom'});
+    modes.custom = 'iframe';
     await new Promise(resolve => setTimeout(resolve));
     expect(withheld()).toEqual([{url: CUSTOM, name: 'custom', fromLink: false}]);
 });

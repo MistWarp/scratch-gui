@@ -393,10 +393,11 @@ class TWSecurityManagerComponent extends React.Component {
     }
 
     handleExtensionAdded ({id}) {
-        if (this.locksHere()) {
+        queueMicrotask(() => {
+            if (!this.locksHere()) return;
             const added = this.sandboxedExtensions().find(([sandboxed]) => sandboxed === id);
             if (added) this.withhold(added[1], {name: id});
-        }
+        });
         if (id !== 'patching' || this.props.vm.extensionManager.projectCodeAllowed !== false) return;
         extensionAccess(this.props.vm).withhold({url: PROJECT_CODE});
     }
