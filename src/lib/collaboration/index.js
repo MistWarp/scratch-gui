@@ -237,7 +237,7 @@ class CollabService extends Emitter {
         });
         const project = await session.join().catch(() => null);
         if (!project) return false;
-        await prepare();
+        await prepare(await session.wantedExtensions());
         if (!session.isConnected) return false;
         const {vm} = this;
         this.username = null;
@@ -260,7 +260,7 @@ class CollabService extends Emitter {
         vm.emitWorkspaceUpdate();
         this._follow.targetShown();
         this.setActivity();
-        if (!this._isReadOnly(session)) await prepare();
+        if (!this._isReadOnly(session)) await prepare(await session.wantedExtensions());
         return true;
     }
 
@@ -307,17 +307,14 @@ class CollabService extends Emitter {
                 resync: () => relay && relay.startOver()
             },
             handlers: {
+                extensions: () => this._wantedExtensions(),
                 file: id => (relay ? relay.file(id) : Promise.reject(new Error('The live session ended'))),
                 join: async () => {
                     stop();
                     const join = joins;
-                    const wasLive = Boolean(this._session && this._admitted);
                     const isShared = await this._shared();
                     if (join !== joins) throw new Error('This editor closed');
-                    if (!isShared) {
-                        if (wasLive) editor().restart();
-                        return null;
-                    }
+                    if (!isShared) return null;
                     relay = this._createRelay(link);
                     this._relay = relay;
                     editor().setMirrored(true);
@@ -331,11 +328,11 @@ class CollabService extends Emitter {
             }
         });
         const end = () => {
-            if (!relay) return;
+            const wasLive = relay !== null;
             stop();
+            if (!wasLive) return;
             editor().setMirrored(false);
             link.send('ended');
-            queueMicrotask(() => editor().restart());
         };
         this._frames.add(end);
         return () => {
@@ -343,6 +340,11 @@ class CollabService extends Emitter {
             stop();
             link.dispose();
         };
+    }
+
+    _wantedExtensions () {
+        return extensionAccess(this.vm).withheld()
+            .map(({url}) => url);
     }
 
     _createRelay (link) {
@@ -657,6 +659,7 @@ class CollabService extends Emitter {
         this.isConnected = false;
         for (const end of this._frames) end();
         this._relay = null;
+        if (this._admitted) queueMicrotask(() => lockedEditor(this.vm).restart(this._wantedExtensions()));
         this._returnToLockedEditor();
         const wasViewer = this.isViewer;
         this.isViewer = false;

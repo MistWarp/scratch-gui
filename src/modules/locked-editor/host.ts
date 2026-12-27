@@ -54,7 +54,7 @@ export interface LockedEditorHost {
     start: (handover: Handover, settings: Settings) => void;
     attach: (frame: HTMLIFrameElement) => () => void;
     reopen: (extensions?: string[]) => void;
-    restart: () => void;
+    restart: (extensions?: string[]) => void;
     close: () => void;
     run: (command: string, value?: unknown) => boolean;
     syncSettings: (settings: Settings) => void;
@@ -275,8 +275,9 @@ export const createLockedEditorHost = ({
         openNext();
     };
 
-    const restart = () => {
+    const restart = (extensions?: string[]) => {
         if (state.phase !== 'starting' || !handover) return;
+        if (extensions) handover = {...handover, extensions};
         disconnect();
         openNext();
     };

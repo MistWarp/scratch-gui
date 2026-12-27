@@ -80,7 +80,7 @@ const lock = async (page, prepare = () => {}) => {
     await frame.vm.loadProject(await page.vm.saveProjectSb3('arraybuffer'));
     const close = page.service.serveFrame(() => element);
     stops.push(close);
-    const joined = await frame.service.joinThroughPage(async () => prepare(frame.vm));
+    const joined = await frame.service.joinThroughPage(async urls => prepare(frame.vm, urls));
     return {...frame, close, joined};
 };
 
@@ -359,4 +359,25 @@ test('a frame that drops its connection during the session is closed', async () 
     frame.service._session.link.send('leaving');
     await until(() => close.mock.calls.length);
     expect(page.service._relay).toBe(null);
+});
+
+test('a frame that has not asked to join yet starts over when the session ends', async () => {
+    const page = await host();
+    extensionAccess(page.vm).withhold({url: PROJECT_CODE});
+    const restart = jest.spyOn(lockedEditor(page.vm), 'restart');
+    stops.push(page.service.serveFrame(() => element));
+    page.service.disconnect();
+    await until(() => restart.mock.calls.length);
+    expect(restart).toHaveBeenCalledWith([PROJECT_CODE]);
+});
+
+test('an extension removed while the frame opens does not come back', async () => {
+    const page = await host();
+    extensionAccess(page.vm).withhold({url: PROJECT_CODE});
+    const asked = [];
+    await lock(page, (vm, urls) => {
+        asked.push(urls);
+        extensionAccess(page.vm).release(PROJECT_CODE);
+    });
+    expect(asked).toEqual([[PROJECT_CODE], []]);
 });

@@ -92,6 +92,10 @@ export class FrameSession extends Emitter<FrameSessionEvents> {
         return joined;
     }
 
+    async wantedExtensions (): Promise<string[]> {
+        return await this.link.request('extensions').catch(() => []) as string[];
+    }
+
     get isHost (): boolean {
         return Boolean(this.id && this.users.get(this.id)?.isHost);
     }

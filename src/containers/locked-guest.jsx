@@ -59,7 +59,7 @@ const loadExtensions = (vm, urls) => Promise.all(urls.map(async url => {
     }
 }));
 
-const joinLiveSession = (vm, extensions) => CollaborationService.getInstance().joinThroughPage(() => Promise.race([
+const joinLiveSession = vm => CollaborationService.getInstance().joinThroughPage(extensions => Promise.race([
     loadExtensions(vm, extensions),
     new Promise(resolve => setTimeout(resolve, EXTENSION_WAIT))
 ]));
@@ -160,7 +160,7 @@ const LockedGuest = ({codeMode, dispatch, errors, fullScreen, isShowingProject, 
             .then(async ({extensions, user}) => {
                 dispatch(setUsername(user.name));
                 if (isExtensionPreview()) return openPreview(vm, extensions).then(guest.opened);
-                const isLive = await joinLiveSession(vm, extensions);
+                const isLive = await joinLiveSession(vm);
                 guest.opened();
                 return isLive ? null : loadExtensions(vm, extensions);
             })
