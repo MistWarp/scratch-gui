@@ -132,7 +132,9 @@ import {removeRestore} from '../../reducers/restore-deletion';
 import {nextUndoSource, undoLatest} from '../../lib/undo-history';
 import {latestRedo, latestUndo, subscribeCodeHistory} from '../../lib/code-mode/code-history.js';
 import {describeCodeEntry, textUndo} from '../../lib/code-mode/undo-scope.js';
-import {isStayedInProjectError, lockedEditor, lockedGuest, runInProject} from '../../lib/locked-editor.js';
+import {
+    isStayedInProjectError, lockedEditor, lockedGuest, opensInFrame, runInProject
+} from '../../lib/locked-editor.js';
 import {runShortcut} from '../../lib/shortcuts/event-router.js';
 import {isCollaborating as isCodeLocked} from '../../lib/code-mode/apply-pipeline.js';
 import {runCodeHistory} from '../../lib/code-mode/code-dialogs.js';
@@ -592,6 +594,7 @@ class MenuBar extends React.Component {
             'showConfirm'
         ]);
         for (const name of PROJECT_HANDLERS) {
+            if (name === 'handleClickProjectMetadata' && opensInFrame(props.vm)) continue;
             const own = this[name];
             this[name] = (...args) => {
                 const plain = args.filter(arg => typeof arg !== 'object' || !arg || !arg.nativeEvent);
@@ -672,6 +675,7 @@ class MenuBar extends React.Component {
             this.props.vm.runtime.on('PROJECT_LOADED', this.workspaceBookmarksProjectListener);
         }
         this.loadWorkspaceBookmarksFromProject();
+        if (opensInFrame(this.props.vm)) return;
 
         this.ensureScratchBlocks().then(ScratchBlocks => {
             if (this.unmounted) return;
@@ -734,8 +738,8 @@ class MenuBar extends React.Component {
     }
 
     readLocked () {
-        const {guest, phase} = lockedEditor(this.props.vm).getState();
-        return phase === 'off' ? null : guest;
+        const {direct, guest, phase} = lockedEditor(this.props.vm).getState();
+        return !direct && phase === 'off' ? null : guest;
     }
 
     isBlocksTabVisible () {
@@ -1129,7 +1133,7 @@ class MenuBar extends React.Component {
                     this.props.vm.loadProject(buffer, {skipGitImport: true, mwPreserveProjectSource: true}));
             });
             projectSession(this.props.vm).pendingDiskOverwrite = true;
-            this.props.vm.renderer.draw();
+            this.props.vm.renderer?.draw();
             this.props.onGitStatusDone('gitPullSuccess');
             return true;
         } catch (e) {
@@ -1837,7 +1841,7 @@ class MenuBar extends React.Component {
         }
     }
     updateUndoRedoState () {
-        if (this.props.isPlayerOnly) return;
+        if (this.props.isPlayerOnly || opensInFrame(this.props.vm)) return;
         this.ensureScratchBlocks().then(ScratchBlocks => {
             if (this.unmounted) return;
             const workspace = ScratchBlocks.getMainWorkspace();

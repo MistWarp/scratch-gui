@@ -23,10 +23,14 @@ import {idOfExtension, loadExtensions} from '../lib/locked-extensions.js';
 import {captureThumbnailDataUri} from '../lib/community/publish.js';
 import {runShortcut, updateShortcuts} from '../lib/shortcuts/event-router.js';
 import {local} from '../modules/storage';
+import {getLoadedProjectMeta, setProjectAuthor} from '../modules/project-metadata';
+import {captureProject} from '../modules/collab-client';
+import {openingMetadata, writeProjectInfo} from '../modules/locked-editor';
 import {flushKeptData} from '../playground/locked-storage.js';
 import {countAllProblems} from '../reducers/extension-dev.js';
 import {selectLocale} from '../reducers/locales.js';
 import {closeSettingsModal} from '../reducers/modals.js';
+import {setFullScreen, setPlayer} from '../reducers/mode.js';
 import {getIsShowingProject} from '../reducers/project-state';
 import {setProjectTitle} from '../reducers/project-title.js';
 import {loadShortcuts} from '../reducers/shortcuts.js';
@@ -75,7 +79,8 @@ const applyOptions = (vm, options) => {
 const LockedGuest = ({codeMode, dispatch, errors, fullScreen, isShowingProject, problems, restoreDeletion, settingsOpen,
     turbo, vm}) => {
     const guest = lockedGuest();
-    const opened = useRef(false);
+    const opened = useRef(guest.hasOpened());
+    const initialMeta = useRef(null);
     const isInCodeMode = useRef(codeMode);
     isInCodeMode.current = codeMode;
 
@@ -95,17 +100,31 @@ const LockedGuest = ({codeMode, dispatch, errors, fullScreen, isShowingProject, 
             if (opened.current && !options?.mwSameProject) throw new Error('Open another project from the File menu.');
             return guest.load(next);
         });
+        const onBuilding = ({stage}) => {
+            guest.progress();
+            if (stage === 'building' && !opened.current && !initialMeta.current) {
+                initialMeta.current = openingMetadata(getLoadedProjectMeta(vm));
+            }
+        };
+        vm.on('LOAD_PROGRESS', onBuilding);
         const onChanged = () => guest.changed();
         vm.on('PROJECT_CHANGED', onChanged);
-        guest.onCollect(async () => {
+        guest.onCollect(async live => {
             flushBlockly(vm);
             CollaborationService.getInstance().shareLatestEdits();
             const [picture] = await Promise.all([takePicture(vm), saveKeptData()]);
+            if (live) {
+                const snapshot = JSON.stringify(captureProject(vm));
+                return {files: vm.saveProjectSb3DontZip({allowOptimization: false}), picture, snapshot};
+            }
             return {files: vm.saveProjectSb3DontZip(), picture};
         });
         const stops = [
             guest.onTitle(title => dispatch(setProjectTitle(title))),
-            guest.onUser(user => dispatch(setUsername(user.name))),
+            guest.onUser(user => {
+                dispatch(setUsername(user.name));
+                setProjectAuthor(user.loggedIn ? user : null);
+            }),
             guest.onSetting((key, value) => {
                 if (value === null) local.remove(key);
                 else local.writeString(key, value);
@@ -130,6 +149,10 @@ const LockedGuest = ({codeMode, dispatch, errors, fullScreen, isShowingProject, 
             }),
             guest.onRun((command, value) => {
                 if (command === 'shortcut') runShortcut(value);
+                else if (command === 'joinLive') joinLiveSession(vm).catch(error => log.error(error));
+                else if (command === 'greenFlag') vm.greenFlag();
+                else if (command === 'player') dispatch(setPlayer(value));
+                else if (command === 'fullScreen') dispatch(setFullScreen(value));
                 else if (command === 'toggleTurbo') vm.setTurboMode(!vm.runtime.turboMode);
                 else if (command === 'options') applyOptions(vm, value);
                 else if (command === 'storeProjectOptions') vm.storeProjectOptions(value);
@@ -141,6 +164,7 @@ const LockedGuest = ({codeMode, dispatch, errors, fullScreen, isShowingProject, 
         ];
         return () => {
             removeInterceptor();
+            vm.off('LOAD_PROGRESS', onBuilding);
             vm.off('PROJECT_CHANGED', onChanged);
             for (const stop of stops) stop();
         };
@@ -160,11 +184,19 @@ const LockedGuest = ({codeMode, dispatch, errors, fullScreen, isShowingProject, 
         if (!isShowingProject || opened.current) return;
         opened.current = true;
         guest.project
-            .then(async ({extensions, show, user}) => {
+            .then(async ({extensions, show, user, direct}) => {
                 dispatch(setUsername(user.name));
                 if (isExtensionPreview()) return openPreview(vm, extensions).then(guest.opened);
-                const isLive = await joinLiveSession(vm);
-                guest.opened();
+                setProjectAuthor(user.loggedIn ? user : null);
+                const isLive = !direct && await joinLiveSession(vm);
+                const {stageWidth, stageHeight} = vm.runtime;
+                const info = direct ? writeProjectInfo({
+                    meta: initialMeta.current || openingMetadata(getLoadedProjectMeta(vm)),
+                    width: stageWidth,
+                    height: stageHeight,
+                    theme: vm.runtime.getStoredProjectOptions()?.mistwarpTheme
+                }) : null;
+                guest.opened(info);
                 if (isLive) return;
                 await addExtensions.current(extensions, show);
             })
@@ -215,9 +247,15 @@ LockedGuest.propTypes = {
     turbo: PropTypes.bool,
     vm: PropTypes.shape({
         addLoadProjectInterceptor: PropTypes.func,
+        greenFlag: PropTypes.func,
         off: PropTypes.func,
         on: PropTypes.func,
-        runtime: PropTypes.shape({turboMode: PropTypes.bool}),
+        runtime: PropTypes.shape({
+            getStoredProjectOptions: PropTypes.func,
+            stageWidth: PropTypes.number,
+            stageHeight: PropTypes.number,
+            turboMode: PropTypes.bool
+        }),
         saveProjectSb3DontZip: PropTypes.func,
         setItems: PropTypes.func,
         setProducts: PropTypes.func,

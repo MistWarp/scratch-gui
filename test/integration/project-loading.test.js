@@ -1,3 +1,4 @@
+import {until} from 'selenium-webdriver';
 import SeleniumHelper from '../helpers/selenium-helper';
 import editorUri from '../helpers/editor-uri';
 
@@ -96,8 +97,10 @@ describe('Loading scratch gui', () => {
 
         test('Not logged in->made no changes to project->create new project should not show alert', async () => {
             await loadUri(uri);
+            const previous = await findByXpath('//iframe[@title="Project editor"]');
             await clickXpath(FILE_MENU_XPATH);
             await clickXpath('//li[span[text()="New"]]');
+            await driver.wait(until.stalenessOf(previous), 10000);
             await clickBlocksCategory('Operators');
         });
 

@@ -9,13 +9,17 @@ const CHANGE_GAP = 250;
 export interface SavedProject {
     files: ProjectFiles;
     picture: string | null;
+    snapshot?: string;
 }
 
 export interface LockedGuest {
+    connected: Promise<void>;
     project: Promise<OpenMessage>;
     load: (next: () => Promise<unknown>) => Promise<unknown>;
-    opened: () => void;
+    hasOpened: () => boolean;
+    opened: (info?: string) => void;
     failed: (error: unknown) => void;
+    progress: () => void;
     changed: () => void;
     pressed: () => void;
     setState: (change: Partial<GuestState>) => void;
@@ -25,7 +29,7 @@ export interface LockedGuest {
     onSetting: (listener: (key: string, value: string | null) => void) => () => void;
     onTitle: (listener: (title: string) => void) => () => void;
     onUser: (listener: (user: EditorUser) => void) => () => void;
-    onCollect: (collect: () => Promise<SavedProject>) => void;
+    onCollect: (collect: (live: boolean) => Promise<SavedProject>) => void;
     user: () => EditorUser | null;
     projectId: () => string;
     sourceOf: (url: string) => string | null;
@@ -59,15 +63,20 @@ export const createLockedGuest = (page: Window = window): LockedGuest => {
     const sources = new Map<string, string>();
     let granted: string[] = [];
     let requests = 0;
+    let lastProgress = -Infinity;
     let changeTimer: ReturnType<typeof setTimeout> | null = null;
     let changePending = false;
-    let collect: (() => Promise<SavedProject>) | null = null;
+    let collect: ((live: boolean) => Promise<SavedProject>) | null = null;
     const answers = new Map<number, Answer>();
     const runListeners = new Set<(command: string, value: unknown) => void>();
     const extensionListeners = new Set<(extensions: string[]) => void>();
     const settingListeners = new Set<(key: string, value: string | null) => void>();
     const titleListeners = new Set<(title: string) => void>();
     const userListeners = new Set<(user: EditorUser) => void>();
+    let confirmConnection: () => void = () => undefined;
+    const connected = new Promise<void>(resolve => {
+        confirmConnection = resolve;
+    });
     let openProject: (message: OpenMessage) => void = () => undefined;
     const project = new Promise<OpenMessage>(resolve => {
         openProject = resolve;
@@ -91,9 +100,9 @@ export const createLockedGuest = (page: Window = window): LockedGuest => {
         changeTimer = setTimeout(flushChange, CHANGE_GAP);
     };
 
-    const sendProject = async (id: number, have: string[]) => {
+    const sendProject = async (id: number, have: string[], live: boolean) => {
         if (!collect) throw new Error('The project is not open yet.');
-        const {files, picture} = await collect();
+        const {files, picture, snapshot} = await collect(live);
         flushChange();
         const known = new Set(have);
         send({
@@ -103,7 +112,8 @@ export const createLockedGuest = (page: Window = window): LockedGuest => {
             files: Object.fromEntries(Object.entries(files).filter(([name]) => (
                 name === 'project.json' || !known.has(name)
             ))),
-            picture
+            picture,
+            ...(live && snapshot ? {snapshot} : {})
         });
     };
 
@@ -140,7 +150,7 @@ export const createLockedGuest = (page: Window = window): LockedGuest => {
             ({projectId} = message);
             return;
         case 'collect':
-            sendProject(message.id, message.have).catch((error: unknown) => {
+            sendProject(message.id, message.have, message.live === true).catch((error: unknown) => {
                 send({type: 'project-failed', id: message.id, message: messageOf(error)});
             });
             return;
@@ -159,6 +169,7 @@ export const createLockedGuest = (page: Window = window): LockedGuest => {
         if (event.source !== page.parent || event.data?.type !== READY || !received) return;
         page.removeEventListener('message', onPort);
         port = received;
+        confirmConnection();
         received.onmessage = (incoming: MessageEvent<HostMessage>) => {
             receive(incoming.data);
         };
@@ -178,6 +189,7 @@ export const createLockedGuest = (page: Window = window): LockedGuest => {
     });
 
     return {
+        connected,
         project,
         load: async next => {
             if (!direct || ready) return next();
@@ -188,13 +200,19 @@ export const createLockedGuest = (page: Window = window): LockedGuest => {
                 throw error;
             }
         },
-        opened: () => {
+        hasOpened: () => ready,
+        opened: info => {
             ready = true;
-            send({type: 'opened'});
+            send({type: 'opened', info});
             send({type: 'state', state});
         },
         failed: error => {
             send({type: 'failed', message: messageOf(error)});
+        },
+        progress: () => {
+            if (!direct || ready || Date.now() - lastProgress < 1000) return;
+            lastProgress = Date.now();
+            send({type: 'progress'});
         },
         changed,
         pressed: () => {

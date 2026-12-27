@@ -1,4 +1,5 @@
 import {EventEmitter} from 'events';
+import {projectSession} from '../../../src/modules/project-session';
 import startFractchLiveReload from '../../../src/lib/fractch-live';
 import * as lockedEditorModule from '../../../src/lib/locked-editor.js';
 import {createLiveSync} from '../../../src/lib/fractch-live/live-sync.js';
@@ -47,7 +48,7 @@ test('inside the frame, file changes come from the outer editor', async () => {
     expect(vm.loadProject).toHaveBeenCalledWith('file', {mwSameProject: true, skipGitImport: true});
 });
 
-test('the outer editor sends file changes into a locked project', async () => {
+test.each([true, false])('the outer editor sends file changes into a locked project (direct: %s)', async direct => {
     window.history.replaceState(null, '', '/?project_url=http://localhost:9/a.sb3&fractch_live=1');
     const sockets = [];
     window.WebSocket = class extends EventTarget {
@@ -60,13 +61,19 @@ test('the outer editor sends file changes into a locked project', async () => {
     let served = 'first';
     window.fetch = jest.fn(() => Promise.resolve({ok: true, arrayBuffer: () => Promise.resolve(served)}));
     const vm = Object.assign(new EventEmitter(), {
-        addLoadProjectInterceptor: jest.fn(() => () => {}), loadProject: jest.fn(), runtime: {targets: [{}]}
+        addLoadProjectInterceptor: jest.fn(() => () => {}),
+        loadProject: jest.fn(),
+        runtime: {targets: direct ? [] : [{}]}
     });
     const editor = lockedEditorModule.lockedEditor(vm);
     const state = editor.getState();
-    let phase = 'off';
+    if (direct) {
+        projectSession(vm).openedFrom = 'link:http://localhost:9/a.sb3';
+        editor.originalFile = () => 'first';
+    }
+    let phase = direct ? 'open' : 'off';
     let listener;
-    editor.getState = () => ({...state, phase});
+    editor.getState = () => ({...state, phase, direct});
     editor.isLocked = () => phase !== 'off';
     editor.run = jest.fn(() => true);
     editor.subscribe = next => {
@@ -75,15 +82,22 @@ test('the outer editor sends file changes into a locked project', async () => {
     };
     const dispose = startFractchLiveReload(vm, options);
     await flush();
-    expect(live.prime).toHaveBeenCalledWith('first');
+    expect(window.fetch).toHaveBeenCalledTimes(direct ? 0 : 1);
+    if (direct) expect(live.prime).not.toHaveBeenCalled();
+    else expect(live.prime).toHaveBeenCalledWith('first');
     phase = 'open';
     listener();
     expect(editor.run).toHaveBeenLastCalledWith('fractchLive', {base: 'first'});
     served = 'second';
     sockets[0].dispatchEvent(new MessageEvent('message', {data: '{"type":"packed"}'}));
     await flush();
+    expect(window.fetch).toHaveBeenCalledTimes(direct ? 1 : 2);
     expect(editor.run).toHaveBeenLastCalledWith('fractchLive', {project: 'second', sb3: 'second'});
     expect(live.sync).not.toHaveBeenCalled();
+    if (direct) {
+        dispose();
+        return;
+    }
     phase = 'off';
     listener();
     served = 'third';

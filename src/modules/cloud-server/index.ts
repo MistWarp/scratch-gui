@@ -4,7 +4,7 @@ export {
 } from './server';
 export {
     type SavedCloud, installCloudIdentity, keepingCloudIdentity, metaFromSavedCloud, projectCloudId, savedCloudOf,
-    withOwnCloudIdentity, withoutCloudId, withoutSavedCloudId
+    loadCloudIdentity, withOwnCloudIdentity, withoutCloudId, withoutSavedCloudId
 } from './identity';
 export {
     type PackagedCloud, type PublishedProject, keepPackagerSettings, packagedCloud, packagedCloudId, packagerSettingsKey

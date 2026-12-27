@@ -18,7 +18,7 @@ import {
     getDisableCompiler, setDisableCompiler,
     getDisableCloudVariables, setDisableCloudVariables
 } from '../lib/mw-editor-defaults';
-import {setCloud} from '../reducers/tw';
+import {setCloud, setHighQualityPenState} from '../reducers/tw';
 import {normalizeCustomFramerate} from '../lib/utils/framerate';
 import {runInProject} from '../lib/locked-editor.js';
 import {local} from '../modules/storage';
@@ -85,7 +85,8 @@ class UsernameModal extends React.Component {
         }
     }
     handleHighQualityPenChange (e) {
-        this.props.vm.renderer.setUseHighQualityRender(e.target.checked);
+        if (this.props.vm.renderer) this.props.vm.renderer.setUseHighQualityRender(e.target.checked);
+        else this.props.onSetHighQualityPen(e.target.checked);
     }
     handleInterpolationChange (e) {
         this.props.vm.setInterpolation(e.target.checked);
@@ -130,7 +131,7 @@ class UsernameModal extends React.Component {
         });
     }
     handleRealLayerIndexesChange (e) {
-        this.props.vm.renderer.useRealLayerIndexes = e.target.checked;
+        if (this.props.vm.renderer) this.props.vm.renderer.useRealLayerIndexes = e.target.checked;
         this.props.vm.setRuntimeOptions({
             realLayerIndexes: e.target.checked
         });
@@ -359,6 +360,7 @@ UsernameModal.propTypes = {
         height: PropTypes.number
     }),
     onSetCloud: PropTypes.func,
+    onSetHighQualityPen: PropTypes.func,
     caseSensitiveLists: PropTypes.bool,
     realLayerIndexes: PropTypes.bool,
     theme: PropTypes.any,
@@ -385,6 +387,7 @@ const mapStateToProps = state => ({
 const mapDispatchToProps = dispatch => ({
     onClose: () => dispatch(closeSettingsModal()),
     onSetCloud: cloud => dispatch(setCloud(cloud)),
+    onSetHighQualityPen: enabled => dispatch(setHighQualityPenState(enabled)),
     onChangeTheme: theme => {
         dispatch(setTheme(theme));
         applyTheme(theme);

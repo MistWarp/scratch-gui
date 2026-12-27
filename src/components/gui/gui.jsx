@@ -13,7 +13,7 @@ import PanelErrorBoundary from '../panel-error-boundary/panel-error-boundary.jsx
 import {closeChat} from '../../lib/originchats/chat-ui.js';
 import {closeRoturLoginModal} from '../../reducers/modals.js';
 import {STAGE_SIZE_MODES} from '../../lib/constants/layout-constants';
-import {resolveStageSize} from '../../lib/utils/screen';
+import {getStageDimensions, resolveStageSize} from '../../lib/utils/screen';
 import {Theme} from '../../lib/themes';
 import {CODE_MODE} from '../../reducers/editor-tab';
 import {setStageSize} from '../../reducers/stage-size';
@@ -64,6 +64,7 @@ const GUIComponent = props => {
     } = useStagePanelLayout({
         customStageSize: props.customStageSize,
         isFullScreen: props.isFullScreen,
+        isPlayerOnly: props.isPlayerOnly,
         isStageElsewhere: props.editorMode === CODE_MODE && !props.isFullScreen,
         onSetStageSize: props.onSetStageSize,
         stageSizeMode: props.stageSizeMode,
@@ -78,7 +79,6 @@ const GUIComponent = props => {
     });
     const playerStageWidth = usePlayerStageWidth(props.isPlayerOnly, props.customStageSize);
     const viewportHeight = useEditorViewportHeight(props.isPlayerOnly);
-    usePreloadEditorWindowsWhenIdle(props.isPlayerOnly);
     useWorkspacePinch(props.isPlayerOnly);
 
     const {
@@ -177,7 +177,9 @@ const GUIComponent = props => {
     } = props;
     const codeMode = editorMode === CODE_MODE;
     const isLockedGuest = Boolean(lockedGuest());
-    const {phase: lockedPhase} = useLockedEditor(vm);
+    const {direct, phase: lockedPhase} = useLockedEditor(vm);
+    const showLoader = !isLockedGuest && !(direct && lockedPhase === 'stopped');
+    usePreloadEditorWindowsWhenIdle(isPlayerOnly || direct || loading);
     const [lockedFrameSlot, setLockedFrameSlot] = useState(null);
     useShortcutCallbacks(
         children ? null : onStartSelectingFileUpload,
@@ -227,6 +229,20 @@ const GUIComponent = props => {
             isUnconstrained
         );
 
+        if (isPlayerOnly && direct) {
+            const size = getStageDimensions(STAGE_SIZE_MODES.full, customStageSize, false, playerStageWidth);
+            return (
+                <React.Fragment>
+                    <div
+                        className={styles.playerFrameSlot}
+                        ref={setLockedFrameSlot}
+                        style={{width: size.width + 2, height: size.height + 46}}
+                    />
+                    {windows}
+                </React.Fragment>
+            );
+        }
+
         return isPlayerOnly ? (
             <PlayerPage
                 alertsVisible={alertsVisible}
@@ -254,10 +270,10 @@ const GUIComponent = props => {
                     <EditorOverlays
                         alertsVisible={alertsVisible}
                         connectionModalVisible={connectionModalVisible}
-                        isCreating={isCreating}
+                        isCreating={isCreating && showLoader}
                         isRtl={isRtl}
                         isTelemetryEnabled={isTelemetryEnabled}
-                        loading={loading}
+                        loading={loading && showLoader}
                         telemetryModalVisible={telemetryModalVisible}
                         vm={vm}
                         onClickDesktopSettings={onClickDesktopSettings}
@@ -314,7 +330,7 @@ const GUIComponent = props => {
                             onToggleLoginOpen={onToggleLoginOpen}
                         />
                     </PanelErrorBoundary>
-                    {isLockedGuest || lockedPhase !== 'off' ? null : (
+                    {isLockedGuest || (direct ? lockedPhase !== 'open' : lockedPhase !== 'off') ? null : (
                         <StarterGuide
                             vm={vm}
                             onImport={onStartSelectingFileUpload}
@@ -334,7 +350,7 @@ const GUIComponent = props => {
                                     ref={setLockedFrameSlot}
                                 />
                             )}
-                            <EditorPane
+                            {direct ? null : <EditorPane
                                 activeTabIndex={activeTabIndex}
                                 backpackHost={backpackHost}
                                 backpackVisible={backpackVisible && lockedPhase === 'off'}
@@ -369,8 +385,8 @@ const GUIComponent = props => {
                                 onActivateTab={onActivateTab}
                                 onSelectMobileTab={handleSelectMobileTab}
                                 onSelectMobileView={handleSelectMobileView}
-                            />
-                            {isMobileEditor ? null : (
+                            />}
+                            {isMobileEditor || direct ? null : (
                                 <React.Fragment>
                                     {codeMode && !isFullScreen ? null : (
                                         <StagePanelResizer
@@ -428,6 +444,7 @@ const GUIComponent = props => {
             {page}
             {isLockedGuest ? null : (
                 <LockedEditorFrame
+                    fullScreen={isFullScreen}
                     isPlayerOnly={isPlayerOnly}
                     slot={lockedFrameSlot}
                 />

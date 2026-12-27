@@ -16,7 +16,9 @@ import {
 } from '../community/publish.js';
 import {detachWorkspace} from '../workspace-state.js';
 import {withProjectReplacement} from '../project-replacement.js';
-import {lockedGuest} from '../locked-editor.js';
+import {projectIdle} from '../project-operation.js';
+import {lockedEditor, lockedGuest, opensInFrame} from '../locked-editor.js';
+import {preloadEditor} from '../../modules/locked-editor';
 
 import {
     LoadingStates,
@@ -27,6 +29,7 @@ import {
     getIsShowingProject
 } from '../../reducers/project-state';
 import {setProjectTitle} from '../../reducers/project-title';
+import {setProjectUnchanged} from '../../reducers/project-changed';
 import {
     openLoadingProject,
     closeLoadingProject,
@@ -78,6 +81,14 @@ const SBFileUploaderHOC = function (WrappedComponent) {
             this.unmounted = false;
         }
         componentDidUpdate (prevProps) {
+            if (this.queuedSelection && this.props.isShowingProject && !prevProps.isShowingProject) {
+                const target = this.queuedSelection;
+                projectIdle(this.props.vm).then(() => {
+                    if (this.unmounted || this.queuedSelection !== target) return;
+                    this.queuedSelection = null;
+                    return this.handleChange({target});
+                });
+            }
             if (this.props.isLoadingUpload && !prevProps.isLoadingUpload && this.expectingFileUploadFinish) {
                 this.handleFinishedLoadingUpload(); // cue step 5 below
             }
@@ -105,6 +116,10 @@ const SBFileUploaderHOC = function (WrappedComponent) {
             // redo step 7, in case it got skipped last time and its objects are
             // still in memory
             this.removeFileObjects();
+            const {vm} = this.props;
+            if (opensInFrame(vm) && lockedEditor(vm).getState().phase === 'open') {
+                this.discardPreload = preloadEditor();
+            }
             // create fileReader
             this.fileReader = new FileReader();
             this.fileReader.onload = this.onload;
@@ -205,6 +220,10 @@ const SBFileUploaderHOC = function (WrappedComponent) {
             if (thisFileInput.files && thisFileInput.files.length > 0) {
                 this.fileToUpload = thisFileInput.files[0];
                 this.props.closeFileMenu();
+                if (!requestProjectUpload(loadingState)) {
+                    this.queuedSelection = thisFileInput;
+                    return;
+                }
 
                 // If user owns the project, or user has changed the project,
                 // we must confirm with the user that they really intend to
@@ -306,6 +325,7 @@ const SBFileUploaderHOC = function (WrappedComponent) {
                         }
                         this.props.vm.quit();
                         leaveProjectSource(this.props.vm);
+                        projectSession(this.props.vm).isReplacedByFile = true;
                         await this.props.vm.loadProject(projectData, {
                             skipGitImport: true, mwPreserveProjectSource: true
                         });
@@ -326,13 +346,15 @@ const SBFileUploaderHOC = function (WrappedComponent) {
                 if (filename) this.props.onSetProjectTitle(this.getProjectTitleFromFilename(filename));
                 loadingSuccess = true;
                 try {
-                    this.props.vm.renderer.draw();
+                    this.props.vm.renderer?.draw();
                 } catch (error) {
                     log.error('Could not draw loaded project:', error);
                 }
             } catch (error) {
-                log.error(error);
-                if (!error.declined) this.props.onLoadingFailed(error);
+                if (!error.declined) {
+                    log.error(error);
+                    this.props.onLoadingFailed(error);
+                }
             } finally {
                 try {
                     await preloadProjectHistory(this.props.vm, {force: true});
@@ -346,6 +368,8 @@ const SBFileUploaderHOC = function (WrappedComponent) {
         // step 7: remove the <input> element from the DOM and clear reader and
         // fileToUpload reference, so those objects can be garbage collected
         removeFileObjects () {
+            this.discardPreload?.();
+            this.discardPreload = null;
             if (this.inputElement) {
                 this.inputElement.value = null;
                 this.inputElement.onchange = null;
@@ -355,6 +379,7 @@ const SBFileUploaderHOC = function (WrappedComponent) {
                 }
             }
             this.inputElement = null;
+            this.queuedSelection = null;
             this.fileReader = null;
             this.fileToUpload = null;
             this.uploadDestination = null;
@@ -450,6 +475,7 @@ const SBFileUploaderHOC = function (WrappedComponent) {
         onLoadingFinished: (loadingState, success) => {
             const action = onLoadedProject(loadingState, ownProps.canSave, success);
             if (action) dispatch(action);
+            if (action && success && !ownProps.canSave) dispatch(setProjectUnchanged());
             dispatch(closeLoadingProject());
             dispatch(closeFileMenu());
         },

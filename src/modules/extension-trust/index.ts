@@ -91,7 +91,7 @@ interface PageOrigin {
 
 const isLockedPage = (
     {origin, protocol}: PageOrigin = {origin: globalThis.origin, protocol: globalThis.location.protocol}
-): boolean => origin === 'null' && (protocol === 'https:' || protocol === 'http:');
+): boolean => origin === 'null' && (protocol === 'https:' || protocol === 'http:' || protocol === 'blob:');
 
 type PlayerEntry = 'run' | 'move' | 'stop';
 

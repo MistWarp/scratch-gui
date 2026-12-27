@@ -56,6 +56,8 @@ import {
     rememberScratchOrigin
 } from '../community/publish.js';
 import {
+    extensionSourceUrl,
+    getCustomExtensionUrls,
     getEditorProject as getMistWarpEditorProject,
     getProject as getMistWarpProject,
     getServerTrustedExtensions
@@ -64,7 +66,8 @@ import {hasBridge, bridgeFetch} from '../community/embed-bridge.js';
 import {projectCloudServer} from '../../modules/cloud-server';
 import {isLockedPage} from '../../modules/extension-trust';
 import {playerSoundsFromParam, readPlayerSounds} from '../../modules/player-sounds';
-import {isExtensionPreview, lockedGuest} from '../locked-editor.js';
+import {hasOpenProject, isExtensionPreview, lockedEditor, lockedGuest, opensInFrame} from '../locked-editor.js';
+import {frameResources} from '../../modules/locked-editor';
 import {cachedFetchBuffer} from '../community/cached-fetch.js';
 import {createStarterProject, getStarter} from '../starter-projects.js';
 import defaultProjectData from '../default-project/project-data.js';
@@ -164,6 +167,22 @@ const clearProjectSourceOnForeignLoads = vm => {
 };
 
 const fetchArrayBuffer = url => cachedFetchBuffer(url);
+
+const resourcesForProject = async asset => {
+    await confirmProjectSize(asset.data);
+    const project = asset.platformProject;
+    const link = asset.linkStores;
+    const sourceAddresses = project?.id && project.projectJsonUrl ?
+        async json => Object.fromEntries(await Promise.all(getCustomExtensionUrls(json)
+            .map(async url => [url, await extensionSourceUrl(project, url)]))) :
+        null;
+    return frameResources(asset.data, {
+        base: project ? project.assetsBase : link?.base,
+        mirror: project ? project.assetsMirrorBase : link?.mirror,
+        sourceAddresses,
+        readFile: address => (hasBridge() ? bridgeFetch(address) : fetchArrayBuffer(address))
+    });
+};
 
 const BLANK_PROJECT_ROLES = ['owner', 'maintainer', 'editor', 'viewer'];
 
@@ -275,7 +294,8 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                 this.previousProjectId = prevProps.reduxProjectId;
                 this.fetchProject(this.props.reduxProjectId, this.props.loadingState);
             }
-            if (this.props.isShowingProject && !prevProps.isShowingProject) {
+            if (this.props.isShowingProject && !prevProps.isShowingProject &&
+                !prevProps.isLoadingProject && !prevProps.isFetchingWithId) {
                 this.props.onProjectUnchanged();
             }
             if (this.props.isShowingProject && (prevProps.isLoadingProject || prevProps.isCreatingNew)) {
@@ -288,7 +308,7 @@ const ProjectFetcherHOC = function (WrappedComponent) {
         // Returns to the project that was open before the switch started. Only
         // the first project load has nothing to go back to, so that one stays fatal.
         abandonProjectSwitch (error) {
-            const hasPreviousProject = Boolean(this.props.vm.runtime?.targets?.length);
+            const hasPreviousProject = hasOpenProject(this.props.vm);
             if (!hasPreviousProject) {
                 this.props.onError(error);
                 return;
@@ -307,14 +327,16 @@ const ProjectFetcherHOC = function (WrappedComponent) {
             this.setState({projectFetchError: null});
             let handedOff = false;
             let rollback;
-            if (this.props.vm.runtime?.targets?.length) {
+            if (hasOpenProject(this.props.vm)) {
                 try {
                     const project = getRememberedPlatformProjectState();
                     const previousScratchOrigin = getScratchOrigin();
                     const restore = await prepareProjectReplacement(this.props.vm, 'Before switching projects');
                     const previousProjectId = this.previousProjectId;
+                    const frame = opensInFrame(this.props.vm) ? lockedEditor(this.props.vm) : null;
+                    const generation = frame?.getState().generation;
                     rollback = async ({abort = true, error = null} = {}) => {
-                        await restore();
+                        await restore({restoreCode: !frame || frame.getState().generation !== generation});
                         rememberPlatformProject(project, {resetSaveBase: true});
                         rememberScratchOrigin(previousScratchOrigin);
                         setRemoteProjectHistory(project);
@@ -354,7 +376,7 @@ const ProjectFetcherHOC = function (WrappedComponent) {
             const mistwarpAssets = (!student || pageChoseProject) && searchParams && searchParams.get('mw_assets');
             const mirrorParam = mistwarpAssets && searchParams.get('mw_assets_mirror');
             const assetsMirror = mirrorParam && isHttpUrl(mirrorParam) ? mirrorParam : null;
-            if (mistwarpAssets && isHttpUrl(mistwarpAssets)) {
+            if (!opensInFrame(this.props.vm) && mistwarpAssets && isHttpUrl(mistwarpAssets)) {
                 storage.addMistWarpAssetStore(mistwarpAssets, assetsMirror);
                 const playerSounds = this.props.isEmbedded && searchParams.get('mw_sounds');
                 if (playerSounds) storage.setPlayerSounds(playerSoundsFromParam(playerSounds));
@@ -365,9 +387,20 @@ const ProjectFetcherHOC = function (WrappedComponent) {
             let scratchOrigin = null;
             let openedFrom = null;
             if (lockedGuest() && !isExtensionPreview()) {
-                assetPromise = lockedGuest().project.then(({project, title}) => {
+                assetPromise = lockedGuest().project.then(({project, title, assets, assetData}) => {
+                    if (assets) storage.addMistWarpAssetStore(assets.base, assets.mirror);
+                    if (assetData) {
+                        storage.addHelper({
+                            load: (type, id, format) => {
+                                const data = assetData[`${id}.${format}`];
+                                return data ?
+                                    Promise.resolve(storage.createAsset(type, format, new Uint8Array(data), id)) :
+                                    null;
+                            }
+                        }, 50);
+                    }
                     approveSize(project);
-                    return {data: project, title};
+                    return {data: project, title, historyPrepared: true};
                 });
             } else if (hashProjectId || platformProject) {
                 sourceProvidesHistory = true;
@@ -406,7 +439,9 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                 assetPromise = (hasBridge() ? bridgeFetch(jsonUrl) : fetchArrayBuffer(jsonUrl))
                     .then(async buffer => {
                         await confirmProjectSize(buffer);
-                        if (!(await isMwpArchive(buffer))) return {data: buffer};
+                        if (!(await isMwpArchive(buffer))) {
+                            return {data: buffer, linkStores: {base: mistwarpAssets, mirror: assetsMirror}};
+                        }
                         return withHistoryWorkspace(async () => {
                             if (fetchGeneration !== this.fetchGeneration) return null;
                             rememberPlatformProject(null);
@@ -465,12 +500,16 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                 .then(async projectAsset => {
                     if (fetchGeneration !== this.fetchGeneration) return;
                     if (projectAsset) {
+                        const hasStores = projectAsset.platformProject || projectAsset.linkStores;
+                        const resources = opensInFrame(this.props.vm) && hasStores ?
+                            await resourcesForProject(projectAsset) : null;
+                        if (fetchGeneration !== this.fetchGeneration) return;
                         if (!projectAsset.historyPrepared) {
                             const historyReady = await withHistoryWorkspace(async () => {
                                 if (fetchGeneration !== this.fetchGeneration) return false;
                                 if (projectAsset.platformProject) {
                                     const project = projectAsset.platformProject;
-                                    if (project.assetsBase && isHttpUrl(project.assetsBase)) {
+                                    if (!resources && project.assetsBase && isHttpUrl(project.assetsBase)) {
                                         const mirror = project.assetsMirrorBase && isHttpUrl(project.assetsMirrorBase) ?
                                             project.assetsMirrorBase :
                                             null;
@@ -504,7 +543,9 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                         handedOff = true;
                         this.hasFetchedProject = true;
                         setLoadHandoff(this.props.vm, {
-                            prepareHistory: () => preloadProjectHistory(this.props.vm, {force: true}),
+                            resources,
+                            prepareHistory: lockedGuest() ? null :
+                                () => preloadProjectHistory(this.props.vm, {force: true}),
                             release,
                             rollback
                         });

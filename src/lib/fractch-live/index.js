@@ -1,5 +1,7 @@
+import {projectSession} from '../../modules/project-session';
+import {confirmProjectSize} from '../../modules/project-file';
 import {isStudentSession} from '../rotur/student-flag.js';
-import {isLocked, lockedEditor, lockedGuest, runInProject} from '../locked-editor.js';
+import {isLocked, lockedEditor, lockedGuest, opensInFrame, runInProject} from '../locked-editor.js';
 import {getFractchClient} from '../code-mode/fractch-client.js';
 import {getTextController} from '../code-mode/text-controller.js';
 import {ask, confirmBackupFailure, confirmImpact} from '../code-mode/code-dialogs.js';
@@ -45,10 +47,15 @@ const fetchChecked = async (value, read) => {
     return read(response);
 };
 
-const fetchSb3 = url => fetchChecked(url, response => response.arrayBuffer());
+const fetchSb3 = async url => {
+    const bytes = await fetchChecked(url, response => response.arrayBuffer());
+    await confirmProjectSize(bytes);
+    return bytes;
+};
 
 const waitForProject = vm => new Promise(resolve => {
-    const ready = () => vm.runtime.targets.length > 0;
+    const ready = () => (opensInFrame(vm) ?
+        lockedEditor(vm).getState().phase === 'open' : vm.runtime.targets.length > 0);
     if (ready()) {
         resolve();
         return;
@@ -161,8 +168,10 @@ const startFractchLiveReload = (vm, {dispatch, intl}) => {
             if (!loadOptions?.mwSameProject) isSameProject = false;
             return next();
         });
-        const project = await parseProjectBuffer(await fetchSb3(projectUrl));
-        await live.prime(project);
+        const link = loopbackUrl(projectUrl, ['http:', 'https:']);
+        const initial = link && projectSession(vm).openedFrom === `link:${projectUrl}` && editor.originalFile();
+        const project = await parseProjectBuffer(initial || await fetchSb3(projectUrl));
+        if (!opensInFrame(vm)) await live.prime(project);
         markSynced(project, true);
         startInside();
     });
@@ -177,10 +186,14 @@ const startFractchLiveReload = (vm, {dispatch, intl}) => {
         }
         if (data.type !== 'packed') return;
         enqueue(async () => {
+            let download;
+            const fetchLatest = () => {
+                if (!download) download = fetchSb3(data.projectUrl || projectUrl);
+                return download;
+            };
             const project = data.manifestUrl ?
                 await fetchChecked(data.manifestUrl, response => response.json()) :
-                await parseProjectBuffer(await fetchSb3(data.projectUrl || projectUrl));
-            const fetchLatest = () => fetchSb3(data.projectUrl || projectUrl);
+                await parseProjectBuffer(await fetchLatest());
             if (isLocked(vm)) {
                 if (!isSameProject) return;
                 synced.waiting = {project, sb3: await fetchLatest()};

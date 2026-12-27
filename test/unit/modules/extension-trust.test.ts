@@ -108,6 +108,9 @@ test('only a published file in the store counts as the store', () => {
 test('a page is locked only when the browser gave it no origin on the web', () => {
     expect(isLockedPage()).toBe(false);
     expect(isLockedPage({origin: 'null', protocol: 'https:'})).toBe(true);
+    expect(isLockedPage({origin: 'null', protocol: 'blob:'})).toBe(true);
+    expect(isLockedPage({origin: 'https://mistwarp.org', protocol: 'blob:'})).toBe(false);
+    expect(isLockedPage({origin: 'null', protocol: 'about:'})).toBe(false);
     expect(isLockedPage({origin: 'null', protocol: 'file:'})).toBe(false);
     expect(isLockedPage({origin: 'https://mistwarp.org', protocol: 'https:'})).toBe(false);
 });

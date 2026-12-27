@@ -5,6 +5,8 @@ import {
     type EditorUser
 } from './protocol';
 import {acceptProject, projectBytes} from './project-copy';
+import {readProjectInfo, type ProjectInfo} from './project-info';
+import {frameOptions, resourcesOf, type FrameResources} from './resources';
 import {changedSettings, type Settings} from './seed';
 
 export type LockedPhase = 'off' | 'starting' | 'open' | 'stopped';
@@ -52,6 +54,8 @@ export interface HostOptions {
     vm: HostVm;
     md5: (bytes: Uint8Array) => string;
     zip: (files: ProjectFiles) => Promise<ArrayBuffer>;
+    onProjectInfo?: (info: ProjectInfo) => void;
+    prepareFrame?: () => Promise<boolean>;
     readSource?: (address: string) => Promise<string | null>;
     timeout?: number;
     host?: Window;
@@ -70,7 +74,7 @@ export interface LockedEditorHost {
     isLocked: () => boolean;
     isolate: () => void;
     start: (handover: Handover, settings: Settings) => void;
-    attach: (frame: HTMLIFrameElement) => () => void;
+    attach: (frame: HTMLIFrameElement, ready?: boolean, loaded?: boolean) => () => void;
     reopen: (added?: Extensions) => void;
     restart: (extensions?: string[]) => void;
     addExtensions: (added: Extensions) => void;
@@ -81,12 +85,15 @@ export interface LockedEditorHost {
     setUser: (user: EditorUser) => void;
     setProjectId: (projectId: string) => void;
     refresh: () => Promise<void>;
+    captureSession: () => Promise<{files: ProjectFiles; snapshot: string}>;
     onRefreshed: (listener: () => void) => () => void;
     onUnreadable: (ask: AskAboutOldCopy) => () => void;
     settle: () => Promise<void>;
+    originalFile: () => ArrayBuffer | null;
     restoreOriginal: () => (() => Promise<unknown>) | null;
     pause: () => () => void;
     keepSizeAnswer: () => () => void;
+    hasCopy: () => boolean;
     files: () => ProjectFiles | null;
     picture: () => string | null;
     release: () => Promise<() => void>;
@@ -98,12 +105,19 @@ export type AskAboutOldCopy = (copiedAt: number) => Promise<boolean>;
 export const STAYED_IN_PROJECT = 'stayed_in_project';
 
 interface Waiting {
-    resolve: (project: {names: string[]; files: Record<string, unknown>; picture: string | null}) => void;
+    resolve: (project: {
+        names: string[];
+        files: Record<string, unknown>;
+        picture: string | null;
+        snapshot?: string;
+    }) => void;
     reject: (error: Error) => void;
 }
 
 const COLLECT_TIMEOUT = 30000;
 const OPEN_TIMEOUT = 300000;
+const AFTER_LOAD_TIMEOUT = 3000;
+const COPY_GAP = 1400;
 const COMMAND_GAP = 500;
 const MOST_ROTUR_REQUESTS = 16;
 
@@ -116,15 +130,21 @@ const stayedInProject = () => Object.assign(
 );
 
 export const createLockedEditorHost = ({
-    vm, md5, zip, readSource = () => Promise.resolve(null), timeout = COLLECT_TIMEOUT, host = window,
+    vm, md5, zip, onProjectInfo, prepareFrame, readSource = () => Promise.resolve(null),
+    timeout = COLLECT_TIMEOUT, host = window,
     isUserActive = () => (host.navigator as Partial<Navigator>).userActivation?.isActive ?? true
 }: HostOptions): LockedEditorHost => {
     const off = {phase: 'off', guest: EMPTY_GUEST_STATE} as const;
     let state: LockedEditorState = {...off, generation: 0, direct: false, busy: false, held: false, paused: false};
     let port: MessagePort | null = null;
     let readyFrame: Window | null = null;
+    let pageLoaded = false;
     let finishOpening: ((error?: Error) => void) | null = null;
+    let openingTimer: ReturnType<typeof setTimeout> | undefined;
+    let copyTimer: ReturnType<typeof setTimeout> | undefined;
+    let needsMetadata = false;
     let original: ArrayBuffer | null = null;
+    let resources: FrameResources | undefined;
     let handover: Handover | null = null;
     let settings: Settings = {};
     let project: ArrayBuffer | null = null;
@@ -162,9 +182,13 @@ export const createLockedEditorHost = ({
     const send = (message: HostMessage) => port?.postMessage(message);
 
     const disconnect = (error?: Error) => {
+        clearTimeout(copyTimer);
+        copyTimer = undefined;
+        clearTimeout(openingTimer);
         port?.close();
         port = null;
         readyFrame = null;
+        pageLoaded = false;
         finishOpening?.(error ?? notResponding());
         roturRequests = 0;
         for (const {reject} of waiting.values()) reject(notResponding());
@@ -174,6 +198,7 @@ export const createLockedEditorHost = ({
     const clearProject = () => {
         disconnect();
         original = null;
+        resources = void 0;
         handover = null;
         project = null;
         code = {};
@@ -200,6 +225,13 @@ export const createLockedEditorHost = ({
         disconnect(error);
         if (isMirrored && !state.direct) useOuterCopy();
         update({phase: 'stopped', guest: EMPTY_GUEST_STATE});
+    };
+
+    const watchOpening = () => {
+        clearTimeout(openingTimer);
+        openingTimer = setTimeout(() => {
+            halt(notResponding());
+        }, pageLoaded && !readyFrame ? AFTER_LOAD_TIMEOUT : OPEN_TIMEOUT);
     };
 
     const answerRotur = async (request: RoturRequest) => {
@@ -232,10 +264,18 @@ export const createLockedEditorHost = ({
         const message = readGuestMessage(data);
         if (!message) return;
         switch (message.type) {
+        case 'progress':
+            if (state.direct && state.phase === 'starting') watchOpening();
+            return;
         case 'opened':
             if (state.phase !== 'starting' || (state.direct && !project)) return;
             if (!hasJoined) isMirrored = false;
-            if (state.direct) project = null;
+            if (state.direct) {
+                project = null;
+                clearTimeout(openingTimer);
+                if (needsMetadata && onProjectInfo) onProjectInfo(readProjectInfo(message.info));
+                needsMetadata = false;
+            }
             update({phase: 'open'});
             finishOpening?.();
             return;
@@ -244,6 +284,7 @@ export const createLockedEditorHost = ({
             return;
         case 'changed':
             if (state.phase !== 'open') return;
+            if (state.direct) scheduleCopy();
             if (pauses > 0) changedWhilePaused = true;
             else vm.runtime.emitProjectChanged();
             return;
@@ -286,7 +327,8 @@ export const createLockedEditorHost = ({
     const sendProject = () => {
         if (handover && project) {
             const mode = state.direct ? {direct: true} : {};
-            send({type: 'open', project, ...mode, ...handover, sources: code});
+            const stores = resources ? {assets: resources.assets, assetData: resources.assetData} : {};
+            send({type: 'open', project, ...mode, ...handover, ...stores, sources: code});
         }
     };
 
@@ -312,7 +354,7 @@ export const createLockedEditorHost = ({
     const begin = async (generation: number) => {
         const [opening, read] = await Promise.all([
             openingBytes(),
-            readSources(handover?.sources ?? {})
+            readSources({...handover?.sources, ...resources?.sources})
         ]);
         if (state.generation !== generation || state.phase !== 'starting' || !handover) return;
         project = opening;
@@ -323,6 +365,7 @@ export const createLockedEditorHost = ({
     const openNext = () => {
         project = null;
         hasJoined = false;
+        if (state.direct) watchOpening();
         const generation = state.generation + 1;
         update({phase: 'starting', generation});
         begin(generation).catch(() => {
@@ -377,8 +420,17 @@ export const createLockedEditorHost = ({
         else readyFrame = null;
     };
 
-    const attach = (frame: HTMLIFrameElement) => {
+    const attach = (frame: HTMLIFrameElement, ready = false, loaded = false) => {
         const {generation} = state;
+        const onLoad = () => {
+            if (!state.direct || generation !== state.generation || !frame.src) return;
+            if (pageLoaded && readyFrame) {
+                close();
+                return;
+            }
+            pageLoaded = true;
+            if (!readyFrame && state.phase === 'starting') watchOpening();
+        };
         const onMessage = (event: MessageEvent<{type?: unknown} | null>) => {
             if (!frame.contentWindow || event.source !== frame.contentWindow || event.data?.type !== READY) return;
             if (state.generation !== generation) return;
@@ -388,10 +440,18 @@ export const createLockedEditorHost = ({
             }
             if (state.phase !== 'starting' && !(state.direct && state.phase === 'off')) return;
             readyFrame = frame.contentWindow;
+            if (state.direct && state.phase === 'starting') watchOpening();
             connect();
         };
         host.addEventListener('message', onMessage);
+        frame.addEventListener('load', onLoad);
+        if (ready && state.direct && !port && !readyFrame) {
+            readyFrame = frame.contentWindow;
+            connect();
+        }
+        if (loaded) onLoad();
         return () => {
+            frame.removeEventListener('load', onLoad);
             host.removeEventListener('message', onMessage);
             if (state.generation === generation) close();
         };
@@ -407,7 +467,9 @@ export const createLockedEditorHost = ({
         picture = thumbnail;
     };
 
-    const collect = async (generation: number) => {
+    const collect = async (generation: number, live = false) => {
+        clearTimeout(copyTimer);
+        copyTimer = undefined;
         const id = ++requests;
         const have = known;
         const answer = await new Promise<Parameters<Waiting['resolve']>[0]>((resolve, reject) => {
@@ -421,10 +483,33 @@ export const createLockedEditorHost = ({
                 finish(value);
             };
             waiting.set(id, {resolve: settle(resolve), reject: settle(reject)});
-            send({type: 'collect', id, have: Object.keys(have)});
+            send({type: 'collect', id, have: Object.keys(have), ...(live ? {live} : {})});
         });
         if (state.generation !== generation || state.phase !== 'open') throw notResponding();
-        rememberCopy(id, acceptProject(answer, have, md5), answer.picture);
+        const files = acceptProject(answer, have, md5);
+        rememberCopy(id, files, answer.picture);
+        return {files, snapshot: answer.snapshot};
+    };
+
+    function scheduleCopy () {
+        if (copyTimer) return;
+        const {generation} = state;
+        copyTimer = setTimeout(() => {
+            copyTimer = undefined;
+            if (state.phase !== 'open' || state.generation !== generation) return;
+            if (waiting.size > 0 || pauses > 0) {
+                scheduleCopy();
+                return;
+            }
+            void collect(generation).catch(() => undefined);
+        }, COPY_GAP);
+    }
+
+    const captureSession = async () => {
+        if (!state.direct || state.phase !== 'open') throw notResponding();
+        const {files, snapshot} = await collect(state.generation, true);
+        if (!snapshot) throw notResponding();
+        return {files, snapshot};
     };
 
     const refresh = async () => {
@@ -487,9 +572,12 @@ export const createLockedEditorHost = ({
     const restoreOriginal = () => {
         if (!state.direct || !original || !oldCopyAccepted.has(state.generation)) return null;
         const input = original;
+        const options = frameOptions(resources);
         return () => {
             approveSize(input);
-            return vm.loadProject(input, {mwSameProject: true, mwPreserveProjectSource: true, skipGitImport: true});
+            return vm.loadProject(input, {
+                mwSameProject: true, mwPreserveProjectSource: true, skipGitImport: true, ...options
+            });
         };
     };
 
@@ -562,25 +650,32 @@ export const createLockedEditorHost = ({
         update({direct: true, generation: state.generation + 1});
     };
 
-    const openDirectly = async (input: unknown, load: number) => {
+    const rememberSizeAnswer = (input: unknown, options: unknown) => {
+        if (!(options as {mwSameProject?: boolean} | null)?.mwSameProject) opened = {};
+        if (input && typeof input === 'object') passApproval(input, opened);
+    };
+
+    const openDirectly = async (input: unknown, load: number, options: unknown) => {
         await confirmProjectSize(input);
+        if (state.phase === 'open' && prepareFrame && !(await prepareFrame())) throw notResponding();
         if (load < lastApprovedLoad) throw notResponding();
         const data = projectBytes(input);
         lastApprovedLoad = load;
+        rememberSizeAnswer(input, options);
         const first = state.phase === 'off';
         const generation = first ? state.generation : state.generation + 1;
         if (!first) clearProject();
         hasJoined = false;
         original = data;
+        needsMetadata = true;
+        resources = resourcesOf(options);
         project = null;
         copiedAt = Date.now();
         vm.emitLoadProgress('building');
         await new Promise<void>((resolve, reject) => {
-            const timer = setTimeout(() => {
-                halt(notResponding());
-            }, OPEN_TIMEOUT);
+            watchOpening();
             finishOpening = error => {
-                clearTimeout(timer);
+                clearTimeout(openingTimer);
                 finishOpening = null;
                 if (error) reject(error);
                 else resolve();
@@ -614,15 +709,14 @@ export const createLockedEditorHost = ({
     }
 
     vm.addLoadProjectInterceptor(async (input, options, next) => {
-        if (!(options as {mwSameProject?: boolean} | null)?.mwSameProject) opened = {};
-        if (input && typeof input === 'object') passApproval(input, opened);
         loads++;
         loadsStarted++;
         try {
             if (state.direct) {
-                await openDirectly(input, loadsStarted);
+                await openDirectly(input, loadsStarted, options);
                 return;
             }
+            rememberSizeAnswer(input, options);
             stop({busy: true});
             return await next();
         } finally {
@@ -687,6 +781,8 @@ export const createLockedEditorHost = ({
             send({type: 'project-id', projectId});
         },
         refresh,
+        captureSession,
+        originalFile: () => original,
         restoreOriginal,
         onRefreshed: listener => {
             refreshListeners.add(listener);
@@ -708,6 +804,7 @@ export const createLockedEditorHost = ({
                 opened = kept;
             };
         },
+        hasCopy: () => Boolean(collected),
         files: () => {
             if (state.direct && !collected) throw notResponding();
             return collected;

@@ -34,14 +34,20 @@ export const projectCloudId = (vm: ProjectMetadataVM): string => {
     return identity.id;
 };
 
+export const loadCloudIdentity = (vm: ProjectMetadataVM, value: unknown): void => {
+    const identity = identities.get(vm);
+    if (!identity) return;
+    identity.id = identity.kept?.id ?? (isCloudId(value) ? value : null);
+    if (identity.kept) keepProjectCloudServer(vm, identity.kept.server);
+};
+
 export const installCloudIdentity = (vm: ProjectMetadataVM): void => {
     if (identities.has(vm)) return;
     const identity: CloudIdentity = {id: null, isPublishing: false, kept: null};
     identities.set(vm, identity);
     vm.registerProjectMetadata(CLOUD_ID_KEY, {
         deserialize: value => {
-            identity.id = identity.kept?.id ?? (isCloudId(value) ? value : null);
-            if (identity.kept) keepProjectCloudServer(vm, identity.kept.server);
+            loadCloudIdentity(vm, value);
         },
         serialize: (_value, meta) => {
             Reflect.deleteProperty(meta, CLOUD_ID_KEY);

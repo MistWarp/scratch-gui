@@ -2,6 +2,7 @@ import {useEffect, useState} from 'react';
 
 import {getPlayerStageWidth} from '../../modules/editor-layout';
 import getMenuBarHeight from '../../lib/utils/menu-bar-height';
+import {lockedGuest} from '../../lib/locked-editor.js';
 
 // Stage controls ($stage-menu-height) above the stage, and some space below it.
 const STAGE_CONTROLS_HEIGHT = 44;
@@ -18,6 +19,10 @@ const usePlayerStageWidth = (isPlayerOnly, customStageSize) => {
     useEffect(() => {
         if (!isPlayerOnly || typeof window === 'undefined') return;
         const fitPlayer = () => {
+            if (lockedGuest()) {
+                setPlayerStageWidth(window.innerWidth);
+                return;
+            }
             setPlayerStageWidth(getPlayerStageWidth(
                 window.innerWidth,
                 window.innerHeight,

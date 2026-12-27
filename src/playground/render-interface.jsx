@@ -40,6 +40,7 @@ import {DOCS_BASE} from '../lib/help/index.js';
 import {isBrowserSupported} from '../lib/utils/tw-environment-support-prober';
 import AddonChannels from '../addons/channels';
 import {loadServiceWorker} from './load-service-worker';
+import {lockedGuest} from '../lib/locked-editor.js';
 import runAddons from '../addons/entry';
 import {APP_NAME, FEEDBACK_URL, GITHUB_URL} from '../lib/constants/brand.js';
 
@@ -351,7 +352,7 @@ class Interface extends React.Component {
             /* eslint-enable no-unused-vars */
             ...props
         } = this.props;
-        const isHomepage = isPlayerOnly && !isFullScreen;
+        const isHomepage = isPlayerOnly && !isFullScreen && !lockedGuest();
         const isEditor = !isPlayerOnly;
         return (
             <div
@@ -375,7 +376,7 @@ class Interface extends React.Component {
                 <PageColumn
                     className={styles.center}
                     customStageSize={props.customStageSize}
-                    isPlayerOnly={isPlayerOnly}
+                    isPlayerOnly={isPlayerOnly && !lockedGuest()}
                 >
                     <GUI
                         onClickAddonSettings={handleClickAddonSettings}

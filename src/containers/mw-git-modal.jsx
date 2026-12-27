@@ -104,7 +104,7 @@ export const loadClonedProject = async (vm, projectTitle, {backedUp = false} = {
     await withForeignProject(vm, () =>
         vm.loadProject(buffer, {skipGitImport: true, mwPreserveProjectSource: true}));
     try {
-        vm.renderer.draw();
+        vm.renderer?.draw();
     } catch (error) {
         log.warn('Could not redraw the cloned project:', error);
     }

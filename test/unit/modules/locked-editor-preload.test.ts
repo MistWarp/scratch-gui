@@ -1,0 +1,147 @@
+import {afterEach, beforeEach, describe, expect, jest, test} from '@jest/globals';
+
+import {
+    FRAME_FEATURES, editorParameters, nameWithSettings, preloadEditor, prepareNextEditor, takePreload
+} from '../../../src/modules/locked-editor';
+import {LOCKED_SANDBOX} from '../../../src/modules/player-frame';
+import {local} from '../../../src/modules/storage';
+
+describe('preparing an isolated editor', () => {
+    const page = window;
+    const frames = () => [...document.querySelectorAll('iframe')];
+    beforeEach(() => {
+        Object.defineProperty(document.body, 'moveBefore', {configurable: true, value: jest.fn()});
+        page.history.replaceState({}, '', '/editor?project_url=omitted&size=640x360&extension=example#mw-project');
+        local.writeString('tw:theme', 'dark');
+        local.writeString('mw:unrelated', 'other');
+    });
+
+    afterEach(() => {
+        takePreload('');
+        Reflect.deleteProperty(document.body, 'moveBefore');
+        page.history.replaceState({}, '', '/');
+        local.remove('tw:theme');
+        local.remove('mw:unrelated');
+    });
+
+    test('a cached editor reads only runtime settings from its fragment', () => {
+        const hash = '#?size=640x360&turbo&k=private&extension=extra&room=invite&lang=fr&lang=bad/value';
+        expect([...editorParameters({protocol: 'blob:', search: '', hash})]).toEqual([
+            ['size', '640x360'], ['turbo', ''], ['lang', 'fr']
+        ]);
+        expect([...editorParameters({protocol: 'https:', search: '?extension=patching', hash})]).toEqual([
+            ['extension', 'patching']
+        ]);
+    });
+
+    test('starts once, without a project, user, or source address', () => {
+        preloadEditor();
+        preloadEditor();
+        expect(frames()).toHaveLength(1);
+        const [frame] = frames();
+        if (!frame) throw new Error('Expected the prepared editor');
+        expect(frame.getAttribute('sandbox')).toBe(LOCKED_SANDBOX);
+        expect(frame.allow).toBe(FRAME_FEATURES);
+        expect(frame.hidden).toBe(true);
+        expect(frame.inert).toBe(true);
+        expect(frame.referrerPolicy).toBe('no-referrer');
+        expect(frame.src).toBe(`${page.location.origin}/editor?size=640x360`);
+        expect(frame.name).toBe(nameWithSettings({'tw:theme': 'dark'}));
+        const entry = takePreload(frame.name);
+        expect(entry?.loaded).toBe(false);
+        frame.dispatchEvent(new Event('load'));
+        expect(entry?.loaded).toBe(true);
+        expect(entry?.ready).toBe(false);
+        const signal = {data: {type: 'mw:locked-editor-ready'}};
+        page.dispatchEvent(new MessageEvent('message', {...signal, source: page}));
+        expect(entry?.ready).toBe(false);
+        page.dispatchEvent(new MessageEvent('message', {...signal, source: frame.contentWindow}));
+        expect(entry?.ready).toBe(true);
+        entry?.stop();
+        expect(takePreload(frame.name)).toBeNull();
+        frame.remove();
+    });
+
+    test('a preloaded editor cannot be used after navigating to a second page', () => {
+        preloadEditor();
+        const [frame] = frames();
+        if (!frame) throw new Error('Expected the prepared editor');
+        frame.dispatchEvent(new Event('load'));
+        page.dispatchEvent(new MessageEvent('message', {
+            source: frame.contentWindow, data: {type: 'mw:locked-editor-ready'}
+        }));
+        frame.dispatchEvent(new Event('load'));
+        expect(takePreload(frame.name)).toBeNull();
+        expect(frames()).toHaveLength(0);
+    });
+
+    test('cancelling a file choice removes only the unused editor it started', () => {
+        const cancel = preloadEditor();
+        expect(frames()).toHaveLength(1);
+        cancel?.();
+        expect(frames()).toHaveLength(0);
+        const next = preloadEditor();
+        const [frame] = frames();
+        if (!frame) throw new Error('Expected another prepared editor');
+        cancel?.();
+        expect(frames()).toEqual([frame]);
+        const entry = takePreload(frame.name);
+        entry?.stop();
+        next?.();
+        expect(frames()).toEqual([frame]);
+        frame.remove();
+    });
+
+    test('a switch waits for the new editor to start before replacing the current one', async () => {
+        const ready = prepareNextEditor();
+        const [frame] = frames();
+        if (!frame) throw new Error('Expected a prepared editor');
+        page.dispatchEvent(new MessageEvent('message', {
+            source: frame.contentWindow,
+            data: {type: 'mw:locked-editor-ready'}
+        }));
+        await expect(ready).resolves.toBe(true);
+        expect(frames()).toEqual([frame]);
+    });
+
+    test('a failed download cancels a switch and removes the unusable frame', async () => {
+        jest.useFakeTimers();
+        try {
+            const ready = prepareNextEditor();
+            frames()[0]?.dispatchEvent(new Event('load'));
+            jest.advanceTimersByTime(3001);
+            await expect(ready).resolves.toBe(false);
+            expect(frames()).toHaveLength(0);
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
+    test('no cached editor while offline keeps the current project open', async () => {
+        const network = jest.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+        try {
+            await expect(prepareNextEditor()).resolves.toBe(false);
+            expect(frames()).toHaveLength(0);
+        } finally {
+            network.mockRestore();
+        }
+    });
+
+    test('discards a stale editor if its settings or address changed', () => {
+        preloadEditor();
+        expect(takePreload(nameWithSettings({'tw:theme': 'light'}))).toBeNull();
+        expect(frames()).toHaveLength(0);
+        preloadEditor();
+        const [frame] = frames();
+        if (!frame) throw new Error('Expected the prepared editor');
+        page.history.replaceState({}, '', '/editor');
+        expect(takePreload(frame.name)).toBeNull();
+        expect(frames()).toHaveLength(0);
+    });
+
+    test('a browser without moveBefore waits to create the editor normally', () => {
+        Reflect.deleteProperty(document.body, 'moveBefore');
+        preloadEditor();
+        expect(frames()).toHaveLength(0);
+    });
+});

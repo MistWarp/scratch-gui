@@ -1,9 +1,12 @@
+import type {FrameResources} from '../locked-editor';
+
 export interface RollbackOptions {
     abort?: boolean;
     error?: unknown;
 }
 
 export interface LoadHandoff {
+    resources?: FrameResources;
     prepareHistory?: () => Promise<unknown>;
     release?: () => void;
     rollback?: (options?: RollbackOptions) => Promise<void>;

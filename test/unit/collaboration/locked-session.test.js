@@ -1,5 +1,6 @@
 import md5 from 'js-md5';
 
+import {captureProject} from '../../../src/modules/collab-client';
 import {CollabService} from '../../../src/lib/collaboration';
 import {addBlock, assetServer, makeVM, until, wait} from '../../fixtures/collab-editors';
 import {World} from '../../fixtures/collab-world';
@@ -113,6 +114,75 @@ const same = async (...editors) => {
         for (const item of editors) expect(item.snapshot()).toEqual(editors[0].snapshot());
     });
 };
+
+const directEditor = page => {
+    const frame = editor();
+    const control = lockedEditor(page.vm);
+    const state = control.getState();
+    control.getState = () => ({...state, phase: 'open', direct: true});
+    control.captureSession = jest.fn(() => Promise.resolve({
+        snapshot: JSON.stringify(captureProject(frame.vm)),
+        files: frame.vm.saveProjectSb3DontZip({allowOptimization: false})
+    }));
+    control.run = jest.fn(command => {
+        if (command === 'joinLive') frame.service.joinThroughPage(() => Promise.resolve());
+    });
+    const stop = page.service.serveFrame(() => element);
+    stops.push(stop);
+    page.vm.clear();
+    jest.spyOn(page.vm, 'saveProjectSb3DontZip');
+    jest.spyOn(page.vm, 'loadProject').mockImplementation(input => frame.vm.loadProject(input));
+    return {frame, control};
+};
+
+test('a single loaded editor hosts a room while the signed-in page stays empty', async () => {
+    const page = editor();
+    const {frame, control} = directEditor(page);
+    addBlock(frame.vm, 'before-room');
+    await page.service.connectToRoom('test', 'host', true, 'public');
+    await until(() => page.service.getInviteLink() && frame.service.isConnected);
+    const friend = await join(page);
+    await same(frame, friend);
+    addBlock(frame.vm, 'from-live-frame');
+    addBlock(friend.vm, 'from-other-person');
+    await until(() => frame.vm.editingTarget.blocks.getBlock('from-other-person'));
+    await until(() => friend.vm.editingTarget.blocks.getBlock('from-live-frame'));
+    await same(frame, friend);
+    expect(control.captureSession).toHaveBeenCalledTimes(1);
+    expect(page.vm.loadProject).not.toHaveBeenCalled();
+    expect(page.vm.saveProjectSb3DontZip).not.toHaveBeenCalled();
+    expect(page.vm.runtime.targets).toHaveLength(0);
+    page.service.disconnect();
+    await until(() => !frame.service.isConnected);
+    expect(frame.vm.editingTarget.blocks.getBlock('from-other-person')).toBeTruthy();
+});
+
+test('a single loaded editor joins the room through the page without waiting on itself', async () => {
+    const owner = await host();
+    const page = editor();
+    const {frame} = directEditor(page);
+    await page.service.connectToRoom('test', 'participant', false, 'private', null, null,
+        {invite: owner.service._session.inviteKey});
+    await until(() => frame.service.isConnected);
+    owner.service.setUserRole(page.service.getCurrentUserId(), 'edit');
+    await until(() => frame.service.getMyRole() === 'edit');
+    addBlock(owner.vm, 'from-outside');
+    await until(() => frame.vm.editingTarget.blocks.getBlock('from-outside'));
+    addBlock(frame.vm, 'from-inside');
+    await until(() => owner.vm.editingTarget.blocks.getBlock('from-inside'));
+    expect(page.vm.runtime.targets).toHaveLength(0);
+    expect(page.vm.loadProject).toHaveBeenCalledTimes(1);
+    expect(page.vm.saveProjectSb3DontZip).not.toHaveBeenCalled();
+    await same(owner, frame);
+});
+
+test('the page will not start a room with an unreadable snapshot', async () => {
+    const page = editor();
+    const {control} = directEditor(page);
+    control.captureSession.mockResolvedValueOnce({files: {}, snapshot: '{}'});
+    await expect(page.service.connectToRoom('test', 'host', true, 'public')).rejects.toThrow();
+    expect(page.service.isConnected).toBe(false);
+});
 
 test('edits made in the frame reach the page and everyone else, and theirs reach the frame', async () => {
     const page = await host();

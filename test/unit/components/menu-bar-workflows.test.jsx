@@ -1,3 +1,4 @@
+import {lockedEditor} from '../../../src/lib/locked-editor.js';
 import downloadBlob from '../../../src/lib/utils/download-blob';
 import {MenuBar, mapDispatchToProps} from '../../../src/components/menu-bar/menu-bar.jsx';
 import {openExtensionLibrary} from '../../../src/reducers/modals';
@@ -463,6 +464,19 @@ describe('menu bar file workflows', () => {
             'Could not start a new project. Your current project is still open.',
             'error'
         );
+    });
+
+    test('a prepared frame owns the workspace even while it waits for the first project', () => {
+        const vm = {addLoadProjectInterceptor: jest.fn()};
+        const menuBar = makeMenuBar({vm, isPlayerOnly: false});
+        const editor = lockedEditor(vm);
+        expect(menuBar.readLocked()).toBeNull();
+        editor.isolate();
+        menuBar.state.locked = menuBar.readLocked();
+        expect(menuBar.state.locked).toBe(editor.getState().guest);
+        menuBar.ensureScratchBlocks = jest.fn();
+        menuBar.updateUndoRedoState();
+        expect(menuBar.ensureScratchBlocks).not.toHaveBeenCalled();
     });
 
     test('Undo and Redo do nothing while the Costumes or Sounds tab is open', () => {

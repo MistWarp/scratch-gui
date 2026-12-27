@@ -12,6 +12,7 @@ import {initMenuBarLayout} from '../mw-menu-bar-layout';
 
 import {
     setCloud,
+    setHighQualityPenState,
     setUsername
 } from '../../reducers/tw';
 import {getDisableCompiler, getDisableCloudVariables} from '../mw-editor-defaults';
@@ -34,10 +35,11 @@ import {isClassroomUsername, isStudentSession, markStudentFrame} from '../rotur/
 import {setSearchParams} from '../utils/navigation';
 import {defaultStageSize} from '../../reducers/custom-stage-size';
 import {openSimpleDialog} from '../../reducers/modals';
-import {lockedGuest} from '../locked-editor.js';
+import {lockedEditor, lockedGuest, opensInFrame} from '../locked-editor.js';
 import {isSplitEditor} from '../account/origins.js';
 import {showStandardAlert} from '../../reducers/alerts';
-import {extensionAccess} from '../../modules/extension-access';
+import {extensionAccess, PROJECT_CODE} from '../../modules/extension-access';
+import {editorParameters} from '../../modules/locked-editor';
 import {local} from '../../modules/storage';
 
 const USERNAME_KEY = 'tw:username';
@@ -315,7 +317,7 @@ const TWStateManager = function (WrappedComponent) {
             this.editorDefaultsApplied = false;
         }
         componentDidMount () {
-            const urlParams = new URLSearchParams(location.search);
+            const urlParams = editorParameters();
 
             initAppearanceSettings();
             initStyleSettings();
@@ -355,8 +357,9 @@ const TWStateManager = function (WrappedComponent) {
                 }
             }
 
-            if (urlParams.has('hqpen') && this.props.vm && this.props.vm.renderer) {
-                this.props.vm.renderer.setUseHighQualityRender(true);
+            if (urlParams.has('hqpen') && this.props.vm) {
+                if (this.props.vm.renderer) this.props.vm.renderer.setUseHighQualityRender(true);
+                else this.props.onSetHighQualityPen(true);
             }
 
             if (urlParams.has('turbo') && this.props.vm) {
@@ -406,7 +409,22 @@ const TWStateManager = function (WrappedComponent) {
 
             const student = isStudentSession();
 
-            if (!student) {
+            if (!student && opensInFrame(this.props.vm)) {
+                const vm = this.props.vm;
+                const editor = lockedEditor(vm);
+                const {generation} = editor.getState();
+                const security = vm.extensionManager.securityManager;
+                for (const extension of new Set(urlParams.getAll('extension'))) {
+                    const url = extension === 'patching' ? PROJECT_CODE : extension;
+                    security.canLoadExtensionFromProject(url, {fromLink: true})
+                        .then(allowed => {
+                            if (allowed && editor.getState().generation === generation) {
+                                extensionAccess(vm).withhold({url, fromLink: true});
+                            }
+                        })
+                        .catch(() => this.props.onExtensionLoadError());
+                }
+            } else if (!student) {
                 loadLinkedExtensions(urlParams.getAll('extension'), {
                     manager: this.props.vm.extensionManager,
                     onNeedsFullAccess: url => extensionAccess(this.props.vm).withhold({url, fromLink: true}),
@@ -486,6 +504,7 @@ const TWStateManager = function (WrappedComponent) {
                 this.applyRoturIdentity();
             }
 
+            if (lockedGuest()) return;
             if (
                 this.props.reduxProjectId !== prevProps.reduxProjectId ||
                 this.props.isPlayerOnly !== prevProps.isPlayerOnly ||
@@ -712,6 +731,7 @@ const TWStateManager = function (WrappedComponent) {
                 onSetProjectId,
                 onSetUsername,
                 onSetCloud,
+                onSetHighQualityPen,
                 onSetCollaborationRoomId,
                 onSetCollaborationInvite,
                 onOpenCollaborationModal,
@@ -760,6 +780,7 @@ const TWStateManager = function (WrappedComponent) {
         onSetProjectId: PropTypes.func,
         onSetUsername: PropTypes.func,
         onSetCloud: PropTypes.func,
+        onSetHighQualityPen: PropTypes.func,
         roturUsername: PropTypes.string,
         usernameOverride: PropTypes.string,
         onSetCollaborationRoomId: PropTypes.func,
@@ -800,6 +821,7 @@ const TWStateManager = function (WrappedComponent) {
         onSetProjectId: projectId => dispatch(setProjectId(projectId)),
         onSetUsername: username => dispatch(setUsername(username)),
         onSetCloud: cloud => dispatch(setCloud(cloud)),
+        onSetHighQualityPen: enabled => dispatch(setHighQualityPenState(enabled)),
         onSetCollaborationRoomId: roomId => dispatch(setCollaborationRoomId(roomId)),
         onSetCollaborationInvite: invite => dispatch(setCollaborationInvite(invite)),
         onOpenCollaborationModal: () => dispatch(openCollaborationModal()),

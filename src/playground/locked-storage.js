@@ -12,6 +12,10 @@ const dataListeners = new Set();
 let link = null;
 let isRestoring = false;
 let flushDatabases = () => Promise.resolve();
+let markServed;
+const served = new Promise(resolve => {
+    markServed = resolve;
+});
 
 const warn = message => console.warn(message);
 
@@ -37,7 +41,7 @@ if (settings) {
         seed: Object.entries(settings),
         onChange: (change, key, value) => {
             if (isRestoring || isPreviewGuest() || (change !== 'clear' && !isKeptOutside(key))) return;
-            link.send(change, change === 'set' ? {key, value} : {key});
+            served.then(() => link.send(change, change === 'set' ? {key, value} : {key}));
         }
     }));
     define('sessionStorage', createMemoryStorage());
@@ -53,10 +57,13 @@ const restoreEntries = async () => {
 
 export const flushKeptData = () => flushDatabases();
 
-export const installDatabases = async () => {
+export const installDatabases = async connected => {
     const library = await import('fake-indexeddb');
     for (const [name, value] of Object.entries(memoryDatabases(library))) define(name, value);
     if (isPreviewGuest()) return;
+    await connected;
+    markServed();
+    await served;
     try {
         await restoreEntries();
         const {flush, saveNow} = await keepProjectDatabases({

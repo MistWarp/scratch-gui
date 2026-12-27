@@ -29,7 +29,7 @@ import {setTheme} from '../../reducers/theme';
 import {buildProjectTheme} from '../themes/custom-themes.js';
 import implementGuiAPI from '../api/extension-gui';
 import {isBlocksEditorVisible} from '../editor-visibility.js';
-import {isLocked, lockedGuest} from '../locked-editor.js';
+import {frameOptionsOf, isLocked, lockedGuest, opensInFrame} from '../locked-editor.js';
 import {offersFullAccess} from '../extension-link.js';
 import {readProjectThemeIgnoreMap} from '../project-theme-prompts.js';
 
@@ -168,7 +168,8 @@ const vmListenerHOC = function (WrappedComponent) {
             const runtime = this.props.vm && this.props.vm.runtime;
             if (!runtime || typeof runtime.getStoredProjectOptions !== 'function') return;
 
-            const stored = runtime.getStoredProjectOptions();
+            const stored = opensInFrame(this.props.vm) ?
+                frameOptionsOf(this.props.vm) : runtime.getStoredProjectOptions();
             if (!stored || !stored.mistwarpTheme || lockedGuest()) return;
 
             // On the community project page the project runs embedded, so the

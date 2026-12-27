@@ -1,3 +1,5 @@
+import {editorParameters} from '../modules/locked-editor';
+
 const SET_CUSTOM_STAGE_SIZE = 'tw/custom-stage-size/SET';
 
 const parseDimensions = value => {
@@ -15,7 +17,7 @@ const getDimensions = () => {
         return null;
     }
 
-    const urlParameters = new URLSearchParams(location.search);
+    const urlParameters = editorParameters();
     const dimensionsQuery = urlParameters.get('size');
     if (dimensionsQuery === null) {
         return null;

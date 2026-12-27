@@ -57,6 +57,10 @@
     pointer-events: none;
 }
 
+.player-frame-slot {
+    margin: 0 auto;
+}
+
 .body-wrapper[data-holds-block-drag] {
     overflow: clip;
 }

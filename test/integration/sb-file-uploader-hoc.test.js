@@ -28,13 +28,18 @@ describe('Loading scratch gui', () => {
     });
 
     test('Loading project file from computer succeeds, without opening failure alert', async () => {
-        await loadUri(uri);
+        await loadUri(`${uri}?k=example-view-key`);
+        expect(await driver.executeScript('return window.vm.runtime.targets.length')).toBe(0);
         await clickXpath(FILE_MENU_XPATH);
         await clickText('Load from your computer');
         const input = await findByXpath('//body/input[@type="file"]');
         await input.sendKeys(path.resolve(__dirname, '../fixtures/project1.sb3'));
         await findByText('project1-sprite');
-        // this test will fail if an alert appears, e.g. in SBFileUploaderHOC's onload() function
+        expect(await driver.executeScript('return window.origin')).toBe('null');
+        const addresses = await driver.executeScript('return [location.href, document.baseURI, document.referrer]');
+        expect(addresses.join(' ')).not.toContain('example-view-key');
+        await driver.switchTo().defaultContent();
+        expect(await driver.executeScript('return window.vm.runtime.targets.length')).toBe(0);
     });
 
     test('Loading project file from computer gives project the filename from file', async () => {

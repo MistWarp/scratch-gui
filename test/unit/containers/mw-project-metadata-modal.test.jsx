@@ -1,4 +1,4 @@
-import {buildSizeReport, LIMITS} from '../../../src/containers/mw-project-metadata-modal.jsx';
+import {buildSizeReport, savedContents, LIMITS} from '../../../src/containers/mw-project-metadata-modal.jsx';
 
 const asset = (id, format, size) => ({
     assetId: id,
@@ -76,4 +76,28 @@ test('uses subscription project limits when building the size report', () => {
 
     expect(buildSizeReport(vm).overAssetLimit).toBe(true);
     expect(buildSizeReport(vm, {...LIMITS, asset: 25 * 1024 * 1024}).overAssetLimit).toBe(false);
+});
+
+test('uses the validated project files for the contents and sizes of a project in a frame', () => {
+    const files = [asset('cat', 'svg', 10), asset('sound', 'wav', 5), asset('font', 'ttf', 6), asset('tile', 'png', 7)];
+    const data = savedContents({
+        targets: [
+            {isStage: true, name: 'Stage'},
+            {
+                name: 'Cat',
+                costumes: [{name: 'Cat 1', md5ext: 'cat.svg'}, {name: 'Cat 2', md5ext: 'cat.svg'}],
+                sounds: [{name: 'Meow', md5ext: 'sound.wav'}],
+                blocks: {a: {}, b: {}},
+                lists: {id: ['ROM', ['one', 'x']]}
+            }
+        ],
+        customAssets: [{name: 'Tile', md5ext: 'tile.png'}],
+        customFonts: [{family: 'Font', md5ext: 'font.ttf'}],
+        extensions: ['pen']
+    }, files);
+    const report = buildSizeReport(null, LIMITS, data);
+    expect(report.contents).toEqual({sprites: 1, costumes: 2, sounds: 1, blocks: 2, extensions: ['pen']});
+    expect(report.localAssetSize).toBe(28);
+    expect(report.variableDataSize).toBe(7);
+    expect(report.largest[0].label).toBe('Cat: Cat 1');
 });

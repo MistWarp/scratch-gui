@@ -78,6 +78,7 @@ const useWindowResizeOnStageWidthChange = stageContainerWidth => {
 const useStagePanelLayout = ({
     customStageSize,
     isFullScreen,
+    isPlayerOnly = false,
     isStageElsewhere = false,
     onSetStageSize,
     stageSizeMode,
@@ -382,6 +383,7 @@ const useStagePanelLayout = ({
     ]);
 
     useEffect(() => {
+        if (isPlayerOnly) return;
         const containerEl = getEditorContainer(editorWrapperRef.current);
         if (!containerEl || typeof ResizeObserver === 'undefined') return;
 
@@ -464,15 +466,17 @@ const useStagePanelLayout = ({
         window.addEventListener('resize', fit);
         return () => {
             observer.disconnect();
+            fitRef.current = null;
             window.removeEventListener('resize', fit);
         };
-    }, [canStack, isFullScreen, layOutStackedStage, onSetStageSize, setStageWidth]);
+    }, [canStack, isFullScreen, isPlayerOnly, layOutStackedStage, onSetStageSize, setStageWidth]);
 
     useEffect(() => {
         if (fitRef.current) fitRef.current();
     }, [arrangement, isStageHidden]);
 
     useEffect(() => {
+        if (isPlayerOnly) return;
         measureStageContainerWidth();
         const el = stageAndTargetWrapperRef.current;
         if (!el || typeof ResizeObserver === 'undefined') return;
@@ -487,7 +491,7 @@ const useStagePanelLayout = ({
                 measureRafRef.current = null;
             }
         };
-    }, [measureStageContainerWidth]);
+    }, [isPlayerOnly, measureStageContainerWidth]);
 
     return {
         arrangement,

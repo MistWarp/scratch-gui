@@ -3,6 +3,8 @@ import PropTypes from 'prop-types';
 import {defineMessages, FormattedMessage, injectIntl, intlShape} from 'react-intl';
 import {Flag, X} from 'lucide-react';
 import {getStarter} from '../../lib/starter-projects';
+import {opensInFrame, runInProject} from '../../lib/locked-editor';
+import {projectSession} from '../../modules/project-session';
 import {SAVE_FEEDBACK_EVENT} from '../../lib/mw/save-feedback';
 import styles from './starter-guide.css';
 
@@ -19,17 +21,21 @@ const messages = defineMessages({
     }
 });
 
-const readStarter = () => getStarter(new URLSearchParams(window.location.search).get('starter'));
+const readStarter = vm => {
+    const starter = getStarter(new URLSearchParams(window.location.search).get('starter'));
+    if (starter && opensInFrame(vm) && projectSession(vm).openedFrom !== `starter:${starter.id}`) return null;
+    return starter;
+};
 
 const StarterGuide = ({intl, vm, onImport}) => {
-    const [starter, setStarter] = useState(readStarter);
+    const [starter, setStarter] = useState(() => readStarter(vm));
     const [dismissed, setDismissed] = useState(false);
     useEffect(() => {
         const update = () => {
-            setStarter(readStarter()); setDismissed(false);
+            setStarter(readStarter(vm)); setDismissed(false);
         };
         const saved = event => {
-            if (event.detail.vm === vm) setStarter(readStarter());
+            if (event.detail.vm === vm) setStarter(readStarter(vm));
         };
         vm.runtime.on('PROJECT_LOADED', update);
         window.addEventListener(SAVE_FEEDBACK_EVENT, saved);
@@ -38,7 +44,9 @@ const StarterGuide = ({intl, vm, onImport}) => {
             window.removeEventListener(SAVE_FEEDBACK_EVENT, saved);
         };
     }, [vm]);
-    const run = useCallback(() => vm.greenFlag(), [vm]);
+    const run = useCallback(() => {
+        if (!runInProject(vm, 'greenFlag')) vm.greenFlag();
+    }, [vm]);
     const dismiss = useCallback(() => setDismissed(true), []);
     if (!starter || dismissed) return null;
     return (

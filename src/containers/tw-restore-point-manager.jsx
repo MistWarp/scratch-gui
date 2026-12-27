@@ -115,6 +115,7 @@ export class TWRestorePointManager extends React.Component {
             'handleConfirmAction',
             'handleCancelAction',
             'handlePageHidden',
+            'handlePageShown',
             'handleRestoreRecovery',
             'handleDismissRecovery',
             'handleViewRecoveryBackups',
@@ -134,6 +135,7 @@ export class TWRestorePointManager extends React.Component {
         this.timeout = null;
         // Whether an automatic backup has run, which ends the shorter first delay.
         this.hasAutomaticBackup = false;
+        this.leaving = false;
         // Edits made since the last backup started, so hiding the page twice
         // does not back up the same state twice.
         this.changedSinceBackup = false;
@@ -161,7 +163,8 @@ export class TWRestorePointManager extends React.Component {
         this.props.vm.on('TRIGGER_MANUAL_RESTORE_POINT', this.handleClickCreate);
         document.addEventListener('visibilitychange', this.handlePageHidden);
         window.addEventListener('pagehide', this.handlePageHidden);
-        this.heartbeat = setInterval(() => touchUnsavedBackup(), HEARTBEAT_INTERVAL);
+        window.addEventListener('pageshow', this.handlePageShown);
+        this.heartbeat = setInterval(() => touchUnsavedBackup(this.leaving), HEARTBEAT_INTERVAL);
         this.offerUnsavedBackup();
     }
 
@@ -190,6 +193,7 @@ export class TWRestorePointManager extends React.Component {
         this.props.vm.off('TRIGGER_MANUAL_RESTORE_POINT', this.handleClickCreate);
         document.removeEventListener('visibilitychange', this.handlePageHidden);
         window.removeEventListener('pagehide', this.handlePageHidden);
+        window.removeEventListener('pageshow', this.handlePageShown);
     }
 
     handleProjectChanged () {
@@ -205,12 +209,19 @@ export class TWRestorePointManager extends React.Component {
     handlePageHidden (event) {
         const closing = event && event.type === 'pagehide';
         if (!closing && document.visibilityState !== 'hidden') return;
+        if (closing) this.leaving = true;
         if (this.props.projectChanged && this.changedSinceBackup && this.props.hasEverEnteredEditor &&
             this.state.interval >= 0 && !this.createPromise) {
             this.cancelQueuedRestorePoint();
             this.createRestorePoint(RestorePointAPI.TYPE_AUTOMATIC, {immediate: true});
         }
-        touchUnsavedBackup(closing);
+        touchUnsavedBackup(this.leaving);
+    }
+
+    handlePageShown () {
+        if (!this.leaving) return;
+        this.leaving = false;
+        touchUnsavedBackup();
     }
 
     // Offer, once, a backup an earlier session made of work it never saved.
@@ -365,7 +376,7 @@ export class TWRestorePointManager extends React.Component {
                 // Recovered work was never saved, so keep warning before it is lost again.
                 if (unsavedWork) this.props.onProjectChanged();
                 setTimeout(() => {
-                    this.props.vm.renderer.draw();
+                    this.props.vm.renderer?.draw();
                 });
             })
             .catch(error => {
@@ -480,6 +491,7 @@ export class TWRestorePointManager extends React.Component {
                 this.automaticFailureShown = false;
                 if (this.props.projectChanged && typeof createdId !== 'undefined') {
                     rememberUnsavedBackup({id: createdId, title: this.props.projectTitle, created: Date.now()});
+                    if (this.leaving) touchUnsavedBackup(true);
                 }
                 if (this.props.isModalVisible) {
                     this.refreshState();

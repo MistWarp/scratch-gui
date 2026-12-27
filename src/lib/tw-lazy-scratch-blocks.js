@@ -4,7 +4,7 @@ import {applyCatBlocksToLoadedBlockly} from './mw-cat-blocks';
 import {installTwoColumnCategories} from './mw-two-column-categories';
 import {installSteadySvgResize} from './mw-svg-resize';
 import {installBlocklyContextMenuIcons} from './context-menu-icons';
-import BundledScratchBlocks from 'scratch-blocks';
+import {importWithRetry} from './lazy-with-retry';
 import {local} from '../modules/storage';
 
 let _ScratchBlocks = null;
@@ -145,7 +145,7 @@ const load = () => {
     if (_ScratchBlocks) {
         return Promise.resolve();
     }
-    return Promise.resolve(set(BundledScratchBlocks));
+    return importWithRetry(() => import('scratch-blocks')).then(module => set(module.default));
 };
 
 export default {

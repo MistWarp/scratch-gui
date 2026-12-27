@@ -1,6 +1,8 @@
 import RestorePointAPI from './api/restore-points.js';
 import {createRepoBackup} from './git/browser-git.js';
-import {keepSizeAnswer, pauseProject, projectZip} from './locked-editor.js';
+import {
+    keepSizeAnswer, lockedEditor, opensInFrame, originalBackup, pauseProject, projectZip
+} from './locked-editor.js';
 import {withProjectOperation, projectRevision} from './project-operation.js';
 import {projectSession, projectSource} from '../modules/project-session';
 
@@ -13,6 +15,8 @@ const backupCurrentCode = async (vm, title) => {
         const backupId = await RestorePointAPI.createSafetyRestorePoint(vm, title);
         return () => RestorePointAPI.loadRestorePoint(vm, backupId);
     } catch (error) {
+        const restore = originalBackup(vm);
+        if (restore) return restore;
         if (!RestorePointAPI.isStorageUnavailableError(error)) throw error;
         const sb3 = await projectZip(vm, 'arraybuffer');
         return () => vm.loadProject(sb3, {mwSameProject: true});
@@ -51,6 +55,8 @@ const prepareProjectReplacement = async (vm, title) => {
 const replaceProject = async (vm, title, operation) => {
     const rollback = await prepareReplacement(vm, title);
     const revision = projectRevision(vm);
+    const frame = opensInFrame(vm) ? lockedEditor(vm) : null;
+    const generation = frame?.getState().generation;
     let replacedCode = false;
     const removeInterceptor = vm.addLoadProjectInterceptor((input, options, next) => {
         if (!replacedCode && projectRevision(vm) !== revision) {
@@ -65,7 +71,8 @@ const replaceProject = async (vm, title, operation) => {
     } catch (error) {
         try {
             removeInterceptor();
-            await rollback({restoreCode: replacedCode});
+            const restoreCode = frame ? frame.getState().generation !== generation : replacedCode;
+            await rollback({restoreCode});
         } catch (restoreError) {
             throw new Error(`${error.message} Automatic recovery failed. ` +
                 `Your previous code is in File > Device backups as "${title}". ${restoreError.message}`);

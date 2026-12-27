@@ -7,7 +7,7 @@ import {getActiveWorkspace, getScratchBlocks, onActiveWorkspace} from '../../mod
 import {local as localStore} from '../../modules/storage';
 import {
     adoptBase, baseTargets, captureBase, FrameSession, localAsset, PageRelay, Session, VmBridge, WorkspaceView,
-    zipBase, NO_EXTENSION_URL
+    frameBase, zipBase, NO_EXTENSION_URL
 } from '../../modules/collab-client';
 import {PROJECT_CODE, extensionAccess} from '../../modules/extension-access';
 import {createFrameGuest, createFrameHost} from '../../modules/frame-link';
@@ -19,7 +19,7 @@ import CursorOverlay from './cursor-overlay.js';
 import {avatarForCollabUser} from './avatar.js';
 import log from '../utils/log.js';
 import {isStudentSession} from '../rotur/student-flag.js';
-import {canLockEditor, lockedEditor} from '../locked-editor.js';
+import {canLockEditor, lockedEditor, opensInFrame} from '../locked-editor.js';
 import {isReviewedExtensionUrl} from '../trusted-extension.js';
 
 const SERVER = process.env.MW_COLLAB_SERVER || 'https://collab.mistwarp.org';
@@ -107,6 +107,8 @@ class CollabService extends Emitter {
         this._skippedTimer = null;
         this._skipped = new Set();
         this._baseAssets = new Map();
+        this._frameBase = null;
+        this._frameReady = false;
         this._frameFiles = {ids: new Set(), size: 0};
         this._loads = Promise.resolve();
         this._loadToken = 0;
@@ -149,12 +151,14 @@ class CollabService extends Emitter {
 
         let create;
         if (isHost) {
-            await this._leaveLockedEditor();
+            if (!opensInFrame(this.vm)) await this._leaveLockedEditor();
+            const captured = await this._readProject();
             if (this.roomId !== roomId) {
                 this._returnToLockedEditor();
                 throw cancelledError();
             }
-            const {base, assets} = captureBase(this.vm);
+            const {base, assets} = captured;
+            if (opensInFrame(this.vm)) this._frameBase = base;
             this._baseAssets = assets;
             create = {base, privacy, inviteRole: options.inviteRole || 'watch'};
         }
@@ -192,7 +196,7 @@ class CollabService extends Emitter {
             username: this.username,
             viewer: this.isViewer,
             authorization,
-            rebuild: () => this._captureBase(),
+            rebuild: () => this._frameBase || this._captureBase(),
             localAsset: id => localAsset(this.vm, id) || this._baseAssets.get(id) || null,
             onAssetTooLarge: () => this._reportEditError(ASSET_TOO_LARGE)
         };
@@ -204,7 +208,8 @@ class CollabService extends Emitter {
             options.ownerSecret = ownerSecretFor(this.roomId);
         }
         const session = new Session(options);
-        this._connectEditor(session);
+        if (opensInFrame(this.vm)) this._session = session;
+        else this._connectEditor(session);
         if (create) this._resumeBridge();
         this._listen(session);
         return session;
@@ -226,8 +231,21 @@ class CollabService extends Emitter {
         this._stopWatchingWorkspace = onActiveWorkspace(workspace => this._attachWorkspace(workspace));
     }
 
+    _suspendBridge () {
+        this._frameReady = false;
+        if (this._bridge) this._bridge.suspend();
+    }
+
+    _joinFrame () {
+        if (this._frameReady && this._admitted && !this._relay) lockedEditor(this.vm).run('joinLive');
+    }
+
     _resumeBridge () {
-        this._bridge.resume();
+        if (this._bridge) this._bridge.resume();
+        else {
+            this._frameReady = true;
+            this._joinFrame();
+        }
         this.emit('bridge-ready');
     }
 
@@ -276,7 +294,8 @@ class CollabService extends Emitter {
     }
 
     _isShared () {
-        return Boolean(this._session && this._admitted && this._bridge && !this._bridge.isSuspended);
+        return Boolean(this._session && this._admitted &&
+            (this._frameReady || (this._bridge && !this._bridge.isSuspended)));
     }
 
     async _shared () {
@@ -325,7 +344,7 @@ class CollabService extends Emitter {
             onDisconnect: () => {
                 const wasLive = relay !== null;
                 stop();
-                if (wasLive) editor().close();
+                if (wasLive && !opensInFrame(this.vm)) editor().close();
             }
         });
         const end = () => {
@@ -336,7 +355,16 @@ class CollabService extends Emitter {
             link.send('ended');
         };
         this._frames.add(end);
+        let waiting = true;
+        const watch = () => {
+            if (!waiting || editor().getState().phase !== 'open') return;
+            waiting = false;
+            this._joinFrame();
+        };
+        const unsubscribe = opensInFrame(this.vm) ? editor().subscribe(watch) : null;
+        if (unsubscribe) watch();
         return () => {
+            if (unsubscribe) unsubscribe();
             this._frames.delete(end);
             stop();
             link.dispose();
@@ -361,7 +389,7 @@ class CollabService extends Emitter {
             md5,
             onProblem: problem => this._reportEditError(FRAME_PROBLEMS[problem]),
             send: link.send,
-            targets: () => baseTargets(this.vm)
+            targets: () => (this._frameBase ? this._frameBase.targets : baseTargets(this.vm))
         });
     }
 
@@ -373,6 +401,11 @@ class CollabService extends Emitter {
 
     _isReadOnly (session) {
         return this.isViewer || (session.role || (this.isHost ? 'edit' : 'watch')) !== 'edit';
+    }
+
+    async _readProject () {
+        if (!opensInFrame(this.vm)) return captureBase(this.vm);
+        return frameBase(this.vm, await lockedEditor(this.vm).captureSession());
     }
 
     _captureBase () {
@@ -392,6 +425,7 @@ class CollabService extends Emitter {
             if (created) this._refuseSharedCode();
             if (this._admitted) return;
             this._admitted = true;
+            if (created) this._joinFrame();
             this.emit(created ? 'room-created' : 'join-approved', {roomId: this.roomId, hostId: session.hostId});
             this.emit('connected-to-host');
             this.onEditingTargetChange();
@@ -407,11 +441,11 @@ class CollabService extends Emitter {
             this.setActivity();
         });
         session.on('left', user => {
-            this._presenceSession.emit('user-left', user);
+            this._presenceSession?.emit('user-left', user);
             this.emit('user-left', user);
             this._roomChanged();
         });
-        session.on('presence', ({from, envelope}) => this._presenceSession.emit('presence', from, envelope));
+        session.on('presence', ({from, envelope}) => this._presenceSession?.emit('presence', from, envelope));
         session.on('request', ({id, username, handle}) => this.emit('join-request-received', {
             requesterId: id, requesterUsername: username, requesterHandle: handle || null
         }));
@@ -550,6 +584,7 @@ class CollabService extends Emitter {
     }
 
     async _refuseSharedCode () {
+        if (opensInFrame(this.vm)) return;
         const manager = this.vm.extensionManager;
         try {
             await this.vm.checkIncomingCode(manager._loadedExtensions.keys());
@@ -563,7 +598,7 @@ class CollabService extends Emitter {
         const session = this._session;
         const token = ++this._loadToken;
         const active = () => this._session === session && this._loadToken === token;
-        this._bridge.suspend();
+        this._suspendBridge();
         this.emit('project-sync-download-start', {});
         this._loads = this._loads.then(() => (active() ? this._loadProject(base, active) : null)).catch(error => {
             if (error.declined ? this._session !== session : !active()) return;
@@ -591,6 +626,7 @@ class CollabService extends Emitter {
         this.emit('project-sync-download-complete');
         this.emit('project-sync-apply-start');
         this._baseAssets = files;
+        if (opensInFrame(vm)) this._frameBase = base;
         const editing = vm.editingTarget ? vm.editingTarget.id : null;
         const session = this._session;
         const input = await zipBase(vm, base, files);
@@ -618,17 +654,19 @@ class CollabService extends Emitter {
             }
             if (!active()) return;
             if (!scope) detachWorkspace(vm);
-            adoptBase(vm, base, editing);
+            if (!opensInFrame(vm)) adoptBase(vm, base, editing);
             await this._refuseSharedCode();
             if (!active()) return;
             this._resumeBridge();
-            vm.emitTargetsUpdate(false);
-            vm.emitWorkspaceUpdate();
+            if (!opensInFrame(vm)) {
+                vm.emitTargetsUpdate(false);
+                vm.emitWorkspaceUpdate();
+            }
         } finally {
             this._ownLoads--;
             if (this._session) this.emit('project-sync-apply-complete');
         }
-        this._follow.targetShown();
+        this._follow?.targetShown();
         this.emit('session-ready');
         this.setActivity();
     }
@@ -647,15 +685,32 @@ class CollabService extends Emitter {
             return load();
         }
         const session = this._session;
-        const stage = this.vm.runtime.getTargetForStage();
-        this._bridge.suspend();
+        const direct = opensInFrame(this.vm);
+        const current = () => (direct ?
+            lockedEditor(this.vm).getState().generation : this.vm.runtime.getTargetForStage());
+        const stage = current();
+        this._suspendBridge();
         try {
             return await load();
         } finally {
             await this._refuseSharedCode();
             if (this._session === session) {
-                if (this.vm.runtime.getTargetForStage() !== stage) {
-                    session.replaceProject(this._captureBase());
+                if (current() !== stage) {
+                    if (direct) {
+                        try {
+                            const {base, assets} = await this._readProject();
+                            if (this._session === session) {
+                                this._baseAssets = assets;
+                                this._frameBase = base;
+                                session.replaceProject(base);
+                            }
+                        } catch (error) {
+                            if (this._session === session) this.disconnect();
+                            this._reportEditError(error.message);
+                        }
+                    } else {
+                        session.replaceProject(this._captureBase());
+                    }
                     if (this._session === session) this._provideAssets();
                 }
                 if (this._session === session) this._resumeBridge();

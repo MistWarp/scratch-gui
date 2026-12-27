@@ -15,6 +15,7 @@ import * as browserGit from '../../../src/lib/git/browser-git.js';
 
 import SBFileUploaderHOC from '../../../src/lib/components/sb-file-uploader-hoc.jsx';
 import {projectSession} from '../../../src/modules/project-session';
+import {lockedEditor} from '../../../src/lib/locked-editor.js';
 import withLoadProjectInterceptors from '../../helpers/load-interceptors.js';
 
 describe('SBFileUploaderHOC', () => {
@@ -206,6 +207,26 @@ describe('SBFileUploaderHOC', () => {
         } finally {
             instance.removeFileObjects();
             jest.useRealTimers();
+        }
+    });
+
+    test('prepares a separate editor while choosing a file and discards it on cancel', () => {
+        const editor = lockedEditor(vm);
+        const state = editor.getState();
+        jest.spyOn(editor, 'getState').mockReturnValue({...state, direct: true, phase: 'open'});
+        const instance = unwrappedInstance({showOpenFilePicker: null});
+        Object.defineProperty(document.body, 'moveBefore', {configurable: true, value: jest.fn()});
+        try {
+            expect(instance.handleStartSelectingFileUpload()).toBe(true);
+            const frame = document.querySelector('iframe[hidden]');
+            expect(frame).toBeTruthy();
+            expect(frame.getAttribute('sandbox')).not.toContain('allow-same-origin');
+            instance.inputElement.dispatchEvent(new Event('cancel'));
+            expect(frame.isConnected).toBe(false);
+            expect(instance.props.requestProjectUpload).not.toHaveBeenCalled();
+        } finally {
+            instance.removeFileObjects();
+            Reflect.deleteProperty(document.body, 'moveBefore');
         }
     });
 

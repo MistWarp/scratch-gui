@@ -1,6 +1,6 @@
 import classNames from 'classnames';
 import PropTypes from 'prop-types';
-import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {FormattedMessage, defineMessages, injectIntl, intlShape} from 'react-intl';
 import {connect} from 'react-redux';
 
@@ -21,7 +21,10 @@ import useElementBox from '../lib/use-element-box.js';
 import useLockedEditor from '../lib/use-locked-editor.js';
 import {createDeviceHost} from '../modules/device-access';
 import {extensionAccess} from '../modules/extension-access';
-import {lockedEditorAddress, nameWithSettings, readSharedSettings} from '../modules/locked-editor';
+import {
+    FRAME_FEATURES, editorSource, forgetEditorSource, lockedEditorAddress, nameWithSettings,
+    prepareEditorCache, readSharedSettings, takePreload
+} from '../modules/locked-editor';
 import {LOCKED_SANDBOX} from '../modules/player-frame';
 import {local} from '../modules/storage';
 import {openCollaborationModal} from '../reducers/collaboration.js';
@@ -30,7 +33,6 @@ import {getIsShowingProject} from '../reducers/project-state';
 import LockedBackpack from './locked-backpack.jsx';
 import styles from './locked-editor-frame.css';
 
-const FRAME_FEATURES = 'autoplay; clipboard-write; fullscreen; gamepad';
 
 const messages = defineMessages({
     title: {
@@ -92,24 +94,59 @@ const HOST_COMMANDS = {
     shortcutManager: openShortcutManagerModal
 };
 
-const LockedFrame = ({generation, intl, isDragging, isFullScreen, isOpen, isPaused, name, vm}) => {
+const LockedFrame = ({generation, intl, isDragging, isFullScreen, isOpen, isPaused, isWaiting, name, vm}) => {
     const editor = lockedEditor(vm);
     const frame = useRef(null);
     const [address] = useState(() => lockedEditorAddress(window.location));
     const [source, setSource] = useState(null);
+    const [preloaded] = useState(() => (editor.getState().direct ? takePreload(name) : null));
+    const mount = useRef(null);
+    const title = intl.formatMessage(messages.title);
+    const frameClass = classNames(styles.frame, {[styles.passThrough]: isDragging});
+    useLayoutEffect(() => {
+        if (!preloaded) return;
+        preloaded.stop();
+        frame.current = preloaded.frame;
+        mount.current.moveBefore(frame.current, null);
+        frame.current.hidden = false;
+        const detach = editor.attach(frame.current, preloaded.ready, preloaded.loaded);
+        return () => {
+            forgetEditorSource(preloaded.source);
+            detach();
+        };
+    }, [editor, preloaded]);
+    useLayoutEffect(() => {
+        if (!preloaded) return;
+        frame.current.className = frameClass;
+        frame.current.title = title;
+    }, [frameClass, preloaded, title]);
     useEffect(() => {
+        if (preloaded) return;
         const detach = editor.attach(frame.current);
-        setSource(address);
-        return detach;
-    }, [address, editor, generation]);
+        const url = editor.getState().direct ? editorSource(address) : address;
+        setSource(url);
+        return () => {
+            forgetEditorSource(url);
+            detach();
+        };
+    }, [address, editor, generation, preloaded]);
     useEffect(() => createDeviceHost({
         ask: kind => vm.extensionManager.securityManager[ASK_METHODS[kind]](),
         frame: () => frame.current
     }).dispose, [generation, vm]);
-    useEffect(() => keepProjectData({frame: () => frame.current, vm}), [generation, vm]);
-    useEffect(() => CollaborationService.getInstance().serveFrame(() => frame.current), [generation, vm]);
     useEffect(() => {
-        if (isOpen && document.activeElement === document.body) frame.current.focus();
+        if (isWaiting) return;
+        const stopKeeping = keepProjectData({frame: () => frame.current, vm});
+        const stopServing = CollaborationService.getInstance().serveFrame(() => frame.current);
+        return () => {
+            stopKeeping();
+            stopServing();
+        };
+    }, [generation, isWaiting, vm]);
+    useEffect(() => {
+        if (!isOpen) return;
+        forgetEditorSource(frame.current.src);
+        if (document.activeElement === document.body) frame.current.focus();
     }, [isOpen]);
     useEffect(() => {
         frame.current.inert = isPaused;
@@ -121,20 +158,29 @@ const LockedFrame = ({generation, intl, isDragging, isFullScreen, isOpen, isPaus
     }), [editor]);
     return (
         <React.Fragment>
-            <iframe
-                allow={FRAME_FEATURES}
-                className={classNames(styles.frame, {[styles.passThrough]: isDragging})}
-                name={name}
-                ref={frame}
-                referrerPolicy="no-referrer"
-                sandbox={LOCKED_SANDBOX}
-                src={source}
-                title={intl.formatMessage(messages.title)}
-            />
-            <LockedBackpack
-                frame={frame}
-                isHidden={!isOpen || isPaused || isFullScreen}
-            />
+            {preloaded ? (
+                <div
+                    className={styles.frame}
+                    ref={mount}
+                />
+            ) : (
+                <iframe
+                    allow={FRAME_FEATURES}
+                    className={frameClass}
+                    name={name}
+                    ref={frame}
+                    referrerPolicy="no-referrer"
+                    sandbox={LOCKED_SANDBOX}
+                    src={source}
+                    title={title}
+                />
+            )}
+            {isWaiting ? null : (
+                <LockedBackpack
+                    frame={frame}
+                    isHidden={!isOpen || isPaused || isFullScreen}
+                />
+            )}
         </React.Fragment>
     );
 };
@@ -146,6 +192,7 @@ LockedFrame.propTypes = {
     isFullScreen: PropTypes.bool,
     isOpen: PropTypes.bool,
     isPaused: PropTypes.bool,
+    isWaiting: PropTypes.bool,
     name: PropTypes.string.isRequired,
     vm: PropTypes.shape({
         extensionManager: PropTypes.shape({securityManager: PropTypes.shape({})})
@@ -216,9 +263,9 @@ const useAddonSettingsVersion = () => {
 
 const LockedEditorFrame = props => {
     const {
-        compilerOptions, customStageSize, dispatch, framerate, highQualityPen, interpolation, intl, isDragging,
-        isLive, isPlayerOnly, isShowingProject, locale, projectTitle, roturId, roturUsername, runtimeOptions,
-        settingsOpen, slot, theme, username, vm
+        compilerOptions, customStageSize, dispatch, framerate, fullScreen, highQualityPen, interpolation, intl,
+        isDragging, isLive, isPlayerOnly, isShowingProject, locale, projectTitle, roturId, roturUsername,
+        runtimeOptions, settingsOpen, slot, theme, username, vm
     } = props;
     const addonSettingsVersion = useAddonSettingsVersion();
     const options = useMemo(() => ({
@@ -231,23 +278,29 @@ const LockedEditorFrame = props => {
         username: roturUsername || ''
     }), [roturId, roturUsername, username]);
     const editor = lockedEditor(vm);
-    const {busy, generation, guest, held, paused, phase} = useLockedEditor(vm);
+    const {busy, direct, generation, guest, held, paused, phase} = useLockedEditor(vm);
     const withheld = useWithheld(vm);
-    const isLocked = phase !== 'off';
+    const isLocked = direct || phase !== 'off';
     const anchor = useRef(null);
     const box = useElementBox(slot, anchor);
     const drafts = useDrafts();
     const canLock = canLockEditor() && withheld.length > 0 && isShowingProject && !isPlayerOnly && !busy && !held;
     const isWaitingForDrafts = canLock && !isLocked && drafts > 0;
     const wantsLock = canLock && !isWaitingForDrafts;
-    const [name, setName] = useState('');
+    const [name, setName] = useState(() => (direct ? nameWithSettings(readSharedSettings(local)) : ''));
     const sentOptions = useRef(options);
     const sentExtensions = useRef([]);
 
     useEffect(() => {
-        if (!wantsLock || isLocked) return;
-        for (const open of WindowManager.getAllWindows()) {
-            if (open.id !== LIVE_WINDOW) open.close();
+        if (direct) prepareEditorCache(locale);
+    }, [direct, locale]);
+
+    useEffect(() => {
+        if (direct ? phase !== 'starting' : (!wantsLock || isLocked)) return;
+        if (!direct) {
+            for (const open of WindowManager.getAllWindows()) {
+                if (open.id !== LIVE_WINDOW) open.close();
+            }
         }
         const settings = readSharedSettings(local);
         setName(nameWithSettings(settings));
@@ -260,7 +313,7 @@ const LockedEditorFrame = props => {
             projectId: vm.runtime.roturHost ? vm.runtime.roturHost.projectId() : '',
             user
         }, settings);
-    }, [wantsLock, isLocked]);
+    }, [direct, generation, isLocked, phase, wantsLock]);
 
     useEffect(() => {
         if (phase !== 'open' || isLive) return;
@@ -329,7 +382,15 @@ const LockedEditorFrame = props => {
     }, [editor, vm]);
 
     useEffect(() => {
-        if (!isPlayerOnly || !editor.isLocked()) return;
+        if (direct && phase === 'open') editor.run('player', isPlayerOnly);
+    }, [direct, editor, isPlayerOnly, phase]);
+
+    useEffect(() => {
+        if (direct && phase === 'open') editor.run('fullScreen', fullScreen);
+    }, [direct, editor, fullScreen, phase]);
+
+    useEffect(() => {
+        if (direct || !isPlayerOnly || !editor.isLocked()) return;
         let isBackInEditor = false;
         const bringOut = async () => {
             await editor.refresh();
@@ -342,7 +403,7 @@ const LockedEditorFrame = props => {
         return () => {
             isBackInEditor = true;
         };
-    }, [editor, isPlayerOnly, vm]);
+    }, [direct, editor, isPlayerOnly, vm]);
 
     const handleReopen = useCallback(() => {
         setName(nameWithSettings(readSharedSettings(local)));
@@ -365,14 +426,14 @@ const LockedEditorFrame = props => {
             </div>
         );
     }
-    const isShown = Boolean(slot && box);
-    const isFullScreen = isShown && guest.fullScreen;
+    const isShown = Boolean(slot && box && phase !== 'off');
+    const isFullScreen = isShown && (guest.fullScreen || (direct && fullScreen));
     return (
         <div
             className={styles.anchor}
             ref={anchor}
         >
-            {isLocked && box ? (
+            {isLocked && (box || direct) ? (
                 <div
                     className={classNames(styles.box, {
                         [styles.fullScreen]: isFullScreen,
@@ -387,9 +448,10 @@ const LockedEditorFrame = props => {
                             generation={generation}
                             intl={intl}
                             isDragging={isDragging}
-                            isFullScreen={guest.fullScreen}
+                            isFullScreen={isFullScreen || isPlayerOnly}
                             isOpen={phase === 'open'}
                             isPaused={paused}
+                            isWaiting={phase === 'off'}
                             key={generation}
                             name={name}
                             vm={vm}
@@ -406,6 +468,7 @@ LockedEditorFrame.propTypes = {
     customStageSize: PropTypes.shape({}),
     dispatch: PropTypes.func.isRequired,
     framerate: PropTypes.number,
+    fullScreen: PropTypes.bool,
     highQualityPen: PropTypes.bool,
     interpolation: PropTypes.bool,
     intl: intlShape.isRequired,

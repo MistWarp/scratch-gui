@@ -59,6 +59,17 @@ const recordedCreated = (value: unknown, meta: ProjectMeta): string | null => {
     return typeof recorded === 'string' && recorded !== '' ? recorded : null;
 };
 
+export const loadProjectMetadata = (
+    vm: ProjectMetadataVM, meta: ProjectMeta, created: unknown = meta.created
+): void => {
+    const state = states.get(vm);
+    if (!state) return;
+    state.loadedMeta = Object.keys(meta).length === 0 ? null : {...meta};
+    state.savedMeta = null;
+    state.carried = {...meta};
+    state.created = recordedCreated(created, meta);
+};
+
 export const installProjectMetadata = (vm: ProjectMetadataVM): void => {
     if (states.has(vm)) return;
     const state: ProjectMetadataState = {loadedMeta: null, savedMeta: null, carried: {}, created: null};
@@ -72,10 +83,7 @@ export const installProjectMetadata = (vm: ProjectMetadataVM): void => {
             return state.created;
         },
         deserialize: (value, meta) => {
-            state.loadedMeta = Object.keys(meta).length === 0 ? null : {...meta};
-            state.savedMeta = null;
-            state.carried = {...meta};
-            state.created = recordedCreated(value, meta);
+            loadProjectMetadata(vm, meta, value);
         }
     });
     vm.registerProjectMetadata('edited', {

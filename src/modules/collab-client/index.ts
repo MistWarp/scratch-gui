@@ -3,7 +3,7 @@ export {FrameSession} from './frame-session';
 export {PageRelay} from './page-relay';
 export {localAsset} from './vm-assets';
 export {READ_ONLY_MESSAGE, VmBridge} from './vm-bridge';
-export {baseTargets, captureBase, zipBase} from './vm-state';
+export {baseTargets, captureBase, captureProject, frameBase, zipBase} from './vm-state';
 export {Session, SessionError} from './session';
 export {WorkspaceView} from './workspace-view';
 export type {PresenceEnvelope, SessionErrorCode, SessionEvents, SessionOptions} from './session';

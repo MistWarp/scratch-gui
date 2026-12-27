@@ -1,8 +1,8 @@
 import JSZip from '@turbowarp/jszip';
 
 import {
-    lockedEditor, projectAssets, projectFiles, projectJsonOf, projectPicture, projectZip, projectZipStream,
-    runInProject
+    canDownloadProject, lockedEditor, projectAssets, projectFiles, projectJsonOf, projectPicture, projectZip,
+    projectZipStream, runInProject
 } from '../../src/lib/locked-editor.js';
 import {executeShortcut, initialize, dispose} from '../../src/lib/shortcuts/event-router.js';
 import {
@@ -66,6 +66,23 @@ describe('reading the open project', () => {
         expect(editor.refresh).toHaveBeenCalled();
         expect(Object.keys(zip.files).sort()).toEqual([`${'a'.repeat(32)}.png`, 'project.json']);
         expect(JSON.parse(await zip.file('project.json').async('string'))).toEqual(project);
+        expect(vm.saveProjectSb3).not.toHaveBeenCalled();
+    });
+
+    test('crash recovery offers the retained project and never an empty outer file', async () => {
+        const vm = makeVM();
+        const editor = lockedEditor(vm);
+        editor.isolate();
+        expect(canDownloadProject(vm)).toBe(false);
+        const state = editor.getState();
+        editor.getState = () => ({...state, phase: 'stopped'});
+        expect(canDownloadProject(vm)).toBe(false);
+        await expect(projectZip(vm, 'uint8array')).rejects.toThrow();
+        const {files} = lock(vm);
+        editor.hasCopy = () => true;
+        expect(canDownloadProject(vm)).toBe(true);
+        const zip = await JSZip.loadAsync(await projectZip(vm, 'uint8array'));
+        expect(await zip.file('project.json').async('uint8array')).toEqual(files['project.json']);
         expect(vm.saveProjectSb3).not.toHaveBeenCalled();
     });
 

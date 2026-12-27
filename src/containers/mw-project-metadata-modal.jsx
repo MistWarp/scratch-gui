@@ -24,6 +24,7 @@ import {closeProjectMetadataModal} from '../reducers/modals';
 import {getLoadedProjectMeta} from '../modules/project-metadata';
 import {getPerks, getProject} from '../lib/community/api';
 import {getRememberedPlatformProject} from '../lib/community/publish';
+import {isLocked, projectAssets, projectJsonOf, refreshProject} from '../lib/locked-editor';
 import {formatBytes} from '../lib/utils/bytes.js';
 
 import styles from '../components/mw-project-metadata/project-metadata-modal.css';
@@ -50,6 +51,7 @@ const assetSize = asset => {
 
 const valueSize = value => {
     if (value === null || typeof value === 'undefined') return 0;
+    if (typeof value === 'object') return 0;
     return String(value).length;
 };
 
@@ -64,7 +66,54 @@ const variableValueSize = value => {
     return Math.round(size * value.length / samples);
 };
 
-const buildSizeReport = (vm, limits = LIMITS) => {
+const asList = values => (Array.isArray(values) ? values : []);
+const asText = value => (typeof value === 'string' ? value : '');
+
+const savedContents = (project, assets) => {
+    const byName = new Map(assets.map(asset => [`${asset.assetId}.${asset.dataFormat}`, asset]));
+    const withData = entries => asList(entries).map(item => ({
+        name: asText(item?.name),
+        family: asText(item?.family),
+        asset: byName.get(item?.md5ext || `${item?.assetId}.${item?.dataFormat}`)
+    }));
+    const targets = asList(project?.targets).filter(Boolean);
+    return {
+        targets: targets.map((target, index) => ({
+            name: asText(target.name),
+            id: index,
+            isStage: target.isStage,
+            costumes: withData(target.costumes),
+            sounds: withData(target.sounds),
+            blocks: target.blocks || {},
+            variables: ['variables', 'lists', 'broadcasts'].flatMap(field =>
+                Object.entries(target[field] || {}).map(([id, tuple]) => ({
+                    id,
+                    name: asText(field === 'broadcasts' ? tuple : tuple?.[0]),
+                    value: field === 'broadcasts' ? asText(tuple) : tuple?.[1]
+                })))
+        })),
+        customAssets: withData(project?.customAssets),
+        customFonts: withData(project?.customFonts),
+        extensions: asList(project?.extensions).filter(value => typeof value === 'string')
+    };
+};
+
+const runningContents = vm => ({
+    targets: vm.runtime.targets.filter(target => target.isOriginal).map(target => ({
+        name: target.getName(),
+        id: target.id,
+        isStage: target.isStage,
+        costumes: target.getCostumes(),
+        sounds: target.getSounds(),
+        variables: Object.values(target.variables || {}),
+        blocks: target.blocks._blocks
+    })),
+    customAssets: vm.runtime.assetManager?.assets || [],
+    customFonts: vm.runtime.fontManager?.fonts || [],
+    extensions: Array.from(vm.extensionManager?._loadedExtensions?.keys() || [])
+});
+
+const buildSizeReport = (vm, limits = LIMITS, contents = runningContents(vm)) => {
     const entries = new Map();
     const addAsset = (asset, category, label) => {
         if (!asset) return;
@@ -73,7 +122,7 @@ const buildSizeReport = (vm, limits = LIMITS) => {
             entries.set(name, {name, category, label, size: assetSize(asset)});
         }
     };
-    const targets = vm.runtime.targets.filter(target => target.isOriginal);
+    const {targets, customAssets, customFonts, extensions} = contents;
     let sprites = 0;
     let costumes = 0;
     let sounds = 0;
@@ -81,10 +130,10 @@ const buildSizeReport = (vm, limits = LIMITS) => {
     let variableDataSize = 0;
 
     for (const target of targets) {
-        const targetName = target.getName();
+        const targetName = target.name;
         if (!target.isStage) sprites++;
-        const targetCostumes = target.getCostumes();
-        const targetSounds = target.getSounds();
+        const targetCostumes = target.costumes;
+        const targetSounds = target.sounds;
         costumes += targetCostumes.length;
         sounds += targetSounds.length;
         for (const costume of targetCostumes) {
@@ -93,10 +142,8 @@ const buildSizeReport = (vm, limits = LIMITS) => {
         for (const sound of targetSounds) {
             addAsset(sound.asset, 'Sounds', `${targetName}: ${sound.name}`);
         }
-        for (const id in target.blocks._blocks) {
-            if (Object.prototype.hasOwnProperty.call(target.blocks._blocks, id)) blocks++;
-        }
-        for (const variable of Object.values(target.variables || {})) {
+        blocks += Object.keys(target.blocks).length;
+        for (const variable of target.variables) {
             const size = valueSize(variable.name) + variableValueSize(variable.value);
             variableDataSize += size;
             entries.set(`variable:${target.id}:${variable.id}`, {
@@ -108,10 +155,10 @@ const buildSizeReport = (vm, limits = LIMITS) => {
         }
     }
 
-    for (const entry of (vm.runtime.assetManager && vm.runtime.assetManager.assets) || []) {
+    for (const entry of customAssets) {
         addAsset(entry.asset, 'Custom assets', entry.name);
     }
-    for (const font of (vm.runtime.fontManager && vm.runtime.fontManager.fonts) || []) {
+    for (const font of customFonts) {
         addAsset(font.asset, 'Fonts', font.family);
     }
 
@@ -140,9 +187,7 @@ const buildSizeReport = (vm, limits = LIMITS) => {
             costumes,
             sounds,
             blocks,
-            extensions: vm.extensionManager && vm.extensionManager._loadedExtensions ?
-                Array.from(vm.extensionManager._loadedExtensions.keys()) :
-                []
+            extensions
         },
         categories: Array.from(categories, ([name, size]) => ({
             name,
@@ -222,7 +267,25 @@ const ProjectMetadataModal = ({initialView, onRequestClose, projectTitle, roturU
         asset: perks?.mistwarp?.maxProjectAssetBytes || LIMITS.asset,
         assets: perks?.mistwarp?.maxProjectAssetsBytes || LIMITS.assets
     }), [perks]);
-    const report = React.useMemo(() => buildSizeReport(vm, limits), [vm, refresh, limits]);
+    const [saved, setSaved] = React.useState(null);
+    const locked = isLocked(vm);
+    React.useEffect(() => {
+        if (!locked || view === 'project' || view === 'technical') return;
+        let active = true;
+        setSaved(null);
+        refreshProject(vm)
+            .then(() => {
+                if (active) setSaved(savedContents(projectJsonOf(vm), projectAssets(vm)));
+            })
+            .catch(() => {
+                if (active) setSaved(false);
+            });
+        return () => {
+            active = false;
+        };
+    }, [vm, locked, view, refresh]);
+    const report = React.useMemo(() => (locked && !saved ? null :
+        buildSizeReport(vm, limits, locked ? saved : runningContents(vm))), [vm, locked, saved, refresh, limits]);
     const meta = getLoadedProjectMeta(vm) || {};
     const author = meta.author;
     const platform = meta.platform;
@@ -258,7 +321,7 @@ const ProjectMetadataModal = ({initialView, onRequestClose, projectTitle, roturU
     }, [projectId, refresh]);
 
     const serverStoredJson = serverProject && serverProject.storedJsonBytes;
-    const hasLocalProblem = report.overAssetLimit || report.overAssetsLimit || report.overExpandedLimit;
+    const hasLocalProblem = report && (report.overAssetLimit || report.overAssetsLimit || report.overExpandedLimit);
     const hasServerProblem = serverStoredJson > limits.storedJson;
     const storageStatus = hasLocalProblem || hasServerProblem ?
         'This project is over a MistWarp upload limit.' :
@@ -290,7 +353,11 @@ const ProjectMetadataModal = ({initialView, onRequestClose, projectTitle, roturU
     }));
 
     let page;
-    switch (view) {
+    const waiting = !report && view !== 'project' && view !== 'technical';
+    switch (waiting ? 'waiting' : view) {
+    case 'waiting':
+        page = saved === false ? 'Not recorded' : 'Loading...';
+        break;
     case 'optimiser':
         page = (
             <React.Fragment>
@@ -579,7 +646,7 @@ ProjectMetadataModal.propTypes = {
     vm: PropTypes.instanceOf(VM).isRequired
 };
 
-export {buildSizeReport, LIMITS};
+export {buildSizeReport, savedContents, LIMITS};
 export default connect(
     state => ({
         initialView: state.scratchGui.modals.projectMetadataView || 'project',

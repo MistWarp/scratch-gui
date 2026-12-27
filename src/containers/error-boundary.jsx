@@ -6,13 +6,12 @@ import {reportSiteError} from '../lib/error-reporter.js';
 import downloadBlob from '../lib/utils/download-blob.js';
 import {projectFilename} from '../lib/utils/safe-filename.js';
 import {makePortable} from '../lib/saved-sounds.js';
-import {projectZip} from '../lib/locked-editor.js';
+import {canDownloadProject, projectZip} from '../lib/locked-editor.js';
 
 // The VM usually survives a rendering crash, so the project can still be saved.
 const getRecoverableVm = () => {
     const vm = typeof window === 'undefined' ? null : window.vm;
-    if (vm && typeof vm.saveProjectSb3 === 'function' && vm.runtime && vm.runtime.targets &&
-        vm.runtime.targets.length > 0) {
+    if (vm && typeof vm.saveProjectSb3 === 'function' && canDownloadProject(vm)) {
         return vm;
     }
     return null;

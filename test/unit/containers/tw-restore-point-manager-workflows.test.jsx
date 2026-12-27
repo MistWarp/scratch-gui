@@ -262,6 +262,24 @@ describe('restore point manager workflows', () => {
         expect(create).not.toHaveBeenCalled();
     });
 
+    test('a visibility event after pagehide keeps the closing tab’s backup available for recovery', async () => {
+        const manager = makeManager({projectChanged: true, projectTitle: 'My edits'});
+        const record = () => JSON.parse(localStorage.getItem('mw:unsaved-device-backup'));
+        const visibility = jest.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+        try {
+            RestorePointAPI.createRestorePoint.mockResolvedValueOnce(10);
+            await manager.createRestorePoint(RestorePointAPI.TYPE_AUTOMATIC);
+            manager.handlePageHidden({type: 'pagehide'});
+            manager.handlePageHidden({type: 'visibilitychange'});
+            expect(record()).toMatchObject({id: 10, alive: 0});
+            manager.handlePageShown();
+            expect(record().alive).toBeGreaterThan(0);
+        } finally {
+            visibility.mockRestore();
+            localStorage.removeItem('mw:unsaved-device-backup');
+        }
+    });
+
     test('offers unsaved work from an earlier session and restores it as unsaved', async () => {
         localStorage.setItem('mw:unsaved-device-backup', JSON.stringify({
             id: 9, title: 'Game', created: 1000, session: 'earlier', alive: 0

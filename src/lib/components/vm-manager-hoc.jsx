@@ -14,9 +14,11 @@ import {
     projectError
 } from '../../reducers/project-state';
 import log from '../utils/log';
+import {lockedEditor, opensInFrame} from '../locked-editor.js';
 import {withProjectOperation} from '../project-operation.js';
 import {confirmProjectSize} from '../../modules/project-file';
 import {takeLoadHandoff} from '../../modules/project-session';
+import {frameOptions} from '../../modules/locked-editor';
 import {addOpusSupport} from '../../modules/sound-compression';
 
 /**
@@ -46,9 +48,8 @@ const vmManagerHOC = function (WrappedComponent) {
         }
         componentDidMount () {
             this._isMounted = true;
-            if (!this.props.vm.initialized) {
-                window.vm = this.props.vm;
-
+            window.vm = this.props.vm;
+            if (!this.props.vm.initialized && !opensInFrame(this.props.vm)) {
                 try {
                     this.audioEngine = new AudioEngine();
                     addOpusSupport(this.audioEngine.audioContext);
@@ -62,7 +63,7 @@ const vmManagerHOC = function (WrappedComponent) {
                 this.props.vm.initialized = true;
                 this.props.vm.setLocale(this.props.locale, this.props.messages);
             }
-            if (!this.props.isPlayerOnly && !this.props.isStarted) {
+            if (!this.props.isPlayerOnly && !this.props.isStarted && !opensInFrame(this.props.vm)) {
                 this.props.vm.start();
             }
             if (this.props.isLoadingWithId) {
@@ -76,18 +77,36 @@ const vmManagerHOC = function (WrappedComponent) {
                 this.loadProject();
             }
             // Start the VM if entering editor mode with an unstarted vm
-            if (!this.props.isPlayerOnly && !this.props.isStarted) {
+            if (!this.props.isPlayerOnly && !this.props.isStarted && !opensInFrame(this.props.vm)) {
                 this.props.vm.start();
             }
         }
         componentWillUnmount () {
             this._isMounted = false;
             this.loadGeneration++;
+            if (this.cancelRetry) this.cancelRetry();
             this.loadTimeouts.forEach(timeout => clearTimeout(timeout));
             this.loadTimeouts.clear();
         }
 
+        waitForRetry (editor) {
+            return new Promise(resolve => {
+                const stop = editor.subscribe(() => {
+                    if (editor.getState().phase !== 'open') return;
+                    stop();
+                    this.cancelRetry = null;
+                    this.props.vm.runtime.handleProjectLoaded();
+                    resolve();
+                });
+                this.cancelRetry = () => {
+                    stop();
+                    this.cancelRetry = null;
+                    resolve();
+                };
+            });
+        }
         loadProject () {
+            if (this.cancelRetry) this.cancelRetry();
             const loadGeneration = ++this.loadGeneration;
             const {
                 canSave,
@@ -101,13 +120,20 @@ const vmManagerHOC = function (WrappedComponent) {
             } = this.props;
             // tw: stop when loading new project
             vm.quit();
-            const {prepareHistory, release, rollback} = takeLoadHandoff(vm);
-            const open = () => vm.loadProject(projectData, {skipGitImport: true});
+            const {prepareHistory, release, resources, rollback} = takeLoadHandoff(vm);
+            const open = () => vm.loadProject(projectData, {skipGitImport: true, ...frameOptions(resources)});
             const load = () => {
                 const confirmed = confirmProjectSize(projectData);
                 return confirmed ? confirmed.then(open) : open();
             };
             return (release ? Promise.resolve().then(load) : withProjectOperation(vm, load, {readsProject: false}))
+                .catch(error => {
+                    if (rollback || !this._isMounted || loadGeneration !== this.loadGeneration ||
+                        !opensInFrame(vm) || lockedEditor(vm).getState().phase !== 'stopped') throw error;
+                    if (release) release();
+                    log.error(error);
+                    return this.waitForRetry(lockedEditor(vm));
+                })
                 .then(() => {
                     if (!this._isMounted || loadGeneration !== this.loadGeneration) return false;
                     if (prepareHistory) {
@@ -120,6 +146,10 @@ const vmManagerHOC = function (WrappedComponent) {
                             });
                     }
                     handleLoadedProject(loadingState, canSave);
+                    if (opensInFrame(vm)) {
+                        onSetProjectUnchanged();
+                        return true;
+                    }
                     // Wrap in a setTimeout because skin loading in
                     // the renderer can be async.
                     const unchangedTimeout = setTimeout(() => {

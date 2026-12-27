@@ -1,10 +1,11 @@
 import matchLocale from './match-locale';
 import {local} from '../../modules/storage';
+import {editorParameters} from '../../modules/locked-editor';
 
 export const LANGUAGE_KEY = 'tw:language';
 
 const detectLocale = supportedLocales => {
-    const query = new URLSearchParams(location.search);
+    const query = editorParameters();
     for (const value of [...query.getAll('locale'), ...query.getAll('lang')]) {
         const match = matchLocale(value, supportedLocales);
         if (match) return match;

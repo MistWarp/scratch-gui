@@ -1,8 +1,8 @@
 import {
-    assetOrder, listOf, plainCopy, RECORD_KINDS, recordOf, textOf, type Json, type JsonRecord, type ProjectSnapshot,
-    type RecordKind, type TargetSnapshot, type TargetState
+    assetOrder, isProjectSnapshot, listOf, plainCopy, RECORD_KINDS, recordOf, textOf, type Json, type JsonRecord,
+    type ProjectSnapshot, type RecordKind, type TargetSnapshot, type TargetState
 } from '../collab-document';
-import {ASSET_ID, type BaseTarget, type ProjectBase} from '../collab-protocol';
+import {ASSET_ID, MAX_MESSAGE_BYTES, type BaseTarget, type ProjectBase} from '../collab-protocol';
 import type {EditorVm, EngineTargetState, VmAssetItem, VmTarget} from './vm-types';
 
 export type AssetKind = 'costumes' | 'sounds';
@@ -106,9 +106,14 @@ export const baseTargets = (vm: EditorVm): BaseTarget[] => originalTargets(vm).m
     id: target.id, name: target.getName(), isStage: target.isStage
 }));
 
-export const captureBase = (vm: EditorVm): {base: ProjectBase; assets: Map<string, Uint8Array>} => {
-    const snapshot = captureProject(vm);
-    const files = vm.saveProjectSb3DontZip({allowOptimization: false});
+interface CapturedBase {
+    base: ProjectBase;
+    assets: Map<string, Uint8Array>;
+}
+
+const packBase = (
+    vm: EditorVm, files: Record<string, Uint8Array>, snapshot: ProjectSnapshot, targets: BaseTarget[]
+): CapturedBase => {
     const assets = new Map<string, Uint8Array>();
     const names: Record<string, string> = {};
     for (const [path, content] of Object.entries(files)) {
@@ -123,6 +128,13 @@ export const captureBase = (vm: EditorVm): {base: ProjectBase; assets: Map<strin
         names[path] = id;
         assets.set(id, bytes);
     }
+    return {base: {files: names, targets, snapshot}, assets};
+};
+
+export const captureBase = (vm: EditorVm): CapturedBase => {
+    const snapshot = captureProject(vm);
+    const files = vm.saveProjectSb3DontZip({allowOptimization: false});
+    const {base, assets} = packBase(vm, files, snapshot, baseTargets(vm));
     for (const target of originalTargets(vm)) {
         for (const kind of ASSET_KINDS) {
             for (const {md5, asset} of target.sprite[kind]) {
@@ -130,7 +142,22 @@ export const captureBase = (vm: EditorVm): {base: ProjectBase; assets: Map<strin
             }
         }
     }
-    return {base: {files: names, targets: baseTargets(vm), snapshot}, assets};
+    return {base, assets};
+};
+
+export const snapshotTargets = (snapshot: ProjectSnapshot): BaseTarget[] =>
+    Object.entries(snapshot.targets).map(([id, target]) => ({
+        id, name: textOf(target.props.name) ?? '', isStage: target.isStage
+    }));
+
+export const frameBase = (
+    vm: EditorVm, {files, snapshot}: {files: Record<string, Uint8Array>; snapshot: string}
+): CapturedBase => {
+    if (snapshot.length > MAX_MESSAGE_BYTES) throw new Error('The live project is too large.');
+    const value: unknown = JSON.parse(snapshot);
+    if (!isProjectSnapshot(value)) throw new Error('The live project could not be read.');
+    const checked = value as ProjectSnapshot;
+    return packBase(vm, files, checked, snapshotTargets(checked));
 };
 
 export const zipBase = async (

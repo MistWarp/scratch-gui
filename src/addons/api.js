@@ -26,7 +26,8 @@ import addons from './generated/addon-manifests';
 import addonMessages from './addons-l10n/en.json';
 import l10nEntries from './generated/l10n-entries';
 import loadAddonTranslations from './translations';
-import addonEntries from './generated/addon-entries';
+import {importWithRetry} from '../lib/lazy-with-retry.js';
+import {opensInFrame} from '../lib/locked-editor.js';
 import {addContextMenu} from './contextmenu';
 import * as modal from './modal';
 import * as textColorHelpers from './libraries/common/cs/text-color.esm.js';
@@ -860,7 +861,8 @@ class AddonRunner {
             await untilInEditor();
         }
 
-        const mod = await addonEntries[this.id]();
+        const {default: entries} = await importWithRetry(() => import('./generated/addon-entries'));
+        const mod = await entries[this.id]();
         this.resources = mod.resources;
 
         if (!this.manifest.noTranslations) {
@@ -909,7 +911,10 @@ class AddonRunner {
 }
 AddonRunner.instances = [];
 
+const pageAddons = new Set(['editor-compact', 'editor-stage-left', 'expanded-backpack', 'fullscreen']);
+
 const runAddon = addonId => {
+    if (!pageAddons.has(addonId) && opensInFrame(reduxInstance.state.scratchGui.vm)) return;
     const runner = new AddonRunner(addonId);
     runner.run();
 };

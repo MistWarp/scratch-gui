@@ -83,6 +83,7 @@ describe('locked editor', () => {
     let vm: jest.Mocked<HostVm>;
     let interceptor: Parameters<HostVm['addLoadProjectInterceptor']>[0];
     let host: LockedEditorHost;
+    const prepareFrame = jest.fn<() => Promise<boolean>>();
     let outside: ReturnType<typeof makePage>;
     let frame: HTMLIFrameElement;
     let framePage: ReturnType<typeof makePage> & {parent: unknown; postMessage: (...args: unknown[]) => void};
@@ -123,7 +124,10 @@ describe('locked editor', () => {
                 outside.dispatch({data, source: framePage});
             }
         };
-        frame = {contentWindow: framePage} as unknown as HTMLIFrameElement;
+        frame = Object.assign(new EventTarget(), {
+            contentWindow: framePage,
+            src: 'https://editor.mistwarp.org/editor'
+        }) as unknown as HTMLIFrameElement;
         readSource = jest.fn((address: string) => Promise.resolve(`code of ${address}`));
         const fakeVm: unknown = {
             addSprite: jest.fn(() => new Promise(resolve => {
@@ -146,8 +150,10 @@ describe('locked editor', () => {
             stopAll: jest.fn()
         };
         vm = fakeVm as jest.Mocked<HostVm>;
+        prepareFrame.mockReset().mockResolvedValue(true);
         host = createLockedEditorHost({
             vm,
+            prepareFrame,
             md5,
             host: outside as unknown as Window,
             isUserActive: () => active,
@@ -250,6 +256,157 @@ describe('locked editor', () => {
             expect(vm.saveProjectSb3DontZip).not.toHaveBeenCalled();
         });
 
+        test('keeps the open project running when a new frame cannot start', async () => {
+            const {guest, loading} = await start(projectJson());
+            guest.opened();
+            await loading;
+            const {generation} = host.getState();
+            expect(prepareFrame).not.toHaveBeenCalled();
+            prepareFrame.mockResolvedValue(false);
+            await expect(interceptor(projectJson('second'), {}, next)).rejects.toThrow('not responding');
+            expect(host.getState()).toMatchObject({generation, phase: 'open', busy: false});
+            expect(host.run('shortcut', 'greenFlag')).toBe(true);
+        });
+
+        test('a second document load disconnects even if the new page never reports ready', async () => {
+            const {guest, loading} = await start(projectJson());
+            frame.dispatchEvent(new Event('load'));
+            guest.opened();
+            await loading;
+            expect(host.getState().phase).toBe('open');
+            frame.dispatchEvent(new Event('load'));
+            expect(host.getState().phase).toBe('stopped');
+            guest.opened();
+            await flush();
+            expect(host.getState().phase).toBe('stopped');
+        });
+
+        test('a frame already waiting for a project connects just once on approval', async () => {
+            const guest = bootGuest();
+            host.attach(frame, true);
+            const received = jest.fn();
+            void guest.project.then(received);
+            await flush();
+            expect(received).not.toHaveBeenCalled();
+            const loading = interceptor(projectJson(), {}, next);
+            await flush();
+            expect(received).not.toHaveBeenCalled();
+            host.start(handover, {});
+            await guest.project;
+            guest.opened();
+            await loading;
+            expect(received).toHaveBeenCalledTimes(1);
+            expect(host.getState().phase).toBe('open');
+        });
+
+        test('a connected editor can prepare storage while waiting for approved sources', async () => {
+            let provide: (text: string) => void = () => undefined;
+            readSource.mockReturnValueOnce(new Promise(resolve => {
+                provide = resolve;
+            }));
+            host.attach(frame);
+            const guest = bootGuest();
+            const served = jest.fn();
+            const received = jest.fn();
+            void guest.connected.then(served);
+            void guest.project.then(received);
+            const loading = interceptor(projectJson(), {}, next);
+            await flush();
+            expect(served).not.toHaveBeenCalled();
+            host.start(handover, {});
+            await guest.connected;
+            expect(served).toHaveBeenCalledTimes(1);
+            expect(received).not.toHaveBeenCalled();
+            provide('extension');
+            await guest.project;
+            guest.opened();
+            await loading;
+            expect(received).toHaveBeenCalledTimes(1);
+        });
+
+        test.each([false, true])('a page without an editor offers another try, preloaded %s', async loaded => {
+            jest.useFakeTimers();
+            try {
+                host.attach(frame, false, loaded);
+                const input = projectJson();
+                const loading = interceptor(input, {}, next);
+                await flush();
+                host.start(handover, {});
+                if (!loaded) frame.dispatchEvent(new Event('load'));
+                await Promise.all([
+                    expect(loading).rejects.toThrow('not responding'),
+                    jest.advanceTimersByTimeAsync(4000)
+                ]);
+                expect(host.getState().phase).toBe('stopped');
+                host.reopen();
+                host.attach(frame);
+                frame.dispatchEvent(new Event('load'));
+                const guest = bootGuest();
+                expect(new Uint8Array((await guest.project).project)).toEqual(input);
+                await jest.advanceTimersByTimeAsync(4000);
+                expect(host.getState().phase).toBe('starting');
+                guest.opened();
+                await flush();
+                expect(host.getState().phase).toBe('open');
+            } finally {
+                jest.useRealTimers();
+            }
+        });
+
+        test('a busy frame gets time to finish and a stalled one stops', async () => {
+            jest.useFakeTimers();
+            try {
+                const {guest, loading} = await start(projectJson());
+                jest.advanceTimersByTime(280000);
+                guest.progress();
+                await flush();
+                jest.advanceTimersByTime(260000);
+                expect(host.getState().phase).toBe('starting');
+                jest.advanceTimersByTime(41000);
+                await expect(loading).rejects.toThrow('not responding');
+                expect(host.getState().phase).toBe('stopped');
+                host.reopen();
+                expect(host.getState().phase).toBe('starting');
+                jest.advanceTimersByTime(310000);
+                expect(host.getState().phase).toBe('stopped');
+            } finally {
+                jest.useRealTimers();
+            }
+        });
+
+        test('edits are copied for recovery without marking a save as done', async () => {
+            jest.useFakeTimers();
+            try {
+                const {guest, loading} = await start(projectJson());
+                guest.opened();
+                await loading;
+                const refreshed = jest.fn();
+                const files = {'project.json': projectJson('latest')};
+                const collect = jest.fn(() => Promise.resolve({files, picture: null}));
+                host.onRefreshed(refreshed);
+                guest.onCollect(collect);
+                guest.changed();
+                guest.changed();
+                await flush();
+                expect(collect).not.toHaveBeenCalled();
+                await jest.advanceTimersByTimeAsync(1600);
+                await flush();
+                expect(collect).toHaveBeenCalledTimes(1);
+                expect(refreshed).not.toHaveBeenCalled();
+                host.close();
+                expect(host.files()).toEqual(files);
+                host.reopen();
+                host.attach(frame);
+                const reopened = bootGuest();
+                expect((await reopened.project).project).toBe(zipped);
+                reopened.opened();
+                await flush();
+                expect(host.getState().phase).toBe('open');
+            } finally {
+                jest.useRealTimers();
+            }
+        });
+
         test('a waiting frame sees nothing until the page has chosen the project and connected its services', async () => {
             host.attach(frame);
             const guest = bootGuest();
@@ -337,6 +494,25 @@ describe('locked editor', () => {
             await host.refresh();
             await Promise.all([host.refresh(), host.refresh()]);
             expect(host.files()).toEqual(withCostume);
+        });
+
+        test('only a live session asks for the matching snapshot and validated files', async () => {
+            const {loading, guest} = await start(projectJson());
+            guest.opened();
+            await loading;
+            const files = {'project.json': projectJson('shared')};
+            const collect = jest.fn((live: boolean) => Promise.resolve({
+                files, picture: null, snapshot: live ? 'live project' : undefined
+            }));
+            guest.onCollect(collect);
+            await host.refresh();
+            expect(collect).toHaveBeenCalledWith(false);
+            await expect(host.captureSession()).resolves.toEqual({files, snapshot: 'live project'});
+            expect(collect).toHaveBeenLastCalledWith(true);
+            guest.onCollect(() => Promise.resolve({files, picture: null}));
+            await expect(host.captureSession()).rejects.toThrow();
+            guest.onCollect(() => Promise.resolve({files: {}, picture: null, snapshot: 'live project'}));
+            await expect(host.captureSession()).rejects.toThrow();
         });
 
         test('a rejected load reaches the page without waiting for the frame to finish opening', async () => {

@@ -2,10 +2,12 @@ import JSZip from '@turbowarp/jszip';
 import md5 from 'js-md5';
 import {hasRotur} from './rotur/availability.js';
 import {isStudentSession} from './rotur/student-flag.js';
-import {withOwnCloudIdentity} from '../modules/cloud-server';
+import {loadCloudIdentity, withOwnCloudIdentity} from '../modules/cloud-server';
+import {loadProjectMetadata} from '../modules/project-metadata';
 import {isLockedPage} from '../modules/extension-trust';
 import {
-    STAYED_IN_PROJECT, createLockedEditorHost, createLockedGuest, guestSettings, isPreviewGuest
+    STAYED_IN_PROJECT, createLockedEditorHost, createLockedGuest, guestSettings, isPreviewGuest,
+    prepareNextEditor
 } from '../modules/locked-editor';
 
 const COMPRESSED = /\.(?:json|svg|ttf|otf)$/;
@@ -13,10 +15,10 @@ const ZIP_DATE = new Date(1591657163000);
 
 const SOURCE_WAIT = 15000;
 
-const zipFiles = files => {
+const zipFiles = (files, compress = true) => {
     const zip = new JSZip();
     for (const [name, data] of Object.entries(files)) {
-        zip.file(name, data, {date: ZIP_DATE, compression: COMPRESSED.test(name) ? 'DEFLATE' : 'STORE'});
+        zip.file(name, data, {date: ZIP_DATE, compression: compress && COMPRESSED.test(name) ? 'DEFLATE' : 'STORE'});
     }
     return zip;
 };
@@ -33,6 +35,8 @@ const readSource = async address => {
 };
 
 const hosts = new WeakMap();
+const storedOptions = new WeakMap();
+const frameOptionsOf = vm => storedOptions.get(vm);
 let currentHost = null;
 
 const lockedEditor = vm => {
@@ -42,7 +46,14 @@ const lockedEditor = vm => {
             vm,
             md5,
             readSource,
-            zip: files => zipFiles(withOwnCloud(vm, files)).generateAsync({type: 'arraybuffer'})
+            prepareFrame: prepareNextEditor,
+            onProjectInfo: ({meta, width, height, theme}) => {
+                loadProjectMetadata(vm, meta);
+                loadCloudIdentity(vm, meta.cloudId);
+                storedOptions.set(vm, {mistwarpTheme: theme});
+                vm.setStageSize(width, height);
+            },
+            zip: files => zipFiles(withOwnCloud(vm, files), false).generateAsync({type: 'arraybuffer'})
         });
         hosts.set(vm, host);
         currentHost = host;
@@ -70,6 +81,20 @@ const runsUnsandboxed = () => isLockedPage() || canLockEditor();
 
 const isLocked = vm => Boolean(knownHost(vm)?.isLocked());
 
+const opensInFrame = vm => Boolean(knownHost(vm)?.getState().direct);
+
+const hasOpenProject = vm => {
+    const state = knownHost(vm)?.getState();
+    return state?.direct ? state.phase === 'open' || state.phase === 'stopped' : Boolean(vm.runtime?.targets?.length);
+};
+
+const canDownloadProject = vm => {
+    const host = knownHost(vm);
+    if (!host?.getState().direct) return hasOpenProject(vm);
+    if (host.getState().phase === 'open') return true;
+    return host.hasCopy();
+};
+
 const refreshProject = async vm => {
     await knownHost(vm)?.refresh();
 };
@@ -77,6 +102,8 @@ const refreshProject = async vm => {
 const settleProject = async vm => {
     await knownHost(vm)?.settle();
 };
+
+const originalBackup = vm => knownHost(vm)?.restoreOriginal();
 
 const pauseProject = vm => knownHost(vm)?.pause() || (() => {});
 
@@ -146,6 +173,9 @@ const runInProject = (vm, command, value) => Boolean(knownHost(vm)?.run(command,
 
 export {
     readSource,
+    frameOptionsOf,
+    hasOpenProject,
+    canDownloadProject,
     canLockEditor,
     isExtensionPreview,
     isLocked,
@@ -154,6 +184,8 @@ export {
     lockedEditor,
     lockedGuest,
     onFrameClosed,
+    opensInFrame,
+    originalBackup,
     onceRefreshed,
     pauseProject,
     projectAssets,

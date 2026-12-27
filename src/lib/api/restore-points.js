@@ -1,8 +1,10 @@
 import {base64ToArrayBuffer} from '../utils/base64';
 import {
-    isStayedInProjectError, projectFiles as readProjectFiles, projectPicture, refreshProject, settleProject
+    isStayedInProjectError, opensInFrame, projectFiles as readProjectFiles, projectPicture,
+    refreshProject, settleProject
 } from '../locked-editor.js';
 import JSZip from '@turbowarp/jszip';
+import {frameOptions} from '../../modules/locked-editor';
 import {isLegacyAddonEnabled, local} from '../../modules/storage';
 
 const TYPE_AUTOMATIC = 0;
@@ -353,19 +355,7 @@ const generateThumbnail = vm => new Promise(resolve => {
     });
 });
 
-const openDBForProject = vm => refreshProject(vm).then(openDB);
-
-/**
- * @param {VirtualMachine} vm scratch-vm instance
- * @param {string} title project title
- * @param {MetadataType} type restore point type
- * @returns {Promise<IDBValidKey>} resolves with the new restore point's ID when it is created
- */
-const createRestorePoint = (
-    vm,
-    title,
-    type
-) => openDBForProject(vm).then(db => new Promise((resolveTransaction, rejectTransaction) => {
+const savePoint = (vm, title, type) => openDB().then(db => new Promise((resolveTransaction, rejectTransaction) => {
     /** @type {Record<string, Uint8Array>} */
     const projectFiles = readProjectFiles(vm);
     const jsonData = projectFiles['project.json'];
@@ -470,10 +460,18 @@ const createRestorePoint = (
         });
 }));
 
+/**
+ * @param {VirtualMachine} vm scratch-vm instance
+ * @param {string} title project title
+ * @param {MetadataType} type restore point type
+ * @returns {Promise<IDBValidKey>} resolves with the new restore point's ID when it is created
+ */
+const createRestorePoint = (vm, title, type) => refreshProject(vm).then(() => savePoint(vm, title, type));
+
 // Safety copies are retained until the user deletes them. A failed backup must
 // stop the replacement that promised to preserve the current work.
 const createSafetyRestorePoint = (vm, title) => settleProject(vm)
-    .then(() => createRestorePoint(vm, title || '?', TYPE_MANUAL))
+    .then(() => (opensInFrame(vm) ? savePoint : createRestorePoint)(vm, title || '?', TYPE_MANUAL))
     .catch(error => {
         if (isStorageUnavailableError(error) || isStayedInProjectError(error)) throw error;
         throw new Error(`Could not back up the current project. Nothing was replaced. ${error.message}`);
@@ -525,11 +523,7 @@ const deleteAllRestorePoints = () => openDB().then(db => new Promise((resolveTra
     deleteEverything();
 }));
 
-/**
- * @param {number} id the restore point's ID
- * @returns {Promise<{title: string, blob: Blob}>} Resolves with compressed project data and title.
- */
-const exportRestorePoint = async id => {
+const readRestorePoint = async id => {
     const db = await openDB();
 
     /**
@@ -616,6 +610,11 @@ const exportRestorePoint = async id => {
     const projectJSON = await getProjectJSON();
     const assets = await getAssets(Object.keys(metadata.assets));
 
+    return {metadata, projectJSON, assets};
+};
+
+const exportRestorePoint = async id => {
+    const {metadata, projectJSON, assets} = await readRestorePoint(id);
     const zip = new JSZip();
     zip.file('project.json', projectJSON);
     for (const asset of assets) {
@@ -638,7 +637,7 @@ const exportRestorePoint = async id => {
  * @param {number} id the restore point's ID
  * @returns {Promise<ArrayBuffer>} Resolves with sb3 file
  */
-const loadRestorePoint = (vm, id) => openDB().then(db => new Promise((resolveProject, rejectProject) => {
+const loadInPage = (vm, id) => openDB().then(db => new Promise((resolveProject, rejectProject) => {
     const storage = vm.runtime.storage;
 
     // In-memory helper is 100, web helper is -100, we want to be in the middle somewhere
@@ -699,6 +698,18 @@ const loadRestorePoint = (vm, id) => openDB().then(db => new Promise((resolvePro
     vm.quit();
     loadProjectJSON();
 }));
+
+const loadRestorePoint = async (vm, id) => {
+    if (!opensInFrame(vm)) return loadInPage(vm, id);
+    const {metadata, projectJSON, assets} = await readRestorePoint(id);
+    if (assets.length !== Object.keys(metadata.assets).length) throw new Error('A file in this backup is missing.');
+    const assetData = Object.fromEntries(assets.map(({md5ext, data}) => [md5ext, data]));
+    return vm.loadProject(projectJSON, {
+        skipGitImport: true,
+        mwPreserveProjectSource: true,
+        ...frameOptions({assetData, sources: {}})
+    });
+};
 
 // eslint-disable-next-line valid-jsdoc
 /**

@@ -1,4 +1,5 @@
 import {EventEmitter} from 'events';
+import {lockedEditor} from '../../src/lib/locked-editor.js';
 import {withProjectReplacement} from '../../src/lib/project-replacement.js';
 import {withProjectOperation, isProjectOperationActive} from '../../src/lib/project-operation.js';
 import {leaveProjectSource, projectSession} from '../../src/modules/project-session';
@@ -52,6 +53,22 @@ test('a failed load restores code and the whole previous repository', async () =
     expect(RestorePointAPI.loadRestorePoint).toHaveBeenCalledWith(vm, 42);
     expect(vm.code).toBe('original');
     expect(projectSession(vm)).toMatchObject({openedFrom: 'project:7', unsavedData});
+});
+
+test('a switch refused before replacing the frame puts back only history and source', async () => {
+    const editor = lockedEditor(vm);
+    editor.isolate();
+    vm.addLoadProjectInterceptor(() => Promise.reject(new Error('could not prepare the next editor')));
+    projectSession(vm).openedFrom = 'project:7';
+    await expect(withProjectReplacement(vm, 'Before import', async () => {
+        leaveProjectSource(vm);
+        await vm.loadProject('new project');
+    })).rejects.toThrow('could not prepare the next editor');
+    expect(restoreRepo).toHaveBeenCalledTimes(1);
+    expect(projectSession(vm).openedFrom).toBe('project:7');
+    expect(RestorePointAPI.loadRestorePoint).not.toHaveBeenCalled();
+    expect(vm.code).toBe('original');
+    expect(isProjectOperationActive(vm)).toBe(false);
 });
 
 test('edits during a slow operation are preserved and cancel the replacement', async () => {

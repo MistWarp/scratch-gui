@@ -16,6 +16,7 @@ import {canUnpackage, unpackagePage} from './scripts/unpackage-page.mjs';
 import {minifyScript, packagerRuntime} from './scripts/vite-packager.mjs';
 import {APP_NAME} from './src/lib/constants/brand.js';
 import {writeEditorLocales} from './scripts/vite-locales.mjs';
+import {writeEditorCache} from './scripts/vite-editor-cache.mjs';
 import {writeCommunityLocales} from './scripts/community-translations.mjs';
 import {writeScratchBlocks} from './scripts/vite-blocks.mjs';
 import {ensureMicrobitHex} from './scripts/microbit-hex.mjs';
@@ -215,13 +216,15 @@ const pagesAndAssets = (env, root, library, generatedInputs) => {
     if (pages.has('editor.html') && !pages.has('index.html') && env.MW_COMMUNITY !== 'true') {
         pages.set('index.html', pages.get('editor.html'));
     }
-    const render = filename => {
+    const render = async filename => {
         const page = pages.get(filename);
         const title = page.name === 'embed' ? `Embedded Project - ${APP_NAME}` :
             page.name === 'credits' ? `${APP_NAME} Credits` :
                 page.name === 'addon-settings' ? `Addon Settings - ${APP_NAME}` : APP_NAME;
+        const preload = page.name === 'editor' ?
+            await bundleScript(absolute('src/modules/locked-editor/preload-entry.ts')) : '';
         const html = ejs.render(fs.readFileSync(absolute(`src/playground/${page.template}.ejs`), 'utf8'),
-            {page: {root, APP_NAME, title, name: page.name}});
+            {page: {root, APP_NAME, title, name: page.name, preload}});
         const escape = value => String(value).replace(/&/g, '&amp;')
             .replace(/"/g, '&quot;')
             .replace(/</g, '&lt;');
@@ -275,7 +278,7 @@ const pagesAndAssets = (env, root, library, generatedInputs) => {
             if (!pages.has(filename)) return next();
             try {
                 res.setHeader('Content-Type', 'text/html');
-                res.end(await server.transformIndexHtml(`/${filename}`, render(filename)));
+                res.end(await server.transformIndexHtml(`/${filename}`, await render(filename)));
             } catch (error) {
                 next(error);
             }
@@ -347,8 +350,15 @@ const pagesAndAssets = (env, root, library, generatedInputs) => {
                     })), null, 2)});
             }
         },
-        writeBundle (options) {
+        async writeBundle (options, bundle) {
             const out = options.dir;
+            if (!library && !env.ONLY_ENTRY && pages.has('editor.html')) {
+                const [boot, worker] = await Promise.all([
+                    bundleScript(absolute('src/modules/locked-editor/cache-boot.ts')),
+                    bundleScript(absolute('src/modules/locked-editor/cache-worker.ts'))
+                ]);
+                await writeEditorCache({output: out, bundle, root, boot, worker});
+            }
             if (!library && env.ONLY_ENTRY === 'editor' && pages.has('index.html')) {
                 fs.copyFileSync(path.join(out, 'editor.html'), path.join(out, 'index.html'));
             }

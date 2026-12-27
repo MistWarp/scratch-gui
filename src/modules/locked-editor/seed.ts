@@ -87,13 +87,28 @@ export const guestSettings = (page: Window = window): Settings | null => (
         settingsFromName(page.name) : null
 );
 
-export const lockedEditorAddress = ({pathname, search}: {pathname: string; search: string}): string => {
+const sharedParameters = (search: string): URLSearchParams => {
     const current = new URLSearchParams(search);
     const kept = new URLSearchParams();
     for (const key of SHARED_PARAMETERS) {
         const value = current.get(key);
         if (value !== null) kept.set(key, value);
     }
-    const query = kept.toString();
+    for (const key of ['locale', 'lang']) {
+        for (const value of current.getAll(key)) {
+            if (/^[a-z]{2,3}(?:-[a-z0-9]{2,8}){0,2}$/i.test(value)) kept.append(key, value);
+        }
+    }
+    return kept;
+};
+
+export const editorParameters = (
+    {protocol, search, hash}: Pick<Location, 'protocol' | 'search' | 'hash'> = location
+): URLSearchParams => (
+    protocol === 'blob:' && hash.startsWith('#?') ? sharedParameters(hash.slice(1)) : new URLSearchParams(search)
+);
+
+export const lockedEditorAddress = ({pathname, search}: {pathname: string; search: string}): string => {
+    const query = sharedParameters(search).toString();
     return `${pathname}${query ? `?${query}` : ''}`;
 };

@@ -209,6 +209,21 @@ class SeleniumHelper {
         return this.driver;
     }
 
+    async inEditor (by) {
+        await this.driver.switchTo().defaultContent();
+        const outer = await this.driver.findElements(by);
+        if (outer.length) return outer;
+        const [frame] = await this.driver.findElements(By.css('iframe[name^="mw-locked-editor:"][title]'));
+        if (!frame) return [];
+        try {
+            await this.driver.switchTo().frame(frame);
+            return await this.driver.findElements(by);
+        } catch (error) {
+            if (error.name === 'NoSuchFrameError' || error.name === 'StaleElementReferenceError') return [];
+            throw error;
+        }
+    }
+
     /**
      * Find an element by xpath.
      * @param {string} xpath The xpath to search for.
@@ -218,9 +233,10 @@ class SeleniumHelper {
         const outerError = new Error(`findByXpath failed with arguments:\n\txpath: ${xpath}`);
         try {
             await this.setTitle(`findByXpath ${xpath}`);
-            const el = await this.driver.wait(until.elementLocated(By.xpath(xpath)), DEFAULT_TIMEOUT_MILLISECONDS);
-            // await this.driver.wait(() => el.isDisplayed(), DEFAULT_TIMEOUT_MILLISECONDS);
-            return el;
+            return await this.driver.wait(async () => {
+                const [element] = await this.inEditor(By.xpath(xpath));
+                return element;
+            }, DEFAULT_TIMEOUT_MILLISECONDS);
         } catch (cause) {
             throw await enhanceError(outerError, cause, this.driver);
         }
@@ -256,7 +272,7 @@ class SeleniumHelper {
         const outerError = new Error(`textExists failed with arguments:\n\ttext: ${text}\n\tscope: ${scope}`);
         try {
             await this.setTitle(`textExists ${text}`);
-            const elements = await this.driver.findElements(By.xpath(this.textToXpath(text, scope)));
+            const elements = await this.inEditor(By.xpath(this.textToXpath(text, scope)));
             return elements.length > 0;
         } catch (cause) {
             throw await enhanceError(outerError, cause, this.driver);
@@ -271,6 +287,7 @@ class SeleniumHelper {
     async loadUri (uri) {
         const outerError = new Error(`loadUri failed with arguments:\n\turi: ${uri}`);
         try {
+            await this.driver.switchTo().defaultContent();
             await this.setTitle(`loadUri ${uri}`);
             const WINDOW_WIDTH = 1024;
             const WINDOW_HEIGHT = 768;

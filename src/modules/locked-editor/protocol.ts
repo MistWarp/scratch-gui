@@ -48,6 +48,7 @@ export interface OpenMessage {
     project: ArrayBuffer;
     direct?: boolean;
     assets?: {base: string; mirror?: string | null};
+    assetData?: Record<string, ArrayBuffer>;
     title: string;
     extensions: string[];
     show?: string;
@@ -63,7 +64,7 @@ export type HostMessage = OpenMessage |
     {type: 'title'; title: string} |
     {type: 'user'; user: EditorUser} |
     {type: 'project-id'; projectId: string} |
-    {type: 'collect'; id: number; have: string[]} |
+    {type: 'collect'; id: number; have: string[]; live?: boolean} |
     {type: 'answer'; id: number; value?: unknown; error?: string; granted: string[]};
 
 const COMMANDS_FOR_HOST = [
@@ -88,13 +89,21 @@ export const GAME_METHODS: readonly string[] = [
     'marketplace.purchase'
 ];
 
-export type GuestMessage = {type: 'opened'} |
+export type GuestMessage = {type: 'opened'; info?: string} |
     {type: 'failed'; message: string} |
+    {type: 'progress'} |
     {type: 'changed'} |
     {type: 'pressed'} |
     {type: 'state'; state: GuestState} |
     {type: 'command'; command: HostCommand} |
-    {type: 'project'; id: number; names: string[]; files: Record<string, unknown>; picture: string | null} |
+    {
+        type: 'project';
+        id: number;
+        names: string[];
+        files: Record<string, unknown>;
+        picture: string | null;
+        snapshot?: string;
+    } |
     {type: 'project-failed'; id: number; message: string} |
     {type: 'rotur'; request: RoturRequest};
 
@@ -180,6 +189,8 @@ export const readGuestMessage = (data: unknown): GuestMessage | null => {
     if (!isLoose(data)) return null;
     switch (data.type) {
     case 'opened':
+        return typeof data.info === 'string' ? {type: 'opened', info: data.info} : {type: 'opened'};
+    case 'progress':
     case 'changed':
     case 'pressed':
         return {type: data.type};
@@ -195,7 +206,8 @@ export const readGuestMessage = (data: unknown): GuestMessage | null => {
             id: data.id as number,
             names: data.names,
             files: data.files,
-            picture: readPicture(data.picture)
+            picture: readPicture(data.picture),
+            ...(typeof data.snapshot === 'string' ? {snapshot: data.snapshot} : {})
         } : null;
     case 'project-failed':
         return Number.isSafeInteger(data.id) ?
