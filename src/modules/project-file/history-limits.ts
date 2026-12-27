@@ -51,6 +51,7 @@ const PATH_COPIES = 4;
 const CONFIG = '.git/config';
 const SMALL_SETTINGS = /^\.git\/(?:HEAD|packed-refs|shallow|refs\/.*)$/;
 const LOOSE_OBJECT = /^\.git\/objects\/[0-9a-f]{2}\/[0-9a-f]{38}$/;
+const INSIDE_LOOSE_OBJECT = /^\.git\/objects\/[0-9a-f]{2}\/[0-9a-f]{38}\//;
 export const PACK_FOLDER = '.git/objects/pack/';
 const PACK_HEADER_BYTES = 12;
 const PAUSE_AFTER_MS = 40;
@@ -87,6 +88,7 @@ export interface ObjectCost {
 }
 interface Weight extends ObjectCost {
     size: number;
+    steps: number;
     links: number;
     limit: number;
 }
@@ -318,6 +320,7 @@ const weighPacks = async (
         work: limits.object,
         loose: 0,
         stored: 0,
+        steps: 0,
         links: 1,
         limit: limits.object
     };
@@ -364,11 +367,13 @@ const weighPacks = async (
                     most(({work}) => work),
                 loose: 0,
                 stored: 0,
+                steps: item.steps + most(({steps}) => steps),
                 links: 1 + most(({links}) => links),
                 limit: known.reduce((value, {limit}) => Math.min(value, limit), item.limit)
             };
             if (
                 weight.links > limits.chainLength || weight.work > limits.objectWork ||
+                weight.steps > limits.deltaSteps ||
                 Math.max(item.size, item.stored) > weight.limit
             ) throw historyTooLarge();
             weights.set(item, weight);
@@ -415,6 +420,7 @@ export const createHistoryCheck = (custom: Partial<HistoryLimits> = {}): History
     let weights = new Map<PackObject, Weight>();
     return {
         add: (path: string, data: Uint8Array): void => {
+            if (INSIDE_LOOSE_OBJECT.test(path)) throw historyDamaged();
             if (path.startsWith(PACK_FOLDER) && path.endsWith('.idx')) indexes.set(path.slice(0, -4), data);
             else if (path.startsWith(PACK_FOLDER) && path.endsWith('.pack')) packs.set(path.slice(0, -5), data);
             else if (LOOSE_OBJECT.test(path)) {

@@ -83,6 +83,18 @@ describe('loose objects', () => {
     });
 });
 
+test('nothing can be stored inside an object', () => {
+    const add = (path: string): boolean => {
+        createHistoryCheck().add(path, text('a'));
+        return true;
+    };
+    const object = `.git/objects/ab/${'c'.repeat(38)}`;
+    expect(() => add(`${object}/file`)).toThrow('damaged');
+    expect(() => add(`${object}/more/file`)).toThrow('damaged');
+    expect(add(`${object}c/file`)).toBe(true);
+    expect(add(object)).toBe(true);
+});
+
 test('settings with very long lines are refused', () => {
     const add = (path: string, value: string): boolean => {
         createHistoryCheck().add(path, text(value));
@@ -130,6 +142,15 @@ describe('packed objects', () => {
         expect(history.costOf(name(9))).toBeNull();
         await expect(check([file], {objectWork: works[1]})).rejects.toThrow(refused);
         await expect(check([file], {objectWork: works[2]})).resolves.toBe('accepted');
+    });
+
+    test('the changes of a whole chain are counted together', async () => {
+        const first = change(base.length, copy(100, 200, 12));
+        const second = change(first.length, copy(200, 200, 12));
+        const next = change(base.length + first.length, copy(100, 200, 12));
+        await expect(check([pack([base, first, second])], {deltaSteps: 23})).rejects.toThrow(refused);
+        await expect(check([pack([base, first, second])], {deltaSteps: 24})).resolves.toBe('accepted');
+        await expect(check([pack([base, first, next])], {deltaSteps: 12})).resolves.toBe('accepted');
     });
 
     test('the work of reading is counted before an object is read, and also when that fails', () => {

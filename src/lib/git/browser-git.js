@@ -336,12 +336,13 @@ const getFs = () => {
             }
         };
         const readLooseObject = async args => {
+            let data = null;
             try {
-                return await run('readFile', args);
-            } catch (error) {
-                await takeTurn();
-                throw error;
+                data = await run('readFile', args);
+            } finally {
+                if (!data) await takeTurn();
             }
+            return data;
         };
         next.promises = new Proxy(next.promises, {
             get: (target, property) => (typeof target[property] === 'function' ?
