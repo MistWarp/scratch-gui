@@ -60,7 +60,7 @@ beforeEach(async () => {
 });
 afterAll(() => require('fs').rmSync(getFs().root, {recursive: true, force: true}));
 
-test.each([{snapshotFiles: 2}, {snapshot: 14}])('history over %p is refused and the open project stays', async limits => {
+test.each([{snapshotFiles: 2}, {snapshot: 898}])('history over %p is refused and the open project stays', async limits => {
     await commit('one.txt', 'first');
     await commit('two.txt', 'second');
     const head = await commit('three.txt', 'third');
@@ -68,7 +68,7 @@ test.each([{snapshotFiles: 2}, {snapshot: 14}])('history over %p is refused and 
     Object.assign(mockLimits, limits);
     await expect(importMwp(saved)).rejects.toMatchObject({code: HISTORY_LIMIT_CODE});
     expect(await git.resolveRef({fs: getFs(), dir: REPO_DIR, ref: 'HEAD'})).toBe(head);
-    Object.assign(mockLimits, {snapshotFiles: 3, snapshot: 16});
+    Object.assign(mockLimits, {snapshotFiles: 3, snapshot: 899});
     await expect(importMwp(saved)).resolves.toMatchObject({head});
 });
 
@@ -113,6 +113,20 @@ test('the commit that opens is measured even when a tag shares the name of its b
     mockLimits.snapshotFiles = 1;
     await expect(importMwp(saved)).rejects.toMatchObject({code: HISTORY_LIMIT_CODE});
     await expect(importRepoFromSb3(project)).resolves.toBe(false);
+});
+
+test('the commit that opens is measured when the file of its branch is somewhere else', async () => {
+    const fs = getFs();
+    const first = await commit('one.txt', 'first');
+    const second = await commit('two.txt', 'second');
+    const zip = await JSZip.loadAsync(await bytes((await exportCurrentMwp({})).blob));
+    zip.remove('.git/refs/heads/main');
+    zip.file('.git/refs/heads/refs/heads/main', first);
+    zip.file('.git/refs/tags/main', second);
+    const saved = await zip.generateAsync({type: 'uint8array'});
+    mockLimits.snapshotFiles = 1;
+    await expect(importMwp(saved)).rejects.toMatchObject({code: HISTORY_LIMIT_CODE});
+    await expect(git.resolveRef({fs, dir: REPO_DIR, ref: 'HEAD'})).resolves.toBe(second);
 });
 
 test('embedded history with a damaged pack is left out', async () => {

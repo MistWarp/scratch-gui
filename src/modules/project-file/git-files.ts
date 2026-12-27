@@ -1,5 +1,5 @@
 import {MAX_MWP_FILES, type MwpArchive, isGitPath} from './archive';
-import {PACK_FOLDER, createFolderSize, createHistoryCheck} from './history-limits';
+import {MAX_HISTORY_PATH, PACK_FOLDER, createHistoryCheck, historyTooLarge, measureEntries} from './history-limits';
 import {createHistoryReader} from './history-objects';
 
 export type ReadBytes = (path: string) => Promise<Uint8Array>;
@@ -82,15 +82,17 @@ export const readCommittedFiles = async (
     // eslint-disable-next-line @typescript-eslint/no-deprecated
     const reader = createHistoryReader(oid => git.readObject({...repo, oid}), {costOf: history.costOf});
     let entries = 0;
-    const readTree = async (oid: string, folder: string, depth: number): Promise<void> => {
-        createFolderSize(depth);
-        for (const entry of await reader.read(oid, 'tree') ?? []) {
+    const readTree = async (oid: string, folder: string, depth: number, openBytes: number): Promise<void> => {
+        const found = await reader.read(oid, 'tree') ?? [];
+        const bytes = openBytes + measureEntries(found.map(({path}) => path), depth, openBytes);
+        for (const entry of found) {
             entries++;
             if (entries > MAX_MWP_FILES) throw new Error('MistWarp project has too many files');
             if (signal?.aborted) throw new Error('Cancelled');
             const path = `${folder}${entry.path}`;
+            if (path.length > MAX_HISTORY_PATH) throw historyTooLarge();
             if (entry.type === 'tree') {
-                await readTree(entry.oid, `${path}/`, depth + 1);
+                await readTree(entry.oid, `${path}/`, depth + 1, bytes);
             } else if (entry.type === 'blob') {
                 const blob = await reader.read(entry.oid, 'blob') ?? new Uint8Array();
                 countBytes(blob);
@@ -99,6 +101,6 @@ export const readCommittedFiles = async (
         }
     };
     const commit = await reader.read(await reader.findCommit(await git.resolveRef({...repo, ref: 'HEAD'})), 'commit');
-    if (commit) await readTree(commit.tree, '', 0);
+    if (commit) await readTree(commit.tree, '', 0, 0);
     return files;
 };

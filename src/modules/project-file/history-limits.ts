@@ -2,28 +2,48 @@ import {Inflate} from 'pako';
 import {HISTORY_LIMIT_CODE, MAX_MWP_UNCOMPRESSED_BYTES} from './archive';
 
 const MEGABYTE = 1024 * 1024;
+export const MAX_HISTORY_PATH = 4096;
 const LIMITS = {
     object: MAX_MWP_UNCOMPRESSED_BYTES,
-    record: 32 * MEGABYTE,
+    folder: 16 * MEGABYTE,
+    record: MEGABYTE,
+    index: 16 * MEGABYTE,
     settings: 64 * MEGABYTE,
-    work: 65536 * MEGABYTE,
-    chainLength: 4096,
+    work: 16384 * MEGABYTE,
+    objectWork: 4096 * MEGABYTE,
+    chainLength: 1024,
     pack: 8192 * MEGABYTE,
-    packObjects: 1000000,
+    packs: 1000,
+    packObjects: 300000,
+    baseSearches: 1000000,
     deltaSteps: 2000000,
+    looseObjects: 100000,
+    commits: 200000,
+    parents: 256,
+    branches: 500,
     folders: 256,
+    path: MAX_HISTORY_PATH,
+    openFolders: 64 * MEGABYTE,
     snapshotFiles: 100000,
     snapshot: 1024 * MEGABYTE
 };
 export type HistoryLimits = typeof LIMITS;
 
 const MAX_DEFLATE_GROWTH = 1040;
+const LINK_BYTES = 4096;
+const LINK_WORK = 16384;
+const STEP_WORK = 64;
+const READ_WORK = 16384;
+const ENTRY_BYTES = 256;
+const PATH_COPIES = 4;
+const SMALL_SETTINGS = /^\.git\/(?:HEAD|config|packed-refs|shallow|refs\/.*)$/;
 const LOOSE_OBJECT = /^\.git\/objects\/[0-9a-f]{2}\/[0-9a-f]{38}$/;
 export const PACK_FOLDER = '.git/objects/pack/';
 const PACK_HEADER_BYTES = 12;
 const PAUSE_AFTER_MS = 40;
 const INDEX_START = 0xff744f63;
-const BLOB = 3;
+const COMMIT = 1;
+const FOLDER = 2;
 const TAG = 4;
 const OFFSET_DELTA = 6;
 const NAMED_DELTA = 7;
@@ -36,8 +56,9 @@ export const historyDamaged = (): Error => new Error('The history of this projec
 interface PackObject {
     stored: number;
     size: number;
+    steps: number;
     base: number | string | null;
-    blob: boolean;
+    limit: number;
 }
 interface PackIndex {
     pack: Uint8Array;
@@ -48,14 +69,22 @@ interface PackIndex {
 export interface ObjectCost {
     peak: number;
     work: number;
+    loose: number;
 }
 interface Weight extends ObjectCost {
     size: number;
     links: number;
-    blob: boolean;
+    limit: number;
+}
+interface FoundObject {
+    index: PackIndex;
+    item: PackObject;
 }
 
-const hex = (byte: number): string => byte.toString(16).padStart(2, '0');
+const HEX = Array.from({length: 256}, (_, byte) => byte.toString(16).padStart(2, '0'));
+const readName = (data: Uint8Array, start: number): string => (
+    Array.from(data.subarray(start, start + 20), byte => HEX[byte]).join('')
+);
 
 const inflateThrough = (data: Uint8Array, read: (chunk: Uint8Array) => boolean): void => {
     const stopped = new Error('Read enough');
@@ -71,7 +100,7 @@ const inflateThrough = (data: Uint8Array, read: (chunk: Uint8Array) => boolean):
 };
 
 const checkLooseObject = (data: Uint8Array, limits: HistoryLimits): void => {
-    if (data.byteLength * MAX_DEFLATE_GROWTH <= limits.record) return;
+    if (data.byteLength * MAX_DEFLATE_GROWTH <= Math.min(limits.record, limits.folder)) return;
     const blobFits = data.byteLength * MAX_DEFLATE_GROWTH <= limits.object;
     let size = 0;
     let limit = 0;
@@ -79,7 +108,9 @@ const checkLooseObject = (data: Uint8Array, limits: HistoryLimits): void => {
         if (!size) {
             const isBlob = chunk[0] === 0x62;
             if (isBlob && blobFits) return false;
-            limit = isBlob ? limits.object : limits.record;
+            const isFolder = chunk[0] === 0x74 && chunk[1] === 0x72;
+            if (isBlob) limit = limits.object;
+            else limit = isFolder ? limits.folder : limits.record;
         }
         size += chunk.byteLength;
         if (size > limit) throw historyTooLarge();
@@ -87,11 +118,26 @@ const checkLooseObject = (data: Uint8Array, limits: HistoryLimits): void => {
     });
 };
 
-const pause = (): Promise<void> => new Promise(resolve => {
-    setTimeout(resolve, 0);
-});
+export const createPause = (): () => Promise<void> => {
+    let started = Date.now();
+    return () => {
+        if (Date.now() - started <= PAUSE_AFTER_MS) return Promise.resolve();
+        return new Promise(resolve => {
+            setTimeout(() => {
+                started = Date.now();
+                resolve();
+            }, 0);
+        });
+    };
+};
 
-const createDeltaReader = (limits: HistoryLimits) => {
+interface DeltaReader {
+    read: (chunk: Uint8Array) => void;
+    target: () => number;
+    steps: () => number;
+}
+
+const createDeltaReader = (limits: HistoryLimits): DeltaReader => {
     let header = 0;
     let shift = 0;
     let target = 0;
@@ -126,27 +172,32 @@ const createDeltaReader = (limits: HistoryLimits) => {
                 }
             }
         },
-        target: () => target
+        target: () => target,
+        steps: () => steps
     };
 };
 
-const readIndex = (index: Uint8Array, limits: HistoryLimits): {named: Map<string, number>; starts: Set<number>} => {
+const countNames = (index: Uint8Array): number => {
+    const view = new DataView(index.buffer, index.byteOffset, index.byteLength);
+    if (index.byteLength < 1032 || view.getUint32(0) !== INDEX_START) return 0;
+    const count = view.getUint32(1028);
+    if (index.byteLength < 1032 + (count * 28)) throw historyDamaged();
+    return count;
+};
+
+const readIndex = async (
+    index: Uint8Array, count: number, pause: () => Promise<void>
+): Promise<{named: Map<string, number>; starts: Set<number>}> => {
     const view = new DataView(index.buffer, index.byteOffset, index.byteLength);
     const named = new Map<string, number>();
     const starts = new Set<number>();
-    if (index.byteLength < 1032 || view.getUint32(0) !== INDEX_START) return {named, starts};
-    const count = view.getUint32(1028);
-    if (count > limits.packObjects) throw historyTooLarge();
-    if (index.byteLength < 1032 + (count * 28)) throw historyDamaged();
     for (let item = 0; item < count; item++) {
-        let name = '';
-        for (let byte = 0; byte < 20; byte++) {
-            name += hex(index[1032 + (item * 20) + byte] ?? 0);
-        }
+        if (item % 1024 === 0) await pause();
         const start = view.getUint32(1032 + (count * 24) + (item * 4));
-        named.set(name, start);
+        named.set(readName(index, 1032 + (item * 20)), start);
         starts.add(start);
     }
+    if (named.size !== count || starts.size !== count) throw historyDamaged();
     return {named, starts};
 };
 
@@ -175,11 +226,12 @@ const readPackObject = (
         base = start - distance;
         if (base < 0 || base >= start) throw historyDamaged();
     } else if (type === NAMED_DELTA) {
-        base = '';
-        for (let index = 0; index < 20; index++) base += hex(next());
+        if (position + 20 > pack.byteLength) throw historyDamaged();
+        base = readName(pack, position);
+        position += 20;
     }
     const delta = base === null ? null : createDeltaReader(limits);
-    const limit = delta || type === BLOB ? limits.object : limits.record;
+    const limit = {[FOLDER]: limits.folder, [TAG]: limits.record, [COMMIT]: limits.record}[type] ?? limits.object;
     let size = 0;
     inflateThrough(pack.subarray(position), chunk => {
         size += chunk.byteLength;
@@ -188,29 +240,51 @@ const readPackObject = (
         delta?.read(chunk);
         return true;
     });
-    return {stored: size, size: delta?.target() ?? size, base, blob: type === BLOB};
+    return {stored: size, size: delta?.target() ?? size, steps: delta?.steps() ?? 0, base, limit};
 };
 
-const weighPacks = (packs: PackIndex[], limits: HistoryLimits): Map<PackObject, Weight> => {
+const findOwners = (packs: PackIndex[]): Map<string, PackIndex[]> => {
+    const owners = new Map<string, PackIndex[]>();
+    for (const index of packs) {
+        for (const name of index.named.keys()) {
+            const known = owners.get(name);
+            if (known) known.push(index);
+            else owners.set(name, [index]);
+        }
+    }
+    return owners;
+};
+
+const findObject = (index: PackIndex, name: string): FoundObject[] => {
+    const item = index.objects.get(index.named.get(name) ?? -1);
+    return item ? [{index, item}] : [];
+};
+
+const weighPacks = async (
+    packs: PackIndex[], owners: Map<string, PackIndex[]>, limits: HistoryLimits, pause: () => Promise<void>
+): Promise<Map<PackObject, Weight>> => {
     const weights = new Map<PackObject, Weight>();
     const outside: Weight = {
-        size: limits.object, peak: limits.object, work: limits.object, links: 1, blob: false
+        size: limits.object, peak: limits.object, work: limits.object, loose: 0, links: 1, limit: limits.object
     };
-    const basesOf = (index: PackIndex, {base}: PackObject): {index: PackIndex; item: PackObject}[] => {
+    let searches = 0;
+    const basesOf = (index: PackIndex, {base}: PackObject): FoundObject[] => {
         if (typeof base === 'number') {
             const item = index.objects.get(base);
             if (!item) throw historyDamaged();
             return [{index, item}];
         }
         if (base === null) return [];
-        const owners = index.named.has(base) ? [index] : packs.filter(({named}) => named.has(base));
-        return owners.map(owner => ({
-            index: owner, item: owner.objects.get(owner.named.get(base) ?? -1)
-        })).filter((found): found is {index: PackIndex; item: PackObject} => Boolean(found.item));
+        if (index.named.has(base)) return findObject(index, base);
+        const others = owners.get(base) ?? [];
+        searches += others.length;
+        if (searches > limits.baseSearches) throw historyTooLarge();
+        return others.flatMap(owner => findObject(owner, base));
     };
-    for (const start of packs.flatMap(index => Array.from(index.objects.values(), item => ({index, item})))) {
+    const weigh = async (start: FoundObject): Promise<void> => {
         const pending = [start];
         while (pending.length) {
+            await pause();
             if (pending.length > limits.chainLength) throw historyTooLarge();
             const {index, item} = pending[pending.length - 1] ?? start;
             const bases = weights.has(item) ? [] : basesOf(index, item);
@@ -223,19 +297,30 @@ const weighPacks = (packs: PackIndex[], limits: HistoryLimits): Map<PackObject, 
             if (weights.has(item)) continue;
             const known = bases.map(base => weights.get(base.item) ?? outside);
             if (typeof item.base === 'string' && !index.named.has(item.base)) known.push(outside);
+            const most = (read: (weight: Weight) => number): number => known.reduce(
+                (value, weight) => Math.max(value, read(weight)), 0
+            );
             const weight = {
                 size: item.size,
-                peak: Math.max(
+                peak: LINK_BYTES + Math.max(
                     item.base === null ? item.size : 0,
-                    ...known.map(({peak, size}) => Math.max(peak, size + item.stored + item.size))
+                    most(({peak, size}) => Math.max(peak, size + item.stored + item.size))
                 ),
-                work: item.stored + item.size + Math.max(0, ...known.map(({work}) => work)),
-                links: 1 + Math.max(0, ...known.map(({links}) => links)),
-                blob: item.base === null ? item.blob : known.every(({blob}) => blob)
+                work: LINK_WORK + item.stored + item.size + (item.steps * STEP_WORK) + most(({work}) => work),
+                loose: 0,
+                links: 1 + most(({links}) => links),
+                limit: known.reduce((value, {limit}) => Math.min(value, limit), item.limit)
             };
-            if (weight.links > limits.chainLength) throw historyTooLarge();
-            if (!weight.blob && Math.max(item.size, item.stored) > limits.record) throw historyTooLarge();
+            if (
+                weight.links > limits.chainLength || weight.work > limits.objectWork ||
+                Math.max(item.size, item.stored) > weight.limit
+            ) throw historyTooLarge();
             weights.set(item, weight);
+        }
+    };
+    for (const index of packs) {
+        for (const item of index.objects.values()) {
+            if (!weights.has(item)) await weigh({index, item});
         }
     }
     return weights;
@@ -247,12 +332,17 @@ export interface HistoryCheck {
     costOf: (oid: string) => ObjectCost | null;
 }
 
+const settingsLimit = (path: string, limits: HistoryLimits): number => {
+    if (SMALL_SETTINGS.test(path)) return limits.record;
+    return path === '.git/index' ? limits.index : limits.settings;
+};
+
 export const createHistoryCheck = (custom: Partial<HistoryLimits> = {}): HistoryCheck => {
     const limits = {...LIMITS, ...custom};
     const indexes = new Map<string, Uint8Array>();
     const packs = new Map<string, Uint8Array>();
     const loose = new Map<string, number>();
-    let checked: PackIndex[] = [];
+    let owners = new Map<string, PackIndex[]>();
     let weights = new Map<PackObject, Weight>();
     return {
         add: (path: string, data: Uint8Array): void => {
@@ -262,42 +352,43 @@ export const createHistoryCheck = (custom: Partial<HistoryLimits> = {}): History
                 checkLooseObject(data, limits);
                 loose.set(
                     path.slice('.git/objects/'.length).replace('/', ''),
-                    Math.min(data.byteLength * MAX_DEFLATE_GROWTH, limits.record)
+                    Math.min(data.byteLength * MAX_DEFLATE_GROWTH, limits.object)
                 );
-            } else if (data.byteLength > limits.settings) throw historyTooLarge();
+                if (loose.size > limits.looseObjects) throw historyTooLarge();
+            } else if (data.byteLength > settingsLimit(path, limits)) throw historyTooLarge();
         },
         finish: async (): Promise<void> => {
+            const pause = createPause();
             let left = limits.pack;
             const spend = (bytes: number): void => {
                 left -= bytes;
                 if (left < 0) throw historyTooLarge();
             };
-            checked = Array.from(indexes, ([name, data]): PackIndex => ({
-                pack: packs.get(name) ?? new Uint8Array(), ...readIndex(data, limits), objects: new Map()
-            })).filter(({pack}) => pack.byteLength);
-            let started = Date.now();
-            for (const {pack, starts, objects} of checked) {
-                for (const start of starts) {
-                    if (Date.now() - started > PAUSE_AFTER_MS) {
-                        await pause();
-                        started = Date.now();
-                    }
-                    objects.set(start, readPackObject(pack, start, limits, spend));
+            if (indexes.size > limits.packs) throw historyTooLarge();
+            const counts = Array.from(indexes, ([name, data]) => ({name, data, count: countNames(data)}));
+            if (counts.reduce((total, {count}) => total + count, 0) > limits.packObjects) throw historyTooLarge();
+            const checked: PackIndex[] = [];
+            for (const {name, data, count} of counts) {
+                const pack = packs.get(name);
+                if (!pack?.byteLength) continue;
+                const index = {pack, ...await readIndex(data, count, pause), objects: new Map<number, PackObject>()};
+                for (const start of index.starts) {
+                    await pause();
+                    index.objects.set(start, readPackObject(pack, start, limits, spend));
                 }
+                checked.push(index);
             }
-            weights = weighPacks(checked, limits);
+            owners = findOwners(checked);
+            weights = await weighPacks(checked, owners, limits, pause);
         },
         costOf: (oid: string): ObjectCost | null => {
-            const found = checked.flatMap(({named, objects}) => {
-                const item = objects.get(named.get(oid) ?? -1);
-                return item ? weights.get(item) ?? [] : [];
-            });
+            const found = (owners.get(oid) ?? []).flatMap(index => findObject(index, oid))
+                .flatMap(({item}) => weights.get(item) ?? []);
             const outside = loose.get(oid) ?? 0;
             if (!found.length && !outside) return null;
-            return {
-                peak: Math.max(0, ...found.map(({peak}) => peak)),
-                work: Math.max(outside, ...found.map(({work}) => work))
-            };
+            return found.reduce((cost, {peak, work}) => ({
+                ...cost, peak: Math.max(cost.peak, peak), work: Math.max(cost.work, work)
+            }), {peak: 0, work: 0, loose: outside});
         }
     };
 };
@@ -305,35 +396,93 @@ export const createHistoryCheck = (custom: Partial<HistoryLimits> = {}): History
 export interface FolderSize {
     files: number;
     bytes: number;
+    work: number;
     folders: number;
+    path: number;
 }
 
-export const createFolderSize = (
-    depth = 0, custom: Partial<HistoryLimits> = {}
-): {size: FolderSize; add: (entry: Partial<FolderSize>) => void} => {
+export const measureEntries = (
+    names: string[], depth: number, openBytes: number, custom: Partial<HistoryLimits> = {}
+): number => {
     const limits = {...LIMITS, ...custom};
-    if (depth > limits.folders) throw historyTooLarge();
-    const size: FolderSize = {files: 0, bytes: 0, folders: 1};
+    if (depth > limits.folders || names.length > limits.snapshotFiles) throw historyTooLarge();
+    let bytes = 0;
+    for (const name of names) {
+        if (name.length > limits.path) throw historyTooLarge();
+        bytes += ENTRY_BYTES + name.length;
+    }
+    if (openBytes + bytes > limits.openFolders) throw historyTooLarge();
+    return bytes;
+};
+
+export const createFolderSize = (
+    own: Partial<ObjectCost> = {}, custom: Partial<HistoryLimits> = {}
+): {size: FolderSize; add: (name: string, entry: Partial<FolderSize>) => void} => {
+    const limits = {...LIMITS, ...custom};
+    const size: FolderSize = {files: 0, bytes: own.peak ?? 0, work: own.work ?? 0, folders: 1, path: 0};
     return {
         size,
-        add: (entry: Partial<FolderSize>): void => {
-            size.files += 1 + (entry.files ?? 0);
-            size.bytes += entry.bytes ?? 0;
+        add: (name: string, entry: Partial<FolderSize>): void => {
+            const files = 1 + (entry.files ?? 0);
+            size.files += files;
+            size.bytes += (entry.bytes ?? 0) + (name.length * files * PATH_COPIES);
+            size.work += entry.work ?? 0;
             size.folders = Math.max(size.folders, 1 + (entry.folders ?? 0));
+            size.path = Math.max(size.path, name.length + 1 + (entry.path ?? 0));
             if (
-                size.files > limits.snapshotFiles || size.bytes > limits.snapshot || size.folders > limits.folders
+                size.files > limits.snapshotFiles || size.bytes > limits.snapshot || size.work > limits.work ||
+                size.folders > limits.folders || size.path > limits.path
             ) throw historyTooLarge();
         }
     };
 };
 
-export const createWorkLimit = (
-    custom: Partial<HistoryLimits> = {}
-): (cost: ObjectCost | null | undefined, object: unknown) => void => {
+export interface WorkLimit {
+    before: (cost: ObjectCost | null | undefined) => void;
+    after: (cost: ObjectCost | null | undefined, object?: unknown) => void;
+}
+
+export const createWorkLimit = (custom: Partial<HistoryLimits> = {}): WorkLimit => {
     let left = {...LIMITS, ...custom}.work;
-    return (cost: ObjectCost | null | undefined, object: unknown): void => {
-        const size = object instanceof Uint8Array ? object.byteLength : 0;
-        left -= cost?.peak || !size ? cost?.work ?? 0 : size;
+    const spend = (work: number): void => {
+        left -= work;
         if (left < 0) throw historyTooLarge();
     };
+    return {
+        before: cost => {
+            spend(READ_WORK + (cost?.work ?? 0));
+        },
+        after: (cost, object) => {
+            if (object instanceof Uint8Array) spend(cost?.work ? 0 : object.byteLength);
+            else spend(typeof object === 'undefined' ? cost?.loose ?? 0 : 0);
+        }
+    };
+};
+
+export interface CommitList {
+    add: (found: string[]) => void;
+    next: () => string | undefined;
+}
+
+export const createCommitList = (custom: Partial<HistoryLimits> = {}): CommitList => {
+    const limits = {...LIMITS, ...custom};
+    const known = new Set<string>();
+    const pending: string[] = [];
+    return {
+        add: (found: string[]): void => {
+            if (found.length > limits.parents) throw historyTooLarge();
+            for (const oid of found) {
+                if (known.has(oid)) continue;
+                const own = Array.from(oid).join('');
+                known.add(own);
+                pending.push(own);
+            }
+            if (known.size > limits.commits) throw historyTooLarge();
+        },
+        next: () => pending.pop()
+    };
+};
+
+export const checkBranchCount = (count: number, custom: Partial<HistoryLimits> = {}): void => {
+    if (count > {...LIMITS, ...custom}.branches) throw historyTooLarge();
 };

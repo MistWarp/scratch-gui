@@ -25,7 +25,8 @@ import {
 } from '../../modules/project-history';
 import {GIT_DATABASE} from '../../modules/project-data';
 import {
-    HISTORY_LIMIT_CODE, MAX_MWP_UNCOMPRESSED_BYTES, createHistoryCheck, createHistoryMeasure, readEntry
+    HISTORY_LIMIT_CODE, MAX_MWP_UNCOMPRESSED_BYTES, checkBranchCount, createHistoryCheck, createHistoryMeasure,
+    readEntry
 } from '../../modules/project-file';
 import {keepingCloudIdentity} from '../../modules/cloud-server';
 import {projectSession} from '../../modules/project-session';
@@ -1287,8 +1288,11 @@ const measureRepoHistory = async (dir, {heads = null, keepIncomplete = false, co
         for (const head of heads) await measure.add(head);
         return;
     }
-    const branches = await git.listBranches({fs, dir});
-    for (const ref of ['HEAD', ...branches.flatMap(name => [`refs/heads/${name}`, name])]) {
+    const branches = new Set(await git.listBranches({fs, dir}));
+    const current = await git.currentBranch({fs, dir}).catch(() => null);
+    if (current) branches.add(current);
+    checkBranchCount(branches.size);
+    for (const ref of ['HEAD', ...Array.from(branches).flatMap(name => [`refs/heads/${name}`, name])]) {
         const head = await git.resolveRef({fs, dir, ref}).catch(error => {
             if (keepIncomplete) return '';
             throw error;

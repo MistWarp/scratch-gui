@@ -1,6 +1,7 @@
 import {HISTORY_LIMIT_CODE} from './archive';
 import {
-    createFolderSize, createWorkLimit, historyDamaged, historyTooLarge, type FolderSize, type ObjectCost
+    createCommitList, createFolderSize, createPause, createWorkLimit, historyDamaged, historyTooLarge, measureEntries,
+    type FolderSize, type ObjectCost
 } from './history-limits';
 
 const OBJECT_NAME = /^[0-9a-f]{40}$/;
@@ -31,14 +32,19 @@ export interface HistoryReader {
 export const createHistoryReader = (
     readStored: ReadStored, {keepIncomplete = false, costOf}: HistoryOptions = {}
 ): HistoryReader => {
-    const spend = createWorkLimit();
+    const limit = createWorkLimit();
+    const pause = createPause();
     const load = async (oid: string): Promise<StoredObject | null> => {
         if (!OBJECT_NAME.test(oid)) throw historyDamaged();
+        const cost = costOf?.(oid);
+        limit.before(cost);
+        await pause();
         try {
             const stored = await readStored(oid);
-            spend(costOf?.(oid), stored.object);
+            limit.after(cost, stored.object);
             return stored;
         } catch (error) {
+            limit.after(cost);
             if (keepIncomplete && (error as {code?: string}).code !== HISTORY_LIMIT_CODE) return null;
             throw error;
         }
@@ -72,7 +78,7 @@ export const createHistoryMeasure = (
     readStored: ReadStored, options: HistoryOptions = {}
 ): HistoryMeasure => {
     const reader = createHistoryReader(readStored, options);
-    const commits = new Set<string>();
+    const commits = createCommitList();
     const files = new Map<string, Partial<FolderSize>>();
     const folders = new Map<string, FolderSize>();
     const open = new Set<string>();
@@ -80,19 +86,25 @@ export const createHistoryMeasure = (
         const known = files.get(oid);
         if (known) return known;
         const blob = await reader.read(oid, 'blob');
-        const size = {bytes: blob ? Math.max(blob.byteLength, options.costOf?.(oid)?.peak ?? 0) : 0};
+        const bytes = blob?.byteLength ?? 0;
+        const cost = options.costOf?.(oid);
+        const size = {bytes: Math.max(bytes, cost?.peak ?? 0), work: Math.max(bytes, cost?.work ?? 0)};
         files.set(oid, size);
         return size;
     };
-    const measureFolder = async (oid: string, depth: number): Promise<FolderSize> => {
+    const measureFolder = async (oid: string, depth: number, openBytes: number): Promise<FolderSize> => {
         const known = folders.get(oid);
         if (known) return known;
         if (open.has(oid)) throw historyTooLarge();
         open.add(oid);
-        const folder = createFolderSize(depth);
-        for (const entry of await reader.read(oid, 'tree') ?? []) {
-            if (entry.type === 'tree') folder.add(await measureFolder(entry.oid, depth + 1));
-            else folder.add(await measureFile(entry.oid));
+        const entries = await reader.read(oid, 'tree') ?? [];
+        const bytes = measureEntries(entries.map(({path}) => path), depth, openBytes);
+        const cost = options.costOf?.(oid);
+        const folder = createFolderSize({peak: Math.max(bytes, cost?.peak ?? 0), work: cost?.work ?? 0});
+        for (const entry of entries) {
+            folder.add(entry.path, entry.type === 'tree' ?
+                await measureFolder(entry.oid, depth + 1, openBytes + bytes) :
+                await measureFile(entry.oid));
         }
         open.delete(oid);
         folders.set(oid, folder.size);
@@ -100,15 +112,12 @@ export const createHistoryMeasure = (
     };
     return {
         add: async start => {
-            const pending = [await reader.findCommit(start)];
-            while (pending.length) {
-                const oid = pending.pop();
-                if (!oid || commits.has(oid)) continue;
-                commits.add(oid);
-                const commit = await reader.read(oid, 'commit');
+            commits.add([await reader.findCommit(start)]);
+            for (let oid = commits.next(); typeof oid === 'string'; oid = commits.next()) {
+                const commit = oid && await reader.read(oid, 'commit');
                 if (!commit) continue;
-                await measureFolder(commit.tree, 0);
-                for (const parent of commit.parent ?? []) pending.push(parent);
+                await measureFolder(Array.from(commit.tree).join(''), 0, 0);
+                commits.add(commit.parent ?? []);
             }
         }
     };
