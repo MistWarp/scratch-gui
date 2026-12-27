@@ -32,7 +32,8 @@ import {
 import {metaFromSavedCloud} from '../../modules/cloud-server';
 import {
     MAX_MWP_UNCOMPRESSED_BYTES, MWP_COMPACT_VERSION, MWP_FORMAT, MWP_MANIFEST, MWP_VERSION, NO_LIMITS,
-    checkHistoryPaths, createHistoryCheck, isMwpArchive, isTooLarge, loadMwp, openAnySize, readEntry, safeArchivePath
+    checkHistoryPaths, confirmLeavingHistory, createHistoryCheck, isMwpArchive, isTooLarge, loadMwp, openAnySize,
+    readEntry, safeArchivePath
 } from '../../modules/project-file';
 import {buildWorktreeDelta, validBranchName} from '../../modules/project-history';
 import {getMistWarpAuthor} from '../rotur/identity.js';
@@ -91,8 +92,8 @@ const removeDiffDirectory = async (pfs, path) => {
 };
 
 const unpackMwp = async (input, destinationDir, anySize) => {
-    const {zip, manifest, paths: stored, derived} = await loadMwp(input, {anySize});
-    const paths = checkHistoryPaths(stored, manifest.branch);
+    const {zip, manifest, paths, derived} = await loadMwp(input, {anySize});
+    const moved = checkHistoryPaths(paths, manifest.branch);
     const limits = anySize ? NO_LIMITS : {};
     const fs = getFs();
     const pfs = fs.promises;
@@ -111,7 +112,7 @@ const unpackMwp = async (input, destinationDir, anySize) => {
             const data = await readEntry(zip.files[path], left);
             left -= data.byteLength;
             if (path.startsWith('.git/')) history.add(path, data);
-            const destination = `${staging}/${path}`;
+            const destination = `${staging}/${moved.get(path) ?? path}`;
             await ensureParentDir(pfs, destination);
             await pfs.writeFile(destination, data);
         }
@@ -207,7 +208,8 @@ const addMwpHistory = async (input, ref, requestedHead, anySize) => {
     const limits = anySize ? NO_LIMITS : {};
     const fs = getFs();
     const pfs = fs.promises;
-    const objectPaths = checkHistoryPaths(paths.filter(path => path.startsWith('.git/objects/')));
+    const objectPaths = paths.filter(path => path.startsWith('.git/objects/'));
+    checkHistoryPaths(objectPaths);
     const history = createHistoryCheck(limits);
     const objects = new Map();
     let left = anySize ? Infinity : MAX_MWP_UNCOMPRESSED_BYTES;
@@ -290,6 +292,17 @@ const shallowRepoMeta = async ({dir, branch, head, baseHead, baseHistory}) => {
     };
 };
 
+const readingHistory = async read => {
+    try {
+        return await read();
+    } catch (error) {
+        if (error.code === 'history_diverged' || error instanceof DOMException) throw error;
+        throw Object.assign(new Error('A file is missing from the local history.'), {
+            code: 'history_unavailable', cause: error
+        });
+    }
+};
+
 const currentRepoMeta = async ({dir, baseHead = '', baseHistory = null}) => {
     const fs = getFs();
     const branch = await git.currentBranch({fs, dir, fullname: false});
@@ -297,7 +310,7 @@ const currentRepoMeta = async ({dir, baseHead = '', baseHistory = null}) => {
         throw Object.assign(new Error('Choose a branch in Project history before saving.'), {code: 'history_diverged'});
     }
     const head = await git.resolveRef({fs, dir, ref: 'HEAD'});
-    if (baseHead) return shallowRepoMeta({dir, branch, head, baseHead, baseHistory});
+    if (baseHead || dir !== REPO_DIR) return shallowRepoMeta({dir, branch, head, baseHead, baseHistory});
     const log = await readLog({dir, ref: `refs/heads/${branch}`, depth: 50});
     const rawGraph = await computeCommitGraph({depth: 100});
     const graph = {
@@ -320,36 +333,45 @@ const currentRepoMeta = async ({dir, baseHead = '', baseHistory = null}) => {
     };
 };
 
-const exportCurrentMwp = async (metadata, {
-    baseHead = '', includeWorktree = false, assumeBaseKnown = false, baseHistory = null, knownBaseHeads = [],
-    worktreeAssetRefs = null, compact = false, cloud = false, completeRefs = false, savedCloud = null, dir = REPO_DIR
-} = {}) => {
+const collectHistory = async ({
+    dir, cloud, baseHead, assumeBaseKnown, baseHistory, knownBaseHeads
+}) => {
     const repo = await currentRepoMeta({
         dir,
         baseHead: assumeBaseKnown ? baseHead : '',
         baseHistory
     });
     const delta = Boolean(baseHead);
-    const includeObjectOids = delta || cloud ? new Set() : null;
     const fs = getFs();
-    const branches = await git.listBranches({fs, dir});
-    const heads = await Promise.all(branches.map(branch => git.resolveRef({fs, dir, ref: `refs/heads/${branch}`})));
+    const branches = new Set([...await git.listBranches({fs, dir}), repo.branch]);
+    const heads = new Map();
+    for (const branch of branches) heads.set(branch, await git.resolveRef({fs, dir, ref: `refs/heads/${branch}`}));
     const savedHeads = new Set([baseHead, ...knownBaseHeads].filter(Boolean));
-    const reuseHistory = cloud && delta && heads.every(oid => savedHeads.has(oid));
+    const reuseHistory = cloud && delta && Array.from(heads.values()).every(oid => savedHeads.has(oid));
     const known = assumeBaseKnown || reuseHistory ? savedHeads :
         (delta ? await collectExportableObjectOids(baseHead) : new Set());
-    for (const head of heads) {
+    const requiredObjects = new Set();
+    for (const head of heads.values()) {
         if (known.has(head)) continue;
         const objects = dir === REPO_DIR ?
-            (delta ? await collectExportableObjectOids(head, known) : await collectExportableObjectOids(head)) :
+            await collectExportableObjectOids(head, known) :
             await collectReachableObjectOids(head, known, dir, {verifyBlobs: false});
-        if (includeObjectOids) {
-            for (const oid of objects) {
-                includeObjectOids.add(oid);
-                known.add(oid);
-            }
+        for (const oid of objects) {
+            requiredObjects.add(oid);
+            known.add(oid);
         }
     }
+    return {repo, heads, requiredObjects};
+};
+
+const exportCurrentMwp = async (metadata, {
+    baseHead = '', includeWorktree = false, assumeBaseKnown = false, baseHistory = null, knownBaseHeads = [],
+    worktreeAssetRefs = null, compact = false, cloud = false, completeRefs = false, savedCloud = null, dir = REPO_DIR
+} = {}) => {
+    const delta = Boolean(baseHead);
+    const {repo, heads, requiredObjects} = await readingHistory(() => collectHistory({
+        dir, cloud, baseHead, assumeBaseKnown, baseHistory, knownBaseHeads
+    }));
     const referencedAssets = {};
     const report = {omittedBlobs: 0};
     const zip = await buildRepoZip({
@@ -357,11 +379,13 @@ const exportCurrentMwp = async (metadata, {
         cloud,
         includeGitDir: true,
         includeWorktree,
-        includeObjectOids,
+        includeObjectOids: delta || cloud ? requiredObjects : null,
         worktreeAssetRefs: delta && includeWorktree ? worktreeAssetRefs : null,
         referencedAssets,
         omitWorktreeBlobs: compact && !delta,
-        report
+        report,
+        heads,
+        requiredObjects
     });
     if (cloud && assumeBaseKnown) zip.remove('.git/config');
     const manifest = {
@@ -400,7 +424,7 @@ const packageMwp = async ({
     vm, sb3Files, projectId, remixParent, baseCommit, remoteHead, branch = 'main', additionalParents = [],
     message = 'Save project', commitChanges = true, requireChanges = false, baseHistory = null,
     referenceStoredAssets = false, allowLoss = true, compact = false, cloud = false, completeRefs = false,
-    dir = REPO_DIR, onRollback, savedHeads = [], savedCloud = null
+    dir = REPO_DIR, onRollback, savedHeads = [], savedCloud = null, leaveHistory = false
 }) => {
     // Cloud history records the Rotur account. A save to the user's computer
     // uploads nothing, so it falls back to the local author when signed out.
@@ -412,7 +436,7 @@ const packageMwp = async ({
     let shallowBase = dir !== REPO_DIR && Boolean(remoteHead);
     let includeWorktree = !commitChanges;
     if (!(await repoExists(dir))) {
-        if (remixParent && !remoteHead) {
+        if (remixParent && !remoteHead && !leaveHistory) {
             throw new Error('Remix history is unavailable; reload its inherited history before saving');
         }
         const restore = onRollback && dir === REPO_DIR ? await createRepoBackup() : null;
@@ -530,10 +554,34 @@ const prepareMwp = async (options = {}) => {
     return packageMwp(options);
 };
 
+const packageWithoutHistory = async options => {
+    const branch = await git.currentBranch({fs: getFs(), dir: REPO_DIR, fullname: false}).catch(() => '');
+    const dir = `${REPO_DIR}-save-${Date.now()}`;
+    try {
+        const result = await packageMwp({
+            ...options,
+            dir,
+            branch: validBranchName(branch) ? branch : 'main',
+            baseCommit: null,
+            savedHeads: [],
+            onRollback: null,
+            leaveHistory: true
+        });
+        return {...result, shallow: true, withoutHistory: true};
+    } finally {
+        await removeDiffDirectory(getFs().promises, dir);
+    }
+};
+
 const createMwp = async options => {
     try {
         return await prepareMwp(options);
     } catch (error) {
+        if (error.code === 'history_unavailable' && !options?.remoteHead && (options?.vm || options?.sb3Files)) {
+            const leave = await confirmLeavingHistory();
+            if (leave) return packageWithoutHistory(options);
+            if (leave === false) throw Object.assign(error, {name: 'AbortError'});
+        }
         if (options?.cloud && ['NotFoundError', 'ENOENT', 'ReadObjectFail'].includes(error.code)) {
             throw Object.assign(new Error('A file is missing from the local history.'), {
                 code: 'history_unavailable', cause: error

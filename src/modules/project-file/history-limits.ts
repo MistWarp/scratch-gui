@@ -55,6 +55,7 @@ const INSIDE_LOOSE_OBJECT = /^\.git\/objects\/[0-9a-f]{2}\/[0-9a-f]{38}\//;
 const INSIDE_GIT_FILE = /^\.git\/(?:HEAD|config|index|packed-refs|shallow)\//;
 const GIT_FOLDER = /^\.git\/(?:info|logs|objects(?:\/(?:[0-9a-f]{2}|info|pack))?|refs(?:\/(?:heads|remotes|tags))?)$/;
 const BRANCHES = '.git/refs/heads/';
+const LONGEST_BRANCH = 90;
 export const PACK_FOLDER = '.git/objects/pack/';
 const PACK_HEADER_BYTES = 12;
 const PAUSE_AFTER_MS = 40;
@@ -414,18 +415,33 @@ const settingsLimit = (path: string, limits: HistoryLimits): number => {
     return path === '.git/index' ? limits.index : limits.settings;
 };
 
-export const checkHistoryPaths = (paths: string[], branch = ''): string[] => {
-    const isWithin = (path: string, folder: string): boolean => path.startsWith(`${folder}/`);
-    const current = `${BRANCHES}${branch}`;
-    const isBranch = (path: string): boolean => Boolean(branch) && path.startsWith(BRANCHES);
+export const isHistoryFolder = (path: string): boolean => GIT_FOLDER.test(path);
+
+export const listPackedObjects = async (index: Uint8Array): Promise<Set<string>> => {
+    const {named} = await readIndex(index, countNames(index), createPause());
+    return new Set(named.keys());
+};
+
+const isWithin = (path: string, folder: string): boolean => path.startsWith(`${folder}/`);
+
+const findFreeName = (path: string, taken: string[]): string => {
+    const name = path.slice(BRANCHES.length).replaceAll('/', '-')
+        .slice(0, LONGEST_BRANCH);
+    for (let number = 1; ; number++) {
+        const free = BRANCHES + (number > 1 ? `${name}-${String(number)}` : name);
+        if (!taken.some(other => other === free || isWithin(other, free) || isWithin(free, other))) return free;
+    }
+};
+
+export const checkHistoryPaths = (paths: string[], branch = ''): Map<string, string> => {
     const history = paths.filter(path => path.startsWith('.git/'));
     if (history.some(path => (
         path.includes('\0') || GIT_FOLDER.test(path) || INSIDE_GIT_FILE.test(path) || INSIDE_LOOSE_OBJECT.test(path)
     ))) throw historyDamaged();
-    const skipped = new Set(history.filter(path => (
-        isBranch(path) && (isWithin(path, current) || isWithin(current, path))
-    )));
-    const names = history.filter(path => !skipped.has(path)).map(path => path.replaceAll('/', '\0'))
+    const current = `${BRANCHES}${branch}`;
+    const branches = history.filter(path => path.startsWith(BRANCHES));
+    const moving = new Set(branches.filter(path => isWithin(path, current) || isWithin(current, path)));
+    const names = history.filter(path => !moving.has(path)).map(path => path.replaceAll('/', '\0'))
         .sort();
     let last = '';
     for (const name of names) {
@@ -434,10 +450,12 @@ export const checkHistoryPaths = (paths: string[], branch = ''): string[] => {
             continue;
         }
         const path = name.replaceAll('\0', '/');
-        if (!isBranch(path) || !isBranch(last.replaceAll('\0', '/'))) throw historyDamaged();
-        skipped.add(path);
+        if (!path.startsWith(BRANCHES)) throw historyDamaged();
+        moving.add(path);
     }
-    return skipped.size ? paths.filter(path => !skipped.has(path)) : paths;
+    const moved = new Map<string, string>();
+    for (const path of moving) moved.set(path, findFreeName(path, [...branches, ...moved.values()]));
+    return moved;
 };
 
 export const createHistoryCheck = (custom: Partial<HistoryLimits> = {}): HistoryCheck => {

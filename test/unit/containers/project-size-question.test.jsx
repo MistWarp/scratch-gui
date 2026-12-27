@@ -2,7 +2,7 @@ import React from 'react';
 import {IntlProvider} from 'react-intl';
 import {mountWithIntl} from '../../helpers/intl-helpers.jsx';
 import {ProjectSizeQuestion} from '../../../src/containers/project-size-question.jsx';
-import {isTooLarge, openAnySize, tooLarge} from '../../../src/modules/project-file/size-limits';
+import {confirmLeavingHistory, isTooLarge, openAnySize, tooLarge} from '../../../src/modules/project-file/size-limits';
 
 const {intl} = new IntlProvider({locale: 'en'}, {}).getChildContext();
 const openLarge = (part, question) => openAnySize({}, anySize => {
@@ -38,6 +38,16 @@ describe('project size question', () => {
         expect(dialog.cancelLabel).toBe(cancelLabel);
         dialog.onOk('open');
         await expect(opening).resolves.toBe('opened');
+    });
+
+    test('asks before leaving damaged history out of a save', async () => {
+        const leaving = confirmLeavingHistory();
+        const [[dialog]] = onOpenDialog.mock.calls;
+        expect(dialog).toMatchObject({title: 'Project history', choices: [{label: 'Save without history'}]});
+        dialog.onCancel();
+        await expect(leaving).resolves.toBe(false);
+        wrapper.unmount();
+        await expect(confirmLeavingHistory()).resolves.toBeNull();
     });
 
     test('keeps the file closed when cancelled', async () => {

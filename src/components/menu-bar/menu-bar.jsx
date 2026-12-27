@@ -1218,7 +1218,7 @@ class MenuBar extends React.Component {
                     savedCloud: savedCloudOf(this.props.vm)
                 }));
             });
-            if (handle) {
+            if (handle && !exported.withoutHistory) {
                 const writable = await handle.createWritable();
                 await writable.write(exported.blob);
                 await writable.close();

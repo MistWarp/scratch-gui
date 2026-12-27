@@ -117,15 +117,24 @@ describe('the paths of a history', () => {
             '.git/refs/heads/main', '.git/refs/heads/main-2', '.git/refs/heads/new/one', '.git/refs/heads/new/two',
             '.git/refs/remotes/origin/main', '.git/refs/tags/main', '.git/logs/HEAD', '.git/logs/refs/heads/main'
         ];
-        expect(checkHistoryPaths(paths, 'main')).toEqual(paths);
-        expect(checkHistoryPaths([], 'main')).toEqual([]);
+        expect(checkHistoryPaths(paths, 'main').size).toBe(0);
+        expect(checkHistoryPaths([], 'main').size).toBe(0);
     });
 
     test.each([
-        ['one', ['one', 'other']], ['one/two', ['one/two', 'other']], ['other', ['one', 'other']]
-    ])('with %s open, a branch inside another branch steps aside', (branch, kept) => {
-        const refs = (names: string[]): string[] => names.map(ref => `.git/refs/heads/${ref}`);
-        expect(checkHistoryPaths(refs(['one', 'one/two', 'one/two/three', 'other']), branch)).toEqual(refs(kept));
+        ['one', {'one/two': 'one-two', 'one/two/three': 'one-two-three'}],
+        ['one/two', {'one': 'one-2', 'one/two/three': 'one-two-three'}],
+        ['other', {'one/two': 'one-two', 'one/two/three': 'one-two-three'}]
+    ])('with %s open, a branch inside another branch gets a free name', (branch, moved) => {
+        const ref = (branchName: string): string => `.git/refs/heads/${branchName}`;
+        expect(checkHistoryPaths(['one', 'one/two', 'one/two/three', 'other'].map(ref), branch)).toEqual(
+            new Map(Object.entries(moved).map(([from, to]) => [ref(from), ref(to)]))
+        );
+    });
+
+    test('a free name is one that no branch uses', () => {
+        const refs = ['a', 'a/b', 'a-b', 'a-b-2/c'].map(ref => `.git/refs/heads/${ref}`);
+        expect(checkHistoryPaths(refs, 'a')).toEqual(new Map([[refs[1], '.git/refs/heads/a-b-3']]));
     });
 });
 

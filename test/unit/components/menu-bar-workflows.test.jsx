@@ -1,9 +1,11 @@
+import downloadBlob from '../../../src/lib/utils/download-blob';
 import {MenuBar, mapDispatchToProps} from '../../../src/components/menu-bar/menu-bar.jsx';
 import {openExtensionLibrary} from '../../../src/reducers/modals';
 import {commitProject, pull, push, repoExists} from '../../../src/lib/git/browser-git';
 import {createMwp} from '../../../src/lib/git/mwp.js';
 import RestorePointAPI from '../../../src/lib/api/restore-points.js';
 
+jest.mock('../../../src/lib/utils/download-blob', () => jest.fn());
 jest.mock('../../../src/lib/git/browser-git', () => ({
     REPO_DIR: '/repo',
     commitProject: jest.fn(() => Promise.resolve()),
@@ -272,6 +274,28 @@ describe('menu bar file workflows', () => {
 
         await expect(menuBar.saveMwp(true)).resolves.toBe(true);
         expect(createMwp).toHaveBeenLastCalledWith(expect.objectContaining({savedCloud: mockSavedCloud}));
+    });
+
+    test('a save without history never replaces the opened file', async () => {
+        const blob = new Blob();
+        createMwp.mockResolvedValueOnce({blob, withoutHistory: true});
+        const handle = {createWritable: jest.fn()};
+        const menuBar = makeMenuBar({
+            intl,
+            onCloseGitStatus: jest.fn(),
+            onGitStatusDone: jest.fn(),
+            onRequestCloseFile: jest.fn(),
+            onShowGitStatus: jest.fn(),
+            projectTitle: 'Project',
+            showSaveFilePicker: jest.fn(),
+            showToast: jest.fn(),
+            vm: {}
+        });
+        menuBar.mwpSaving = false;
+        menuBar.state = {mwpFileHandle: handle};
+        await expect(menuBar.saveMwp(false)).resolves.toBe(true);
+        expect(handle.createWritable).not.toHaveBeenCalled();
+        expect(downloadBlob).toHaveBeenCalledWith(expect.stringMatching(/\.mwp$/), blob);
     });
 
     test('ignores another MWP save while the first picker is open', async () => {

@@ -2150,6 +2150,8 @@
   "mw.projectSize.withHistory": "Open with history",
   "mw.projectSize.withoutHistory": "Open without history",
   "mw.projectSize.damagedHistory": "The history saved in this project could not be read, so the project was opened without it. Saving over the file will remove its history for good.",
+  "mw.projectSize.unsavedHistory": "Part of this project's history is damaged and can't be saved. You can save the project as it is now, but the file won't include any earlier versions.",
+  "mw.projectSize.saveWithoutHistory": "Save without history",
   "gui.soundLibrary.chooseASound": "Choose a Sound",
   "gui.soundTab.fileUploadSound": "Upload Sound",
   "gui.soundTab.surpriseSound": "Surprise",

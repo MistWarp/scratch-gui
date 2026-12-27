@@ -1,7 +1,7 @@
 export const TOO_LARGE_CODE = 'project_too_large';
 
 export type LargePart = 'project' | 'history';
-export type SizeQuestion = LargePart | 'embedded-history' | 'damaged-history';
+export type SizeQuestion = LargePart | 'embedded-history' | 'damaged-history' | 'unsaved-history';
 
 export interface TooLargeError extends Error {
     code: typeof TOO_LARGE_CODE;
@@ -181,6 +181,10 @@ export const passApproval = (from: object, to: object): void => {
 export const reportDamagedHistory = (): void => {
     void askAboutSize?.('damaged-history');
 };
+
+export const confirmLeavingHistory = async (): Promise<boolean | null> => (
+    askAboutSize ? askAboutSize('unsaved-history') : null
+);
 
 export const openAnySize = async <Result>(
     input: object, open: (anySize: boolean) => Result | Promise<Result>, question?: SizeQuestion

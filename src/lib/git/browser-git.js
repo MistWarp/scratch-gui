@@ -26,7 +26,8 @@ import {
 import {GIT_DATABASE} from '../../modules/project-data';
 import {
     MAX_MWP_UNCOMPRESSED_BYTES, NO_LIMITS, checkBranchCount, checkHistoryPaths, createHistoryCheck,
-    createHistoryMeasure, createPause, createTurns, isTooLarge, openAnySize, readEntry, reportDamagedHistory
+    createHistoryMeasure, createPause, createTurns, isHistoryFolder, isTooLarge, listPackedObjects, openAnySize,
+    readEntry, reportDamagedHistory
 } from '../../modules/project-file';
 import {keepingCloudIdentity} from '../../modules/cloud-server';
 import {projectSession} from '../../modules/project-session';
@@ -279,6 +280,39 @@ const deleteOrphanWorkspaces = async current => {
 const PACK_PATH = /\/objects\/pack(?:\/|$)/;
 const LOOSE_OBJECT = /\/objects\/[0-9a-f]{2}\/[0-9a-f]{38}$/;
 
+const repairHistory = async (raw, dir) => {
+    const head = await raw.readFile(`${dir}/.git/HEAD`, 'utf8').catch(() => '');
+    const backend = raw._backend;
+    const find = path => path.split('/').filter(Boolean)
+        .reduce((folder, name) => folder?.get(name), backend?._cache?._root?.get('/'));
+    const root = find(`${dir}/.git`);
+    if (!root) return;
+    const branches = [];
+    let repaired = false;
+    const visit = (folder, path) => {
+        for (const [name, item] of folder) {
+            if (typeof name !== 'string') continue;
+            const itemPath = `${path}/${name}`;
+            const stat = item.get(0);
+            if (stat.type === 'file' && isHistoryFolder(itemPath)) {
+                stat.type = 'dir';
+                repaired = true;
+            }
+            if (stat.type === 'file' && itemPath.startsWith('.git/refs/heads/')) branches.push(itemPath);
+            if (item.size > 1) visit(item, itemPath);
+        }
+    };
+    visit(root, '.git');
+    const moved = checkHistoryPaths(branches, /^ref: refs\/heads\/(\S+)/.exec(head)?.[1]);
+    for (const [path, name] of moved) await raw.writeFile(`${dir}/${name}`, await raw.readFile(`${dir}/${path}`));
+    for (const path of moved.keys()) {
+        const item = find(`${dir}/${path}`);
+        if (item.size > 1) item.get(0).type = 'dir';
+        else find(`${dir}/${path.slice(0, path.lastIndexOf('/'))}`).delete(path.slice(path.lastIndexOf('/') + 1));
+    }
+    if (repaired || moved.size) backend.saveSuperblock();
+};
+
 const getFs = () => {
     if (!fsSingleton) {
         // Each page owns a separate database, held by a Web Lock while the page is open.
@@ -295,7 +329,11 @@ const getFs = () => {
             // so storage that will not open reports an unhandled rejection. Deferred, the
             // first real operation opens it and its caller receives the error.
             const raw = new LightningFS(name, {defer: true}).promises;
-            if (!reused) {
+            if (reused) {
+                await repairHistory(raw, REPO_DIR).catch(error => {
+                    console.warn('Could not check the project history', error);
+                });
+            } else {
                 const source = new LightningFS(previousName, {defer: true}).promises;
                 let found = false;
                 try {
@@ -305,6 +343,7 @@ const getFs = () => {
                     if (error.code !== 'ENOENT') throw error;
                 }
                 if (found) {
+                    await repairHistory(source, REPO_DIR);
                     for (const path of await listFilesRecursive(source, REPO_DIR)) {
                         // LightningFS returns undefined when the browser evicted a file's
                         // contents but kept its metadata. Skip it rather than failing the copy.
@@ -1447,9 +1486,34 @@ const addCloudObjects = async (zip, fs, dir, oids) => {
     }
 };
 
+const findUnsaved = async (zip, oids, omitted) => {
+    const loose = Array.from(oids).filter(oid => (
+        !omitted?.has(oid) && !zip.file(`.git/objects/${oid.slice(0, 2)}/${oid.slice(2)}`)
+    ));
+    if (!loose.length) return loose;
+    const packed = await Promise.all(zip.file(/^\.git\/objects\/pack\/[^/]+\.idx$/)
+        .filter(index => zip.file(index.name.replace(/\.idx$/, '.pack')))
+        .map(async index => listPackedObjects(await index.async('uint8array'))));
+    return loose.filter(oid => !packed.some(names => names.has(oid)));
+};
+
+const completeHistory = async (zip, {fs, dir, heads, requiredObjects, omitted}) => {
+    await addCloudObjects(zip, fs, dir, await findUnsaved(zip, requiredObjects, omitted));
+    for (const [branch, oid] of heads) {
+        const path = `.git/refs/heads/${branch}`;
+        if (!zip.file(path)) zip.file(path, `${oid}\n`);
+    }
+    checkHistoryPaths(Object.values(zip.files).filter(file => !file.dir)
+        .map(file => file.name));
+    if (!zip.file('.git/HEAD') || (await findUnsaved(zip, requiredObjects, omitted)).length) {
+        throw Object.assign(new Error('A file is missing from the local history.'), {code: 'history_unavailable'});
+    }
+};
+
 const buildRepoZip = async ({
     dir = REPO_DIR, cloud = false, includeGitDir = true, includeWorktree = true, includeObjectOids = null,
-    worktreeAssetRefs = null, referencedAssets = null, omitWorktreeBlobs = false, report = null
+    worktreeAssetRefs = null, referencedAssets = null, omitWorktreeBlobs = false, report = null, heads = null,
+    requiredObjects = null
 } = {}) => {
     const fs = getFs();
     const pfs = fs.promises;
@@ -1534,13 +1598,14 @@ const buildRepoZip = async ({
 
     if (cloud) {
         if (includeObjectOids) await addCloudObjects(zip, fs, dir, includeObjectOids);
-        for (const branch of await git.listBranches({fs, dir})) {
+        for (const branch of heads?.keys() ?? await git.listBranches({fs, dir})) {
             if (!validBranchName(branch)) throw new Error(`Invalid branch name: ${branch}`);
             const ref = `refs/heads/${branch}`;
-            const oid = await git.resolveRef({fs, dir, ref});
+            const oid = heads?.get(branch) ?? await git.resolveRef({fs, dir, ref});
             zip.file(`.git/${ref}`, `${oid}\n`);
         }
     }
+    if (heads) await completeHistory(zip, {fs, dir, heads, requiredObjects, omitted});
     return zip;
 };
 

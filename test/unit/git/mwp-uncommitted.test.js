@@ -22,6 +22,7 @@ const {git, getFs, REPO_DIR, deleteRepo} = require('../../../src/lib/git/browser
 const {createMwp, importMwp, buildSb3FromCurrentRepo} = require('../../../src/lib/git/mwp.js');
 const {installCloudIdentity, savedCloudOf} = require('../../../src/modules/cloud-server');
 const {installProjectMetadata} = require('../../../src/modules/project-metadata');
+const {setSizeQuestion} = require('../../../src/modules/project-file');
 const bytes = blob => new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result);
@@ -711,5 +712,63 @@ describe('the cloud server in a file saved to the computer', () => {
         const {semver, vm, agent, ...cloud} = await reopen(blob, manifest => ({...manifest, savedCloud}));
         expect([semver, vm, agent].every(value => typeof value === 'string')).toBe(true);
         expect(cloud).toEqual(expected);
+    });
+});
+
+describe('a project whose older versions are damaged', () => {
+    const fs = getFs();
+    const objectPath = oid => `${REPO_DIR}/.git/objects/${oid.slice(0, 2)}/${oid.slice(2)}`;
+    const readScore = async () => {
+        const zip = await JSZip.loadAsync(await bytes(await buildSb3FromCurrentRepo()));
+        return Object.values(JSON.parse(await zip.file('project.json').async('text')).targets[0].variables);
+    };
+    let head = '';
+    let stopAsking = () => {};
+    beforeEach(async () => {
+        const {manifest} = await createMwp({...source('sb3Files', 0), commitChanges: false});
+        head = await git.commit({
+            fs, dir: REPO_DIR, message: 'two', author: {name: 'Test', email: 'test@example.com'}
+        });
+        await fs.promises.unlink(objectPath(manifest.head));
+    });
+    afterEach(() => stopAsking());
+
+    test('is not saved when nobody can be asked', async () => {
+        await expect(createMwp({...source('sb3Files', 42), commitChanges: false}))
+            .rejects.toMatchObject({code: 'history_unavailable', message: 'A file is missing from the local history.'});
+    });
+
+    test('is not saved after a cancel, and nothing changes', async () => {
+        const ask = jest.fn(() => Promise.resolve(false));
+        stopAsking = setSizeQuestion(ask);
+        await expect(createMwp({...source('sb3Files', 42), commitChanges: false}))
+            .rejects.toMatchObject({name: 'AbortError'});
+        expect(ask.mock.calls).toEqual([['unsaved-history']]);
+        expect(await git.resolveRef({fs, dir: REPO_DIR, ref: 'HEAD'})).toBe(head);
+    });
+
+    test.each([
+        ['this computer', {commitChanges: false, compact: true}],
+        ['MistWarp', {commitChanges: false, cloud: true}]
+    ])('is saved to %s without them when told to', async (_place, options) => {
+        const ask = jest.fn(() => Promise.resolve(true));
+        stopAsking = setSizeQuestion(ask);
+        const saved = await createMwp({...source('sb3Files', 42), ...options});
+        expect(ask).toHaveBeenCalledTimes(1);
+        expect(saved).toMatchObject({withoutHistory: true, shallow: true, manifest: {branch: 'main', delta: false}});
+        expect(await git.resolveRef({fs, dir: REPO_DIR, ref: 'HEAD'})).toBe(head);
+        expect((await fs.promises.readdir('/')).filter(name => name.includes('-save-'))).toEqual([]);
+        await deleteRepo();
+        await importMwp(await bytes(saved.blob));
+        expect(await readScore()).toContainEqual(['score', 42]);
+        expect(await git.log({fs, dir: REPO_DIR})).toHaveLength(1);
+    });
+
+    test('is never saved over history that MistWarp still has', async () => {
+        const ask = jest.fn(() => Promise.resolve(true));
+        stopAsking = setSizeQuestion(ask);
+        await expect(createMwp({...source('sb3Files', 42), commitChanges: false, cloud: true, remoteHead: head}))
+            .rejects.toMatchObject({code: 'history_unavailable'});
+        expect(ask).not.toHaveBeenCalled();
     });
 });

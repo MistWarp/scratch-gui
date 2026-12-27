@@ -196,12 +196,12 @@ describe('first remix delta export', () => {
         });
 
         expect(mockInitRepo).toHaveBeenCalledWith(expect.objectContaining({initialParent: ''}));
-        expect(mockCollectReachableObjectOids).toHaveBeenCalledWith(HEAD);
+        expect(mockCollectReachableObjectOids).toHaveBeenCalledWith(HEAD, expect.any(Set));
     });
     test('does not label a failed delta traversal as a full archive', async () => {
         mockCollectReachableObjectOids.mockRejectedValue(new Error('missing parent'));
         await expect(createMwp({projectId: 'fork', remixParent: 'parent', remoteHead: BASE}))
-            .rejects.toThrow('missing parent');
+            .rejects.toMatchObject({code: 'history_unavailable', cause: {message: 'missing parent'}});
         expect(mockBuildRepoZip).not.toHaveBeenCalled();
     });
 
@@ -215,7 +215,7 @@ describe('first remix delta export', () => {
         mockRepoExists.mockResolvedValue(true);
         mockCollectReachableObjectOids.mockRejectedValue(new Error('missing ancestor'));
         await expect(createMwp({projectId: 'fork', commitChanges: false}))
-            .rejects.toThrow('missing ancestor');
+            .rejects.toMatchObject({code: 'history_unavailable', cause: {message: 'missing ancestor'}});
         expect(mockBuildRepoZip).not.toHaveBeenCalled();
     });
 

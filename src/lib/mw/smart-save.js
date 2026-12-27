@@ -62,7 +62,7 @@ const runSmartSave = async ({vm, title, onSaved}) => {
                     savedCloud: savedCloudOf(vm)
                 }))));
         } catch (e) {
-            if (isProjectOperationActiveError(e)) {
+            if (isProjectOperationActiveError(e) || e.name === 'AbortError') {
                 // Another operation started first; nothing was attempted.
                 setSaveFeedback(vm, null);
                 return false;
