@@ -24,6 +24,10 @@ import {
     availableBranchName, mergeProjectBranches, validBranchName, withHistoryWorkspace
 } from '../../modules/project-history';
 import {GIT_DATABASE} from '../../modules/project-data';
+import {
+    HISTORY_LIMIT_CODE, MAX_MWP_UNCOMPRESSED_BYTES, checkBranchCount, createHistoryCheck, createHistoryMeasure,
+    createPause, readEntry
+} from '../../modules/project-file';
 import {keepingCloudIdentity} from '../../modules/cloud-server';
 import {projectSession} from '../../modules/project-session';
 import {getSavedProjectFiles, recallSounds} from '../saved-sounds.js';
@@ -37,6 +41,7 @@ const SNAPSHOT_FILE = 'project.sb3';
 // Folder used to carry the whole git repo (fractch working tree + .git) inside a
 // saved .sb3 zip, alongside the normal top-level project.json/assets.
 const GIT_EMBED_DIR = '.mistwarp-git';
+const MAX_EMBEDDED_BYTES = 1024 * 1024 * 1024;
 
 let fsSingleton = null;
 
@@ -1069,13 +1074,52 @@ const mergeBranchesApply = async ({ours, theirs, resolutions, author, preview}) 
     return result;
 };
 
+const insertSorted = (list, item, compare) => {
+    let start = 0;
+    let end = list.length;
+    while (start < end) {
+        const middle = Math.floor((start + end) / 2);
+        if (compare(item, list[middle]) < 0) end = middle;
+        else start = middle + 1;
+    }
+    list.splice(start, 0, item);
+};
+const oldestFirst = (a, b) => a.commit.committer.timestamp - b.commit.committer.timestamp;
+
 const getBranchLogs = async ({depth = 50} = {}) => {
     const fs = getFs();
     const branches = await git.listBranches({fs, dir: REPO_DIR});
+    const shallow = new Set(String(
+        await fs.promises.readFile(`${REPO_DIR}/.git/shallow`, 'utf8').catch(() => '')
+    ).split('\n'));
+    const cache = {};
+    const known = new Map();
+    const pause = createPause();
+    const readCommit = async oid => {
+        if (!known.has(oid)) {
+            const found = await git.readCommit({fs, dir: REPO_DIR, oid, cache});
+            known.set(oid, known.get(found.oid) || {oid: found.oid, commit: found.commit});
+        }
+        return known.get(oid);
+    };
     const out = [];
-    for (const b of branches) {
-        const commits = await git.log({fs, dir: REPO_DIR, ref: b, depth});
-        out.push({branch: b, commits});
+    for (const branch of branches) {
+        const head = await git.resolveRef({fs, dir: REPO_DIR, ref: branch});
+        const tips = [await readCommit(head)];
+        const listed = new Set([tips[0].oid]);
+        const commits = [];
+        while (tips.length) {
+            await pause();
+            const next = tips.pop();
+            commits.push(next);
+            if (commits.length >= depth) break;
+            for (const oid of shallow.has(next.oid) ? [] : next.commit.parent) {
+                if (listed.has(oid)) continue;
+                listed.add(oid);
+                insertSorted(tips, await readCommit(oid), oldestFirst);
+            }
+        }
+        out.push({branch, commits});
     }
     return out;
 };
@@ -1213,6 +1257,7 @@ const computeCommitGraph = async ({depth = 50} = {}) => {
     }
     const allNodes = Array.from(map.values())
         .map(n => ({oid: n.oid, commit: n.commit, branches: Array.from(n.branches), parents: n.parents}));
+    const nodeOf = new Map(allNodes.map(node => [node.oid, node]));
     const childrenRemaining = new Map(allNodes.map(node => [node.oid, 0]));
     for (const node of allNodes) {
         for (const parent of node.parents) {
@@ -1224,7 +1269,9 @@ const computeCommitGraph = async ({depth = 50} = {}) => {
     const newestFirst = (a, b) => (b.commit.author.timestamp || 0) - (a.commit.author.timestamp || 0);
     const ready = allNodes.filter(node => childrenRemaining.get(node.oid) === 0).sort(newestFirst);
     const nodes = [];
+    const pause = createPause();
     while (ready.length) {
+        await pause();
         const node = ready.shift();
         nodes.push(node);
         for (const parent of node.parents) {
@@ -1232,8 +1279,7 @@ const computeCommitGraph = async ({depth = 50} = {}) => {
             const remaining = childrenRemaining.get(parent) - 1;
             childrenRemaining.set(parent, remaining);
             if (remaining === 0) {
-                ready.push(allNodes.find(candidate => candidate.oid === parent));
-                ready.sort(newestFirst);
+                insertSorted(ready, nodeOf.get(parent), newestFirst);
             }
         }
     }
@@ -1273,6 +1319,27 @@ const collectReachableObjectOids = async (head, known = new Set(), dir = REPO_DI
         pending.push(...(commit.parent || []));
     }
     return found;
+};
+
+const measureRepoHistory = async (dir, {heads = null, keepIncomplete = false, costOf} = {}) => {
+    const fs = getFs();
+    const cache = {};
+    const measure = createHistoryMeasure(oid => git.readObject({fs, dir, oid, cache}), {keepIncomplete, costOf});
+    if (heads) {
+        for (const head of heads) await measure.add(head);
+        return;
+    }
+    const branches = new Set(await git.listBranches({fs, dir}));
+    const current = await git.currentBranch({fs, dir}).catch(() => null);
+    if (current) branches.add(current);
+    checkBranchCount(branches.size);
+    for (const ref of ['HEAD', ...Array.from(branches).flatMap(name => [`refs/heads/${name}`, name])]) {
+        const head = await git.resolveRef({fs, dir, ref}).catch(error => {
+            if (keepIncomplete) return '';
+            throw error;
+        });
+        if (head) await measure.add(head);
+    }
 };
 
 const STORED_EXTENSIONS = /\.(?:png|jpe?g|gif|webp|bmp|ico|wav|mp3|ogg|m4a|flac|aac|mp4|webm|mov|woff2?|zip|sb3|mwp)$/i;
@@ -2007,6 +2074,12 @@ const embedRepoIntoSb3Blob = async (blob, {strict = false} = {}) => {
     });
 };
 
+const dropHistory = async error => {
+    console.warn('Opening the project without its history:', error);
+    await deleteRepo();
+    return false;
+};
+
 // Restore a repo previously embedded by embedRepoIntoSb3Blob back into LightningFS.
 // If the sb3 has no embedded repo, the existing repo is normally cleared. Keep
 // it when replacing the contents of an active MistWarp project so the imported
@@ -2049,22 +2122,33 @@ const importRepoFromSb3 = async (input, {preserveExisting = false} = {}) => {
     await deleteRepo();
     await ensureDir(pfs, REPO_DIR);
 
+    const history = createHistoryCheck();
+    let left = MAX_EMBEDDED_BYTES;
     for (const p of entryPaths) {
         const rel = p.slice(prefix.length);
         if (!rel) continue;
         const segments = rel.split('/');
-        if (segments.some(s => s === '..' || s === '')) {
+        if (rel === '.git' || segments.some(s => s === '..' || s === '.' || s === '')) {
             console.warn('Skipping unsafe embedded repo path on import:', p);
             continue;
         }
         try {
-            const data = await zip.files[p].async('uint8array');
+            const data = await readEntry(zip.files[p], Math.min(left, MAX_MWP_UNCOMPRESSED_BYTES));
+            left -= data.byteLength;
+            if (rel.startsWith('.git/')) history.add(rel, data);
             const dest = pathJoin(REPO_DIR, rel);
             await ensureParentDir(pfs, dest);
             await pfs.writeFile(dest, data);
         } catch (e) {
+            if (e.code === HISTORY_LIMIT_CODE) return dropHistory(e);
             console.warn('Skipping embedded repo file on import:', p, e);
         }
+    }
+    try {
+        await history.finish();
+        await measureRepoHistory(REPO_DIR, {keepIncomplete: true, costOf: history.costOf});
+    } catch (e) {
+        return dropHistory(e);
     }
 
     return true;
@@ -2114,6 +2198,7 @@ export {
     commitProject,
     collectExportableObjectOids,
     collectReachableObjectOids,
+    measureRepoHistory,
     mergeBranchesPreview,
     mergeBranchesApply,
     addRemote,

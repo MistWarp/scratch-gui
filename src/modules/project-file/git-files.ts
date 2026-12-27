@@ -1,4 +1,6 @@
-import {MAX_MWP_FILES, type MwpArchive} from './archive';
+import {MAX_MWP_FILES, type MwpArchive, isGitPath} from './archive';
+import {MAX_HISTORY_PATH, PACK_FOLDER, createHistoryCheck, historyTooLarge, measureEntries} from './history-limits';
+import {createHistoryReader} from './history-objects';
 
 export type ReadBytes = (path: string) => Promise<Uint8Array>;
 
@@ -59,25 +61,46 @@ export const readCommittedFiles = async (
     archive: MwpArchive, readBytes: ReadBytes, countBytes: (bytes: Uint8Array) => void, signal?: AbortSignal
 ): Promise<Map<string, Uint8Array>> => {
     const {default: git} = await import('isomorphic-git');
-    const repo = {fs: createArchiveFs(archive, readBytes), dir: '/', cache: {}};
+    const history = createHistoryCheck();
+    const packs = new Map<string, Uint8Array>();
+    for (const path of archive.paths) {
+        if (!path.startsWith(PACK_FOLDER)) continue;
+        const data = await readBytes(path);
+        history.add(path, data);
+        packs.set(path, data);
+    }
+    await history.finish();
+    const readChecked: ReadBytes = async path => {
+        const pack = packs.get(path);
+        if (pack) return pack;
+        const data = await readBytes(path);
+        if (isGitPath(path)) history.add(path, data);
+        return data;
+    };
+    const repo = {fs: createArchiveFs(archive, readChecked), dir: '/', cache: {}};
     const files = new Map<string, Uint8Array>();
+    // eslint-disable-next-line @typescript-eslint/no-deprecated
+    const reader = createHistoryReader(oid => git.readObject({...repo, oid}), {costOf: history.costOf});
     let entries = 0;
-    const readTree = async (oid: string, folder: string): Promise<void> => {
-        const {tree} = await git.readTree({...repo, oid});
-        for (const entry of tree) {
+    const readTree = async (oid: string, folder: string, depth: number, openBytes: number): Promise<void> => {
+        const found = await reader.read(oid, 'tree') ?? [];
+        const bytes = openBytes + measureEntries(found.map(({path}) => path), depth, openBytes);
+        for (const entry of found) {
             entries++;
             if (entries > MAX_MWP_FILES) throw new Error('MistWarp project has too many files');
             if (signal?.aborted) throw new Error('Cancelled');
             const path = `${folder}${entry.path}`;
+            if (path.length > MAX_HISTORY_PATH) throw historyTooLarge();
             if (entry.type === 'tree') {
-                await readTree(entry.oid, `${path}/`);
+                await readTree(entry.oid, `${path}/`, depth + 1, bytes);
             } else if (entry.type === 'blob') {
-                const {blob} = await git.readBlob({...repo, oid: entry.oid});
+                const blob = await reader.read(entry.oid, 'blob') ?? new Uint8Array();
                 countBytes(blob);
                 files.set(path, blob);
             }
         }
     };
-    await readTree(await git.resolveRef({...repo, ref: 'HEAD'}), '');
+    const commit = await reader.read(await reader.findCommit(await git.resolveRef({...repo, ref: 'HEAD'})), 'commit');
+    if (commit) await readTree(commit.tree, '', 0, 0);
     return files;
 };
