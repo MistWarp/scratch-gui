@@ -6,11 +6,12 @@ export interface WithheldExtension {
     url: string;
     name: string | null;
     fromLink: boolean;
+    source?: string;
 }
 
 export interface ExtensionAccess {
     beginProject: () => void;
-    withhold: (extension: {url: string; name?: string | null; fromLink?: boolean}) => void;
+    withhold: (extension: {url: string; name?: string | null; fromLink?: boolean; source?: string}) => void;
     isWithheld: (url: string) => boolean;
     release: (url: string) => void;
     remind: () => void;
@@ -31,10 +32,10 @@ export const createExtensionAccess = (): ExtensionAccess => {
         beginProject: () => {
             update(entries.filter(entry => entry.fromLink));
         },
-        withhold: ({url, name = null, fromLink = false}) => {
+        withhold: ({url, name = null, fromLink = false, source}) => {
             const existing = entries.find(entry => entry.url === url);
             if (existing && (fromLink || !existing.fromLink)) return;
-            update([...entries.filter(entry => entry !== existing), {url, name, fromLink}]);
+            update([...entries.filter(entry => entry !== existing), {url, name, fromLink, ...(source && {source})}]);
         },
         isWithheld,
         release: url => {
@@ -68,11 +69,13 @@ interface CodeHost {
     extensionManager: {setProjectCodeAllowed: (allowed: boolean) => void};
 }
 
-export const chooseExtension = (vm: CodeHost, url: string, {live = false, canLock = false} = {}): boolean => {
+export const chooseExtension = (
+    vm: CodeHost, url: string, {live = false, canLock = false, isTrusted = true} = {}
+): boolean => {
     const access = extensionAccess(vm);
     const isProjectCode = url === 'patching';
     const name = codeRunningExtension(url);
-    if (canLock && (isProjectCode || name)) {
+    if (canLock && (isProjectCode || name || !isTrusted)) {
         access.withhold({url: isProjectCode ? PROJECT_CODE : url, name});
         return false;
     }

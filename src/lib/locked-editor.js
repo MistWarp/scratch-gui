@@ -58,6 +58,8 @@ const isExtensionPreview = () => Boolean(lockedGuest()) && isPreviewGuest();
 const canLockEditor = () => typeof window !== 'undefined' && window.top === window && !isLockedPage() && hasRotur() &&
     !isStudentSession();
 
+const runsUnsandboxed = () => isLockedPage() || canLockEditor();
+
 const isLocked = vm => Boolean(knownHost(vm)?.isLocked());
 
 const refreshProject = async vm => {
@@ -153,6 +155,7 @@ export {
     projectZipStream,
     refreshProject,
     runInProject,
+    runsUnsandboxed,
     settleProject,
     unappliedInFrame
 };

@@ -10,8 +10,11 @@ import {applyExtensionSource, extensionConfirm} from '../code-mode/extension-app
 import {clearExtensionHistory} from '../code-mode/code-history.js';
 import {prepareProjectReplacement} from '../project-replacement.js';
 import {allowUnsandboxedExtensionCreation} from '../../containers/tw-security-manager.jsx';
+import {canLockEditor, runsUnsandboxed} from '../locked-editor.js';
+import {checkSyntax, toDataURL} from './syntax.js';
 import {clearDraft, getEntries, markAuthored} from './session.js';
 import {getActiveWorkspace} from '../../modules/blocks-registry';
+import {extensionAccess} from '../../modules/extension-access';
 import {spriteUndo} from '../../modules/sprite-undo';
 
 let outputCounter = 0;
@@ -123,10 +126,16 @@ const describeCreateError = (intl, messages, error) => {
 };
 
 const createExtensionFromSource = async ({vm, dispatch, intl, messages, source, unsandboxed}) => {
-    if (unsandboxed) allowUnsandboxedExtensionCreation();
+    if (canLockEditor()) {
+        await checkSyntax(source);
+        extensionAccess(vm).withhold({url: toDataURL(source)});
+        return [];
+    }
+    const skipsSandbox = unsandboxed || runsUnsandboxed();
+    if (skipsSandbox) allowUnsandboxedExtensionCreation();
     let ids;
     try {
-        ids = await vm.extensionManager.createExtension(source, {unsandboxed});
+        ids = await vm.extensionManager.createExtension(source, {unsandboxed: skipsSandbox});
     } catch (error) {
         throw describeCreateError(intl, messages, error);
     }

@@ -14,6 +14,7 @@ import {
     unsandboxedTemplate
 } from '../../lib/extension-dev/templates.js';
 import {readHeaderMetadata} from '../../lib/extension-dev/source-locate.js';
+import {runsUnsandboxed} from '../../lib/locked-editor.js';
 
 const NewPane = props => {
     const {intl, vm} = props;
@@ -30,6 +31,7 @@ const NewPane = props => {
     const effectiveId = idEdited ? id : deriveExtensionId(name);
     const idValid = isValidExtensionId(effectiveId);
     const idTaken = Boolean(effectiveId) && vm.extensionManager.isExtensionLoaded(effectiveId);
+    const skipsSandbox = runsUnsandboxed();
     const runUnsandboxed = template === 'unsandboxed' || unsandboxed;
 
     const onName = event => setName(event.target.value);
@@ -59,8 +61,16 @@ const NewPane = props => {
     const templates = pasted ? [
         {value: 'pasted', label: messages.templatePasted, hint: null}
     ] : [
-        {value: 'blank', label: messages.templateBlank, hint: messages.templateBlankHint},
-        {value: 'unsandboxed', label: messages.templateUnsandboxed, hint: messages.templateUnsandboxedHint}
+        {
+            value: 'blank',
+            label: messages.templateBlank,
+            hint: skipsSandbox ? messages.templateSimpleHint : messages.templateBlankHint
+        },
+        {
+            value: 'unsandboxed',
+            label: skipsSandbox ? messages.templateProject : messages.templateUnsandboxed,
+            hint: messages.templateUnsandboxedHint
+        }
     ];
 
     const usesTemplate = template !== 'pasted';
@@ -130,18 +140,20 @@ const NewPane = props => {
                         </label>
                     ))}
                 </fieldset>
-                <label className={styles.checkboxField}>
-                    <input
-                        checked={runUnsandboxed}
-                        disabled={template === 'unsandboxed'}
-                        type="checkbox"
-                        onChange={event => setUnsandboxed(event.target.checked)}
-                    />
-                    <span className={styles.choiceText}>
-                        <strong>{intl.formatMessage(messages.unsandboxedLabel)}</strong>
-                        <span>{intl.formatMessage(messages.unsandboxedHint)}</span>
-                    </span>
-                </label>
+                {skipsSandbox ? null : (
+                    <label className={styles.checkboxField}>
+                        <input
+                            checked={runUnsandboxed}
+                            disabled={template === 'unsandboxed'}
+                            type="checkbox"
+                            onChange={event => setUnsandboxed(event.target.checked)}
+                        />
+                        <span className={styles.choiceText}>
+                            <strong>{intl.formatMessage(messages.unsandboxedLabel)}</strong>
+                            <span>{intl.formatMessage(messages.unsandboxedHint)}</span>
+                        </span>
+                    </label>
+                )}
                 {error ? (
                     <p className={styles.errorText}>{intl.formatMessage(messages.createFailed, {message: error})}</p>
                 ) : null}

@@ -8,7 +8,7 @@ import SecurityModals, {ASK_METHODS} from '../lib/constants/security-manager.js'
 import isTrustedExtensionUrl, {isGalleryExtensionUrl, isReviewedExtensionUrl} from '../lib/trusted-extension.js';
 import log from '../lib/utils/log.js';
 import {framedDevices} from '../lib/framed-devices.js';
-import {canLockEditor} from '../lib/locked-editor.js';
+import {canLockEditor, lockedGuest} from '../lib/locked-editor.js';
 import {offersFullAccess} from '../lib/extension-link.js';
 import {getRememberedPlatformProjectState} from '../lib/community/publish.js';
 import {extensionSourceUrl, hashExtensionUrl, request} from '../lib/community/api.js';
@@ -207,6 +207,7 @@ class TWSecurityManagerComponent extends React.Component {
         });
         this.nextModalCallbacks = [];
         this.modalLocked = false;
+        this.projectLoads = 0;
         this.state = {
             type: null,
             data: null,
@@ -244,6 +245,15 @@ class TWSecurityManagerComponent extends React.Component {
         this.props.vm.on('LOAD_PROGRESS', this.handleProjectLoading);
         this.props.vm.on('EXTENSION_LOAD_ERROR', this.handleExtensionLoadError);
         this.props.vm.on('EXTENSION_ADDED', this.handleExtensionAdded);
+    }
+
+    componentDidUpdate (prevProps) {
+        if (!prevProps.isPlayerOnly || this.props.isPlayerOnly || !canLockEditor()) return;
+        const manager = this.props.vm.extensionManager;
+        for (const [id, url] of Object.entries(manager.getExtensionURLs())) {
+            const mode = manager.getExtensionMode(id);
+            if (mode && mode !== 'unsandboxed') this.withhold(url, {name: id});
+        }
     }
 
     componentWillUnmount () {
@@ -317,6 +327,7 @@ class TWSecurityManagerComponent extends React.Component {
     }
 
     canCreateUnsandboxedExtension () {
+        if (isLockedPage()) return Promise.resolve(true);
         if (unsandboxedCreationsAllowed <= 0) return Promise.resolve(false);
         unsandboxedCreationsAllowed--;
         return Promise.resolve(true);
@@ -329,6 +340,7 @@ class TWSecurityManagerComponent extends React.Component {
      */
     async canRunUnsandboxedFromFile (fileName, source) {
         if (typeof source !== 'string') return false;
+        if (isLockedPage()) return true;
         const {showModal} = await this.acquireModalLock();
         const allowed = await showModal(SecurityModals.UnsandboxedFromFile, {
             fileName: String(fileName || 'extension.js'),
@@ -352,6 +364,7 @@ class TWSecurityManagerComponent extends React.Component {
 
     handleProjectLoading ({stage}) {
         if (stage !== 'building') return;
+        this.projectLoads++;
         extensionAccess(this.props.vm).beginProject();
         extensionsTrustedByUser.clear();
         platformProjectExtensionUrls.clear();
@@ -417,25 +430,34 @@ class TWSecurityManagerComponent extends React.Component {
         return sameCode && await isPlatformTrustedExtension(url) ? 'unsandboxed' : 'iframe';
     }
 
+    async opensLocked (url) {
+        return canLockEditor() && !this.props.isPlayerOnly && await this.getSandboxMode(url) !== 'unsandboxed';
+    }
+
+    async withhold (url, {name = codeRunningExtension(url), fromLink = false} = {}) {
+        const load = this.projectLoads;
+        const source = url === PROJECT_CODE ? url : await this.rewriteExtensionURL(url);
+        if (load !== this.projectLoads && !fromLink) return;
+        extensionAccess(this.props.vm).withhold({url, name, fromLink, ...(source !== url && {source})});
+    }
+
     async rewriteExtensionURL (url) {
+        if (isLockedPage()) return lockedGuest()?.sourceOf(url) || url;
         if (!this.usesPinnedCopy(url)) return url;
         const rewritten = await extensionSourceUrl(getRememberedPlatformProjectState(), url);
         return rewritten;
     }
 
     async canLoadExtensionFromProject (url, options) {
-        const wholeProject = Boolean(options && options.wholeProject === true);
-        if (!isLockedPage()) await checkStoreExtension(url, request);
-        if (!isLockedPage() && runsProjectCode(url)) {
-            extensionAccess(this.props.vm).withhold({
-                url,
-                name: codeRunningExtension(url),
-                fromLink: Boolean(options && options.fromLink === true)
-            });
-            return false;
-        }
-        if (isPlatformProjectLoad() && wholeProject) platformProjectExtensionUrls.add(url);
-        return true;
+        if (isLockedPage()) return true;
+        const load = this.projectLoads;
+        const fromLink = Boolean(options && options.fromLink === true);
+        await checkStoreExtension(url, request);
+        if (load !== this.projectLoads && !fromLink) return false;
+        if (isPlatformProjectLoad() && options && options.wholeProject === true) platformProjectExtensionUrls.add(url);
+        if (!runsProjectCode(url) && !await this.opensLocked(url)) return true;
+        if (load === this.projectLoads || fromLink) await this.withhold(url, {fromLink});
+        return false;
     }
 
     async canKeepExtension (url, {wholeProject}) {
@@ -565,6 +587,8 @@ TWSecurityManagerComponent.propTypes = {
             projectName: PropTypes.string
         }).isRequired,
         extensionManager: PropTypes.shape({
+            getExtensionMode: PropTypes.func,
+            getExtensionURLs: PropTypes.func,
             isExtensionLoaded: PropTypes.func,
             loadExtensionIdSync: PropTypes.func,
             loadExtensionURL: PropTypes.func,

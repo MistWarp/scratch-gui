@@ -7,6 +7,7 @@ import {
     manuallyTrustExtension
 } from '../../src/containers/tw-security-manager.jsx';
 import {loadLinkedExtensions} from '../../src/lib/extension-link.js';
+import {hasRotur} from '../../src/lib/rotur/availability.js';
 import {hashExtensionUrl, request} from '../../src/lib/community/api.js';
 import {rememberPlatformProject} from '../../src/lib/community/publish.js';
 import {PROJECT_CODE, extensionAccess} from '../../src/modules/extension-access';
@@ -19,6 +20,8 @@ import {
 jest.mock('../../src/lib/community/api.js', () => ({
     ...jest.requireActual('../../src/lib/community/api.js'), request: jest.fn()
 }));
+
+jest.mock('../../src/lib/rotur/availability.js', () => ({hasRotur: jest.fn(() => true)}));
 
 Object.defineProperty(global, 'crypto', {value: webcrypto, configurable: true});
 Object.defineProperty(global, 'TextEncoder', {value: TextEncoder, configurable: true});
@@ -131,7 +134,8 @@ test('only extensions discovered in a platform project use its saved source URL'
 });
 
 describe('opening a project in the editor', () => {
-    test('nothing it lists asks for anything', async () => {
+    test('where the editor cannot be locked, its extensions keep their sandbox', async () => {
+        hasRotur.mockReturnValue(false);
         const {manager, showModal, withheld} = install();
         for (const url of [CUSTOM, EMBEDDED]) {
             expect(await manager.canLoadExtensionFromProject(url, WHOLE)).toBe(true);
@@ -141,6 +145,7 @@ describe('opening a project in the editor', () => {
         expect(await manager.getSandboxMode(GALLERY)).toBe('unsandboxed');
         expect(withheld()).toEqual([]);
         expect(showModal).not.toHaveBeenCalled();
+        hasRotur.mockReturnValue(true);
     });
 
     test('extensions that run its own code stay off', async () => {

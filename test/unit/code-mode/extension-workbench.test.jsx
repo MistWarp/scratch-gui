@@ -20,6 +20,7 @@ import extensionDev, {
     extensionDevInitialState,
     resetExtensionDev
 } from '../../../src/reducers/extension-dev.js';
+import {extensionAccess} from '../../../src/modules/extension-access';
 import {openExtension, openExtensionAt, openNewExtension, openRemoveExtensions} from
     '../../../src/lib/extension-dev/actions.js';
 import {extensionCompletionSource} from '../../../src/lib/code-mode/extension-completion.js';
@@ -178,14 +179,17 @@ describe('Manage Extensions window removal', () => {
         wrapper.unmount();
     });
 
-    test('a dropped .js file loads sandboxed and never asks for the unsandboxed allowance', async () => {
+    test('a dropped .js file goes to the locked editor without a question', async () => {
         const vm = makeVm();
         const wrapper = render({vm});
         const file = {name: 'thing.js', type: 'text/javascript', text: () => Promise.resolve('source')};
         wrapper.find(CodeWorkbench).instance()
             .dropFiles([file], {type: 'extensions'});
         await flush();
-        expect(vm.extensionManager.createExtension).toHaveBeenCalledWith('source', {unsandboxed: false});
+        await import('@babel/parser');
+        await flush();
+        expect(extensionAccess(vm).isWithheld('data:application/javascript,source')).toBe(true);
+        expect(vm.extensionManager.createExtension).not.toHaveBeenCalled();
         expect(vm.extensionManager.requestUnsandboxedAllowance).not.toHaveBeenCalled();
         wrapper.unmount();
     });

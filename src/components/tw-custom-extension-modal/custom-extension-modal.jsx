@@ -132,14 +132,25 @@ const CustomExtensionModal = props => (
                 </React.Fragment>
             )}
 
-            <p className={windowStyles.warning}>
-                <FormattedMessage
-                    // eslint-disable-next-line max-len
-                    defaultMessage="Ensure you trust this source with your computer and all your user's computers, this will be loaded unsandboxed"
-                    description="Message that appears in custom extension prompt"
-                    id="tw.customExtensionModal.trusted"
-                />
-            </p>
+            {props.runsLocked ? (
+                <p>
+                    <FormattedMessage
+                        // eslint-disable-next-line max-len
+                        defaultMessage="It runs unsandboxed in a locked copy of the editor. It can change this project, but can't reach your account or your other projects."
+                        description="Says how a custom extension runs, below the place to choose it"
+                        id="mw.customExtensionModal.runsLocked"
+                    />
+                </p>
+            ) : (
+                <p className={windowStyles.warning}>
+                    <FormattedMessage
+                        // eslint-disable-next-line max-len
+                        defaultMessage="Ensure you trust this source with your computer and all your user's computers, this will be loaded unsandboxed"
+                        description="Message that appears in custom extension prompt"
+                        id="tw.customExtensionModal.trusted"
+                    />
+                </p>
+            )}
 
             {props.error && (
                 <p className={windowStyles.error}>
@@ -190,6 +201,7 @@ CustomExtensionModal.propTypes = {
     canLoadExtension: PropTypes.bool.isRequired,
     error: PropTypes.string,
     loading: PropTypes.bool.isRequired,
+    runsLocked: PropTypes.bool,
     type: PropTypes.oneOf(['url', 'file', 'text']).isRequired,
     onSwitchToFile: PropTypes.func.isRequired,
     onSwitchToURL: PropTypes.func.isRequired,

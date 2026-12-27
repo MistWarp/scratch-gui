@@ -482,6 +482,16 @@ export default defineMessages({
         description: 'Description of the blank template',
         id: 'mw.extensionDev.templateBlankHint'
     },
+    templateSimpleHint: {
+        defaultMessage: 'One reporter block.',
+        description: 'Description of the blank template where every extension runs without the sandbox',
+        id: 'mw.extensionDev.templateSimpleHint'
+    },
+    templateProject: {
+        defaultMessage: 'Project and stage',
+        description: 'Template: an extension that reads the project and stage, where none run in the sandbox',
+        id: 'mw.extensionDev.templateProject'
+    },
     templateUnsandboxed: {
         defaultMessage: 'Unsandboxed',
         description: 'Template: an extension with full access to the editor',

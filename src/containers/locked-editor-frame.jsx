@@ -212,7 +212,7 @@ const useAddonSettingsVersion = () => {
 const LockedEditorFrame = props => {
     const {
         compilerOptions, customStageSize, dispatch, framerate, highQualityPen, interpolation, intl, isDragging,
-        isPlayerOnly, isShowingProject, locale, projectTitle, roturId, roturUsername, runtimeOptions,
+        isLive, isPlayerOnly, isShowingProject, locale, projectTitle, roturId, roturUsername, runtimeOptions,
         settingsOpen, slot, theme, username, vm
     } = props;
     const addonSettingsVersion = useAddonSettingsVersion();
@@ -237,6 +237,7 @@ const LockedEditorFrame = props => {
     const wantsLock = canLock && !isWaitingForDrafts;
     const [name, setName] = useState('');
     const sentOptions = useRef(options);
+    const sentExtensions = useRef([]);
 
     useEffect(() => {
         if (!wantsLock || isLocked) return;
@@ -246,13 +247,22 @@ const LockedEditorFrame = props => {
         const settings = readSharedSettings(local);
         setName(nameWithSettings(settings));
         sentOptions.current = options;
+        sentExtensions.current = withheld;
         editor.start({
             title: projectTitle,
             extensions: withheld.map(({url}) => url),
+            sources: Object.fromEntries(withheld.filter(({source}) => source).map(({url, source}) => [url, source])),
             projectId: vm.runtime.roturHost ? vm.runtime.roturHost.projectId() : '',
             user
         }, settings);
     }, [wantsLock, isLocked]);
+
+    useEffect(() => {
+        if (phase !== 'open' || isLive) return;
+        const late = withheld.filter(({url}) => !sentExtensions.current.some(sent => sent.url === url));
+        sentExtensions.current = withheld;
+        if (late.length) editor.run('extensions', late.map(({url}) => url));
+    }, [editor, isLive, phase, withheld]);
 
     useEffect(() => editor.onCommand(command => {
         if (command === 'newProject') window.dispatchEvent(new Event('mw:request-new-project'));
@@ -331,6 +341,7 @@ const LockedEditorFrame = props => {
 
     const handleReopen = useCallback(() => {
         setName(nameWithSettings(readSharedSettings(local)));
+        sentExtensions.current = withheld;
         editor.reopen(withheld.map(({url}) => url));
     }, [editor, withheld]);
 
@@ -394,6 +405,7 @@ LockedEditorFrame.propTypes = {
     interpolation: PropTypes.bool,
     intl: intlShape.isRequired,
     isDragging: PropTypes.bool,
+    isLive: PropTypes.bool,
     isPlayerOnly: PropTypes.bool,
     isShowingProject: PropTypes.bool,
     locale: PropTypes.string,
@@ -421,6 +433,7 @@ const mapStateToProps = ({locales, scratchGui}) => ({
     highQualityPen: scratchGui.tw.highQualityPen,
     interpolation: scratchGui.tw.interpolation,
     isDragging: Boolean(scratchGui.assetDrag.dragging),
+    isLive: scratchGui.collaboration.isConnected,
     isShowingProject: getIsShowingProject(scratchGui.projectState.loadingState),
     locale: locales.locale,
     projectTitle: scratchGui.projectTitle,

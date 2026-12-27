@@ -48,6 +48,7 @@ export interface OpenMessage {
     project: ArrayBuffer;
     title: string;
     extensions: string[];
+    sources: Record<string, string>;
     projectId: string;
     user: EditorUser;
 }

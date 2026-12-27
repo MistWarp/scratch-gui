@@ -26,6 +26,7 @@ export interface LockedGuest {
     onCollect: (collect: () => Promise<SavedProject>) => void;
     user: () => EditorUser | null;
     projectId: () => string;
+    sourceOf: (url: string) => string | null;
     grantedScopes: () => string[];
     askConsent: (scopes: string[]) => Promise<unknown>;
     callRotur: (method: string, args: unknown[]) => Promise<unknown>;
@@ -52,6 +53,7 @@ export const createLockedGuest = (page: Window = window): LockedGuest => {
     let state = EMPTY_GUEST_STATE;
     let user: EditorUser | null = null;
     let projectId = '';
+    let sources = new Map<string, string>();
     let granted: string[] = [];
     let requests = 0;
     let changeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -105,6 +107,7 @@ export const createLockedGuest = (page: Window = window): LockedGuest => {
         switch (message.type) {
         case 'open':
             ({user, projectId} = message);
+            sources = new Map(Object.entries(message.sources));
             openProject(message);
             return;
         case 'run':
@@ -194,6 +197,7 @@ export const createLockedGuest = (page: Window = window): LockedGuest => {
         },
         user: () => user,
         projectId: () => projectId,
+        sourceOf: url => sources.get(url) ?? null,
         grantedScopes: () => [...granted],
         askConsent: scopes => askRotur(id => ({id, action: 'consent', scopes})),
         callRotur: (method, args) => askRotur(id => ({id, action: 'call', method, args: JSON.stringify(args)})),

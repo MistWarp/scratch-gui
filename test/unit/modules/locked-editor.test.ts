@@ -71,7 +71,13 @@ const hashOf = (letter: string) => letter.repeat(32);
 const md5 = (data: Uint8Array) => hashOf(String.fromCharCode(data[0] ?? 48));
 
 const user = {id: '1', loggedIn: true, name: 'mist', username: 'mist'};
-const handover = {title: 'Game', extensions: ['mw:project-code'], projectId: 'p1', user};
+const handover = {
+    title: 'Game',
+    extensions: ['mw:project-code'],
+    sources: {'https://example.com/a.js': 'https://api.mistwarp.org/copy'},
+    projectId: 'p1',
+    user
+};
 
 describe('locked editor', () => {
     let vm: jest.Mocked<HostVm>;
@@ -381,6 +387,13 @@ describe('locked editor', () => {
         outside.dispatch({data: {type: 'mw:locked-editor-ready'}, source: {postMessage: jest.fn()}});
         await flush();
         expect(host.getState().phase).toBe('starting');
+    });
+
+    test('the project loads the saved copies of its extensions', async () => {
+        const guest = await openProject();
+        expect(guest.sourceOf('https://example.com/a.js')).toBe('https://api.mistwarp.org/copy');
+        expect(guest.sourceOf('https://example.com/b.js')).toBeNull();
+        expect(guest.sourceOf('constructor')).toBeNull();
     });
 
     test('Rotur calls go to the outer host, which decides', async () => {
