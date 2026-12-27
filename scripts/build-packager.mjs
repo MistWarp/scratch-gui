@@ -1,4 +1,5 @@
 import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {packagerFingerprint} from './packager-inputs.mjs';
@@ -15,6 +16,8 @@ const run = (command, args, cwd) => execFileSync(command, args, {
     stdio: 'inherit',
     env: {...process.env, SCRATCH_GUI: path.resolve('.'), ENABLE_SERVICE_WORKER: '1'}
 });
+const digest = contents => createHash('sha256').update(contents)
+    .digest('hex');
 const hasPage = () => fs.existsSync(path.join(output, 'index.html'));
 
 const publishedBuilds = branch => {
@@ -36,7 +39,9 @@ const fetchOk = async url => {
 const reuse = async (base, fingerprint) => {
     const published = await (await fetchOk(`${base}/${MANIFEST}`)).json();
     if (published.fingerprint !== fingerprint) throw new Error(`${base} was built from other sources`);
-    fs.writeFileSync(archive, Buffer.from(await (await fetchOk(`${base}/${ARCHIVE}?${fingerprint}`)).arrayBuffer()));
+    const contents = Buffer.from(await (await fetchOk(`${base}/${ARCHIVE}?${fingerprint}`)).arrayBuffer());
+    if (digest(contents) !== published.sha256) throw new Error(`${base}/${ARCHIVE} does not match its manifest`);
+    fs.writeFileSync(archive, contents);
     fs.rmSync(output, {recursive: true, force: true});
     fs.mkdirSync(output, {recursive: true});
     run('tar', ['-xzf', archive, '-C', output]);
@@ -71,5 +76,6 @@ if (!await reuseAny(fingerprint)) {
 }
 if (fs.statSync(archive).size <= MAX_ARCHIVE_BYTES) {
     fs.copyFileSync(archive, path.join(output, ARCHIVE));
-    fs.writeFileSync(path.join(output, MANIFEST), `${JSON.stringify({commit, fingerprint})}\n`);
+    const sha256 = digest(fs.readFileSync(archive));
+    fs.writeFileSync(path.join(output, MANIFEST), `${JSON.stringify({commit, fingerprint, sha256})}\n`);
 }
