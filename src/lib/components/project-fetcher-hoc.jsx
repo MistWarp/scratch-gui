@@ -294,7 +294,7 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                 return;
             }
             this.props.onAbortProjectSwitch(this.previousProjectId);
-            this.props.onShowProjectSwitchError(error);
+            if (!error.declined) this.props.onShowProjectSwitchError(error);
         }
         async fetchProject (projectId, loadingState) {
             if (isProjectOperationActive(this.props.vm)) {
@@ -320,7 +320,7 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                         setRemoteProjectHistory(project);
                         if (!abort) return;
                         this.props.onAbortProjectSwitch(previousProjectId);
-                        if (error) this.props.onShowProjectSwitchError(error);
+                        if (error && !error.declined) this.props.onShowProjectSwitchError(error);
                     };
                 } catch (error) {
                     release();
