@@ -138,6 +138,34 @@ describe('SB3Downloader save results', () => {
         expect(props.onShowSoundsNotConvertedAlert).not.toHaveBeenCalled();
     });
 
+    test('saving to the last handle asks once per attempt even when converting sounds', async () => {
+        const converted = new Blob(['wav']);
+        convertSoundsToWav.mockResolvedValue(converted);
+        const writable = {write: jest.fn(), close: jest.fn()};
+        const props = makeProps({
+            vm: {runtime: {}, addLoadProjectInterceptor: jest.fn()},
+            fileHandle: {createWritable: jest.fn().mockResolvedValue(writable)},
+            onCloseSavingAlert: jest.fn()
+        });
+        const editor = lockedEditor(props.vm);
+        editor.isolate();
+        editor.prepareSave = jest.fn().mockRejectedValueOnce({code: 'stayed_in_project'})
+            .mockResolvedValueOnce('backup');
+        editor.files = () => ({
+            'project.json': new TextEncoder().encode('{"targets":[]}'),
+            'audio.wav': opusHeader
+        });
+        const downloader = new SB3Downloader(props);
+        await expect(downloader.saveToLastFile()).resolves.toBe(false);
+        expect(props.fileHandle.createWritable).not.toHaveBeenCalled();
+        expect(props.onShowSaveErrorAlert).not.toHaveBeenCalled();
+        await expect(downloader.saveToLastFile()).resolves.toBe(true);
+        expect(editor.prepareSave).toHaveBeenCalledTimes(2);
+        expect(writable.write).toHaveBeenCalledWith(converted);
+        expect(writable.close).toHaveBeenCalledTimes(1);
+        expect(props.vm.saveProjectSb3).not.toHaveBeenCalled();
+    });
+
     test('the project is still saved, with a warning, when its sounds cannot be converted', async () => {
         convertSoundsToWav.mockRejectedValue(new Error('broken sound'));
         const project = new Blob(['ogg']);

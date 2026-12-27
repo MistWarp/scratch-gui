@@ -7,6 +7,7 @@ import {SettingsContext} from '../components/packager/controls.jsx';
 import styles from '../components/packager/packager.module.css';
 import Packager from '../packager/packager/web/export';
 import {getEditorProjectData} from '../packager/editor-project';
+import {isStayedInProjectError} from '../lib/locked-editor.js';
 import {exportProject} from '../packager/export-project';
 import {getTranslator} from '../packager/locales';
 import deepClone from '../packager/settings/deep-clone';
@@ -206,7 +207,10 @@ class PackagerWindow extends React.Component {
         } catch (error) {
             if (!this.disposed && this.operation === operation) {
                 this.operation = null;
-                this.setState({progress: null, error: error.message || String(error)});
+                this.setState({
+                    progress: null,
+                    error: isStayedInProjectError(error) ? null : error.message || String(error)
+                });
             }
         }
     };

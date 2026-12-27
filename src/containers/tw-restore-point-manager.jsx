@@ -477,15 +477,18 @@ export class TWRestorePointManager extends React.Component {
             if (this.leaving) touchUnsavedBackup(true);
         };
         let saved = false;
+        let pendingCopy;
         if (!immediate) {
             this.keepPendingCopy = () => {
                 const {vm, projectTitle} = this.props;
                 const identity = projectIdentity(vm);
-                RestorePointAPI.saveCachedRestorePoint(vm, projectTitle)
+                const stored = RestorePointAPI.saveCachedRestorePoint(vm, projectTitle)
                     .then(id => {
                         if (!saved) remember(id, identity, projectTitle);
+                        return id;
                     })
                     .catch(error => log.warn('Could not keep the cached project', error));
+                pendingCopy = {identity, stored};
             };
         }
         this.createPromise = Promise.all([
@@ -497,7 +500,12 @@ export class TWRestorePointManager extends React.Component {
                     const {vm, projectTitle} = this.props;
                     const identity = projectIdentity(vm);
                     const onLeaving = immediate ? id => remember(id, identity, projectTitle) : null;
-                    const id = await RestorePointAPI.createRestorePoint(vm, projectTitle, type, onLeaving);
+                    const onFallback = () => {
+                        this.changedSinceBackup = true;
+                        this.keepPendingCopy = null;
+                        if (pendingCopy && pendingCopy.identity === identity) return pendingCopy.stored;
+                    };
+                    const id = await RestorePointAPI.createRestorePoint(vm, projectTitle, type, onLeaving, onFallback);
                     this.keepPendingCopy = null;
                     saved = typeof id !== 'undefined';
                     remember(id, identity, projectTitle);

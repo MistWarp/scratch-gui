@@ -6,7 +6,9 @@ import {getIsShowingProject} from '../../reducers/project-state';
 import {openSimpleDialog} from '../../reducers/modals';
 import PackagerWindow from '../../containers/packager.jsx';
 import windowManager from '../../addons/window-system/window-manager';
-import {lockedGuest, refreshProject} from '../locked-editor.js';
+import {
+    backupCopy, isStayedInProjectError, lockedGuest, opensInFrame, prepareProjectSave, refreshProject
+} from '../locked-editor.js';
 import log from '../utils/log.js';
 import {isStudentSession} from '../rotur/student-flag.js';
 
@@ -25,9 +27,13 @@ const PackagerIntegrationHOC = WrappedComponent => {
                 existing.show();
                 existing.bringToFront();
             }
-            refreshProject(this.props.vm)
-                .catch(error => log.error('Could not read the latest project for packaging', error))
-                .then(() => this.setState({open: true}));
+            const {vm} = this.props;
+            const read = opensInFrame(vm) && !backupCopy(vm) ? prepareProjectSave : refreshProject;
+            read(vm).then(() => this.setState({open: true}), error => {
+                if (isStayedInProjectError(error)) return;
+                if (backupCopy(vm)) this.setState({open: true});
+                else log.error('Could not read the latest project for packaging', error);
+            });
         };
 
         render () {

@@ -26,6 +26,7 @@ const vm = {runtime: {stageWidth: 480, stageHeight: 360}, emit: jest.fn(), loadP
 
 beforeEach(() => {
     jest.clearAllMocks();
+    backupCopy.mockReturnValue(null);
     projectIdentity.mockReturnValue({});
     projectFiles.mockReturnValue(files(1));
     refreshProject.mockImplementation(() => projectFiles.mockReturnValue(files(2)));
@@ -69,6 +70,47 @@ test('a project switch while the page is hidden cannot save a different file und
     await pending;
     expect(remember).not.toHaveBeenCalled();
     expect(refreshProject).not.toHaveBeenCalled();
+});
+
+test.each([backups.TYPE_MANUAL, backups.TYPE_AUTOMATIC])(
+    'a stopped frame still leaves its last readable edits on the device for backup type %i',
+    async type => {
+        backupCopy.mockReturnValue('stale');
+        refreshProject.mockRejectedValueOnce(new Error('stopped'));
+        const fallback = jest.fn();
+        const id = await backups.createRestorePoint(vm, 'drawing', type, null, fallback);
+        expect(fallback).toHaveBeenCalledTimes(1);
+        await backups.loadRestorePoint(vm, id);
+        expect(vm.loadProject.mock.calls[0][0][0]).toBe(1);
+    }
+);
+
+test('a failed refresh on exit returns the backup already written', async () => {
+    backupCopy.mockReturnValue('stale');
+    refreshProject.mockRejectedValueOnce(new Error('stopped'));
+    const remember = jest.fn();
+    const id = await backups.createRestorePoint(vm, 'drawing', backups.TYPE_AUTOMATIC, remember);
+    expect(remember).toHaveBeenCalledWith(id);
+    expect(vm.emit.mock.calls.filter(([name]) => name === 'RESTORE_POINT_START')).toHaveLength(1);
+});
+
+test('a failed timed backup can reuse the backup started while hiding the page', async () => {
+    backupCopy.mockReturnValue('stale');
+    refreshProject.mockRejectedValueOnce(new Error('stopped'));
+    const id = await backups.createRestorePoint(vm, 'drawing', backups.TYPE_AUTOMATIC, null,
+        () => Promise.resolve(42));
+    expect(id).toBe(42);
+    expect(projectFiles).not.toHaveBeenCalled();
+});
+
+test('a refresh failure cannot back up a different project or invent an empty copy', async () => {
+    refreshProject.mockRejectedValue(new Error('stopped'));
+    await expect(backups.createRestorePoint(vm, 'drawing', backups.TYPE_AUTOMATIC)).rejects.toThrow('stopped');
+    backupCopy.mockReturnValue('current');
+    const pending = backups.createRestorePoint(vm, 'drawing', backups.TYPE_AUTOMATIC);
+    projectIdentity.mockReturnValue({});
+    expect(await pending).toBeUndefined();
+    expect(projectFiles).not.toHaveBeenCalled();
 });
 
 test('a missing asset does not prevent opening the rest of a backup', async () => {

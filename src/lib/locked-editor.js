@@ -184,10 +184,10 @@ const projectZip = async (vm, type) => {
     return zipProjectCopy(vm, type);
 };
 
-const downloadProjectZip = async vm => {
-    if (!isLocked(vm)) return vm.saveProjectSb3();
+const downloadProjectZip = async (vm, type) => {
+    if (!isLocked(vm)) return vm.saveProjectSb3(type);
     await prepareProjectSave(vm);
-    return zipProjectCopy(vm);
+    return zipProjectCopy(vm, type);
 };
 
 const projectZipStream = vm => {

@@ -55,6 +55,19 @@ test('native number and boolean controls change the options passed to export', a
     }));
 });
 
+test('declining the older copy cancels packaging without an error', async () => {
+    exportProject.mockRejectedValueOnce({code: 'stayed_in_project'});
+    wrapper = mount(<PackagerWindow
+        vm={makeVM()}
+        projectTitle="Unresponsive editor"
+        onClose={jest.fn()}
+    />);
+    await wrapper.instance().run(false);
+    expect(wrapper.state('error')).toBeNull();
+    expect(wrapper.state('progress')).toBeNull();
+    expect(wrapper.instance().operation).toBeNull();
+});
+
 test('closing the native window cancels an active export', () => {
     exportProject.mockReturnValue(new Promise(() => {}));
     wrapper = mount(<PackagerWindow

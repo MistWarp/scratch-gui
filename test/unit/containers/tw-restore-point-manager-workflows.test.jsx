@@ -308,6 +308,22 @@ describe('restore point manager workflows', () => {
         localStorage.removeItem(key);
     });
 
+    test('a fallback keeps the device backup due after the editor responds again', async () => {
+        const manager = makeManager({projectChanged: true, projectTitle: 'drawing'});
+        const key = 'mw:unsaved-device-backup';
+        manager.state.interval = 300000;
+        RestorePointAPI.createRestorePoint.mockImplementationOnce(async (vm, title, type, ready, unavailable) => {
+            manager.handlePageHidden({type: 'pagehide'});
+            return unavailable();
+        });
+        RestorePointAPI.saveCachedRestorePoint.mockResolvedValueOnce(31);
+        await manager.createRestorePoint(RestorePointAPI.TYPE_AUTOMATIC);
+        expect(manager.changedSinceBackup).toBe(true);
+        expect(manager.props.onErrorCreatingRestorePoint).not.toHaveBeenCalled();
+        expect(JSON.parse(localStorage.getItem(key))).toMatchObject({id: 31});
+        localStorage.removeItem(key);
+    });
+
     test('publishes a recovery id while the frame is still busy refreshing the backup', async () => {
         const manager = makeManager({projectChanged: true, projectTitle: 'drawing'});
         const key = 'mw:unsaved-device-backup';

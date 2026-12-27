@@ -469,16 +469,25 @@ const saveCachedRestorePoint = (vm, title) => (
     backupCopy(vm) ? savePoint(vm, title, TYPE_AUTOMATIC) : Promise.resolve()
 );
 
-const createRestorePoint = async (vm, title, type, onLeaving) => {
+const createRestorePoint = async (vm, title, type, onLeaving, onFallback) => {
     const identity = projectIdentity(vm);
     const copy = onLeaving && backupCopy(vm);
+    let cachedId;
     if (copy) {
-        const id = await savePoint(vm, title, type);
-        if (identity !== projectIdentity(vm)) return id;
-        onLeaving(id);
-        if (copy === 'current') return id;
+        cachedId = await savePoint(vm, title, type);
+        if (identity !== projectIdentity(vm)) return cachedId;
+        onLeaving(cachedId);
+        if (copy === 'current') return cachedId;
     }
-    await refreshProject(vm);
+    try {
+        await refreshProject(vm);
+    } catch (error) {
+        if (identity !== projectIdentity(vm)) return cachedId;
+        if (!backupCopy(vm)) throw error;
+        const pendingId = await onFallback?.();
+        if (typeof cachedId !== 'undefined') return cachedId;
+        if (typeof pendingId !== 'undefined') return pendingId;
+    }
     if (identity !== projectIdentity(vm)) return;
     return savePoint(vm, title, type);
 };

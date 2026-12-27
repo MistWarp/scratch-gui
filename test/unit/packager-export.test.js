@@ -1,3 +1,4 @@
+import {lockedEditor} from '../../src/lib/locked-editor.js';
 import {exportProject} from '../../src/packager/export-project';
 import Packager from '../../src/packager/packager/web/export';
 import {downloadProject} from '../../src/packager/packager/download-project';
@@ -29,6 +30,24 @@ test('every export takes a fresh snapshot from the current editor VM', async () 
     expect(vm.saveProjectSb3).toHaveBeenCalledTimes(2);
     expect(downloadProject.mock.calls.map(call => call[0])).toEqual([first, second]);
     expect(result.blob.type).toBe('text/html');
+});
+
+test('packaging asks for a dated copy and uses it only after approval', async () => {
+    const vm = {runtime: {}, addLoadProjectInterceptor: jest.fn(), saveProjectSb3: jest.fn()};
+    const editor = lockedEditor(vm);
+    editor.isolate();
+    editor.prepareSave = jest.fn().mockRejectedValueOnce({code: 'stayed_in_project'})
+        .mockResolvedValueOnce('backup');
+    editor.files = jest.fn(() => ({'project.json': new TextEncoder().encode('{"targets":[]}')}));
+    const args = {vm, options: {}, signal: new AbortController().signal, onProgress: jest.fn()};
+    await expect(exportProject(args)).rejects.toMatchObject({name: 'AbortError'});
+    expect(downloadProject).not.toHaveBeenCalled();
+    expect(editor.files).not.toHaveBeenCalled();
+    await exportProject(args);
+    expect(downloadProject).toHaveBeenCalledTimes(1);
+    expect(downloadProject.mock.calls[0][0]).toBeInstanceOf(ArrayBuffer);
+    expect(editor.prepareSave).toHaveBeenCalledTimes(2);
+    expect(vm.saveProjectSb3).not.toHaveBeenCalled();
 });
 
 test('cancelled project preparation cannot continue into packaging', async () => {

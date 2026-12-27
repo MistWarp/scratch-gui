@@ -14,7 +14,8 @@ import {trackDaily} from '../community/analytics.js';
 import {guardSavedCallback} from '../lib/mw/smart-save.js';
 import {convertSoundsToWav} from '../lib/saved-sounds.js';
 import {
-    downloadProjectZip, isLocked, isStayedInProjectError, projectAssets, projectZipStream, refreshProject
+    downloadProjectZip, isLocked, isStayedInProjectError, prepareProjectSave, projectAssets, projectZipStream,
+    zipProjectCopy
 } from '../lib/locked-editor.js';
 import {hasOpusSounds} from '../modules/sound-compression';
 
@@ -105,8 +106,7 @@ class SB3Downloader extends React.Component {
     hasOpusSounds () {
         return hasOpusSounds(projectAssets(this.props.vm));
     }
-    async readPlayableProject () {
-        const project = await downloadProjectZip(this.props.vm);
+    async makePlayable (project) {
         if (!this.hasOpusSounds()) return {content: project, converted: true};
         try {
             let converted = true;
@@ -124,7 +124,8 @@ class SB3Downloader extends React.Component {
             this.startedSaving();
             const onSavedIfCurrent = guardSavedCallback(this.props.vm, this.props.onProjectUnchanged);
             try {
-                const {content, converted} = await this.readPlayableProject();
+                const project = await downloadProjectZip(this.props.vm);
+                const {content, converted} = await this.makePlayable(project);
                 downloadBlob(this.props.projectFilename, content);
                 this.finishedSaving(onSavedIfCurrent);
                 if (!converted) this.props.onShowSoundsNotConvertedAlert();
@@ -189,9 +190,10 @@ class SB3Downloader extends React.Component {
             return false;
         }
 
+        const onSavedIfCurrent = guardSavedCallback(this.props.vm, this.props.onProjectUnchanged);
+        if (isLocked(this.props.vm)) await prepareProjectSave(this.props.vm);
         const writable = await handle.createWritable();
         this.startedSaving();
-        const onSavedIfCurrent = guardSavedCallback(this.props.vm, this.props.onProjectUnchanged);
         const finishedWritables = new Set();
         const abortWritable = async () => {
             if (finishedWritables.has(writable) || typeof writable.abort !== 'function') return;
@@ -204,9 +206,8 @@ class SB3Downloader extends React.Component {
         };
 
         try {
-            if (isLocked(this.props.vm)) await refreshProject(this.props.vm);
             if (this.hasOpusSounds()) {
-                const {content, converted} = await this.readPlayableProject();
+                const {content, converted} = await this.makePlayable(await zipProjectCopy(this.props.vm));
                 await writable.write(content);
                 await writable.close();
                 finishedWritables.add(writable);
