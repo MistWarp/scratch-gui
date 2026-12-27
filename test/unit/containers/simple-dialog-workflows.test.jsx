@@ -60,7 +60,7 @@ describe('simple dialog workflows', () => {
         expect(second.dialogConfig.dialogId).toBeGreaterThan(first.dialogConfig.dialogId);
     });
 
-    test('keeps a message open when another window closes', () => {
+    test('keeps a message open when the loading screen closes', () => {
         const opened = modalsReducer(undefined, openSimpleDialog({type: 'alert', message: 'Read me'}));
         const loaded = modalsReducer(opened, closeLoadingProject());
 

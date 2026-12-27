@@ -77,7 +77,7 @@ const reducer = function (state, action) {
     case CLOSE_MODAL:
         return Object.assign({}, state, {
             [action.modal]: false,
-            simpleDialogConfig: action.modal === MODAL_SIMPLE_DIALOG ? null : state.simpleDialogConfig,
+            simpleDialogConfig: action.modal === MODAL_LOADING_PROJECT ? state.simpleDialogConfig : null,
             helpEntry: action.modal === MODAL_HELP ? null : state.helpEntry
         });
     case 'scratch-gui/modals/SHOW_SIMPLE_DIALOG':
