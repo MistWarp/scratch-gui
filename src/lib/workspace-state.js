@@ -2,7 +2,7 @@ import {
     rememberPlatformProject, rememberScratchOrigin, restorePlatformProject, snapshotPlatformProject
 } from './community/publish.js';
 import {adoptImportedProjectHistory} from './git/project-history.js';
-import {detachProjectSession, projectSession} from '../modules/project-session';
+import {detachProjectSession, leaveProjectSource} from '../modules/project-session';
 
 const detachWorkspace = vm => {
     rememberPlatformProject(null);
@@ -22,15 +22,13 @@ const detachWorkspace = vm => {
 };
 
 const withForeignProject = async (vm, load) => {
-    const session = projectSession(vm);
-    const {openedFrom} = session;
     const platformProject = snapshotPlatformProject();
-    session.openedFrom = null;
+    const putBackSource = leaveProjectSource(vm);
     rememberPlatformProject(null);
     try {
         return await load();
     } catch (error) {
-        session.openedFrom = openedFrom;
+        putBackSource();
         restorePlatformProject(platformProject);
         throw error;
     }

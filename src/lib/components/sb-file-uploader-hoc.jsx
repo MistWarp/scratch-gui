@@ -35,7 +35,7 @@ import {
 import {
     closeFileMenu
 } from '../../reducers/menus';
-import {projectSession, detachProjectSession} from '../../modules/project-session';
+import {detachProjectSession, leaveProjectSource, projectSession} from '../../modules/project-session';
 
 // Checked when a file is requested rather than at load time, so tests and embedders can turn the picker off.
 const getSystemFilePicker = () => (
@@ -296,7 +296,7 @@ const SBFileUploaderHOC = function (WrappedComponent) {
                             projectData = await (await buildSb3FromCurrentRepo(importedManifest)).arrayBuffer();
                         }
                         this.props.vm.quit();
-                        projectSession(this.props.vm).openedFrom = null;
+                        leaveProjectSource(this.props.vm);
                         await this.props.vm.loadProject(projectData, {
                             skipGitImport: true, mwPreserveProjectSource: true
                         });
@@ -311,7 +311,7 @@ const SBFileUploaderHOC = function (WrappedComponent) {
                 }
                 // Only an explicit save may publish the imported code/history.
                 Object.assign(projectSession(this.props.vm), {
-                    isReplacedByFile: Boolean(platform), pendingDiskOverwrite: Boolean(platform), unsavedData: null
+                    isReplacedByFile: Boolean(platform), pendingDiskOverwrite: Boolean(platform)
                 });
                 this.props.onSetFileHandle(this.pendingFileHandle || null);
                 if (filename) this.props.onSetProjectTitle(this.getProjectTitleFromFilename(filename));

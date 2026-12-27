@@ -2,7 +2,7 @@ import RestorePointAPI from './api/restore-points.js';
 import {createRepoBackup} from './git/browser-git.js';
 import {pauseProject, projectZip} from './locked-editor.js';
 import {withProjectOperation, projectRevision} from './project-operation.js';
-import {projectSession} from '../modules/project-session';
+import {projectSession, projectSource} from '../modules/project-session';
 
 // Consent belongs to the caller. This protects both code and history if the
 // approved operation fails after it has started changing the workspace.
@@ -20,7 +20,8 @@ const backupCurrentCode = async (vm, title) => {
 };
 
 const prepareReplacement = async (vm, title) => {
-    const {historyHydration: hydration, openedFrom} = projectSession(vm);
+    const {historyHydration: hydration} = projectSession(vm);
+    const putBackSource = projectSource(vm);
     if (hydration && hydration.promise) await hydration.promise;
     const revision = projectRevision(vm);
     const restoreCode = await backupCurrentCode(vm, title);
@@ -30,7 +31,8 @@ const prepareReplacement = async (vm, title) => {
     }
     return async ({restoreCode: shouldRestoreCode = true} = {}) => {
         await restoreRepo();
-        Object.assign(projectSession(vm), {historyHydration: hydration, openedFrom});
+        projectSession(vm).historyHydration = hydration;
+        putBackSource();
         if (shouldRestoreCode) await restoreCode();
     };
 };

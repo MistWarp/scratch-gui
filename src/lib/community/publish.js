@@ -69,8 +69,8 @@ const getRememberedPlatformProjectState = () => {
     }
 };
 
-const announceProject = (isSameProject, previousId = null) => window.dispatchEvent(new CustomEvent(
-    'mw:platform-project-changed', {detail: isSameProject ? {previousId} : null}
+const announceProject = (isSameProject, previousId = null, isUndone = false) => window.dispatchEvent(new CustomEvent(
+    'mw:platform-project-changed', {detail: isSameProject ? {isUndone, previousId} : null}
 ));
 
 const rememberPlatformProject = (project, {isSameProject = false, resetSaveBase = false} = {}) => {
@@ -127,7 +127,7 @@ const restorePlatformProject = (snapshot, {isSameProject = false} = {}) => {
     const restored = snapshot === null ?
         session.remove(PLATFORM_ID_KEY) :
         session.writeString(PLATFORM_ID_KEY, snapshot);
-    if (restored) announceProject(isSameProject, previousId);
+    if (restored) announceProject(isSameProject, previousId, true);
 };
 
 const getRememberedPlatformProject = () => {

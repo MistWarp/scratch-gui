@@ -71,7 +71,9 @@ import RestorePointAPI from '../api/restore-points';
 import {isStudentSession} from '../rotur/student-flag.js';
 import {isGalleryExtensionUrl} from '../trusted-extension.js';
 import {withHistoryWorkspace} from '../../modules/project-history';
-import {projectSession, setLoadHandoff, takeLoadHandoff} from '../../modules/project-session';
+import {
+    leaveProjectSource, projectSession, setLoadHandoff, takeLoadHandoff
+} from '../../modules/project-session';
 
 const isGallerySampleUrl = url => typeof url === 'string' && (
     isGalleryExtensionUrl(url) || url.startsWith('https://extensions-mistium.pages.dev/')
@@ -141,12 +143,15 @@ const clearProjectSourceOnForeignLoads = vm => {
         const fetched = fetchInitiatedLoad;
         const foreign = !fetched && !(options && options.mwPreserveProjectSource);
         fetchInitiatedLoad = false;
-        if (foreign && !(options && options.mwSameProject)) projectSession(vm).openedFrom = null;
+        if (fetched) {
+            const {openedFrom} = projectSession(vm);
+            leaveProjectSource(vm);
+            projectSession(vm).openedFrom = openedFrom;
+        } else if (foreign && !(options && options.mwSameProject)) {
+            leaveProjectSource(vm);
+        }
         return Promise.resolve(next()).then(result => {
             if (fetched) rememberSavedCloudServer(projectCloudServer(vm));
-            if (fetched || (foreign && !(options && options.mwSameProject))) {
-                Object.assign(projectSession(vm), {isReplacedByFile: false, unsavedData: null});
-            }
             if (foreign) {
                 clearProjectSourceFromUrl();
                 rememberScratchOrigin(null);

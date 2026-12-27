@@ -3,7 +3,7 @@ import {IDBFactory, IDBKeyRange} from 'fake-indexeddb';
 import {createFrameGuest} from '../../src/modules/frame-link';
 import {PROJECT_DATA_LINK} from '../../src/modules/locked-editor';
 import {createProjectDataStore} from '../../src/modules/project-data';
-import {detachProjectSession, projectSession} from '../../src/modules/project-session';
+import {detachProjectSession, leaveProjectSource, projectSession} from '../../src/modules/project-session';
 import {keepProjectData} from '../../src/lib/locked-data.js';
 import {rememberPlatformProject, restorePlatformProject} from '../../src/lib/community/publish.js';
 
@@ -36,9 +36,15 @@ describe('data a locked project keeps', () => {
         localStorage.clear();
         sessionStorage.clear();
         vm = {};
+        const listen = window.addEventListener.bind(window);
+        jest.spyOn(window, 'addEventListener').mockImplementation((type, listener, options) => {
+            if (type === 'mw:platform-project-changed') stops.push(() => window.removeEventListener(type, listener));
+            listen(type, listener, options);
+        });
     });
 
     afterEach(() => {
+        window.addEventListener.mockRestore();
         for (const stop of stops.splice(0)) stop();
         for (const port of ports.splice(0)) port.close();
         global.MessageChannel = RealChannel;
@@ -138,7 +144,7 @@ describe('data a locked project keeps', () => {
         const first = open();
         await write(first.guest, 'score', '5');
         first.stop();
-        detachProjectSession(vm);
+        leaveProjectSource(vm);
         rememberPlatformProject({id: 'other'}, {isSameProject: true});
         await wait();
         await expect(readPlace('project:other', 'score')).resolves.toBe(null);
@@ -152,7 +158,57 @@ describe('data a locked project keeps', () => {
         const second = open();
         await expect(second.guest.request('load')).resolves.toEqual([['score', '5']]);
         second.stop();
+        leaveProjectSource(vm);
+        await expect(open().guest.request('load')).resolves.toEqual([]);
+    });
+
+    test('a project that opens before its load is finished keeps its own data', async () => {
+        rememberPlatformProject(null);
+        const first = open();
+        await write(first.guest, 'score', '5');
+        first.stop();
+        leaveProjectSource(vm);
+        const second = open();
+        await expect(second.guest.request('load')).resolves.toEqual([]);
+        await write(second.guest, 'score', '7');
         detachProjectSession(vm);
+        rememberPlatformProject({id: 'new'}, {isSameProject: true});
+        await wait();
+        await expect(readPlace('project:new', 'score')).resolves.toBe('7');
+    });
+
+    test('a load that fails gives the open project its data back', async () => {
+        rememberPlatformProject(null);
+        const first = open();
+        await write(first.guest, 'score', '5');
+        first.stop();
+        leaveProjectSource(vm)();
+        await expect(open().guest.request('load')).resolves.toEqual([['score', '5']]);
+    });
+
+    test('losing sight of a saved project does not delete its data', async () => {
+        rememberPlatformProject(null);
+        const {guest} = open();
+        await write(guest, 'score', '5');
+        rememberPlatformProject({id: 'p1'}, {isSameProject: true});
+        await wait();
+        rememberPlatformProject(null, {isSameProject: true});
+        await wait();
+        await expect(readPlace('project:p1', 'score')).resolves.toBe('5');
+    });
+
+    test('a remix of a file that replaced a project does not get the data of that project', async () => {
+        rememberPlatformProject({id: 'replaced'});
+        const first = open();
+        await write(first.guest, 'score', '5');
+        first.stop();
+        projectSession(vm).isReplacedByFile = true;
+        rememberPlatformProject({id: 'remix'}, {isSameProject: true});
+        await wait();
+        projectSession(vm).isReplacedByFile = false;
+        window.dispatchEvent(new CustomEvent('mw:platform-project-changed', {detail: {previousId: null}}));
+        await wait();
+        await expect(readPlace('project:remix', 'score')).resolves.toBe(null);
         await expect(open().guest.request('load')).resolves.toEqual([]);
     });
 

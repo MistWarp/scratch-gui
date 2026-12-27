@@ -51,15 +51,15 @@ const placeOf = vm => {
 };
 
 const placeBefore = (vm, previousId) => {
-    const key = previousId ? `project:${previousId}` : sourceKey(vm);
-    const {unsavedData} = projectSession(vm);
+    const {isReplacedByFile, unsavedData} = projectSession(vm);
+    const key = previousId && !isReplacedByFile ? `project:${previousId}` : sourceKey(vm);
     return place => (key ? place.key === key : place === unsavedData);
 };
 
 const isUserActive = () => (navigator.userActivation ? navigator.userActivation.isActive : true);
 
 const createKeeper = vm => {
-    const now = {place: null, cameFrom: null};
+    const now = {place: null};
     let queue = Promise.resolve();
 
     const inTurn = run => {
@@ -68,12 +68,12 @@ const createKeeper = vm => {
         return result;
     };
 
-    const moveData = async next => {
-        const {cameFrom, place: previous} = now;
+    const moveData = async (next, isUndone) => {
+        const {place: previous} = now;
         await previous.home.settled();
         await next.home.copyFrom(previous.home);
-        Object.assign(now, {place: next, cameFrom: previous});
-        if (cameFrom && cameFrom.key === next.key) await previous.home.clear();
+        Object.assign(now, {place: next});
+        if (isUndone) await previous.home.clear();
     };
 
     window.addEventListener(PROJECT_CHANGED, ({detail}) => {
@@ -81,7 +81,7 @@ const createKeeper = vm => {
         const isBefore = placeBefore(vm, detail.previousId);
         const next = placeOf(vm);
         inTurn(() => (
-            now.place && isBefore(now.place) && next.key !== now.place.key ? moveData(next) : null
+            now.place && isBefore(now.place) && next.key !== now.place.key ? moveData(next, detail.isUndone) : null
         ));
     });
 
@@ -91,7 +91,7 @@ const createKeeper = vm => {
             const next = placeOf(vm);
             inTurn(async () => {
                 if (now.place) await now.place.home.settled();
-                Object.assign(now, {place: next, cameFrom: null});
+                Object.assign(now, {place: next});
             });
         }
     };

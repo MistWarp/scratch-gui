@@ -1,6 +1,6 @@
 import {withProjectReplacement} from '../project-replacement.js';
 import {detachWorkspace} from '../workspace-state.js';
-import {projectSession} from '../../modules/project-session';
+import {leaveProjectSource} from '../../modules/project-session';
 import {getActiveWorkspace, getScratchBlocks, onActiveWorkspace} from '../../modules/blocks-registry';
 import {local as localStore} from '../../modules/storage';
 import {
@@ -405,7 +405,7 @@ class CollabService extends Emitter {
         this._ownLoads++;
         try {
             const load = () => {
-                if (!scope) projectSession(vm).openedFrom = null;
+                if (!scope) leaveProjectSource(vm);
                 return vm.loadProject(input, {
                     mwPreserveProjectSource: true, skipGitImport: true, editSessionActive: active
                 });
