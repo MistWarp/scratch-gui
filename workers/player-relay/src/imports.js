@@ -11,6 +11,7 @@ const CACHE_SECONDS = 60;
 const TOKEN_MARGIN_SECONDS = 30;
 const LONGEST_WAIT_MS = 5000;
 const MAX_WAITING_PER_ADDRESS = 3;
+const MAX_UNANSWERED = 5;
 const PAUSE_SECONDS = 600;
 const LONGEST_PAUSE_SECONDS = 24 * 60 * 60;
 const REFUSED_BY_SCRATCH = new Set([401, 403, 429]);
@@ -118,6 +119,7 @@ export class ImportDesk {
         this.clock = clock;
         this.asked = new Map();
         this.waiting = new Map();
+        this.unanswered = 0;
     }
 
     find ({id, address}) {
@@ -125,6 +127,15 @@ export class ImportDesk {
             this.asked.set(id, this.ask(id, address).finally(() => this.asked.delete(id)));
         }
         return this.asked.get(id);
+    }
+
+    async askInTurn (id) {
+        this.unanswered++;
+        try {
+            return await askScratch(id, seconds => this.allowance.pause({now: this.clock(), seconds}));
+        } finally {
+            this.unanswered--;
+        }
     }
 
     async ask (id, address) {
@@ -136,7 +147,8 @@ export class ImportDesk {
         try {
             if (wait) await this.wait(wait);
             if (this.allowance.isPaused(this.clock())) return {refusal: 'scratch'};
-            return await askScratch(id, seconds => this.allowance.pause({now: this.clock(), seconds}));
+            if (this.unanswered >= MAX_UNANSWERED) return {refusal: 'busy'};
+            return await this.askInTurn(id);
         } catch (error) {
             return {refusal: 'scratch'};
         } finally {

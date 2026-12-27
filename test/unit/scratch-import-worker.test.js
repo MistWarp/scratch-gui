@@ -217,6 +217,25 @@ describe('importing a Scratch project', () => {
         expect((await ask('7', {address: 'a'})).status).toBe(200);
     });
 
+    test('has at most five lookups unanswered when Scratch is slow', async () => {
+        const replies = [];
+        scratch = () => new Promise(resolve => {
+            replies.push(() => resolve(Response.json({title: 'Cat', project_token: token})));
+        });
+        const answers = Array.from({length: 8}, (_, index) => ask(`${index + 1}`, {address: `a${index}`}));
+        await settle();
+        await passTime(6000);
+        expect(sent).toHaveLength(5);
+        replies.forEach(reply => reply());
+        const texts = (await Promise.all(answers)).map(({status}) => status);
+        expect(texts).toEqual([200, 200, 200, 200, 200, 429, 429, 429]);
+        const next = ask('9');
+        await settle();
+        expect(sent).toHaveLength(6);
+        replies.pop()();
+        expect((await next).status).toBe(200);
+    });
+
     test('drops the imports still waiting when Scratch refuses one', async () => {
         scratch = () => new Response('', {status: 429});
         const answers = Array.from({length: 10}, (_, index) => ask(`${index + 1}`, {address: `a${index}`}));

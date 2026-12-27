@@ -38,9 +38,9 @@ export class RelayLedger extends DurableObject {
             pausedUntil: () => this.sql.exec('SELECT until FROM pauses').toArray()[0]?.until || 0,
             pauseUntil: until => this.sql.exec('INSERT OR REPLACE INTO pauses VALUES (?, ?)', 'scratch', until)
         }, {
-            perDay: Number(env.DAILY_IMPORTS),
-            perAddress: Number(env.DAILY_IMPORTS_PER_ADDRESS),
-            perSecond: Number(env.IMPORTS_PER_SECOND)
+            perDay: Number(env.DAILY_IMPORTS) || 0,
+            perAddress: Number(env.DAILY_IMPORTS_PER_ADDRESS) || 0,
+            perSecond: Number(env.IMPORTS_PER_SECOND) || 0
         }));
     }
 
