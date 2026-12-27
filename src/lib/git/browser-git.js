@@ -280,6 +280,9 @@ const deleteOrphanWorkspaces = async current => {
 const PACK_PATH = /\/objects\/pack(?:\/|$)/;
 const LOOSE_OBJECT = /\/objects\/[0-9a-f]{2}\/[0-9a-f]{38}$/;
 
+const MAX_HEAD_BYTES = 64 * 1024;
+const branchOfHead = head => /^ref:\s*refs\/heads\/(\S+)/.exec(head)?.[1];
+
 const repairHistory = async (raw, dir) => {
     const head = await raw.readFile(`${dir}/.git/HEAD`, 'utf8').catch(() => '');
     const backend = raw._backend;
@@ -303,8 +306,12 @@ const repairHistory = async (raw, dir) => {
         }
     };
     visit(root, '.git');
-    const moved = checkHistoryPaths(branches, /^ref: refs\/heads\/(\S+)/.exec(head)?.[1]);
-    for (const [path, name] of moved) await raw.writeFile(`${dir}/${name}`, await raw.readFile(`${dir}/${path}`));
+    const moved = checkHistoryPaths(branches, branchOfHead(head));
+    for (const [path, name] of moved) {
+        const oid = await raw.readFile(`${dir}/${path}`).catch(() => null);
+        if (oid) await raw.writeFile(`${dir}/${name}`, oid);
+        else moved.delete(path);
+    }
     for (const path of moved.keys()) {
         const item = find(`${dir}/${path}`);
         if (item.size > 1) item.get(0).type = 'dir';
@@ -312,6 +319,8 @@ const repairHistory = async (raw, dir) => {
     }
     if (repaired || moved.size) backend.saveSuperblock();
 };
+
+const reportRepair = error => console.warn('Could not check the project history', error);
 
 const getFs = () => {
     if (!fsSingleton) {
@@ -330,9 +339,7 @@ const getFs = () => {
             // first real operation opens it and its caller receives the error.
             const raw = new LightningFS(name, {defer: true}).promises;
             if (reused) {
-                await repairHistory(raw, REPO_DIR).catch(error => {
-                    console.warn('Could not check the project history', error);
-                });
+                await repairHistory(raw, REPO_DIR).catch(reportRepair);
             } else {
                 const source = new LightningFS(previousName, {defer: true}).promises;
                 let found = false;
@@ -343,7 +350,7 @@ const getFs = () => {
                     if (error.code !== 'ENOENT') throw error;
                 }
                 if (found) {
-                    await repairHistory(source, REPO_DIR);
+                    await repairHistory(source, REPO_DIR).catch(reportRepair);
                     for (const path of await listFilesRecursive(source, REPO_DIR)) {
                         // LightningFS returns undefined when the browser evicted a file's
                         // contents but kept its metadata. Skip it rather than failing the copy.
@@ -452,7 +459,8 @@ const initRepo = async ({
 
         try {
             await git.init({fs, dir, defaultBranch});
-            await pfs.writeFile(pathJoin(dir, '.gitignore'), '');
+            const ignore = pathJoin(dir, '.gitignore');
+            if (!(await exists(pfs, ignore))) await pfs.writeFile(ignore, '');
             await git.add({fs, dir, filepath: '.gitignore'});
 
             if (vm || sb3Files) {
@@ -1588,6 +1596,7 @@ const buildRepoZip = async ({
                     compression: zipCompressionFor(relPath)
                 });
             } catch (e) {
+                if (heads && relPath.startsWith('.git/objects/')) return;
                 throw Object.assign(new Error(`Could not read ${relPath} while saving: ${e.message}`), {
                     code: 'history_unavailable'
                 });
@@ -1605,7 +1614,13 @@ const buildRepoZip = async ({
             zip.file(`.git/${ref}`, `${oid}\n`);
         }
     }
-    if (heads) await completeHistory(zip, {fs, dir, heads, requiredObjects, omitted});
+    if (heads) {
+        await completeHistory(zip, {fs, dir, heads, requiredObjects, omitted});
+        if (omitted && report) {
+            const rebuilt = await findUnsaved(zip, Array.from(requiredObjects).filter(oid => omitted.has(oid)));
+            report.omittedBlobs = Math.max(report.omittedBlobs, rebuilt.length);
+        }
+    }
     return zip;
 };
 
@@ -2224,7 +2239,11 @@ const embedRepoIntoSb3Blob = async (blob, {strict = false} = {}) => {
 const unpackEmbeddedRepo = async (zip, entryPaths, anySize) => {
     const pfs = getFs().promises;
     const limits = anySize ? NO_LIMITS : {};
-    checkHistoryPaths(entryPaths.map(path => path.slice(GIT_EMBED_DIR.length + 1)));
+    const headFile = zip.file(`${GIT_EMBED_DIR}/.git/HEAD`);
+    const head = headFile ? await readEntry(headFile, anySize ? Infinity : MAX_HEAD_BYTES) : new Uint8Array();
+    const moved = checkHistoryPaths(
+        entryPaths.map(path => path.slice(GIT_EMBED_DIR.length + 1)), branchOfHead(new TextDecoder().decode(head))
+    );
     await deleteRepo();
     await ensureDir(pfs, REPO_DIR);
 
@@ -2242,7 +2261,7 @@ const unpackEmbeddedRepo = async (zip, entryPaths, anySize) => {
             const data = await readEntry(zip.files[p], anySize ? Infinity : Math.min(left, MAX_MWP_UNCOMPRESSED_BYTES));
             left -= data.byteLength;
             if (rel.startsWith('.git/')) history.add(rel, data);
-            const dest = pathJoin(REPO_DIR, rel);
+            const dest = pathJoin(REPO_DIR, moved.get(rel) ?? rel);
             await ensureParentDir(pfs, dest);
             await pfs.writeFile(dest, data);
         } catch (e) {

@@ -66,7 +66,9 @@ describe('MistWarp smart save results', () => {
         getRememberedPlatformProjectState.mockReturnValue(null);
         const vm = {};
         const onSaved = jest.fn();
-        createMwp.mockRejectedValueOnce(Object.assign(new Error('cancelled'), {name: 'AbortError'}));
+        createMwp.mockRejectedValueOnce(Object.assign(
+            new Error('cancelled'), {name: 'AbortError', code: 'history_unavailable'}
+        ));
         await expect(smartSave({vm, title: 'Project', onSaved})).resolves.toBe(false);
         expect(getSaveFeedback(vm)).toBeFalsy();
         expect(downloadBlob).not.toHaveBeenCalled();

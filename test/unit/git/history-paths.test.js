@@ -145,6 +145,9 @@ test('a project that was open before is repaired', async () => {
             await write(`${REPO_DIR}/${file.name}`, await file.async('uint8array'));
         }
     }
+    await write(`${REPO_DIR}/.git/refs/heads/a/lost`, 'x');
+    const lost = raw._backend._cache._lookup(`${REPO_DIR}/.git/refs/heads/a/lost`).get(0).ino;
+    await raw._backend._idb.unlink(lost);
     sessionStorage.setItem('mw:git-workspace', name);
     let page;
     let mwp;
@@ -162,6 +165,35 @@ test('a project that was open before is repaired', async () => {
         await expect(git.resolveRef({fs, dir: REPO_DIR, ref: `refs/heads/${branch}`})).resolves.toBe(oid);
     }
     await expect(git.log({fs, dir: REPO_DIR})).resolves.toHaveLength(3);
+});
+
+test('embedded history keeps branches inside each other', async () => {
+    const fs = getFs();
+    const own = await git.commit({fs, dir: REPO_DIR, message: 'own', author, ref: 'refs/heads/own', parent: [head]});
+    await git.deleteBranch({fs, dir: REPO_DIR, ref: 'own'});
+    const file = await archive([
+        ['.git/refs/heads/main/two', `${own}\n`],
+        [`.git/objects/${own.slice(0, 2)}/${own.slice(2)}`,
+            await fs.promises.readFile(`${REPO_DIR}/.git/objects/${own.slice(0, 2)}/${own.slice(2)}`)]
+    ], '.mistwarp-git/');
+    await expect(importRepoFromSb3(file)).resolves.toBe(true);
+    await expect(git.resolveRef({fs, dir: REPO_DIR, ref: 'refs/heads/main'})).resolves.toBe(head);
+    await expect(git.resolveRef({fs, dir: REPO_DIR, ref: 'refs/heads/main-two'})).resolves.toBe(own);
+});
+
+test('a compact save says which files it leaves for the reader to rebuild', async () => {
+    const fs = getFs();
+    const {promises} = fs;
+    fs.promises = new Proxy(promises, {
+        get: (target, property) => (property === 'readdir' ?
+            async path => (await target.readdir(path)).filter(name => !(path.endsWith('objects') && name.length === 2)) :
+            target[property])
+    });
+    const file = await save().finally(() => {
+        fs.promises = promises;
+    });
+    await deleteRepo();
+    await expect(importMwp(file)).resolves.toMatchObject({head});
 });
 
 test('nothing is ever written inside a file', async () => {

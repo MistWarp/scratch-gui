@@ -3,7 +3,7 @@ export {
     MWP_VERSION, isMwpArchive, loadMwp, checkEntrySizes, readBytes, readEntry, readWhole, safeArchivePath,
     type ArchiveInput, type MwpArchive, type MwpManifest
 } from './archive';
-export {buildSb3FromFiles, isKeptRootEntry} from './assemble';
+export {KEPT_ROOT_FILES, buildSb3FromFiles, isKeptRootEntry} from './assemble';
 export {
     NO_LIMITS, checkBranchCount, checkHistoryPaths, createHistoryCheck, createPause, createTurns, isHistoryFolder,
     listPackedObjects

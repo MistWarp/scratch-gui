@@ -57,9 +57,10 @@ import {
 } from '../../lib/git/browser-git';
 import {authForRemoteUrl} from '../../lib/git/sync-remotes.js';
 import {buildSb3FromFractchTree} from '../../lib/git/fractch-tree';
-import {createMwp} from '../../lib/git/mwp.js';
+import {checkHistoryBeforeSave, createMwp} from '../../lib/git/mwp.js';
 import {
     ensureProjectHistoryHydrated,
+    isProjectHistoryHydrated,
     getProjectHistoryState,
     preloadProjectHistory,
     subscribeProjectHistory
@@ -1191,8 +1192,11 @@ class MenuBar extends React.Component {
         try {
             const fileType = this.props.intl.formatMessage(twMessages.mwpFileType);
             const filename = projectFilename(this.props.projectTitle, fileType, 'mwp');
-            let handle = saveAs ? null : this.state.mwpFileHandle;
-            if (!handle && this.props.showSaveFilePicker) {
+            const openedHandle = saveAs ? null : this.state.mwpFileHandle;
+            let handle = openedHandle;
+            const leaveHistory = Boolean(!handle && this.props.showSaveFilePicker &&
+                isProjectHistoryHydrated(this.props.vm) && await checkHistoryBeforeSave());
+            if (!handle && !leaveHistory && this.props.showSaveFilePicker) {
                 handle = await this.props.showSaveFilePicker({
                     suggestedName: filename,
                     types: [{
@@ -1209,6 +1213,7 @@ class MenuBar extends React.Component {
                 await ensureProjectHistoryHydrated(this.props.vm);
                 return withHistoryWorkspace(() => createMwp({
                     vm: this.props.vm,
+                    leaveHistory,
                     projectId: platformProject && platformProject.id,
                     remixParent: platformProject && platformProject.remixParent,
                     baseCommit: platformProject && platformProject.remixBaseCommit,
@@ -1218,7 +1223,7 @@ class MenuBar extends React.Component {
                     savedCloud: savedCloudOf(this.props.vm)
                 }));
             });
-            if (handle && !exported.withoutHistory) {
+            if (handle && !(exported.withoutHistory && openedHandle)) {
                 const writable = await handle.createWritable();
                 await writable.write(exported.blob);
                 await writable.close();

@@ -1,7 +1,8 @@
 import JSZip from '@turbowarp/jszip';
 import {filesToProject} from 'fractch';
 
-const KEPT_ROOT_ENTRIES = new Set(['.git', '.gitignore', 'README.md']);
+export const KEPT_ROOT_FILES = ['.gitignore', 'README.md'];
+const KEPT_ROOT_ENTRIES = new Set(['.git', ...KEPT_ROOT_FILES]);
 
 export const isKeptRootEntry = (name: string): boolean => KEPT_ROOT_ENTRIES.has(name);
 

@@ -31,7 +31,7 @@ import {
 } from './fractch-tree.js';
 import {metaFromSavedCloud} from '../../modules/cloud-server';
 import {
-    MAX_MWP_UNCOMPRESSED_BYTES, MWP_COMPACT_VERSION, MWP_FORMAT, MWP_MANIFEST, MWP_VERSION, NO_LIMITS,
+    KEPT_ROOT_FILES, MAX_MWP_UNCOMPRESSED_BYTES, MWP_COMPACT_VERSION, MWP_FORMAT, MWP_MANIFEST, MWP_VERSION, NO_LIMITS,
     checkHistoryPaths, confirmLeavingHistory, createHistoryCheck, isMwpArchive, isTooLarge, loadMwp, openAnySize,
     readEntry, safeArchivePath
 } from '../../modules/project-file';
@@ -74,6 +74,8 @@ const MEDIA_TYPES = {
 const mediaTypeForPath = path => MEDIA_TYPES[path.split('.')
     .pop()
     .toLowerCase()] || '';
+
+const LONGEST_HISTORY_CHECK_MS = 1500;
 
 const removeDiffDirectory = async (pfs, path) => {
     let stat;
@@ -292,14 +294,16 @@ const shallowRepoMeta = async ({dir, branch, head, baseHead, baseHistory}) => {
     };
 };
 
+const missingHistory = cause => Object.assign(new Error('A file is missing from the local history.'), {
+    code: 'history_unavailable', cause
+});
+
 const readingHistory = async read => {
     try {
         return await read();
     } catch (error) {
         if (error.code === 'history_diverged' || error instanceof DOMException) throw error;
-        throw Object.assign(new Error('A file is missing from the local history.'), {
-            code: 'history_unavailable', cause: error
-        });
+        throw missingHistory(error);
     }
 };
 
@@ -334,7 +338,7 @@ const currentRepoMeta = async ({dir, baseHead = '', baseHistory = null}) => {
 };
 
 const collectHistory = async ({
-    dir, cloud, baseHead, assumeBaseKnown, baseHistory, knownBaseHeads
+    dir, cloud = false, baseHead = '', assumeBaseKnown = false, baseHistory = null, knownBaseHeads = []
 }) => {
     const repo = await currentRepoMeta({
         dir,
@@ -555,9 +559,21 @@ const prepareMwp = async (options = {}) => {
 };
 
 const packageWithoutHistory = async options => {
+    const {promises} = getFs();
     const branch = await git.currentBranch({fs: getFs(), dir: REPO_DIR, fullname: false}).catch(() => '');
     const dir = `${REPO_DIR}-save-${Date.now()}`;
     try {
+        await promises.mkdir(dir);
+        for (const name of KEPT_ROOT_FILES) {
+            const path = `${REPO_DIR}/${name}`;
+            const found = await promises.stat(path).catch(error => {
+                if (error.code !== 'ENOENT') throw error;
+            });
+            if (!found) continue;
+            const data = await promises.readFile(path);
+            if (!data) throw new Error(`Could not read ${name}`);
+            await promises.writeFile(`${dir}/${name}`, data);
+        }
         const result = await packageMwp({
             ...options,
             dir,
@@ -569,23 +585,49 @@ const packageWithoutHistory = async options => {
         });
         return {...result, shallow: true, withoutHistory: true};
     } finally {
-        await removeDiffDirectory(getFs().promises, dir);
+        await removeDiffDirectory(promises, dir);
     }
 };
 
+const isHistoryDamaged = async () => {
+    const isUnreadable = () => readingHistory(() => collectHistory({dir: REPO_DIR})).then(
+        () => false, error => error.code === 'history_unavailable'
+    );
+    try {
+        if (!(await repoExists()) || !(await isUnreadable())) return false;
+        await getFs().promises.readFile(`${REPO_DIR}/.git/HEAD`);
+    } catch (error) {
+        if (error.code !== 'ENOENT') return false;
+    }
+    return isUnreadable();
+};
+
+const askToLeaveHistory = async () => {
+    const leave = await confirmLeavingHistory();
+    if (leave !== false) return Boolean(leave);
+    throw Object.assign(missingHistory(), {name: 'AbortError'});
+};
+
+const checkHistoryBeforeSave = async () => {
+    const damaged = await Promise.race([
+        isHistoryDamaged(),
+        new Promise(resolve => setTimeout(() => resolve(false), LONGEST_HISTORY_CHECK_MS))
+    ]);
+    return damaged && askToLeaveHistory();
+};
+
 const createMwp = async options => {
+    const canLeaveHistory = Boolean(options?.vm || options?.sb3Files) &&
+        !options.remoteHead && !options.replaceHistory;
+    if (canLeaveHistory && options.leaveHistory) return packageWithoutHistory(options);
     try {
         return await prepareMwp(options);
     } catch (error) {
-        if (error.code === 'history_unavailable' && !options?.remoteHead && (options?.vm || options?.sb3Files)) {
-            const leave = await confirmLeavingHistory();
-            if (leave) return packageWithoutHistory(options);
-            if (leave === false) throw Object.assign(error, {name: 'AbortError'});
+        if (canLeaveHistory && await isHistoryDamaged() && await askToLeaveHistory()) {
+            return packageWithoutHistory(options);
         }
         if (options?.cloud && ['NotFoundError', 'ENOENT', 'ReadObjectFail'].includes(error.code)) {
-            throw Object.assign(new Error('A file is missing from the local history.'), {
-                code: 'history_unavailable', cause: error
-            });
+            throw missingHistory(error);
         }
         throw error;
     }
@@ -1131,6 +1173,7 @@ export {
     cancelMwpMerge,
     checkoutMwpBranch,
     chooseMergeBinary,
+    checkHistoryBeforeSave,
     createMwp,
     exportCurrentMwp,
     finishMwpMerge,
