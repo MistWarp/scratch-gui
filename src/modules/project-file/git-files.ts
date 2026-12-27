@@ -1,0 +1,83 @@
+import {MAX_MWP_FILES, type MwpArchive} from './archive';
+
+export type ReadBytes = (path: string) => Promise<Uint8Array>;
+
+const missing = (path: string): Error => Object.assign(new Error(`${path} is not in the file`), {code: 'ENOENT'});
+
+const readOnly = (): Promise<never> => Promise.reject(Object.assign(new Error('Read only'), {code: 'EROFS'}));
+
+const createArchiveFs = ({paths}: MwpArchive, readBytes: ReadBytes) => {
+    const folders = new Map<string, Set<string>>();
+    for (const path of paths) {
+        const parts = path.split('/');
+        parts.forEach((name, index) => {
+            const folder = parts.slice(0, index).join('/');
+            folders.set(folder, (folders.get(folder) ?? new Set()).add(name));
+        });
+    }
+    const files = new Set(paths);
+    const relative = (path: string): string => path.replace(/^\/+|\/+$/g, '');
+    const stat = (path: string) => {
+        const name = relative(path);
+        const isFile = files.has(name);
+        if (!isFile && !folders.has(name)) return Promise.reject(missing(path));
+        return Promise.resolve({
+            type: isFile ? 'file' : 'dir',
+            mode: isFile ? 0o100644 : 0o40000,
+            size: 0,
+            isFile: () => isFile,
+            isDirectory: () => !isFile,
+            isSymbolicLink: () => false
+        });
+    };
+    return {
+        promises: {
+            readFile: async (path: string, options?: string | {encoding?: string}) => {
+                const name = relative(path);
+                if (!files.has(name)) throw missing(path);
+                const data = await readBytes(name);
+                const encoding = typeof options === 'string' ? options : options?.encoding;
+                return encoding ? new TextDecoder().decode(data) : data;
+            },
+            readdir: (path: string) => {
+                const entries = folders.get(relative(path));
+                return entries ? Promise.resolve(Array.from(entries)) : Promise.reject(missing(path));
+            },
+            stat,
+            lstat: stat,
+            readlink: readOnly,
+            writeFile: readOnly,
+            mkdir: readOnly,
+            rmdir: readOnly,
+            unlink: readOnly,
+            symlink: readOnly
+        }
+    };
+};
+
+export const readCommittedFiles = async (
+    archive: MwpArchive, readBytes: ReadBytes, countBytes: (bytes: Uint8Array) => void, signal?: AbortSignal
+): Promise<Map<string, Uint8Array>> => {
+    const {default: git} = await import('isomorphic-git');
+    const repo = {fs: createArchiveFs(archive, readBytes), dir: '/', cache: {}};
+    const files = new Map<string, Uint8Array>();
+    let entries = 0;
+    const readTree = async (oid: string, folder: string): Promise<void> => {
+        const {tree} = await git.readTree({...repo, oid});
+        for (const entry of tree) {
+            entries++;
+            if (entries > MAX_MWP_FILES) throw new Error('MistWarp project has too many files');
+            if (signal?.aborted) throw new Error('Cancelled');
+            const path = `${folder}${entry.path}`;
+            if (entry.type === 'tree') {
+                await readTree(entry.oid, `${path}/`);
+            } else if (entry.type === 'blob') {
+                const {blob} = await git.readBlob({...repo, oid: entry.oid});
+                countBytes(blob);
+                files.set(path, blob);
+            }
+        }
+    };
+    await readTree(await git.resolveRef({...repo, ref: 'HEAD'}), '');
+    return files;
+};

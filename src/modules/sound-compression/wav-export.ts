@@ -1,13 +1,16 @@
 import JSZip from '@turbowarp/jszip';
 import {opusToWav} from './decode';
-import {isOggOpus} from './ogg-opus';
+import {isOggOpus, readOggOpus} from './ogg-opus';
 import {soundFileName, type SavedProject, type SavedSound, type SavedTarget} from './project-files';
 
 const STORED_FILES = /\.(?:png|jpe?g|gif|webp|mp3|ogg)$/i;
 
+const MAX_WAV_BYTES = 2 * 1024 * 1024 * 1024;
+
 export interface WavExportOptions {
     hash: (bytes: Uint8Array) => string;
     convert?: typeof opusToWav;
+    onSkipped?: () => void;
 }
 
 export const hasOpusSounds = (assets: Iterable<{data?: Uint8Array | null} | null | undefined>): boolean => {
@@ -18,7 +21,7 @@ export const hasOpusSounds = (assets: Iterable<{data?: Uint8Array | null} | null
 };
 
 export const turnOpusIntoWav = async (
-    project: Blob, {hash, convert = opusToWav}: WavExportOptions
+    project: Blob, {hash, convert = opusToWav, onSkipped}: WavExportOptions
 ): Promise<Blob> => {
     const zip = await JSZip.loadAsync(project);
     const projectFile = zip.file('project.json') ?? zip.file('sprite.json');
@@ -26,6 +29,7 @@ export const turnOpusIntoWav = async (
     const saved = JSON.parse(await projectFile.async('string')) as SavedProject & SavedTarget;
     const sounds = (saved.targets ?? [saved]).flatMap(target => target.sounds ?? [])
         .filter(({dataFormat}) => dataFormat.toLowerCase() === 'ogg');
+    let total = 0;
     const converted = new Map<string, Pick<SavedSound, 'assetId' | 'rate' | 'sampleCount'> | null>();
     for (const sound of sounds) {
         const fileName = soundFileName(sound);
@@ -37,6 +41,14 @@ export const turnOpusIntoWav = async (
                 converted.set(fileName, null);
                 continue;
             }
+            const {channels, samples} = readOggOpus(data);
+            const size = samples * channels * 2;
+            if (total + size > MAX_WAV_BYTES) {
+                converted.set(fileName, null);
+                onSkipped?.();
+                continue;
+            }
+            total += size;
             const {data: wav, rate, sampleCount} = await convert(data);
             replacement = {assetId: hash(wav), rate, sampleCount};
             converted.set(fileName, replacement);

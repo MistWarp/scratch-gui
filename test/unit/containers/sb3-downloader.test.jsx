@@ -129,6 +129,19 @@ describe('SB3Downloader save results', () => {
         expect(props.onShowSoundsNotConvertedAlert).toHaveBeenCalledTimes(1);
     });
 
+    test('warns when a sound was too large to convert', async () => {
+        const partly = new Blob(['partly']);
+        convertSoundsToWav.mockImplementation((project, onSkipped) => {
+            onSkipped();
+            return Promise.resolve(partly);
+        });
+        const props = makeProps({vm: opusProject});
+
+        await expect(new SB3Downloader(props).downloadProject()).resolves.toBe(true);
+        expect(downloadBlob).toHaveBeenLastCalledWith('Project.sb3', partly);
+        expect(props.onShowSoundsNotConvertedAlert).toHaveBeenCalledTimes(1);
+    });
+
     test('treats cancelling the file picker as an unsuccessful save without an error alert', async () => {
         const cancelled = new Error('cancelled');
         cancelled.name = 'AbortError';

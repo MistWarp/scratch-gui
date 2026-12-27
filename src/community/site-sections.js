@@ -114,7 +114,7 @@ const SECTIONS = [
                 key: 'packager',
                 icon: Package,
                 label: 'Packager',
-                hint: 'Turn a project into an app or web page.',
+                hint: 'Turn a project into an app or web page, or get one back.',
                 href: '/package/'
             }
         ]
