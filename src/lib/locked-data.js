@@ -17,7 +17,7 @@ const dataKey = vm => {
     const id = getRememberedPlatformProject();
     if (id) return String(id);
     const {openedFrom} = projectSession(vm);
-    return openedFrom && LASTING_SOURCE.test(openedFrom) ? `from:${openedFrom}` : null;
+    return openedFrom && LASTING_SOURCE.test(openedFrom) ? `from:${encodeURIComponent(openedFrom)}` : null;
 };
 
 const openSaved = key => ({

@@ -115,6 +115,6 @@ describe('data a locked project keeps', () => {
         rememberPlatformProject(null);
         projectSession(vm).openedFrom = 'link:abc';
         await write(open().guest, 'score', '5');
-        expect(saved('from:link:abc', 'score')).toBe('5');
+        expect(saved('from:link%3Aabc', 'score')).toBe('5');
     });
 });
