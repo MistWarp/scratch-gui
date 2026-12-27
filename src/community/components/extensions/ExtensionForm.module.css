@@ -1,0 +1,98 @@
+.form {
+    display: grid;
+    max-width: 760px;
+    gap: var(--space-4);
+}
+
+.form label {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    min-width: 0;
+    color: var(--mw-text);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+}
+
+.form small {
+    color: var(--text-dim);
+    font-size: var(--fs-xs);
+    font-weight: 400;
+    line-height: 1.45;
+}
+
+.form input:not([type="file"]),
+.form textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+    background: var(--bg-field);
+    color: var(--mw-text);
+    font: inherit;
+    font-size: var(--fs-md);
+    font-weight: 400;
+}
+
+.form textarea {
+    min-height: 88px;
+    resize: vertical;
+}
+
+.pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+}
+
+.form .file {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border: 1px dashed var(--accent-border);
+    border-radius: var(--radius-sm);
+    color: var(--mw-text);
+    cursor: pointer;
+}
+
+.form .file:hover,
+.form .file:focus-within {
+    border-color: var(--accent);
+    background: var(--accent-softer);
+}
+
+.file svg {
+    flex: 0 0 auto;
+    color: var(--accent-strong);
+}
+
+.fileText {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.file input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.send {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    color: var(--text-dim);
+    font-size: var(--fs-sm);
+}
+
+@media (max-width: 620px) {
+    .pair {
+        grid-template-columns: 1fr;
+    }
+}

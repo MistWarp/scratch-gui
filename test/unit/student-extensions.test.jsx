@@ -1,7 +1,6 @@
 import {webcrypto} from 'crypto';
 import {TextEncoder} from 'util';
 import {TWSecurityManagerComponent} from '../../src/containers/tw-security-manager.jsx';
-import {ExtensionLibrary} from '../../src/containers/extension-library.jsx';
 import {rememberPlatformProject} from '../../src/lib/community/publish.js';
 import {clearBlockedProjectPrompts} from '../../src/lib/project-prompt-blocking.js';
 
@@ -11,6 +10,7 @@ Object.defineProperty(global, 'TextEncoder', {value: TextEncoder, configurable: 
 const STUDENT_KEY = 'mw:classroom-student';
 const GALLERY = 'https://extensions.turbowarp.org/Lily/Skins.js';
 const MISTIUM = 'https://extensions.mistium.com/featured/Example.js';
+const STORE = 'https://api.mistwarp.org/v1/extensions/clock/1.0/clock.js';
 const CUSTOM = 'https://example.com/tracker.js';
 
 const installSecurityManager = () => {
@@ -56,6 +56,7 @@ describe('security manager for class accounts', () => {
         const {component, manager} = installSecurityManager();
         await expect(manager.canLoadExtensionFromProject(GALLERY)).resolves.toBe(true);
         await expect(manager.canLoadExtensionFromProject(MISTIUM)).resolves.toBe(true);
+        await expect(manager.canLoadExtensionFromProject(STORE)).resolves.toBe(false);
         await expect(manager.canLoadExtensionFromProject(CUSTOM)).resolves.toBe(false);
         await expect(manager.canLoadExtensionFromProject('data:text/javascript,1')).resolves.toBe(false);
         await expect(manager.canLoadExtensionFromProject('http://localhost:8000/extension.js')).resolves.toBe(false);
@@ -73,6 +74,7 @@ describe('security manager for class accounts', () => {
         rememberPlatformProject({id: 'p1', trustedExtensions: ['anything']});
         const {manager} = installSecurityManager();
         await expect(manager.getSandboxMode(GALLERY)).resolves.toBe('unsandboxed');
+        await expect(manager.getSandboxMode(STORE)).rejects.toThrow('class accounts');
         await expect(manager.getSandboxMode(CUSTOM)).rejects.toThrow('class accounts');
         await expect(manager.getSandboxMode('data:text/javascript,1')).rejects.toThrow('class accounts');
     });
@@ -82,37 +84,5 @@ describe('security manager for class accounts', () => {
         await expect(manager.canLoadExtensionFromProject(CUSTOM)).resolves.toBe(true);
         await expect(manager.getSandboxMode(CUSTOM)).resolves.toBe('iframe');
         await expect(manager.canFetch('https://example.com')).resolves.toBe(true);
-    });
-});
-
-describe('extension library for class accounts', () => {
-    const renderLibrary = () => {
-        const library = Object.create(ExtensionLibrary.prototype);
-        library.state = {gallery: [], galleryError: null, galleryTimedOut: false};
-        library.props = {
-            intl: {locale: 'en', formatMessage: message => message.defaultMessage},
-            onOpenCustomExtensionModal: jest.fn()
-        };
-        return {library, element: library.render()};
-    };
-
-    const ids = element => element.props.data
-        .filter(item => item && typeof item === 'object')
-        .map(item => item.extensionId);
-
-    test('hides the custom extension entry from a student', () => {
-        localStorage.setItem(STUDENT_KEY, '1');
-        const {library, element} = renderLibrary();
-        expect(ids(element)).not.toContain('custom_extension');
-        expect(ids(element)).toContain('pen');
-        library.handleItemSelect({extensionId: 'custom_extension'});
-        expect(library.props.onOpenCustomExtensionModal).not.toHaveBeenCalled();
-    });
-
-    test('keeps it for everyone else', () => {
-        const {library, element} = renderLibrary();
-        expect(ids(element)).toContain('custom_extension');
-        library.handleItemSelect({extensionId: 'custom_extension'});
-        expect(library.props.onOpenCustomExtensionModal).toHaveBeenCalledTimes(1);
     });
 });

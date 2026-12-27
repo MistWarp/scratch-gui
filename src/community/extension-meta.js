@@ -1,3 +1,5 @@
+import {storeExtensionId} from '../modules/extension-trust';
+import api from './api/extensions.js';
 import extensionLibrary from '../lib/libraries/extensions/index.jsx';
 
 const TURBOWARP_GALLERY_URL = 'https://extensions.turbowarp.org/generated-metadata/extensions-v0.json';
@@ -40,6 +42,11 @@ export const isGalleryExtensionUrl = url =>
 export const resolveExtensionMeta = async (id, url) => {
     const builtin = builtinExtensionMeta(id);
     if (builtin) return builtin;
+    const storeId = storeExtensionId(url);
+    if (storeId) {
+        const {extension} = await api.extension(storeId);
+        return {name: extension.name, iconUrl: extension.image || null};
+    }
     if (!isGalleryExtensionUrl(url)) return null;
     const catalog = await loadGallery();
     const list = Array.isArray(catalog) ? catalog : catalog?.extensions || [];

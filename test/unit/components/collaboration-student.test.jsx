@@ -203,7 +203,7 @@ describe('editor URL parameters for class accounts', () => {
 
     test('everyone else still honours them', async () => {
         const instance = mountManager('?room=cool-cat-123&extension=https://example.com/tracker.js');
-        await Promise.resolve();
+        await new Promise(resolve => setTimeout(resolve));
         expect(instance.props.vm.extensionManager.loadExtensionURL)
             .toHaveBeenCalledWith('https://example.com/tracker.js');
         expect(instance.props.onSetCollaborationRoomId).toHaveBeenCalledWith('cool-cat-123');

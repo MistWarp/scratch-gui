@@ -101,8 +101,7 @@ const SECTIONS = [
                 icon: Puzzle,
                 label: 'Extensions',
                 hint: 'Add new kinds of blocks.',
-                href: 'https://extensions.mistium.com/',
-                external: true
+                to: '/extensions'
             },
             {
                 key: 'docs',
@@ -132,7 +131,8 @@ const PAGE_PATHS = {
     '/leaderboard': 'creators',
     '/bounties': 'bounties',
     '/roadmap': 'roadmap',
-    '/themes': 'themes'
+    '/themes': 'themes',
+    '/extensions': 'extensions'
 };
 
 const sectionOfPage = page => SECTIONS.find(section => section.pages.some(entry => entry.key === page)) || null;

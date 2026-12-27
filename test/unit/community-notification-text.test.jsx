@@ -28,6 +28,8 @@ describe('notification targets', () => {
         [{type: 'profile_comment', commentId: 'c3'}, {to: '/users/viewer#comment-id-c3'}],
         [{type: 'news', newsId: 'n 1'}, {to: '/news/n%201'}],
         [{type: 'news'}, {to: '/news'}],
+        [{type: 'extension_review', extensionId: 'clock', outcome: 'published'}, {to: '/extensions/clock'}],
+        [{type: 'extension_review', extensionId: 'clock', outcome: 'denied'}, {to: '/extensions?tab=mine'}],
         [{type: 'mistwarp_post', post_id: 'p 9'}, {to: '/posts/p%209'}],
         [{type: 'mistwarp_post'}, {to: '/users/MistWarp'}],
         [{type: 'group_invite', group_tag: 'cats'}, null],

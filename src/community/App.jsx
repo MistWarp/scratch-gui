@@ -63,6 +63,8 @@ const PaidPerks = lazy(() => import('./pages/PaidPerks.jsx'));
 const Themes = lazy(() => import('./pages/Themes.jsx'));
 const ThemeImport = lazy(() => import('./pages/ThemeImport.jsx'));
 const Theme = lazy(() => import('./pages/Theme.jsx'));
+const Extensions = lazy(() => import('./pages/Extensions.jsx'));
+const Extension = lazy(() => import('./pages/Extension.jsx'));
 const Classroom = lazy(() => import('./pages/Classroom.jsx'));
 const ClassroomClass = lazy(() => import('./pages/ClassroomClass.jsx'));
 const ClassroomStudent = lazy(() => import('./pages/ClassroomStudent.jsx'));
@@ -92,6 +94,8 @@ const ROUTE_TITLES = [
     ['/themes/import', 'Add a theme'],
     ['/themes/', 'Theme'],
     ['/themes', 'Themes'],
+    ['/extensions/', 'Extension'],
+    ['/extensions', 'Extensions'],
     ['/classroom/join', 'Student sign-in'],
     ['/classroom/claim', 'Move to your own account'],
     ['/classroom/school', 'School'],
@@ -263,6 +267,8 @@ const App = () => {
                             <Route path="/themes" element={<Themes />} />
                             <Route path="/themes/import" element={<ThemeImport />} />
                             <Route path="/themes/:id" element={<Theme />} />
+                            <Route path="/extensions" element={<Extensions />} />
+                            <Route path="/extensions/:id" element={<Extension />} />
                             <Route path="/classroom" element={<ClassroomRoute />}>
                                 <Route index element={<Classroom />} />
                                 <Route path="join" element={<ClassroomJoin />} />

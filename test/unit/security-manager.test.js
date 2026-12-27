@@ -7,7 +7,7 @@ import {
     manuallyTrustExtension
 } from '../../src/containers/tw-security-manager.jsx';
 import {loadLinkedExtensions} from '../../src/lib/extension-link.js';
-import {hashExtensionUrl} from '../../src/lib/community/api.js';
+import {hashExtensionUrl, request} from '../../src/lib/community/api.js';
 import {rememberPlatformProject} from '../../src/lib/community/publish.js';
 import {PROJECT_CODE, extensionAccess} from '../../src/modules/extension-access';
 import {
@@ -15,6 +15,10 @@ import {
     unblockProjectPrompts,
     isProjectPromptBlocked
 } from '../../src/lib/project-prompt-blocking.js';
+
+jest.mock('../../src/lib/community/api.js', () => ({
+    ...jest.requireActual('../../src/lib/community/api.js'), request: jest.fn()
+}));
 
 Object.defineProperty(global, 'crypto', {value: webcrypto, configurable: true});
 Object.defineProperty(global, 'TextEncoder', {value: TextEncoder, configurable: true});
@@ -150,6 +154,26 @@ describe('opening a project in the editor', () => {
         }
         expect(withheld()).toEqual(urls);
         expect(showModal).not.toHaveBeenCalled();
+    });
+
+    test('a store extension that runs project code is held back, and so is one that cannot be checked', async () => {
+        const {manager, withheld} = install();
+        const address = version => `https://api.mistwarp.org/v1/extensions/run-js/${version}/run-js.js`;
+        request.mockRejectedValueOnce(new Error('offline'));
+        expect(await manager.canLoadExtensionFromProject(address('1'), WHOLE)).toBe(false);
+        request.mockResolvedValue({
+            extension: {name: 'Run JS'},
+            versions: [
+                {version: '3', permissions: []}, {version: '2', permissions: ['runs-code']}, {version: '1', permissions: []}
+            ]
+        });
+        expect(await manager.canLoadExtensionFromProject(address('3'), WHOLE)).toBe(true);
+        expect(await manager.canKeepExtension(address('3'), WHOLE)).toBe(true);
+        expect(await manager.getSandboxMode(address('3'))).toBe('unsandboxed');
+        expect(await manager.canLoadExtensionFromProject(address('2'), WHOLE)).toBe(false);
+        expect(await manager.getSandboxMode(address('2'))).toBe('iframe');
+        expect(withheld()).toEqual([address('1'), address('2')]);
+        request.mockReset();
     });
 
     test('the server approving one of those does not turn it on', async () => {

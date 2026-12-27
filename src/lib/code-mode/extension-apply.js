@@ -104,11 +104,13 @@ const liveState = async (vm, id) => {
     return extensionStateKey(vm.extensionManager.getExtensionMode(id), source);
 };
 
-const applyExtensionSource = async ({vm, id, source, keepURL = false, confirm = null, auto = false}) => {
+const applyExtensionSource = async ({vm, id, source, keepURL = false, url = null, confirm = null, auto = false}) => {
     if (isCollaborating(vm)) throw new Error(REFUSAL.collaboration);
     const before = await readSource(vm, id);
+    const urls = url ? {before: vm.extensionManager.getExtensionURLs()[id], after: url} : null;
     const options = {confirm: gate(vm, confirm)};
     if (keepURL) options.keepURL = true;
+    if (url) options.url = url;
     const result = await vm.extensionManager.reloadExtension(id, source, options);
     if (typeof before === 'string' && before !== source) {
         pushExtensionApply({
@@ -117,6 +119,7 @@ const applyExtensionSource = async ({vm, id, source, keepURL = false, confirm = 
             after: source,
             mode: vm.extensionManager.getExtensionMode(id),
             keepURL,
+            urls,
             auto
         });
     }
@@ -135,6 +138,7 @@ const runExtensionHistory = async ({vm, entry, direction, confirm}) => {
     const source = undo ? entry.before : entry.after;
     const options = {confirm: gate(vm, confirm)};
     if (entry.keepURL) options.keepURL = true;
+    if (entry.urls) options.url = undo ? entry.urls.before : entry.urls.after;
     try {
         await vm.extensionManager.reloadExtension(entry.extensionId, source, options);
     } catch (error) {

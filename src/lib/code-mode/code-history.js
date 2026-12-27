@@ -78,7 +78,9 @@ const sameHash = (a, b) => {
 
 const extensionStateKey = (mode, source) => `${mode || ''}\n${typeof source === 'string' ? source : ''}`;
 
-const pushExtensionApply = ({extensionId, before, after, mode, keepURL = false, auto = false, now = Date.now()}) => {
+const pushExtensionApply = ({
+    extensionId, before, after, mode, keepURL = false, urls = null, auto = false, now = Date.now()
+}) => {
     entries = entries.filter(entry => !entry.redo || entry.extensionId !== extensionId);
     clearWorkspaceRedo();
     const afterHash = extensionStateKey(mode, after);
@@ -103,6 +105,7 @@ const pushExtensionApply = ({extensionId, before, after, mode, keepURL = false, 
         after,
         mode,
         keepURL,
+        urls,
         afterHash,
         auto,
         label: null,

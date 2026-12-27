@@ -5,7 +5,8 @@ import {local} from '../../modules/storage';
 import {EMBED_STORAGE_PREFIX, EMBED_STORAGE_SEED_LIMIT, storedSize} from '../embed-storage.js';
 
 export const editorUrl = ({
-    chat, clone, platformProject, scratchProject, projectJson, assets, starter, restore, collaborate, from, mode
+    chat, clone, extension, platformProject, scratchProject, projectJson, assets, starter, restore, collaborate,
+    from, mode
 } = {}) => {
     const root = editorRoot();
     const params = new URLSearchParams();
@@ -22,6 +23,7 @@ export const editorUrl = ({
     if (clone) params.set('clone', clone);
     if (projectJson) params.set('project_url', projectJson);
     if (assets) params.set('mw_assets', assets);
+    if (extension) params.set('extension', extension);
     if (chat) params.set('chat', '1');
     const query = params.toString();
     return `${root}${query ? `?${query}` : ''}`;

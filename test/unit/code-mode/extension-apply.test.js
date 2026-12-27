@@ -20,6 +20,7 @@ const fakeVm = ({mode = 'iframe', source = 'v1', diff = null} = {}) => {
     const manager = {
         getExtensionSource: jest.fn(() => Promise.resolve(state.source)),
         getExtensionMode: jest.fn(() => state.mode),
+        getExtensionURLs: jest.fn(() => ({myext: state.url})),
         reloadExtension: jest.fn(async (id, next, options) => {
             if (options && options.confirm && diff) {
                 const ok = await options.confirm(diff);
@@ -27,6 +28,7 @@ const fakeVm = ({mode = 'iframe', source = 'v1', diff = null} = {}) => {
             }
             if (options && options.mode) state.mode = options.mode;
             state.source = next;
+            if (options && options.url) state.url = options.url;
             return {ids: [id], removed: [], added: [], changed: []};
         }),
         requestUnsandboxedAllowance: jest.fn(() => Promise.resolve(true))
@@ -82,6 +84,17 @@ describe('extension apply gates', () => {
         confirm.mockImplementation(() => Promise.resolve(true));
         await applyExtensionSource({vm, id: 'myext', source: 'v2', confirm});
         expect(state.source).toBe('v2');
+    });
+
+    test('undoing an update goes back to the address of the old version', async () => {
+        const {vm, state} = fakeVm();
+        state.url = 'https://example.com/1.js';
+        await applyExtensionSource({vm, id: 'myext', source: 'v2', url: 'https://example.com/2.js'});
+        expect(state.url).toBe('https://example.com/2.js');
+        await undoExtensionApply({vm, entry: latestUndo(null)});
+        expect(state).toMatchObject({source: 'v1', url: 'https://example.com/1.js'});
+        await redoExtensionApply({vm, entry: latestRedo(null)});
+        expect(state).toMatchObject({source: 'v2', url: 'https://example.com/2.js'});
     });
 
     test('collaboration refuses an extension apply', async () => {

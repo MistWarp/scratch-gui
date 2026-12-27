@@ -3,6 +3,7 @@ import {
     resolveExtensionMeta,
     resolveExtensionMetas
 } from '../../src/community/extension-meta.js';
+import api from '../../src/community/api/extensions.js';
 
 describe('extension metadata', () => {
     const realFetch = global.fetch;
@@ -39,6 +40,14 @@ describe('extension metadata', () => {
             iconUrl: 'https://extensions.turbowarp.org/images/runtime.svg'
         });
         expect(global.fetch).toHaveBeenCalledTimes(1);
+    });
+
+    test('names a store extension after its listing', async () => {
+        const lookup = jest.spyOn(api, 'extension').mockResolvedValue({extension: {name: 'Clock', image: ''}});
+        const url = 'https://api.mistwarp.org/v1/extensions/clock-2/1.0/clock-2.js';
+        expect(await resolveExtensionMeta('clock', url)).toEqual({name: 'Clock', iconUrl: null});
+        expect(lookup).toHaveBeenCalledWith('clock-2');
+        lookup.mockRestore();
     });
 
     test('never fetches non-gallery urls', async () => {

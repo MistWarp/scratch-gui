@@ -22,6 +22,7 @@ describe('route loading keeps the section shell', () => {
         expect(getSectionPage('/explore', '')).toEqual({active: 'projects', lead: null});
         expect(getSectionPage('/bounties', '')).toEqual({active: 'bounties', lead: 'bounties'});
         expect(getSectionPage('/themes', '')).toEqual({active: 'themes', lead: 'themes'});
+        expect(getSectionPage('/extensions', '')).toEqual({active: 'extensions', lead: 'extensions'});
         expect(getSectionPage('/roadmap', '')).toEqual({active: 'roadmap', lead: 'roadmap'});
     });
 

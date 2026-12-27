@@ -13,7 +13,7 @@ export const SYSTEM_TYPES = [
     'project_hidden', 'project_restored', 'news', 'mistwarp_post', 'report_update',
     'post_milestone', 'claw_weekly_recap', 'claw_teen_lock', 'content_removed', 'content_restored',
     'classroom_retention_warning', 'classroom_turned_in', 'classroom_released', 'classroom_co_teacher',
-    'classroom_transferred', 'classroom_returned'
+    'classroom_transferred', 'classroom_returned', 'extension_review'
 ];
 
 // Rotur / usernames follow this shape; titles that don't match are app
@@ -55,6 +55,10 @@ export const targetFor = (n, viewerName) => {
     if (n.projectId) return {to: `${projectUrl(n.projectId)}${commentAnchor(n)}`};
     if (n.type === 'profile_comment' || n.profile) {
         return {to: `/users/${n.profile || viewerName}${commentAnchor(n)}`};
+    }
+    if (n.type === 'extension_review') {
+        const published = n.outcome === 'published';
+        return {to: published ? `/extensions/${encodeURIComponent(n.extensionId)}` : '/extensions?tab=mine'};
     }
     if (n.type === 'news') return {to: n.newsId ? `/news/${encodeURIComponent(n.newsId)}` : '/news'};
     if (n.type === 'mistwarp_post') return {to: `/users/${MISTWARP_ACCOUNT}`};
@@ -329,6 +333,11 @@ export const describeNotification = (n, t, actor) => {
     case 'roadmap_comment': return n.roadmapTitle ?
         t('{actor} commented on {suggestion}', {actor, suggestion: strong(n.roadmapTitle)}) :
         t('{actor} commented on your suggestion', {actor});
+    case 'extension_review': return n.outcome === 'published' ?
+        t('{extension} {version} is published', {extension: strong(n.extensionName), version: n.version}) :
+        t('{extension} {version} was not published. {reason}', {
+            extension: strong(n.extensionName), version: n.version, reason: n.reason || ''
+        });
     case 'classroom_retention_warning': return t(
         // eslint-disable-next-line max-len
         '{className} will be deleted on {date} because no teacher has opened it for 11 months. Open the class to keep it.',

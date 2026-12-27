@@ -980,6 +980,17 @@ describe('space, org, news and theme pages', () => {
         expect(meta.description).toBe('A community-made editor theme for MistWarp.');
     });
 
+    test('an extension is described by its listing', async () => {
+        stubApi({[`${API}/extensions/clock`]: {extension: {
+            name: 'Clock', author: 'ada', description: 'Tells the time.', image: 'https://example.com/clock.png'
+        }}});
+        const meta = await renderPath('/extensions/clock');
+        expect(meta.title).toBe('Clock by ada - MistWarp');
+        expect(meta.description).toBe('Tells the time.');
+        expect(meta.head[0].content).toContain('https://example.com/clock.png');
+        expect((await renderPath('/extensions')).title).toBe('Extensions - MistWarp');
+    });
+
     test('theme author fallbacks and a missing theme', async () => {
         stubApi({[`${SCRATCH_THEME}/theme?uuid=t1`]: {theme: {owner: 'dave', description: 'Dark'}}});
         const meta = await renderPath('/themes/t1');

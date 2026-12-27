@@ -5,6 +5,7 @@ import admin from './admin.js';
 import bounties from './bounties.js';
 import classroom from './classroom.js';
 import comments from './comments.js';
+import extensions from './extensions.js';
 import feedback from './feedback.js';
 import games from './games.js';
 import git from './git.js';
@@ -31,6 +32,7 @@ const api = {
     ...feedback,
     ...spaces,
     ...roadmap,
+    ...extensions,
     ...git,
     ...bounties,
     classroom,

@@ -68,6 +68,10 @@ const STATIC_META = {
         description: 'Look at a theme and add it to your MistWarp library.',
         noindex: true
     },
+    '/extensions': {
+        title: 'Extensions - MistWarp',
+        description: 'Find, vote on and publish extensions that add new blocks to MistWarp.'
+    },
     '/posts': {
         title: 'Posts - MistWarp',
         description: 'Popular posts from claw, the Rotur social network, on MistWarp.'
@@ -437,6 +441,22 @@ const themeMeta = async id => {
     };
 };
 
+const extensionMeta = async id => {
+    const data = await fetchJson(API_BASE, `/extensions/${encodeURIComponent(id)}`);
+    const extension = data && data.extension;
+    if (!extension) {
+        return {
+            title: 'Extension - MistWarp',
+            description: 'View this MistWarp extension.'
+        };
+    }
+    return {
+        title: `${extension.name} by ${extension.author} - MistWarp`,
+        description: flatten(extension.description),
+        ...(extension.image ? {image: extension.image} : {})
+    };
+};
+
 const absoluteImage = (image, origin) => {
     try {
         return new URL(image || DEFAULT_IMAGE, origin).href;
@@ -682,6 +702,12 @@ const metaForPath = pathname => {
     if (match) {
         const id = decodeSegment(match[1]);
         return id === null ? NOT_FOUND_META : themeMeta(id);
+    }
+
+    match = normalizedPath.match(/^\/extensions\/([^/]+)$/);
+    if (match) {
+        const id = decodeSegment(match[1]);
+        return id === null ? NOT_FOUND_META : extensionMeta(id);
     }
 
     match = normalizedPath.match(/^\/posts\/([^/]+)$/);
