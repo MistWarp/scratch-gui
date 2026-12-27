@@ -41,6 +41,10 @@ describe('loader asset phases', () => {
         expect(loader.messageEl.textContent).toBe('Downloading files (4/4) …');
         const afterDownload = Number.parseFloat(loader.barInnerEl.style.width);
 
+        loader.handleEditorProgress({stage: 'download', loaded: 5, total: 30});
+        expect(loader.messageEl.textContent).toBe('Downloading files (5/30) …');
+        expect(Number.parseFloat(loader.barInnerEl.style.width)).toBe(afterDownload);
+
         loader.handleAssetProgress(54, 104, {
             phase: 'prepare',
             completed: 50,

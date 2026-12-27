@@ -13,6 +13,12 @@ export interface SavedProject {
     snapshot?: string;
 }
 
+interface AssetProgress {
+    phase: 'download' | 'prepare';
+    completed: number;
+    total: number;
+}
+
 export interface LockedGuest {
     connected: Promise<void>;
     project: Promise<OpenMessage>;
@@ -22,6 +28,7 @@ export interface LockedGuest {
     opened: (info?: string) => void;
     failed: (error: unknown) => void;
     progress: (stage: ProjectProgress['stage'], loaded?: number, total?: number) => void;
+    assetProgress: (finished: number, total: number, detail?: AssetProgress) => void;
     changed: () => void;
     pressed: () => void;
     setState: (change: Partial<GuestState>) => void;
@@ -86,6 +93,15 @@ export const createLockedGuest = (page: Window = window): LockedGuest => {
     });
 
     const send = (message: SentMessage) => port?.postMessage(message);
+
+    const progress: LockedGuest['progress'] = (stage, loaded = 0, total = 0) => {
+        if (!direct || ready) return;
+        const now = Date.now();
+        if (stage === lastStage && loaded !== total && now - lastProgress < PROGRESS_GAP) return;
+        lastStage = stage;
+        lastProgress = now;
+        send({type: 'progress', progress: {stage, loaded, total}});
+    };
 
     const flushChange = () => {
         if (changeTimer) clearTimeout(changeTimer);
@@ -224,13 +240,10 @@ export const createLockedGuest = (page: Window = window): LockedGuest => {
         failed: error => {
             send({type: 'failed', message: messageOf(error)});
         },
-        progress: (stage, loaded = 0, total = 0) => {
-            if (!direct || ready) return;
-            const now = Date.now();
-            if (stage === lastStage && loaded !== total && now - lastProgress < PROGRESS_GAP) return;
-            lastStage = stage;
-            lastProgress = now;
-            send({type: 'progress', progress: {stage, loaded, total}});
+        progress,
+        assetProgress: (finished, total, detail) => {
+            if (detail) progress(detail.phase, detail.completed, detail.total);
+            else if (finished < total) progress('download', finished, total);
         },
         changed,
         pressed: () => {

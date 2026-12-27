@@ -102,10 +102,6 @@ const LockedGuest = ({codeMode, dispatch, errors, fullScreen, isShowingProject, 
             if (opened.current && !options?.mwSameProject) throw new Error('Open another project from the File menu.');
             return guest.load(next);
         });
-        const onAssets = (finished, total, detail) => {
-            if (detail) guest.progress(detail.phase, detail.completed, detail.total);
-            else if (total) guest.progress('download', finished, total);
-        };
         const onBuilding = ({stage, loaded, total}) => {
             guest.progress(stage, loaded, total);
             if (stage === 'building' && !opened.current && !sentMetadata.current) {
@@ -114,7 +110,7 @@ const LockedGuest = ({codeMode, dispatch, errors, fullScreen, isShowingProject, 
             }
         };
         vm.on('LOAD_PROGRESS', onBuilding);
-        vm.on('ASSET_PROGRESS', onAssets);
+        vm.on('ASSET_PROGRESS', guest.assetProgress);
         const onChanged = () => guest.changed();
         vm.on('PROJECT_CHANGED', onChanged);
         guest.onCollect(async live => {
@@ -173,7 +169,7 @@ const LockedGuest = ({codeMode, dispatch, errors, fullScreen, isShowingProject, 
         return () => {
             removeInterceptor();
             vm.off('LOAD_PROGRESS', onBuilding);
-            vm.off('ASSET_PROGRESS', onAssets);
+            vm.off('ASSET_PROGRESS', guest.assetProgress);
             vm.off('PROJECT_CHANGED', onChanged);
             for (const stop of stops) stop();
         };

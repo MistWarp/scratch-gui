@@ -112,6 +112,7 @@ export interface ProjectProgress {
 export const advances = (next: ProjectProgress, previous: ProjectProgress | null): boolean => {
     if (!previous) return true;
     if (next.stage !== previous.stage) return STAGES.indexOf(next.stage) > STAGES.indexOf(previous.stage);
+    if (next.stage === 'download' && next.total > previous.total) return next.loaded >= previous.loaded;
     return next.loaded > previous.loaded && (previous.total === 0 || next.total === previous.total);
 };
 

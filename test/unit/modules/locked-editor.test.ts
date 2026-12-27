@@ -506,7 +506,7 @@ describe('locked editor', () => {
             guest.progress('building');
             publish({...count, message: 'unused'});
             publish({...count, loaded: 0});
-            publish({...count, loaded: 2, total: 20});
+            publish({...count, loaded: 2, total: 4});
             publish(count);
             publish({...count, stage: 'parsing'});
             await flush();
@@ -525,6 +525,56 @@ describe('locked editor', () => {
             await flush();
             expect(later).toHaveBeenCalledTimes(2);
             stop();
+        });
+
+        test('continues when Scratch 2 discovers more files as it loads', async () => {
+            jest.useFakeTimers();
+            try {
+                const {guest, loading} = await start(projectJson());
+                const report = jest.fn();
+                host.onProgress(report);
+                guest.assetProgress(0, 1);
+                jest.advanceTimersByTime(100);
+                guest.assetProgress(0, 6);
+                jest.advanceTimersByTime(280000);
+                guest.assetProgress(3, 6);
+                await flush();
+                expect(report.mock.calls).toEqual([
+                    [{stage: 'download', loaded: 0, total: 1}],
+                    [{stage: 'download', loaded: 0, total: 6}],
+                    [{stage: 'download', loaded: 3, total: 6}]
+                ]);
+                jest.advanceTimersByTime(50000);
+                expect(host.getState().phase).toBe('starting');
+                guest.opened();
+                await loading;
+            } finally {
+                jest.useRealTimers();
+            }
+        });
+
+        test('one finished font does not complete the project download', async () => {
+            jest.useFakeTimers();
+            try {
+                const {guest, loading} = await start(projectJson());
+                const report = jest.fn();
+                host.onProgress(report);
+                guest.assetProgress(0, 1);
+                guest.assetProgress(1, 1);
+                jest.advanceTimersByTime(100);
+                guest.assetProgress(1, 12, {phase: 'download', completed: 1, total: 6});
+                guest.assetProgress(6, 12, {phase: 'download', completed: 6, total: 6});
+                await flush();
+                expect(report.mock.calls).toEqual([
+                    [{stage: 'download', loaded: 0, total: 1}],
+                    [{stage: 'download', loaded: 1, total: 6}],
+                    [{stage: 'download', loaded: 6, total: 6}]
+                ]);
+                guest.opened();
+                await loading;
+            } finally {
+                jest.useRealTimers();
+            }
         });
 
         test('even increasing progress has a deadline, and a retry starts from scratch', async () => {
