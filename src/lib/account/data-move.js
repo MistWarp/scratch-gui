@@ -165,14 +165,14 @@ const remapUnsavedBackup = (settings, ids) => {
 };
 
 const moveBackpack = async call => {
+    let page = await call('backpack');
+    if (!Array.isArray(page?.items) || !page.items.length) return 0;
     const db = await openBackpack();
     try {
         const existing = createCounter();
         for (const item of await readAll(db, 'backpack', 'getAll')) existing.add(backpackSignature(item), true);
         let moved = 0;
-        let after = null;
         for (;;) {
-            const page = await call('backpack', after === null ? {} : {after});
             const items = page && Array.isArray(page.items) ? page.items : [];
             const fresh = items.filter(item => item && typeof item === 'object' &&
                 existing.take(backpackSignature(item)) === null);
@@ -190,7 +190,7 @@ const moveBackpack = async call => {
             }
             const last = items[items.length - 1];
             if (!page || page.done || !last || typeof last.id !== 'number') return moved;
-            after = last.id;
+            page = await call('backpack', {after: last.id});
         }
     } finally {
         db.close();

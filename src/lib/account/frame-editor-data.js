@@ -49,7 +49,7 @@ const RESTORE_POINTS = 'TW_RestorePoints';
 const BACKPACK = 'TW_Backpack';
 const BACKPACK_BATCH = 20;
 
-const openExisting = (name, factory = typeof indexedDB === 'undefined' ? null : indexedDB) => new Promise(resolve => {
+const openExisting = (name, factory) => new Promise(resolve => {
     if (!factory) {
         resolve(null);
         return;
@@ -72,6 +72,21 @@ const openExisting = (name, factory = typeof indexedDB === 'undefined' ? null : 
     request.onblocked = () => resolve(null);
 });
 
+const openStored = async (name, firstRead) => {
+    const factory = typeof indexedDB === 'undefined' ? null : indexedDB;
+    if (firstRead && factory) {
+        try {
+            const entries = await factory.databases?.();
+            if (Array.isArray(entries) && entries.every(entry =>
+                typeof entry?.name === 'string' && entry.name !== name
+            )) return null;
+        } catch {
+            return openExisting(name, factory);
+        }
+    }
+    return openExisting(name, factory);
+};
+
 const hasStores = (db, stores) => db && stores.every(store => db.objectStoreNames.contains(store));
 
 const read = (db, store, run) => new Promise((resolve, reject) => {
@@ -84,7 +99,7 @@ const read = (db, store, run) => new Promise((resolve, reject) => {
 const validId = id => typeof id === 'number' && Number.isInteger(id) && id >= 0;
 const validAssetId = id => typeof id === 'string' && /^[0-9a-f]{32}\.[a-z0-9]{1,8}$/i.test(id);
 
-const createEditorData = ({storage = null, open = name => openExisting(name)} = {}) => {
+const createEditorData = ({storage = null, open = openStored} = {}) => {
     const editorStorage = storage ? createStore(storage) : local;
     const moved = () => Boolean(editorStorage.readString(MOVED_KEY));
 
@@ -92,12 +107,14 @@ const createEditorData = ({storage = null, open = name => openExisting(name)} = 
         if (moved()) throw Object.assign(new Error('Your editor data has already moved'), {code: 'moved'});
     };
 
+    const available = new Set();
     const withDb = async (name, stores, fallback, run) => {
-        const db = await open(name);
+        const db = await open(name, !available.has(name));
         if (!hasStores(db, stores)) {
             if (db) db.close();
             return fallback;
         }
+        available.add(name);
         try {
             return await run(db);
         } finally {

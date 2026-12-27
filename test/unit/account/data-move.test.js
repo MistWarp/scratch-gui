@@ -253,6 +253,54 @@ test('the account never creates a database that does not exist', async () => {
     expect(names).toEqual([]);
 });
 
+test('a first visit with no editor data does not open or create any database', async () => {
+    const storage = createStorage([]);
+    const frame = createEditorData({storage: () => storage});
+    const call = jest.fn((method, args) => frame[args.action](args));
+    const open = jest.spyOn(indexedDB, 'open');
+    const reload = jest.fn();
+    await expect(moveEditorData({call, reload, progress: () => {}})).resolves.toBe(false);
+    expect(localStorage.getItem(MOVED_KEY)).toBeTruthy();
+    expect(storage.getItem(MOVED_KEY)).toBeTruthy();
+    expect(open).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
+});
+
+test('a first visit checks for each existing database once, including paged backpack reads', async () => {
+    await seedSource(indexedDB);
+    const list = jest.spyOn(indexedDB, 'databases');
+    const frame = createEditorData({storage: () => createStorage([])});
+    const points = await frame.restorePoints();
+    expect(points).toHaveLength(2);
+    expect(await frame.restorePoint({id: points[0].id})).toHaveProperty('project');
+    expect(await frame.asset({id: ASSET_A})).toEqual(new Uint8Array([7, 7]));
+    const first = await frame.backpack({});
+    expect(first.items).toHaveLength(20);
+    const last = await frame.backpack({after: first.items[19].id});
+    expect(last.items).toHaveLength(5);
+    expect(list).toHaveBeenCalledTimes(2);
+});
+
+test.each(['unsupported', 'denied', 'incomplete'])(
+    'existing data still moves when the list of databases is %s',
+    async problem => {
+        await seedSource(indexedDB);
+        if (problem === 'unsupported') indexedDB.databases = undefined;
+        if (problem === 'denied') indexedDB.databases = () => Promise.reject(new Error('Unavailable'));
+        if (problem === 'incomplete') indexedDB.databases = () => Promise.resolve([{}]);
+        const frame = createEditorData({storage: () => createStorage([])});
+        expect(await frame.restorePoints()).toHaveLength(2);
+        expect((await frame.backpack({})).items).toHaveLength(20);
+    }
+);
+
+test('an absent database is checked again on a retry', async () => {
+    const frame = createEditorData({storage: () => createStorage([])});
+    expect(await frame.restorePoints()).toEqual([]);
+    await seedSource(indexedDB);
+    expect(await frame.restorePoints()).toHaveLength(2);
+});
+
 test('requests for anything outside restore points are refused', async () => {
     const {frame} = await setup();
     expect(() => frame.restorePoint({id: 'x'})).toThrow();
