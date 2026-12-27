@@ -127,10 +127,15 @@ export const createBackpackHost = ({
         onDisconnect: () => {
             onPlace({box: null, isDragging: false, isOver: false});
         },
-        handlers: {
+        events: {
             place: value => {
                 onPlace(readPlace(value));
             },
+            toggle: () => {
+                onToggle();
+            }
+        },
+        handlers: {
             save: async value => {
                 const item = readNewItem(value);
                 if (!item) throw new Error('This cannot go in the backpack.');
@@ -141,9 +146,6 @@ export const createBackpackHost = ({
                 recent.push(now());
                 saves++;
                 return save(item);
-            },
-            toggle: () => {
-                onToggle();
             }
         }
     });
@@ -170,14 +172,16 @@ export const createFramedBackpack = (
     const link = createFrameGuest({
         name: LINK_NAME,
         page,
-        handlers: {
+        events: {
             drag: value => {
                 for (const listener of dragListeners) listener(value as Drag);
             },
             look: value => {
                 look = value as Look;
                 for (const listener of lookListeners) listener(look);
-            },
+            }
+        },
+        handlers: {
             insert: item => insert?.(item as StoredItem) ?? false
         }
     });

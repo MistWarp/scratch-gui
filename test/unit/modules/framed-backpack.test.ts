@@ -14,6 +14,8 @@ const flush = async () => {
 class FakePort {
     other: FakePort | null = null;
     onmessage: ((event: {data: unknown}) => void) | null = null;
+    addEventListener = () => undefined;
+
     postMessage (data: unknown) {
         const {other} = this;
         void Promise.resolve().then(() => other?.onmessage?.({data}));
