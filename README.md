@@ -46,7 +46,7 @@ pnpm run preview
 
 These scripts pass flags to `scripts/build.mjs` instead of setting environment variables, so they work on Windows too: `--entry=<page>`, `--community`, `--no-community`, `--stats`, `--library` and `--site-only`.
 
-Production runs on Cloudflare Pages, which builds `develop` with `MW_COMMUNITY=true`, updates the engine forks to their latest `develop`, and adds the docs site under `/docs`. Its build command is `node scripts/cloudflare-build.mjs`. That script installs once with the forks already updated and skips their build scripts, since the site compiles the forks from source, then fetches the micro:bit HEX file with `pnpm run setup:microbit`. It downloads `/docs` from the archive that the MistWarp/docs deployment publishes, and builds the docs from source only when that archive is behind docs `master`.
+Production runs on Cloudflare Pages, which builds `develop` with `MW_COMMUNITY=true`, updates the engine forks to their latest `develop`, and adds the docs site under `/docs`. Its build command is `node scripts/cloudflare-build.mjs`. That script installs once with the forks already updated and skips their build scripts, since the site compiles the forks from source. It downloads `/docs` from the archive that the MistWarp/docs deployment publishes, and builds the docs from source only when that archive is behind docs `master`.
 
 `/package` works the same way. Every deployment publishes its packager build with a fingerprint of the MistWarp/packager commit and the files here that the packager compiles. `scripts/build-packager.mjs` downloads the build from the branch's last preview or from production when the fingerprint matches, and compiles it otherwise. Any change to that script forces a fresh build.
 
