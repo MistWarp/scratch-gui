@@ -48,6 +48,9 @@ const docs = downloadDocs().catch(error => {
     return null;
 });
 
+const packagerBuild = path.join(os.tmpdir(), 'mistwarp-packager', 'dist');
+const packager = run(process.execPath, ['scripts/build-packager.mjs', packagerBuild]).then(() => null, error => error);
+
 const branch = process.env.CF_PAGES_BRANCH;
 const pinned = process.env.MW_PINNED_FORKS || (branch && branch !== 'develop');
 if (!pinned) await run(process.execPath, ['scripts/sync-forks.mjs']);
@@ -55,7 +58,10 @@ await run('pnpm', ['install', pinned ? '--frozen-lockfile' : '--no-frozen-lockfi
     '--ignore-scripts']);
 await run('pnpm', ['run', 'setup:microbit']);
 const docsBuild = await docs;
+const packagerError = await packager;
+if (packagerError) throw packagerError;
 await run(process.execPath, ['scripts/build.mjs', '--site-only'], {
     MW_COMMUNITY: 'true',
+    MW_PACKAGER_BUILD: packagerBuild,
     ...(docsBuild ? {MW_DOCS_BUILD: docsBuild} : {})
 });

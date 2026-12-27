@@ -19,6 +19,10 @@ test('extensions that let a project run its own code are found however the addre
     ]) expect(codeRunningExtension(url)).toBe('EvalPlus');
     expect(codeRunningExtension(`${FEATURED}/Python.js`)).toBe('Python');
     expect(codeRunningExtension(`${FEATURED}/HTMLInputs.js`)).toBe('HTMLInputs');
+    const ports = 'https://extensions.mistium.com/files/penguinmod';
+    for (const name of ['JavaScript', 'Lambda', 'Prism']) {
+        expect(codeRunningExtension(`${ports}/${name}.js`)).toBe(name);
+    }
 });
 
 test('other extensions are not mistaken for them', () => {

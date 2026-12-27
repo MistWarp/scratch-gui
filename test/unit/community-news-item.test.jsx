@@ -34,6 +34,7 @@ describe('NewsItem links', () => {
     test('drops unsafe or protocol-relative links', () => {
         expect(safeNewsLink({url: 'javascript:alert(1)'})).toBeNull();
         expect(safeNewsLink({url: '//example.com'})).toBeNull();
+        expect(safeNewsLink({url: '/package/'})).toEqual({url: '/package/', external: true});
     });
 
     test('links the post title to its blog page', () => {

@@ -236,11 +236,6 @@
     margin-right: .6875rem;
 }
 
-.view-counter {
-    margin: 0 .25rem;
-    padding: 0 .5rem;
-}
-
 .menu-bar-button {
     height: $menu-bar-button-size;
 }

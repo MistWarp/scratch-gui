@@ -6,6 +6,7 @@ import {Link} from 'react-router-dom';
 import api from '../api';
 import {useUser} from '../UserContext.jsx';
 import {formatDate, timeAgo} from '../format';
+import {isStaticSitePath} from '../static-site-path.js';
 import ReactionButtons from './ReactionButtons.jsx';
 import Markdown from './Markdown.jsx';
 import Avatar from './Avatar.jsx';
@@ -18,7 +19,7 @@ import UserLink from './UserLink.jsx';
 export const safeNewsLink = link => {
     const url = link && typeof link.url === 'string' ? link.url.trim() : '';
     if (/^https:\/\/\S+$/i.test(url)) return {url, external: true};
-    if (/^\/(?!\/)/.test(url)) return {url, external: false};
+    if (/^\/(?!\/)/.test(url)) return {url, external: isStaticSitePath(url)};
     return null;
 };
 

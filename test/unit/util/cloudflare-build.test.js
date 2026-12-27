@@ -5,7 +5,7 @@ const vm = require('vm');
 
 const DOCS_MASTER = 'a'.repeat(40);
 
-const runCloudflareBuild = async ({env = {}, publishedCommit = DOCS_MASTER, archiveStatus = 200} = {}) => {
+const runCloudflareBuild = async ({env = {}, publishedCommit = DOCS_MASTER, archiveStatus = 200, failing} = {}) => {
     const steps = [];
     const written = [];
     const source = fs.readFileSync(path.resolve(__dirname, '../../../scripts/cloudflare-build.mjs'), 'utf8')
@@ -36,7 +36,7 @@ const runCloudflareBuild = async ({env = {}, publishedCommit = DOCS_MASTER, arch
         spawn: (command, args, options) => {
             const step = command === '/node' ? args.join(' ') : `${command} ${args.join(' ')}`;
             steps.push({step, env: options.env});
-            return {on: (event, callback) => event === 'exit' && setImmediate(() => callback(0))};
+            return {on: (event, callback) => event === 'exit' && setImmediate(() => callback(failing && step.includes(failing) ? 1 : 0))};
         },
         setImmediate
     };
@@ -46,7 +46,8 @@ const runCloudflareBuild = async ({env = {}, publishedCommit = DOCS_MASTER, arch
 
 const EXTRACT_DOCS = 'tar -xzf /tmp/mistwarp-docs/docs-build.tar.gz -C /tmp/mistwarp-docs/build';
 const names = steps => steps.map(({step}) => step);
-const sequence = steps => names(steps).filter(step => step !== EXTRACT_DOCS);
+const BUILD_PACKAGER = 'scripts/build-packager.mjs /tmp/mistwarp-packager/dist';
+const sequence = steps => names(steps).filter(step => ![EXTRACT_DOCS, BUILD_PACKAGER].includes(step));
 
 test('updates the forks, then installs once without their build scripts', async () => {
     const {steps} = await runCloudflareBuild();
@@ -64,6 +65,16 @@ test('hands the downloaded docs to the site build', async () => {
     const build = steps.find(({step}) => step === 'scripts/build.mjs --site-only');
     expect(build.env.MW_DOCS_BUILD).toBe('/tmp/mistwarp-docs/build');
     expect(build.env.MW_COMMUNITY).toBe('true');
+});
+
+test('builds the packager while installing and hands it to the site build', async () => {
+    const {steps} = await runCloudflareBuild();
+    expect(names(steps)[0]).toBe(BUILD_PACKAGER);
+    expect(steps.at(-1).env.MW_PACKAGER_BUILD).toBe('/tmp/mistwarp-packager/dist');
+});
+
+test('a packager that does not build stops the deploy instead of removing /package', async () => {
+    await expect(runCloudflareBuild({failing: 'build-packager'})).rejects.toThrow('build-packager');
 });
 
 test('builds the docs from source when the published archive is behind master', async () => {

@@ -5,6 +5,10 @@ import {
     runInProject
 } from '../../src/lib/locked-editor.js';
 import {executeShortcut, initialize, dispose} from '../../src/lib/shortcuts/event-router.js';
+import {
+    installCloudIdentity, keepProjectCloudServer, projectCloudId, withoutCloudId
+} from '../../src/modules/cloud-server';
+import {installProjectMetadata} from '../../src/modules/project-metadata';
 import {getEditorProjectData} from '../../src/packager/editor-project.js';
 
 const bytes = value => Uint8Array.from(new TextEncoder().encode(value));
@@ -75,6 +79,49 @@ describe('reading the open project', () => {
             usesSteamworks: false,
             usesMusic: true
         });
+    });
+});
+
+describe('the cloud server of a locked project', () => {
+    const open = (meta, framed = meta) => {
+        const vm = makeVM();
+        const handlers = new Map();
+        vm.registerProjectMetadata = (key, handler) => handlers.set(key, handler);
+        installProjectMetadata(vm);
+        installCloudIdentity(vm);
+        handlers.forEach((handler, key) => handler.deserialize?.(meta[key], {...meta}));
+        const {files} = lock(vm);
+        files['project.json'] = bytes(JSON.stringify({...project, meta: {agent: 'frame', ...framed}}));
+        return vm;
+    };
+    const metaOf = files => JSON.parse(new TextDecoder().decode(files['project.json'])).meta;
+    const marked = {cloudServer: 'mistwarp', cloudId: 'a'.repeat(20)};
+
+    test('a project that kept its server and ID is left as it is', () => {
+        const vm = open(marked);
+        expect(projectFiles(vm)).toBe(lockedEditor(vm).files());
+        expect(metaOf(projectFiles(vm))).toEqual({agent: 'frame', ...marked});
+    });
+
+    test('publishing leaves the ID out', () => {
+        const vm = open(marked);
+        const published = withoutCloudId(vm, () => projectFiles(vm));
+        expect(metaOf(published)).toEqual({agent: 'frame', cloudServer: 'mistwarp'});
+        expect(Object.keys(published)).toEqual(Object.keys(lockedEditor(vm).files()));
+    });
+
+    test('code in the project cannot change its server or take another ID', async () => {
+        expect(metaOf(projectFiles(open({}, marked)))).toEqual({agent: 'frame'});
+        const vm = open(marked, {cloudId: 'b'.repeat(20)});
+        const zip = await JSZip.loadAsync(await projectZip(vm, 'uint8array'));
+        expect(JSON.parse(await zip.file('project.json').async('string')).meta).toEqual({agent: 'frame', ...marked});
+        expect(projectCloudId(vm)).toBe(marked.cloudId);
+    });
+
+    test('a saved project keeps the server it was saved with', () => {
+        const vm = open(marked);
+        keepProjectCloudServer(vm, 'turbowarp');
+        expect(metaOf(projectFiles(vm))).toEqual({agent: 'frame'});
     });
 });
 

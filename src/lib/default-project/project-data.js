@@ -1,5 +1,6 @@
 import {defineMessages} from 'react-intl';
 import sharedMessages from '../constants/shared-messages';
+import {NEW_PROJECT_META} from '../../modules/cloud-server';
 
 let messages = defineMessages({
     variable: {
@@ -83,7 +84,8 @@ const projectData = translateFunction => {
         meta: {
             semver: '3.0.0',
             vm: '0.1.0',
-            agent: ''
+            agent: '',
+            ...NEW_PROJECT_META
         }
     });
 };

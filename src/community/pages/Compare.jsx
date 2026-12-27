@@ -55,7 +55,7 @@ const FEATURES = [
         icon: Download,
         title: 'Packager',
         body: 'Turn a finished project into a standalone page or app.',
-        href: 'https://packager.warp.mistium.com/',
+        href: '/package/',
         action: 'Open the packager'
     }
 ];

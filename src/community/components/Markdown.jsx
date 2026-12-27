@@ -1,6 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import {Link} from 'react-router-dom';
+import {isStaticSitePath} from '../static-site-path.js';
 import styles from './Markdown.module.css';
 
 // No raw HTML ever reaches the page: everything is built as React elements,
@@ -17,13 +18,17 @@ const IMAGE = new RegExp(`^!\\[([^\\]]*)\\]\\((${SAFE_URL})\\)$`);
 const LINK = new RegExp(`^\\[([^\\]]+)\\]\\((${SAFE_URL})\\)$`);
 
 // Links off the site open in a new tab without a handle back to this one.
-const SafeLink = ({children, href}) => (href.startsWith('/') ?
-    <Link to={href}>{children}</Link> :
-    <a
-        href={href}
-        target="_blank"
-        rel="noopener noreferrer"
-    >{children}</a>);
+const SafeLink = ({children, href}) => {
+    if (isStaticSitePath(href)) return <a href={href}>{children}</a>;
+    if (href.startsWith('/')) return <Link to={href}>{children}</Link>;
+    return (
+        <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+        >{children}</a>
+    );
+};
 
 SafeLink.propTypes = {
     children: PropTypes.node,
