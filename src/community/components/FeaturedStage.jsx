@@ -42,6 +42,7 @@ const FeaturedStage = ({project, onRatio}) => {
                 title={project.title}
                 onLoad={sendThemeToStage}
                 allow="autoplay; fullscreen"
+                referrerPolicy="no-referrer"
                 sandbox={embedSandbox(src)}
             />
             <PlayerPrompts

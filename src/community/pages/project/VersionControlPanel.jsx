@@ -36,7 +36,7 @@ const VersionControlPanel = ({
                 <PullList id={id} baseUrl={baseProjectUrl} onCount={setOpenPullCount} onNew={() => showActivity('Contribute')} />
             ) : null}
             {versionControlTab === 'releases' ? (
-                <ReleaseList key={id} id={id} isOwner={project.isOwner} viewerName={viewerName} />
+                <ReleaseList key={id} id={id} title={project.title} isOwner={project.isOwner} viewerName={viewerName} />
             ) : null}
         </div>
     </div>

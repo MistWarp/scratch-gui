@@ -1,8 +1,8 @@
 /* eslint-disable max-len */
-import React, {useCallback, useEffect, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Package, Play} from 'lucide-react';
 import {useCommunityIntl as useCommunityText} from '../../i18n.jsx';
-import api, {embedUrl} from '../../api';
+import api from '../../api';
 import {timeAgo} from '../../format';
 import useLatest from '../../use-latest.js';
 import RichText from '../../components/RichText.jsx';
@@ -11,10 +11,21 @@ import EmptyState from '../../components/ui/EmptyState.jsx';
 import Notice from '../../components/ui/Notice.jsx';
 import SelectMenu from '../../../components/dropdown/select-menu.jsx';
 import StatusMessage from '../../components/ui/StatusMessage.jsx';
+import FramedPlayer from './FramedPlayer.jsx';
 import {releasePayload} from './project-helpers.js';
 import styles from '../Project.module.css';
 
-const ReleaseList = ({id, isOwner, viewerName}) => {
+const ReleasePlayer = ({id, release, title}) => {
+    const {jsonUrl, assetsBase} = release;
+    const project = useMemo(() => ({id, title, projectJsonUrl: jsonUrl, assetsBase}), [id, title, jsonUrl, assetsBase]);
+    return (
+        <div className={styles.releasePlayer}>
+            <FramedPlayer project={project} keepsData={false} />
+        </div>
+    );
+};
+
+const ReleaseList = ({id, isOwner, title, viewerName}) => {
     const {text: communityText} = useCommunityText();
     const actionContext = `${id}\u0000${viewerName}`;
     const actionContextRef = useRef(actionContext);
@@ -24,6 +35,7 @@ const ReleaseList = ({id, isOwner, viewerName}) => {
     const [error, setError] = useState('');
     const [loadError, setLoadError] = useState(false);
     const [busy, setBusy] = useState(false);
+    const [playing, setPlaying] = useState(null);
     const actionLocks = useRef(new Set());
     const beginLoad = useLatest();
     const updateForm = (field, value) => setForm(current => ({...current, [field]: value}));
@@ -109,12 +121,13 @@ const ReleaseList = ({id, isOwner, viewerName}) => {
                     <div><strong>{release.version}</strong> <span className={styles.releaseChannel}>{release.channel}</span></div>
                     <span className={styles.muted}>{timeAgo(release.created)}</span>
                     {release.notes ? <RichText text={release.notes} /> : null}
-                    {release.jsonUrl ? (
+                    {release.jsonUrl && playing === release._id ? (
+                        <ReleasePlayer id={id} release={release} title={title} />
+                    ) : release.jsonUrl ? (
                         <Button
-                            as="a"
                             variant="primary"
                             className={styles.releasePlay}
-                            href={embedUrl({id, projectJsonUrl: release.jsonUrl, assetsBase: release.assetsBase})}
+                            onClick={() => setPlaying(release._id)}
                         >
                             <Play size={15} />{communityText('Play this release')}</Button>
                     ) : null}

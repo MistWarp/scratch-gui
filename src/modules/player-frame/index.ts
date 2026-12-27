@@ -80,4 +80,6 @@ export {
     loadsAssetsByAddress, playerPath, playerSandbox
 };
 export type {ExtensionGate, FrameOrigins};
+export {privateFileAddress, withoutViewKey} from './addresses';
+export type {PlayedProject} from './addresses';
 export {decodeSeed, encodeSeed, seedSize} from './seed';

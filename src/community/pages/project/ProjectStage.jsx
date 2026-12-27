@@ -61,6 +61,7 @@ const ProjectStage = ({
                             title={project.title}
                             onLoad={sendThemeToStage}
                             allow="autoplay; fullscreen"
+                            referrerPolicy="no-referrer"
                             sandbox={embedSandbox(stageSource.current.url)}
                         />
                     )}

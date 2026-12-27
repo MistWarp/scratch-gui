@@ -8,11 +8,12 @@ import SecurityModals, {ASK_METHODS} from '../lib/constants/security-manager.js'
 import isTrustedExtensionUrl, {isGalleryExtensionUrl, isReviewedExtensionUrl} from '../lib/trusted-extension.js';
 import log from '../lib/utils/log.js';
 import {framedDevices} from '../lib/framed-devices.js';
-import {canLockEditor, lockedGuest, readSource} from '../lib/locked-editor.js';
+import {canLockEditor, lockedGuest} from '../lib/locked-editor.js';
 import {readDataURL, toDataURL} from '../lib/extension-dev/syntax.js';
 import {offersFullAccess} from '../lib/extension-link.js';
 import {getRememberedPlatformProjectState} from '../lib/community/publish.js';
 import {extensionSourceUrl, hashExtensionUrl, request} from '../lib/community/api.js';
+import {bridgeFetch, hasBridge} from '../lib/community/embed-bridge.js';
 import {blockProjectPrompts, isProjectPromptBlocked} from '../lib/project-prompt-blocking.js';
 import {isStudentSession} from '../lib/rotur/student-flag.js';
 import {ACCOUNT_ORIGIN, EDITOR_ORIGIN, PLAYER_ORIGIN, isPlayerOrigin} from '../lib/account/origins.js';
@@ -28,6 +29,7 @@ import {
 } from '../modules/extension-trust';
 import {whenRelayReady} from '../modules/player-relay';
 import {projectSession} from '../modules/project-session';
+import {savedExtensionAddress} from '../modules/saved-extension';
 import {showStandardAlert} from '../reducers/alerts';
 import {getIsShowingProject} from '../reducers/project-state';
 
@@ -63,12 +65,6 @@ const isPlatformProjectLoad = () => {
     } catch (e) {
         return false;
     }
-};
-
-const withoutViewKey = address => {
-    const url = new URL(address);
-    url.searchParams.delete('k');
-    return url.href;
 };
 
 const OPEN_TO_LINKS = /^(?:unsaved$|starter:|link:|project:\d+$)/;
@@ -530,8 +526,7 @@ class TWSecurityManagerComponent extends React.Component {
         }
         const address = await this.savedCopyOf(url);
         if (!address) return url;
-        const code = await readSource(address).catch(() => null);
-        return code === null ? withoutViewKey(address) : toDataURL(code);
+        return savedExtensionAddress(address, hasBridge() ? bridgeFetch : null);
     }
 
     async canLoadExtensionFromProject (url, options) {
