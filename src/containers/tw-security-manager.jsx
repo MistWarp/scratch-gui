@@ -66,9 +66,13 @@ const isPlatformProjectLoad = () => {
     }
 };
 
-const readSavedCopy = async address => (
-    hasBridge() ? new TextDecoder().decode(await bridgeFetch(withoutViewKey(address))) : readSource(address)
-);
+const readSavedCopy = address => {
+    if (!hasBridge()) return readSource(address);
+    return bridgeFetch(withoutViewKey(address)).then(
+        buffer => new TextDecoder().decode(buffer),
+        () => readSource(address)
+    );
+};
 
 const OPEN_TO_LINKS = /^(?:unsaved$|starter:|link:|project:\d+$)/;
 

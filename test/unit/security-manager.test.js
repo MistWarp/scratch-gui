@@ -179,6 +179,20 @@ test('a player inside a page asks that page for saved sources', async () => {
     delete global.fetch;
 });
 
+test('a player inside a page from before an update reads saved sources itself', async () => {
+    const {bridgeFetch, hasBridge} = jest.requireMock('../../src/lib/community/embed-bridge.js');
+    hasBridge.mockReturnValue(true);
+    bridgeFetch.mockRejectedValue(new Error('refused'));
+    global.fetch = jest.fn(() => Promise.resolve({ok: true, text: () => Promise.resolve('saved copy')}));
+    openPlatformProject({id: 'project-1', projectJsonUrl: 'https://storage.example/project.json?k=secret'});
+    const {manager} = install();
+    await manager.canLoadExtensionFromProject(CUSTOM, WHOLE);
+    expect(await manager.rewriteExtensionURL(CUSTOM)).toBe('data:application/javascript,saved%20copy');
+    expect(global.fetch.mock.calls[0][0]).toMatch(/\/source\?k=secret$/);
+    hasBridge.mockReturnValue(false);
+    delete global.fetch;
+});
+
 describe('opening a project in the editor', () => {
     test('where the editor cannot be locked, its extensions keep their sandbox', async () => {
         hasRotur.mockReturnValue(false);

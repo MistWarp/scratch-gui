@@ -17,7 +17,7 @@ const EvidenceDetails = ({data}) => {
         () => ({projectJsonUrl: data.projectJsonUrl, assetsBase: data.assetsBase}),
         [data.projectJsonUrl, data.assetsBase]
     );
-    useEmbedFetchBridge(project, frame);
+    useEmbedFetchBridge(project, frame, {keepsFiles: false});
     const config = data.config || {};
     const buyers = config.buyers || [];
     const visibility = config.visibility || (config.shared ? 'public' : 'private');
