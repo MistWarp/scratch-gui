@@ -1,8 +1,8 @@
 import log from '../utils/log';
 import {base64ToArrayBuffer} from '../utils/base64';
 import {
-    backupCopy, isStayedInProjectError, opensInFrame, projectFiles as readProjectFiles, projectIdentity, projectPicture,
-    refreshProject, settleProject
+    backupCopy, backupTime, isStayedInProjectError, opensInFrame, projectFiles as readProjectFiles, projectIdentity,
+    projectPicture, refreshProject, settleProject
 } from '../locked-editor.js';
 import JSZip from '@turbowarp/jszip';
 import {frameOptions} from '../../modules/locked-editor';
@@ -359,6 +359,7 @@ const generateThumbnail = vm => new Promise(resolve => {
 const writePoint = (db, vm, title, type) => new Promise((resolveTransaction, rejectTransaction) => {
     /** @type {Record<string, Uint8Array>} */
     const projectFiles = readProjectFiles(vm);
+    const created = backupTime(vm) ?? Date.now();
     const jsonData = projectFiles['project.json'];
     const projectAssetIDs = Object.keys(projectFiles).filter(i => i !== 'project.json');
     if (projectAssetIDs.length === 0) {
@@ -433,7 +434,7 @@ const writePoint = (db, vm, title, type) => new Promise((resolveTransaction, rej
             /** @type {Metadata} */
             const metadata = {
                 title,
-                created: Math.round(Date.now() / 1000),
+                created: Math.round(created / 1000),
                 type,
                 projectSize: jsonData.byteLength,
                 thumbnailSize: thumbnailData.data.byteLength,

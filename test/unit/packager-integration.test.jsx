@@ -1,5 +1,7 @@
 import React from 'react';
 import {mount} from 'enzyme';
+import {lockedEditor} from '../../src/lib/locked-editor.js';
+import PackagerIntegrationHOC from '../../src/lib/components/tw-packager-integration-hoc.jsx';
 import PackagerWindow from '../../src/containers/packager.jsx';
 import {exportProject} from '../../src/packager/export-project';
 
@@ -53,6 +55,33 @@ test('native number and boolean controls change the options passed to export', a
     expect(exportProject).toHaveBeenLastCalledWith(expect.objectContaining({
         vm, options: expect.objectContaining({framerate: 60, turbo: true})
     }));
+});
+
+test('opening the packager handles cancellation, missing copies and a failed refresh', async () => {
+    const Integration = PackagerIntegrationHOC(() => null).WrappedComponent;
+    const vm = {...makeVM(), addLoadProjectInterceptor: jest.fn()};
+    const editor = lockedEditor(vm);
+    const onReadError = jest.fn();
+    const form = new Integration({canOpenPackager: true, vm, onReadError});
+    form.setState = jest.fn();
+    const failed = new Error('Could not read project');
+    editor.refresh = jest.fn().mockRejectedValue(failed);
+    await form.handleClickPackager();
+    expect(form.setState).toHaveBeenCalledWith({open: true});
+    form.setState.mockClear();
+    editor.isolate();
+    editor.prepareSave = jest.fn().mockRejectedValueOnce({code: 'stayed_in_project'})
+        .mockRejectedValueOnce(failed);
+    await form.handleClickPackager();
+    expect(form.setState).not.toHaveBeenCalled();
+    expect(onReadError).not.toHaveBeenCalled();
+    await form.handleClickPackager();
+    expect(form.setState).not.toHaveBeenCalled();
+    expect(onReadError).toHaveBeenCalledWith(failed);
+    editor.hasCopy = () => true;
+    await form.handleClickPackager();
+    expect(form.setState).toHaveBeenCalledWith({open: true});
+    expect(onReadError).toHaveBeenCalledTimes(1);
 });
 
 test('declining the older copy cancels packaging without an error', async () => {

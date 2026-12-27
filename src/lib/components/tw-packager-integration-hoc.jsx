@@ -9,7 +9,6 @@ import windowManager from '../../addons/window-system/window-manager';
 import {
     backupCopy, isStayedInProjectError, lockedGuest, opensInFrame, prepareProjectSave, refreshProject
 } from '../locked-editor.js';
-import log from '../utils/log.js';
 import {isStudentSession} from '../rotur/student-flag.js';
 
 const PackagerIntegrationHOC = WrappedComponent => {
@@ -29,15 +28,15 @@ const PackagerIntegrationHOC = WrappedComponent => {
             }
             const {vm} = this.props;
             const read = opensInFrame(vm) && !backupCopy(vm) ? prepareProjectSave : refreshProject;
-            read(vm).then(() => this.setState({open: true}), error => {
+            return read(vm).then(() => this.setState({open: true}), error => {
                 if (isStayedInProjectError(error)) return;
-                if (backupCopy(vm)) this.setState({open: true});
-                else log.error('Could not read the latest project for packaging', error);
+                if (!opensInFrame(vm) || backupCopy(vm)) this.setState({open: true});
+                else this.props.onReadError(error);
             });
         };
 
         render () {
-            const {canOpenPackager, confirm, reduxProjectTitle, locale, vm, ...props} = this.props;
+            const {canOpenPackager, confirm, onReadError, reduxProjectTitle, locale, vm, ...props} = this.props;
             return (<React.Fragment>
                 <WrappedComponent
                     {...props}
@@ -58,6 +57,7 @@ const PackagerIntegrationHOC = WrappedComponent => {
     PackagerIntegrationComponent.propTypes = {
         canOpenPackager: PropTypes.bool,
         confirm: PropTypes.func.isRequired,
+        onReadError: PropTypes.func.isRequired,
         reduxProjectTitle: PropTypes.string,
         locale: PropTypes.string,
         projectId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
@@ -70,6 +70,11 @@ const PackagerIntegrationHOC = WrappedComponent => {
         locale: state.locales.locale,
         vm: state.scratchGui.vm
     }), dispatch => ({
+        onReadError: error => dispatch(openSimpleDialog({
+            type: 'alert',
+            title: 'Packager',
+            message: error.message || String(error)
+        })),
         confirm: (title, message) => new Promise(resolve => dispatch(openSimpleDialog({
             type: 'confirm',
             title,

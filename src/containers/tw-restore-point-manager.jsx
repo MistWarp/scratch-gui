@@ -1,4 +1,4 @@
-import {projectIdentity} from '../lib/locked-editor.js';
+import {backupTime, projectIdentity} from '../lib/locked-editor.js';
 import {withProjectReplacement} from '../lib/project-replacement.js';
 import {hasUnappliedCode} from '../lib/code-mode/text-store.js';
 import {detachWorkspace, withForeignProject} from '../lib/workspace-state.js';
@@ -144,6 +144,7 @@ export class TWRestorePointManager extends React.Component {
         this.automaticFailureShown = false;
         this.createPromise = null;
         this.keepPendingCopy = null;
+        this.fallbackBackup = null;
         this.deleting = false;
         this.loadingRestorePoint = false;
         this.exportingRestorePoints = new Set();
@@ -414,6 +415,9 @@ export class TWRestorePointManager extends React.Component {
             RestorePointAPI.deleteRestorePoint(confirmation.id) : RestorePointAPI.deleteAllRestorePoints();
         return deletion
             .then(() => {
+                if (confirmation.type !== 'delete' || confirmation.id === this.fallbackBackup?.id) {
+                    this.fallbackBackup = null;
+                }
                 this.setState({confirmation: null, confirmationError: ''});
                 return this.refreshState();
             })
@@ -458,6 +462,14 @@ export class TWRestorePointManager extends React.Component {
         }
     }
 
+    storedFallback (vm) {
+        const previous = this.fallbackBackup;
+        if (previous && previous.identity === projectIdentity(vm) && previous.time === backupTime(vm)) {
+            return previous;
+        }
+        return null;
+    }
+
     createRestorePoint (type, {immediate = false} = {}) {
         if (this.createPromise) return this.createPromise;
 
@@ -470,10 +482,10 @@ export class TWRestorePointManager extends React.Component {
         }
 
         if (manual) this.props.onStartCreatingRestorePoint();
-        const remember = (id, identity, title) => {
+        const remember = (id, identity, title, created) => {
             if (typeof id === 'undefined' || !this.props.projectChanged ||
                 projectIdentity(this.props.vm) !== identity) return;
-            rememberUnsavedBackup({id, title, created: Date.now()});
+            rememberUnsavedBackup({id, title, created: created ?? Date.now()});
             if (this.leaving) touchUnsavedBackup(true);
         };
         let saved = false;
@@ -481,10 +493,12 @@ export class TWRestorePointManager extends React.Component {
         if (!immediate) {
             this.keepPendingCopy = () => {
                 const {vm, projectTitle} = this.props;
+                if (this.storedFallback(vm)) return;
                 const identity = projectIdentity(vm);
+                const time = backupTime(vm);
                 const stored = RestorePointAPI.saveCachedRestorePoint(vm, projectTitle)
                     .then(id => {
-                        if (!saved) remember(id, identity, projectTitle);
+                        if (!saved) remember(id, identity, projectTitle, time);
                         return id;
                     })
                     .catch(error => log.warn('Could not keep the cached project', error));
@@ -499,16 +513,26 @@ export class TWRestorePointManager extends React.Component {
                     this.changedSinceBackup = false;
                     const {vm, projectTitle} = this.props;
                     const identity = projectIdentity(vm);
-                    const onLeaving = immediate ? id => remember(id, identity, projectTitle) : null;
+                    const previous = manual ? null : this.storedFallback(vm);
+                    const copyTime = backupTime(vm);
+                    const onLeaving = immediate && !previous ?
+                        id => remember(id, identity, projectTitle, copyTime) : null;
+                    let fallbackTime = null;
                     const onFallback = () => {
                         this.changedSinceBackup = true;
                         this.keepPendingCopy = null;
+                        fallbackTime = backupTime(vm);
+                        if (previous && previous.time === fallbackTime) return previous.id;
                         if (pendingCopy && pendingCopy.identity === identity) return pendingCopy.stored;
                     };
                     const id = await RestorePointAPI.createRestorePoint(vm, projectTitle, type, onLeaving, onFallback);
                     this.keepPendingCopy = null;
                     saved = typeof id !== 'undefined';
-                    remember(id, identity, projectTitle);
+                    if (previous && id === previous.id) return;
+                    if (saved && !manual) {
+                        this.fallbackBackup = fallbackTime === null ? null : {identity, time: fallbackTime, id};
+                    }
+                    remember(id, identity, projectTitle, fallbackTime);
                     return RestorePointAPI.removeExtraneousRestorePoints();
                 }),
 

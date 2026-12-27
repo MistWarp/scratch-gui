@@ -138,6 +138,42 @@ describe('SB3Downloader save results', () => {
         expect(props.onShowSoundsNotConvertedAlert).not.toHaveBeenCalled();
     });
 
+    test('permission and progress come before a slow read but the file only opens after approval', async () => {
+        const handle = {
+            requestPermission: jest.fn().mockResolvedValueOnce('denied')
+                .mockResolvedValueOnce('granted'),
+            createWritable: jest.fn()
+        };
+        const props = makeProps({
+            vm: {runtime: {}, addLoadProjectInterceptor: jest.fn()},
+            fileHandle: handle,
+            onCloseSavingAlert: jest.fn()
+        });
+        const editor = lockedEditor(props.vm);
+        editor.isolate();
+        let cancel;
+        editor.prepareSave = jest.fn(() => new Promise((resolve, reject) => {
+            cancel = () => reject(Object.assign(new Error('Cancelled'), {code: 'stayed_in_project'}));
+        }));
+        const downloader = new SB3Downloader(props);
+        await expect(downloader.saveToLastFile()).resolves.toBe(false);
+        expect(handle.requestPermission).toHaveBeenCalledWith({mode: 'readwrite'});
+        expect(props.onShowSavingAlert).not.toHaveBeenCalled();
+        expect(editor.prepareSave).not.toHaveBeenCalled();
+
+        const save = downloader.saveToLastFile();
+        expect(handle.requestPermission).toHaveBeenCalledTimes(2);
+        await Promise.resolve();
+        expect(props.onShowSavingAlert).toHaveBeenCalledTimes(1);
+        expect(editor.prepareSave).toHaveBeenCalledTimes(1);
+        expect(handle.createWritable).not.toHaveBeenCalled();
+        cancel();
+        await expect(save).resolves.toBe(false);
+        expect(props.onCloseSavingAlert).toHaveBeenCalledTimes(1);
+        expect(handle.createWritable).not.toHaveBeenCalled();
+        expect(props.onShowSaveErrorAlert).not.toHaveBeenCalled();
+    });
+
     test('saving to the last handle asks once per attempt even when converting sounds', async () => {
         const converted = new Blob(['wav']);
         convertSoundsToWav.mockResolvedValue(converted);

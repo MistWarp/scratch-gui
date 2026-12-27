@@ -2,12 +2,13 @@ import 'fake-indexeddb/auto';
 import {deserialize, serialize} from 'v8';
 
 import backups from '../../src/lib/api/restore-points.js';
-import {backupCopy, projectFiles, projectIdentity, refreshProject} from '../../src/lib/locked-editor.js';
+import {backupCopy, backupTime, projectFiles, projectIdentity, refreshProject} from '../../src/lib/locked-editor.js';
 import log from '../../src/lib/utils/log';
 import {resourcesOf} from '../../src/modules/locked-editor';
 
 jest.mock('../../src/lib/locked-editor.js', () => ({
     backupCopy: jest.fn(),
+    backupTime: jest.fn(),
     opensInFrame: () => true,
     projectFiles: jest.fn(),
     projectIdentity: jest.fn(),
@@ -27,6 +28,7 @@ const vm = {runtime: {stageWidth: 480, stageHeight: 360}, emit: jest.fn(), loadP
 beforeEach(() => {
     jest.clearAllMocks();
     backupCopy.mockReturnValue(null);
+    backupTime.mockReturnValue(null);
     projectIdentity.mockReturnValue({});
     projectFiles.mockReturnValue(files(1));
     refreshProject.mockImplementation(() => projectFiles.mockReturnValue(files(2)));
@@ -77,9 +79,13 @@ test.each([backups.TYPE_MANUAL, backups.TYPE_AUTOMATIC])(
     async type => {
         backupCopy.mockReturnValue('stale');
         refreshProject.mockRejectedValueOnce(new Error('stopped'));
+        const time = Date.now() - 240000;
+        backupTime.mockReturnValue(time);
         const fallback = jest.fn();
         const id = await backups.createRestorePoint(vm, 'drawing', type, null, fallback);
         expect(fallback).toHaveBeenCalledTimes(1);
+        const {restorePoints} = await backups.getAllRestorePoints();
+        expect(restorePoints.find(point => point.id === id).created).toBe(Math.round(time / 1000));
         await backups.loadRestorePoint(vm, id);
         expect(vm.loadProject.mock.calls[0][0][0]).toBe(1);
     }

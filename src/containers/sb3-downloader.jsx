@@ -14,8 +14,7 @@ import {trackDaily} from '../community/analytics.js';
 import {guardSavedCallback} from '../lib/mw/smart-save.js';
 import {convertSoundsToWav} from '../lib/saved-sounds.js';
 import {
-    downloadProjectZip, isLocked, isStayedInProjectError, prepareProjectSave, projectAssets, projectZipStream,
-    zipProjectCopy
+    downloadProjectZip, isLocked, prepareProjectSave, projectAssets, projectZipStream, zipProjectCopy
 } from '../lib/locked-editor.js';
 import {hasOpusSounds} from '../modules/sound-compression';
 
@@ -191,9 +190,10 @@ class SB3Downloader extends React.Component {
         }
 
         const onSavedIfCurrent = guardSavedCallback(this.props.vm, this.props.onProjectUnchanged);
+        if (handle.requestPermission && await handle.requestPermission({mode: 'readwrite'}) !== 'granted') return false;
+        this.startedSaving();
         if (isLocked(this.props.vm)) await prepareProjectSave(this.props.vm);
         const writable = await handle.createWritable();
-        this.startedSaving();
         const finishedWritables = new Set();
         const abortWritable = async () => {
             if (finishedWritables.has(writable) || typeof writable.abort !== 'function') return;
@@ -321,7 +321,7 @@ class SB3Downloader extends React.Component {
     handleSaveError (e) {
         // AbortError can happen when someone cancels the file selector dialog
         if (e && e.name === 'AbortError') {
-            if (isStayedInProjectError(e)) this.props.onCloseSavingAlert();
+            this.props.onCloseSavingAlert?.();
             return;
         }
         log.error(e);

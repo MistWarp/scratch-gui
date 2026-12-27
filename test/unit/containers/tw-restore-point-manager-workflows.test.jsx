@@ -3,6 +3,7 @@ import {
     mapDispatchToProps
 } from '../../../src/containers/tw-restore-point-manager.jsx';
 import RestorePointAPI from '../../../src/lib/api/restore-points';
+import {lockedEditor} from '../../../src/lib/locked-editor.js';
 import {setFileHandle} from '../../../src/reducers/tw';
 import {showStandardAlert} from '../../../src/reducers/alerts';
 import {FIRST_BACKUP_DELAY} from '../../../src/lib/mw/device-backups.js';
@@ -321,6 +322,48 @@ describe('restore point manager workflows', () => {
         expect(manager.changedSinceBackup).toBe(true);
         expect(manager.props.onErrorCreatingRestorePoint).not.toHaveBeenCalled();
         expect(JSON.parse(localStorage.getItem(key))).toMatchObject({id: 31});
+        localStorage.removeItem(key);
+    });
+
+    test('hiding a stopped editor does not replace distinct backups with copies of the same edits', async () => {
+        const manager = makeManager({projectChanged: true});
+        const editor = lockedEditor(manager.props.vm);
+        editor.isolate();
+        const time = Date.now() - 180000;
+        editor.copyTime = jest.fn().mockReturnValue(time);
+        manager.state.interval = 60000;
+        manager.changedSinceBackup = true;
+        const write = jest.fn().mockReturnValueOnce(21)
+            .mockReturnValueOnce(22);
+        const fallback = async (vm, title, type, leaving, unavailable) => {
+            const id = leaving ? write() : null;
+            if (leaving) leaving(id);
+            return await unavailable() ?? id;
+        };
+        const hide = async () => {
+            RestorePointAPI.createRestorePoint.mockImplementationOnce(fallback);
+            manager.handlePageHidden({type: 'pagehide'});
+            await manager.createPromise;
+            manager.handlePageShown();
+        };
+
+        for (let index = 0; index < 6; index++) await hide();
+        expect(write).toHaveBeenCalledTimes(1);
+        expect(RestorePointAPI.removeExtraneousRestorePoints).toHaveBeenCalledTimes(1);
+        expect(manager.changedSinceBackup).toBe(true);
+        const key = 'mw:unsaved-device-backup';
+        expect(JSON.parse(localStorage.getItem(key))).toMatchObject({id: 21, created: time});
+
+        editor.copyTime.mockReturnValue(time + 15000);
+        await hide();
+        expect(write).toHaveBeenCalledTimes(2);
+        expect(JSON.parse(localStorage.getItem(key))).toMatchObject({id: 22, created: time + 15000});
+
+        RestorePointAPI.createRestorePoint.mockResolvedValueOnce(23);
+        manager.handlePageHidden({type: 'pagehide'});
+        await manager.createPromise;
+        expect(manager.changedSinceBackup).toBe(false);
+        expect(JSON.parse(localStorage.getItem(key))).toMatchObject({id: 23});
         localStorage.removeItem(key);
     });
 
