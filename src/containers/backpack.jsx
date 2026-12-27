@@ -31,6 +31,7 @@ import {ensurePatched, subscribeBlockDrag} from '../lib/backpack/block-drag-hook
 import installBlockContextMenu from '../lib/backpack/block-context-menu.js';
 import collectStackBlocks from '../lib/backpack/script-stack.js';
 import {framedBackpack} from '../lib/backpack/framed.js';
+import {NOWHERE} from '../modules/framed-backpack';
 import {registerBackpackSaver} from '../lib/backpack/save-to-backpack.js';
 import lazyScratchBlocks from '../lib/tw-lazy-scratch-blocks';
 import log from '../lib/utils/log';
@@ -45,7 +46,9 @@ const MIN_WORKSPACE_HEIGHT = 240;
 const ALERT_DURATION = 3000;
 const CHANGE_REFRESH_DELAY = 100;
 const COVER_CHECK_INTERVAL = 250;
-const COVER_CHECK_POINTS = [0.1, 0.5, 0.9];
+const COVER_CHECK_GAP = 40;
+const COVER_CHECK_EDGE = 3;
+const COVERING_EVENTS = ['pointerup', 'contextmenu', 'keyup'];
 
 const PASSED_DRAG_TYPES = {
     script: DragConstants.BACKPACK_CODE,
@@ -65,12 +68,19 @@ AfterRender.propTypes = {
     onRender: PropTypes.func.isRequired
 };
 
+const pointsAlong = (start, length) => {
+    const usable = length - (2 * COVER_CHECK_EDGE);
+    const steps = Math.max(1, Math.ceil(usable / COVER_CHECK_GAP));
+    return Array.from({length: steps + 1}, (_, step) => start + COVER_CHECK_EDGE + (usable * step / steps));
+};
+
 const isCovered = element => {
     const {left, top, width, height} = element.getBoundingClientRect();
-    return COVER_CHECK_POINTS.some(share => {
-        const found = document.elementFromPoint(left + (width * share), top + Math.min(height / 2, 24));
+    const rows = pointsAlong(top, height);
+    return pointsAlong(left, width).some(x => rows.some(y => {
+        const found = document.elementFromPoint(x, y);
         return Boolean(found) && !element.contains(found);
-    });
+    }));
 };
 
 const messages = defineMessages({
@@ -168,6 +178,8 @@ class Backpack extends React.Component {
             'insertItem',
             'handleLook',
             'handleMeasure',
+            'handleMeasureSoon',
+            'handlePressOutside',
             'handleShowLook',
             'saveFromFrame'
         ]);
@@ -255,10 +267,12 @@ class Backpack extends React.Component {
             this.framedStops = [
                 this.framed.onDrag(this.handleDragFromPage),
                 this.framed.onLook(this.handleLook),
+                this.framed.onPress(this.handlePressOutside),
                 this.framed.onInsert(item => this.insertItem(openFramedItem(item)))
             ];
             this.measureTimer = setInterval(this.handleMeasure, COVER_CHECK_INTERVAL);
             window.addEventListener('resize', this.handleMeasure);
+            for (const type of COVERING_EVENTS) document.addEventListener(type, this.handleMeasureSoon, true);
         }
         if (this.props.frame) {
             this.framedStops = [this.props.frame.connect({
@@ -305,8 +319,9 @@ class Backpack extends React.Component {
         this.unregisterSaver();
         clearInterval(this.measureTimer);
         window.removeEventListener('resize', this.handleMeasure);
+        for (const type of COVERING_EVENTS) document.removeEventListener(type, this.handleMeasureSoon, true);
         for (const stop of this.framedStops) stop();
-        if (this.framed) this.framed.setPlace({box: null, isDragging: false, isOver: false});
+        if (this.framed) this.framed.setPlace(NOWHERE);
         clearTimeout(this.changeTimer);
         clearTimeout(this.shortcutTimer);
         clearTimeout(this.pendingBlockDropTimer);
@@ -319,25 +334,40 @@ class Backpack extends React.Component {
         const strip = this.stripRef.current;
         if (!strip) return;
         const isDragging = this.isBlockDragActive() || isIncomingAssetDrag(this.props.dragInfo);
-        const {left, top, width, height} = strip.getBoundingClientRect();
+        const {left, width} = strip.getBoundingClientRect();
         const place = {
-            box: !isDragging && isCovered(strip) ? null : {left, top, width, height},
             isDragging,
-            isOver: this.state.blockDragOverBackpack || this.state.assetDragOver
+            isOver: this.state.blockDragOverBackpack || this.state.assetDragOver,
+            left,
+            width: !isDragging && isCovered(strip) ? 0 : width,
+            workspaceHeight: this.getWorkspaceHeight() || 0
         };
         const sent = JSON.stringify(place);
         if (sent === this.placeSent) return;
         this.placeSent = sent;
         this.framed.setPlace(place);
     }
+    handleMeasureSoon () {
+        requestAnimationFrame(() => {
+            if (!this.unmounted) this.handleMeasure();
+        });
+    }
     handleLook (look) {
         const wasExpanded = this.state.look.isExpanded;
         this.setState({look}, () => {
             this.emitResize();
-            const strip = this.stripRef.current;
-            if (wasExpanded || !look.isExpanded || !strip) return;
-            strip.querySelector('[data-backpack-drop-zone]').dispatchEvent(new MouseEvent('click', {bubbles: true}));
+            if (!wasExpanded && look.isExpanded) this.handlePressOutside();
         });
+    }
+    handlePressOutside () {
+        const strip = this.stripRef.current;
+        if (!strip) return;
+        const header = strip.querySelector('[data-backpack-drop-zone]');
+        header.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true}));
+        for (const type of ['mousedown', 'mouseup', 'click']) {
+            header.dispatchEvent(new MouseEvent(type, {bubbles: true}));
+        }
+        if (lazyScratchBlocks.isLoaded()) lazyScratchBlocks.get().hideChaff();
     }
     handleShowLook () {
         const {contents, expanded, height} = this.state;
@@ -353,7 +383,7 @@ class Backpack extends React.Component {
             this.draggedItem = null;
             return;
         }
-        if (!payload || PASSED_DRAG_TYPES[payload.type] !== dragType) return;
+        if (!payload || dragType !== DragConstants.FRAMED_BACKPACK) return;
         const isNew = this.draggedItem !== payload;
         this.draggedItem = payload;
         this.props.frame.drag({isDragging: true, offset: currentOffset, item: isNew ? payload : null});
@@ -378,8 +408,14 @@ class Backpack extends React.Component {
     handleFramePlace ({isDragging, isOver}) {
         this.setState({isFrameDragging: isDragging, isOverFromFrame: isOver});
     }
-    saveFromFrame (item) {
-        return this.storeItem(item);
+    async saveFromFrame (item) {
+        this.setState({error: false});
+        try {
+            return await this.storeItem(item);
+        } catch (error) {
+            this.handleError(error);
+            throw error;
+        }
     }
     setDropZone (name, element) {
         this.dropZones[name] = element;
@@ -965,6 +1001,7 @@ class Backpack extends React.Component {
                 error={this.state.error}
                 expanded={this.state.expanded}
                 filter={this.state.filter}
+                isForFrame={Boolean(this.props.frame)}
                 handleRef={this.setHandleRef}
                 height={this.state.height}
                 loading={this.state.loading && this.state.contents.length === 0}

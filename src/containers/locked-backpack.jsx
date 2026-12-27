@@ -1,22 +1,29 @@
 import PropTypes from 'prop-types';
-import React, {useMemo, useState} from 'react';
+import React, {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 
 import {LOCAL_API} from '../lib/api/backpack.js';
-import {createBackpackHost} from '../modules/framed-backpack';
+import {NOWHERE, createBackpackHost, createPressGuard, stripSpan} from '../modules/framed-backpack';
 import Backpack from './backpack.jsx';
 import styles from './locked-editor-frame.css';
 
-const createAdapter = (frame, onPlace) => {
+const boxOf = frame => (frame.current ? frame.current.getBoundingClientRect() : new DOMRect());
+
+const createAdapter = (frame, onPlace, onOpen) => {
     let host = null;
+    let place = NOWHERE;
     return {
         connect: ({onPlace: onDragPlace, onToggle, save}) => {
             host = createBackpackHost({
                 frame: () => frame.current,
-                onPlace: place => {
-                    onPlace(place.box);
+                onPlace: next => {
+                    place = next;
+                    onPlace(stripSpan(place, boxOf(frame).width));
                     onDragPlace(place);
                 },
-                onToggle,
+                onToggle: () => {
+                    onOpen();
+                    onToggle();
+                },
                 save
             });
             return () => {
@@ -24,26 +31,36 @@ const createAdapter = (frame, onPlace) => {
                 host = null;
             };
         },
-        drag: drag => host && host.drag(drag),
-        height: () => (frame.current ? frame.current.getBoundingClientRect().height : null),
+        drag: ({offset, ...drag}) => {
+            const {left, top} = boxOf(frame);
+            if (host) host.drag({...drag, offset: offset && {x: offset.x - left, y: offset.y - top}});
+        },
+        height: () => Math.min(place.workspaceHeight, boxOf(frame).height),
         insert: item => (host ? host.insert(item) : Promise.resolve(false)),
+        press: () => host && host.press(),
         setLook: look => host && host.setLook(look)
     };
 };
 
 const LockedBackpack = ({frame, isHidden}) => {
-    const [box, setBox] = useState(null);
-    const adapter = useMemo(() => createAdapter(frame, setBox), [frame]);
-    const frameHeight = adapter.height() || 0;
-    const style = box && !isHidden ? {
-        bottom: Math.max(0, frameHeight - box.top - box.height),
-        left: box.left,
-        width: box.width
-    } : {visibility: 'hidden'};
+    const [span, setSpan] = useState(null);
+    const strip = useRef(null);
+    const guard = useRef(null);
+    const adapter = useMemo(() => createAdapter(frame, setSpan, () => guard.current.hold()), [frame]);
+    const isShown = Boolean(span) && !isHidden;
+    const {left, width} = span || {left: 0, width: 0};
+    useEffect(() => {
+        guard.current = createPressGuard({element: strip.current, onPress: adapter.press});
+        return guard.current.dispose;
+    }, [adapter]);
+    useLayoutEffect(() => {
+        if (guard.current) guard.current.hold();
+    }, [isShown, left, width]);
     return (
         <div
             className={styles.backpack}
-            style={style}
+            ref={strip}
+            style={isShown ? {left, width} : {visibility: 'hidden'}}
         >
             <Backpack
                 frame={adapter}

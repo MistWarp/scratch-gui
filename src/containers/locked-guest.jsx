@@ -120,7 +120,8 @@ const LockedGuest = ({codeMode, dispatch, errors, fullScreen, isShowingProject, 
     }, [dispatch, guest, vm]);
 
     useEffect(() => {
-        const handlePress = () => {
+        const handlePress = event => {
+            if (!event.isTrusted) return;
             window.focus();
             guest.pressed();
         };

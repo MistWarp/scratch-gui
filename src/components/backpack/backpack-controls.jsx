@@ -184,6 +184,7 @@ const BackpackItems = ({
     busyId,
     canRename,
     contents,
+    isForFrame,
     itemClassName,
     renamingId,
     showMore,
@@ -200,6 +201,7 @@ const BackpackItems = ({
                 busy={busyId === item.id}
                 canRename={canRename}
                 className={itemClassName}
+                isForFrame={isForFrame}
                 item={item}
                 key={item.id}
                 renaming={renamingId === item.id}
@@ -235,6 +237,7 @@ BackpackItems.propTypes = {
         thumbnailUrl: PropTypes.string,
         type: PropTypes.string
     })).isRequired,
+    isForFrame: PropTypes.bool,
     itemClassName: PropTypes.string,
     renamingId: PropTypes.string,
     showMore: PropTypes.bool,

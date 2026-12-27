@@ -1,5 +1,7 @@
 import {createFrameGuest, createFrameHost, type LinkedFrame} from '../frame-link';
 
+export {createPressGuard, type PressGuard} from './press-guard';
+
 export interface NewItem {
     body: string;
     mime: string;
@@ -17,9 +19,11 @@ export interface StoredItem {
 }
 
 export interface Place {
-    box: {height: number; left: number; top: number; width: number} | null;
     isDragging: boolean;
     isOver: boolean;
+    left: number;
+    width: number;
+    workspaceHeight: number;
 }
 
 export interface Look {
@@ -36,17 +40,20 @@ export interface Drag {
 
 export interface BackpackHostOptions {
     frame: () => LinkedFrame | null | undefined;
+    isUserActive?: () => boolean;
     now?: () => number;
     onPlace: (place: Place) => void;
     onToggle: () => void;
     page?: Pick<Window, 'addEventListener' | 'removeEventListener'>;
     save: (item: NewItem) => Promise<boolean>;
+    wait?: (time: number) => Promise<unknown>;
 }
 
 export interface BackpackHost {
     dispose: () => void;
     insert: (item: StoredItem) => Promise<boolean>;
     drag: (drag: Drag) => void;
+    press: () => void;
     setLook: (look: Look) => void;
 }
 
@@ -54,6 +61,7 @@ export interface FramedBackpack {
     onDrag: (listener: (drag: Drag) => void) => () => void;
     onLook: (listener: (look: Look) => void) => () => void;
     onInsert: (insert: (item: StoredItem) => Promise<boolean>) => () => void;
+    onPress: (listener: () => void) => () => void;
     save: (item: NewItem) => Promise<boolean>;
     setPlace: (place: Place) => void;
     toggle: () => void;
@@ -68,13 +76,18 @@ const ACCEPTED: Record<string, readonly string[]> = {
     sprite: ['application/zip']
 };
 const LONGEST_NAME = 200;
-const LARGEST_BODY = 140 * 1024 * 1024;
-const LARGEST_THUMBNAIL = 2 * 1024 * 1024;
+const LARGEST_BODY = 40 * 1024 * 1024;
+const LARGEST_THUMBNAIL = 1024 * 1024;
+const LARGEST_TOTAL = 120 * 1024 * 1024;
 const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
 
 const SAVE_WINDOW = 10000;
-const MOST_IN_WINDOW = 10;
-const MOST_SAVES = 200;
+const MOST_IN_WINDOW = 60;
+const MOST_SAVES = 500;
+
+const NARROWEST = 200;
+
+export const NOWHERE: Place = {isDragging: false, isOver: false, left: 0, width: 0, workspaceHeight: 0};
 
 type Loose = Record<string, unknown>;
 
@@ -89,20 +102,31 @@ export const readNewItem = (value: unknown): NewItem | null => {
     const {body, mime, name, thumbnail, type} = value;
     if (typeof type !== 'string' || !Object.hasOwn(ACCEPTED, type)) return null;
     if (typeof mime !== 'string' || !ACCEPTED[type]?.includes(mime)) return null;
-    if (!isBase64(body, LARGEST_BODY) || !isBase64(thumbnail, LARGEST_THUMBNAIL)) return null;
+    if (!isBase64(thumbnail, LARGEST_THUMBNAIL) || !isBase64(body, LARGEST_BODY)) return null;
     return {type, mime, body, thumbnail, name: typeof name === 'string' ? name.slice(0, LONGEST_NAME) : type};
 };
 
+const readSize = (value: unknown): number => (
+    typeof value === 'number' && Number.isFinite(value) ? Math.max(0, value) : 0
+);
+
 export const readPlace = (value: unknown): Place => {
-    const {box, isDragging, isOver} = isLoose(value) ? value : {};
-    const sizes = isLoose(box) ? [box.left, box.top, box.width, box.height] : [];
-    const [left, top, width, height] = sizes as number[];
-    const isWhole = sizes.length === 4 && sizes.every(size => Number.isFinite(size) && (size as number) >= 0);
+    const {isDragging, isOver, left, width, workspaceHeight} = isLoose(value) ? value : {};
     return {
-        box: isWhole ? {left: left ?? 0, top: top ?? 0, width: width ?? 0, height: height ?? 0} : null,
         isDragging: isDragging === true,
-        isOver: isOver === true
+        isOver: isOver === true,
+        left: readSize(left),
+        width: readSize(width),
+        workspaceHeight: readSize(workspaceHeight)
     };
+};
+
+export const stripSpan = (
+    {left, width}: Pick<Place, 'left' | 'width'>, frameWidth: number
+): {left: number; width: number} | null => {
+    const start = Math.min(left, frameWidth);
+    const span = Math.min(width, frameWidth - start);
+    return span >= NARROWEST ? {left: start, width: span} : null;
 };
 
 const CLOSED: Look = {count: 0, height: 0, isExpanded: false};
@@ -111,12 +135,45 @@ const plainItem = ({bodyData, bodyMD5, mime, name, type}: StoredItem): StoredIte
     {bodyData, bodyMD5, mime, name, type}
 );
 
+const isSomeoneActive = () => (navigator as Partial<Navigator>).userActivation?.isActive ?? true;
+
+const createSaveQueue = ({
+    now, save, wait
+}: Pick<BackpackHostOptions, 'save'> & {now: () => number; wait: (time: number) => Promise<unknown>}) => {
+    let accepted = 0;
+    let total = 0;
+    let starts: number[] = [];
+    let last: Promise<unknown> = Promise.resolve();
+
+    const run = async (item: NewItem) => {
+        const [oldest = 0] = starts.length >= MOST_IN_WINDOW ? starts : [];
+        const pause = oldest + SAVE_WINDOW - now();
+        if (starts.length >= MOST_IN_WINDOW && pause > 0) await wait(pause);
+        starts = [...starts.slice(1 - MOST_IN_WINDOW), now()];
+        return save(item);
+    };
+
+    return (item: NewItem): Promise<boolean> => {
+        const size = item.body.length + item.thumbnail.length;
+        if (accepted >= MOST_SAVES || total + size > LARGEST_TOTAL) {
+            throw new Error('This project added too much to the backpack.');
+        }
+        accepted++;
+        total += size;
+        const saved = last.then(() => run(item));
+        last = saved.catch(() => undefined);
+        return saved;
+    };
+};
+
 export const createBackpackHost = ({
-    frame, now = () => Date.now(), onPlace, onToggle, page, save
+    frame, isUserActive = isSomeoneActive, now = () => Date.now(), onPlace, onToggle, page, save,
+    wait = time => new Promise(resolve => {
+        setTimeout(resolve, time);
+    })
 }: BackpackHostOptions): BackpackHost => {
     let look = CLOSED;
-    let saves = 0;
-    let recent: number[] = [];
+    const queueSave = createSaveQueue({now, save, wait});
     const link = createFrameHost({
         frame,
         name: LINK_NAME,
@@ -125,35 +182,38 @@ export const createBackpackHost = ({
             link.send('look', look);
         },
         onDisconnect: () => {
-            onPlace({box: null, isDragging: false, isOver: false});
+            onPlace(NOWHERE);
         },
         events: {
             place: value => {
                 onPlace(readPlace(value));
             },
             toggle: () => {
-                onToggle();
+                if (isUserActive()) onToggle();
             }
         },
         handlers: {
             save: async value => {
                 const item = readNewItem(value);
-                if (!item) throw new Error('This cannot go in the backpack.');
-                recent = recent.filter(time => now() - time < SAVE_WINDOW);
-                if (recent.length >= MOST_IN_WINDOW || saves >= MOST_SAVES) {
-                    throw new Error('This project added too much to the backpack.');
-                }
-                recent.push(now());
-                saves++;
-                return save(item);
+                if (!item) throw new Error('This cannot go in the backpack. It may be too big.');
+                return queueSave(item);
             }
         }
     });
     return {
         dispose: link.dispose,
-        insert: async item => await link.request('insert', plainItem(item)) === true,
+        insert: async item => {
+            try {
+                return await link.request('insert', plainItem(item)) === true;
+            } catch {
+                throw new Error('This project could not add the item.');
+            }
+        },
         drag: ({isDragging, item, offset}) => {
             link.send('drag', {isDragging, item: item && plainItem(item), offset});
+        },
+        press: () => {
+            link.send('press');
         },
         setLook: next => {
             look = next;
@@ -167,6 +227,7 @@ export const createFramedBackpack = (
 ): FramedBackpack => {
     const dragListeners = new Set<(drag: Drag) => void>();
     const lookListeners = new Set<(look: Look) => void>();
+    const pressListeners = new Set<() => void>();
     let look = CLOSED;
     let insert: ((item: StoredItem) => Promise<boolean>) | null = null;
     const link = createFrameGuest({
@@ -179,6 +240,9 @@ export const createFramedBackpack = (
             look: value => {
                 look = value as Look;
                 for (const listener of lookListeners) listener(look);
+            },
+            press: () => {
+                for (const listener of pressListeners) listener();
             }
         },
         handlers: {
@@ -197,6 +261,12 @@ export const createFramedBackpack = (
             listener(look);
             return () => {
                 lookListeners.delete(listener);
+            };
+        },
+        onPress: listener => {
+            pressListeners.add(listener);
+            return () => {
+                pressListeners.delete(listener);
             };
         },
         onInsert: next => {
