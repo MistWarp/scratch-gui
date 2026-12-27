@@ -423,10 +423,10 @@ describe('locked editor', () => {
     });
 
     describe('a project that hands back a very large copy', () => {
-        const releaseLarge = async (reply: boolean, input: ArrayBuffer, options = {}) => {
+        const releaseLarge = async (reply: boolean, input: ArrayBuffer | null, options = {}) => {
             const ask = jest.fn(() => Promise.resolve(reply));
             const stop = setSizeQuestion(ask);
-            await interceptor(input, options, () => Promise.resolve());
+            if (input) await interceptor(input, options, () => Promise.resolve());
             const guest = await openProject();
             guest.onCollect(() => Promise.resolve({files: {'project.json': projectJson('edited')}, picture: null}));
             zipped = await largeZip();
@@ -473,8 +473,28 @@ describe('locked editor', () => {
             await interceptor(input, {}, () => Promise.resolve());
             const {ask} = await releaseLarge(false, new ArrayBuffer(3), {mwSameProject: true});
             expect(ask).not.toHaveBeenCalled();
-            const other = await releaseLarge(false, new ArrayBuffer(3));
-            expect(other.ask).toHaveBeenCalledTimes(1);
+        });
+
+        test.each([true, false])('keeps its answer when it is put back after another project, allowed %p', async allowed => {
+            const input = new ArrayBuffer(3);
+            if (allowed) approveSize(input);
+            await interceptor(input, {}, () => Promise.resolve());
+            const putBack = host.keepSizeAnswer();
+            const other = new ArrayBuffer(3);
+            if (!allowed) approveSize(other);
+            await interceptor(other, {}, () => Promise.resolve());
+            await interceptor(new ArrayBuffer(3), {}, () => Promise.resolve());
+            putBack();
+            const {ask} = await releaseLarge(false, null);
+            expect(ask).toHaveBeenCalledTimes(allowed ? 0 : 1);
+        });
+
+        test('is asked about when another project was the allowed one', async () => {
+            const input = new ArrayBuffer(3);
+            approveSize(input);
+            await interceptor(input, {}, () => Promise.resolve());
+            const {ask} = await releaseLarge(false, new ArrayBuffer(3));
+            expect(ask).toHaveBeenCalledTimes(1);
         });
 
         test('is not asked about again when the project was opened as a large one', async () => {

@@ -3,7 +3,6 @@ import {
     isStayedInProjectError, projectFiles as readProjectFiles, projectPicture, refreshProject, settleProject
 } from '../locked-editor.js';
 import JSZip from '@turbowarp/jszip';
-import {approveSize} from '../../modules/project-file';
 import {isLegacyAddonEnabled, local} from '../../modules/storage';
 
 const TYPE_AUTOMATIC = 0;
@@ -681,7 +680,6 @@ const loadRestorePoint = (vm, id) => openDB().then(db => new Promise((resolvePro
         const request = projectStore.get(id);
         request.onsuccess = () => {
             if (request.result) {
-                approveSize(request.result);
                 vm.loadProject(request.result, {skipGitImport: true, mwPreserveProjectSource: true})
                     .then(() => {
                         cleanup();

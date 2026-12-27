@@ -67,6 +67,7 @@ export interface LockedEditorHost {
     onUnreadable: (ask: AskAboutOldCopy) => () => void;
     settle: () => Promise<void>;
     pause: () => () => void;
+    keepSizeAnswer: () => () => void;
     files: () => ProjectFiles | null;
     picture: () => string | null;
     release: () => Promise<() => void>;
@@ -521,6 +522,12 @@ export const createLockedEditorHost = ({
         },
         settle,
         pause,
+        keepSizeAnswer: () => {
+            const kept = opened;
+            return () => {
+                opened = kept;
+            };
+        },
         files: () => collected,
         picture: () => (collected ? picture : null),
         release,
