@@ -791,6 +791,16 @@ describe('a project whose older versions are damaged', () => {
         }
     });
 
+    test('keeps every project file, even those that its ignore rules name', async () => {
+        stopAsking = setSizeQuestion(() => Promise.resolve(true));
+        await fs.promises.writeFile(`${REPO_DIR}/.gitignore`, 'Stage/');
+        const saved = await createMwp({...source('sb3Files', 42), commitChanges: false, compact: true});
+        await deleteRepo();
+        await importMwp(await bytes(saved.blob));
+        expect(await git.listFiles({fs, dir: REPO_DIR, ref: 'HEAD'})).toEqual(['.gitignore', 'Stage/main.fractch']);
+        expect(await fs.promises.readFile(`${REPO_DIR}/.gitignore`, 'utf8')).toBe('Stage/');
+    });
+
     test.each([
         ['the newest version', async () => {
             await fs.promises.unlink(objectPath((await git.readCommit({fs, dir: REPO_DIR, oid: head})).commit.tree));
@@ -848,6 +858,26 @@ describe('a project whose history can still be read', () => {
         expect(saved.withoutHistory).toBeUndefined();
         expect(ask).not.toHaveBeenCalled();
         await expect(checkHistoryBeforeSave()).resolves.toBe(false);
+    });
+
+    test('is saved with it even after an early answer to leave it out', async () => {
+        const saved = await createMwp({...source('sb3Files', 42), commitChanges: false, leaveHistory: true});
+        expect(saved.withoutHistory).toBeUndefined();
+    });
+
+    test.each(['index', 'config', 'refs/tags/v1'])('is saved with it when .git/%s cannot be read', async name => {
+        const head = await git.resolveRef({fs, dir: REPO_DIR, ref: 'HEAD'});
+        await git.writeRef({fs, dir: REPO_DIR, ref: 'refs/tags/v1', value: head, force: true});
+        failing(path => path.endsWith(`.git/${name}`), () => new Error('evicted'));
+        const saved = await createMwp({...source('sb3Files', 42), commitChanges: false, compact: true});
+        fs.promises = promises;
+        expect(ask).not.toHaveBeenCalled();
+        await deleteRepo();
+        await expect(importMwp(await bytes(saved.blob))).resolves.toMatchObject({head});
+        const next = await createMwp({
+            ...source('sb3Files', 43), commitChanges: true, message: 'next'
+        });
+        expect(await git.listFiles({fs, dir: REPO_DIR, ref: next.manifest.head})).toContain('Stage/main.fractch');
     });
 
     test('is not saved without it because of a brief storage problem', async () => {

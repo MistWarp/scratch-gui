@@ -441,7 +441,7 @@ const clearWorkdirExceptGit = async pfs => {
 const initRepo = async ({
     dir = REPO_DIR, defaultBranch = 'main', vm = null, sb3Files = null,
     initialMessage = 'Initial version', initialParent = '',
-    initialParents = null, author, onProgress, allowLoss = true
+    initialParents = null, author, onProgress, allowLoss = true, ignoreRules = null
 } = {}) => {
     if (!validBranchName(defaultBranch)) {
         throw new Error('Invalid default branch name');
@@ -459,8 +459,7 @@ const initRepo = async ({
 
         try {
             await git.init({fs, dir, defaultBranch});
-            const ignore = pathJoin(dir, '.gitignore');
-            if (!(await exists(pfs, ignore))) await pfs.writeFile(ignore, '');
+            await pfs.writeFile(pathJoin(dir, '.gitignore'), '');
             await git.add({fs, dir, filepath: '.gitignore'});
 
             if (vm || sb3Files) {
@@ -477,6 +476,10 @@ const initRepo = async ({
                 });
                 if (written && written.differences.length) throw notExactError(written.differences);
                 await stageAll(fs, dir, {onProgress, files: written?.files});
+            }
+            if (ignoreRules) {
+                await pfs.writeFile(pathJoin(dir, '.gitignore'), ignoreRules);
+                await git.add({fs, dir, filepath: '.gitignore'});
             }
 
             const commitOptions = {
@@ -1494,6 +1497,8 @@ const addCloudObjects = async (zip, fs, dir, oids) => {
     }
 };
 
+const REPLACEABLE = /^\.git\/(?:config$|index$|objects\/|refs\/(?!heads\/))/;
+
 const findUnsaved = async (zip, oids, omitted) => {
     const loose = Array.from(oids).filter(oid => (
         !omitted?.has(oid) && !zip.file(`.git/objects/${oid.slice(0, 2)}/${oid.slice(2)}`)
@@ -1596,7 +1601,7 @@ const buildRepoZip = async ({
                     compression: zipCompressionFor(relPath)
                 });
             } catch (e) {
-                if (heads && relPath.startsWith('.git/objects/')) return;
+                if (heads && REPLACEABLE.test(relPath)) return;
                 throw Object.assign(new Error(`Could not read ${relPath} while saving: ${e.message}`), {
                     code: 'history_unavailable'
                 });

@@ -428,7 +428,8 @@ const packageMwp = async ({
     vm, sb3Files, projectId, remixParent, baseCommit, remoteHead, branch = 'main', additionalParents = [],
     message = 'Save project', commitChanges = true, requireChanges = false, baseHistory = null,
     referenceStoredAssets = false, allowLoss = true, compact = false, cloud = false, completeRefs = false,
-    dir = REPO_DIR, onRollback, savedHeads = [], savedCloud = null, leaveHistory = false
+    dir = REPO_DIR, onRollback, savedHeads = [], savedCloud = null, leaveHistory = false,
+    ignoreRules = null
 }) => {
     // Cloud history records the Rotur account. A save to the user's computer
     // uploads nothing, so it falls back to the local author when signed out.
@@ -455,7 +456,8 @@ const packageMwp = async ({
             initialParent,
             initialParents,
             author: await resolveAuthor(),
-            allowLoss: allowLoss || !commitChanges
+            allowLoss: allowLoss || !commitChanges,
+            ignoreRules
         });
         if (restore) {
             const fs = getFs();
@@ -564,6 +566,7 @@ const packageWithoutHistory = async options => {
     const dir = `${REPO_DIR}-save-${Date.now()}`;
     try {
         await promises.mkdir(dir);
+        const kept = {};
         for (const name of KEPT_ROOT_FILES) {
             const path = `${REPO_DIR}/${name}`;
             const found = await promises.stat(path).catch(error => {
@@ -572,8 +575,9 @@ const packageWithoutHistory = async options => {
             if (!found) continue;
             const data = await promises.readFile(path);
             if (!data) throw new Error(`Could not read ${name}`);
-            await promises.writeFile(`${dir}/${name}`, data);
+            kept[name] = data;
         }
+        if (kept['README.md']) await promises.writeFile(`${dir}/README.md`, kept['README.md']);
         const result = await packageMwp({
             ...options,
             dir,
@@ -581,7 +585,8 @@ const packageWithoutHistory = async options => {
             baseCommit: null,
             savedHeads: [],
             onRollback: null,
-            leaveHistory: true
+            leaveHistory: true,
+            ignoreRules: kept['.gitignore']
         });
         return {...result, shallow: true, withoutHistory: true};
     } finally {
@@ -619,7 +624,7 @@ const checkHistoryBeforeSave = async () => {
 const createMwp = async options => {
     const canLeaveHistory = Boolean(options?.vm || options?.sb3Files) &&
         !options.remoteHead && !options.replaceHistory;
-    if (canLeaveHistory && options.leaveHistory) return packageWithoutHistory(options);
+    if (canLeaveHistory && options.leaveHistory && await isHistoryDamaged()) return packageWithoutHistory(options);
     try {
         return await prepareMwp(options);
     } catch (error) {

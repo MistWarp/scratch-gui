@@ -1195,7 +1195,8 @@ class MenuBar extends React.Component {
             const openedHandle = saveAs ? null : this.state.mwpFileHandle;
             let handle = openedHandle;
             const leaveHistory = Boolean(!handle && this.props.showSaveFilePicker &&
-                isProjectHistoryHydrated(this.props.vm) && await checkHistoryBeforeSave());
+                !isProjectOperationActive(this.props.vm) && isProjectHistoryHydrated(this.props.vm) &&
+                await checkHistoryBeforeSave());
             if (!handle && !leaveHistory && this.props.showSaveFilePicker) {
                 handle = await this.props.showSaveFilePicker({
                     suggestedName: filename,
