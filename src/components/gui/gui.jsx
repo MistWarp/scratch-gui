@@ -85,9 +85,6 @@ const GUIComponent = props => {
         accountNavOpen,
         activeTabIndex,
         alertsVisible,
-        authorId,
-        authorThumbnailUrl,
-        authorUsername,
         basePath,
         backdropLibraryVisible,
         backpackHost,
@@ -291,9 +288,6 @@ const GUIComponent = props => {
                     >
                         <MenuBar
                             accountNavOpen={accountNavOpen}
-                            authorId={authorId}
-                            authorThumbnailUrl={authorThumbnailUrl}
-                            authorUsername={authorUsername}
                             canChangeLanguage={canChangeLanguage}
                             canChangeTheme={canChangeTheme}
                             canEditTitle={canEditTitle}
@@ -459,9 +453,6 @@ GUIComponent.propTypes = {
         )
     ]),
     onProjectTelemetryEvent: PropTypes.func,
-    authorId: PropTypes.oneOfType([PropTypes.string, PropTypes.bool]),
-    authorThumbnailUrl: PropTypes.string,
-    authorUsername: PropTypes.oneOfType([PropTypes.string, PropTypes.bool]),
     backdropLibraryVisible: PropTypes.bool,
     backpackHost: PropTypes.string,
     backpackVisible: PropTypes.bool,
