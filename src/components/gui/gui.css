@@ -42,10 +42,6 @@
     overflow: hidden;
 }
 
-.guest-menu-bar.guest-menu-bar {
-    display: none;
-}
-
 .locked {
     visibility: hidden;
     isolation: isolate;

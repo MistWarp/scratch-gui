@@ -2028,7 +2028,16 @@ class MenuBar extends React.Component {
             this.props.onRequestCloseAbout();
         };
     }
-    render () {
+    renderMenuBar () {
+        const blockCount = !this.props.isPlayerOnly && (
+            <button
+                type="button"
+                className={blockCountStyles['sa-block-count-display']}
+                data-mw-item="block-count"
+                ref={this.blockCountRef}
+            />
+        );
+        if (lockedGuest()) return <div hidden>{blockCount}</div>;
         const mistwarpAction = communityEnabled ?
             getMistWarpAction(this.state.mistwarpProject, this.props.projectChanged) :
             null;
@@ -2065,7 +2074,7 @@ class MenuBar extends React.Component {
         } else if (!this.props.isPlayerOnly && !this.props.codeMode && !this.props.blocksTabVisible) {
             undoUnavailableReason = this.props.intl.formatMessage(twMessages.codeTabOnly);
         }
-        const menuBar = (
+        return (
             <Box
                 className={classNames(
                     this.props.className,
@@ -2704,14 +2713,7 @@ class MenuBar extends React.Component {
                         </div>
                     )}
 
-                    {!this.props.isPlayerOnly && (
-                        <button
-                            type="button"
-                            className={blockCountStyles['sa-block-count-display']}
-                            data-mw-item="block-count"
-                            ref={this.blockCountRef}
-                        />
-                    )}
+                    {blockCount}
 
                     <div
                         data-mw-item="__divider"
@@ -2803,10 +2805,11 @@ class MenuBar extends React.Component {
                 </div>
             </Box>
         );
-
+    }
+    render () {
         return (
             <React.Fragment>
-                {menuBar}
+                {this.renderMenuBar()}
                 {!this.props.isPlayerOnly && mediaRecorderSupported && (
                     <MediaRecorderButton
                         openRequest={this.state.mediaRecorderOpenRequest}

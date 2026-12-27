@@ -1,4 +1,4 @@
-import {lockedEditor} from '../../../src/lib/locked-editor.js';
+import {lockedEditor, lockedGuest} from '../../../src/lib/locked-editor.js';
 import downloadBlob from '../../../src/lib/utils/download-blob';
 import {MenuBar, mapDispatchToProps} from '../../../src/components/menu-bar/menu-bar.jsx';
 import {openExtensionLibrary} from '../../../src/reducers/modals';
@@ -6,6 +6,10 @@ import {commitProject, pull, push, repoExists} from '../../../src/lib/git/browse
 import {checkHistoryBeforeSave, createMwp} from '../../../src/lib/git/mwp.js';
 import RestorePointAPI from '../../../src/lib/api/restore-points.js';
 
+jest.mock('../../../src/lib/locked-editor.js', () => ({
+    ...jest.requireActual('../../../src/lib/locked-editor.js'),
+    lockedGuest: jest.fn(() => null)
+}));
 jest.mock('../../../src/lib/utils/download-blob', () => jest.fn());
 jest.mock('../../../src/lib/git/browser-git', () => ({
     REPO_DIR: '/repo',
@@ -464,6 +468,19 @@ describe('menu bar file workflows', () => {
             'Could not start a new project. Your current project is still open.',
             'error'
         );
+    });
+
+    test('the frame keeps the block counter without mounting a second menu bar', () => {
+        lockedGuest.mockReturnValueOnce({});
+        const menuBar = makeMenuBar({isPlayerOnly: false});
+        const counter = {click: jest.fn()};
+        menuBar.blockCountRef = {current: counter};
+        const contents = menuBar.renderMenuBar();
+        expect(contents.props.hidden).toBe(true);
+        expect(contents.props.children.props['data-mw-item']).toBe('block-count');
+        expect(contents.props.children.ref).toBe(menuBar.blockCountRef);
+        menuBar.handleClickBlockCount();
+        expect(counter.click).toHaveBeenCalledTimes(1);
     });
 
     test('a prepared frame owns the workspace even while it waits for the first project', () => {

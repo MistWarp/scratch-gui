@@ -308,7 +308,7 @@ const GUIComponent = props => {
                             canChangeTheme={canChangeTheme}
                             canEditTitle={canEditTitle}
                             canManageFiles={canManageFiles}
-                            className={classNames(styles.menuBarPosition, {[styles.guestMenuBar]: isLockedGuest})}
+                            className={styles.menuBarPosition}
                             enableCommunity={enableCommunity}
                             isMobileEditor={isMobileEditor}
                             logo={logo}
