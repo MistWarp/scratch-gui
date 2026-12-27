@@ -1,3 +1,4 @@
+import {confirmProjectSize, passApproval} from '../project-file';
 import {
     EMPTY_GUEST_STATE, READY, readGuestMessage, sameState,
     type GuestState, type HostCommand, type HostMessage, type OpenMessage, type ProjectFiles, type RoturRequest,
@@ -107,6 +108,7 @@ export const createLockedEditorHost = ({
     let known: ProjectFiles = {};
     let picture: string | null = null;
     let copiedAt = 0;
+    let opened = {};
     let pauses = 0;
     let changedWhilePaused = false;
     let askAboutOldCopy: AskAboutOldCopy | null = null;
@@ -403,6 +405,10 @@ export const createLockedEditorHost = ({
         }
         if (state.phase !== 'off') await refresh();
         const latest = collected && await zip(collected);
+        if (latest) {
+            passApproval(opened, latest);
+            await confirmProjectSize(latest);
+        }
         if (state.phase === 'off' || loadsStarted !== loadsBefore) {
             setHeld(true);
             return letGo;
@@ -426,7 +432,9 @@ export const createLockedEditorHost = ({
     };
 
     let loads = 0;
-    vm.addLoadProjectInterceptor(async (_input, _options, next) => {
+    vm.addLoadProjectInterceptor(async (input, _options, next) => {
+        opened = {};
+        if (input && typeof input === 'object') passApproval(input, opened);
         loads++;
         loadsStarted++;
         stop({busy: true});

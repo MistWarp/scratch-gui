@@ -12,6 +12,18 @@ jest.mock('../../../src/lib/git/browser-git.js', () => ({
     createRepoBackup: jest.fn(async () => jest.fn())
 }));
 
+const mockTooLarge = {files: Infinity};
+jest.mock('../../../src/modules/project-file', () => {
+    const actual = jest.requireActual('../../../src/modules/project-file');
+    return {
+        ...actual,
+        confirmProjectSize: input => actual.openAnySize(input, anySize => {
+            if (!anySize) actual.checkProjectSize(input, mockTooLarge);
+        })
+    };
+});
+const {setSizeQuestion} = require('../../../src/modules/project-file');
+
 const originalFetch = global.fetch;
 let world;
 let open;
@@ -83,6 +95,48 @@ test('a guest loads the project, and edits go both ways', async () => {
     expect(host.vm.runtime.getTargetById(id).getName()).toBe('Together');
     expect(guest.vm.runtime.getTargetById(id).x).toBe(73);
     expect([...host.failures, ...guest.failures]).toEqual([]);
+});
+
+describe('a very large shared project', () => {
+    let ask;
+    let stopAsking;
+    beforeEach(() => {
+        mockTooLarge.files = 0;
+        ask = jest.fn();
+        stopAsking = setSizeQuestion(ask);
+    });
+    afterEach(() => {
+        mockTooLarge.files = Infinity;
+        stopAsking();
+    });
+
+    test('opens after one question, also when the host sends another one', async () => {
+        ask.mockResolvedValue(true);
+        const {host, guest} = await joinPair();
+        expect(guest.snapshot()).toEqual(host.snapshot());
+        const other = makeVM();
+        other.runtime.targets[1].sprite.name = 'Replacement';
+        const project = await other.saveProjectSb3('arraybuffer');
+        other.quit();
+        await host.vm.loadProject(project);
+        await until(() => guest.vm.runtime.targets.some(target => target.getName() === 'Replacement'));
+        expect(ask).toHaveBeenCalledTimes(1);
+    });
+
+    test('is left alone after a no, and the open project stays', async () => {
+        ask.mockResolvedValue(false);
+        const host = editor();
+        const guest = editor();
+        const before = guest.vm.runtime.targets.slice();
+        await host.service.connectToRoom('test', 'host', true, 'public');
+        const ended = new Promise(resolve => guest.service.on('disconnected', resolve));
+        await guest.service.connectToRoom('test', 'guest');
+        await ended;
+        expect(ask).toHaveBeenCalledTimes(1);
+        expect(guest.vm.runtime.targets).toEqual(before);
+        expect(guest.service.isConnected).toBe(false);
+        expect(guest.failures).toEqual([]);
+    });
 });
 
 test('sprites added at the same time reach everyone with one id each', async () => {

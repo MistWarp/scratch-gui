@@ -1,10 +1,22 @@
 import {afterEach, beforeEach, describe, expect, jest, test} from '@jest/globals';
 
+import JSZip from '@turbowarp/jszip';
 import {
     connectPreview, createLockedEditorHost, createLockedGuest, guestSettings, lockedEditorAddress, nameWithSettings,
     previewSettings, readSharedSettings, STAYED_IN_PROJECT,
     type HostVm, type LockedEditorHost, type LockedGuest, type ProjectFiles
 } from '../../../src/modules/locked-editor';
+import {approveSize, setSizeQuestion} from '../../../src/modules/project-file';
+
+const largeZip = async (): Promise<ArrayBuffer> => {
+    const zip = new JSZip();
+    zip.file('project.json', '{}');
+    const data = await zip.generateAsync({type: 'arraybuffer'});
+    const view = new DataView(data);
+    const list = view.getUint32(data.byteLength - 6, true);
+    view.setUint32(list + 24, 0x7fffffff, true);
+    return data;
+};
 
 const flush = async () => {
     for (let index = 0; index < 20; index++) await Promise.resolve();
@@ -69,6 +81,7 @@ describe('locked editor', () => {
     let frame: HTMLIFrameElement;
     let framePage: ReturnType<typeof makePage> & {parent: unknown; postMessage: (...args: unknown[]) => void};
     let active: boolean;
+    let zipped: ArrayBuffer;
     const original = globalThis.MessageChannel;
 
     const bootGuest = (): LockedGuest => createLockedGuest(framePage as unknown as Window);
@@ -87,6 +100,7 @@ describe('locked editor', () => {
     beforeEach(() => {
         globalThis.MessageChannel = FakeChannel as unknown as typeof MessageChannel;
         active = true;
+        zipped = new ArrayBuffer(9);
         outside = makePage();
         const inner = makePage();
         framePage = {
@@ -123,7 +137,7 @@ describe('locked editor', () => {
             host: outside as unknown as Window,
             isUserActive: () => active,
             timeout: 50,
-            zip: () => Promise.resolve(new ArrayBuffer(9))
+            zip: () => Promise.resolve(zipped)
         });
     });
 
@@ -406,6 +420,41 @@ describe('locked editor', () => {
         expect(host.isLocked()).toBe(false);
         resume();
         expect(host.getState().held).toBe(false);
+    });
+
+    describe('a project that hands back a very large copy', () => {
+        const releaseLarge = async (reply: boolean, input: ArrayBuffer) => {
+            const ask = jest.fn(() => Promise.resolve(reply));
+            const stop = setSizeQuestion(ask);
+            await interceptor(input, {}, () => Promise.resolve());
+            const guest = await openProject();
+            guest.onCollect(() => Promise.resolve({files: {'project.json': projectJson('edited')}, picture: null}));
+            zipped = await largeZip();
+            const result = await host.release().then(() => 'released', String);
+            stop();
+            return {ask, result};
+        };
+
+        test('is only loaded into the page after a question', async () => {
+            const {ask, result} = await releaseLarge(false, new ArrayBuffer(3));
+            expect(ask).toHaveBeenCalledTimes(1);
+            expect(result).toContain('very large');
+            expect(vm.loadProject).not.toHaveBeenCalled();
+            expect(host.getState()).toMatchObject({phase: 'open', held: false});
+        });
+
+        test('loads after a yes', async () => {
+            expect((await releaseLarge(true, new ArrayBuffer(3))).result).toBe('released');
+            expect(vm.loadProject).toHaveBeenCalledTimes(1);
+        });
+
+        test('is not asked about again when the project was opened as a large one', async () => {
+            const input = new ArrayBuffer(3);
+            approveSize(input);
+            const {ask, result} = await releaseLarge(false, input);
+            expect(ask).not.toHaveBeenCalled();
+            expect(result).toBe('released');
+        });
     });
 
     test('edits survive when the outer editor cannot take them back', async () => {

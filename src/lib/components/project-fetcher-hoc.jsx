@@ -40,7 +40,7 @@ import {
 } from '../git/project-history.js';
 import {buildSb3FromFractchTree} from '../git/fractch-tree.js';
 import {buildSb3FromCurrentRepo, importMwp, isMwpArchive} from '../git/mwp.js';
-import {confirmProjectSize, passApproval} from '../../modules/project-file';
+import {approveSize, confirmProjectSize, passApproval} from '../../modules/project-file';
 import {
     getAuth as getRoturGitAuth,
     downloadArchive,
@@ -365,7 +365,10 @@ const ProjectFetcherHOC = function (WrappedComponent) {
             let scratchOrigin = null;
             let openedFrom = null;
             if (lockedGuest() && !isExtensionPreview()) {
-                assetPromise = lockedGuest().project.then(({project, title}) => ({data: project, title}));
+                assetPromise = lockedGuest().project.then(({project, title}) => {
+                    approveSize(project);
+                    return {data: project, title};
+                });
             } else if (hashProjectId || platformProject) {
                 sourceProvidesHistory = true;
                 const id = hashProjectId || platformProject;
