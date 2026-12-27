@@ -7,7 +7,7 @@ import bindAll from 'lodash.bindall';
 import {connect} from 'react-redux';
 
 import {setProjectUnchanged} from '../../reducers/project-changed.js';
-import {setProjectTitle} from '../../reducers/project-title.js';
+import {defaultProjectTitleMessage, setProjectTitle} from '../../reducers/project-title.js';
 import {
     LoadingStates,
     defaultProjectId,
@@ -26,12 +26,12 @@ import {
     BLOCKS_TAB_INDEX
 } from '../../reducers/editor-tab.js';
 import {openSimpleDialog} from '../../reducers/modals.js';
+import {setScratchDetails} from '../../reducers/tw.js';
 
 import log from '../utils/log.js';
 import storage from '../persistence/storage.js';
 
 import VM from 'scratch-vm';
-import {fetchProjectMeta} from './tw-project-meta-fetcher-hoc.jsx';
 import {cloneRepo, cloneRepoFromArchive, cloneRepoFromHistory, deleteRepo} from '../git/browser-git.js';
 import {
     markProjectHistoryLoading,
@@ -74,6 +74,7 @@ import {withHistoryWorkspace} from '../../modules/project-history';
 import {
     leaveProjectSource, projectSession, setLoadHandoff, takeLoadHandoff
 } from '../../modules/project-session';
+import {ScratchImportError, lookUpScratchProject} from '../../modules/scratch-import';
 
 const isGallerySampleUrl = url => typeof url === 'string' && (
     isGalleryExtensionUrl(url) || url.startsWith('https://extensions-mistium.pages.dev/')
@@ -199,28 +200,28 @@ const loadPlatformProject = async (id, source) => {
     return {data, title: project.title, platformProject: {...project, trustedExtensions: trustedExtensions || []}};
 };
 
-// TW: Temporary hack for project tokens
-const fetchProjectToken = async projectId => {
-    if (projectId === '0') {
-        return null;
-    }
-    // Parse ?token=abcdef
-    const searchParams = new URLSearchParams(location.search);
-    if (searchParams.has('token')) {
-        return searchParams.get('token');
-    }
-    // Parse #1?token=abcdef
-    const hashParams = new URLSearchParams(location.hash.split('?')[1]);
-    if (hashParams.has('token')) {
-        return hashParams.get('token');
-    }
-    try {
-        const metadata = await fetchProjectMeta(projectId);
-        return metadata.project_token;
-    } catch (e) {
-        log.error(e);
-        throw new Error('Cannot access project token. Project is probably unshared. See https://mistwarp.org/docs/advanced/unshared-projects/');
-    }
+const setIndexable = indexable => {
+    const tag = document.querySelector('meta[name="robots"][content="noindex"]');
+    if (indexable && tag) tag.remove();
+    if (indexable || tag) return;
+    const added = document.createElement('meta');
+    added.name = 'robots';
+    added.content = 'noindex';
+    document.head.appendChild(added);
+};
+
+const findScratchProject = projectId => {
+    if (projectId === defaultProjectId) return Promise.resolve({title: null, token: null});
+    const token = new URLSearchParams(location.search).get('token') ||
+        new URLSearchParams(location.hash.split('?')[1]).get('token');
+    if (token) return Promise.resolve({title: null, token});
+    return lookUpScratchProject(projectId).then(found => {
+        setIndexable(true);
+        return found;
+    }, error => {
+        if (error instanceof ScratchImportError) setIndexable(false);
+        throw error;
+    });
 };
 
 /* Higher Order Component to provide behavior for loading projects by id. If
@@ -431,12 +432,20 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                 if (/^\d+$/.test(String(projectId)) && String(projectId) !== String(defaultProjectId)) {
                     scratchOrigin = String(projectId);
                 }
+                const untitled = scratchOrigin ? this.props.intl.formatMessage(defaultProjectTitleMessage) : null;
                 openedFrom = String(projectId) === String(defaultProjectId) ? 'unsaved' : `project:${projectId}`;
-                // TW: Temporary hack for project tokens
-                assetPromise = fetchProjectToken(projectId)
-                    .then(token => {
+                assetPromise = findScratchProject(String(projectId))
+                    .then(async ({token, ...scratch}) => {
                         storage.setProjectToken(token);
-                        return storage.load(storage.AssetType.Project, projectId, storage.DataFormat.JSON);
+                        const asset = await storage.load(
+                            storage.AssetType.Project, projectId, storage.DataFormat.JSON
+                        );
+                        const hasDetails = scratch.author || scratch.instructions || scratch.credits;
+                        return asset && {
+                            data: asset.data,
+                            title: scratch.title || untitled,
+                            scratchDetails: hasDetails ? {...scratch, projectId: String(projectId)} : null
+                        };
                     });
             }
 
@@ -479,6 +488,9 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                         fetchInitiatedLoad = true;
                         if (projectAsset.title) {
                             this.props.onSetProjectTitle(projectAsset.title);
+                        }
+                        if (projectAsset.scratchDetails) {
+                            this.props.onSetScratchDetails(projectAsset.scratchDetails);
                         }
                         rememberScratchOrigin(scratchOrigin);
                         projectSession(this.props.vm).openedFrom = openedFrom;
@@ -533,6 +545,7 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                 onError: onErrorProp,
                 onFetchedProjectData: onFetchedProjectDataProp,
                 onProjectUnchanged,
+                onSetScratchDetails,
                 onShowProjectSwitchError,
                 projectHost,
                 projectId,
@@ -568,6 +581,7 @@ const ProjectFetcherHOC = function (WrappedComponent) {
         onProjectUnchanged: PropTypes.func,
         onAbortProjectSwitch: PropTypes.func,
         onSetProjectTitle: PropTypes.func,
+        onSetScratchDetails: PropTypes.func,
         onShowProjectSwitchError: PropTypes.func,
         projectHost: PropTypes.string,
         projectToken: PropTypes.string,
@@ -604,7 +618,8 @@ const ProjectFetcherHOC = function (WrappedComponent) {
             dispatch(onFetchedProjectData(projectData, loadingState)),
         setProjectId: projectId => dispatch(setProjectId(projectId)),
         onProjectUnchanged: () => dispatch(setProjectUnchanged()),
-        onSetProjectTitle: title => dispatch(setProjectTitle(title))
+        onSetProjectTitle: title => dispatch(setProjectTitle(title)),
+        onSetScratchDetails: details => dispatch(setScratchDetails(details))
     });
     // Allow incoming props to override redux-provided props. Used to mock in tests.
     const mergeProps = (stateProps, dispatchProps, ownProps) => Object.assign(

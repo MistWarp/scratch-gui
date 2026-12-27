@@ -3,14 +3,7 @@
 
 .author-info {
     font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-    display: flex;
-    justify-content: flex-start;
-    align-items: center;
     cursor: default;
-}
-
-.avatar {
-    margin-right: .5625rem;
 }
 
 .project-title {
@@ -45,7 +38,4 @@
 }
 .link:hover {
     text-decoration: underline;
-}
-.link .author-info {
-    cursor: pointer;
 }

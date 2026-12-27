@@ -2,6 +2,7 @@ import React, {useCallback} from 'react';
 import PropTypes from 'prop-types';
 import {FormattedMessage} from 'react-intl';
 import {isSplitEditor} from '../../lib/account/origins.js';
+import {ScratchImportError} from '../../modules/scratch-import';
 import styles from './project-load-error.css';
 
 // A fresh editor with the default project, without the project that failed.
@@ -25,8 +26,44 @@ export const isUnreadableProject = error => (
 
 export const isProjectLoadError = error => Boolean(unknownExtensionId(error) || isUnreadableProject(error));
 
+const ScratchImportAdvice = ({error}) => {
+    if (error.reason === 'missing') {
+        return (
+            <FormattedMessage
+                // eslint-disable-next-line max-len
+                defaultMessage="Scratch has no shared project with this number. It may be unshared or deleted. If it is yours, open it on Scratch, choose Save to your computer from the File menu, and open that file in MistWarp."
+                description="Shown when a Scratch project cannot be opened because it is not shared"
+                id="mw.scratchImport.missing"
+            />
+        );
+    }
+    if (error.reason === 'busy') {
+        return (
+            <FormattedMessage
+                // eslint-disable-next-line max-len
+                defaultMessage="A lot of projects are being opened from Scratch right now. Try again in a minute. You can also open the project on Scratch, choose Save to your computer from the File menu, and open that file in MistWarp."
+                description="Shown when a Scratch project cannot be opened because too many people are opening them"
+                id="mw.scratchImport.busy"
+            />
+        );
+    }
+    return (
+        <FormattedMessage
+            // eslint-disable-next-line max-len
+            defaultMessage="MistWarp cannot get projects from Scratch right now. Open the project on Scratch, choose Save to your computer from the File menu, and open that file in MistWarp."
+            description="Shown when getting projects from Scratch is switched off, blocked by Scratch or unreachable"
+            id="mw.scratchImport.unavailable"
+        />
+    );
+};
+
+ScratchImportAdvice.propTypes = {
+    error: PropTypes.instanceOf(ScratchImportError).isRequired
+};
+
 const ProjectLoadError = ({error, isEmbedded, onNewProject, onOpenFile, onRetry}) => {
     const missingExtension = unknownExtensionId(error);
+    const failedImport = error instanceof ScratchImportError;
     const handleNewProject = useCallback(event => {
         if (!onNewProject) return;
         event.preventDefault();
@@ -55,6 +92,8 @@ const ProjectLoadError = ({error, isEmbedded, onNewProject, onOpenFile, onRetry}
                             values={{extension: <code>{missingExtension}</code>}}
                         />
                     </p>
+                ) : failedImport ? (
+                    <p><ScratchImportAdvice error={error} /></p>
                 ) : (
                     <React.Fragment>
                         <p>
@@ -88,6 +127,20 @@ const ProjectLoadError = ({error, isEmbedded, onNewProject, onOpenFile, onRetry}
                             />
                         </button>
                     )}
+                    {failedImport ? (
+                        <a
+                            className={styles.secondary}
+                            href={`https://scratch.mit.edu/projects/${encodeURIComponent(error.projectId)}/editor/`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            <FormattedMessage
+                                defaultMessage="Open on Scratch"
+                                description="Link to a project on the Scratch website, shown when opening it fails"
+                                id="mw.scratchImport.openOnScratch"
+                            />
+                        </a>
+                    ) : null}
                     {/* A link, so it works even if the editor never finished starting. */}
                     {isEmbedded ? null : (
                         <a

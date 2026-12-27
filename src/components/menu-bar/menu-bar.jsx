@@ -124,7 +124,7 @@ import {
     closeToolsMenu,
     toolsMenuOpen
 } from '../../reducers/menus';
-import {setFileHandle} from '../../reducers/tw.js';
+import {scratchDetailsOf, setFileHandle} from '../../reducers/tw.js';
 import {setProjectUnchanged} from '../../reducers/project-changed';
 import {showStandardAlert, showAlertWithTimeout, closeAlertWithId} from '../../reducers/alerts';
 import {removeRestore} from '../../reducers/restore-deletion';
@@ -2719,14 +2719,12 @@ class MenuBar extends React.Component {
                                 className={classNames(styles.titleFieldGrowable)}
                             />
                         </div>
-                    ) : (this.props.authorUsername && !this.props.isStudent ? (
+                    ) : (this.props.scratchAuthor ? (
                         <AuthorInfo
                             className={styles.authorInfo}
-                            imageUrl={this.props.authorThumbnailUrl}
                             projectId={this.props.projectId}
                             projectTitle={this.props.projectTitle}
-                            userId={this.props.authorId}
-                            username={this.props.authorUsername}
+                            username={this.props.scratchAuthor}
                         />
                     ) : null)}
 
@@ -2816,10 +2814,8 @@ MenuBar.propTypes = {
     onClickSeeInside: PropTypes.func,
     aboutMenuOpen: PropTypes.bool,
     accountMenuOpen: PropTypes.bool,
-    authorId: PropTypes.oneOfType([PropTypes.string, PropTypes.bool]),
-    authorThumbnailUrl: PropTypes.string,
-    authorUsername: PropTypes.oneOfType([PropTypes.string, PropTypes.bool]),
     blocksTabVisible: PropTypes.bool,
+    scratchAuthor: PropTypes.string,
     codeMode: PropTypes.bool,
     dispatchAction: PropTypes.func,
     canChangeLanguage: PropTypes.bool,
@@ -2948,9 +2944,8 @@ const firstProblemExtension = devState => {
 };
 
 const mapStateToProps = (state, ownProps) => ({
-    authorUsername: state.scratchGui.tw.author.username,
-    authorThumbnailUrl: state.scratchGui.tw.author.thumbnail,
     blocksTabVisible: isBlocksEditorVisible(state),
+    scratchAuthor: scratchDetailsOf(state)?.author,
     codeMode: isCodeMode(state),
     projectId: state.scratchGui.projectState.projectId,
     aboutMenuOpen: aboutMenuOpen(state),

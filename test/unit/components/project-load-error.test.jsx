@@ -1,8 +1,26 @@
 import React from 'react';
 import {mountWithIntl} from '../../helpers/intl-helpers.jsx';
 import ProjectLoadError from '../../../src/components/project-load-error/project-load-error.jsx';
+import {ScratchImportError} from '../../../src/modules/scratch-import';
 
 describe('project load error', () => {
+    test.each([
+        ['missing', 'unshared or deleted'],
+        ['busy', 'Try again in a minute'],
+        ['off', 'cannot get projects from Scratch right now'],
+        ['scratch', 'cannot get projects from Scratch right now']
+    ])('explains a Scratch import that is refused as %s and how to open the file instead', (reason, text) => {
+        const wrapper = mountWithIntl(
+            <ProjectLoadError
+                error={new ScratchImportError(reason, '123')}
+                onRetry={jest.fn()}
+            />
+        );
+        expect(wrapper.text()).toContain(text);
+        expect(wrapper.text()).toContain('Save to your computer');
+        expect(wrapper.find('a[href="https://scratch.mit.edu/projects/123/editor/"]')).toHaveLength(1);
+    });
+
     test('offers a new project as well as trying again', () => {
         const onRetry = jest.fn();
         const wrapper = mountWithIntl(
