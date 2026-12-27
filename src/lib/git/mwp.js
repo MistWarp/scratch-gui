@@ -28,8 +28,8 @@ import {
 } from './fractch-tree.js';
 import {metaFromSavedCloud} from '../../modules/cloud-server';
 import {
-    MAX_MWP_UNCOMPRESSED_BYTES, MWP_COMPACT_VERSION, MWP_FORMAT, MWP_MANIFEST, MWP_VERSION, isMwpArchive, loadMwp,
-    safeArchivePath
+    MAX_MWP_UNCOMPRESSED_BYTES, MWP_COMPACT_VERSION, MWP_FORMAT, MWP_MANIFEST, MWP_VERSION, HISTORY_LIMIT_CODE,
+    createHistoryCheck, isMwpArchive, loadMwp, readEntry, safeArchivePath
 } from '../../modules/project-file';
 import {buildWorktreeDelta, validBranchName} from '../../modules/project-history';
 import {getMistWarpAuthor} from '../rotur/identity.js';
@@ -97,18 +97,20 @@ const importMwp = async (input, destinationDir = REPO_DIR) => {
     let previousMoved = false;
     try {
         await pfs.mkdir(staging);
-        let total = 0;
+        const history = createHistoryCheck();
+        let left = MAX_MWP_UNCOMPRESSED_BYTES;
         for (const path of paths) {
             if (path === MWP_MANIFEST) continue;
             // Compact archives materialize their worktree from Git after validation.
             if (manifest.worktree === false && !path.startsWith('.git/')) continue;
-            const data = await zip.files[path].async('uint8array');
-            total += data.byteLength;
-            if (total > MAX_MWP_UNCOMPRESSED_BYTES) throw new Error('MistWarp project expands beyond 512 MB');
+            const data = await readEntry(zip.files[path], left);
+            left -= data.byteLength;
+            if (path.startsWith('.git/')) history.add(path, data);
             const destination = `${staging}/${path}`;
             await ensureParentDir(pfs, destination);
             await pfs.writeFile(destination, data);
         }
+        history.finish();
         if (manifest.projectFolder) {
             await git.init({fs, dir: staging, defaultBranch: 'main'});
             await stageAll(fs, staging);
@@ -133,12 +135,17 @@ const importMwp = async (input, destinationDir = REPO_DIR) => {
         // so only a bare delta without its base objects is rejected here.
         try {
             const branches = await git.listBranches({fs, dir: staging});
+            const checked = new Set();
+            const sizes = new Map();
             for (const name of branches) {
                 const head = await git.resolveRef({fs, dir: staging, ref: name});
-                await collectReachableObjectOids(head, new Set(), staging);
+                const found = await collectReachableObjectOids(head, checked, staging, {sizes});
+                found.forEach(oid => checked.add(oid));
             }
         } catch (error) {
-            if (manifest.delta) throw new Error('A history delta must be combined with its base before importing');
+            if (manifest.delta && error.code !== HISTORY_LIMIT_CODE) {
+                throw new Error('A history delta must be combined with its base before importing');
+            }
             throw error;
         }
         manifest.delta = false;
@@ -198,16 +205,25 @@ const attachMwpHistory = async (input, ref, requestedHead) => {
     const fs = getFs();
     const pfs = fs.promises;
     const objectPaths = paths.filter(path => path.startsWith('.git/objects/'));
-    let total = 0;
+    const history = createHistoryCheck();
+    const objects = new Map();
+    let left = MAX_MWP_UNCOMPRESSED_BYTES;
     for (const path of objectPaths) {
-        const data = await zip.files[path].async('uint8array');
-        total += data.byteLength;
-        if (total > MAX_MWP_UNCOMPRESSED_BYTES) throw new Error('Pull request history expands beyond 512 MB');
+        const data = await readEntry(zip.files[path], left);
+        left -= data.byteLength;
+        history.add(path, data);
+        objects.set(path, data);
+    }
+    history.finish();
+    for (const [path, data] of objects) {
         const destination = `${REPO_DIR}/${path}`;
         await ensureParentDir(pfs, destination);
         await pfs.writeFile(destination, data);
     }
     const head = requestedHead || manifest.head;
+    await collectReachableObjectOids(head, new Set(), REPO_DIR, {
+        verifyBlobs: false, complete: false, sizes: new Map()
+    });
     await git.readCommit({fs, dir: REPO_DIR, oid: head});
     await git.writeRef({fs, dir: REPO_DIR, ref: `refs/heads/${ref}`, value: head, force: true});
     return manifest;

@@ -1,4 +1,7 @@
-import {MAX_MWP_FILES, type MwpArchive} from './archive';
+import {MAX_MWP_FILES, type MwpArchive, isGitPath} from './archive';
+import {createFolderSize, createHistoryCheck} from './history-limits';
+
+const PACK_FOLDER = '.git/objects/pack/';
 
 export type ReadBytes = (path: string) => Promise<Uint8Array>;
 
@@ -59,10 +62,27 @@ export const readCommittedFiles = async (
     archive: MwpArchive, readBytes: ReadBytes, countBytes: (bytes: Uint8Array) => void, signal?: AbortSignal
 ): Promise<Map<string, Uint8Array>> => {
     const {default: git} = await import('isomorphic-git');
-    const repo = {fs: createArchiveFs(archive, readBytes), dir: '/', cache: {}};
+    const history = createHistoryCheck();
+    const packs = new Map<string, Uint8Array>();
+    for (const path of archive.paths) {
+        if (!path.startsWith(PACK_FOLDER)) continue;
+        const data = await readBytes(path);
+        history.add(path, data);
+        packs.set(path, data);
+    }
+    history.finish();
+    const readChecked: ReadBytes = async path => {
+        const pack = packs.get(path);
+        if (pack) return pack;
+        const data = await readBytes(path);
+        if (isGitPath(path)) history.add(path, data);
+        return data;
+    };
+    const repo = {fs: createArchiveFs(archive, readChecked), dir: '/', cache: {}};
     const files = new Map<string, Uint8Array>();
     let entries = 0;
-    const readTree = async (oid: string, folder: string): Promise<void> => {
+    const readTree = async (oid: string, folder: string, depth: number): Promise<void> => {
+        createFolderSize(depth);
         const {tree} = await git.readTree({...repo, oid});
         for (const entry of tree) {
             entries++;
@@ -70,7 +90,7 @@ export const readCommittedFiles = async (
             if (signal?.aborted) throw new Error('Cancelled');
             const path = `${folder}${entry.path}`;
             if (entry.type === 'tree') {
-                await readTree(entry.oid, `${path}/`);
+                await readTree(entry.oid, `${path}/`, depth + 1);
             } else if (entry.type === 'blob') {
                 const {blob} = await git.readBlob({...repo, oid: entry.oid});
                 countBytes(blob);
@@ -78,6 +98,6 @@ export const readCommittedFiles = async (
             }
         }
     };
-    await readTree(await git.resolveRef({...repo, ref: 'HEAD'}), '');
+    await readTree(await git.resolveRef({...repo, ref: 'HEAD'}), '', 0);
     return files;
 };

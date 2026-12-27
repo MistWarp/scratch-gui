@@ -24,6 +24,9 @@ import {
     availableBranchName, mergeProjectBranches, validBranchName, withHistoryWorkspace
 } from '../../modules/project-history';
 import {GIT_DATABASE} from '../../modules/project-data';
+import {
+    HISTORY_LIMIT_CODE, createFolderSize, createHistoryCheck, historyTooLarge, readEntry
+} from '../../modules/project-file';
 import {keepingCloudIdentity} from '../../modules/cloud-server';
 import {projectSession} from '../../modules/project-session';
 import {getSavedProjectFiles, recallSounds} from '../saved-sounds.js';
@@ -37,6 +40,7 @@ const SNAPSHOT_FILE = 'project.sb3';
 // Folder used to carry the whole git repo (fractch working tree + .git) inside a
 // saved .sb3 zip, alongside the normal top-level project.json/assets.
 const GIT_EMBED_DIR = '.mistwarp-git';
+const MAX_EMBEDDED_BYTES = 2 * 1024 * 1024 * 1024;
 
 let fsSingleton = null;
 
@@ -1245,30 +1249,46 @@ const computeCommitGraph = async ({depth = 50} = {}) => {
     return {branches, nodes, branchLogs};
 };
 
-const collectReachableObjectOids = async (head, known = new Set(), dir = REPO_DIR, {verifyBlobs = true} = {}) => {
+const collectReachableObjectOids = async (
+    head, known = new Set(), dir = REPO_DIR, {verifyBlobs = true, complete = true, sizes = null} = {}
+) => {
     // Verify objects on every export/import. A prior traversal cannot establish
     // that objects still exist after another checkout or import.
     const fs = getFs();
     const found = new Set();
-    const visitTree = async oid => {
-        if (known.has(oid) || found.has(oid)) return;
+    const read = reading => (complete ? reading : reading.catch(() => ({})));
+    const visitTree = async (oid, depth = 0) => {
+        if (known.has(oid) || found.has(oid)) {
+            if (sizes && !sizes.has(oid)) throw historyTooLarge();
+            return;
+        }
         found.add(oid);
-        const {tree} = await git.readTree({fs, dir, oid});
+        const folder = sizes && createFolderSize(depth);
+        const {tree = []} = await read(git.readTree({fs, dir, oid}));
         for (const entry of tree) {
-            if (entry.type === 'tree') await visitTree(entry.oid);
-            else if (!known.has(entry.oid) && !found.has(entry.oid)) {
-                if (verifyBlobs) await git.readBlob({fs, dir, oid: entry.oid});
-                else await git.readObject({fs, dir, oid: entry.oid, format: 'deflated'});
+            if (entry.type === 'tree') {
+                await visitTree(entry.oid, depth + 1);
+            } else if (!known.has(entry.oid) && !found.has(entry.oid)) {
+                if (verifyBlobs) {
+                    const {blob} = await read(git.readBlob({fs, dir, oid: entry.oid}));
+                    if (!blob) continue;
+                    sizes?.set(entry.oid, {bytes: blob.byteLength});
+                } else if (complete) {
+                    await git.readObject({fs, dir, oid: entry.oid, format: 'deflated'});
+                }
                 found.add(entry.oid);
             }
+            folder?.add(sizes.get(entry.oid) ?? {});
         }
+        sizes?.set(oid, folder.size);
     };
     const pending = [head];
     while (pending.length) {
         const oid = pending.pop();
         if (!oid || known.has(oid) || found.has(oid)) continue;
         found.add(oid);
-        const {commit} = await git.readCommit({fs, dir, oid});
+        const {commit} = await read(git.readCommit({fs, dir, oid}));
+        if (!commit) continue;
         await visitTree(commit.tree);
         pending.push(...(commit.parent || []));
     }
@@ -2007,6 +2027,12 @@ const embedRepoIntoSb3Blob = async (blob, {strict = false} = {}) => {
     });
 };
 
+const dropHistory = async error => {
+    console.warn('Opening the project without its history:', error);
+    await deleteRepo();
+    return false;
+};
+
 // Restore a repo previously embedded by embedRepoIntoSb3Blob back into LightningFS.
 // If the sb3 has no embedded repo, the existing repo is normally cleared. Keep
 // it when replacing the contents of an active MistWarp project so the imported
@@ -2049,6 +2075,8 @@ const importRepoFromSb3 = async (input, {preserveExisting = false} = {}) => {
     await deleteRepo();
     await ensureDir(pfs, REPO_DIR);
 
+    const history = createHistoryCheck();
+    let left = MAX_EMBEDDED_BYTES;
     for (const p of entryPaths) {
         const rel = p.slice(prefix.length);
         if (!rel) continue;
@@ -2058,13 +2086,31 @@ const importRepoFromSb3 = async (input, {preserveExisting = false} = {}) => {
             continue;
         }
         try {
-            const data = await zip.files[p].async('uint8array');
+            const data = await readEntry(zip.files[p], left);
+            left -= data.byteLength;
+            if (rel.startsWith('.git/')) history.add(rel, data);
             const dest = pathJoin(REPO_DIR, rel);
             await ensureParentDir(pfs, dest);
             await pfs.writeFile(dest, data);
         } catch (e) {
+            if (e.code === HISTORY_LIMIT_CODE) return dropHistory(e);
             console.warn('Skipping embedded repo file on import:', p, e);
         }
+    }
+    try {
+        history.finish();
+        const checked = new Set();
+        const sizes = new Map();
+        for (const branch of await git.listBranches({fs, dir: REPO_DIR})) {
+            const head = await git.resolveRef({fs, dir: REPO_DIR, ref: branch}).catch(() => '');
+            const found = await collectReachableObjectOids(head, checked, REPO_DIR, {
+                complete: false, sizes
+            });
+            found.forEach(oid => checked.add(oid));
+        }
+    } catch (e) {
+        if (e.code === HISTORY_LIMIT_CODE) return dropHistory(e);
+        console.warn('Could not check the embedded history:', e);
     }
 
     return true;
