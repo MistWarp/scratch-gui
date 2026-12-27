@@ -88,7 +88,10 @@ export const createHistoryMeasure = (
         const blob = await reader.read(oid, 'blob');
         const bytes = blob?.byteLength ?? 0;
         const cost = options.costOf?.(oid);
-        const size = {bytes: Math.max(bytes, cost?.peak ?? 0), work: Math.max(bytes, cost?.work ?? 0)};
+        const size = {
+            bytes: Math.max(bytes, cost?.peak ?? 0),
+            work: Math.max(bytes, cost?.work ?? 0, cost?.stored ?? 0)
+        };
         files.set(oid, size);
         return size;
     };
@@ -100,7 +103,10 @@ export const createHistoryMeasure = (
         const entries = await reader.read(oid, 'tree') ?? [];
         const bytes = measureEntries(entries.map(({path}) => path), depth, openBytes);
         const cost = options.costOf?.(oid);
-        const folder = createFolderSize({peak: Math.max(bytes, cost?.peak ?? 0), work: cost?.work ?? 0});
+        const folder = createFolderSize({
+            peak: Math.max(bytes, cost?.peak ?? 0),
+            work: Math.max(cost?.work ?? 0, cost?.stored ?? 0)
+        });
         for (const entry of entries) {
             folder.add(entry.path, entry.type === 'tree' ?
                 await measureFolder(entry.oid, depth + 1, openBytes + bytes) :

@@ -3,13 +3,17 @@ import {HISTORY_LIMIT_CODE, MAX_MWP_UNCOMPRESSED_BYTES} from './archive';
 
 const MEGABYTE = 1024 * 1024;
 export const MAX_HISTORY_PATH = 4096;
+const RECORD_BYTES = MEGABYTE;
 const LIMITS = {
     object: MAX_MWP_UNCOMPRESSED_BYTES,
     folder: 16 * MEGABYTE,
-    record: MEGABYTE,
+    record: RECORD_BYTES,
+    config: MEGABYTE / 4,
+    configLine: 2048,
     index: 16 * MEGABYTE,
     settings: 64 * MEGABYTE,
-    work: 16384 * MEGABYTE,
+    work: 65536 * MEGABYTE,
+    snapshotWork: 16384 * MEGABYTE,
     objectWork: 4096 * MEGABYTE,
     chainLength: 1024,
     pack: 8192 * MEGABYTE,
@@ -24,7 +28,7 @@ const LIMITS = {
     folders: 256,
     path: MAX_HISTORY_PATH,
     openFolders: 64 * MEGABYTE,
-    snapshotFiles: 100000,
+    snapshotFiles: 40000,
     snapshot: 1024 * MEGABYTE
 };
 export type HistoryLimits = typeof LIMITS;
@@ -34,9 +38,11 @@ const LINK_BYTES = 4096;
 const LINK_WORK = 16384;
 const STEP_WORK = 64;
 const READ_WORK = 16384;
+const ENTRY_WORK = 2048;
 const ENTRY_BYTES = 256;
 const PATH_COPIES = 4;
-const SMALL_SETTINGS = /^\.git\/(?:HEAD|config|packed-refs|shallow|refs\/.*)$/;
+const CONFIG = '.git/config';
+const SMALL_SETTINGS = /^\.git\/(?:HEAD|packed-refs|shallow|refs\/.*)$/;
 const LOOSE_OBJECT = /^\.git\/objects\/[0-9a-f]{2}\/[0-9a-f]{38}$/;
 export const PACK_FOLDER = '.git/objects/pack/';
 const PACK_HEADER_BYTES = 12;
@@ -54,6 +60,8 @@ export const historyTooLarge = (): Error => Object.assign(
 export const historyDamaged = (): Error => new Error('The history of this project is damaged');
 
 interface PackObject {
+    end: number;
+    packed: number;
     stored: number;
     size: number;
     steps: number;
@@ -70,6 +78,7 @@ export interface ObjectCost {
     peak: number;
     work: number;
     loose: number;
+    stored: number;
 }
 interface Weight extends ObjectCost {
     size: number;
@@ -86,7 +95,7 @@ const readName = (data: Uint8Array, start: number): string => (
     Array.from(data.subarray(start, start + 20), byte => HEX[byte]).join('')
 );
 
-const inflateThrough = (data: Uint8Array, read: (chunk: Uint8Array) => boolean): void => {
+const inflateThrough = (data: Uint8Array, read: (chunk: Uint8Array) => boolean): number => {
     const stopped = new Error('Read enough');
     const stream = new Inflate();
     stream.onData = chunk => {
@@ -97,6 +106,7 @@ const inflateThrough = (data: Uint8Array, read: (chunk: Uint8Array) => boolean):
     } catch (error) {
         if (error !== stopped) throw error;
     }
+    return stream.strm.next_in;
 };
 
 const checkLooseObject = (data: Uint8Array, limits: HistoryLimits): void => {
@@ -233,14 +243,22 @@ const readPackObject = (
     const delta = base === null ? null : createDeltaReader(limits);
     const limit = {[FOLDER]: limits.folder, [TAG]: limits.record, [COMMIT]: limits.record}[type] ?? limits.object;
     let size = 0;
-    inflateThrough(pack.subarray(position), chunk => {
+    const packed = inflateThrough(pack.subarray(position), chunk => {
         size += chunk.byteLength;
         spend(chunk.byteLength);
         if (size > limit) throw historyTooLarge();
         delta?.read(chunk);
         return true;
     });
-    return {stored: size, size: delta?.target() ?? size, steps: delta?.steps() ?? 0, base, limit};
+    return {
+        end: position + packed,
+        packed,
+        stored: size,
+        size: delta?.target() ?? size,
+        steps: delta?.steps() ?? 0,
+        base,
+        limit
+    };
 };
 
 const findOwners = (packs: PackIndex[]): Map<string, PackIndex[]> => {
@@ -265,7 +283,13 @@ const weighPacks = async (
 ): Promise<Map<PackObject, Weight>> => {
     const weights = new Map<PackObject, Weight>();
     const outside: Weight = {
-        size: limits.object, peak: limits.object, work: limits.object, loose: 0, links: 1, limit: limits.object
+        size: limits.object,
+        peak: limits.object,
+        work: limits.object,
+        loose: 0,
+        stored: 0,
+        links: 1,
+        limit: limits.object
     };
     let searches = 0;
     const basesOf = (index: PackIndex, {base}: PackObject): FoundObject[] => {
@@ -306,8 +330,10 @@ const weighPacks = async (
                     item.base === null ? item.size : 0,
                     most(({peak, size}) => Math.max(peak, size + item.stored + item.size))
                 ),
-                work: LINK_WORK + item.stored + item.size + (item.steps * STEP_WORK) + most(({work}) => work),
+                work: LINK_WORK + item.packed + item.stored + item.size + (item.steps * STEP_WORK) +
+                    most(({work}) => work),
                 loose: 0,
+                stored: 0,
                 links: 1 + most(({links}) => links),
                 limit: known.reduce((value, {limit}) => Math.min(value, limit), item.limit)
             };
@@ -332,7 +358,20 @@ export interface HistoryCheck {
     costOf: (oid: string) => ObjectCost | null;
 }
 
+const longestLine = (data: Uint8Array): number => {
+    let longest = 0;
+    let start = 0;
+    while (start <= data.byteLength) {
+        const found = data.indexOf(0x0a, start);
+        const end = found < 0 ? data.byteLength : found;
+        longest = Math.max(longest, end - start);
+        start = end + 1;
+    }
+    return longest;
+};
+
 const settingsLimit = (path: string, limits: HistoryLimits): number => {
+    if (path === CONFIG) return limits.config;
     if (SMALL_SETTINGS.test(path)) return limits.record;
     return path === '.git/index' ? limits.index : limits.settings;
 };
@@ -350,12 +389,12 @@ export const createHistoryCheck = (custom: Partial<HistoryLimits> = {}): History
             else if (path.startsWith(PACK_FOLDER) && path.endsWith('.pack')) packs.set(path.slice(0, -5), data);
             else if (LOOSE_OBJECT.test(path)) {
                 checkLooseObject(data, limits);
-                loose.set(
-                    path.slice('.git/objects/'.length).replace('/', ''),
-                    Math.min(data.byteLength * MAX_DEFLATE_GROWTH, limits.object)
-                );
+                loose.set(path.slice('.git/objects/'.length).replace('/', ''), data.byteLength);
                 if (loose.size > limits.looseObjects) throw historyTooLarge();
-            } else if (data.byteLength > settingsLimit(path, limits)) throw historyTooLarge();
+            } else if (
+                data.byteLength > settingsLimit(path, limits) ||
+                (path === CONFIG && longestLine(data) > limits.configLine)
+            ) throw historyTooLarge();
         },
         finish: async (): Promise<void> => {
             const pause = createPause();
@@ -372,9 +411,13 @@ export const createHistoryCheck = (custom: Partial<HistoryLimits> = {}): History
                 const pack = packs.get(name);
                 if (!pack?.byteLength) continue;
                 const index = {pack, ...await readIndex(data, count, pause), objects: new Map<number, PackObject>()};
-                for (const start of index.starts) {
+                let end = 0;
+                for (const start of Array.from(index.starts).sort((one, two) => one - two)) {
                     await pause();
-                    index.objects.set(start, readPackObject(pack, start, limits, spend));
+                    if (start < end) throw historyDamaged();
+                    const item = readPackObject(pack, start, limits, spend);
+                    end = item.end;
+                    index.objects.set(start, item);
                 }
                 checked.push(index);
             }
@@ -384,11 +427,11 @@ export const createHistoryCheck = (custom: Partial<HistoryLimits> = {}): History
         costOf: (oid: string): ObjectCost | null => {
             const found = (owners.get(oid) ?? []).flatMap(index => findObject(index, oid))
                 .flatMap(({item}) => weights.get(item) ?? []);
-            const outside = loose.get(oid) ?? 0;
-            if (!found.length && !outside) return null;
+            const stored = loose.get(oid) ?? 0;
+            if (!found.length && !stored) return null;
             return found.reduce((cost, {peak, work}) => ({
                 ...cost, peak: Math.max(cost.peak, peak), work: Math.max(cost.work, work)
-            }), {peak: 0, work: 0, loose: outside});
+            }), {peak: 0, work: 0, loose: Math.min(stored * MAX_DEFLATE_GROWTH, limits.object), stored});
         }
     };
 };
@@ -430,7 +473,7 @@ export const createFolderSize = (
             size.folders = Math.max(size.folders, 1 + (entry.folders ?? 0));
             size.path = Math.max(size.path, name.length + 1 + (entry.path ?? 0));
             if (
-                size.files > limits.snapshotFiles || size.bytes > limits.snapshot || size.work > limits.work ||
+                size.files > limits.snapshotFiles || size.bytes > limits.snapshot || size.work > limits.snapshotWork ||
                 size.folders > limits.folders || size.path > limits.path
             ) throw historyTooLarge();
         }
@@ -453,8 +496,10 @@ export const createWorkLimit = (custom: Partial<HistoryLimits> = {}): WorkLimit 
             spend(READ_WORK + (cost?.work ?? 0));
         },
         after: (cost, object) => {
-            if (object instanceof Uint8Array) spend(cost?.work ? 0 : object.byteLength);
-            else spend(typeof object === 'undefined' ? cost?.loose ?? 0 : 0);
+            const loose = cost?.loose ?? 0;
+            if (object instanceof Uint8Array) spend(Math.max(object.byteLength, cost?.stored ?? 0));
+            else if (Array.isArray(object)) spend((object.length * ENTRY_WORK) + (cost?.stored ?? 0));
+            else spend((cost?.stored ?? 0) + (object ? Math.min(loose, RECORD_BYTES) : loose));
         }
     };
 };

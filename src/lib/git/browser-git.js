@@ -1077,9 +1077,10 @@ const mergeBranchesApply = async ({ours, theirs, resolutions, author, preview}) 
 const getBranchLogs = async ({depth = 50} = {}) => {
     const fs = getFs();
     const branches = await git.listBranches({fs, dir: REPO_DIR});
+    const cache = {};
     const out = [];
     for (const b of branches) {
-        const commits = await git.log({fs, dir: REPO_DIR, ref: b, depth});
+        const commits = await git.log({fs, dir: REPO_DIR, ref: b, depth, cache});
         out.push({branch: b, commits});
     }
     return out;

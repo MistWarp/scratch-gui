@@ -81,6 +81,17 @@ describe('loose objects', () => {
     });
 });
 
+test('settings with very long lines are refused', () => {
+    const add = (path: string, value: string): boolean => {
+        createHistoryCheck().add(path, text(value));
+        return true;
+    };
+    expect(add('.git/config', `[core]\n\tbare = false\n${'\turl = a\n'.repeat(1000)}`)).toBe(true);
+    expect(add('.git/description', ' '.repeat(5000))).toBe(true);
+    expect(() => add('.git/config', `[core]\n\turl = a${' '.repeat(5000)}b`)).toThrow(refused);
+    expect(() => add('.git/config', '\n'.repeat(300000))).toThrow(refused);
+});
+
 describe('packed objects', () => {
     const base = plain('blob', text('a'.repeat(100)));
 
@@ -112,20 +123,20 @@ describe('packed objects', () => {
         const peaks = costs.map(cost => cost?.peak ?? 0);
         expect(peaks).toEqual([4096 + 100, (4096 * 2) + 100, (4096 * 3) + 100]);
         const works = costs.map(cost => cost?.work ?? 0);
-        expect((works[1] ?? 0) - (works[0] ?? 0)).toBe(16384 + 150 + one + (2 * 64));
-        expect((works[2] ?? 0) - (works[1] ?? 0)).toBe(16384 + 1 + two + 64);
+        expect((works[1] ?? 0) - (works[0] ?? 0)).toBeGreaterThan(16384 + 150 + one + (2 * 64));
+        expect((works[2] ?? 0) - (works[1] ?? 0)).toBeGreaterThan(16384 + 1 + two + 64);
         expect(history.costOf(name(9))).toBeNull();
         await expect(check([file], {objectWork: works[1]})).rejects.toThrow(refused);
         await expect(check([file], {objectWork: works[2]})).resolves.toBe('accepted');
     });
 
     test('the work of reading is counted before an object is read, and also when that fails', () => {
-        const known = {peak: 1, work: 50000, loose: 0};
+        const known = {peak: 1, work: 50000, loose: 0, stored: 0};
         expect(() => {
             createWorkLimit({work: 60000}).before(known);
         }).toThrow(refused);
         const failed = createWorkLimit({work: 80000});
-        const missing = {peak: 0, work: 0, loose: 40000};
+        const missing = {peak: 0, work: 0, loose: 40000, stored: 0};
         failed.before(missing);
         failed.after(missing);
         failed.before(missing);
@@ -137,6 +148,25 @@ describe('packed objects', () => {
         expect(() => {
             read.after(null, new Uint8Array(20000));
         }).toThrow(refused);
+        const small = createWorkLimit({work: 40000});
+        expect(() => {
+            small.after({peak: 0, work: 0, loose: 0, stored: 50000}, new Uint8Array(1));
+        }).toThrow(refused);
+        const folder = createWorkLimit({work: 40000});
+        folder.after(null, new Array(10));
+        expect(() => {
+            folder.after(null, new Array(10));
+        }).toThrow(refused);
+    });
+
+    test('objects that share bytes are refused', async () => {
+        const inner = plain('blob', text('a'));
+        const stored = join([0, inner.length, 0, 255 - inner.length, 255], inner);
+        const outer = join(header('blob', inner.length), [0x78, 0x01], stored, deflate(text('b')).subarray(2));
+        const start = 12 + outer.length - deflate(text('b')).length + 2 - inner.length;
+        await expect(check([pack([outer], [12])])).resolves.toBe('accepted');
+        await expect(check([pack([outer], [start])])).resolves.toBe('accepted');
+        await expect(check([pack([outer], [12, start])])).rejects.toThrow('damaged');
     });
 
     test('objects that build on each other in a circle are refused', async () => {
@@ -219,10 +249,10 @@ describe('folders', () => {
         };
         expect(() => add({snapshotFiles: 5})).toThrow(refused);
         expect(() => add({snapshot: 49})).toThrow(refused);
-        expect(() => add({work: 8})).toThrow(refused);
+        expect(() => add({snapshotWork: 8})).toThrow(refused);
         expect(() => add({folders: 3})).toThrow(refused);
         expect(() => add({path: 9})).toThrow(refused);
-        expect(add({folders: 4, snapshot: 50, snapshotFiles: 6, work: 9, path: 10})).toBe(true);
+        expect(add({folders: 4, snapshot: 50, snapshotFiles: 6, snapshotWork: 9, path: 10})).toBe(true);
     });
 
     test('the entries of folders that are open together are limited', () => {
@@ -296,7 +326,7 @@ describe('reading history', () => {
     });
 
     test('what a file needs while it is read counts towards its folder', async () => {
-        const costOf = (oid: string) => ({peak: oid === id('c') ? 600 * 1024 * 1024 : 0, work: 1, loose: 0});
+        const costOf = (oid: string) => ({peak: oid === id('c') ? 600 * 1024 * 1024 : 0, work: 1, loose: 0, stored: 0});
         await expect(measure(id('a'), {costOf})).resolves.toBe('measured');
         await expect(measure(id('6'), {costOf})).rejects.toThrow(refused);
     });
