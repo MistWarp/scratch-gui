@@ -191,6 +191,19 @@ describe('resampling to the rate of Opus', () => {
 });
 
 describe('Ogg Opus files', () => {
+    test('a length longer than the sound is not believed', async () => {
+        const {loadLibrary} = makeLibrary();
+        const file = await encodeOggOpus(from(ramp(960)), SOURCE, loadLibrary);
+        const view = new DataView(file.buffer, file.byteOffset, file.byteLength);
+        let last = 0;
+        for (let offset = 0; offset + 4 < file.byteLength; offset++) {
+            if (view.getUint32(offset) === 0x4f676753) last = offset;
+        }
+        view.setBigInt64(last + 6, 10000000000n, true);
+        const {samples, packets} = readOggOpus(file);
+        expect(samples).toBe(packets.length * 5760);
+    });
+
     test.each([1, 648, 649, 960, 48000, 100001])('%i samples need no trimming at the end', async length => {
         const {frames, free, loadLibrary} = makeLibrary();
         const samples = ramp(length);

@@ -13,6 +13,10 @@ class UnpackageError extends Error {
 
 const isProjectEntry = name => name === 'project.json' || SCRATCH3_ASSET.test(name) || SCRATCH2_ASSET.test(name);
 
+const checkLength = (byteLength, encoded) => {
+    if (!(byteLength <= encoded.length)) throw new UnpackageError('no-project', 'The file is damaged.');
+};
+
 const unzipOrNull = async binaryData => {
     try {
         return await JSZip.loadAsync(binaryData);
@@ -69,6 +73,7 @@ const decodeBase85WithLengthHeader = payload => {
         const stringToBytes = bytes => new TextEncoder().encode(bytes);
         const lengthEndsAt = str.indexOf(',');
         const byteLength = +str.substring(0, lengthEndsAt);
+        checkLength(byteLength, str);
         const resultBuffer = new ArrayBuffer(toMultipleOfFour(byteLength));
         const resultView = new DataView(resultBuffer);
         const stringBytes = stringToBytes(str);
@@ -99,6 +104,7 @@ const decodeBase85WithLengthHeader = payload => {
         const stringToBytes = bytes => new TextEncoder().encode(bytes);
         const lengthEndsAt = str.indexOf(',');
         const byteLength = +str.substring(0, lengthEndsAt);
+        checkLength(byteLength, str);
         const resultBuffer = new ArrayBuffer(toMultipleOfFour(byteLength));
         const resultView = new DataView(resultBuffer);
         const stringBytes = stringToBytes(str);
@@ -132,6 +138,7 @@ const decodeBase85WithLengthHeader = payload => {
             .split('')
             .map(i => String.fromCharCode(i.charCodeAt(0) - 49))
             .join('');
+        checkLength(byteLength, str);
         const resultBuffer = new ArrayBuffer(toMultipleOfFour(byteLength));
         const resultView = new DataView(resultBuffer);
         for (let i = lengthEndsAt + 1, j = 0; i < str.length; i += 5, j += 4) {
@@ -163,6 +170,7 @@ const decodeBase85WithoutLengthHeader = (str, length) => {
         return code - 0x2a;
     };
 
+    checkLength(length, str);
     const buffer = new ArrayBuffer(Math.ceil(length / 4) * 4);
     const view = new DataView(buffer, 0, Math.floor(str.length / 5 * 4));
     for (let i = 0, j = 0; i < str.length; i += 5, j += 4) {

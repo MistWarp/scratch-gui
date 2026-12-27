@@ -146,3 +146,12 @@ test('stops at trees that repeat each other', async () => {
     await expect(readMwpProject(bomb)).rejects.toThrow('too many files');
     await expect(readMwpProject(bomb, {signal: AbortSignal.abort()})).rejects.toThrow();
 }, 30000);
+
+test('stops unpacking a file that is larger than it says it may be', async () => {
+    const {loadMwp} = require('../../../src/modules/project-file');
+    const zip = new JSZip();
+    zip.file('mwp.json', ' '.repeat(17 * 1024 * 1024));
+    const bomb = await zip.generateAsync({type: 'arraybuffer', compression: 'DEFLATE'});
+    expect(bomb.byteLength).toBeLessThan(100000);
+    await expect(loadMwp(bomb)).rejects.toThrow('expands beyond');
+});

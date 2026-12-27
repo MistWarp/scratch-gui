@@ -67,7 +67,7 @@ export const readCommittedFiles = async (
         for (const entry of tree) {
             entries++;
             if (entries > MAX_MWP_FILES) throw new Error('MistWarp project has too many files');
-            signal?.throwIfAborted();
+            if (signal?.aborted) throw new Error('Cancelled');
             const path = `${folder}${entry.path}`;
             if (entry.type === 'tree') {
                 await readTree(entry.oid, `${path}/`);

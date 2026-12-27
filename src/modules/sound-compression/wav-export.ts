@@ -5,6 +5,8 @@ import {soundFileName, type SavedProject, type SavedSound, type SavedTarget} fro
 
 const STORED_FILES = /\.(?:png|jpe?g|gif|webp|mp3|ogg)$/i;
 
+const MAX_WAV_BYTES = 2 * 1024 * 1024 * 1024;
+
 export interface WavExportOptions {
     hash: (bytes: Uint8Array) => string;
     convert?: typeof opusToWav;
@@ -26,6 +28,7 @@ export const turnOpusIntoWav = async (
     const saved = JSON.parse(await projectFile.async('string')) as SavedProject & SavedTarget;
     const sounds = (saved.targets ?? [saved]).flatMap(target => target.sounds ?? [])
         .filter(({dataFormat}) => dataFormat.toLowerCase() === 'ogg');
+    let total = 0;
     const converted = new Map<string, Pick<SavedSound, 'assetId' | 'rate' | 'sampleCount'> | null>();
     for (const sound of sounds) {
         const fileName = soundFileName(sound);
@@ -38,6 +41,8 @@ export const turnOpusIntoWav = async (
                 continue;
             }
             const {data: wav, rate, sampleCount} = await convert(data);
+            total += wav.byteLength;
+            if (total > MAX_WAV_BYTES) throw new Error('The sounds are too large to convert.');
             replacement = {assetId: hash(wav), rate, sampleCount};
             converted.set(fileName, replacement);
             zip.file(`${replacement.assetId}.wav`, wav, {date: file.date});

@@ -7,9 +7,52 @@ export const MWP_MANIFEST = 'mwp.json';
 export const MWP_HEAD = '.git/HEAD';
 export const MAX_MWP_UNCOMPRESSED_BYTES = 512 * 1024 * 1024;
 
+const MAX_MANIFEST_BYTES = 16 * 1024 * 1024;
 const MWP_VERSIONS = new Set<unknown>([MWP_VERSION, MWP_COMPACT_VERSION]);
 const FRACTCH_SOURCE = /^[^/]+\/.+\.fractch$/;
 export const MAX_MWP_FILES = 20000;
+
+interface EntryStream {
+    on: ((event: 'data', listen: (chunk: Uint8Array) => void) => EntryStream) &
+        ((event: 'error', listen: (error: Error) => void) => EntryStream) &
+        ((event: 'end', listen: () => void) => EntryStream);
+    pause: () => EntryStream;
+    resume: () => EntryStream;
+}
+
+export const readEntry = (file: JSZip.JSZipObject, limit: number): Promise<Uint8Array> => (
+    new Promise((resolve, reject) => {
+        const chunks: Uint8Array[] = [];
+        let size = 0;
+        const stream = (file as unknown as {internalStream: (type: 'uint8array') => EntryStream})
+            .internalStream('uint8array');
+        stream.on('data', chunk => {
+            size += chunk.byteLength;
+            if (size > limit) {
+                stream.pause();
+                chunks.length = 0;
+                reject(new Error('MistWarp project expands beyond 512 MB'));
+                return;
+            }
+            chunks.push(chunk);
+        });
+        stream.on('error', reject);
+        stream.on('end', () => {
+            const bytes = new Uint8Array(size);
+            let offset = 0;
+            for (const chunk of chunks) {
+                bytes.set(chunk, offset);
+                offset += chunk.byteLength;
+            }
+            resolve(bytes);
+        });
+        stream.resume();
+    })
+);
+
+const readSmallText = async (file: JSZip.JSZipObject): Promise<string> => (
+    new TextDecoder().decode(await readEntry(file, MAX_MANIFEST_BYTES))
+);
 
 export interface MwpManifest {
     [key: string]: unknown;
@@ -44,11 +87,11 @@ const filePaths = (zip: JSZip): string[] => Object.values(zip.files).filter(file
 const readArchiveHead = async (zip: JSZip): Promise<{branch: string; head: string}> => {
     const entry = zip.file(MWP_HEAD);
     if (!entry) return {branch: '', head: ''};
-    const value = (await entry.async('text')).trim();
+    const value = (await readSmallText(entry)).trim();
     const branch = /^ref:\s*refs\/heads\/(\S+)$/.exec(value)?.[1];
     if (!branch) return {branch: '', head: value};
     const refEntry = zip.file(`.git/refs/heads/${branch}`);
-    return {branch, head: refEntry ? (await refEntry.async('text')).trim() : ''};
+    return {branch, head: refEntry ? (await readSmallText(refEntry)).trim() : ''};
 };
 
 const isProjectFolderArchive = (paths: string[]): boolean => (
@@ -87,7 +130,7 @@ export const loadMwp = async (input: ArchiveInput): Promise<MwpArchive> => {
         if (!zip.file(MWP_HEAD) && !isProjectFolderArchive(paths)) throw new Error('This file is missing mwp.json');
         return {zip, manifest: await deriveMwpManifest(zip, paths), paths, derived: true};
     }
-    const manifest = JSON.parse(await entry.async('text')) as MwpManifest;
+    const manifest = JSON.parse(await readSmallText(entry)) as MwpManifest;
     if (manifest.format !== MWP_FORMAT || !MWP_VERSIONS.has(manifest.version)) {
         throw new Error('Unsupported MistWarp project version');
     }

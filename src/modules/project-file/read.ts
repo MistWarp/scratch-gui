@@ -1,6 +1,6 @@
 import {metaFromSavedCloud} from '../cloud-server';
 import {
-    type ArchiveInput, MAX_MWP_UNCOMPRESSED_BYTES, MWP_MANIFEST, isGitPath, loadMwp, safeArchivePath
+    type ArchiveInput, MAX_MWP_UNCOMPRESSED_BYTES, MWP_MANIFEST, isGitPath, loadMwp, readEntry, safeArchivePath
 } from './archive';
 import {buildSb3FromFiles, isKeptRootEntry} from './assemble';
 import {readCommittedFiles} from './git-files';
@@ -20,7 +20,7 @@ export const readMwpProject = async (
     const readBytes = async (path: string): Promise<Uint8Array> => {
         const file = zip.file(path);
         if (!file) throw new Error(`${path} is not in the file`);
-        const bytes = await file.async('uint8array');
+        const bytes = await readEntry(file, MAX_MWP_UNCOMPRESSED_BYTES - total);
         countBytes(bytes);
         return bytes;
     };
