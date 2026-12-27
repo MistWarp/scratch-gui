@@ -25,8 +25,8 @@ import {
 } from '../../modules/project-history';
 import {GIT_DATABASE} from '../../modules/project-data';
 import {
-    MAX_MWP_UNCOMPRESSED_BYTES, NO_LIMITS, checkBranchCount, createHistoryCheck, createHistoryMeasure,
-    createPause, createTurns, isTooLarge, openAnySize, readEntry, reportDamagedHistory
+    MAX_MWP_UNCOMPRESSED_BYTES, NO_LIMITS, checkBranchCount, checkHistoryPaths, createHistoryCheck,
+    createHistoryMeasure, createPause, createTurns, isTooLarge, openAnySize, readEntry, reportDamagedHistory
 } from '../../modules/project-file';
 import {keepingCloudIdentity} from '../../modules/cloud-server';
 import {projectSession} from '../../modules/project-session';
@@ -326,6 +326,13 @@ const getFs = () => {
         const packReads = new Set();
         const takeTurn = createTurns(packReads);
         const run = async (property, args) => (await ready)[property](...args);
+        const checkFolder = async path => {
+            const folder = path.slice(0, path.lastIndexOf('/'));
+            const stat = folder && await run('stat', [folder]).catch(() => null);
+            if (stat && !stat.isDirectory()) {
+                throw Object.assign(new Error(`ENOTDIR: ${folder} is a file`), {code: 'ENOTDIR'});
+            }
+        };
         const readPack = async (property, args) => {
             const reading = run(property, args);
             packReads.add(reading);
@@ -347,6 +354,7 @@ const getFs = () => {
         next.promises = new Proxy(next.promises, {
             get: (target, property) => (typeof target[property] === 'function' ?
                 async (...args) => {
+                    if (property === 'writeFile' || property === 'mkdir') await checkFolder(args[0]);
                     if (PACK_PATH.test(args[0])) return readPack(property, args);
                     await pause();
                     return property === 'readFile' && LOOSE_OBJECT.test(args[0]) ?
@@ -2151,6 +2159,7 @@ const embedRepoIntoSb3Blob = async (blob, {strict = false} = {}) => {
 const unpackEmbeddedRepo = async (zip, entryPaths, anySize) => {
     const pfs = getFs().promises;
     const limits = anySize ? NO_LIMITS : {};
+    checkHistoryPaths(entryPaths.map(path => path.slice(GIT_EMBED_DIR.length + 1)));
     await deleteRepo();
     await ensureDir(pfs, REPO_DIR);
 

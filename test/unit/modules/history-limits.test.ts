@@ -3,7 +3,7 @@ import {createHash} from 'crypto';
 import {deflate} from 'pako';
 import {isTooLarge} from '../../../src/modules/project-file';
 import {
-    checkBranchCount, createCommitList, createFolderSize, createHistoryCheck, createTextLimit,
+    checkBranchCount, createCommitList, createFolderSize, checkHistoryPaths, createHistoryCheck, createTextLimit,
     createTurns, createWorkLimit,
     historyTooLarge,
     measureEntries
@@ -93,6 +93,40 @@ test('nothing can be stored inside an object', () => {
     expect(() => add(`${object}/more/file`)).toThrow('damaged');
     expect(add(`${object}c/file`)).toBe(true);
     expect(add(object)).toBe(true);
+});
+
+describe('the paths of a history', () => {
+    const object = `.git/objects/ab/${'c'.repeat(38)}`;
+
+    test.each([
+        '.git/objects', '.git/objects/ab', '.git/objects/pack', '.git/refs', '.git/refs/heads', '.git/logs',
+        '.git/HEAD/file', '.git/index/file', `${object}/file`, '.git/objects/a\0b'
+    ])('%j is refused', path => {
+        expect(() => checkHistoryPaths(['project.json', path], 'main')).toThrow('damaged');
+    });
+
+    test('a file cannot also be a folder', () => {
+        expect(() => checkHistoryPaths(['.git/other', '.git/other.txt', '.git/other/a/b'], 'main')).toThrow('damaged');
+        expect(() => checkHistoryPaths(['.git/refs/tags/a/b', '.git/refs/tags/a'], 'main')).toThrow('damaged');
+    });
+
+    test('ordinary paths all stay', () => {
+        const paths = [
+            'project.json', 'a', 'a/b', '.gitignore', '.git/HEAD', '.git/config', '.git/index', '.git/packed-refs',
+            object, `.git/objects/ab/${'d'.repeat(38)}`, '.git/objects/info/packs', '.git/objects/pack/pack-1.pack',
+            '.git/refs/heads/main', '.git/refs/heads/main-2', '.git/refs/heads/new/one', '.git/refs/heads/new/two',
+            '.git/refs/remotes/origin/main', '.git/refs/tags/main', '.git/logs/HEAD', '.git/logs/refs/heads/main'
+        ];
+        expect(checkHistoryPaths(paths, 'main')).toEqual(paths);
+        expect(checkHistoryPaths([], 'main')).toEqual([]);
+    });
+
+    test.each([
+        ['one', ['one', 'other']], ['one/two', ['one/two', 'other']], ['other', ['one', 'other']]
+    ])('with %s open, a branch inside another branch steps aside', (branch, kept) => {
+        const refs = (names: string[]): string[] => names.map(ref => `.git/refs/heads/${ref}`);
+        expect(checkHistoryPaths(refs(['one', 'one/two', 'one/two/three', 'other']), branch)).toEqual(refs(kept));
+    });
 });
 
 test('settings with very long lines are refused', () => {

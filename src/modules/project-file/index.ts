@@ -4,7 +4,9 @@ export {
     type ArchiveInput, type MwpArchive, type MwpManifest
 } from './archive';
 export {buildSb3FromFiles, isKeptRootEntry} from './assemble';
-export {NO_LIMITS, checkBranchCount, createHistoryCheck, createPause, createTurns} from './history-limits';
+export {
+    NO_LIMITS, checkBranchCount, checkHistoryPaths, createHistoryCheck, createPause, createTurns
+} from './history-limits';
 export {createHistoryMeasure} from './history-objects';
 export {readMwpProject} from './read';
 export {

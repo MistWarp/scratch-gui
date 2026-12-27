@@ -32,7 +32,7 @@ import {
 import {metaFromSavedCloud} from '../../modules/cloud-server';
 import {
     MAX_MWP_UNCOMPRESSED_BYTES, MWP_COMPACT_VERSION, MWP_FORMAT, MWP_MANIFEST, MWP_VERSION, NO_LIMITS,
-    createHistoryCheck, isMwpArchive, isTooLarge, loadMwp, openAnySize, readEntry, safeArchivePath
+    checkHistoryPaths, createHistoryCheck, isMwpArchive, isTooLarge, loadMwp, openAnySize, readEntry, safeArchivePath
 } from '../../modules/project-file';
 import {buildWorktreeDelta, validBranchName} from '../../modules/project-history';
 import {getMistWarpAuthor} from '../rotur/identity.js';
@@ -91,7 +91,8 @@ const removeDiffDirectory = async (pfs, path) => {
 };
 
 const unpackMwp = async (input, destinationDir, anySize) => {
-    const {zip, manifest, paths, derived} = await loadMwp(input, {anySize});
+    const {zip, manifest, paths: stored, derived} = await loadMwp(input, {anySize});
+    const paths = checkHistoryPaths(stored, manifest.branch);
     const limits = anySize ? NO_LIMITS : {};
     const fs = getFs();
     const pfs = fs.promises;
@@ -206,7 +207,7 @@ const addMwpHistory = async (input, ref, requestedHead, anySize) => {
     const limits = anySize ? NO_LIMITS : {};
     const fs = getFs();
     const pfs = fs.promises;
-    const objectPaths = paths.filter(path => path.startsWith('.git/objects/'));
+    const objectPaths = checkHistoryPaths(paths.filter(path => path.startsWith('.git/objects/')));
     const history = createHistoryCheck(limits);
     const objects = new Map();
     let left = anySize ? Infinity : MAX_MWP_UNCOMPRESSED_BYTES;

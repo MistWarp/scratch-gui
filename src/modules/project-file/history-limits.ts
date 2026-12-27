@@ -52,6 +52,9 @@ const CONFIG = '.git/config';
 const SMALL_SETTINGS = /^\.git\/(?:HEAD|packed-refs|shallow|refs\/.*)$/;
 const LOOSE_OBJECT = /^\.git\/objects\/[0-9a-f]{2}\/[0-9a-f]{38}$/;
 const INSIDE_LOOSE_OBJECT = /^\.git\/objects\/[0-9a-f]{2}\/[0-9a-f]{38}\//;
+const INSIDE_GIT_FILE = /^\.git\/(?:HEAD|config|index|packed-refs|shallow)\//;
+const GIT_FOLDER = /^\.git\/(?:info|logs|objects(?:\/(?:[0-9a-f]{2}|info|pack))?|refs(?:\/(?:heads|remotes|tags))?)$/;
+const BRANCHES = '.git/refs/heads/';
 export const PACK_FOLDER = '.git/objects/pack/';
 const PACK_HEADER_BYTES = 12;
 const PAUSE_AFTER_MS = 40;
@@ -409,6 +412,32 @@ const settingsLimit = (path: string, limits: HistoryLimits): number => {
     if (path === CONFIG) return limits.config;
     if (SMALL_SETTINGS.test(path)) return limits.record;
     return path === '.git/index' ? limits.index : limits.settings;
+};
+
+export const checkHistoryPaths = (paths: string[], branch = ''): string[] => {
+    const isWithin = (path: string, folder: string): boolean => path.startsWith(`${folder}/`);
+    const current = `${BRANCHES}${branch}`;
+    const isBranch = (path: string): boolean => Boolean(branch) && path.startsWith(BRANCHES);
+    const history = paths.filter(path => path.startsWith('.git/'));
+    if (history.some(path => (
+        path.includes('\0') || GIT_FOLDER.test(path) || INSIDE_GIT_FILE.test(path) || INSIDE_LOOSE_OBJECT.test(path)
+    ))) throw historyDamaged();
+    const skipped = new Set(history.filter(path => (
+        isBranch(path) && (isWithin(path, current) || isWithin(current, path))
+    )));
+    const names = history.filter(path => !skipped.has(path)).map(path => path.replaceAll('/', '\0'))
+        .sort();
+    let last = '';
+    for (const name of names) {
+        if (!last || !name.startsWith(`${last}\0`)) {
+            last = name;
+            continue;
+        }
+        const path = name.replaceAll('\0', '/');
+        if (!isBranch(path) || !isBranch(last.replaceAll('\0', '/'))) throw historyDamaged();
+        skipped.add(path);
+    }
+    return skipped.size ? paths.filter(path => !skipped.has(path)) : paths;
 };
 
 export const createHistoryCheck = (custom: Partial<HistoryLimits> = {}): HistoryCheck => {
