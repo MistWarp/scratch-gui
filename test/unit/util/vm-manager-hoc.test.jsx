@@ -11,6 +11,8 @@ import {LoadingState} from '../../../src/reducers/project-state';
 
 import vmManagerHOC from '../../../src/lib/components/vm-manager-hoc.jsx';
 import {setLoadHandoff} from '../../../src/modules/project-session';
+import {lockedEditor} from '../../../src/lib/locked-editor.js';
+import {ProjectReadError} from '../../../src/modules/locked-editor';
 
 describe('VMManagerHOC', () => {
     const mockStore = configureStore();
@@ -212,6 +214,80 @@ describe('VMManagerHOC', () => {
         loadResolvers[0]();
         for (let i = 0; i < 10; i++) await Promise.resolve();
         expect(onLoadedProject).not.toHaveBeenCalled();
+    });
+
+    const mountWithFailure = async error => {
+        const editor = lockedEditor(vm);
+        editor.isolate();
+        let state = {...editor.getState(), phase: 'stopped'};
+        let listener;
+        jest.spyOn(editor, 'getState').mockImplementation(() => state);
+        jest.spyOn(editor, 'subscribe').mockImplementation(callback => {
+            listener = callback;
+            return () => {
+                listener = null;
+            };
+        });
+        vm.loadProject = jest.fn(() => Promise.reject(error));
+        vm.runtime.handleProjectLoaded = jest.fn();
+        const onError = jest.fn();
+        const onLoadedProject = jest.fn();
+        const WrappedComponent = vmManagerHOC(() => <div />);
+        const mounted = mount(
+            <WrappedComponent
+                isLoadingWithId
+                loadingState={LoadingState.LOADING_VM_WITH_ID}
+                projectData="project"
+                store={store}
+                vm={vm}
+                onError={onError}
+                onLoadedProject={onLoadedProject}
+            />
+        );
+        const flush = () => new Promise(resolve => setTimeout(resolve));
+        await flush();
+        return {
+            mounted,
+            onError,
+            onLoadedProject,
+            editor,
+            retry: async readError => {
+                state = {...state, phase: 'starting'};
+                listener();
+                state = {...state, phase: readError ? 'stopped' : 'open', readError};
+                listener();
+                await flush();
+            }
+        };
+    };
+
+    test('a file rejected by the isolated editor shows its error without waiting for a retry', async () => {
+        const error = new ProjectReadError('Unknown extension: example');
+        const {mounted, onError, onLoadedProject, editor} = await mountWithFailure(error);
+        expect(onError).toHaveBeenCalledWith(error);
+        expect(editor.subscribe).not.toHaveBeenCalled();
+        expect(onLoadedProject).not.toHaveBeenCalled();
+        mounted.unmount();
+    });
+
+    test('a frame that failed to start can finish the first load on retry', async () => {
+        const {mounted, onError, onLoadedProject, retry} = await mountWithFailure(new Error('No frame'));
+        expect(onError).not.toHaveBeenCalled();
+        expect(onLoadedProject).not.toHaveBeenCalled();
+        await retry();
+        expect(vm.runtime.handleProjectLoaded).toHaveBeenCalledTimes(1);
+        expect(onLoadedProject).toHaveBeenCalledTimes(1);
+        expect(onError).not.toHaveBeenCalled();
+        mounted.unmount();
+    });
+
+    test('a file rejected after a startup retry still reaches the error screen', async () => {
+        const {mounted, onError, onLoadedProject, retry} = await mountWithFailure(new Error('No frame'));
+        const error = new ProjectReadError('The project file is empty.');
+        await retry(error);
+        expect(onError).toHaveBeenCalledWith(error);
+        expect(onLoadedProject).not.toHaveBeenCalled();
+        mounted.unmount();
     });
 
     test('version history does not keep the editor on the loading screen', async () => {

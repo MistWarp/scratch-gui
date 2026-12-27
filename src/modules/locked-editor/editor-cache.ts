@@ -1,5 +1,5 @@
 import {local} from '../storage';
-import {BOOT_FAILED, EDITOR_FILES, type EditorFiles} from './protocol';
+import {BOOT_FAILED, DOWNLOAD_TIMEOUT, EDITOR_FILES, type EditorFiles} from './protocol';
 import {lockedEditorAddress} from './seed';
 
 const cacheKey = Symbol.for('mw:editor-files');
@@ -44,7 +44,7 @@ const prepare = (page: Page, language: string): EditorCache | undefined => {
         };
         const timeout = page.setTimeout(() => {
             finish(null);
-        }, 45000);
+        }, DOWNLOAD_TIMEOUT);
         worker.onmessage = (event: MessageEvent<EditorFiles | null>) => {
             finish(event.data);
         };

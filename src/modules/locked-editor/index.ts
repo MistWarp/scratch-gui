@@ -11,7 +11,7 @@ export {
     FRAME_FEATURES, isolateProjects, preloadEditor, preloadOnStartup, prepareNextEditor, takePreload
 } from './preload';
 export {GAME_METHODS} from './protocol';
-export {STAYED_IN_PROJECT, createLockedEditorHost} from './host';
+export {ProjectReadError, STAYED_IN_PROJECT, createLockedEditorHost} from './host';
 export {createLockedGuest} from './guest';
 export {connectPreview, isPreviewGuest, previewSettings, type PreviewPhase} from './preview';
 export {

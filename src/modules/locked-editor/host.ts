@@ -9,10 +9,13 @@ import {readProjectInfo, type ProjectInfo} from './project-info';
 import {frameOptions, resourcesOf, type FrameResources} from './resources';
 import {changedSettings, type Settings} from './seed';
 
+export class ProjectReadError extends Error {}
+
 export type LockedPhase = 'off' | 'starting' | 'open' | 'stopped';
 
 export interface LockedEditorState {
     phase: LockedPhase;
+    readError: ProjectReadError | null;
     generation: number;
     direct: boolean;
     reopened: boolean;
@@ -139,7 +142,7 @@ export const createLockedEditorHost = ({
     timeout = COLLECT_TIMEOUT, host = window,
     isUserActive = () => (host.navigator as Partial<Navigator>).userActivation?.isActive ?? true
 }: HostOptions): LockedEditorHost => {
-    const off = {phase: 'off', reopened: false, guest: EMPTY_GUEST_STATE} as const;
+    const off = {phase: 'off', reopened: false, readError: null, guest: EMPTY_GUEST_STATE} as const;
     let state: LockedEditorState = {...off, generation: 0, direct: false, busy: false, held: false, paused: false};
     let port: MessagePort | null = null;
     let readyFrame: Window | null = null;
@@ -238,7 +241,11 @@ export const createLockedEditorHost = ({
     const halt = (error?: Error) => {
         disconnect(error);
         if (isMirrored && !state.direct) useOuterCopy();
-        update({phase: 'stopped', guest: EMPTY_GUEST_STATE});
+        update({
+            phase: 'stopped',
+            readError: error instanceof ProjectReadError ? error : null,
+            guest: EMPTY_GUEST_STATE
+        });
     };
 
     const watchOpening = () => {
@@ -299,9 +306,12 @@ export const createLockedEditorHost = ({
             update({phase: 'open'});
             finishOpening?.();
             return;
-        case 'failed':
-            halt(new Error(message.message || 'The project could not be opened.'));
+        case 'failed': {
+            const reason = message.message || 'The project could not be opened.';
+            halt(message.readingProject && state.direct && state.phase === 'starting' ?
+                new ProjectReadError(reason) : new Error(reason));
             return;
+        }
         case 'changed':
             if (state.phase !== 'open') return;
             if (state.direct) {
@@ -390,7 +400,7 @@ export const createLockedEditorHost = ({
         hasJoined = false;
         if (state.direct) watchOpening();
         const generation = state.generation + 1;
-        update({phase: 'starting', reopened: state.direct && !needsMetadata, generation});
+        update({phase: 'starting', readError: null, reopened: state.direct && !needsMetadata, generation});
         begin(generation).catch(() => {
             if (state.generation === generation) halt();
         });
@@ -444,7 +454,7 @@ export const createLockedEditorHost = ({
 
     const close = () => {
         if (state.phase === 'starting' || state.phase === 'open') halt();
-        else readyFrame = null;
+        else disconnect();
     };
 
     const attach = (frame: HTMLIFrameElement, ready = false, loaded = false) => {
@@ -722,7 +732,9 @@ export const createLockedEditorHost = ({
                 if (error) reject(error);
                 else resolve();
             };
-            update({phase: 'starting', reopened: false, busy: true, guest: EMPTY_GUEST_STATE, generation});
+            update({
+                phase: 'starting', readError: null, reopened: false, busy: true, guest: EMPTY_GUEST_STATE, generation
+            });
         });
         if (state.generation !== generation || state.phase !== 'open') throw notResponding();
         vm.runtime.handleProjectLoaded();

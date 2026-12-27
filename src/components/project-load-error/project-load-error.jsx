@@ -2,6 +2,7 @@ import React, {useCallback} from 'react';
 import PropTypes from 'prop-types';
 import {FormattedMessage} from 'react-intl';
 import {isTooLarge} from '../../modules/project-file';
+import {ProjectReadError} from '../../modules/locked-editor';
 import {editorRoot, isSplitEditor} from '../../lib/account/origins.js';
 import {ScratchImportError} from '../../modules/scratch-import';
 import styles from './project-load-error.css';
@@ -22,7 +23,7 @@ const UNREADABLE_PROJECT =
     /^(?:Failed to unzip and extract|SyntaxError: |\{"validationError"|The project file is empty\.)/;
 
 export const isUnreadableProject = error => (
-    UNREADABLE_PROJECT.test(String((error && error.message) || error || ''))
+    error instanceof ProjectReadError || UNREADABLE_PROJECT.test(String((error && error.message) || error || ''))
 );
 
 export const isProjectLoadError = error => Boolean(

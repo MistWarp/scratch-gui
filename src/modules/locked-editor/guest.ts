@@ -197,7 +197,7 @@ export const createLockedGuest = (page: Window = window): LockedGuest => {
             try {
                 return await next();
             } catch (error) {
-                send({type: 'failed', message: messageOf(error)});
+                send({type: 'failed', message: messageOf(error), readingProject: true});
                 throw error;
             }
         },

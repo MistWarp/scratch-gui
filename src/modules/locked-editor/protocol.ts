@@ -1,7 +1,8 @@
 export const READY = 'mw:locked-editor-ready';
 export const EDITOR_FILES = 'mw:editor-files';
 export const BOOT_FAILED = 'mw:editor-boot-failed';
-export const BOOT_TIMEOUT = 60000;
+export const DOWNLOAD_TIMEOUT = 150000;
+export const BOOT_TIMEOUT = DOWNLOAD_TIMEOUT + 15000;
 
 export interface EditorFiles {
     base: string;
@@ -101,7 +102,7 @@ export const GAME_METHODS: readonly string[] = [
 
 export type GuestMessage = {type: 'opened'; info?: string} |
     {type: 'metadata'; meta: string} |
-    {type: 'failed'; message: string} |
+    {type: 'failed'; message: string; readingProject?: boolean} |
     {type: 'progress'} |
     {type: 'changed'} |
     {type: 'pressed'} |
@@ -208,7 +209,7 @@ export const readGuestMessage = (data: unknown): GuestMessage | null => {
     case 'pressed':
         return {type: data.type};
     case 'failed':
-        return {type: 'failed', message: text(data.message)};
+        return {type: 'failed', message: text(data.message), readingProject: data.readingProject === true};
     case 'state':
         return {type: 'state', state: readState(data.state)};
     case 'command':

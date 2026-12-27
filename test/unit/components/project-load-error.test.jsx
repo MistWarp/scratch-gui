@@ -1,6 +1,7 @@
 import React from 'react';
 import {mountWithIntl} from '../../helpers/intl-helpers.jsx';
-import ProjectLoadError from '../../../src/components/project-load-error/project-load-error.jsx';
+import ProjectLoadError, {isProjectLoadError} from '../../../src/components/project-load-error/project-load-error.jsx';
+import {ProjectReadError} from '../../../src/modules/locked-editor';
 import {tooLarge} from '../../../src/modules/project-file/size-limits';
 import {ScratchImportError} from '../../../src/modules/scratch-import';
 
@@ -55,6 +56,14 @@ describe('project load error', () => {
         wrapper.find('button').filterWhere(node => node.text() === 'Open a file')
             .simulate('click');
         expect(onOpenFile).toHaveBeenCalledTimes(1);
+    });
+
+    test('an unreadable project in the frame offers a way back to the editor', () => {
+        const error = new ProjectReadError('Invalid project contents');
+        expect(isProjectLoadError(error)).toBe(true);
+        const wrapper = mountWithIntl(<ProjectLoadError error={error} />);
+        expect(wrapper.text()).toContain('This file is damaged');
+        expect(wrapper.find('a').text()).toBe('Start a new project');
     });
 
     test('names a missing extension instead of offering a retry', () => {

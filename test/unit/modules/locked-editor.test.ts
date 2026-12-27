@@ -3,7 +3,8 @@ import {afterEach, beforeEach, describe, expect, jest, test} from '@jest/globals
 import JSZip from '@turbowarp/jszip';
 import {
     connectPreview, createLockedEditorHost, createLockedGuest, frameOptions, guestSettings, lockedEditorAddress,
-    nameWithSettings, previewSettings, readProjectInfo, readSharedSettings, STAYED_IN_PROJECT, writeProjectInfo,
+    nameWithSettings, previewSettings, ProjectReadError, readProjectInfo, readSharedSettings, STAYED_IN_PROJECT,
+    writeProjectInfo,
     type HostVm, type LockedEditorHost, type LockedGuest, type ProjectFiles
 } from '../../../src/modules/locked-editor';
 import {approveSize, setSizeQuestion} from '../../../src/modules/project-file';
@@ -415,7 +416,7 @@ describe('locked editor', () => {
                 const loading = interceptor(projectJson(), {}, next);
                 await flush();
                 host.start(handover, {});
-                await jest.advanceTimersByTimeAsync(15000);
+                await jest.advanceTimersByTimeAsync(90000);
                 expect(host.getState().phase).toBe('starting');
                 const guest = bootGuest();
                 await guest.project;
@@ -425,6 +426,28 @@ describe('locked editor', () => {
             } finally {
                 jest.useRealTimers();
             }
+        });
+
+        test.each(['ready', 'unavailable'])('retry forgets a detached %s frame before a fetch', async first => {
+            const detach = host.attach(frame, first === 'ready', true);
+            if (first === 'unavailable') {
+                outside.dispatch({source: framePage, data: {type: 'mw:editor-boot-failed'}});
+            }
+            detach();
+            expect(host.getState().phase).toBe('off');
+            const nextFrame = Object.assign(new EventTarget(), {contentWindow: framePage, src: frame.src});
+            host.attach(nextFrame as unknown as HTMLIFrameElement);
+            const guest = bootGuest();
+            nextFrame.dispatchEvent(new Event('load'));
+            const loading = interceptor(projectJson(), {}, next);
+            await flush();
+            host.start(handover, {});
+            await flush();
+            expect(host.getState().phase).toBe('starting');
+            await guest.project;
+            guest.opened();
+            await loading;
+            expect(host.getState().phase).toBe('open');
         });
 
         test.each([false, true])('an unavailable editor stops promptly, before the project starts %s', async early => {
@@ -707,10 +730,13 @@ describe('locked editor', () => {
             const {guest, loading} = await start(projectJson());
             const error = new Error('This project could not be read');
             await Promise.all([
-                expect(loading).rejects.toThrow(error.message),
+                expect(loading).rejects.toBeInstanceOf(ProjectReadError),
                 expect(guest.load(() => Promise.reject(error))).rejects.toBe(error)
             ]);
-            expect(host.getState()).toMatchObject({phase: 'stopped', busy: false});
+            expect(host.getState()).toMatchObject({phase: 'stopped', busy: false, readError: {message: error.message}});
+            host.reopen();
+            expect(host.getState().readError).toBeNull();
+            host.close();
         });
 
         test('a crash before the first save offers an original backup only after consent', async () => {

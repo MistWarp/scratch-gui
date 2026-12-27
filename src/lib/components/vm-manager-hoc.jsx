@@ -18,7 +18,7 @@ import {lockedEditor, opensInFrame} from '../locked-editor.js';
 import {withProjectOperation} from '../project-operation.js';
 import {confirmProjectSize} from '../../modules/project-file';
 import {takeLoadHandoff} from '../../modules/project-session';
-import {frameOptions} from '../../modules/locked-editor';
+import {frameOptions, ProjectReadError} from '../../modules/locked-editor';
 import {addOpusSupport} from '../../modules/sound-compression';
 
 /**
@@ -90,11 +90,16 @@ const vmManagerHOC = function (WrappedComponent) {
         }
 
         waitForRetry (editor) {
-            return new Promise(resolve => {
+            return new Promise((resolve, reject) => {
                 const stop = editor.subscribe(() => {
-                    if (editor.getState().phase !== 'open') return;
+                    const {phase, readError} = editor.getState();
+                    if (phase !== 'open' && !readError) return;
                     stop();
                     this.cancelRetry = null;
+                    if (readError) {
+                        reject(readError);
+                        return;
+                    }
                     this.props.vm.runtime.handleProjectLoaded();
                     resolve();
                 });
@@ -128,7 +133,8 @@ const vmManagerHOC = function (WrappedComponent) {
             };
             return (release ? Promise.resolve().then(load) : withProjectOperation(vm, load, {readsProject: false}))
                 .catch(error => {
-                    if (rollback || !this._isMounted || loadGeneration !== this.loadGeneration ||
+                    if (rollback || error instanceof ProjectReadError || !this._isMounted ||
+                        loadGeneration !== this.loadGeneration ||
                         !opensInFrame(vm) || lockedEditor(vm).getState().phase !== 'stopped') throw error;
                     if (release) release();
                     log.error(error);
