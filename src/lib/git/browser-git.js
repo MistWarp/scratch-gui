@@ -1084,7 +1084,8 @@ const insertSorted = (list, item, compare) => {
     }
     list.splice(start, 0, item);
 };
-const oldestFirst = (a, b) => a.commit.committer.timestamp - b.commit.committer.timestamp;
+const timeOf = person => person?.timestamp || 0;
+const oldestFirst = (a, b) => timeOf(a.commit.committer) - timeOf(b.commit.committer);
 
 const getBranchLogs = async ({depth = 50} = {}) => {
     const fs = getFs();
@@ -1097,14 +1098,13 @@ const getBranchLogs = async ({depth = 50} = {}) => {
     const pause = createPause();
     const readCommit = async oid => {
         if (!known.has(oid)) {
+            await pause();
             const found = await git.readCommit({fs, dir: REPO_DIR, oid, cache});
             known.set(oid, known.get(found.oid) || {oid: found.oid, commit: found.commit});
         }
         return known.get(oid);
     };
-    const out = [];
-    for (const branch of branches) {
-        const head = await git.resolveRef({fs, dir: REPO_DIR, ref: branch});
+    const listFrom = async head => {
         const tips = [await readCommit(head)];
         const listed = new Set([tips[0].oid]);
         const commits = [];
@@ -1117,9 +1117,17 @@ const getBranchLogs = async ({depth = 50} = {}) => {
                 if (listed.has(oid)) continue;
                 listed.add(oid);
                 insertSorted(tips, await readCommit(oid), oldestFirst);
+                if (tips.length > depth - commits.length) tips.shift();
             }
         }
-        out.push({branch, commits});
+        return commits;
+    };
+    const lists = new Map();
+    const out = [];
+    for (const branch of branches) {
+        const head = await git.resolveRef({fs, dir: REPO_DIR, ref: `refs/heads/${branch}`});
+        if (!lists.has(head)) lists.set(head, await listFrom(head));
+        out.push({branch, commits: lists.get(head)});
     }
     return out;
 };
@@ -1266,7 +1274,7 @@ const computeCommitGraph = async ({depth = 50} = {}) => {
             }
         }
     }
-    const newestFirst = (a, b) => (b.commit.author.timestamp || 0) - (a.commit.author.timestamp || 0);
+    const newestFirst = (a, b) => timeOf(b.commit.author) - timeOf(a.commit.author);
     const ready = allNodes.filter(node => childrenRemaining.get(node.oid) === 0).sort(newestFirst);
     const nodes = [];
     const pause = createPause();

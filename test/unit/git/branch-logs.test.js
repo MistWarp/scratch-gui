@@ -77,3 +77,58 @@ test('a tag with the name of a branch lists the commit, not the tag', async () =
     const [{commits}] = await getBranchLogs();
     expect(commits.map(({oid}) => oid)).toEqual([base]);
 });
+
+test('a branch lists its own commits when a tag of the same name points elsewhere', async () => {
+    const fs = getFs();
+    const old = await commit('old', 1000, [], 'refs/heads/main');
+    await commit('now', 2000, [old], 'refs/heads/main');
+    await git.writeRef({fs, dir: REPO_DIR, ref: 'refs/tags/main', value: old});
+    await expect(listed()).resolves.toEqual([['main', ['now', 'old']]]);
+});
+
+test('a merge of many commits lists the newest ones, like the log of git', async () => {
+    const base = await commit('base', 500, [], 'refs/heads/main');
+    const sides = [];
+    for (let side = 0; side < 40; side++) {
+        const time = 1000 + ((side * 7) % 20);
+        const first = await commit(`first ${side}`, time, [base], `refs/heads/side${side}`);
+        sides.push(await commit(`side ${side}`, time + (side % 5), [first], `refs/heads/side${side}`));
+    }
+    await commit('merge', 3000, sides, 'refs/heads/main');
+    for (const depth of [1, 2, 10, 60, 100]) {
+        const log = await git.log({fs: getFs(), dir: REPO_DIR, ref: 'main', depth});
+        const [{commits}] = await getBranchLogs({depth});
+        expect(commits.map(({oid}) => oid)).toEqual(Array.from(new Set(log.map(({oid}) => oid))));
+    }
+});
+
+test('listing gives the page a turn before every commit it reads', async () => {
+    const base = await commit('base', 500, [], 'refs/heads/main');
+    const sides = [];
+    for (let side = 0; side < 10; side++) sides.push(await commit(`side ${side}`, 1000, [base], `refs/heads/side`));
+    await commit('merge', 3000, sides, 'refs/heads/main');
+    await git.deleteBranch({fs: getFs(), dir: REPO_DIR, ref: 'side'});
+    let now = Date.now();
+    const clock = jest.spyOn(Date, 'now').mockImplementation(() => {
+        now += 50;
+        return now;
+    });
+    const timers = jest.spyOn(global, 'setTimeout');
+    await getBranchLogs({depth: 2});
+    expect(timers.mock.calls.length).toBeGreaterThanOrEqual(11);
+    timers.mockRestore();
+    clock.mockRestore();
+});
+
+test('commits without an author or a committer are still listed', async () => {
+    const fs = getFs();
+    const base = await commit('base', 1000, [], 'refs/heads/main');
+    const {commit: {tree}} = await git.readCommit({fs, dir: REPO_DIR, oid: base});
+    const bare = await git.writeObject({
+        fs, dir: REPO_DIR, type: 'commit', format: 'content', object: new TextEncoder().encode(`tree ${tree}\n\nbare\n`)
+    });
+    await commit('merge', 2000, [bare, base], 'refs/heads/main');
+    await expect(listed()).resolves.toEqual([['main', ['merge', 'base', 'bare']]]);
+    const {nodes} = await computeCommitGraph();
+    expect(nodes.map(({oid}) => oid)).toEqual([expect.any(String), base, bare]);
+});
