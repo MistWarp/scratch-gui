@@ -15,6 +15,8 @@ import {
     getRepoChanges,
     git,
     initRepo,
+    isInHistory,
+    readLog,
     measureRepoHistory,
     readWorktreeFile,
     repoExists,
@@ -285,7 +287,7 @@ const currentRepoMeta = async ({dir, baseHead = '', baseHistory = null}) => {
     }
     const head = await git.resolveRef({fs, dir, ref: 'HEAD'});
     if (baseHead) return shallowRepoMeta({dir, branch, head, baseHead, baseHistory});
-    const log = await git.log({fs, dir, ref: `refs/heads/${branch}`, depth: 50});
+    const log = await readLog({dir, ref: `refs/heads/${branch}`, depth: 50});
     const rawGraph = await computeCommitGraph({depth: 100});
     const graph = {
         branches: rawGraph.branches,
@@ -509,7 +511,7 @@ const prepareMwp = async (options = {}) => {
         }
         if (remoteHead && current === branch) {
             const oid = await git.resolveRef({fs, dir: REPO_DIR, ref: 'HEAD'});
-            if (oid !== remoteHead && !await git.isDescendent({fs, dir: REPO_DIR, oid, ancestor: remoteHead})) {
+            if (!await isInHistory(remoteHead, oid)) {
                 throw Object.assign(new Error('This branch is missing saved commits.'), {code: 'history_diverged'});
             }
         }

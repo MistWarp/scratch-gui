@@ -131,15 +131,25 @@ const checkLooseObject = (data: Uint8Array, limits: HistoryLimits): void => {
     });
 };
 
+const nextTurn = (): Promise<void> => new Promise(resolve => {
+    if (typeof MessageChannel === 'undefined') {
+        setTimeout(resolve, 0);
+        return;
+    }
+    const {port1, port2} = new MessageChannel();
+    port1.onmessage = () => {
+        port1.close();
+        resolve();
+    };
+    port2.postMessage(null);
+});
+
 export const createPause = (): () => Promise<void> => {
     let started = Date.now();
     return () => {
         if (Date.now() - started <= PAUSE_AFTER_MS) return Promise.resolve();
-        return new Promise(resolve => {
-            setTimeout(() => {
-                started = Date.now();
-                resolve();
-            }, 0);
+        return nextTurn().then(() => {
+            started = Date.now();
         });
     };
 };

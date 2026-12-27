@@ -542,6 +542,92 @@ const getRepoChanges = vm => withHistoryWorkspace(async () => {
         .filter(v => v.description !== 'unmodified');
 });
 
+const insertSorted = (list, item, compare) => {
+    let start = 0;
+    let end = list.length;
+    while (start < end) {
+        const middle = Math.floor((start + end) / 2);
+        if (compare(item, list[middle]) < 0) end = middle;
+        else start = middle + 1;
+    }
+    list.splice(start, 0, item);
+};
+const timeOf = person => person?.timestamp || 0;
+const oldestFirst = (a, b) => timeOf(a.commit.committer) - timeOf(b.commit.committer);
+
+const createCommitReader = async dir => {
+    const fs = getFs();
+    const shallow = new Set(String(
+        await fs.promises.readFile(`${dir}/.git/shallow`, 'utf8').catch(() => '')
+    ).split('\n'));
+    const cache = {};
+    const known = new Map();
+    const pause = createPause();
+    const readCommit = async oid => {
+        if (!known.has(oid)) {
+            await pause();
+            const found = await git.readCommit({fs, dir, oid, cache});
+            known.set(oid, known.get(found.oid) || {oid: found.oid, commit: found.commit});
+        }
+        return known.get(oid);
+    };
+    return {pause, readCommit, parentsOf: ({oid, commit}) => (shallow.has(oid) ? [] : commit.parent)};
+};
+
+const createCommitLog = async (dir = REPO_DIR) => {
+    const {pause, readCommit, parentsOf} = await createCommitReader(dir);
+    return async (head, depth) => {
+        const tips = [await readCommit(head)];
+        const listed = new Set([tips[0].oid]);
+        const commits = [];
+        while (tips.length) {
+            await pause();
+            const next = tips.pop();
+            commits.push(next);
+            if (commits.length >= depth) break;
+            for (const oid of parentsOf(next)) {
+                if (listed.has(oid)) continue;
+                listed.add(oid);
+                insertSorted(tips, await readCommit(oid), oldestFirst);
+                if (tips.length > depth - commits.length) tips.shift();
+            }
+        }
+        return commits;
+    };
+};
+
+const readLog = async ({dir = REPO_DIR, ref = 'HEAD', depth}) => {
+    const log = await createCommitLog(dir);
+    return log(await git.resolveRef({fs: getFs(), dir, ref}), depth);
+};
+
+const isInHistory = async (ancestor, head) => {
+    const {readCommit, parentsOf} = await createCommitReader(REPO_DIR);
+    if (head === ancestor) return true;
+    const listed = new Set([head]);
+    for (const oid of listed) {
+        const found = await readCommit(oid);
+        if (found.commit.parent.includes(ancestor)) return true;
+        for (const parent of parentsOf(found)) listed.add(parent);
+    }
+    return false;
+};
+
+const getBranchLogs = async ({depth = 50} = {}) => {
+    const fs = getFs();
+    const branches = await git.listBranches({fs, dir: REPO_DIR});
+    const log = await createCommitLog();
+    const lists = new Map();
+    const out = [];
+    for (const branch of branches) {
+        const head = await git.resolveRef({fs, dir: REPO_DIR, ref: `refs/heads/${branch}`}).catch(() => null);
+        if (!head) continue;
+        if (!lists.has(head)) lists.set(head, await log(head, depth));
+        out.push({branch, commits: lists.get(head)});
+    }
+    return out;
+};
+
 const getRepoStatus = async vm => {
     const fs = getFs();
     const pfs = fs.promises;
@@ -558,7 +644,7 @@ const getRepoStatus = async vm => {
 
     const currentBranch = await git.currentBranch({fs, dir: REPO_DIR, fullname: false});
     const branches = await git.listBranches({fs, dir: REPO_DIR});
-    const commits = await git.log({fs, dir: REPO_DIR, depth: 20});
+    const commits = await readLog({depth: 20});
     const changes = await getRepoChanges(vm);
 
     return {
@@ -1033,7 +1119,7 @@ const deleteBranch = async ref => {
         for (const name of branches) {
             if (name === ref) continue;
             const oid = await tip(name);
-            if (oid === ancestor || await git.isDescendent({fs, dir: REPO_DIR, oid, ancestor})) {
+            if (await isInHistory(ancestor, oid)) {
                 merged = true;
                 break;
             }
@@ -1072,56 +1158,6 @@ const mergeBranchesApply = async ({ours, theirs, resolutions, author, preview}) 
     });
     await checkoutBranch(ours);
     return result;
-};
-
-const insertSorted = (list, item, compare) => {
-    let start = 0;
-    let end = list.length;
-    while (start < end) {
-        const middle = Math.floor((start + end) / 2);
-        if (compare(item, list[middle]) < 0) end = middle;
-        else start = middle + 1;
-    }
-    list.splice(start, 0, item);
-};
-const oldestFirst = (a, b) => a.commit.committer.timestamp - b.commit.committer.timestamp;
-
-const getBranchLogs = async ({depth = 50} = {}) => {
-    const fs = getFs();
-    const branches = await git.listBranches({fs, dir: REPO_DIR});
-    const shallow = new Set(String(
-        await fs.promises.readFile(`${REPO_DIR}/.git/shallow`, 'utf8').catch(() => '')
-    ).split('\n'));
-    const cache = {};
-    const known = new Map();
-    const pause = createPause();
-    const readCommit = async oid => {
-        if (!known.has(oid)) {
-            const found = await git.readCommit({fs, dir: REPO_DIR, oid, cache});
-            known.set(oid, known.get(found.oid) || {oid: found.oid, commit: found.commit});
-        }
-        return known.get(oid);
-    };
-    const out = [];
-    for (const branch of branches) {
-        const head = await git.resolveRef({fs, dir: REPO_DIR, ref: branch});
-        const tips = [await readCommit(head)];
-        const listed = new Set([tips[0].oid]);
-        const commits = [];
-        while (tips.length) {
-            await pause();
-            const next = tips.pop();
-            commits.push(next);
-            if (commits.length >= depth) break;
-            for (const oid of shallow.has(next.oid) ? [] : next.commit.parent) {
-                if (listed.has(oid)) continue;
-                listed.add(oid);
-                insertSorted(tips, await readCommit(oid), oldestFirst);
-            }
-        }
-        out.push({branch, commits});
-    }
-    return out;
 };
 
 const CONFLICT_MARKER_RE = /^(?:<{7}|={7}|>{7})/m;
@@ -1266,7 +1302,7 @@ const computeCommitGraph = async ({depth = 50} = {}) => {
             }
         }
     }
-    const newestFirst = (a, b) => (b.commit.author.timestamp || 0) - (a.commit.author.timestamp || 0);
+    const newestFirst = (a, b) => timeOf(b.commit.author) - timeOf(a.commit.author);
     const ready = allNodes.filter(node => childrenRemaining.get(node.oid) === 0).sort(newestFirst);
     const nodes = [];
     const pause = createPause();
@@ -1296,13 +1332,16 @@ const collectReachableObjectOids = async (head, known = new Set(), dir = REPO_DI
     // that objects still exist after another checkout or import.
     const fs = getFs();
     const found = new Set();
+    const pause = createPause();
     const visitTree = async oid => {
         if (known.has(oid) || found.has(oid)) return;
         found.add(oid);
+        await pause();
         const {tree} = await git.readTree({fs, dir, oid});
         for (const entry of tree) {
             if (entry.type === 'tree') await visitTree(entry.oid);
             else if (!known.has(entry.oid) && !found.has(entry.oid)) {
+                await pause();
                 if (verifyBlobs) await git.readBlob({fs, dir, oid: entry.oid});
                 else await git.readObject({fs, dir, oid: entry.oid, format: 'deflated'});
                 found.add(entry.oid);
@@ -1314,6 +1353,7 @@ const collectReachableObjectOids = async (head, known = new Set(), dir = REPO_DI
         const oid = pending.pop();
         if (!oid || known.has(oid) || found.has(oid)) continue;
         found.add(oid);
+        await pause();
         const {commit} = await git.readCommit({fs, dir, oid});
         await visitTree(commit.tree);
         pending.push(...(commit.parent || []));
@@ -1350,7 +1390,9 @@ const zipCompressionFor = relPath => (
 
 const addCloudObjects = async (zip, fs, dir, oids) => {
     const cache = {};
+    const pause = createPause();
     for (const oid of oids) {
+        await pause();
         const path = `.git/objects/${oid.slice(0, 2)}/${oid.slice(2)}`;
         if (zip.file(path)) continue;
         const {type, object, format} = await git.readObject({fs, dir, oid, format: 'deflated', cache});
@@ -2186,6 +2228,8 @@ export {
     checkoutBranch,
     checkoutBranchAndRestore,
     listBranches,
+    isInHistory,
+    readLog,
     restoreCommitChanges,
     restoreProjectFromCurrentRef,
     resolveEditorMergeBinary,
