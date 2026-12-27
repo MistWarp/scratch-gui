@@ -1,6 +1,7 @@
 import md5 from 'js-md5';
 import {withProjectReplacement} from '../project-replacement.js';
 import {detachWorkspace} from '../workspace-state.js';
+import {confirmProjectSize, passApproval} from '../../modules/project-file';
 import {leaveProjectSource} from '../../modules/project-session';
 import {getActiveWorkspace, getScratchBlocks, onActiveWorkspace} from '../../modules/blocks-registry';
 import {local as localStore} from '../../modules/storage';
@@ -565,9 +566,13 @@ class CollabService extends Emitter {
         this._bridge.suspend();
         this.emit('project-sync-download-start', {});
         this._loads = this._loads.then(() => (active() ? this._loadProject(base, active) : null)).catch(error => {
-            if (!active()) return;
-            log.error('The live project could not be loaded', error);
+            if (error.declined ? this._session !== session : !active()) return;
+            if (!error.declined) log.error('The live project could not be loaded', error);
             this.emit('project-sync-download-error', {error, willRetry: false});
+            if (error.declined) {
+                this.disconnect();
+                return;
+            }
             this.emit('connection-failed', {error: error.message, code: 'SNAPSHOT_FAILED'});
             this.disconnect();
         });
@@ -587,7 +592,13 @@ class CollabService extends Emitter {
         this.emit('project-sync-apply-start');
         this._baseAssets = files;
         const editing = vm.editingTarget ? vm.editingTarget.id : null;
+        const session = this._session;
         const input = await zipBase(vm, base, files);
+        if (!active()) return;
+        passApproval(session, input);
+        await confirmProjectSize(input);
+        passApproval(input, session);
+        if (!active()) return;
         this._ownLoads++;
         try {
             const load = () => {

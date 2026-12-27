@@ -143,7 +143,7 @@ test('stops at trees that repeat each other', async () => {
         for (const [path, data] of objects) zip.file(path, data);
         zip.file('.git/HEAD', `${commit}\n`);
     });
-    await expect(readMwpProject(bomb)).rejects.toThrow('too many files');
+    await expect(readMwpProject(bomb)).rejects.toThrow('very large');
     await expect(readMwpProject(bomb, {signal: AbortSignal.abort()})).rejects.toThrow();
 }, 30000);
 
@@ -153,5 +153,19 @@ test('stops unpacking a file that is larger than it says it may be', async () =>
     zip.file('mwp.json', ' '.repeat(17 * 1024 * 1024));
     const bomb = await zip.generateAsync({type: 'arraybuffer', compression: 'DEFLATE'});
     expect(bomb.byteLength).toBeLessThan(100000);
-    await expect(loadMwp(bomb)).rejects.toThrow('expands beyond');
+    await expect(loadMwp(bomb)).rejects.toThrow('very large');
+});
+
+test('checks the project inside an old file as well', async () => {
+    const inner = new JSZip();
+    inner.file('project.json', '{"targets":[]}');
+    inner.file('large.wav', new Uint8Array(1000));
+    const sb3 = await inner.generateAsync({type: 'uint8array', compression: 'DEFLATE'});
+    const project = await editArchive(saved, zip => zip.file('project.sb3', sb3));
+    await expect(readMwpProject(project)).resolves.toHaveLength(sb3.length);
+    const view = new DataView(sb3.buffer, sb3.byteOffset, sb3.byteLength);
+    const entry = Buffer.from(sb3).lastIndexOf('PK\x01\x02', undefined, 'latin1');
+    view.setUint32(entry + 24, 0x7fffffff, true);
+    const large = await editArchive(saved, zip => zip.file('project.sb3', sb3));
+    await expect(readMwpProject(large)).rejects.toMatchObject({code: 'project_too_large'});
 });

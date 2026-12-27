@@ -1,8 +1,8 @@
-import {HISTORY_LIMIT_CODE} from './archive';
 import {
     createCommitList, createFolderSize, createPause, createTextLimit, createWorkLimit, historyDamaged, historyTooLarge,
-    measureEntries, type FolderSize, type ObjectCost
+    measureEntries, type FolderSize, type HistoryLimits, type ObjectCost
 } from './history-limits';
+import {isTooLarge} from './size-limits';
 
 const OBJECT_NAME = /^[0-9a-f]{40}$/;
 const MAX_TAGS = 8;
@@ -22,6 +22,7 @@ export type ReadStored = (oid: string) => Promise<StoredObject>;
 export interface HistoryOptions {
     keepIncomplete?: boolean;
     costOf?: (oid: string) => ObjectCost | null;
+    limits?: Partial<HistoryLimits>;
 }
 
 export interface HistoryReader {
@@ -30,9 +31,9 @@ export interface HistoryReader {
 }
 
 export const createHistoryReader = (
-    readStored: ReadStored, {keepIncomplete = false, costOf}: HistoryOptions = {}
+    readStored: ReadStored, {keepIncomplete = false, costOf, limits}: HistoryOptions = {}
 ): HistoryReader => {
-    const limit = createWorkLimit();
+    const limit = createWorkLimit(limits);
     const pause = createPause();
     const load = async (oid: string): Promise<StoredObject | null> => {
         if (!OBJECT_NAME.test(oid)) throw historyDamaged();
@@ -45,7 +46,7 @@ export const createHistoryReader = (
             return stored;
         } catch (error) {
             limit.after(cost);
-            if (keepIncomplete && (error as {code?: string}).code !== HISTORY_LIMIT_CODE) return null;
+            if (keepIncomplete && !isTooLarge(error)) return null;
             throw error;
         }
     };
@@ -78,8 +79,8 @@ export const createHistoryMeasure = (
     readStored: ReadStored, options: HistoryOptions = {}
 ): HistoryMeasure => {
     const reader = createHistoryReader(readStored, options);
-    const commits = createCommitList();
-    const countText = createTextLimit();
+    const commits = createCommitList(options.limits);
+    const countText = createTextLimit(options.limits);
     const files = new Map<string, Partial<FolderSize>>();
     const folders = new Map<string, FolderSize>();
     const open = new Set<string>();
@@ -102,12 +103,12 @@ export const createHistoryMeasure = (
         if (open.has(oid)) throw historyTooLarge();
         open.add(oid);
         const entries = await reader.read(oid, 'tree') ?? [];
-        const bytes = measureEntries(entries.map(({path}) => path), depth, openBytes);
+        const bytes = measureEntries(entries.map(({path}) => path), depth, openBytes, options.limits);
         const cost = options.costOf?.(oid);
         const folder = createFolderSize({
             peak: Math.max(bytes, cost?.peak ?? 0),
             work: Math.max(cost?.work ?? 0, cost?.stored ?? 0)
-        });
+        }, options.limits);
         for (const entry of entries) {
             folder.add(entry.path, entry.type === 'tree' ?
                 await measureFolder(entry.oid, depth + 1, openBytes + bytes) :

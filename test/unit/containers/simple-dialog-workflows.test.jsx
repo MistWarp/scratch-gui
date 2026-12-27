@@ -1,5 +1,7 @@
 import {SimpleDialogContainer} from '../../../src/containers/simple-dialog.jsx';
-import {openSimpleDialog} from '../../../src/reducers/modals';
+import modalsReducer, {
+    closeLoadingProject, closeModal, openSimpleDialog
+} from '../../../src/reducers/modals';
 
 const makeContainer = overrides => new SimpleDialogContainer({
     onRequestClose: jest.fn(),
@@ -56,5 +58,14 @@ describe('simple dialog workflows', () => {
         const second = openSimpleDialog({type: 'prompt'});
 
         expect(second.dialogConfig.dialogId).toBeGreaterThan(first.dialogConfig.dialogId);
+    });
+
+    test('keeps a message open when the loading screen closes', () => {
+        const opened = modalsReducer(undefined, openSimpleDialog({type: 'alert', message: 'Read me'}));
+        const loaded = modalsReducer(opened, closeLoadingProject());
+
+        expect(loaded.simpleDialog).toBe(true);
+        expect(loaded.simpleDialogConfig.message).toBe('Read me');
+        expect(modalsReducer(loaded, closeModal('simpleDialog')).simpleDialogConfig).toBeNull();
     });
 });

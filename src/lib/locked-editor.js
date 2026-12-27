@@ -70,6 +70,8 @@ const settleProject = async vm => {
 
 const pauseProject = vm => knownHost(vm)?.pause() || (() => {});
 
+const keepSizeAnswer = vm => knownHost(vm)?.keepSizeAnswer() || (() => {});
+
 const onceRefreshed = (vm, listener) => {
     const host = knownHost(vm);
     if (host?.getState().phase !== 'open') return;
@@ -137,6 +139,7 @@ export {
     isExtensionPreview,
     isLocked,
     isStayedInProjectError,
+    keepSizeAnswer,
     lockedEditor,
     lockedGuest,
     onFrameClosed,

@@ -40,6 +40,7 @@ import {
 } from '../git/project-history.js';
 import {buildSb3FromFractchTree} from '../git/fractch-tree.js';
 import {buildSb3FromCurrentRepo, importMwp, isMwpArchive} from '../git/mwp.js';
+import {approveSize, confirmProjectSize, passApproval} from '../../modules/project-file';
 import {
     getAuth as getRoturGitAuth,
     downloadArchive,
@@ -293,7 +294,7 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                 return;
             }
             this.props.onAbortProjectSwitch(this.previousProjectId);
-            this.props.onShowProjectSwitchError(error);
+            if (!error.declined) this.props.onShowProjectSwitchError(error);
         }
         async fetchProject (projectId, loadingState) {
             if (isProjectOperationActive(this.props.vm)) {
@@ -319,7 +320,7 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                         setRemoteProjectHistory(project);
                         if (!abort) return;
                         this.props.onAbortProjectSwitch(previousProjectId);
-                        if (error) this.props.onShowProjectSwitchError(error);
+                        if (error && !error.declined) this.props.onShowProjectSwitchError(error);
                     };
                 } catch (error) {
                     release();
@@ -364,7 +365,10 @@ const ProjectFetcherHOC = function (WrappedComponent) {
             let scratchOrigin = null;
             let openedFrom = null;
             if (lockedGuest() && !isExtensionPreview()) {
-                assetPromise = lockedGuest().project.then(({project, title}) => ({data: project, title}));
+                assetPromise = lockedGuest().project.then(({project, title}) => {
+                    approveSize(project);
+                    return {data: project, title};
+                });
             } else if (hashProjectId || platformProject) {
                 sourceProvidesHistory = true;
                 const id = hashProjectId || platformProject;
@@ -401,14 +405,17 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                 openedFrom = `link:${jsonUrl}`;
                 assetPromise = (hasBridge() ? bridgeFetch(jsonUrl) : fetchArrayBuffer(jsonUrl))
                     .then(async buffer => {
+                        await confirmProjectSize(buffer);
                         if (!(await isMwpArchive(buffer))) return {data: buffer};
                         return withHistoryWorkspace(async () => {
                             if (fetchGeneration !== this.fetchGeneration) return null;
                             rememberPlatformProject(null);
                             setRemoteProjectHistory(null);
                             const sb3 = await buildSb3FromCurrentRepo(await importMwp(buffer));
+                            const data = await sb3.arrayBuffer();
+                            passApproval(buffer, data);
                             return fetchGeneration === this.fetchGeneration ?
-                                {data: await sb3.arrayBuffer(), historyPrepared: true} :
+                                {data, historyPrepared: true} :
                                 null;
                         });
                     });

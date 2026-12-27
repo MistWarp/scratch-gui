@@ -9,6 +9,7 @@ import {lockedGuest} from '../../lib/locked-editor.js';
 import RoturSession from '../../containers/rotur-session.jsx';
 import RoturExtensionHost from '../../containers/rotur-extension-host.jsx';
 import MistWarpGameHost from '../../containers/mistwarp-game-host.jsx';
+import ProjectSizeQuestion from '../../containers/project-size-question.jsx';
 import SimpleDialog from '../../containers/simple-dialog.jsx';
 import PlayerRelayNotice from '../player-relay-notice/player-relay-notice.jsx';
 import CloudUnreachableNotice from '../cloud-unreachable-notice/cloud-unreachable-notice.jsx';
@@ -220,6 +221,7 @@ const GuiWindows = ({
                 <RoturLoginModal onRequestClose={onRequestCloseRoturLogin} />
             )}
             <SimpleDialog />
+            {!isEmbedded && <ProjectSizeQuestion />}
         </React.Fragment>
     );
 };

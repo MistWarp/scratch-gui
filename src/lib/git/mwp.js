@@ -31,8 +31,8 @@ import {
 } from './fractch-tree.js';
 import {metaFromSavedCloud} from '../../modules/cloud-server';
 import {
-    MAX_MWP_UNCOMPRESSED_BYTES, MWP_COMPACT_VERSION, MWP_FORMAT, MWP_MANIFEST, MWP_VERSION, HISTORY_LIMIT_CODE,
-    createHistoryCheck, isMwpArchive, loadMwp, readEntry, safeArchivePath
+    MAX_MWP_UNCOMPRESSED_BYTES, MWP_COMPACT_VERSION, MWP_FORMAT, MWP_MANIFEST, MWP_VERSION, NO_LIMITS,
+    createHistoryCheck, isMwpArchive, isTooLarge, loadMwp, openAnySize, readEntry, safeArchivePath
 } from '../../modules/project-file';
 import {buildWorktreeDelta, validBranchName} from '../../modules/project-history';
 import {getMistWarpAuthor} from '../rotur/identity.js';
@@ -90,8 +90,9 @@ const removeDiffDirectory = async (pfs, path) => {
     await pfs.rmdir(path);
 };
 
-const importMwp = async (input, destinationDir = REPO_DIR) => {
-    const {zip, manifest, paths, derived} = await loadMwp(input);
+const unpackMwp = async (input, destinationDir, anySize) => {
+    const {zip, manifest, paths, derived} = await loadMwp(input, {anySize});
+    const limits = anySize ? NO_LIMITS : {};
     const fs = getFs();
     const pfs = fs.promises;
     const staging = `${destinationDir}-import-${Date.now()}-${Math.random().toString(36)
@@ -100,8 +101,8 @@ const importMwp = async (input, destinationDir = REPO_DIR) => {
     let previousMoved = false;
     try {
         await pfs.mkdir(staging);
-        const history = createHistoryCheck();
-        let left = MAX_MWP_UNCOMPRESSED_BYTES;
+        const history = createHistoryCheck(limits);
+        let left = anySize ? Infinity : MAX_MWP_UNCOMPRESSED_BYTES;
         for (const path of paths) {
             if (path === MWP_MANIFEST) continue;
             // Compact archives materialize their worktree from Git after validation.
@@ -137,9 +138,9 @@ const importMwp = async (input, destinationDir = REPO_DIR) => {
         // manifest on top. That archive is complete once every ref resolves,
         // so only a bare delta without its base objects is rejected here.
         try {
-            await measureRepoHistory(staging, {costOf: history.costOf});
+            await measureRepoHistory(staging, {costOf: history.costOf, limits});
         } catch (error) {
-            if (manifest.delta && error.code !== HISTORY_LIMIT_CODE) {
+            if (manifest.delta && !isTooLarge(error)) {
                 throw new Error('A history delta must be combined with its base before importing');
             }
             throw error;
@@ -184,6 +185,10 @@ const importMwp = async (input, destinationDir = REPO_DIR) => {
     }
 };
 
+const importMwp = (input, destinationDir = REPO_DIR) => (
+    openAnySize(input, anySize => unpackMwp(input, destinationDir, anySize))
+);
+
 const checkoutMwpBranch = async branch => {
     if (!validBranchName(branch)) {
         throw new Error('Invalid MistWarp branch name');
@@ -196,14 +201,15 @@ const checkoutMwpBranch = async branch => {
     }
 };
 
-const attachMwpHistory = async (input, ref, requestedHead) => {
-    const {zip, manifest, paths} = await loadMwp(input);
+const addMwpHistory = async (input, ref, requestedHead, anySize) => {
+    const {zip, manifest, paths} = await loadMwp(input, {anySize});
+    const limits = anySize ? NO_LIMITS : {};
     const fs = getFs();
     const pfs = fs.promises;
     const objectPaths = paths.filter(path => path.startsWith('.git/objects/'));
-    const history = createHistoryCheck();
+    const history = createHistoryCheck(limits);
     const objects = new Map();
-    let left = MAX_MWP_UNCOMPRESSED_BYTES;
+    let left = anySize ? Infinity : MAX_MWP_UNCOMPRESSED_BYTES;
     for (const path of objectPaths) {
         const data = await readEntry(zip.files[path], left);
         left -= data.byteLength;
@@ -221,7 +227,7 @@ const attachMwpHistory = async (input, ref, requestedHead) => {
             await pfs.writeFile(destination, data);
             added.push(destination);
         }
-        await measureRepoHistory(REPO_DIR, {heads: [head], keepIncomplete: true, costOf: history.costOf});
+        await measureRepoHistory(REPO_DIR, {heads: [head], keepIncomplete: true, costOf: history.costOf, limits});
     } catch (error) {
         for (const destination of added) await pfs.unlink(destination);
         throw error;
@@ -230,6 +236,10 @@ const attachMwpHistory = async (input, ref, requestedHead) => {
     await git.writeRef({fs, dir: REPO_DIR, ref: `refs/heads/${ref}`, value: head, force: true});
     return manifest;
 };
+
+const attachMwpHistory = (input, ref, requestedHead) => (
+    openAnySize(input, anySize => addMwpHistory(input, ref, requestedHead, anySize))
+);
 
 const commitSummary = item => ({
     sha: item.oid,

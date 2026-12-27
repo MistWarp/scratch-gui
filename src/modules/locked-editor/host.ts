@@ -1,3 +1,4 @@
+import {approveSize, confirmProjectSize, isSizeApproved, passApproval} from '../project-file';
 import {
     EMPTY_GUEST_STATE, READY, readGuestMessage, sameState,
     type GuestState, type HostCommand, type HostMessage, type OpenMessage, type ProjectFiles, type RoturRequest,
@@ -66,6 +67,7 @@ export interface LockedEditorHost {
     onUnreadable: (ask: AskAboutOldCopy) => () => void;
     settle: () => Promise<void>;
     pause: () => () => void;
+    keepSizeAnswer: () => () => void;
     files: () => ProjectFiles | null;
     picture: () => string | null;
     release: () => Promise<() => void>;
@@ -107,6 +109,7 @@ export const createLockedEditorHost = ({
     let known: ProjectFiles = {};
     let picture: string | null = null;
     let copiedAt = 0;
+    let opened = {};
     let pauses = 0;
     let changedWhilePaused = false;
     let askAboutOldCopy: AskAboutOldCopy | null = null;
@@ -392,6 +395,13 @@ export const createLockedEditorHost = ({
         };
     };
 
+    const readLatest = async () => {
+        if (state.phase !== 'off') await refresh();
+        const latest = collected && await zip(collected);
+        if (latest) passApproval(opened, latest);
+        return latest;
+    };
+
     const release = async () => {
         const loadsBefore = loadsStarted;
         const letGo = () => {
@@ -401,8 +411,14 @@ export const createLockedEditorHost = ({
             stop({held: true});
             return letGo;
         }
-        if (state.phase !== 'off') await refresh();
-        const latest = collected && await zip(collected);
+        let latest = await readLatest();
+        if (latest && !isSizeApproved(opened)) {
+            await confirmProjectSize(latest);
+            if (isSizeApproved(latest) && loadsStarted === loadsBefore) {
+                approveSize(opened);
+                latest = await readLatest();
+            }
+        }
         if (state.phase === 'off' || loadsStarted !== loadsBefore) {
             setHeld(true);
             return letGo;
@@ -426,7 +442,9 @@ export const createLockedEditorHost = ({
     };
 
     let loads = 0;
-    vm.addLoadProjectInterceptor(async (_input, _options, next) => {
+    vm.addLoadProjectInterceptor(async (input, options, next) => {
+        if (!(options as {mwSameProject?: boolean} | null)?.mwSameProject) opened = {};
+        if (input && typeof input === 'object') passApproval(input, opened);
         loads++;
         loadsStarted++;
         stop({busy: true});
@@ -504,6 +522,12 @@ export const createLockedEditorHost = ({
         },
         settle,
         pause,
+        keepSizeAnswer: () => {
+            const kept = opened;
+            return () => {
+                opened = kept;
+            };
+        },
         files: () => collected,
         picture: () => (collected ? picture : null),
         release,
