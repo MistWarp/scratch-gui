@@ -134,15 +134,16 @@ export class PageRelay {
         const {bytes: view, id} = loose(value);
         if (typeof id !== 'string' || !ASSET_ID.test(id) || !ArrayBuffer.isView(view)) return;
         const {canEdit, files, keepFile, md5, onProblem, session} = this.options;
-        if (!canEdit() || files.ids.has(id)) return;
-        if (view.byteLength > LARGEST_FILE || files.size + view.byteLength > MOST_KEPT) {
+        if (!canEdit()) return;
+        const added = files.ids.has(id) ? 0 : view.byteLength;
+        if (view.byteLength > LARGEST_FILE || files.size + added > MOST_KEPT) {
             onProblem('file-too-large');
             return;
         }
         const bytes = new Uint8Array(view.buffer, view.byteOffset, view.byteLength).slice();
         if (md5(bytes) !== id.split('.')[0]) return;
         files.ids.add(id);
-        files.size += bytes.byteLength;
+        files.size += added;
         keepFile(id, bytes);
         session.assets.provide(id, bytes);
     }

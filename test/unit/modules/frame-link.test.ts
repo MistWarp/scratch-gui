@@ -177,6 +177,19 @@ describe('frame link', () => {
         expect(onDisconnect).toHaveBeenCalledTimes(1);
     });
 
+    test('a link that is put away while a frame connects again stays away', async () => {
+        const join = jest.fn(() => 'in');
+        const link = makeHost({join}, {onDisconnect: () => {
+            link.dispose();
+        }});
+        await createFrameGuest({name: 'test', page: guestPage()}).request('join');
+        const again = createFrameGuest({name: 'test', page: guestPage()});
+        again.request('join').catch(() => undefined);
+        await wait();
+        expect(link.isConnected()).toBe(false);
+        expect(join).toHaveBeenCalledTimes(1);
+    });
+
     test('gives up when nothing outside answers', async () => {
         jest.useFakeTimers();
         const guest = createFrameGuest({name: 'test', page: {parent: {postMessage: () => undefined}}});

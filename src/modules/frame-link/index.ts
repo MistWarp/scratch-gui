@@ -175,6 +175,7 @@ export const createFrameHost = ({
     let linked: LinkedFrame | null = null;
     let source: MessageEventSource | null = null;
     let timer: ReturnType<typeof setInterval> | undefined;
+    let isDisposed = false;
 
     const disconnect = () => {
         if (!peer) return;
@@ -210,6 +211,7 @@ export const createFrameHost = ({
         const current = frame();
         if (!port || event.data?.type !== name || !event.source || event.source !== current?.contentWindow) return;
         disconnect();
+        if (isDisposed) return;
         linked = current;
         linked.addEventListener('load', checkAnswer);
         ({source} = event);
@@ -229,6 +231,7 @@ export const createFrameHost = ({
             peer ? peer.request(type, value, transfer) : Promise.reject(closed())
         ),
         dispose: () => {
+            isDisposed = true;
             page.removeEventListener('message', onMessage as EventListener);
             disconnect();
         }

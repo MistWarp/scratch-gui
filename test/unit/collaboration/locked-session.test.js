@@ -328,6 +328,10 @@ test('files count once for the whole session, under their own name, and over the
     expect(files.size).toBe(1001);
     expect(kept.has(wrong.id)).toBe(false);
     expect(kept.get(tiny.id).buffer.byteLength).toBe(1);
+    kept.delete(tiny.id);
+    link.send('file', tiny);
+    await until(() => kept.has(tiny.id));
+    expect(files.size).toBe(1001);
     files.size = 400 * 1024 * 1024;
     link.send('file', png(new Uint8Array(1000).fill(2)));
     await until(() => page.problems.length);
