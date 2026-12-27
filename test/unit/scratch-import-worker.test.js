@@ -1,5 +1,7 @@
 /** @jest-environment node */
 
+import fs from 'fs';
+import {join} from 'path';
 import {IMPORT_AGENT, ImportAllowance, ImportDesk, importProject} from '../../workers/player-relay/src/imports.js';
 import {importKey, importTag, newSecret} from '../../workers/player-relay/src/pass.js';
 
@@ -8,6 +10,9 @@ const NOW = Date.UTC(2026, 0, 1);
 const RELAY = 'https://relay.example.net';
 const EDITOR = 'https://editor.mistwarp.org';
 const PERSON = '198.51.100.7';
+const [, DEPLOYED_ORIGINS] = fs.readFileSync(
+    join(__dirname, '../../workers/player-relay/wrangler.jsonc'), 'utf8'
+).match(/"IMPORT_ORIGINS": "([^"]+)"/);
 
 const memoryStore = () => {
     const days = new Map();
@@ -136,7 +141,7 @@ describe('importing a Scratch project', () => {
         });
         const response = await importProject(request, url, {
             SCRATCH_IMPORTS: 'true',
-            IMPORT_ORIGINS: `https://mistwarp.org,${EDITOR},*.scratch-gui.pages.dev`,
+            IMPORT_ORIGINS: DEPLOYED_ORIGINS,
             IMPORTS_PER_ADDRESS: {limit: () => Promise.resolve({success: withinLimit})},
             ...env
         }, {
@@ -174,7 +179,10 @@ describe('importing a Scratch project', () => {
 
     test.each([
         '', 'null', 'https://example.com', 'http://editor.mistwarp.org', 'https://editor.mistwarp.org.example.com',
-        'https://scratch-gui.pages.dev.example.com', 'https://a.b.scratch-gui.pages.dev', 'https://evilscratch-gui.pages.dev'
+        'https://scratch-gui.pages.dev.example.com', 'https://a.b.scratch-gui.pages.dev', 'https://evilscratch-gui.pages.dev',
+        'http://packager.mistwarp.org', 'https://packager.mistwarp.org.example.com', 'https://evil-packager.mistwarp.org',
+        'https://a.packager.mistwarp.org', 'https://packager.warp.mistium.com.example.com', 'https://warp.mistium.com',
+        'https://a.packager.warp.mistium.com', 'https://packager.mistwarp.org:8443'
     ])('refuses a page at %p', async origin => {
         const {status, headers} = await ask('123', {origin});
         expect(status).toBe(403);
@@ -182,8 +190,13 @@ describe('importing a Scratch project', () => {
         expect(sent).toHaveLength(0);
     });
 
-    test('allows preview builds', async () => {
-        expect((await ask('123', {origin: 'https://a-branch.scratch-gui.pages.dev'})).status).toBe(200);
+    test.each([
+        'https://mistwarp.org', EDITOR, 'https://packager.mistwarp.org', 'https://packager.warp.mistium.com',
+        'https://scratch-gui.pages.dev', 'https://a-branch.scratch-gui.pages.dev'
+    ])('answers a page at %p', async origin => {
+        const {status, headers} = await ask('123', {origin});
+        expect(status).toBe(200);
+        expect(headers.get('access-control-allow-origin')).toBe(origin);
     });
 
     test('ignores anything after the ID in the address', async () => {

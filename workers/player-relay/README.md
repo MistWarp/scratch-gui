@@ -27,7 +27,7 @@ Links in a stylesheet and module imports from a CDN keep the pass from when they
 
 ## Scratch imports
 
-An import takes a numeric project ID from the editor and asks only `api.scratch.mit.edu`. The project, its images and its sounds still come straight from Scratch. Answers are kept for up to a minute.
+An import takes a numeric project ID from the editor or the packager and asks only `api.scratch.mit.edu`. The project, its images and its sounds still come straight from Scratch. Answers are kept for up to a minute.
 
 Imports have their own limits and never use the player's daily total. `IMPORTS_PER_SECOND` applies to everyone together, `DAILY_IMPORTS` is the shared daily cap, and `DAILY_IMPORTS_PER_ADDRESS` is for one address. Imports that arrive together wait up to five seconds for their turn, and people who open the same project share one lookup. One address can have three lookups waiting at once.
 
