@@ -2,79 +2,48 @@ import PropTypes from 'prop-types';
 import React from 'react';
 import classNames from 'classnames';
 import {FormattedMessage} from 'react-intl';
-import UserAvatar from './user-avatar.jsx';
-import Avatar from '../mw-avatar/avatar.jsx';
 
 import styles from './author-info.css';
 
-const ActualAuthorInfo = ({
-    className,
-    imageUrl,
-    projectTitle,
-    // TODO: use userId to link to user's profile
-    userId, // eslint-disable-line no-unused-vars
-    username
-}) => (
-    <div
-        className={classNames(
-            className,
-            styles.authorInfo
-        )}
-    >
-        {imageUrl ? (
-            <UserAvatar
-                className={styles.avatar}
-                imageUrl={imageUrl}
-            />
-        ) : (
-            <Avatar
-                className={styles.avatar}
-                username={typeof username === 'string' ? username : ''}
-                size={32}
-            />
-        )}
-        <div className={styles.titleAuthor}>
-            <h1 className={styles.projectTitle}>
+const AuthorInfo = ({className, projectId, projectTitle, username}) => (
+    <div className={classNames(className, styles.authorInfo)}>
+        <h1 className={styles.projectTitle}>
+            <a
+                className={styles.link}
+                href={`https://scratch.mit.edu/projects/${projectId}/`}
+                target="_blank"
+                rel="noreferrer"
+            >
                 {projectTitle}
-            </h1>
-            <div>
-                <span className={styles.usernameLine}>
-                    <FormattedMessage
-                        defaultMessage="by {username}"
-                        description="Shows that a project was created by this user"
-                        id="gui.authorInfo.byUser"
-                        values={{
-                            username: <span className={styles.username}>{username}</span>
-                        }}
-                    />
-                </span>
-            </div>
-        </div>
+            </a>
+        </h1>
+        <span className={styles.usernameLine}>
+            <FormattedMessage
+                defaultMessage="by {username}"
+                description="Shows that a project was created by this user"
+                id="gui.authorInfo.byUser"
+                values={{
+                    username: (
+                        <a
+                            className={classNames(styles.link, styles.username)}
+                            href={`https://scratch.mit.edu/users/${encodeURIComponent(username)}/`}
+                            target="_blank"
+                            rel="noreferrer"
+                        >
+                            {username}
+                        </a>
+                    )
+                }}
+            />
+        </span>
     </div>
 );
 
-ActualAuthorInfo.propTypes = {
-    className: PropTypes.string,
-    imageUrl: PropTypes.string,
-    projectTitle: PropTypes.string,
-    userId: PropTypes.oneOfType([PropTypes.string, PropTypes.bool]),
-    username: PropTypes.oneOfType([PropTypes.string, PropTypes.bool])
-};
-
-const AuthorInfo = ({projectId, ...props}) => (
-    projectId ? (
-        <a
-            className={styles.link}
-            href={`https://scratch.mit.edu/projects/${projectId}`}
-            target="_blank"
-            rel="noreferrer"
-        >
-            <ActualAuthorInfo {...props} />
-        </a>
-    ) : <ActualAuthorInfo {...props} />
-);
 AuthorInfo.propTypes = {
-    projectId: PropTypes.string
+    className: PropTypes.string,
+    projectId: PropTypes.string.isRequired,
+    projectTitle: PropTypes.string,
+    username: PropTypes.string.isRequired
 };
 
 export default AuthorInfo;

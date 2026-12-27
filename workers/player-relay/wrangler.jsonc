@@ -26,6 +26,7 @@
     "IMPORT_ORIGINS": "https://mistwarp.org,https://editor.mistwarp.org,https://packager.mistwarp.org,https://packager.warp.mistium.com,https://scratch-gui.pages.dev,*.scratch-gui.pages.dev",
     "IMPORTS_PER_SECOND": "2",
     "DAILY_IMPORTS": "20000",
+    "DAILY_EMBED_IMPORTS": "12000",
     "DAILY_IMPORTS_PER_ADDRESS": "300"
   },
   "durable_objects": {
@@ -37,6 +38,6 @@
     {"name": "PER_PASS", "namespace_id": "4202", "simple": {"limit": 240, "period": 60}},
     {"name": "PER_ADDRESS", "namespace_id": "4203", "simple": {"limit": 300, "period": 60}},
     {"name": "SOCKETS_PER_ADDRESS", "namespace_id": "4205", "simple": {"limit": 20, "period": 60}},
-    {"name": "IMPORTS_PER_ADDRESS", "namespace_id": "4206", "simple": {"limit": 120, "period": 60}}
+    {"name": "IMPORTS_PER_ADDRESS", "namespace_id": "4206", "simple": {"limit": 240, "period": 60}}
   ]
 }

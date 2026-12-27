@@ -1,3 +1,5 @@
+import {projectSession} from '../modules/project-session';
+
 const SET_FRAMERATE = 'tw/SET_FRAMERATE';
 const SET_INTERPOLATION = 'tw/SET_INTERPOLATION';
 const SET_COMPILER_OPTIONS = 'tw/SET_COMPILER_OPTIONS';
@@ -7,13 +9,12 @@ const SET_CLOUD = 'tw/SET_CLOUD';
 const SET_HIGH_QUALITY_PEN = 'tw/SET_HIGH_QUALITY_PEN';
 const SET_WINDOW_FULLSCREEN = 'tw/SET_WINDOW_FULLSCREEN';
 const SET_DIMENSIONS = 'tw/SET_DIMENSIONS';
-const SET_AUTHOR = 'tw/SET_AUTHOR';
-const SET_DESCRIPTION = 'tw/SET_DESCRIPTION';
 const ADD_COMPILE_ERROR = 'tw/ADD_COMPILE_ERROR';
 const CLEAR_COMPILE_ERRORS = 'tw/CLEAR_COMPILE_ERRORS';
 const SET_FILE_HANDLE = 'tw/SET_FILE_HANDLE';
 const SET_USERNAME_INVALID = 'tw/SET_USERNAME_INVALID';
 const SET_HAS_CLOUD_VARIABLES = 'tw/SET_HAS_CLOUD_VARIABLES';
+const SET_SCRATCH_DETAILS = 'tw/SET_SCRATCH_DETAILS';
 const SET_CLOUD_HOST = 'tw/SET_CLOUD_HOST';
 const SET_CLOUD_UNREACHABLE = 'tw/SET_CLOUD_UNREACHABLE';
 const SET_PLATFORM_MISMATCH_DETAILS = 'tw/SET_PLATFORM_MISMATCH_DETAILS';
@@ -36,14 +37,6 @@ export const initialState = {
     },
     isWindowFullScreen: false,
     dimensions: [0, 0],
-    author: {
-        username: '',
-        thumbnail: ''
-    },
-    description: {
-        instructions: '',
-        credits: ''
-    },
     compileErrors: [],
     fileHandle: null,
     usernameInvalid: false,
@@ -54,7 +47,8 @@ export const initialState = {
         platform: null,
         callback: null
     },
-    projectError: null
+    projectError: null,
+    scratchDetails: null
 };
 
 const reducer = function (state, action) {
@@ -96,14 +90,6 @@ const reducer = function (state, action) {
         return Object.assign({}, state, {
             dimensions: action.dimensions
         });
-    case SET_AUTHOR:
-        return Object.assign({}, state, {
-            author: action.author
-        });
-    case SET_DESCRIPTION:
-        return Object.assign({}, state, {
-            description: action.description
-        });
     case ADD_COMPILE_ERROR:
         return Object.assign({}, state, {
             compileErrors: [
@@ -122,6 +108,10 @@ const reducer = function (state, action) {
     case SET_USERNAME_INVALID:
         return Object.assign({}, state, {
             usernameInvalid: action.usernameInvalid
+        });
+    case SET_SCRATCH_DETAILS:
+        return Object.assign({}, state, {
+            scratchDetails: action.details
         });
     case SET_HAS_CLOUD_VARIABLES:
         return Object.assign({}, state, {
@@ -214,20 +204,6 @@ const setDimensions = function (dimensions) {
     };
 };
 
-const setAuthor = function (author) {
-    return {
-        type: SET_AUTHOR,
-        author: author
-    };
-};
-
-const setDescription = function (description) {
-    return {
-        type: SET_DESCRIPTION,
-        description: description
-    };
-};
-
 const addCompileError = function (error) {
     return {
         type: ADD_COMPILE_ERROR,
@@ -253,6 +229,20 @@ const setUsernameInvalid = function (usernameInvalid) {
         type: SET_USERNAME_INVALID,
         usernameInvalid: usernameInvalid
     };
+};
+
+const setScratchDetails = function (details) {
+    return {
+        type: SET_SCRATCH_DETAILS,
+        details: details
+    };
+};
+
+const scratchDetailsOf = function (state) {
+    const {projectState, tw, vm} = state.scratchGui;
+    const details = tw.scratchDetails;
+    if (!details || details.projectId !== projectState.projectId) return null;
+    return projectSession(vm).openedFrom === `project:${details.projectId}` ? details : null;
 };
 
 const setHasCloudVariables = function (hasCloudVariables) {
@@ -303,13 +293,13 @@ export {
     setHighQualityPenState,
     setIsWindowFullScreen,
     setDimensions,
-    setAuthor,
-    setDescription,
     addCompileError,
     clearCompileErrors,
     setFileHandle,
     setUsernameInvalid,
     setHasCloudVariables,
+    setScratchDetails,
+    scratchDetailsOf,
     setCloudHost,
     setCloudUnreachable,
     setPlatformMismatchDetails,
