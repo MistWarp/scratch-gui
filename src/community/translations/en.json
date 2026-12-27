@@ -4440,5 +4440,7 @@
   "Start again": "Start again",
   "Show the blocks": "Show the blocks",
   "{name} was deleted by its author. Projects that use it keep working.": "{name} was deleted by its author. Projects that use it keep working.",
-  "Extension ID {id}": "Extension ID {id}"
+  "Extension ID {id}": "Extension ID {id}",
+  "It leaves the store with its banner and votes, and nobody can add it anymore. You can't undo this.": "It leaves the store with its banner and votes, and nobody can add it anymore. You can't undo this.",
+  "{count, plural, =0 {Its published code stays online, so nothing that loads it breaks.} one {# project uses it. Its published code stays online, so that project keeps working.} other {# projects use it. Its published code stays online, so they keep working.}}": "{count, plural, =0 {Its published code stays online, so nothing that loads it breaks.} one {# project uses it. Its published code stays online, so that project keeps working.} other {# projects use it. Its published code stays online, so they keep working.}}"
 }

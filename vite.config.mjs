@@ -267,7 +267,7 @@ const pagesAndAssets = (env, root, library, generatedInputs) => {
             if (/^(?:\d+\/)?(?:editor|fullscreen|embed)$/.test(filename)) {
                 filename = `${filename.split('/').pop()}.html`;
             } else if (/^\d+$/.test(filename)) filename = 'player.html';
-            else if (['addons', 'credits'].includes(filename)) filename += '.html';
+            else if (['addons', 'credits', 'extension-preview'].includes(filename)) filename += '.html';
             else if (!filename || !path.extname(filename) || /\/code\/(?:tree|blob)\//.test(filename)) {
                 filename = 'index.html';
             }
@@ -319,7 +319,7 @@ const pagesAndAssets = (env, root, library, generatedInputs) => {
                 local = local.replace(/\/$/, '');
                 if (/^(?:\d+\/)?(?:editor|fullscreen|embed)$/.test(local)) local = `${local.split('/').pop()}.html`;
                 else if (/^\d+$/.test(local)) local = 'player.html';
-                else if (['addons', 'credits'].includes(local)) local += '.html';
+                else if (['addons', 'credits', 'extension-preview'].includes(local)) local += '.html';
                 if (pages.has(local)) req.url = `${routeRoot}${local}${url.search}`;
                 next();
             });

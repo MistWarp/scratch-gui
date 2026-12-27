@@ -40,6 +40,8 @@ const Extension = () => {
     useEffect(() => {
         setDetails(null);
         setTrying('');
+    }, [id]);
+    useEffect(() => {
         load();
     }, [load, user && user.username]);
 

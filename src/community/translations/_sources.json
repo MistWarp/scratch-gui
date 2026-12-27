@@ -327,7 +327,7 @@
   "Code": [
     "src/community/components/AiDisclosureFields.jsx:13",
     "src/community/components/DiffView.jsx:19",
-    "src/community/components/extensions/ExtensionVersions.jsx:130",
+    "src/community/components/extensions/ExtensionVersions.jsx:132",
     "src/community/pages/ProjectCode.jsx:275"
   ],
   "Art": [
@@ -3743,7 +3743,7 @@
   ],
   "Source": [
     "src/community/components/ProjectFiles.jsx:327",
-    "src/community/pages/Extension.jsx:216"
+    "src/community/pages/Extension.jsx:218"
   ],
   "Loading file…": [
     "src/community/components/ProjectFiles.jsx:333"
@@ -5427,13 +5427,13 @@
   "{count, plural, one {# vote} other {# votes}}": [
     "src/community/components/extensions/ExtensionCard.jsx:38",
     "src/community/components/extensions/MyExtensions.jsx:98",
-    "src/community/pages/Extension.jsx:115"
+    "src/community/pages/Extension.jsx:117"
   ],
   "{count, plural, one {Used by # project} other {Used by # projects}}": [
     "src/community/components/extensions/ExtensionCard.jsx:44",
     "src/community/components/extensions/ExtensionVersions.jsx:97",
     "src/community/components/extensions/MyExtensions.jsx:100",
-    "src/community/pages/Extension.jsx:119"
+    "src/community/pages/Extension.jsx:121"
   ],
   "Edit {name}": [
     "src/community/components/extensions/ExtensionDetailsModal.jsx:46"
@@ -5518,10 +5518,10 @@
   "Delete {name}?": [
     "src/community/components/extensions/ExtensionOwnerMenu.jsx:115"
   ],
-  "Its page, banner, votes and versions go away, and nobody can add it anymore. You can't undo this.": [
+  "It leaves the store with its banner and votes, and nobody can add it anymore. You can't undo this.": [
     "src/community/components/extensions/ExtensionOwnerMenu.jsx:120"
   ],
-  "{count, plural, one {# project uses it. That project keeps working, so the code it uses stays online.} other {# projects use it. They keep working, so the code they use stays online.}}": [
+  "{count, plural, =0 {Its published code stays online, so nothing that loads it breaks.} one {# project uses it. Its published code stays online, so that project keeps working.} other {# projects use it. Its published code stays online, so they keep working.}}": [
     "src/community/components/extensions/ExtensionOwnerMenu.jsx:124"
   ],
   "Projects that use it": [
@@ -5540,25 +5540,25 @@
     "src/community/components/extensions/ExtensionVersions.jsx:63"
   ],
   "Showing above": [
-    "src/community/components/extensions/ExtensionVersions.jsx:116"
+    "src/community/components/extensions/ExtensionVersions.jsx:117"
   ],
   "Try": [
-    "src/community/components/extensions/ExtensionVersions.jsx:116"
+    "src/community/components/extensions/ExtensionVersions.jsx:117"
   ],
   "Code changes": [
-    "src/community/components/extensions/ExtensionVersions.jsx:125"
+    "src/community/components/extensions/ExtensionVersions.jsx:127"
   ],
   "Can now: {permissions}": [
-    "src/community/components/extensions/ExtensionVersions.jsx:138"
+    "src/community/components/extensions/ExtensionVersions.jsx:140"
   ],
   "No longer: {permissions}": [
-    "src/community/components/extensions/ExtensionVersions.jsx:139"
+    "src/community/components/extensions/ExtensionVersions.jsx:141"
   ],
   "Versions": [
-    "src/community/components/extensions/ExtensionVersions.jsx:176"
+    "src/community/components/extensions/ExtensionVersions.jsx:178"
   ],
   "Show all versions": [
-    "src/community/components/extensions/ExtensionVersions.jsx:198"
+    "src/community/components/extensions/ExtensionVersions.jsx:200"
   ],
   "MistWarp removed this extension.": [
     "src/community/components/extensions/MyExtensions.jsx:48"
@@ -5571,7 +5571,7 @@
   ],
   "Hidden from the store. Projects that use it keep working.": [
     "src/community/components/extensions/MyExtensions.jsx:51",
-    "src/community/pages/Extension.jsx:176"
+    "src/community/pages/Extension.jsx:178"
   ],
   "Version {version} is published.": [
     "src/community/components/extensions/MyExtensions.jsx:52"
@@ -5593,7 +5593,7 @@
   ],
   "New version": [
     "src/community/components/extensions/MyExtensions.jsx:113",
-    "src/community/pages/Extension.jsx:151"
+    "src/community/pages/Extension.jsx:153"
   ],
   "Withdraw": [
     "src/community/components/extensions/RemoveVersionButton.jsx:32",
@@ -7816,36 +7816,36 @@
     "src/community/pages/Spaces.jsx:401"
   ],
   "Loading extension…": [
-    "src/community/pages/Extension.jsx:73",
+    "src/community/pages/Extension.jsx:75",
     "src/community/pages/Extensions.jsx:110"
   ],
   "{name} was deleted by its author. Projects that use it keep working.": [
-    "src/community/pages/Extension.jsx:83"
+    "src/community/pages/Extension.jsx:85"
   ],
   "All extensions": [
-    "src/community/pages/Extension.jsx:104"
+    "src/community/pages/Extension.jsx:106"
   ],
   "Updated {date}": [
-    "src/community/pages/Extension.jsx:124",
+    "src/community/pages/Extension.jsx:126",
     "src/community/pages/Status.jsx:93"
   ],
   "Voted": [
-    "src/community/pages/Extension.jsx:162"
+    "src/community/pages/Extension.jsx:164"
   ],
   "Vote": [
-    "src/community/pages/Extension.jsx:162"
+    "src/community/pages/Extension.jsx:164"
   ],
   "Use in a new project": [
-    "src/community/pages/Extension.jsx:168"
+    "src/community/pages/Extension.jsx:170"
   ],
   "What it does": [
-    "src/community/pages/Extension.jsx:193"
+    "src/community/pages/Extension.jsx:195"
   ],
   "Extension ID {id}": [
-    "src/community/pages/Extension.jsx:210"
+    "src/community/pages/Extension.jsx:212"
   ],
   "What it can use": [
-    "src/community/pages/Extension.jsx:223"
+    "src/community/pages/Extension.jsx:225"
   ],
   "Most voted": [
     "src/community/pages/Extensions.jsx:21"

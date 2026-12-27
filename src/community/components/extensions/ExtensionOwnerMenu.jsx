@@ -117,11 +117,11 @@ const ExtensionOwnerMenu = ({extension, onChange, onDeleted, onError, size}) => 
                     onConfirm={remove}
                 >
                     <p>
-                        {communityText('Its page, banner, votes and versions go away, and nobody can add it anymore. You can\'t undo this.')}
+                        {communityText('It leaves the store with its banner and votes, and nobody can add it anymore. You can\'t undo this.')}
                     </p>
-                    {extension.projects ? (
+                    {extension.version ? (
                         <p>
-                            {communityText('{count, plural, one {# project uses it. That project keeps working, so the code it uses stays online.} other {# projects use it. They keep working, so the code they use stays online.}}', {count: extension.projects})}
+                            {communityText('{count, plural, =0 {Its published code stays online, so nothing that loads it breaks.} one {# project uses it. Its published code stays online, so that project keeps working.} other {# projects use it. Its published code stays online, so they keep working.}}', {count: extension.projects})}
                         </p>
                     ) : null}
                 </ConfirmModal>

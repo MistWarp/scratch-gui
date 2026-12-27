@@ -107,14 +107,16 @@ const Version = ({isCurrent, isTrying, onTry, previous, removal, version}) => {
                 <p className={styles.facts}>{facts.join(' · ')}</p>
                 {version.url ? (
                     <div className={styles.actions}>
-                        <Button
-                            disabled={isTrying}
-                            size="small"
-                            onClick={() => onTry(version.version)}
-                        >
-                            <Play aria-hidden="true" size={14} />
-                            {isTrying ? communityText('Showing above') : communityText('Try')}
-                        </Button>
+                        {version.status === 'published' ? (
+                            <Button
+                                disabled={isTrying}
+                                size="small"
+                                onClick={() => onTry(version.version)}
+                            >
+                                <Play aria-hidden="true" size={14} />
+                                {isTrying ? communityText('Showing above') : communityText('Try')}
+                            </Button>
+                        ) : null}
                         {previous ? (
                             <Button
                                 aria-expanded={showsCode}
@@ -180,7 +182,7 @@ const ExtensionVersions = ({current, extensionId, onRemoved, onTry, trying, vers
                         key={`${version.version}-${version.created}`}
                         isCurrent={version.version === current && version.status === 'published'}
                         isTrying={version.version === trying && Boolean(version.url)}
-                        previous={versions.slice(index + 1).find(({url}) => url)}
+                        previous={versions.slice(index + 1).find(({status}) => status === 'published')}
                         removal={onRemoved && canRemove(version, versions) ? (
                             <RemoveVersionButton
                                 extensionId={extensionId}

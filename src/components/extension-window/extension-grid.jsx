@@ -60,7 +60,10 @@ const ExtensionGrid = ({
                                     <button
                                         aria-label={intl.formatMessage(messages.addNamed, {name})}
                                         className={styles.cardAdd}
-                                        onClick={() => onAdd(item)}
+                                        onClick={() => {
+                                            document.getElementById(optionId(key)).focus({preventScroll: true});
+                                            onAdd(item);
+                                        }}
                                         title={intl.formatMessage(messages.add)}
                                         type="button"
                                     >
