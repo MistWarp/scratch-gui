@@ -13,7 +13,7 @@ jest.mock('@isomorphic-git/lightning-fs', () => class TestFs {
 });
 
 const {
-    computeCommitGraph, deleteRepo, getBranchLogs, git, getFs, readLog, REPO_DIR
+    computeCommitGraph, deleteRepo, getBranchLogs, git, getFs, isInHistory, readLog, REPO_DIR
 } = require('../../../src/lib/git/browser-git.js');
 
 const commit = (message, time, parent, ref) => {
@@ -152,4 +152,25 @@ test('a branch that cannot be found does not hide the others', async () => {
     const base = await commit('base', 1000, [], 'refs/heads/main');
     await getFs().promises.writeFile(`${REPO_DIR}/.git/packed-refs`, `${base} refs/headsx/odd\n`);
     await expect(listed()).resolves.toEqual([['main', ['base']]]);
+});
+
+test('a commit is in the history of its descendants only', async () => {
+    const base = await commit('base', 1000, [], 'refs/heads/main');
+    const left = await commit('left', 2000, [base], 'refs/heads/main');
+    const right = await commit('right', 3000, [base], 'refs/heads/other');
+    const merge = await commit('merge', 4000, [left, right], 'refs/heads/main');
+    await expect(isInHistory(right, merge)).resolves.toBe(true);
+    await expect(isInHistory(base, merge)).resolves.toBe(true);
+    await expect(isInHistory(merge, merge)).resolves.toBe(true);
+    await expect(isInHistory(left, right)).resolves.toBe(false);
+    await expect(isInHistory(merge, base)).resolves.toBe(false);
+});
+
+test('a shallow history still knows the commit it starts after', async () => {
+    const missing = 'a'.repeat(40);
+    const start = await commit('start', 1000, [missing], 'refs/heads/main');
+    const next = await commit('next', 2000, [start], 'refs/heads/main');
+    await getFs().promises.writeFile(`${REPO_DIR}/.git/shallow`, `${start}\n`);
+    await expect(isInHistory(missing, next)).resolves.toBe(true);
+    await expect(isInHistory('b'.repeat(40), next)).resolves.toBe(false);
 });

@@ -15,6 +15,7 @@ import {
     getRepoChanges,
     git,
     initRepo,
+    isInHistory,
     readLog,
     measureRepoHistory,
     readWorktreeFile,
@@ -510,7 +511,7 @@ const prepareMwp = async (options = {}) => {
         }
         if (remoteHead && current === branch) {
             const oid = await git.resolveRef({fs, dir: REPO_DIR, ref: 'HEAD'});
-            if (oid !== remoteHead && !await git.isDescendent({fs, dir: REPO_DIR, oid, ancestor: remoteHead})) {
+            if (!await isInHistory(remoteHead, oid)) {
                 throw Object.assign(new Error('This branch is missing saved commits.'), {code: 'history_diverged'});
             }
         }

@@ -555,7 +555,7 @@ const insertSorted = (list, item, compare) => {
 const timeOf = person => person?.timestamp || 0;
 const oldestFirst = (a, b) => timeOf(a.commit.committer) - timeOf(b.commit.committer);
 
-const createCommitLog = async (dir = REPO_DIR) => {
+const createCommitReader = async dir => {
     const fs = getFs();
     const shallow = new Set(String(
         await fs.promises.readFile(`${dir}/.git/shallow`, 'utf8').catch(() => '')
@@ -571,6 +571,11 @@ const createCommitLog = async (dir = REPO_DIR) => {
         }
         return known.get(oid);
     };
+    return {pause, readCommit, parentsOf: ({oid, commit}) => (shallow.has(oid) ? [] : commit.parent)};
+};
+
+const createCommitLog = async (dir = REPO_DIR) => {
+    const {pause, readCommit, parentsOf} = await createCommitReader(dir);
     return async (head, depth) => {
         const tips = [await readCommit(head)];
         const listed = new Set([tips[0].oid]);
@@ -580,7 +585,7 @@ const createCommitLog = async (dir = REPO_DIR) => {
             const next = tips.pop();
             commits.push(next);
             if (commits.length >= depth) break;
-            for (const oid of shallow.has(next.oid) ? [] : next.commit.parent) {
+            for (const oid of parentsOf(next)) {
                 if (listed.has(oid)) continue;
                 listed.add(oid);
                 insertSorted(tips, await readCommit(oid), oldestFirst);
@@ -594,6 +599,18 @@ const createCommitLog = async (dir = REPO_DIR) => {
 const readLog = async ({dir = REPO_DIR, ref = 'HEAD', depth}) => {
     const log = await createCommitLog(dir);
     return log(await git.resolveRef({fs: getFs(), dir, ref}), depth);
+};
+
+const isInHistory = async (ancestor, head) => {
+    const {readCommit, parentsOf} = await createCommitReader(REPO_DIR);
+    if (head === ancestor) return true;
+    const listed = new Set([head]);
+    for (const oid of listed) {
+        const found = await readCommit(oid);
+        if (found.commit.parent.includes(ancestor)) return true;
+        for (const parent of parentsOf(found)) listed.add(parent);
+    }
+    return false;
 };
 
 const getBranchLogs = async ({depth = 50} = {}) => {
@@ -1102,7 +1119,7 @@ const deleteBranch = async ref => {
         for (const name of branches) {
             if (name === ref) continue;
             const oid = await tip(name);
-            if (oid === ancestor || await git.isDescendent({fs, dir: REPO_DIR, oid, ancestor})) {
+            if (await isInHistory(ancestor, oid)) {
                 merged = true;
                 break;
             }
@@ -1373,7 +1390,9 @@ const zipCompressionFor = relPath => (
 
 const addCloudObjects = async (zip, fs, dir, oids) => {
     const cache = {};
+    const pause = createPause();
     for (const oid of oids) {
+        await pause();
         const path = `.git/objects/${oid.slice(0, 2)}/${oid.slice(2)}`;
         if (zip.file(path)) continue;
         const {type, object, format} = await git.readObject({fs, dir, oid, format: 'deflated', cache});
@@ -2209,6 +2228,7 @@ export {
     checkoutBranch,
     checkoutBranchAndRestore,
     listBranches,
+    isInHistory,
     readLog,
     restoreCommitChanges,
     restoreProjectFromCurrentRef,
