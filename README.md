@@ -48,6 +48,10 @@ These scripts pass flags to `scripts/build.mjs` instead of setting environment v
 
 Production runs on Cloudflare Pages, which builds `develop` with `MW_COMMUNITY=true`, updates the engine forks to their latest `develop`, and adds the docs site under `/docs`. Its build command is `node scripts/cloudflare-build.mjs`. That script installs once with the forks already updated and skips their build scripts, since the site compiles the forks from source, then fetches the micro:bit HEX file with `pnpm run setup:microbit`. It downloads `/docs` from the archive that the MistWarp/docs deployment publishes, and builds the docs from source only when that archive is behind docs `master`.
 
+`/package` works the same way. Every deployment publishes its packager build with a fingerprint of the MistWarp/packager commit and the files here that the packager compiles. `scripts/build-packager.mjs` downloads the build from the branch's last preview or from production when the fingerprint matches, and compiles it otherwise.
+
+Cloudflare builds one deployment at a time for the whole account, so its project settings skip pushes that cannot change the site: `pr-assets/*` branches, and commits that only touch `test`, `docs`, `.github`, `.githooks`, `collab-server`, `workers` or the Markdown files in the root. If the site starts to read one of those folders, take it off that list.
+
 ## Check your changes
 
 Before pushing, run:
@@ -110,6 +114,7 @@ Set these in `.env` or in the shell.
 | `MW_BUILD_DOCS` | Clones and builds MistWarp/docs into `/docs`. A built sibling `../docs/build` is copied in instead when it exists. |
 | `MW_PINNED_FORKS` | On Cloudflare Pages, keeps the fork pins from `package.json` instead of updating them. |
 | `MW_DOCS_ORIGIN` | Docs deployment that Cloudflare Pages builds download `/docs` from. Defaults to `https://docs.warp.mistium.com`. |
+| `MW_PACKAGER_ORIGIN` | Site that deploy builds download a matching `/package` build from. Defaults to `https://mistwarp.org`. |
 | `MW_STATUS_URL` | Status service used by the community status page. Defaults to `https://status.warp.mistium.com`. |
 | `MW_API_BASE` | MistWarp API for the community site, project embeds and Rotur thumbnails. Defaults to `https://api.mistwarp.org/v1`. |
 | `MW_COLLAB_SERVER` | Live collaboration server. Defaults to `https://collab.mistwarp.org`. Run your own copy with `npx wrangler dev` in `collab-server`. |
