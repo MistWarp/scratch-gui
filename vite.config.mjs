@@ -12,6 +12,7 @@ import postcssImport from 'postcss-import';
 import postcssVars from 'postcss-simple-vars';
 import autoprefixer from 'autoprefixer';
 // Runtime URLs and development cache policy come from the same GUI build plugin.
+import {unpackagePage} from './scripts/unpackage-page.mjs';
 import {minifyScript, packagerRuntime} from './scripts/vite-packager.mjs';
 import {APP_NAME} from './src/lib/constants/brand.js';
 import {writeEditorLocales} from './scripts/vite-locales.mjs';
@@ -359,6 +360,9 @@ const pagesAndAssets = (env, root, library, generatedInputs) => {
             const packager = absolute(env.MW_PACKAGER_BUILD || '../packager/dist');
             if (!library && fs.existsSync(packager)) {
                 fs.cpSync(packager, path.join(out, 'package'), {recursive: true});
+                fs.mkdirSync(path.join(out, 'unpackage'), {recursive: true});
+                fs.writeFileSync(path.join(out, 'unpackage/index.html'),
+                    unpackagePage(fs.readFileSync(path.join(packager, 'index.html'), 'utf8')));
             }
             if (library) {
                 fs.mkdirSync(path.join(out, 'libraries'), {recursive: true});

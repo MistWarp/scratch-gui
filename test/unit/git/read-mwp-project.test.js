@@ -1,0 +1,112 @@
+import JSZip from '@turbowarp/jszip';
+
+jest.mock('@isomorphic-git/lightning-fs', () => class TestFs {
+    constructor () {
+        const fs = require('fs');
+        const os = require('os');
+        const path = require('path');
+        this.root = fs.mkdtempSync(path.join(os.tmpdir(), 'mistwarp-read-test-'));
+        this.promises = {};
+        for (const method of ['stat', 'lstat', 'readFile', 'writeFile', 'mkdir', 'rmdir', 'readdir', 'unlink', 'chmod', 'readlink']) {
+            this.promises[method] = async (name, ...args) => fs.promises[method](path.join(this.root, name), ...args);
+        }
+        this.promises.symlink = async (target, name) => fs.promises.symlink(target, path.join(this.root, name));
+        this.promises.rename = (from, to) => fs.promises.rename(path.join(this.root, from), path.join(this.root, to));
+    }
+});
+jest.mock('../../../src/lib/rotur/identity.js', () => ({getMistWarpAuthor: jest.fn()}));
+
+const {git, getFs, REPO_DIR, deleteRepo} = require('../../../src/lib/git/browser-git.js');
+const {createMwp} = require('../../../src/lib/git/mwp.js');
+const {readMwpProject} = require('../../../src/modules/project-file');
+
+const bytes = blob => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsArrayBuffer(blob);
+});
+const files = {
+    'project.json': JSON.stringify({
+        targets: [{
+            isStage: true,
+            name: 'Stage',
+            variables: {score: ['score', 42]},
+            lists: {},
+            broadcasts: {},
+            blocks: {},
+            comments: {},
+            currentCostume: 0,
+            costumes: [],
+            sounds: [],
+            volume: 100
+        }],
+        monitors: [],
+        extensions: [],
+        meta: {semver: '3.0.0', vm: '0.2.0', agent: 'test'}
+    })
+};
+const projectIn = async input => {
+    const zip = await JSZip.loadAsync(await readMwpProject(input));
+    return JSON.parse(await zip.file('project.json').async('text'));
+};
+const editArchive = async (input, edit) => {
+    const zip = await JSZip.loadAsync(input);
+    const manifest = JSON.parse(await zip.file('mwp.json').async('text'));
+    edit(zip, manifest);
+    zip.file('mwp.json', JSON.stringify(manifest));
+    return zip.generateAsync({type: 'arraybuffer'});
+};
+const id = 'abcdefghij0123456789';
+
+let saved;
+let head;
+beforeEach(async () => {
+    await deleteRepo();
+    saved = await bytes((await createMwp({
+        sb3Files: files, commitChanges: false, compact: true, savedCloud: {server: 'mistwarp', id}
+    })).blob);
+    head = await git.resolveRef({fs: getFs(), dir: REPO_DIR, ref: 'HEAD'});
+});
+afterAll(() => require('fs').rmSync(getFs().root, {recursive: true, force: true}));
+
+test('reads a project saved to the computer with its cloud identity', async () => {
+    const project = await projectIn(saved);
+    expect(project.targets[0].variables.score).toEqual(['score', 42]);
+    expect(project.meta).toMatchObject({cloudServer: 'mistwarp', cloudId: id});
+});
+
+test('leaves the project open in the editor alone', async () => {
+    await getFs().promises.writeFile(`${REPO_DIR}/open.txt`, 'mine');
+    await readMwpProject(saved);
+    expect(await getFs().promises.readFile(`${REPO_DIR}/open.txt`, 'utf8')).toBe('mine');
+    expect(await git.resolveRef({fs: getFs(), dir: REPO_DIR, ref: 'HEAD'})).toBe(head);
+});
+
+test('reads the last commit when the file holds only history', async () => {
+    const full = await bytes((await createMwp({sb3Files: files, commitChanges: false})).blob);
+    const historyOnly = await editArchive(full, (zip, manifest) => {
+        manifest.worktree = false;
+        for (const path of Object.keys(zip.files)) {
+            if (path !== 'mwp.json' && !path.startsWith('.git/')) zip.remove(path);
+        }
+    });
+    expect((await projectIn(historyOnly)).targets[0].variables.score).toEqual(['score', 42]);
+});
+
+test('reads a zipped project folder', async () => {
+    const folder = await editArchive(saved, zip => {
+        for (const path of Object.keys(zip.files)) if (path.startsWith('.git')) zip.remove(path);
+    });
+    const zip = await JSZip.loadAsync(folder);
+    zip.remove('mwp.json');
+    const project = await projectIn(await zip.generateAsync({type: 'arraybuffer'}));
+    expect(project.targets[0].name).toBe('Stage');
+});
+
+test.each([
+    ['an unknown version', (zip, manifest) => Object.assign(manifest, {version: 99}), 'Unsupported'],
+    ['a path outside the project', zip => zip.file('..\\evil.txt', 'x'), 'Unsafe']
+])('refuses %s', async (name, edit, message) => {
+    await expect(readMwpProject(await editArchive(saved, edit))).rejects.toThrow(message);
+});

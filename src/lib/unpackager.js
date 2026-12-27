@@ -1,5 +1,18 @@
 import JSZip from '@turbowarp/jszip';
 
+const SCRATCH3_ASSET = /^[a-f0-9]{32}\.[a-z0-9]{3}$/i;
+const SCRATCH2_ASSET = /^[0-9]+\.[a-z0-9]{3}$/i;
+
+class UnpackageError extends Error {
+    constructor (code, message) {
+        super(message);
+        this.name = 'UnpackageError';
+        this.code = code;
+    }
+}
+
+const isProjectEntry = name => name === 'project.json' || SCRATCH3_ASSET.test(name) || SCRATCH2_ASSET.test(name);
+
 const unzipOrNull = async binaryData => {
     try {
         return await JSZip.loadAsync(binaryData);
@@ -236,16 +249,13 @@ const unpackage = async blob => {
             let sb3Assets = 0;
             let sb2Assets = 0;
 
-            for (const path of Object.keys(innerZip.files)) {
-                if (path === 'project.json') {
-                    // do nothing
-                } else if (/^[a-f0-9]{32}\.[a-z0-9]{3}$/i.test(path)) {
-                    sb3Assets++;
-                } else if (/^[0-9]+\.[a-z0-9]{3}$/i.test(path)) {
-                    sb2Assets++;
-                } else {
-                    innerZip.remove(path);
-                }
+            for (const fullPath of Object.keys(innerZip.files)) {
+                if (!fullPath.startsWith(innerZip.root)) continue;
+                const path = fullPath.slice(innerZip.root.length);
+                if (!path) continue;
+                if (!isProjectEntry(path)) innerZip.remove(path);
+                else if (SCRATCH3_ASSET.test(path)) sb3Assets++;
+                else if (SCRATCH2_ASSET.test(path)) sb2Assets++;
             }
 
             const type = sb2Assets > 0 && sb3Assets === 0 ? 'sb2' : 'sb3';
@@ -265,7 +275,7 @@ const unpackage = async blob => {
             return unpackageBinaryBlob(projectData);
         }
 
-        throw new Error('Input was a zip but we could not find a project.');
+        throw new UnpackageError('no-project-in-zip', 'Input was a zip but we could not find a project.');
     }
 
     const text = await readAsText(blob);
@@ -320,7 +330,7 @@ const unpackage = async blob => {
         for (const name of Object.keys(htmlifierAssets)) {
             const nameInZip = name === 'project' ? 'project.json' : name;
             const dataURI = htmlifierAssets[name];
-            newZip.file(nameInZip, decodeDataURI(dataURI));
+            if (isProjectEntry(nameInZip)) newZip.file(nameInZip, decodeDataURI(dataURI));
         }
 
         return {
@@ -337,7 +347,7 @@ const unpackage = async blob => {
         const newZip = new JSZip();
         newZip.file('project.json', projectJSON);
         for (const name of Object.keys(assetsJSON)) {
-            newZip.file(name, decodeDataURI(assetsJSON[name]));
+            if (isProjectEntry(name)) newZip.file(name, decodeDataURI(assetsJSON[name]));
         }
 
         return {
@@ -347,7 +357,8 @@ const unpackage = async blob => {
     }
 
     if (text.includes('<script src="script.js"></script>')) {
-        throw new Error('It looks like the project was packaged as a zip, but only the HTML file was provided.');
+        throw new UnpackageError('zip-needed',
+            'It looks like the project was packaged as a zip, but only the HTML file was provided.');
     }
 
     if (
@@ -358,10 +369,11 @@ const unpackage = async blob => {
     text.includes('<div class="sc-monitor-overlay"')
     ) {
         // eslint-disable-next-line max-len
-        throw new Error('It looks like you saved the HTML after the project loads. This does not work as the project data is removed from the HTML as the project loads to save memory.');
+        throw new UnpackageError('saved-while-running', 'It looks like you saved the HTML after the project loads. This does not work as the project data is removed from the HTML as the project loads to save memory.');
     }
 
-    throw new Error('Input was not a zip and we could not find project.');
+    throw new UnpackageError('no-project', 'Input was not a zip and we could not find project.');
 };
 
+export {UnpackageError};
 export default unpackage;
