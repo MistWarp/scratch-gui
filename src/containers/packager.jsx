@@ -15,9 +15,18 @@ import serialize from '../packager/settings/serialize';
 import {recursivelySerializeBlobs, recursivelyDeserializeBlobs} from '../packager/settings/blob-serializer';
 import downloadURL from '../packager/settings/download-url';
 import {APP_NAME} from '../lib/constants/brand';
+import {getRememberedPlatformProjectState} from '../lib/community/publish';
+import {
+    MISTWARP_CLOUD_HOST, TURBOWARP_CLOUD_HOST, cloudHostFor, packagedCloud, packagedCloudId,
+    packagerSettingsKey, projectCloudId, projectCloudServer
+} from '../modules/cloud-server';
 import {local} from '../modules/storage';
 
 const sessionOptions = new Map();
+const SETTINGS_VERSION = 2;
+const AUTOMATIC_ID = /^(?:editor|p4|packaged)-/;
+const BUILT_IN_HOSTS = [MISTWARP_CLOUD_HOST, TURBOWARP_CLOUD_HOST];
+const TITLE_OPTIONS = ['windowTitle', 'packageName'];
 const tabs = ['Export', 'Runtime', 'Appearance', 'Advanced'];
 
 class PackagerWindow extends React.Component {
@@ -32,12 +41,19 @@ class PackagerWindow extends React.Component {
         this.defaults.custom.csp = "default-src * 'self' 'unsafe-inline' 'unsafe-eval' data: blob:";
         this.cloudVariables = this.projectData.project.analysis.stageVariables.filter(v => v.isCloud).map(v => v.name);
         for (const variable of this.cloudVariables) this.defaults.cloudVariables.custom[variable] = 'ws';
-        this.settingsKey = `PackagerOptions.${this.projectData.uniqueId}`;
+        const project = getRememberedPlatformProjectState();
+        const server = project?.cloudServer || projectCloudServer(props.vm);
+        const saved = this.readSettings(project, server);
+        this.cloudId = local.readString(this.cloudIdKey) || projectCloudId(props.vm);
+        this.cloud = packagedCloud({
+            server,
+            project,
+            cloudId: this.cloudId
+        });
+        this.defaults.cloudVariables.cloudHost = cloudHostFor(server, this.cloud.site ?? '');
+        this.defaults.cloudVariables.projectId = this.cloud.initial;
         let options = deepClone(this.defaults);
-        try {
-            const saved = sessionOptions.get(this.settingsKey) || JSON.parse(local.readString(this.settingsKey));
-            if (saved) options = merge(deepClone(saved), options);
-        } catch (e) { /* Unavailable or invalid storage should not prevent exporting. */ }
+        if (saved) options = merge(saved, options);
         options.extensions = options.extensions.map(item => (typeof item === 'string' ? item : item.url || ''));
         this.state = {options, tab: 'Export', progress: null, error: null, result: null, previewHTML: null};
         this.options = options;
@@ -54,6 +70,53 @@ class PackagerWindow extends React.Component {
         if (this.state.result) URL.revokeObjectURL(this.state.result.url);
     }
 
+    readSettings (project, server) {
+        const {uniqueId} = this.projectData;
+        const cloudId = projectCloudId(this.props.vm);
+        const newId = server === 'mistwarp' && `new-${cloudId}`;
+        const key = project?.id ? `project-${project.id}` : newId || uniqueId;
+        this.settingsKey = packagerSettingsKey(key);
+        this.cloudIdKey = `PackagerCloudId.${key}`;
+        const own = this.readSaved(this.settingsKey);
+        if (own?.version) return own;
+        const earlier = (own?.earlierCloudId !== cloudId && own) ||
+            (key !== (newId || uniqueId) && this.readSaved(packagerSettingsKey(newId || uniqueId))) || own;
+        const earlierCloudId = own?.earlierCloudId || (!own && newId && cloudId);
+        return earlier ? this.withEarlierCloudId(earlier, earlierCloudId) : null;
+    }
+
+    readSaved (key) {
+        const session = sessionOptions.get(key);
+        if (!session) {
+            try {
+                return JSON.parse(local.readString(key));
+            } catch (e) {
+                return null;
+            }
+        }
+        const {options, defaults} = session;
+        const saved = deepClone(options);
+        const forgetUnchanged = (from, original, names) => {
+            for (const name of names) if (from[name] === original[name]) delete from[name];
+        };
+        forgetUnchanged(saved, defaults, ['projectId']);
+        forgetUnchanged(saved.app, defaults.app, TITLE_OPTIONS);
+        forgetUnchanged(saved.cloudVariables, defaults.cloudVariables, ['cloudHost', 'projectId']);
+        return {...saved, version: SETTINGS_VERSION};
+    }
+
+    withEarlierCloudId (saved, earlierCloudId) {
+        const {projectId: choice, ...cloudVariables} = saved.cloudVariables || {};
+        const usesOwnId = saved.projectId && saved.projectId !== this.defaults.projectId && !choice;
+        const hasChosenHost = Boolean(cloudVariables.cloudHost);
+        if (usesOwnId || (hasChosenHost && !earlierCloudId)) {
+            cloudVariables.projectId = '';
+        } else if (hasChosenHost) {
+            cloudVariables.projectId = packagedCloudId(earlierCloudId);
+        }
+        return {...saved, cloudVariables};
+    }
+
     cancel = () => {
         if (this.operation) this.operation.abort();
         this.operation = null;
@@ -65,11 +128,18 @@ class PackagerWindow extends React.Component {
         const previous = this.state;
         const options = deepClone(this.options);
         edit(options);
+        if (options.projectId !== this.options.projectId &&
+            options.cloudVariables.projectId === this.options.cloudVariables.projectId) {
+            options.cloudVariables.projectId = options.projectId === this.defaults.projectId ?
+                this.defaults.cloudVariables.projectId : '';
+        }
         this.options = options;
         if (previous.result) URL.revokeObjectURL(previous.result.url);
-        sessionOptions.set(this.settingsKey, options);
+        sessionOptions.set(this.settingsKey, {options, defaults: this.defaults});
         try {
-            local.writeJSON(this.settingsKey, serialize(options, this.defaults));
+            local.writeJSON(this.settingsKey, {
+                ...serialize(options, this.defaults), version: SETTINGS_VERSION
+            });
         } catch (e) { /* Keep the settings in memory if persistent storage is full. */ }
         this.setState({options, result: null, error: null});
     };
@@ -127,7 +197,11 @@ class PackagerWindow extends React.Component {
             if (this.state.result) URL.revokeObjectURL(this.state.result.url);
             this.setState({result: {...result, url}, previewHTML, progress: null});
             this.operation = null;
-            if (!preview) downloadURL(result.filename, url);
+            if (preview) return;
+            if (options.cloudVariables.projectId === this.cloud.separate) {
+                local.writeString(this.cloudIdKey, this.cloudId);
+            }
+            downloadURL(result.filename, url);
         } catch (error) {
             if (!this.disposed && this.operation === operation) {
                 this.operation = null;
@@ -152,7 +226,9 @@ class PackagerWindow extends React.Component {
         if (!file) return;
         try {
             const parsed = JSON.parse(await file.text());
+            const usesAutomaticId = Boolean(parsed.cloudVariables?.projectId);
             const options = merge(recursivelyDeserializeBlobs(parsed), deepClone(this.defaults));
+            this.keepOwnCloudId(options, usesAutomaticId);
             if (this.disposed) return;
             if (Packager.usesUnsafeOptions(options)) {
                 const translate = getTranslator(this.props.locale);
@@ -168,6 +244,19 @@ class PackagerWindow extends React.Component {
         }
     };
 
+    keepOwnCloudId (imported, usesAutomaticId) {
+        const {cloudVariables} = imported;
+        if (!usesAutomaticId && !AUTOMATIC_ID.test(imported.projectId)) {
+            cloudVariables.projectId = '';
+            return;
+        }
+        imported.projectId = this.options.projectId;
+        cloudVariables.projectId = this.options.cloudVariables.projectId;
+        if (BUILT_IN_HOSTS.includes(cloudVariables.cloudHost)) {
+            cloudVariables.cloudHost = this.options.cloudVariables.cloudHost;
+        }
+    }
+
     render () {
         const {projectTitle, locale, onClose} = this.props;
         const {options, tab, progress, error, result, previewHTML} = this.state;
@@ -178,6 +267,7 @@ class PackagerWindow extends React.Component {
             translate,
             projectData: this.projectData,
             cloudVariables: this.cloudVariables,
+            cloud: this.cloud,
             hasSettingsStoredInProject: this.projectData.project.analysis.stageComments
                 .some(text => text.split('\n').some(line => line.endsWith(' // _twconfig_'))),
             otherEnvironmentsInitiallyOpen: this.otherEnvironmentsInitiallyOpen,

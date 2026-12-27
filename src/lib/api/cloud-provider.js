@@ -25,6 +25,7 @@ class CloudProvider {
         this.username = anonymizeUsername(username);
         this.projectId = projectId;
         this.cloudHost = cloudHost;
+        this.onConnectionChange = () => {};
 
         this.connectionAttempts = 0;
 
@@ -89,6 +90,7 @@ class CloudProvider {
         // Reset connection attempts to 1 to make sure any subsequent reconnects
         // use connectionAttempts=1 to calculate timeout
         this.connectionAttempts = 1;
+        this.onConnectionChange(true);
         this.writeToServer('handshake');
         log.info(`Successfully connected to clouddata server.`);
 
@@ -119,6 +121,7 @@ class CloudProvider {
             return;
         }
         log.info(`Closed connection to websocket`);
+        this.onConnectionChange(false);
         const randomizedTimeout = this.randomizeDuration(this.exponentialTimeout());
         this.setTimeout(this.openConnection.bind(this), randomizedTimeout);
     }

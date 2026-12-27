@@ -259,7 +259,7 @@ const Footer = () => (
                     </a>
                 </div>
                 <div className={styles.footerSection}>
-                    <a href="https://packager.warp.mistium.com/">
+                    <a href="https://mistwarp.org/package/">
                         {/* Do not translate */}
                         {'MistWarp Packager'}
                     </a>

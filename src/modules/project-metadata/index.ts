@@ -37,6 +37,16 @@ export const getLoadedProjectMeta = (vm: ProjectMetadataVM): ProjectMeta | null 
     return state ? state.savedMeta ?? state.loadedMeta : null;
 };
 
+export const writeProjectMeta = (vm: ProjectMetadataVM, key: string, value: unknown): void => {
+    const state = states.get(vm);
+    if (!state) return;
+    for (const meta of [state.carried, state.loadedMeta, state.savedMeta]) {
+        if (!meta) continue;
+        if (value === null) Reflect.deleteProperty(meta, key);
+        else meta[key] = value;
+    }
+};
+
 const carryUnwrittenKeys = (state: ProjectMetadataState, meta: ProjectMeta): void => {
     for (const [key, value] of Object.entries(state.carried)) {
         if (key in meta || OWN_KEYS.has(key) || RETIRED_KEYS.has(key)) continue;

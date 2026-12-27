@@ -2,6 +2,7 @@
 
 import {onRequest} from '../../../functions/_middleware.js';
 import {extensionFreePlayerPolicy, playerPolicy, relayConfig, relayUrl} from '../../../functions/_share/player-policy.js';
+import {MISTWARP_CLOUD_HOST, TURBOWARP_CLOUD_HOST} from '../../../src/modules/cloud-server';
 
 const RELAY = 'https://relay.example.net';
 let attributes;
@@ -50,6 +51,15 @@ describe('the player\'s page rule', () => {
         expect(policy).toContain('wss://relay.example.net/v1/');
         expect(JSON.parse(attributes['data-player-relay'])).toEqual(relayConfig(RELAY, 'https://mistwarp.org'));
         expect(response.headers.get('etag')).toBeNull();
+    });
+
+    test('lets the player connect straight to both cloud variable servers', () => {
+        const connect = playerPolicy(RELAY, 'https://mistwarp.org').split('; ')
+            .find(rule => rule.startsWith('connect-src'));
+        for (const host of [MISTWARP_CLOUD_HOST, TURBOWARP_CLOUD_HOST]) {
+            expect(connect).toContain(` ${host}/`);
+            expect(relayConfig(RELAY, 'https://mistwarp.org').direct).toContain(`${host}/`);
+        }
     });
 
     test('stops community pages from framing other websites', async () => {

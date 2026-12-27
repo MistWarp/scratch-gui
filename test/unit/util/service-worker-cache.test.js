@@ -10,7 +10,8 @@ const setup = () => {
         self: {addEventListener: (type, handler) => {
             handlers[type] = handler;
         },
-        clients: {claim: jest.fn()}},
+        clients: {claim: jest.fn()},
+        location: {origin: 'https://mistwarp.org'}},
         caches: {open: jest.fn(async () => cache),
             keys: jest.fn(async () => ['mistwarp-old']),
             delete: jest.fn(async () => true)},
@@ -61,4 +62,18 @@ test('activation waits for cache cleanup before claiming clients', async () => {
     await pending;
     expect(context.caches.delete).toHaveBeenCalledWith('mistwarp-old');
     expect(context.self.clients.claim).toHaveBeenCalledTimes(1);
+});
+
+test.each([
+    ['https://mistwarp.org/package/', 0],
+    ['https://mistwarp.org/package/js/p4.js', 0],
+    ['https://mistwarp.org/packages', 1],
+    ['https://elsewhere.example/package/', 1]
+])('leaves the packager to its own worker: %s', async (url, answered) => {
+    const {handlers, context} = setup();
+    context.fetch.mockResolvedValue({status: 404});
+    const respondWith = jest.fn();
+    handlers.fetch({request: {url, method: 'GET', mode: 'navigate'}, respondWith});
+    await Promise.all(respondWith.mock.calls.map(([response]) => response));
+    expect(respondWith).toHaveBeenCalledTimes(answered);
 });

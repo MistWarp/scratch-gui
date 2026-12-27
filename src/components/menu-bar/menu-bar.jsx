@@ -40,7 +40,6 @@ import TurboMode from '../../containers/turbo-mode.jsx';
 import MenuBarHOC from '../../containers/menu-bar-hoc.jsx';
 import SettingsMenu from './settings-menu.jsx';
 import HelpMenu from './help-menu.jsx';
-import TWViewCounter from './tw-view-counter.jsx';
 
 import ChangeUsername from '../../containers/tw-change-username.jsx';
 import CloudVariablesToggler from '../../containers/tw-cloud-toggler.jsx';
@@ -97,8 +96,6 @@ import {
 import {openCollaborationModal} from '../../reducers/collaboration';
 import {setPlayer} from '../../reducers/mode';
 import {
-    getIsUpdating,
-    getIsShowingProject,
     requestNewProject
 } from '../../reducers/project-state';
 import {
@@ -191,6 +188,7 @@ import extensionDevMessages from '../extension-dev/messages.js';
 import sharedMessages from '../../lib/constants/shared-messages';
 
 import SeeInsideButton from './tw-see-inside.jsx';
+import {keepingCloudIdentity} from '../../modules/cloud-server';
 import {projectSession} from '../../modules/project-session';
 import {spriteUndo} from '../../modules/sprite-undo';
 
@@ -1126,7 +1124,8 @@ class MenuBar extends React.Component {
                 const bytes = await buildSb3FromFractchTree({fs: fs.promises, dir: GIT_REPO_DIR});
                 const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
                 this.props.vm.quit();
-                await this.props.vm.loadProject(buffer, {skipGitImport: true, mwPreserveProjectSource: true});
+                await keepingCloudIdentity(this.props.vm, () =>
+                    this.props.vm.loadProject(buffer, {skipGitImport: true, mwPreserveProjectSource: true}));
             });
             projectSession(this.props.vm).pendingDiskOverwrite = true;
             this.props.vm.renderer.draw();
@@ -2730,15 +2729,6 @@ class MenuBar extends React.Component {
                         />
                     ) : null)}
 
-                    {(this.props.isShowingProject || this.props.isUpdating) && !this.props.isStudent &&
-                        this.props.projectId && this.props.projectId !== '0' ? (
-                            <div
-                                data-mw-item="__view-counter"
-                                className={classNames(styles.menuBarItem, styles.viewCounter)}
-                            >
-                                <TWViewCounter projectId={this.props.projectId} />
-                            </div>
-                        ) : null}
                     <div
                         data-mw-item="community"
                         className={classNames(styles.menuBarItem, styles.communityButtonWrapper)}
@@ -2865,8 +2855,6 @@ MenuBar.propTypes = {
         restoreFun: PropTypes.func,
         sequence: PropTypes.number
     }),
-    isShowingProject: PropTypes.bool,
-    isUpdating: PropTypes.bool,
     locale: PropTypes.string.isRequired,
     loginMenuOpen: PropTypes.bool,
     onClickAbout: PropTypes.oneOfType([
@@ -2958,41 +2946,36 @@ const firstProblemExtension = devState => {
     return ids.find(id => countProblemsFor(devState, id) > 0) || null;
 };
 
-const mapStateToProps = (state, ownProps) => {
-    const loadingState = state.scratchGui.projectState.loadingState;
-    return {
-        authorUsername: state.scratchGui.tw.author.username,
-        authorThumbnailUrl: state.scratchGui.tw.author.thumbnail,
-        blocksTabVisible: isBlocksEditorVisible(state),
-        codeMode: isCodeMode(state),
-        projectId: state.scratchGui.projectState.projectId,
-        aboutMenuOpen: aboutMenuOpen(state),
-        extensionProblemCount: countAllProblems(state.scratchGui.extensionDev),
-        extensionProblemFirstId: firstProblemExtension(state.scratchGui.extensionDev),
-        accountMenuOpen: accountMenuOpen(state),
-        currentLocale: state.locales.locale,
-        customShortcuts: state.scratchGui.shortcuts && state.scratchGui.shortcuts.customShortcuts,
-        fileMenuOpen: fileMenuOpen(state),
-        editMenuOpen: editMenuOpen(state),
-        workspaceBookmarksMenuOpen: workspaceBookmarksMenuOpen(state),
-        errors: state.scratchGui.tw.compileErrors,
-        errorsMenuOpen: errorsMenuOpen(state),
-        toolsMenuOpen: toolsMenuOpen(state),
-        isPlayerOnly: state.scratchGui.mode.isPlayerOnly,
-        isRtl: state.locales.isRtl,
-        isUpdating: getIsUpdating(loadingState),
-        isShowingProject: getIsShowingProject(loadingState),
-        locale: state.locales.locale,
-        loginMenuOpen: loginMenuOpen(state),
-        projectTitle: state.scratchGui.projectTitle,
-        projectChanged: state.scratchGui.projectChanged,
-        restoreDeletion: state.scratchGui.restoreDeletion,
-        roturReady: state.scratchGui.rotur && state.scratchGui.rotur.status === 'ready',
-        isStudent: Boolean(state.scratchGui.rotur && state.scratchGui.rotur.isStudent),
-        theme: state.scratchGui.theme.theme,
-        vm: state.scratchGui.vm
-    };
-};
+const mapStateToProps = (state, ownProps) => ({
+    authorUsername: state.scratchGui.tw.author.username,
+    authorThumbnailUrl: state.scratchGui.tw.author.thumbnail,
+    blocksTabVisible: isBlocksEditorVisible(state),
+    codeMode: isCodeMode(state),
+    projectId: state.scratchGui.projectState.projectId,
+    aboutMenuOpen: aboutMenuOpen(state),
+    extensionProblemCount: countAllProblems(state.scratchGui.extensionDev),
+    extensionProblemFirstId: firstProblemExtension(state.scratchGui.extensionDev),
+    accountMenuOpen: accountMenuOpen(state),
+    currentLocale: state.locales.locale,
+    customShortcuts: state.scratchGui.shortcuts && state.scratchGui.shortcuts.customShortcuts,
+    fileMenuOpen: fileMenuOpen(state),
+    editMenuOpen: editMenuOpen(state),
+    workspaceBookmarksMenuOpen: workspaceBookmarksMenuOpen(state),
+    errors: state.scratchGui.tw.compileErrors,
+    errorsMenuOpen: errorsMenuOpen(state),
+    toolsMenuOpen: toolsMenuOpen(state),
+    isPlayerOnly: state.scratchGui.mode.isPlayerOnly,
+    isRtl: state.locales.isRtl,
+    locale: state.locales.locale,
+    loginMenuOpen: loginMenuOpen(state),
+    projectTitle: state.scratchGui.projectTitle,
+    projectChanged: state.scratchGui.projectChanged,
+    restoreDeletion: state.scratchGui.restoreDeletion,
+    roturReady: state.scratchGui.rotur && state.scratchGui.rotur.status === 'ready',
+    isStudent: Boolean(state.scratchGui.rotur && state.scratchGui.rotur.isStudent),
+    theme: state.scratchGui.theme.theme,
+    vm: state.scratchGui.vm
+});
 
 const mapDispatchToProps = dispatch => ({
     dispatchAction: action => dispatch(action),

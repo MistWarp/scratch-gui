@@ -17,7 +17,8 @@ const PAGES = {
     '/credits.html': 'credits',
     '/account-frame.html': 'account-frame',
     '/privacy.html': 'privacy',
-    '/docs/index.html': 'docs'
+    '/docs/index.html': 'docs',
+    '/package/index.html': 'packager'
 };
 const FILES = new Set(['/sw.js', '/manifest.webmanifest', '/version.json', '/assets/editor-abc.js']);
 
@@ -138,14 +139,17 @@ test.each([
     [`${M}/privacy.html`, 'privacy', `${M}/privacy`, 1],
     [`${M}/account-frame`, 'account-frame', `${M}/account-frame`, 0],
     [`${M}/docs`, 'docs', `${M}/docs/`, 1],
-    [`${M}/docs/`, 'docs', `${M}/docs/`, 0]
+    [`${M}/docs/`, 'docs', `${M}/docs/`, 0],
+    [`${M}/package`, 'packager', `${M}/package/`, 1],
+    [`${M}/package/`, 'packager', `${M}/package/`, 0],
+    [`${E}/package/`, 'packager', `${M}/package/`, 1]
 ])('%s shows the %s page at %s after %i redirects', async (start, view, final, count) => {
     const result = await visit(start);
     expect(result.status).toBe(200);
     expect(result.body).toBe(view);
     expect(result.final).toBe(final);
     expect(result.hops).toHaveLength(count);
-    if (count) expect(result.hops[0]).toBe(start.startsWith(`${M}/docs`) ? 308 : 301);
+    if (count) expect(result.hops[0]).toBe(/\/(?:docs|package)$/.test(start) ? 308 : 301);
 });
 
 test.each([

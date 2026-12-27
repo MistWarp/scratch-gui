@@ -205,7 +205,7 @@ describe('requests the middleware passes through', () => {
         expect(result).toBe(response);
     });
 
-    test.each(['/docs', '/docs/', '/docs/blocks/looks'])('docs page %s is not rewritten', async path => {
+    test.each(['/docs', '/docs/', '/docs/blocks/looks', '/package', '/package/'])('static page %s is not rewritten', async path => {
         const response = htmlResponse();
         const {result} = await run(path, {response});
         expect(result).toBe(response);
@@ -1263,6 +1263,7 @@ describe('editor host', () => {
         ['/settings', '/settings'],
         ['/roadmap/', '/roadmap'],
         ['/docs/blocks/', '/docs/blocks/'],
+        ['/package/', '/package/'],
         ['/account-frame', '/account-frame'],
         ['/account-frame.html', '/account-frame'],
         ['/privacy.html', '/privacy'],
