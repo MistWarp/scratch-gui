@@ -42,6 +42,7 @@ export interface BackpackHostOptions {
     frame: () => LinkedFrame | null | undefined;
     isUserActive?: () => boolean;
     now?: () => number;
+    onFail: (error: unknown) => void;
     onPlace: (place: Place) => void;
     onToggle: () => void;
     page?: Pick<Window, 'addEventListener' | 'removeEventListener'>;
@@ -58,6 +59,7 @@ export interface BackpackHost {
 }
 
 export interface FramedBackpack {
+    fail: () => void;
     onDrag: (listener: (drag: Drag) => void) => () => void;
     onLook: (listener: (look: Look) => void) => () => void;
     onInsert: (insert: (item: StoredItem) => Promise<boolean>) => () => void;
@@ -156,7 +158,7 @@ const createSaveQueue = ({
     return (item: NewItem): Promise<boolean> => {
         const size = item.body.length + item.thumbnail.length;
         if (accepted >= MOST_SAVES || total + size > LARGEST_TOTAL) {
-            throw new Error('This project added too much to the backpack.');
+            throw new Error('This project cannot add more to the backpack until you open it again.');
         }
         accepted++;
         total += size;
@@ -167,7 +169,7 @@ const createSaveQueue = ({
 };
 
 export const createBackpackHost = ({
-    frame, isUserActive = isSomeoneActive, now = () => Date.now(), onPlace, onToggle, page, save,
+    frame, isUserActive = isSomeoneActive, now = () => Date.now(), onFail, onPlace, onToggle, page, save,
     wait = time => new Promise(resolve => {
         setTimeout(resolve, time);
     })
@@ -185,6 +187,9 @@ export const createBackpackHost = ({
             onPlace(NOWHERE);
         },
         events: {
+            fail: () => {
+                onFail(new Error('This cannot go in the backpack.'));
+            },
             place: value => {
                 onPlace(readPlace(value));
             },
@@ -194,9 +199,14 @@ export const createBackpackHost = ({
         },
         handlers: {
             save: async value => {
-                const item = readNewItem(value);
-                if (!item) throw new Error('This cannot go in the backpack. It may be too big.');
-                return queueSave(item);
+                try {
+                    const item = readNewItem(value);
+                    if (!item) throw new Error('This cannot go in the backpack. It may be too big.');
+                    return await queueSave(item);
+                } catch (error) {
+                    onFail(error);
+                    throw error;
+                }
             }
         }
     });
@@ -274,6 +284,9 @@ export const createFramedBackpack = (
             return () => {
                 if (insert === next) insert = null;
             };
+        },
+        fail: () => {
+            link.send('fail');
         },
         save: async item => await link.request('save', item) === true,
         setPlace: place => {

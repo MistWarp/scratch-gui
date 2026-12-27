@@ -47,7 +47,7 @@ const ALERT_DURATION = 3000;
 const CHANGE_REFRESH_DELAY = 100;
 const COVER_CHECK_INTERVAL = 250;
 const COVER_CHECK_GAP = 40;
-const COVER_CHECK_EDGE = 3;
+const COVER_CHECK_EDGE = {x: 12, y: 3};
 const COVERING_EVENTS = ['pointerup', 'contextmenu', 'keyup'];
 
 const PASSED_DRAG_TYPES = {
@@ -68,16 +68,16 @@ AfterRender.propTypes = {
     onRender: PropTypes.func.isRequired
 };
 
-const pointsAlong = (start, length) => {
-    const usable = length - (2 * COVER_CHECK_EDGE);
+const pointsAlong = (start, length, edge) => {
+    const usable = length - (2 * edge);
     const steps = Math.max(1, Math.ceil(usable / COVER_CHECK_GAP));
-    return Array.from({length: steps + 1}, (_, step) => start + COVER_CHECK_EDGE + (usable * step / steps));
+    return Array.from({length: steps + 1}, (_, step) => start + edge + (usable * step / steps));
 };
 
 const isCovered = element => {
     const {left, top, width, height} = element.getBoundingClientRect();
-    const rows = pointsAlong(top, height);
-    return pointsAlong(left, width).some(x => rows.some(y => {
+    const rows = pointsAlong(top, height, COVER_CHECK_EDGE.y);
+    return pointsAlong(left, width, COVER_CHECK_EDGE.x).some(x => rows.some(y => {
         const found = document.elementFromPoint(x, y);
         return Boolean(found) && !element.contains(found);
     }));
@@ -181,7 +181,8 @@ class Backpack extends React.Component {
             'handleMeasureSoon',
             'handlePressOutside',
             'handleShowLook',
-            'saveFromFrame'
+            'saveFromFrame',
+            'handleFrameFailure'
         ]);
 
         this.framed = framedBackpack();
@@ -276,6 +277,7 @@ class Backpack extends React.Component {
         }
         if (this.props.frame) {
             this.framedStops = [this.props.frame.connect({
+                onFail: this.handleFrameFailure,
                 onPlace: this.handleFramePlace,
                 onToggle: this.handleToggle,
                 save: this.saveFromFrame
@@ -410,12 +412,14 @@ class Backpack extends React.Component {
     }
     async saveFromFrame (item) {
         this.setState({error: false});
-        try {
-            return await this.storeItem(item);
-        } catch (error) {
-            this.handleError(error);
-            throw error;
-        }
+        this.props.frame.hold();
+        const isStored = await this.storeItem(item);
+        this.props.frame.hold();
+        return isStored;
+    }
+    handleFrameFailure (error) {
+        this.handleError(error);
+        this.props.frame.hold();
     }
     setDropZone (name, element) {
         this.dropZones[name] = element;
@@ -594,6 +598,7 @@ class Backpack extends React.Component {
         }
         if (!payloader) return Promise.resolve(false);
 
+        let isSent = false;
         this.setState({loading: true, error: false});
         return Promise.resolve()
             .then(() => payloader(dragInfo.payload, this.props.vm))
@@ -611,14 +616,20 @@ class Backpack extends React.Component {
                 }
                 return payload;
             })
-            .then(payload => (this.framed ? this.framed.save(payload) : this.storeItem(payload)))
+            .then(payload => {
+                isSent = true;
+                return this.framed ? this.framed.save(payload) : this.storeItem(payload);
+            })
             .then(isSaved => {
                 if (this.unmounted) return false;
                 this.setState({loading: false});
                 if (isSaved) this.showAlert('backpackSaved');
                 return isSaved;
             })
-            .catch(error => this.handleError(error));
+            .catch(error => {
+                if (this.framed && !isSent) this.framed.fail();
+                return this.handleError(error);
+            });
     }
     async storeItem (payload) {
         const item = await saveBackpackObject({
@@ -1047,6 +1058,7 @@ Backpack.propTypes = {
         connect: PropTypes.func,
         drag: PropTypes.func,
         height: PropTypes.func,
+        hold: PropTypes.func,
         insert: PropTypes.func,
         setLook: PropTypes.func
     }),

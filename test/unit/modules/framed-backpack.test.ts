@@ -38,6 +38,7 @@ const connect = (options: Partial<Parameters<typeof createBackpackHost>[0]> = {}
         }
     } as unknown as typeof MessageChannel;
     const save = jest.fn<(item: NewItem) => Promise<boolean>>(() => Promise.resolve(true));
+    const onFail = jest.fn();
     const onPlace = jest.fn();
     const onToggle = jest.fn();
     const host = createBackpackHost({
@@ -46,6 +47,7 @@ const connect = (options: Partial<Parameters<typeof createBackpackHost>[0]> = {}
             addEventListener: () => undefined,
             removeEventListener: () => undefined
         }),
+        onFail,
         onPlace,
         onToggle,
         page: {
@@ -62,7 +64,7 @@ const connect = (options: Partial<Parameters<typeof createBackpackHost>[0]> = {}
     const guest = createFramedBackpack({parent: {postMessage: (data: unknown, _origin: unknown, ports?: unknown) => {
         for (const listener of listeners) listener({data, ports, source});
     }}});
-    return {guest, host, onPlace, onToggle, save};
+    return {guest, host, onFail, onPlace, onToggle, save};
 };
 
 describe('framed backpack', () => {
@@ -122,14 +124,18 @@ describe('framed backpack', () => {
         expect(wait).toHaveBeenCalledWith(10000);
         expect(mostRunning).toBe(1);
         for (let index = 61; index < 500; index++) await guest.save(script);
-        await expect(guest.save(script)).rejects.toThrow('too much');
+        await expect(guest.save(script)).rejects.toThrow('until you open it again');
         expect(save).toHaveBeenCalledTimes(500);
     });
 
     test('one failed save does not stop the next', async () => {
         const save = jest.fn(() => Promise.resolve(true)).mockRejectedValueOnce(new Error('The disk is full'));
-        const {guest} = connect({save});
+        const {guest, onFail} = connect({save});
         await expect(guest.save(script)).rejects.toThrow('The disk is full');
+        expect(onFail).toHaveBeenCalledTimes(1);
+        guest.fail();
+        await expect(guest.save({...script, mime: 'text/html'})).rejects.toThrow('cannot go in the backpack');
+        expect(onFail).toHaveBeenCalledTimes(3);
         await expect(guest.save(script)).resolves.toBe(true);
     });
 

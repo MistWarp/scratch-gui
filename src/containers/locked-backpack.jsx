@@ -8,20 +8,21 @@ import styles from './locked-editor-frame.css';
 
 const boxOf = frame => (frame.current ? frame.current.getBoundingClientRect() : new DOMRect());
 
-const createAdapter = (frame, onPlace, onOpen) => {
+const createAdapter = (frame, onPlace, hold) => {
     let host = null;
     let place = NOWHERE;
     return {
-        connect: ({onPlace: onDragPlace, onToggle, save}) => {
+        connect: ({onFail, onPlace: onDragPlace, onToggle, save}) => {
             host = createBackpackHost({
                 frame: () => frame.current,
+                onFail,
                 onPlace: next => {
                     place = next;
                     onPlace(stripSpan(place, boxOf(frame).width));
                     onDragPlace(place);
                 },
                 onToggle: () => {
-                    onOpen();
+                    hold();
                     onToggle();
                 },
                 save
@@ -36,6 +37,7 @@ const createAdapter = (frame, onPlace, onOpen) => {
             if (host) host.drag({...drag, offset: offset && {x: offset.x - left, y: offset.y - top}});
         },
         height: () => Math.min(place.workspaceHeight, boxOf(frame).height),
+        hold,
         insert: item => (host ? host.insert(item) : Promise.resolve(false)),
         press: () => host && host.press(),
         setLook: look => host && host.setLook(look)
