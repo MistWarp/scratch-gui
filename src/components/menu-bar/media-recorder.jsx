@@ -18,6 +18,7 @@ import {
 
 import AddonWindow from '../../addons/window-system/window.jsx';
 import Button from '../button/button.jsx';
+import {recordForUser} from '../../modules/device-access';
 import downloadBlob from '../../lib/utils/download-blob.js';
 import {projectFilename} from '../../lib/utils/safe-filename.js';
 import {formatBytes} from '../../lib/utils/bytes.js';
@@ -177,7 +178,7 @@ class MediaRecorderButton extends React.Component {
         this.setState({error: '', elapsed: 0, bytes: 0, starting: true});
         if (this.state.microphone) {
             try {
-                this.micStream = await navigator.mediaDevices.getUserMedia({audio: true});
+                this.micStream = await recordForUser({audio: true});
             } catch (error) {
                 if (request !== this.startRequest || this.unmounted) return;
                 const unavailable = error.name === 'NotAllowedError' || error.name === 'NotFoundError';

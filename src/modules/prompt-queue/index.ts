@@ -4,6 +4,7 @@ interface Prompt {
     key?: string;
     type: string;
     data: unknown;
+    needsReading?: boolean;
     onDeny?: Answer;
     onBlock: Answer;
     [answer: `on${string}`]: Answer | undefined;
@@ -30,6 +31,7 @@ const createPromptQueue = (
             show(null);
             return;
         }
+        if (head.needsReading) readableAt = now() + SETTLE_TIME;
         const names = Object.keys(head).filter((name): name is `on${string}` => name.startsWith('on'));
         const answers = names.map(name => [name, () => {
             if (waiting[0] !== group || now() < readableAt) return;
@@ -66,5 +68,5 @@ const createPromptQueue = (
     };
 };
 
-export {createPromptQueue};
+export {SETTLE_TIME, createPromptQueue};
 export type {Prompt, PromptQueue};

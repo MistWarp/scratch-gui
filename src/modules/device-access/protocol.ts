@@ -62,10 +62,13 @@ export const PLACE_NUMBERS = [
     'latitude', 'longitude', 'accuracy', 'altitude', 'altitudeAccuracy', 'heading', 'speed'
 ] as const;
 
-const CONSTRAINT_NAMES = new Set([
+const BOUNDS = ['exact', 'ideal', 'max', 'min'] as const;
+const MOST_CHOICES = 16;
+
+const CONSTRAINT_NAMES = [
     'aspectRatio', 'autoGainControl', 'channelCount', 'deviceId', 'echoCancellation', 'facingMode', 'frameRate',
     'groupId', 'height', 'latency', 'noiseSuppression', 'sampleRate', 'sampleSize', 'width'
-]);
+];
 
 const LOCATION_NUMBERS = ['maximumAge', 'timeout'] as const;
 
@@ -73,19 +76,34 @@ type Loose = Record<string, unknown>;
 
 const isLoose = (value: unknown): value is Loose => typeof value === 'object' && value !== null;
 
-const plain = (value: unknown): unknown => {
-    try {
-        return JSON.parse(JSON.stringify(value)) as unknown;
-    } catch {
-        return null;
+type Simple = boolean | number | string;
+
+const isSimple = (value: unknown): value is Simple => ['boolean', 'number', 'string'].includes(typeof value);
+
+const readSetting = (value: unknown): Simple | Simple[] | null => {
+    if (isSimple(value)) return value;
+    if (!Array.isArray(value)) return null;
+    return (value as unknown[]).slice(0, MOST_CHOICES).filter(isSimple);
+};
+
+const readChoice = (value: unknown): unknown => {
+    if (!isLoose(value) || Array.isArray(value)) return readSetting(value);
+    const choice: Loose = {};
+    for (const bound of BOUNDS) {
+        const setting = readSetting(value[bound]);
+        if (setting !== null) choice[bound] = setting;
     }
+    return choice;
 };
 
 export const readConstraint = (value: unknown): Constraint => {
     if (!isLoose(value)) return Boolean(value);
-    const copy = plain(value);
-    if (!isLoose(copy)) return true;
-    return Object.fromEntries(Object.entries(copy).filter(([name]) => CONSTRAINT_NAMES.has(name)));
+    const constraint: Loose = {};
+    for (const name of CONSTRAINT_NAMES) {
+        const choice = Object.hasOwn(value, name) ? readChoice(value[name]) : null;
+        if (choice !== null) constraint[name] = choice;
+    }
+    return constraint;
 };
 
 export const readMediaRequest = (value: unknown): MediaRequest => {

@@ -1,11 +1,10 @@
+import {createAsker, type AskForDevice} from './asker';
 import {createFrameHost, withTransfer} from '../frame-link';
 import {openStream, type OutgoingStream} from './outgoing-stream';
 import {
     LINK_NAME, kindsOf, placeOf, readId, readKind, readLocate, readMediaRequest, readTrack,
     type DeviceKind, type ListedDevice
 } from './protocol';
-
-export type AskForDevice = (kind: DeviceKind) => Promise<boolean>;
 
 export interface DeviceHostOptions {
     ask: AskForDevice;
@@ -14,6 +13,7 @@ export interface DeviceHostOptions {
 }
 
 const MOST_STREAMS = 8;
+const MOST_WATCHES = 16;
 const CLIPBOARD_TYPES = ['text/plain', 'text/html', 'image/png'];
 
 const failure = (name: string, message: string) => new DOMException(message, name);
@@ -30,6 +30,20 @@ const readClipboard = async (
     }));
 };
 
+type FullScreenDocument = Partial<Document> & {
+    webkitExitFullscreen?: () => unknown;
+    webkitFullscreenElement?: Element | null;
+};
+
+const leaveFullScreen = async (page: FullScreenDocument) => {
+    if (!page.fullscreenElement && !page.webkitFullscreenElement) return;
+    try {
+        await (page.exitFullscreen ?? page.webkitExitFullscreen)?.call(page as Document);
+    } catch {
+        return;
+    }
+};
+
 const listDevices = async ({mediaDevices}: Navigator, isAllowed: (kind: DeviceKind) => boolean) => {
     const devices = await mediaDevices.enumerateDevices();
     return devices.map(({deviceId, groupId, kind, label}): ListedDevice => (
@@ -40,32 +54,25 @@ const listDevices = async ({mediaDevices}: Navigator, isAllowed: (kind: DeviceKi
 
 export const createDeviceHost = ({ask, frame, page = window}: DeviceHostOptions): {dispose: () => void} => {
     const {navigator} = page;
-    const allowed = new Set<DeviceKind>();
-    const asking = new Map<DeviceKind, Promise<boolean>>();
+    const asker = createAsker(async kind => {
+        await leaveFullScreen(page.document);
+        return ask(kind);
+    });
+    const opened = new Set<MediaStream>();
     const streams = new Map<number, OutgoingStream>();
     const watches = new Map<number, number>();
     const waitingForPlace = new Set<number>();
-    let isDisposed = false;
     let connection = 0;
     let lastStream = 0;
     let opening = 0;
 
-    const mayUse = (kind: DeviceKind): Promise<boolean> => {
-        if (isDisposed) return Promise.resolve(false);
-        if (allowed.has(kind)) return Promise.resolve(true);
-        const current = asking.get(kind) ?? ask(kind)
-            .then(isAllowed => {
-                if (isAllowed && !isDisposed) allowed.add(kind);
-                return isAllowed && !isDisposed;
-            }, () => false)
-            .finally(() => asking.delete(kind));
-        asking.set(kind, current);
-        return current;
-    };
+    const isSameFrame = (startedIn: number) => link.isConnected() && connection === startedIn;
 
     const requireAll = async (kinds: DeviceKind[]) => {
+        const startedIn = connection;
         for (const kind of kinds) {
-            if (!await mayUse(kind)) throw failure('NotAllowedError', 'Permission denied');
+            if (!await asker.ask(kind)) throw failure('NotAllowedError', 'Permission denied');
+            if (!isSameFrame(startedIn)) throw failure('AbortError', 'The project was closed.');
         }
     };
 
@@ -76,16 +83,24 @@ export const createDeviceHost = ({ask, frame, page = window}: DeviceHostOptions)
         const running = [...streams.values()].filter(stream => !stream.isStopped()).length;
         if (running + opening >= MOST_STREAMS) throw failure('AbortError', 'Too many streams are open.');
         opening++;
+        let media: MediaStream | null = null;
         try {
-            const media = await navigator.mediaDevices.getUserMedia(request);
+            media = await navigator.mediaDevices.getUserMedia(request);
+            opened.add(media);
+            if (!isSameFrame(startedIn)) throw failure('AbortError', 'The project was closed.');
             const id = ++lastStream;
             const stream = await openStream(id, media, link.send);
-            if (connection !== startedIn) {
+            if (!isSameFrame(startedIn)) {
                 stream.stop();
                 throw failure('AbortError', 'The project was closed.');
             }
             streams.set(id, stream);
+            opened.delete(media);
             return withTransfer({id, stream: stream.details}, stream.transfer);
+        } catch (error) {
+            for (const track of media?.getTracks() ?? []) track.stop();
+            if (media) opened.delete(media);
+            throw error;
         } finally {
             opening--;
         }
@@ -93,12 +108,20 @@ export const createDeviceHost = ({ask, frame, page = window}: DeviceHostOptions)
 
     const locate = async (value: unknown) => {
         const request = readLocate(value);
-        if (!request) return;
+        if (!request) throw failure('NotSupportedError', 'Not available');
         const {id, options, watch} = request;
+        if (watches.has(id) || waitingForPlace.has(id) || watches.size + waitingForPlace.size >= MOST_WATCHES) {
+            throw failure('AbortError', 'Too many places are being watched.');
+        }
         const startedIn = connection;
         waitingForPlace.add(id);
-        await requireAll(['location']);
-        if (!waitingForPlace.delete(id) || connection !== startedIn) return;
+        try {
+            await requireAll(['location']);
+        } catch (error) {
+            waitingForPlace.delete(id);
+            throw error;
+        }
+        if (!waitingForPlace.delete(id)) return;
         const onPlace = (position: GeolocationPosition) => {
             if (connection === startedIn) link.send('place', {id, place: placeOf(position)});
         };
@@ -133,32 +156,34 @@ export const createDeviceHost = ({ask, frame, page = window}: DeviceHostOptions)
         page,
         onDisconnect: () => {
             connection++;
+            asker.forget();
             for (const stream of streams.values()) stream.stop();
             streams.clear();
+            for (const media of opened) {
+                for (const track of media.getTracks()) track.stop();
+            }
+            opened.clear();
             for (const watch of watches.values()) navigator.geolocation.clearWatch(watch);
             watches.clear();
             waitingForPlace.clear();
         },
-        handlers: {
-            'ask': value => {
-                const kind = readKind(value);
-                return kind ? mayUse(kind) : false;
-            },
+        events: {
             'drawn': value => streams.get(readId(value) ?? 0)?.drawn(),
-            'list-devices': () => listDevices(navigator, kind => allowed.has(kind)),
-            locate,
-            'media': openMedia,
-            'read-clipboard': value => readClipboard(navigator, value === 'text'),
             'start': value => streams.get(readId(value) ?? 0)?.start(),
             'stop-locating': stopLocating,
             'stop-track': stopTrack
+        },
+        handlers: {
+            'ask': value => {
+                const kind = readKind(value);
+                return kind ? asker.ask(kind) : false;
+            },
+            'list-devices': () => listDevices(navigator, asker.isAllowed),
+            locate,
+            'media': openMedia,
+            'read-clipboard': value => readClipboard(navigator, value === 'text')
         }
     });
 
-    return {
-        dispose: () => {
-            isDisposed = true;
-            link.dispose();
-        }
-    };
+    return {dispose: link.dispose};
 };

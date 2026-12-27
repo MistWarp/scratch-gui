@@ -135,6 +135,10 @@ SecurityManagerModalComponent.propTypes = {
 
 // grr no
 const BUTTON_DELAY = 10;
-export default DelayedMountPropertyHOC(injectIntl(SecurityManagerModalComponent), BUTTON_DELAY, {
+const DEVICE_BUTTON_DELAY = 500;
+const DEVICE_TYPES = [SecurityModals.Geolocate, SecurityModals.RecordAudio, SecurityModals.RecordVideo];
+const buttonDelay = ({type}) => (DEVICE_TYPES.includes(type) ? DEVICE_BUTTON_DELAY : BUTTON_DELAY);
+
+export default DelayedMountPropertyHOC(injectIntl(SecurityManagerModalComponent), buttonDelay, {
     enableButtons: true
 });

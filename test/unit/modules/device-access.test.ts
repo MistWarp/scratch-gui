@@ -1,7 +1,7 @@
 import {afterEach, beforeEach, describe, expect, jest, test} from '@jest/globals';
 
 import {
-    askBeforeRecording, createDeviceHost, installFramedDevices, recordForUser, type DeviceKind
+    askBeforeRecording, createAsker, createDeviceHost, installFramedDevices, recordForUser, type DeviceKind
 } from '../../../src/modules/device-access';
 
 const flush = async () => {
@@ -12,6 +12,8 @@ class FakePort {
     other: FakePort | null = null;
     onmessage: ((event: {data: unknown}) => void) | null = null;
     waiting: unknown[] = [];
+
+    addEventListener = () => undefined;
 
     postMessage (data: unknown) {
         const {other} = this;
@@ -42,6 +44,7 @@ const position = {timestamp: 5, coords: {latitude: 1, longitude: 2, accuracy: 3}
 const makeOutside = () => {
     const listeners = new Set<(event: unknown) => void>();
     const outside = {
+        document: {},
         addEventListener: (_type: string, listener: (event: unknown) => void) => listeners.add(listener),
         removeEventListener: (_type: string, listener: (event: unknown) => void) => listeners.delete(listener),
         navigator: {
@@ -148,6 +151,72 @@ describe('device access', () => {
         });
     });
 
+    test('odd constraints are dropped without being read', async () => {
+        answers = {camera: true};
+        install();
+        const odd = {
+            facingMode: {exact: 'user', toJSON: () => 'x', other: 1},
+            deviceId: [{}, 'cam', ['deep']],
+            height: {ideal: {deep: true}, min: 2},
+            aspectRatio: () => 1
+        } as unknown as MediaTrackConstraints;
+        await expect(frame.navigator.mediaDevices.getUserMedia({video: odd})).rejects
+            .toMatchObject({name: 'NotFoundError'});
+        expect(setup.outside.navigator.mediaDevices.getUserMedia).toHaveBeenCalledWith({
+            audio: false, video: {facingMode: {exact: 'user'}, deviceId: ['cam'], height: {min: 2}}
+        });
+    });
+
+    test('says which constraint the camera could not meet', async () => {
+        answers = {camera: true};
+        setup.outside.navigator.mediaDevices.getUserMedia.mockImplementation(() => Promise.reject(
+            Object.assign(new DOMException('', 'OverconstrainedError'), {constraint: 'width'})
+        ));
+        install();
+        await expect(frame.navigator.mediaDevices.getUserMedia({video: {width: {exact: 1}}})).rejects
+            .toMatchObject({name: 'OverconstrainedError', constraint: 'width'});
+    });
+
+    test('a place can not be asked for twice under one number, or too many times', async () => {
+        answers = {location: true};
+        const channel = new FakeChannel();
+        setup.receive({data: {type: 'mw:devices'}, ports: [channel.port2], source: frame.source});
+        for (const place of [1, 1, 1, ...Array.from({length: 30}, (_, index) => index + 2)]) {
+            channel.port1.postMessage({type: 'locate', id: 100 + place, value: {id: place, watch: true}});
+            await flush();
+        }
+        expect(setup.outside.navigator.geolocation.watchPosition).toHaveBeenCalledTimes(16);
+        host.dispose();
+        expect(setup.outside.navigator.geolocation.clearWatch).toHaveBeenCalledTimes(16);
+    });
+
+    test('a camera that opens after the project closed is turned off', async () => {
+        answers = {camera: true};
+        const stop = jest.fn();
+        let open: (stream: MediaStream) => void = () => undefined;
+        setup.outside.navigator.mediaDevices.getUserMedia.mockImplementation(() => new Promise(resolve => {
+            open = resolve;
+        }));
+        install();
+        frame.navigator.mediaDevices.getUserMedia({video: true}).catch(() => null);
+        await flush();
+        host.dispose();
+        open({getTracks: () => [{stop}]} as unknown as MediaStream);
+        await flush();
+        expect(stop).toHaveBeenCalled();
+    });
+
+    test('full screen is left before a question', async () => {
+        const exitFullscreen = jest.fn(() => {
+            expect(ask).not.toHaveBeenCalled();
+            return Promise.resolve();
+        });
+        Object.assign(setup.outside.document, {fullscreenElement: {}, exitFullscreen});
+        await install().ask('camera');
+        expect(exitFullscreen).toHaveBeenCalledTimes(1);
+        expect(ask).toHaveBeenCalledTimes(1);
+    });
+
     test('asks once for the same thing while a question is open and after it is allowed', async () => {
         answers = {camera: true};
         const devices = install();
@@ -234,14 +303,16 @@ describe('device access', () => {
             allow = resolve;
         }));
         install();
-        const read = jest.fn();
-        frame.navigator.geolocation.getCurrentPosition(read, read);
+        const onPlace = jest.fn();
+        const onNoPlace = jest.fn();
+        frame.navigator.geolocation.getCurrentPosition(onPlace, onNoPlace);
         await flush();
         host.dispose();
         allow(true);
         await flush();
         expect(setup.outside.navigator.geolocation.getCurrentPosition).not.toHaveBeenCalled();
-        expect(read).not.toHaveBeenCalled();
+        expect(onPlace).not.toHaveBeenCalled();
+        expect(onNoPlace).toHaveBeenCalledTimes(1);
     });
 
     test('gives up when the page outside does not answer', async () => {
@@ -251,6 +322,52 @@ describe('device access', () => {
         const asked = devices.ask('camera');
         await jest.advanceTimersByTimeAsync(6000);
         await expect(asked).resolves.toBe(false);
+    });
+});
+
+describe('asking for a device', () => {
+    const setup = (answer: boolean) => {
+        const state = {isActive: true, time: 0};
+        const question = jest.fn(() => Promise.resolve(answer));
+        const asker = createAsker(question, {isUserActive: () => state.isActive, now: () => state.time});
+        return {asker, question, state};
+    };
+
+    test('a no holds until the person does something later, and a second no is final', async () => {
+        const {asker, question, state} = setup(false);
+        await asker.ask('camera');
+        await asker.ask('camera');
+        state.time = 9000;
+        await asker.ask('camera');
+        expect(question).toHaveBeenCalledTimes(1);
+        state.time = 11000;
+        state.isActive = false;
+        await asker.ask('camera');
+        expect(question).toHaveBeenCalledTimes(1);
+        state.isActive = true;
+        await asker.ask('camera');
+        expect(question).toHaveBeenCalledTimes(2);
+        state.time = 99000;
+        await expect(asker.ask('camera')).resolves.toBe(false);
+        expect(question).toHaveBeenCalledTimes(2);
+        await asker.ask('microphone');
+        expect(question).toHaveBeenCalledTimes(3);
+    });
+
+    test('forgetting drops a yes and keeps a no, and a reset drops both', async () => {
+        const yes = setup(true);
+        await yes.asker.ask('camera');
+        expect(yes.asker.isAllowed('camera')).toBe(true);
+        yes.asker.forget();
+        expect(yes.asker.isAllowed('camera')).toBe(false);
+        const no = setup(false);
+        await no.asker.ask('camera');
+        no.asker.forget();
+        await no.asker.ask('camera');
+        expect(no.question).toHaveBeenCalledTimes(1);
+        no.asker.reset();
+        await no.asker.ask('camera');
+        expect(no.question).toHaveBeenCalledTimes(2);
     });
 });
 

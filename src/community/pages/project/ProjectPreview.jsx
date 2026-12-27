@@ -6,6 +6,9 @@ import {embedUrl} from '../../api';
 import {embedSandbox} from '../../api/urls.js';
 import ProjectThumbnail from '../../components/ProjectThumbnail.jsx';
 import {stageRatio} from './embed-helpers.js';
+import {createPromptQueue} from '../../../modules/prompt-queue';
+import PlayerPrompts from './PlayerPrompts.jsx';
+import useDeviceBridge from './use-device-bridge.js';
 import {useEmbedFetchBridge, useEmbedStorageBridge} from './use-embed-bridges.js';
 import useFullscreenBridge from './use-fullscreen-bridge.js';
 import usePlayerIsolation from '../../use-player-isolation.js';
@@ -16,10 +19,16 @@ const ProjectPreview = ({project}) => {
     const [playing, setPlaying] = useState(false);
     const [ratio, setRatio] = useState(3 / 4);
     const frame = useRef(null);
+    const [prompt, setPrompt] = useState(null);
+    const [prompts] = useState(() => createPromptQueue(setPrompt));
     const bridged = playing ? project : null;
     useEmbedFetchBridge(bridged, frame);
     useEmbedStorageBridge(bridged, frame);
     useFullscreenBridge(frame);
+    useDeviceBridge({projectId: project.id, projectName: project.title, prompts, stageFrame: frame});
+    useEffect(() => {
+        prompts.clear();
+    }, [project.id, prompts]);
     const isolated = usePlayerIsolation(project, frame);
     const {id, projectJsonUrl, assetsBase, assetsMirrorBase} = project;
     const src = useMemo(
@@ -71,6 +80,7 @@ const ProjectPreview = ({project}) => {
                     </button>
                 )}
             </div>
+            <PlayerPrompts roturModal={prompt} />
         </section>
     );
 };

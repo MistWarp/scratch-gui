@@ -6,12 +6,18 @@ export interface Peer {
 }
 
 export interface FrameHost extends Peer {
+    isConnected: () => boolean;
     dispose: () => void;
 }
 
+export interface FrameGuest extends Peer {
+    connect: () => void;
+}
+
 export interface FrameHostOptions {
+    events?: Handlers;
     frame: () => Window | null | undefined;
-    handlers: Handlers;
+    handlers?: Handlers;
     name: string;
     onConnect?: () => void;
     onDisconnect?: () => void;
@@ -19,14 +25,16 @@ export interface FrameHostOptions {
 }
 
 export interface FrameGuestOptions {
+    events?: Handlers;
     handlers?: Handlers;
     name: string;
+    onDisconnect?: () => void;
     page?: {parent: Pick<Window, 'postMessage'>};
 }
 
 interface Message {
     answer?: boolean;
-    error?: {message: unknown; name: unknown};
+    error?: {constraint?: unknown; message: unknown; name: unknown};
     id?: number;
     type?: string;
     value?: unknown;
@@ -37,6 +45,7 @@ interface Waiting {
     resolve: (value: unknown) => void;
 }
 
+const FRAME_CHECK_GAP = 1000;
 const MOST_REQUESTS = 32;
 const CONNECT_TIMEOUT = 5000;
 
@@ -61,12 +70,25 @@ const readMessage = (data: unknown): Message | null => {
 
 const closed = () => new DOMException('The project was closed.', 'AbortError');
 
-const describe = (error: unknown): {message: string; name: string} => (
-    error instanceof Error || error instanceof DOMException ? {name: error.name, message: error.message} :
-        {name: 'Error', message: String(error)}
+const describe = (error: unknown): NonNullable<Message['error']> => {
+    if (!(error instanceof Error) && !(error instanceof DOMException)) return {name: 'Error', message: String(error)};
+    const {message, name} = error;
+    const {constraint} = error as {constraint?: unknown};
+    return typeof constraint === 'string' ? {name, message, constraint} : {name, message};
+};
+
+const restore = ({constraint, message, name}: NonNullable<Message['error']>): DOMException => {
+    const error = new DOMException(String(message), String(name));
+    return typeof constraint === 'string' ? Object.assign(error, {constraint}) : error;
+};
+
+const pick = (handlers: Handlers, type?: string) => (
+    type && Object.hasOwn(handlers, type) ? handlers[type] : undefined
 );
 
-const createPeer = (port: MessagePort, handlers: Handlers) => {
+const createPeer = (
+    port: MessagePort, handlers: Handlers, events: Handlers, onOtherSideGone: () => void
+) => {
     const waiting = new Map<number, Waiting>();
     let isOpen = true;
     let lastId = 0;
@@ -79,16 +101,16 @@ const createPeer = (port: MessagePort, handlers: Handlers) => {
     const settle = ({error, id, value}: Message) => {
         const request = waiting.get(id ?? -1);
         waiting.delete(id ?? -1);
-        if (error) request?.reject(new DOMException(String(error.message), String(error.name)));
+        if (error) request?.reject(restore(error));
         else request?.resolve(value);
     };
 
     const run = async ({id, type, value}: Message) => {
-        const handler = type && Object.hasOwn(handlers, type) ? handlers[type] : null;
         if (typeof id === 'undefined') {
-            handler?.(value);
+            pick(events, type)?.(value);
             return;
         }
+        const handler = pick(handlers, type);
         if (running >= MOST_REQUESTS) {
             post({answer: true, id, error: {name: 'AbortError', message: 'Too many requests at once.'}});
             return;
@@ -111,6 +133,10 @@ const createPeer = (port: MessagePort, handlers: Handlers) => {
         if (message.answer) settle(message);
         else void run(message);
     };
+
+    port.addEventListener('close', () => {
+        if (isOpen) onOtherSideGone();
+    });
 
     return {
         send: (type: string, value?: unknown, transfer?: Transferable[]) => {
@@ -137,28 +163,41 @@ const createPeer = (port: MessagePort, handlers: Handlers) => {
 };
 
 export const createFrameHost = ({
-    frame, handlers, name, onConnect, onDisconnect, page = window
+    events = {}, frame, handlers = {}, name, onConnect, onDisconnect, page = window
 }: FrameHostOptions): FrameHost => {
     let peer: ReturnType<typeof createPeer> | null = null;
+    let source: MessageEventSource | null = null;
+    let timer: ReturnType<typeof setInterval> | undefined;
 
     const disconnect = () => {
         if (!peer) return;
+        clearInterval(timer);
+        peer.send('closed');
         peer.close();
         peer = null;
+        source = null;
         onDisconnect?.();
+    };
+
+    const isConnected = () => {
+        if (peer && frame() !== source) disconnect();
+        return peer !== null;
     };
 
     const onMessage = (event: MessageEvent<{type?: unknown} | null>) => {
         const [port] = event.ports;
         if (!port || event.data?.type !== name || !event.source || event.source !== frame()) return;
         disconnect();
-        peer = createPeer(port, handlers);
+        ({source} = event);
+        peer = createPeer(port, handlers, events, disconnect);
+        timer = setInterval(isConnected, FRAME_CHECK_GAP);
         peer.send('ready');
         onConnect?.();
     };
     page.addEventListener('message', onMessage as EventListener);
 
     return {
+        isConnected,
         send: (type, value, transfer) => {
             peer?.send(type, value, transfer);
         },
@@ -172,37 +211,46 @@ export const createFrameHost = ({
     };
 };
 
-export const createFrameGuest = ({handlers = {}, name, page = window}: FrameGuestOptions): Peer => {
+export const createFrameGuest = (
+    {events = {}, handlers = {}, name, onDisconnect, page = window}: FrameGuestOptions
+): FrameGuest => {
     let connection: Promise<ReturnType<typeof createPeer>> | null = null;
 
-    const connect = () => {
+    const open = () => {
         connection ??= new Promise((resolve, reject) => {
             const {port1, port2} = new MessageChannel();
-            const peer = createPeer(port1, {
-                ...handlers,
+            const giveUp = () => {
+                clearTimeout(timer);
+                connection = null;
+                peer.close();
+                reject(new DOMException('The page outside did not answer.', 'NotAllowedError'));
+                onDisconnect?.();
+            };
+            const peer = createPeer(port1, handlers, {
+                ...events,
+                closed: giveUp,
                 ready: () => {
                     clearTimeout(timer);
                     resolve(peer);
                 }
-            });
-            const timer = setTimeout(() => {
-                connection = null;
-                peer.close();
-                reject(new DOMException('The page outside did not answer.', 'NotAllowedError'));
-            }, CONNECT_TIMEOUT);
+            }, giveUp);
+            const timer = setTimeout(giveUp, CONNECT_TIMEOUT);
             page.parent.postMessage({type: name}, '*', [port2]);
         });
         return connection;
     };
 
     return {
+        connect: () => {
+            open().catch(() => undefined);
+        },
         send: (type, value, transfer) => {
-            connect().then(peer => {
+            open().then(peer => {
                 peer.send(type, value, transfer);
             }, () => undefined);
         },
         request: async (type, value, transfer) => {
-            const peer = await connect();
+            const peer = await open();
             return peer.request(type, value, transfer);
         }
     };

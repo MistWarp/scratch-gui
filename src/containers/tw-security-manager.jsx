@@ -21,7 +21,7 @@ import {
 import {
     PROJECT_CODE, canEmbedPage, canOpenPage, downloadAction, extensionAccess
 } from '../modules/extension-access';
-import {askBeforeRecording} from '../modules/device-access';
+import {askBeforeRecording, createAsker} from '../modules/device-access';
 import {
     checkStoreExtension, codeRunningExtension, isLockedPage, storeExtensionId
 } from '../modules/extension-trust';
@@ -134,9 +134,11 @@ const parseURL = (url, protocols) => {
     return parsed;
 };
 
-let allowedAudio = false;
-let allowedVideo = false;
-let allowedGeolocation = false;
+const DEVICE_MODALS = {
+    camera: SecurityModals.RecordVideo,
+    location: SecurityModals.Geolocate,
+    microphone: SecurityModals.RecordAudio
+};
 
 const SECURITY_MANAGER_METHODS = [
     'getSandboxMode',
@@ -198,6 +200,10 @@ class TWSecurityManagerComponent extends React.Component {
             'handleTurnOn'
         ]);
         bindAll(this, SECURITY_MANAGER_METHODS);
+        this.deviceAsker = createAsker(async kind => {
+            const {showModal} = await this.acquireModalLock();
+            return showModal(DEVICE_MODALS[kind]);
+        });
         this.nextModalCallbacks = [];
         this.modalLocked = false;
         this.state = {
@@ -348,9 +354,7 @@ class TWSecurityManagerComponent extends React.Component {
         extensionAccess(this.props.vm).beginProject();
         extensionsTrustedByUser.clear();
         platformProjectExtensionUrls.clear();
-        allowedAudio = false;
-        allowedVideo = false;
-        allowedGeolocation = false;
+        this.deviceAsker.reset();
     }
 
     projectPromptsBlocked () {
@@ -463,28 +467,22 @@ class TWSecurityManagerComponent extends React.Component {
         return Promise.resolve(false);
     }
 
+    askForDevice (kind) {
+        return (framedDevices() || this.deviceAsker).ask(kind);
+    }
+
     /**
      * @returns {Promise<boolean>} True if audio can be recorded
      */
-    async canRecordAudio () {
-        if (framedDevices()) return framedDevices().ask('microphone');
-        if (!allowedAudio) {
-            const {showModal} = await this.acquireModalLock();
-            allowedAudio = await showModal(SecurityModals.RecordAudio);
-        }
-        return allowedAudio;
+    canRecordAudio () {
+        return this.askForDevice('microphone');
     }
 
     /**
      * @returns {Promise<boolean>} True if video can be recorded
      */
-    async canRecordVideo () {
-        if (framedDevices()) return framedDevices().ask('camera');
-        if (!allowedVideo) {
-            const {showModal} = await this.acquireModalLock();
-            allowedVideo = await showModal(SecurityModals.RecordVideo);
-        }
-        return allowedVideo;
+    canRecordVideo () {
+        return this.askForDevice('camera');
     }
 
     /**
@@ -501,13 +499,8 @@ class TWSecurityManagerComponent extends React.Component {
     /**
      * @returns {Promise<boolean>} True if geolocation is allowed.
      */
-    async canGeolocate () {
-        if (framedDevices()) return framedDevices().ask('location');
-        if (!allowedGeolocation) {
-            const {showModal} = await this.acquireModalLock();
-            allowedGeolocation = await showModal(SecurityModals.Geolocate);
-        }
-        return allowedGeolocation;
+    canGeolocate () {
+        return this.askForDevice('location');
     }
 
     /**

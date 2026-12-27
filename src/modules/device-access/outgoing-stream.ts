@@ -54,6 +54,7 @@ const openPicture = async (
     await video.play();
     let isStopped = false;
     let isDrawn = true;
+    let isStarted = false;
     const next = () => {
         if (isStopped) return;
         if (typeof video.requestVideoFrameCallback === 'function') video.requestVideoFrameCallback(sendPicture);
@@ -77,7 +78,11 @@ const openPicture = async (
     };
     return {
         details: {height: video.videoHeight, label: track.label, width: video.videoWidth},
-        start: next,
+        start: () => {
+            if (isStarted) return;
+            isStarted = true;
+            next();
+        },
         drawn: () => {
             isDrawn = true;
         },

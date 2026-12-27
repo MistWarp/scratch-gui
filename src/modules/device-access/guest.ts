@@ -15,6 +15,8 @@ interface Locating {
     watch: boolean;
 }
 
+const REPLACED = new Set<object>();
+
 const PERMISSIONS: Record<string, DeviceKind> = {
     camera: 'camera',
     geolocation: 'location',
@@ -37,6 +39,7 @@ const positionError = (code: number, message: string): GeolocationPositionError 
 export const installFramedDevices = (page: Window = window): FramedDevices => {
     const {navigator} = page;
     const streams = new Map<number, IncomingStream>();
+    const reusable = new Map<string, IncomingStream>();
     const locating = new Map<number, Locating>();
     const allowed = new Set<DeviceKind>();
     let lastPlace = 0;
@@ -44,10 +47,21 @@ export const installFramedDevices = (page: Window = window): FramedDevices => {
     const link = createFrameGuest({
         name: LINK_NAME,
         page,
-        handlers: {
+        onDisconnect: () => {
+            allowed.clear();
+            for (const stream of streams.values()) {
+                stream.end('audio');
+                stream.end('video');
+            }
+            streams.clear();
+            reusable.clear();
+        },
+        events: {
             'ended': value => {
                 const {id, track} = value as TrackAt;
-                streams.get(id)?.end(track);
+                const stream = streams.get(id);
+                stream?.end(track);
+                if (stream?.isStopped()) streams.delete(id);
             },
             'no-place': value => {
                 const {id, code, message} = value as {code: number; id: number; message: string};
@@ -77,13 +91,18 @@ export const installFramedDevices = (page: Window = window): FramedDevices => {
     };
 
     const openMedia = async (request: MediaRequest) => {
+        const key = JSON.stringify(request);
+        const current = reusable.get(key);
+        if (current?.isLive()) return current.copy();
         const {id, stream} = await link.request('media', request) as {id: number; stream: StreamDetails};
         const stopTrack = (track: 'audio' | 'video') => {
             link.send('stop-track', {id, track});
+            if (streams.get(id)?.isStopped()) streams.delete(id);
         };
         try {
             const incoming = await receiveStream(stream, stopTrack);
             streams.set(id, incoming);
+            reusable.set(key, incoming);
             link.send('start', {id});
             return incoming.stream;
         } catch {
@@ -107,6 +126,7 @@ export const installFramedDevices = (page: Window = window): FramedDevices => {
 
     const replace = (target: object | undefined, methods: Record<string, unknown>) => {
         if (!target) return;
+        REPLACED.add(target);
         for (const [name, value] of Object.entries(methods)) {
             Object.defineProperty(target, name, {configurable: true, writable: true, value});
         }
@@ -159,5 +179,6 @@ export const installFramedDevices = (page: Window = window): FramedDevices => {
         }
     });
 
+    link.connect();
     return {ask};
 };

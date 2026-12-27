@@ -80,8 +80,9 @@ describe('frame link', () => {
     test('ignores another window and another name', async () => {
         const handler = jest.fn();
         makeHost({go: handler});
-        createFrameGuest({name: 'test', page: guestPage({})}).send('go');
-        createFrameGuest({name: 'other', page: guestPage()}).send('go');
+        const elsewhere = createFrameGuest({name: 'test', page: guestPage({})});
+        const otherName = createFrameGuest({name: 'other', page: guestPage()});
+        for (const guest of [elsewhere, otherName]) guest.request('go').catch(() => null);
         await wait();
         expect(handler).not.toHaveBeenCalled();
     });
@@ -107,6 +108,40 @@ describe('frame link', () => {
         outside.dispose();
         await expect(pending).rejects.toMatchObject({name: 'AbortError'});
         await expect(outside.request('who')).rejects.toMatchObject({name: 'AbortError'});
+    });
+
+    test('a request that hides its number is refused, and an event is not a request', async () => {
+        const event = jest.fn();
+        const handler = jest.fn();
+        makeHost({open: handler}, {events: {note: event}});
+        const guest = createFrameGuest({name: 'test', page: guestPage()});
+        guest.send('open');
+        guest.send('note', 5);
+        await expect(guest.request('note')).rejects.toMatchObject({name: 'NotSupportedError'});
+        expect(handler).not.toHaveBeenCalled();
+        expect(event).toHaveBeenCalledWith(5);
+    });
+
+    test('a frame that was replaced is let go, and a frame that is told so connects again', async () => {
+        const every = jest.spyOn(globalThis, 'setInterval');
+        const onDisconnect = jest.fn();
+        const onLost = jest.fn();
+        let current: unknown = source;
+        const outside = makeHost({hello: () => 'hi'}, {onDisconnect, frame: () => current});
+        const guest = createFrameGuest({name: 'test', page: guestPage(), onDisconnect: onLost});
+        await expect(guest.request('hello')).resolves.toBe('hi');
+        expect(outside.isConnected()).toBe(true);
+        current = {};
+        const [check, gap] = every.mock.calls[0] as unknown as [() => void, number];
+        every.mockRestore();
+        expect(gap).toBe(1000);
+        check();
+        expect(onDisconnect).toHaveBeenCalledTimes(1);
+        expect(outside.isConnected()).toBe(false);
+        current = source;
+        await wait();
+        expect(onLost).toHaveBeenCalledTimes(1);
+        await expect(guest.request('hello')).resolves.toBe('hi');
     });
 
     test('gives up when nothing outside answers', async () => {

@@ -13,6 +13,7 @@ const useDeviceBridge = ({projectId, projectName, prompts, stageFrame}) => {
             }
             prompts.open({
                 type: 'device',
+                needsReading: true,
                 key: `device:${kind}`,
                 data: {kind, name: name.current},
                 onAllow: () => resolve(true),

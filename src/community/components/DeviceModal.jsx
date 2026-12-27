@@ -1,5 +1,6 @@
-import React from 'react';
+import React, {useEffect, useState} from 'react';
 import {Camera, MapPin, Mic} from 'lucide-react';
+import {SETTLE_TIME} from '../../modules/prompt-queue';
 import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 import Button from './ui/Button.jsx';
 import Modal from './ui/Modal.jsx';
@@ -7,6 +8,11 @@ import styles from './DeviceModal.module.css';
 
 const DeviceModal = ({data, onAllow, onBlock, onDeny}) => {
     const {text} = useCommunityText();
+    const [isReady, setIsReady] = useState(false);
+    useEffect(() => {
+        const timer = setTimeout(() => setIsReady(true), SETTLE_TIME);
+        return () => clearTimeout(timer);
+    }, []);
     const name = data.name || text('This project');
     const {icon, lead, title, warning} = {
         camera: {
@@ -32,12 +38,13 @@ const DeviceModal = ({data, onAllow, onBlock, onDeny}) => {
         <Modal
             icon={icon}
             title={title}
+            dismissDisabled={!isReady}
             onDismiss={onDeny}
             actions={
                 <React.Fragment>
-                    <Button variant="danger" onClick={onBlock}>{text('Block this project')}</Button>
-                    <Button onClick={onDeny}>{text('Not now')}</Button>
-                    <Button variant="primary" onClick={onAllow}>{text('Allow')}</Button>
+                    <Button variant="danger" disabled={!isReady} onClick={onBlock}>{text('Block this project')}</Button>
+                    <Button disabled={!isReady} onClick={onDeny}>{text('Not now')}</Button>
+                    <Button variant="primary" disabled={!isReady} onClick={onAllow}>{text('Allow')}</Button>
                 </React.Fragment>
             }
         >

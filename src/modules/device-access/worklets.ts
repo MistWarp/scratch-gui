@@ -36,14 +36,9 @@ const RECEIVER = `registerProcessor('mw-receive-sound', class extends AudioWorkl
     }
 });`;
 
-const addWorklet = async (context: AudioContext, code: string): Promise<void> => {
-    const address = URL.createObjectURL(new Blob([code], {type: 'text/javascript'}));
-    try {
-        await context.audioWorklet.addModule(address);
-    } finally {
-        URL.revokeObjectURL(address);
-    }
-};
+const addWorklet = (context: AudioContext, code: string): Promise<void> => (
+    context.audioWorklet.addModule(`data:text/javascript,${encodeURIComponent(code)}`)
+);
 
 export const sendSound = async (
     context: AudioContext, source: AudioNode, channels: number, port: MessagePort
