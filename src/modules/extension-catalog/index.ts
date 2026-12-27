@@ -198,13 +198,12 @@ const byUse = (a: CatalogItem, b: CatalogItem): number => (
 );
 
 const groupRows = <Entry extends ProjectEntry>(
-    items: CatalogItem[], entries: Entry[], matches: (found: CatalogItem | Entry) => boolean = () => true
+    items: CatalogItem[], entries: Entry[]
 ): Group<Entry>[] => {
     const entryOf = (item: CatalogItem) => entries.find(entry => isSameExtension(item, entry)) ?? null;
-    const used = entries.map(entry => ({key: `project:${entry.id}`, item: itemOfEntry(entry, items), entry}))
-        .filter(({entry, item}) => matches(item ?? entry));
+    const used = entries.map(entry => ({key: `project:${entry.id}`, item: itemOfEntry(entry, items), entry}));
     const listed = SOURCES.map(source => {
-        const found = items.filter(item => item.source === source && matches(item));
+        const found = items.filter(item => item.source === source);
         if (source === 'community') found.sort(byUse);
         return {
             name: source,
@@ -216,5 +215,19 @@ const groupRows = <Entry extends ProjectEntry>(
     return [{name: 'project', rows: used}, ...listed];
 };
 
-export {groupRows, itemOfEntry, itemState, loadStoreItems, mistiumItems, turboWarpItems, updateFor};
+const searchRows = <Entry extends ProjectEntry>(
+    items: CatalogItem[], entries: Entry[], rankOf: (found: CatalogItem | Entry) => number
+): Group<Entry>[] => {
+    const [project, ...listed] = groupRows(items, entries) as [Group<Entry>, ...Group<Entry>[]];
+    const found = [...project.rows.filter(({item}) => !item), ...listed.flatMap(({rows}) => rows)]
+        .flatMap(row => {
+            const candidate = row.item ?? row.entry;
+            const rank = candidate ? rankOf(candidate) : -1;
+            return rank < 0 ? [] : [{row, rank}];
+        })
+        .sort((a, b) => a.rank - b.rank);
+    return [{name: 'results', rows: found.map(({row}) => row)}];
+};
+
+export {groupRows, itemOfEntry, itemState, loadStoreItems, mistiumItems, searchRows, turboWarpItems, updateFor};
 export type {CatalogItem, Group, ItemState, ProjectEntry, Row};

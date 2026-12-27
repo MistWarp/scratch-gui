@@ -27,9 +27,8 @@ const wordsOf = text => text.toLowerCase()
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean);
 
-const searchWordsOf = (item, intl) => wordsOf([
+const keywordsOf = (item, intl) => wordsOf([
     messageText(item.name, intl),
-    messageText(item.description, intl),
     item.extensionId,
     Array.isArray(item.tags) ? item.tags.join(' ') : '',
     Array.isArray(item.keywords) ? item.keywords.join(' ') : '',
@@ -37,16 +36,28 @@ const searchWordsOf = (item, intl) => wordsOf([
     messageText(item.collaborator, intl)
 ].filter(Boolean).join(' '));
 
-const matchesExtensionQuery = (item, query, intl) => {
+const NO_MATCH = -1;
+
+const rankExtension = (item, query, intl) => {
     const terms = wordsOf(query || '');
-    if (!terms.length) {
-        return true;
-    }
-    const words = searchWordsOf(item, intl);
-    return terms.every(term => words.some(word => word.startsWith(term)));
+    if (!terms.length) return 0;
+    const joined = terms.join('');
+    const name = wordsOf(messageText(item.name, intl));
+    const isFoundIn = words => terms.every(term => words.some(word => word.startsWith(term)));
+    if (name.join('') === joined) return 0;
+    if (name.join('').startsWith(joined)) return 1;
+    if (isFoundIn(name)) return 2;
+    if (joined.length > 1 && name.join('').includes(joined)) return 3;
+    const keywords = keywordsOf(item, intl);
+    if (isFoundIn(keywords)) return 4;
+    return isFoundIn([...keywords, ...wordsOf(messageText(item.description, intl))]) ? 5 : NO_MATCH;
 };
 
+const matchesExtensionQuery = (item, query, intl) => rankExtension(item, query, intl) !== NO_MATCH;
+
 export {
+    NO_MATCH,
     messageText,
-    matchesExtensionQuery
+    matchesExtensionQuery,
+    rankExtension
 };

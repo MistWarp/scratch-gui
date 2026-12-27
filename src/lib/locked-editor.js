@@ -4,7 +4,9 @@ import {hasRotur} from './rotur/availability.js';
 import {isStudentSession} from './rotur/student-flag.js';
 import {withOwnCloudIdentity} from '../modules/cloud-server';
 import {isLockedPage} from '../modules/extension-trust';
-import {STAYED_IN_PROJECT, createLockedEditorHost, createLockedGuest, guestSettings} from '../modules/locked-editor';
+import {
+    STAYED_IN_PROJECT, createLockedEditorHost, createLockedGuest, guestSettings, isPreviewGuest
+} from '../modules/locked-editor';
 
 const COMPRESSED = /\.(?:json|svg|ttf|otf)$/;
 const ZIP_DATE = new Date(1591657163000);
@@ -50,6 +52,8 @@ const lockedGuest = () => {
     }
     return guest;
 };
+
+const isExtensionPreview = () => Boolean(lockedGuest()) && isPreviewGuest();
 
 const canLockEditor = () => typeof window !== 'undefined' && window.top === window && !isLockedPage() && hasRotur() &&
     !isStudentSession();
@@ -130,6 +134,7 @@ const runInProject = (vm, command, value) => Boolean(knownHost(vm)?.run(command,
 
 export {
     canLockEditor,
+    isExtensionPreview,
     isLocked,
     isStayedInProjectError,
     lockedEditor,

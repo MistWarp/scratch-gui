@@ -38,6 +38,7 @@ const SKIP_PATHS = new Set([
     '/embed',
     '/addons',
     '/credits',
+    '/extension-preview',
     '/account-frame',
     '/privacy',
     '/embed-site',
@@ -555,6 +556,12 @@ const LOCKED_SANDBOX = 'allow-scripts allow-forms allow-modals allow-pointer-loc
 const LOCKED_PAGE_POLICY = `sandbox ${LOCKED_SANDBOX}`;
 const CLASS_ACCOUNT_COOKIE = /(?:^|;\s*)__Host-mw-classroom-student=([^;]+)/;
 
+const lockedPage = served => {
+    const response = new Response(served.body, served);
+    response.headers.append('Content-Security-Policy', LOCKED_PAGE_POLICY);
+    return response;
+};
+
 const isClassAccount = request => {
     const cookie = (request.headers.get('Cookie') || '').match(CLASS_ACCOUNT_COOKIE);
     if (!cookie) return false;
@@ -578,8 +585,7 @@ const lockedEmbedResponse = async (request, next, env) => {
     if (relay && needsShell(request)) return shellResponse(origin, LOCKED_SANDBOX);
     const classAccount = isClassAccount(request);
     const served = await (classAccount || relay ? next(unconditional(request)) : next());
-    const response = new Response(served.body, served);
-    response.headers.append('Content-Security-Policy', LOCKED_PAGE_POLICY);
+    const response = lockedPage(served);
     if (!classAccount && !relay) return response;
     const rewriter = new HTMLRewriter();
     if (classAccount) {
@@ -816,6 +822,8 @@ export const onRequest = async context => {
     if (moved) return permanent(moved);
 
     if (pagePath(url.pathname) === '/embed') return lockedEmbedResponse(request, next, context.env);
+
+    if (pagePath(url.pathname) === '/extension-preview') return lockedPage(await next());
 
     const earlyMeta = isPageNavigation(url, request) ? lookupMeta(url.pathname) : null;
     const isCommunityPage = !isFilePath(url.pathname) && !SKIP_PATHS.has(url.pathname) &&
