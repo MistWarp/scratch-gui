@@ -4,8 +4,8 @@ import {leaveProjectSource} from '../../modules/project-session';
 import {getActiveWorkspace, getScratchBlocks, onActiveWorkspace} from '../../modules/blocks-registry';
 import {local as localStore} from '../../modules/storage';
 import {
-    adoptBase, baseTargets, captureBase, FrameSession, liveValues, localAsset, PageRelay, restoreValues, Session,
-    VmBridge, WorkspaceView, zipBase, NO_EXTENSION_URL
+    adoptBase, baseTargets, captureBase, FrameSession, localAsset, PageRelay, Session, VmBridge, WorkspaceView,
+    zipBase, NO_EXTENSION_URL
 } from '../../modules/collab-client';
 import {PROJECT_CODE, extensionAccess} from '../../modules/extension-access';
 import {createFrameGuest, createFrameHost} from '../../modules/frame-link';
@@ -246,7 +246,6 @@ class CollabService extends Emitter {
         });
         adoptBase(vm, project, null);
         this._resumeBridge();
-        restoreValues(vm, project.values);
         this.isConnected = true;
         this.emit('connected-to-host');
         this._frameRoomChanged();
@@ -280,7 +279,7 @@ class CollabService extends Emitter {
     }
 
     serveFrame (frame) {
-        const editor = lockedEditor(this.vm);
+        const editor = () => lockedEditor(this.vm);
         let relay = null;
         let joins = 0;
         const stop = () => {
@@ -309,12 +308,12 @@ class CollabService extends Emitter {
                     const isShared = await this._shared();
                     if (join !== joins) throw new Error('This editor closed');
                     if (!isShared) {
-                        if (wasLive) editor.restart();
+                        if (wasLive) editor().restart();
                         return null;
                     }
                     relay = this._createRelay(link);
                     this._relay = relay;
-                    editor.setMirrored(true);
+                    editor().setMirrored(true);
                     return relay.project;
                 }
             },
@@ -323,9 +322,9 @@ class CollabService extends Emitter {
         const end = () => {
             if (!relay) return;
             stop();
-            editor.setMirrored(false);
+            editor().setMirrored(false);
             link.send('ended');
-            queueMicrotask(editor.restart);
+            queueMicrotask(() => editor().restart());
         };
         this._frames.add(end);
         return () => {
@@ -347,8 +346,7 @@ class CollabService extends Emitter {
             onReadOnly: () => this._reportEditError(EDIT_REFUSED.watching),
             onTooLarge: () => this._reportEditError(ASSET_TOO_LARGE),
             send: link.send,
-            targets: () => baseTargets(this.vm),
-            values: () => liveValues(this.vm)
+            targets: () => baseTargets(this.vm)
         });
     }
 
@@ -609,31 +607,9 @@ class CollabService extends Emitter {
 
     _watchProjectLoads () {
         if (this._stopWatchingLoads) return;
-        this._stopWatchingLoads = this.vm.addLoadProjectInterceptor((input, options, next) => {
-            if (this._ownLoads > 0 || !this.isConnected) return next();
-            return options?.mwFromLockedEditor ? this._bringOut(next) : this._onOtherProjectLoad(next);
-        });
-    }
-
-    async _bringOut (load) {
-        const {vm, _loadToken: token, _session: session} = this;
-        if (!this._isShared()) return load();
-        const targets = baseTargets(vm);
-        const editing = vm.editingTarget ? vm.editingTarget.id : null;
-        this._bridge.suspend();
-        try {
-            return await load();
-        } finally {
-            await this._refuseSharedCode();
-            if (this._session === session && this._loadToken === token) {
-                adoptBase(vm, {snapshot: session.currentSnapshot(), targets}, editing);
-                const values = liveValues(vm);
-                this._resumeBridge();
-                restoreValues(vm, values);
-                vm.emitTargetsUpdate(false);
-                vm.emitWorkspaceUpdate();
-            }
-        }
+        this._stopWatchingLoads = this.vm.addLoadProjectInterceptor((input, options, next) => (
+            this._ownLoads > 0 || !this.isConnected ? next() : this._onOtherProjectLoad(next)
+        ));
     }
 
     async _onOtherProjectLoad (load) {

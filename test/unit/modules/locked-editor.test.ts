@@ -399,7 +399,7 @@ describe('locked editor', () => {
         guest.onCollect(() => Promise.resolve({files: {'project.json': projectJson('edited')}, picture: null}));
         const resume = await host.release();
         expect(vm.loadProject).toHaveBeenCalledWith(expect.anything(), {
-            mwSameProject: true, mwPreserveProjectSource: true, mwFromLockedEditor: true, skipGitImport: true
+            mwSameProject: true, mwPreserveProjectSource: true, skipGitImport: true
         });
         expect(host.getState()).toMatchObject({phase: 'off', held: true});
         host.start(handover, {});
@@ -504,19 +504,6 @@ describe('locked editor', () => {
             await host.release();
             expect(vm.loadProject).not.toHaveBeenCalled();
             expect(host.getState()).toMatchObject({phase: 'off', held: true});
-        });
-
-        test('a project that can not be brought out leaves the copy of the page', async () => {
-            const guest = await openProject();
-            host.setMirrored(true);
-            guest.onCollect(() => Promise.resolve({files: {'project.json': projectJson('bad')}, picture: null}));
-            vm.loadProject.mockImplementationOnce((input, options) => interceptor(input, options, () => (
-                Promise.reject(new Error('broken'))
-            )));
-            const resume = await host.release();
-            resume();
-            expect(host.getState()).toMatchObject({phase: 'off', held: false});
-            expect(host.files()).toBeNull();
         });
 
         test('a frame that is still opening can start over with the newest project', async () => {

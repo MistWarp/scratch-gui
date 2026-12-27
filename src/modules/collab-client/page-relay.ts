@@ -2,7 +2,6 @@ import {hashOf, isEditList, type JsonRecord, type ProjectSnapshot, type Touched}
 import {ASSET_ID, type BaseTarget, type CollabRole, type CollabUser} from '../collab-protocol';
 import {StateFollower} from './follow';
 import type {Session} from './session';
-import type {LiveValues} from './vm-state';
 
 const LARGEST_FILE = 100 * 1024 * 1024;
 const MOST_KEPT = 400 * 1024 * 1024;
@@ -24,7 +23,6 @@ export interface RelayProject {
     room: RelayRoom;
     snapshot: ProjectSnapshot;
     targets: BaseTarget[];
-    values: LiveValues;
 }
 
 export interface PageRelayOptions {
@@ -36,7 +34,6 @@ export interface PageRelayOptions {
     onTooLarge: () => void;
     send: (type: string, value: unknown) => void;
     targets: () => BaseTarget[];
-    values: () => LiveValues;
 }
 
 type Loose = Record<string, unknown>;
@@ -79,8 +76,7 @@ export class PageRelay {
         return {
             room: this.room,
             snapshot: this.options.session.currentSnapshot(),
-            targets: this.options.targets(),
-            values: this.options.values()
+            targets: this.options.targets()
         };
     }
 

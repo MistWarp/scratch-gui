@@ -309,32 +309,6 @@ test('a frame that is still opening when the session ends starts over', async ()
     expect(restart).toHaveBeenCalledTimes(1);
 });
 
-test('values that running the project changed go in and out of the frame, and are not shared', async () => {
-    const page = await host();
-    page.vm.runtime.targets[0].createVariable('score', 'score', '');
-    page.vm.setVariableValue(page.vm.runtime.targets[0].id, 'score', 1);
-    const friend = await join(page);
-    const score = ({vm}) => vm.runtime.getTargetForStage().lookupVariableById('score');
-    await until(() => score(friend) && score(friend).value === 1);
-    score(page).value = 5;
-    const frame = await lock(page);
-    expect(score(frame).value).toBe(5);
-    score(frame).value = 9;
-    const [{id}] = page.vm.runtime.targets;
-    const load = page.vm.loadProject(await frame.vm.saveProjectSb3('arraybuffer'), {
-        mwSameProject: true, mwPreserveProjectSource: true, mwFromLockedEditor: true, skipGitImport: true
-    });
-    frame.close();
-    await load;
-    expect(score(page).value).toBe(9);
-    expect(page.vm.runtime.getTargetForStage().id).toBe(id);
-    expect(page.service.isConnected).toBe(true);
-    addBlock(page.vm, 'later');
-    await until(() => friend.vm.runtime.targets.some(({blocks}) => blocks.getBlock('later')));
-    expect(score(friend).value).toBe(1);
-    expect(friend.problems).toEqual([]);
-});
-
 test('the same file counts once, and files over the limit are reported', async () => {
     const page = await host();
     const frame = await lock(page);

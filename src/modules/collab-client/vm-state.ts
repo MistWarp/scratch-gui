@@ -106,33 +106,6 @@ export const baseTargets = (vm: EditorVm): BaseTarget[] => originalTargets(vm).m
     id: target.id, name: target.getName(), isStage: target.isStage
 }));
 
-export type LiveValues = Record<string, Record<string, Json>>;
-
-const hasOwnValue = (variable: object): boolean => {
-    const {isCloud, type} = variable as {isCloud?: boolean; type?: string};
-    return !isCloud && type !== 'broadcast_msg';
-};
-
-export const liveValues = (vm: EditorVm): LiveValues => Object.fromEntries(originalTargets(vm).map(target => [
-    target.id,
-    Object.fromEntries(Object.entries(target.variables)
-        .filter(([, variable]) => hasOwnValue(variable))
-        .map(([id, {value}]) => [id, Array.isArray(value) ? [...value] : value]))
-]));
-
-export const restoreValues = (vm: EditorVm, values: LiveValues): void => {
-    for (const target of originalTargets(vm)) {
-        const known = new Map(Object.entries(values[target.id] ?? {}));
-        for (const [id, variable] of Object.entries(target.variables)) {
-            const value = known.get(id);
-            if (value === undefined || !hasOwnValue(variable)) continue;
-            if (Array.isArray(value) !== Array.isArray(variable.value)) continue;
-            variable.value = value;
-            variable._monitorUpToDate = false;
-        }
-    }
-};
-
 export const captureBase = (vm: EditorVm): {base: ProjectBase; assets: Map<string, Uint8Array>} => {
     const snapshot = captureProject(vm);
     const files = vm.saveProjectSb3DontZip({allowOptimization: false});

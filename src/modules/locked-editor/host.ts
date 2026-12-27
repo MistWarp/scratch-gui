@@ -391,8 +391,11 @@ export const createLockedEditorHost = ({
         const letGo = () => {
             setHeld(false);
         };
+        if (isMirrored) {
+            stop({held: true});
+            return letGo;
+        }
         if (state.phase !== 'off') await refresh();
-        const isOuterCurrent = isMirrored;
         const latest = collected && await zip(collected);
         if (state.phase === 'off' || loadsStarted !== loadsBefore) {
             setHeld(true);
@@ -403,16 +406,12 @@ export const createLockedEditorHost = ({
         try {
             if (latest) {
                 await vm.loadProject(latest, {
-                    mwSameProject: true, mwPreserveProjectSource: true, mwFromLockedEditor: true, skipGitImport: true
+                    mwSameProject: true, mwPreserveProjectSource: true, skipGitImport: true
                 });
             } else {
                 stop();
             }
         } catch (error) {
-            if (loadsStarted <= loadsBefore + 1 && isOuterCurrent) {
-                stop({held: true});
-                return letGo;
-            }
             if (loadsStarted > loadsBefore + 1) letGo();
             else goBack();
             throw error;
