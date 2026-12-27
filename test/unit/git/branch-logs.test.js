@@ -61,3 +61,19 @@ test('the log ends where a shallow history ends', async () => {
     await getFs().promises.writeFile(`${REPO_DIR}/.git/shallow`, `${next}\n`);
     await expect(listed()).resolves.toEqual([['main', ['next']]]);
 });
+
+test('a missing commit after the last listed one does not matter', async () => {
+    const base = await commit('base', 1000, ['1'.repeat(40)], 'refs/heads/main');
+    await commit('next', 2000, [base], 'refs/heads/main');
+    await expect(listed({depth: 2})).resolves.toEqual([['main', ['next', 'base']]]);
+    await expect(listed({depth: 3})).rejects.toThrow();
+});
+
+test('a tag with the name of a branch lists the commit, not the tag', async () => {
+    const fs = getFs();
+    const base = await commit('base', 1000, [], 'refs/heads/main');
+    const tagger = {name: 'Test', email: 'test@example.com', timestamp: 1000, timezoneOffset: 0};
+    await git.annotatedTag({fs, dir: REPO_DIR, ref: 'main', message: 'tag', tagger});
+    const [{commits}] = await getBranchLogs();
+    expect(commits.map(({oid}) => oid)).toEqual([base]);
+});

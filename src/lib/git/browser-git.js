@@ -26,7 +26,7 @@ import {
 import {GIT_DATABASE} from '../../modules/project-data';
 import {
     HISTORY_LIMIT_CODE, MAX_MWP_UNCOMPRESSED_BYTES, checkBranchCount, createHistoryCheck, createHistoryMeasure,
-    readEntry
+    createPause, readEntry
 } from '../../modules/project-file';
 import {keepingCloudIdentity} from '../../modules/cloud-server';
 import {projectSession} from '../../modules/project-session';
@@ -1074,6 +1074,18 @@ const mergeBranchesApply = async ({ours, theirs, resolutions, author, preview}) 
     return result;
 };
 
+const insertSorted = (list, item, compare) => {
+    let start = 0;
+    let end = list.length;
+    while (start < end) {
+        const middle = Math.floor((start + end) / 2);
+        if (compare(item, list[middle]) < 0) end = middle;
+        else start = middle + 1;
+    }
+    list.splice(start, 0, item);
+};
+const oldestFirst = (a, b) => a.commit.committer.timestamp - b.commit.committer.timestamp;
+
 const getBranchLogs = async ({depth = 50} = {}) => {
     const fs = getFs();
     const branches = await git.listBranches({fs, dir: REPO_DIR});
@@ -1082,28 +1094,30 @@ const getBranchLogs = async ({depth = 50} = {}) => {
     ).split('\n'));
     const cache = {};
     const known = new Map();
+    const pause = createPause();
     const readCommit = async oid => {
         if (!known.has(oid)) {
-            const {commit} = await git.readCommit({fs, dir: REPO_DIR, oid, cache});
-            known.set(oid, {oid, commit});
+            const found = await git.readCommit({fs, dir: REPO_DIR, oid, cache});
+            known.set(oid, known.get(found.oid) || {oid: found.oid, commit: found.commit});
         }
         return known.get(oid);
     };
     const out = [];
     for (const branch of branches) {
         const head = await git.resolveRef({fs, dir: REPO_DIR, ref: branch});
-        const listed = new Set([head]);
         const tips = [await readCommit(head)];
+        const listed = new Set([tips[0].oid]);
         const commits = [];
-        while (tips.length && commits.length < depth) {
+        while (tips.length) {
+            await pause();
             const next = tips.pop();
             commits.push(next);
+            if (commits.length >= depth) break;
             for (const oid of shallow.has(next.oid) ? [] : next.commit.parent) {
                 if (listed.has(oid)) continue;
                 listed.add(oid);
-                tips.push(await readCommit(oid));
+                insertSorted(tips, await readCommit(oid), oldestFirst);
             }
-            tips.sort((a, b) => a.commit.committer.timestamp - b.commit.committer.timestamp);
         }
         out.push({branch, commits});
     }
@@ -1255,7 +1269,9 @@ const computeCommitGraph = async ({depth = 50} = {}) => {
     const newestFirst = (a, b) => (b.commit.author.timestamp || 0) - (a.commit.author.timestamp || 0);
     const ready = allNodes.filter(node => childrenRemaining.get(node.oid) === 0).sort(newestFirst);
     const nodes = [];
+    const pause = createPause();
     while (ready.length) {
+        await pause();
         const node = ready.shift();
         nodes.push(node);
         for (const parent of node.parents) {
@@ -1263,8 +1279,7 @@ const computeCommitGraph = async ({depth = 50} = {}) => {
             const remaining = childrenRemaining.get(parent) - 1;
             childrenRemaining.set(parent, remaining);
             if (remaining === 0) {
-                ready.push(nodeOf.get(parent));
-                ready.sort(newestFirst);
+                insertSorted(ready, nodeOf.get(parent), newestFirst);
             }
         }
     }

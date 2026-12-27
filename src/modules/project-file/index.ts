@@ -3,6 +3,6 @@ export {
     MWP_VERSION, isMwpArchive, loadMwp, readEntry, safeArchivePath, type ArchiveInput, type MwpArchive, type MwpManifest
 } from './archive';
 export {buildSb3FromFiles, isKeptRootEntry} from './assemble';
-export {checkBranchCount, createHistoryCheck} from './history-limits';
+export {checkBranchCount, createHistoryCheck, createPause} from './history-limits';
 export {createHistoryMeasure} from './history-objects';
 export {readMwpProject} from './read';
