@@ -19,6 +19,7 @@ import useMediaQuery, {PHONE_QUERY} from '../use-media-query.js';
 import ReportModal from '../components/ReportModal.jsx';
 import AiDisclosureModal, {useShareQuestion} from '../components/AiDisclosureModal.jsx';
 import {canReportAi} from '../../modules/ai-disclosure';
+import {embeddedImage} from '../../modules/theme-values';
 import Button from '../components/ui/Button.jsx';
 import TrashProjectModal from '../components/TrashProjectModal.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
@@ -575,12 +576,13 @@ const Project = () => {
             }
             window.removeEventListener('message', onMessage);
             clearTimeout(timeout);
-            if (event.data.error || !event.data.dataURL) {
+            const capture = event.data.error ? '' : embeddedImage(event.data.dataURL);
+            if (!capture) {
                 setThumbnailStatus('idle');
                 setActionError('Could not capture the current stage.');
                 return;
             }
-            fetch(event.data.dataURL)
+            fetch(capture)
                 .then(response => response.blob())
                 .then(blob => api.setThumbnail(id, blob))
                 .then(() => {
