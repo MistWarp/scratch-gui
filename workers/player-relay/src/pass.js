@@ -46,7 +46,20 @@ const firstFourGroups = address => {
     return [...start, ...Array(Math.max(0, zeros)).fill('0'), ...end].slice(0, 4).join(':');
 };
 
-export const addressTag = async (key, address, day) => {
+const tagOf = async (key, text) => toBase64Url((await sign(key, text)).slice(0, 12));
+
+export const addressTag = (key, address, day) => {
     const network = address.includes(':') ? firstFourGroups(address.toLowerCase()) : address;
-    return toBase64Url((await sign(key, `address:${day}:${network}`)).slice(0, 12));
+    return tagOf(key, `address:${day}:${network}`);
 };
+
+const homeNetwork = address => {
+    const groups = firstFourGroups(address).split(':')
+        .map(group => parseInt(group, 16));
+    groups[3] &= 0xff00;
+    return groups.map(group => group.toString(16)).join(':');
+};
+
+export const importTag = (key, address, day) => (
+    tagOf(key, `import:${day}:${address.includes(':') ? homeNetwork(address.toLowerCase()) : address}`)
+);
