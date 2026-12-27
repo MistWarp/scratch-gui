@@ -58,6 +58,17 @@ export const readWhole = (file: JSZip.JSZipObject): Promise<Uint8Array> => {
     return readEntry(file, stated ?? Infinity, () => new Error('Corrupted zip: a file is larger than it should be'));
 };
 
+const STORED = '\x00\x00';
+
+export const checkEntrySizes = async (input: ArchiveInput): Promise<void> => {
+    const zip = await JSZip.loadAsync(input).catch(() => null);
+    if (!zip) return;
+    for (const file of Object.values(zip.files)) {
+        const {compression} = (file as unknown as {_data: {compression?: {magic: string}}})._data;
+        if (!file.dir && compression?.magic !== STORED) await readWhole(file);
+    }
+};
+
 const readSmallText = async (file: JSZip.JSZipObject, anySize: boolean): Promise<string> => (
     new TextDecoder().decode(await readEntry(file, anySize ? Infinity : MAX_MANIFEST_BYTES))
 );

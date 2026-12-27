@@ -1,6 +1,8 @@
 import {afterEach, describe, expect, jest, test} from '@jest/globals';
 import JSZip from '@turbowarp/jszip';
-import {approveSize, checkProjectSize, confirmProjectSize, isTooLarge, openAnySize} from '../../../src/modules/project-file';
+import {
+    approveSize, checkEntrySizes, checkProjectSize, confirmProjectSize, isTooLarge, openAnySize, passApproval
+} from '../../../src/modules/project-file';
 import {reportDamagedHistory, setSizeQuestion, tooLarge} from '../../../src/modules/project-file/size-limits';
 
 const makeZip = async (files: Record<string, string>, options = {}): Promise<Uint8Array> => {
@@ -48,6 +50,31 @@ describe('project size limits', () => {
         expect(isRefused(zip, {names: Object.keys(FILES).join('').length - 1})).toBe(true);
         expect(isRefused(zip, {json: 13})).toBe(true);
         expect(isRefused(zip, {json: 14})).toBe(false);
+    });
+
+    test('applies the json limit to every name that could be read as json', async () => {
+        const zip = new JSZip();
+        zip.file('project.json', '{"targets":[]}');
+        const plain = Buffer.from(await zip.generateAsync({type: 'uint8array'})).toString('latin1');
+        const names = ['PROJECT.JSON', 'project.jso.', 'project.js\xC1\xAE', 'project/.json', 'project.jsonx'];
+        for (const name of names) {
+            const renamed = Buffer.from(plain.replaceAll('project.json', name.padEnd(12, '\xAE').slice(0, 12)), 'latin1');
+            expect(isRefused(new Uint8Array(renamed), {json: 13})).toBe(true);
+        }
+        expect(isRefused(await makeZip({'project.json/x/..': FILES['project.json']}), {json: 13})).toBe(true);
+        expect(isRefused(await makeZip({'large.wav': 'b'.repeat(900)}), {json: 13})).toBe(false);
+    });
+
+    test('finds a file that is larger than the zip says', async () => {
+        const zip = await makeZip(FILES);
+        await expect(checkEntrySizes(zip)).resolves.toBeUndefined();
+        const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+        for (let at = 0; at < zip.byteLength - 46; at++) {
+            if (view.getUint32(at, true) !== 0x02014b50) continue;
+            view.setUint32(at + 24, 1, true);
+        }
+        await expect(checkEntrySizes(zip)).rejects.toThrow('larger than it should be');
+        await expect(checkEntrySizes(new Uint8Array(20))).resolves.toBeUndefined();
     });
 
     test('reads an ArrayBuffer and a view into a larger buffer', async () => {
@@ -122,6 +149,17 @@ describe('asking about a large project', () => {
         await expect(openAnySize(input, openLarge('history'))).rejects.toMatchObject({declined: true});
         await expect(openAnySize(input, openLarge('history'))).rejects.toMatchObject({declined: true});
         expect(ask.mock.calls).toEqual([['history'], ['history']]);
+    });
+
+    test('an approval passes on to what was made from the file, and only from that file', async () => {
+        const ask = answer(true);
+        const [input, made, other] = [{}, {}, {}];
+        passApproval(input, made);
+        await openAnySize(made, openLarge());
+        expect(ask).toHaveBeenCalledTimes(1);
+        passApproval(made, other);
+        await openAnySize(other, openLarge());
+        expect(ask).toHaveBeenCalledTimes(1);
     });
 
     test('passes other errors on without asking', async () => {

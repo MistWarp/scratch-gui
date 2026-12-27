@@ -9,7 +9,7 @@ import {setFileHandle, setProjectError} from '../../reducers/tw';
 import unpackage from '../unpackager';
 import {importRepoFromSb3} from '../git/browser-git';
 import {buildSb3FromCurrentRepo, importMwp} from '../git/mwp.js';
-import {approveSize, confirmProjectSize, openAnySize} from '../../modules/project-file';
+import {approveSize, confirmProjectSize, openAnySize, passApproval} from '../../modules/project-file';
 import {adoptImportedProjectHistory, markProjectHistoryLoading, preloadProjectHistory} from '../git/project-history.js';
 import {
     getRememberedPlatformProjectState
@@ -298,8 +298,11 @@ const SBFileUploaderHOC = function (WrappedComponent) {
                         markProjectHistoryLoading();
                         if (isMwp) {
                             importedManifest = await importMwp(projectData);
+                            const built = await (await buildSb3FromCurrentRepo(importedManifest)).arrayBuffer();
+                            passApproval(projectData, built);
+                            await confirmProjectSize(built);
                             // eslint-disable-next-line require-atomic-updates
-                            projectData = await (await buildSb3FromCurrentRepo(importedManifest)).arrayBuffer();
+                            projectData = built;
                         }
                         this.props.vm.quit();
                         leaveProjectSource(this.props.vm);

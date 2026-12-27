@@ -1,11 +1,11 @@
 import {metaFromSavedCloud} from '../cloud-server';
 import {
-    type ArchiveInput, type OpenOptions, MAX_MWP_UNCOMPRESSED_BYTES, MWP_MANIFEST, isGitPath, loadMwp,
-    readEntry, safeArchivePath
+    type ArchiveInput, type OpenOptions, MAX_MWP_UNCOMPRESSED_BYTES, MWP_MANIFEST, checkEntrySizes, isGitPath,
+    loadMwp, readEntry, safeArchivePath
 } from './archive';
 import {buildSb3FromFiles, isKeptRootEntry} from './assemble';
 import {readCommittedFiles} from './git-files';
-import {tooLarge} from './size-limits';
+import {checkProjectSize, tooLarge} from './size-limits';
 
 const LEGACY_SNAPSHOT = 'project.sb3';
 
@@ -37,7 +37,11 @@ export const readMwpProject = async (
         }
     }
     const snapshot = files.get(LEGACY_SNAPSHOT);
-    if (snapshot) return snapshot;
+    if (snapshot) {
+        if (!anySize) checkProjectSize(snapshot);
+        await checkEntrySizes(snapshot);
+        return snapshot;
+    }
     for (const path of Array.from(files.keys())) {
         if (!safeArchivePath(path) || isKeptRootEntry(path)) files.delete(path);
     }

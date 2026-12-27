@@ -40,7 +40,7 @@ import {
 } from '../git/project-history.js';
 import {buildSb3FromFractchTree} from '../git/fractch-tree.js';
 import {buildSb3FromCurrentRepo, importMwp, isMwpArchive} from '../git/mwp.js';
-import {approveSize, confirmProjectSize} from '../../modules/project-file';
+import {confirmProjectSize, passApproval} from '../../modules/project-file';
 import {
     getAuth as getRoturGitAuth,
     downloadArchive,
@@ -410,7 +410,7 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                             setRemoteProjectHistory(null);
                             const sb3 = await buildSb3FromCurrentRepo(await importMwp(buffer));
                             const data = await sb3.arrayBuffer();
-                            approveSize(data);
+                            passApproval(buffer, data);
                             return fetchGeneration === this.fetchGeneration ?
                                 {data, historyPrepared: true} :
                                 null;

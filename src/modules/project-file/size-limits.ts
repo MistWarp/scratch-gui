@@ -44,7 +44,8 @@ const LARGE_FIELD = 1;
 const NAME_FIELD = 0x7075;
 const MISSING = -1;
 const MISSING_SHORT = 0xffff;
-const JSON_NAME = [0x2e, 0x6a, 0x73, 0x6f, 0x6e];
+const LONGEST_ENDING = 6;
+const ASSET_ENDING = /\.(?:svg|png|jpe?g|gif|bmp|webp|wav|mp3|ogg|ttf|otf|woff2?|mp4|webm)$/i;
 
 const findLast = (view: DataView, signature: number): number => {
     for (let position = view.byteLength - 4; position >= 0; position--) {
@@ -102,9 +103,11 @@ const readExtraFields = (view: DataView, start: number, length: number, stated: 
     }
 };
 
-const endsWithJson = (view: DataView, end: number): boolean => (
-    JSON_NAME.every((byte, index) => (view.getUint8(end - JSON_NAME.length + index) | 0x20) === (byte | 0x20))
-);
+const isAssetName = (view: DataView, start: number, length: number): boolean => {
+    const size = Math.min(length, LONGEST_ENDING);
+    const ending = Array.from({length: size}, (_, index) => view.getUint8(start + length - size + index));
+    return ASSET_ENDING.test(String.fromCharCode(...ending));
+};
 
 const checkFileList = (view: DataView, limits: ProjectSizeLimits): void => {
     const {start, zero} = findFileList(view);
@@ -130,7 +133,7 @@ const checkFileList = (view: DataView, limits: ProjectSizeLimits): void => {
         names += localName;
         bytes += size;
         if (files > limits.files || names > limits.names || bytes > limits.bytes) throw tooLarge('project');
-        if (isFile && size > limits.json && (stated.isRenamed || endsWithJson(view, local + 30 + localName))) {
+        if (isFile && size > limits.json && (stated.isRenamed || !isAssetName(view, local + 30, localName))) {
             throw tooLarge('project');
         }
         position += 46 + nameLength + extraLength + view.getUint16(position + 32, true);
@@ -167,6 +170,10 @@ export const setSizeQuestion = (ask: AskAboutSize): (() => void) => {
 
 export const approveSize = (input: object): void => {
     approved.add(input);
+};
+
+export const passApproval = (from: object, to: object): void => {
+    if (approved.has(from)) approved.add(to);
 };
 
 export const reportDamagedHistory = (): void => {
