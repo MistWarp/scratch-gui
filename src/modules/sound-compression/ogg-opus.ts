@@ -115,6 +115,7 @@ export interface OpusFile {
 }
 
 const LONGEST_PACKET = 5760;
+const LONGEST_SOUND = 48000 * 60 * 60;
 const HEADER_PACKETS = 2;
 
 const startsWith = (bytes: Uint8Array, offset: number, text: string): boolean =>
@@ -159,7 +160,8 @@ export const readOggOpus = (bytes: Uint8Array): OpusFile => {
     const channels = header.getUint8(9);
     if (channels !== 1 && channels !== 2) throw new Error('Only mono and stereo Opus files can be played.');
     const preSkip = header.getUint16(10, true);
-    const sound = packets.slice(HEADER_PACKETS);
+    const sound = packets.slice(HEADER_PACKETS).filter(packet => packet.byteLength);
     const samples = Math.max(0, Math.min(granule - preSkip, sound.length * LONGEST_PACKET));
+    if (samples > LONGEST_SOUND) throw new Error('This sound is too long.');
     return {channels, preSkip, samples, packets: sound};
 };

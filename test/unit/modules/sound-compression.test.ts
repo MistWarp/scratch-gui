@@ -204,6 +204,19 @@ describe('Ogg Opus files', () => {
         expect(samples).toBe(packets.length * 5760);
     });
 
+    test('empty packets do not count as sound', async () => {
+        const {loadLibrary} = makeLibrary();
+        const file = await encodeOggOpus(from(ramp(960)), SOURCE, loadLibrary);
+        const empty = new Uint8Array(27 + 255);
+        empty.set([0x4f, 0x67, 0x67, 0x53]);
+        new DataView(empty.buffer).setBigInt64(6, 10000000000n, true);
+        empty[26] = 255;
+        const joined = new Uint8Array(file.byteLength + empty.byteLength);
+        joined.set(file);
+        joined.set(empty, file.byteLength);
+        expect(readOggOpus(joined).packets).toHaveLength(readOggOpus(file).packets.length);
+    });
+
     test.each([1, 648, 649, 960, 48000, 100001])('%i samples need no trimming at the end', async length => {
         const {frames, free, loadLibrary} = makeLibrary();
         const samples = ramp(length);

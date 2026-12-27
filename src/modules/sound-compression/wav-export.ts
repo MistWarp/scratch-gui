@@ -1,6 +1,6 @@
 import JSZip from '@turbowarp/jszip';
 import {opusToWav} from './decode';
-import {isOggOpus} from './ogg-opus';
+import {isOggOpus, readOggOpus} from './ogg-opus';
 import {soundFileName, type SavedProject, type SavedSound, type SavedTarget} from './project-files';
 
 const STORED_FILES = /\.(?:png|jpe?g|gif|webp|mp3|ogg)$/i;
@@ -40,9 +40,10 @@ export const turnOpusIntoWav = async (
                 converted.set(fileName, null);
                 continue;
             }
-            const {data: wav, rate, sampleCount} = await convert(data);
-            total += wav.byteLength;
+            const {channels, samples} = readOggOpus(data);
+            total += samples * channels * 2;
             if (total > MAX_WAV_BYTES) throw new Error('The sounds are too large to convert.');
+            const {data: wav, rate, sampleCount} = await convert(data);
             replacement = {assetId: hash(wav), rate, sampleCount};
             converted.set(fileName, replacement);
             zip.file(`${replacement.assetId}.wav`, wav, {date: file.date});
