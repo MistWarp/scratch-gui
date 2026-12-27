@@ -12,6 +12,7 @@ import {cachedFetchBuffer} from '../../../src/lib/community/cached-fetch.js';
 import {beginProjectOperation, isProjectOperationActive} from '../../../src/lib/project-operation.js';
 import {prepareProjectReplacement} from '../../../src/lib/project-replacement.js';
 import {projectSession, takeLoadHandoff} from '../../../src/modules/project-session';
+import {ScratchImportError, lookUpScratchProject} from '../../../src/modules/scratch-import';
 import withLoadProjectInterceptors from '../../helpers/load-interceptors.js';
 
 jest.mock('../../../src/lib/git/browser-git.js', () => ({
@@ -29,6 +30,10 @@ jest.mock('../../../src/lib/community/api.js', () => ({
 }));
 jest.mock('../../../src/lib/community/cached-fetch.js', () => ({
     cachedFetchBuffer: jest.fn()
+}));
+jest.mock('../../../src/modules/scratch-import', () => ({
+    ...jest.requireActual('../../../src/modules/scratch-import'),
+    lookUpScratchProject: jest.fn()
 }));
 jest.mock('../../../src/lib/project-replacement.js', () => ({
     prepareProjectReplacement: jest.fn(() => Promise.resolve(() => Promise.resolve()))
@@ -423,7 +428,6 @@ describe('ProjectFetcherHOC', () => {
             return {openedFrom: projectSession(vm).openedFrom, vm};
         };
         expect((await open('')).openedFrom).toBe('unsaved');
-        expect((await open('?token=abc', '123')).openedFrom).toBe('project:123');
         const one = await open('?project_url=https://example.com/one.sb3');
         const two = await open('?project_url=https://example.com/two.sb3');
         expect(one.openedFrom).toMatch(/^link:[0-9a-f]+$/);
@@ -437,6 +441,86 @@ describe('ProjectFetcherHOC', () => {
         await starter.vm.loadProject('something else');
         expect(projectSession(starter.vm).openedFrom).toBeNull();
         storage.load = originalLoad;
+    });
+
+    describe('opening from Scratch', () => {
+        const originalLoad = storage.load;
+        const page = isEmbedded => mockStore({
+            scratchGui: {mode: {isEmbedded}, projectState: {}, vm: store.getState().scratchGui.vm}
+        });
+        const open = async (id, {isEmbedded = false} = {}) => {
+            const vm = withLoadProjectInterceptors({loadProject: jest.fn(), quit: jest.fn()});
+            const props = {onFetchedProjectData: jest.fn(), onSetProjectTitle: jest.fn()};
+            const instance = mountFetcher({...props, store: page(isEmbedded), vm});
+            await instance.fetchProject(id, LoadingState.FETCHING_WITH_ID);
+            const handoff = takeLoadHandoff(vm);
+            if (handoff && handoff.release) handoff.release();
+            return {...props, error: instance.state.projectFetchError, openedFrom: projectSession(vm).openedFrom};
+        };
+
+        beforeEach(() => {
+            storage.load = jest.fn(() => Promise.resolve({data: '{}'}));
+            jest.spyOn(storage, 'setProjectToken');
+        });
+
+        afterEach(() => {
+            storage.load = originalLoad;
+            storage.setProjectToken.mockRestore();
+        });
+
+        test('uses the title and token from the lookup', async () => {
+            lookUpScratchProject.mockResolvedValue({title: 'Cat', token: '1_a'});
+            const {onFetchedProjectData, onSetProjectTitle, openedFrom} = await open('123');
+            expect(lookUpScratchProject).toHaveBeenCalledWith('123');
+            expect(storage.setProjectToken).toHaveBeenLastCalledWith('1_a');
+            expect(onSetProjectTitle).toHaveBeenCalledWith('Cat');
+            expect(onFetchedProjectData).toHaveBeenCalledWith('{}', LoadingState.FETCHING_WITH_ID);
+            expect(openedFrom).toBe('project:123');
+        });
+
+        test('keeps a token from the address instead of looking one up', async () => {
+            window.history.replaceState({}, '', '/?token=abc');
+            const {onSetProjectTitle, openedFrom} = await open('123');
+            expect(openedFrom).toBe('project:123');
+            expect(onSetProjectTitle).toHaveBeenCalledWith('Project');
+            expect(lookUpScratchProject).not.toHaveBeenCalled();
+            expect(storage.setProjectToken).toHaveBeenLastCalledWith('abc');
+        });
+
+        test('never looks up the default project', async () => {
+            const {onSetProjectTitle, openedFrom} = await open('0');
+            expect(openedFrom).toBe('unsaved');
+            expect(onSetProjectTitle).not.toHaveBeenCalled();
+            expect(lookUpScratchProject).not.toHaveBeenCalled();
+        });
+
+        test('passes a refusal on without downloading anything', async () => {
+            const refusal = new ScratchImportError('off', '123');
+            lookUpScratchProject.mockRejectedValue(refusal);
+            const {error, onFetchedProjectData} = await open('123');
+            expect(error).toBe(refusal);
+            expect(onFetchedProjectData).not.toHaveBeenCalled();
+            expect(storage.load).not.toHaveBeenCalled();
+        });
+
+        test('plays a Scratch project in an embed', async () => {
+            lookUpScratchProject.mockResolvedValue({title: 'Cat', token: '1_a'});
+            const {error, onFetchedProjectData} = await open('123', {isEmbedded: true});
+            expect(error).toBeNull();
+            expect(lookUpScratchProject).toHaveBeenCalledTimes(1);
+            expect(onFetchedProjectData).toHaveBeenCalledWith('{}', LoadingState.FETCHING_WITH_ID);
+        });
+
+        test('asks search engines to skip a project that cannot be opened', async () => {
+            const hidden = () => document.querySelectorAll('meta[name="robots"][content="noindex"]').length;
+            lookUpScratchProject.mockRejectedValue(new ScratchImportError('missing', '123'));
+            await open('123');
+            await open('123');
+            expect(hidden()).toBe(1);
+            lookUpScratchProject.mockResolvedValue({title: 'Cat', token: '1_a'});
+            await open('124');
+            expect(hidden()).toBe(0);
+        });
     });
 
     test('a load the fetcher did not start clears the project source', async () => {

@@ -1,6 +1,6 @@
 import {DurableObject} from 'cloudflare:workers';
 import {PASS_PATH, REFUSALS, REFUSAL_HEADER, RELAY_PATH, relayUrl} from '../../../src/modules/player-relay/protocol';
-import {IMPORT_PATH} from '../../../src/modules/scratch-import';
+import {IMPORT_PATH} from '../../../src/modules/scratch-import/protocol';
 import {Refused, forward, forwardPreflight} from './forward.js';
 import {ImportAllowance, ImportDesk, importProject} from './imports.js';
 import {Leases, Ledger, dayOf} from './ledger.js';
@@ -32,13 +32,17 @@ export class RelayLedger extends DurableObject {
             perAddress: Number(env.DAILY_PER_ADDRESS)
         });
         this.sql.exec('CREATE TABLE IF NOT EXISTS pauses (name TEXT PRIMARY KEY, until INTEGER NOT NULL)');
+        this.sql.exec('CREATE TABLE IF NOT EXISTS embed_days (day INTEGER PRIMARY KEY, requests INTEGER NOT NULL)');
         this.imports = new ImportDesk(new ImportAllowance({
             read: day => this.requestsOn(day),
             write: (day, requests) => this.recordRequests(day, requests),
+            readEmbeds: day => this.embedsOn(day),
+            writeEmbeds: (day, requests) => this.recordEmbeds(day, requests),
             pausedUntil: () => this.sql.exec('SELECT until FROM pauses').toArray()[0]?.until || 0,
             pauseUntil: until => this.sql.exec('INSERT OR REPLACE INTO pauses VALUES (?, ?)', 'scratch', until)
         }, {
             perDay: Number(env.DAILY_IMPORTS) || 0,
+            embedsPerDay: Number(env.DAILY_EMBED_IMPORTS) || 0,
             perAddress: Number(env.DAILY_IMPORTS_PER_ADDRESS) || 0,
             perSecond: Number(env.IMPORTS_PER_SECOND) || 0
         }));
@@ -51,6 +55,15 @@ export class RelayLedger extends DurableObject {
 
     recordRequests (day, requests) {
         this.sql.exec('INSERT OR REPLACE INTO days VALUES (?, ?)', day, requests);
+    }
+
+    embedsOn (day) {
+        const [row] = this.sql.exec('SELECT requests FROM embed_days WHERE day = ?', day).toArray();
+        return row ? row.requests : 0;
+    }
+
+    recordEmbeds (day, requests) {
+        this.sql.exec('INSERT OR REPLACE INTO embed_days VALUES (?, ?)', day, requests);
     }
 
     secret () {

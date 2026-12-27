@@ -33,7 +33,6 @@ import MenuBarMenu from './menu-bar-menu.jsx';
 import MenuLabel from './tw-menu-label.jsx';
 import {MenuItem, MenuSection, Submenu} from '../menu/menu.jsx';
 import ProjectTitleInput from './project-title-input.jsx';
-import AuthorInfo from './author-info.jsx';
 import SB3Downloader from '../../containers/sb3-downloader.jsx';
 import DeletionRestorer from '../../containers/deletion-restorer.jsx';
 import TurboMode from '../../containers/turbo-mode.jsx';
@@ -2719,16 +2718,7 @@ class MenuBar extends React.Component {
                                 className={classNames(styles.titleFieldGrowable)}
                             />
                         </div>
-                    ) : (this.props.authorUsername && !this.props.isStudent ? (
-                        <AuthorInfo
-                            className={styles.authorInfo}
-                            imageUrl={this.props.authorThumbnailUrl}
-                            projectId={this.props.projectId}
-                            projectTitle={this.props.projectTitle}
-                            userId={this.props.authorId}
-                            username={this.props.authorUsername}
-                        />
-                    ) : null)}
+                    ) : null}
 
                     <div
                         data-mw-item="community"
@@ -2816,9 +2806,6 @@ MenuBar.propTypes = {
     onClickSeeInside: PropTypes.func,
     aboutMenuOpen: PropTypes.bool,
     accountMenuOpen: PropTypes.bool,
-    authorId: PropTypes.oneOfType([PropTypes.string, PropTypes.bool]),
-    authorThumbnailUrl: PropTypes.string,
-    authorUsername: PropTypes.oneOfType([PropTypes.string, PropTypes.bool]),
     blocksTabVisible: PropTypes.bool,
     codeMode: PropTypes.bool,
     dispatchAction: PropTypes.func,
@@ -2948,8 +2935,6 @@ const firstProblemExtension = devState => {
 };
 
 const mapStateToProps = (state, ownProps) => ({
-    authorUsername: state.scratchGui.tw.author.username,
-    authorThumbnailUrl: state.scratchGui.tw.author.thumbnail,
     blocksTabVisible: isBlocksEditorVisible(state),
     codeMode: isCodeMode(state),
     projectId: state.scratchGui.projectState.projectId,
