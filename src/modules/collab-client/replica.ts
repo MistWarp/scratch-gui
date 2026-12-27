@@ -74,9 +74,10 @@ export class Replica {
         return this.pending.length > 0 || hashOf(this.state) === hash;
     }
 
-    receive (commit: Commit): {matches: boolean; touched: Touched} {
+    receive (commit: Commit, acknowledged = 0): {matches: boolean; touched: Touched} {
         const touched = createTouched();
         this.rollback(touched);
+        this.pending = this.pending.filter(({n}) => n > acknowledged);
         mergeTouched(touched, applyEdits(this.state, commit.edits).touched);
         this.seq = commit.seq;
         const matches = hashOf(this.state) === commit.hash;

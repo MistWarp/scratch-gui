@@ -67,6 +67,7 @@ export interface LockedEditorHost {
     files: () => ProjectFiles | null;
     picture: () => string | null;
     release: () => Promise<() => void>;
+    setMirrored: (isMirrored: boolean) => void;
 }
 
 export type AskAboutOldCopy = (copiedAt: number) => Promise<boolean>;
@@ -108,6 +109,7 @@ export const createLockedEditorHost = ({
     let changedWhilePaused = false;
     let askAboutOldCopy: AskAboutOldCopy | null = null;
     let isAsking = false;
+    let isMirrored = false;
     let loadsStarted = 0;
     let requests = 0;
     let roturRequests = 0;
@@ -142,6 +144,7 @@ export const createLockedEditorHost = ({
         known = {};
         picture = null;
         changedWhilePaused = false;
+        isMirrored = false;
         update({...off, ...change});
     };
 
@@ -359,6 +362,10 @@ export const createLockedEditorHost = ({
         const letGo = () => {
             setHeld(false);
         };
+        if (isMirrored) {
+            stop({held: true});
+            return letGo;
+        }
         if (state.phase !== 'off') await refresh();
         const latest = collected && await zip(collected);
         if (state.phase === 'off' || loadsStarted !== loadsBefore) {
@@ -462,6 +469,9 @@ export const createLockedEditorHost = ({
         pause,
         files: () => collected,
         picture: () => (collected ? picture : null),
-        release
+        release,
+        setMirrored: value => {
+            isMirrored = value;
+        }
     };
 };

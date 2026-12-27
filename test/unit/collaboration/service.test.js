@@ -1,12 +1,8 @@
-import VM from 'scratch-vm';
 import {CollabService} from '../../../src/lib/collaboration';
 import {projectSession} from '../../../src/modules/project-session';
+import {addBlock, assetServer, makeVM, until, wait} from '../../fixtures/collab-editors';
 import {World} from '../../fixtures/collab-world';
 import {moveTargets, passListIndexes} from '../../../src/addons/addons/folders/reorder.js';
-const Storage = require('@turbowarp/scratch-storage');
-const Sprite = require('scratch-vm/src/sprites/sprite');
-const RenderedTarget = require('scratch-vm/src/sprites/rendered-target');
-const Renderer = require('../../fixtures/fake-renderer');
 
 jest.mock('../../../src/lib/api/restore-points', () => ({
     createRestorePoint: jest.fn(() => Promise.resolve()),
@@ -16,77 +12,15 @@ jest.mock('../../../src/lib/git/browser-git.js', () => ({
     createRepoBackup: jest.fn(async () => jest.fn())
 }));
 
-const makeVM = () => {
-    const vm = new VM();
-    vm.attachStorage(new Storage());
-    const renderer = new Renderer();
-    renderer.destroyDrawable = () => {};
-    renderer.destroySkin = () => {};
-    renderer.updateSVGSkin = () => {};
-    vm.attachRenderer(renderer);
-    const asset = vm.runtime.storage.get(vm.runtime.storage.defaultAssetId.ImageVector);
-    for (const [name, stage] of [['Stage', true], ['Sprite', false]]) {
-        const sprite = new Sprite(null, vm.runtime);
-        sprite.name = name;
-        sprite.costumes = [{
-            name: 'costume',
-            asset,
-            assetId: asset.assetId,
-            bitmapResolution: 1,
-            rotationCenterX: 0,
-            rotationCenterY: 0,
-            dataFormat: asset.dataFormat,
-            md5: `${asset.assetId}.${asset.dataFormat}`,
-            skinId: 1
-        }];
-        const target = new RenderedTarget(sprite, vm.runtime);
-        target.isStage = stage;
-        target.isOriginal = true;
-        vm.runtime.addTarget(target);
-    }
-    vm.editingTarget = vm.runtime.targets[1];
-    vm.runtime.setEditingTarget(vm.editingTarget);
-    return vm;
-};
-
-const wait = ms => new Promise(resolve => {
-    setTimeout(resolve, ms);
-});
-
-const until = async predicate => {
-    for (let round = 0; round < 1500; round++) {
-        if (predicate()) return;
-        await wait(2);
-    }
-    throw new Error('Collaboration did not settle');
-};
-
 const originalFetch = global.fetch;
 let world;
-let assets;
 let open;
 
 beforeEach(() => {
     localStorage.clear();
     world = new World();
-    assets = new Map();
     open = [];
-    global.fetch = async (url, {method, body} = {}) => {
-        const id = String(url).split('/')
-            .pop();
-        if (method === 'PUT') {
-            const isNew = !assets.has(id);
-            assets.set(id, body);
-            if (isNew) world.room.assetStored(id);
-            return {ok: true, status: 204};
-        }
-        const bytes = assets.get(id);
-        if (!bytes) {
-            world.room.assetMissing(id);
-            return {ok: false, status: 404};
-        }
-        return {ok: true, status: 200, headers: new Map(), arrayBuffer: async () => bytes.slice().buffer};
-    };
+    global.fetch = assetServer(world);
 });
 
 afterEach(async () => {
@@ -134,14 +68,6 @@ const same = (one, other) => until(() => (
     !one.service._session.hasUnsentEdits && !other.service._session.hasUnsentEdits
 )).catch(() => {
     expect(one.snapshot()).toEqual(other.snapshot());
-});
-
-const addBlock = (vm, id) => vm.blockListener({
-    type: 'create',
-    blockId: id,
-    ids: [id],
-    workspaceId: 'w',
-    xml: {outerHTML: `<block type="motion_ifonedgebounce" id="${id}" x="10" y="10"></block>`}
 });
 
 test('a guest loads the project, and edits go both ways', async () => {

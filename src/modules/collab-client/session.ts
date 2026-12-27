@@ -43,6 +43,7 @@ export interface SessionEvents {
     'request': {id: string; username: string};
     'request-cancelled': {id: string; username: string};
     'room': null;
+    'submitted': Touched;
     'waiting': null;
 }
 
@@ -144,7 +145,11 @@ export class Session extends Emitter<SessionEvents> {
     }
 
     get hasUnsentEdits (): boolean {
-        return this.replica.waiting.length > 0;
+        return this.unsent > 0;
+    }
+
+    get unsent (): number {
+        return this.replica.waiting.length;
     }
 
     start (): Promise<string | null> {
@@ -162,6 +167,7 @@ export class Session extends Emitter<SessionEvents> {
     submit (made: Edit[]): Touched {
         const touched = this.replica.submit(made);
         this.sendEdits();
+        this.emit('submitted', touched);
         return touched;
     }
 

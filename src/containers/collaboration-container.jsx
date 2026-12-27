@@ -45,6 +45,7 @@ import {
 } from '../reducers/modals';
 import {isCodeMode} from '../lib/editor-visibility.js';
 import {hasUnappliedCode} from '../lib/code-mode/text-store.js';
+import {lockedGuest} from '../lib/locked-editor.js';
 
 /* eslint-disable max-len */
 const messages = defineMessages({
@@ -658,9 +659,11 @@ class CollaborationContainer extends Component {
         this.updateUsersList();
     }
 
-    handleDisconnected () {
+    handleDisconnected ({isQuiet = false} = {}) {
         this.syncSessionInfo();
-        if (!this.endNoticeShown) NotificationSystem.info(this.props.intl.formatMessage(messages.youLeft), 3000);
+        if (!this.endNoticeShown && !isQuiet) {
+            NotificationSystem.info(this.props.intl.formatMessage(messages.youLeft), 3000);
+        }
         this.endNoticeShown = false;
         this.resetSessionState();
         this.props.onSetRoomPrivacy('public');
@@ -905,6 +908,8 @@ class CollaborationContainer extends Component {
     }
 
     render () {
+        const isGuest = Boolean(lockedGuest());
+        const isWatching = !this.props.viewer && this.state.myRole === 'watch';
         return (
             <ProjectSession
                 onPresence={this.props.onPresence}
@@ -918,14 +923,14 @@ class CollaborationContainer extends Component {
             >
                 {/* eslint-disable-next-line react/jsx-no-bind */}
                 {(projectSessionActive, projectSession) => (<React.Fragment>
-                    {this.props.viewer ? (
+                    {this.props.viewer && !isGuest ? (
                         <ViewerBanner
                             presenter={this.props.viewer.presenter}
                             following={this.props.viewer.following}
                             onFollow={this.handleFollowPresenter}
                         />
                     ) : null}
-                    {this.props.isConnected && !this.props.viewer && this.state.myRole === 'watch' ? (
+                    {this.props.isConnected && !isGuest && isWatching ? (
                         <WatcherBanner onOpen={this.props.onOpen} />
                     ) : null}
                     <CollaborationModal

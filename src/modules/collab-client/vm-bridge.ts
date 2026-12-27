@@ -9,7 +9,6 @@ import {
     ASSET_KINDS, assetIds, assetList, captureTarget, editIds, engineState, liveRecords, loadedExtensions, ORDER_PROPS,
     originalTargets, readProp, SPRITE_PROPS, spriteFile, type AssetKind
 } from './vm-state';
-import type {Session} from './session';
 import type {BlockEvent, EditorVm, EngineCommand, EnginePatch, VmAssetItem, VmTarget} from './vm-types';
 import type {WorkspaceView} from './workspace-view';
 
@@ -26,9 +25,20 @@ const EVERY_TARGET = new Set(['shareBlocksToTarget', 'addSprite', 'duplicateSpri
 const TARGET_LIST = new Set(['addSprite', 'duplicateSprite', 'deleteSprite', 'reorderTarget']);
 const EXTENSIONS = new Set(['loadExtensionURL', 'removeExtension', 'reorderExtension']);
 
+export interface BridgeSession {
+    readonly replica: {readonly state: ProjectState};
+    readonly assets: {
+        download: (id: string) => Promise<Uint8Array>;
+        provide: (id: string, bytes: Uint8Array) => void;
+        release: (id: string) => void;
+    };
+    on: (name: 'changed', listener: (touched: Touched) => void) => () => void;
+    submit: (edits: Edit[]) => Touched;
+}
+
 export interface BridgeOptions {
     vm: EditorVm;
-    session: Session;
+    session: BridgeSession;
     view: WorkspaceView;
     isReadOnly: () => boolean;
     loadExtension: (id: string, record: JsonRecord) => Promise<boolean>;
