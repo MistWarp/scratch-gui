@@ -1,7 +1,7 @@
 import {describe, expect, test} from '@jest/globals';
 import {createHash} from 'crypto';
 import {deflate} from 'pako';
-import {HISTORY_LIMIT_CODE} from '../../../src/modules/project-file';
+import {isTooLarge} from '../../../src/modules/project-file';
 import {
     checkBranchCount, createCommitList, createFolderSize, createHistoryCheck, createTextLimit,
     createTurns, createWorkLimit,
@@ -14,7 +14,7 @@ const text = (value: string): Uint8Array => new Uint8Array(Buffer.from(value));
 const join = (...parts: (Uint8Array | number[])[]): Uint8Array => (
     new Uint8Array(Buffer.concat(parts.map(part => Buffer.from(part))))
 );
-const refused = 'too large to open';
+const refused = 'very large';
 const TYPES = {commit: 1, tree: 2, blob: 3, offset: 6, named: 7};
 const header = (type: keyof typeof TYPES, size: number): number[] => {
     const bytes = [(TYPES[type] << 4) | (size & 15)];
@@ -288,7 +288,7 @@ describe('folders', () => {
     });
 
     test('a refused history can be told apart from a damaged one', () => {
-        expect(historyTooLarge()).toMatchObject({code: HISTORY_LIMIT_CODE});
+        expect(isTooLarge(historyTooLarge())).toBe(true);
     });
 });
 

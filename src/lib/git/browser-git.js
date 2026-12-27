@@ -25,8 +25,8 @@ import {
 } from '../../modules/project-history';
 import {GIT_DATABASE} from '../../modules/project-data';
 import {
-    HISTORY_LIMIT_CODE, MAX_MWP_UNCOMPRESSED_BYTES, checkBranchCount, createHistoryCheck, createHistoryMeasure,
-    createPause, createTurns, readEntry
+    MAX_MWP_UNCOMPRESSED_BYTES, NO_LIMITS, checkBranchCount, createHistoryCheck, createHistoryMeasure,
+    createPause, createTurns, isTooLarge, openAnySize, readEntry, reportDamagedHistory
 } from '../../modules/project-file';
 import {keepingCloudIdentity} from '../../modules/cloud-server';
 import {projectSession} from '../../modules/project-session';
@@ -1390,10 +1390,12 @@ const collectReachableObjectOids = async (head, known = new Set(), dir = REPO_DI
     return found;
 };
 
-const measureRepoHistory = async (dir, {heads = null, keepIncomplete = false, costOf} = {}) => {
+const measureRepoHistory = async (dir, {heads = null, keepIncomplete = false, costOf, limits} = {}) => {
     const fs = getFs();
     const cache = {};
-    const measure = createHistoryMeasure(oid => git.readObject({fs, dir, oid, cache}), {keepIncomplete, costOf});
+    const measure = createHistoryMeasure(
+        oid => git.readObject({fs, dir, oid, cache}), {keepIncomplete, costOf, limits}
+    );
     if (heads) {
         for (const head of heads) await measure.add(head);
         return;
@@ -1401,7 +1403,7 @@ const measureRepoHistory = async (dir, {heads = null, keepIncomplete = false, co
     const branches = new Set(await git.listBranches({fs, dir}));
     const current = await git.currentBranch({fs, dir}).catch(() => null);
     if (current) branches.add(current);
-    checkBranchCount(branches.size);
+    checkBranchCount(branches.size, limits);
     for (const ref of ['HEAD', ...Array.from(branches).flatMap(name => [`refs/heads/${name}`, name])]) {
         const head = await git.resolveRef({fs, dir, ref}).catch(error => {
             if (keepIncomplete) return '';
@@ -2145,10 +2147,36 @@ const embedRepoIntoSb3Blob = async (blob, {strict = false} = {}) => {
     });
 };
 
-const dropHistory = async error => {
-    console.warn('Opening the project without its history:', error);
+const unpackEmbeddedRepo = async (zip, entryPaths, anySize) => {
+    const pfs = getFs().promises;
+    const limits = anySize ? NO_LIMITS : {};
     await deleteRepo();
-    return false;
+    await ensureDir(pfs, REPO_DIR);
+
+    const history = createHistoryCheck(limits);
+    let left = anySize ? Infinity : MAX_EMBEDDED_BYTES;
+    for (const p of entryPaths) {
+        const rel = p.slice(GIT_EMBED_DIR.length + 1);
+        if (!rel) continue;
+        const segments = rel.split('/');
+        if (rel === '.git' || segments.some(s => s === '..' || s === '.' || s === '')) {
+            console.warn('Skipping unsafe embedded repo path on import:', p);
+            continue;
+        }
+        try {
+            const data = await readEntry(zip.files[p], anySize ? Infinity : Math.min(left, MAX_MWP_UNCOMPRESSED_BYTES));
+            left -= data.byteLength;
+            if (rel.startsWith('.git/')) history.add(rel, data);
+            const dest = pathJoin(REPO_DIR, rel);
+            await ensureParentDir(pfs, dest);
+            await pfs.writeFile(dest, data);
+        } catch (e) {
+            if (isTooLarge(e)) throw e;
+            console.warn('Skipping embedded repo file on import:', p, e);
+        }
+    }
+    await history.finish();
+    await measureRepoHistory(REPO_DIR, {keepIncomplete: true, costOf: history.costOf, limits});
 };
 
 // Restore a repo previously embedded by embedRepoIntoSb3Blob back into LightningFS.
@@ -2176,9 +2204,6 @@ const importRepoFromSb3 = async (input, {preserveExisting = false} = {}) => {
     const prefix = `${GIT_EMBED_DIR}/`;
     const entryPaths = Object.keys(zip.files).filter(p => p.startsWith(prefix) && !zip.files[p].dir);
 
-    const fs = getFs();
-    const pfs = fs.promises;
-
     if (entryPaths.length === 0) {
         if (!preserveExisting) {
             try {
@@ -2190,36 +2215,13 @@ const importRepoFromSb3 = async (input, {preserveExisting = false} = {}) => {
         return false;
     }
 
-    await deleteRepo();
-    await ensureDir(pfs, REPO_DIR);
-
-    const history = createHistoryCheck();
-    let left = MAX_EMBEDDED_BYTES;
-    for (const p of entryPaths) {
-        const rel = p.slice(prefix.length);
-        if (!rel) continue;
-        const segments = rel.split('/');
-        if (rel === '.git' || segments.some(s => s === '..' || s === '.' || s === '')) {
-            console.warn('Skipping unsafe embedded repo path on import:', p);
-            continue;
-        }
-        try {
-            const data = await readEntry(zip.files[p], Math.min(left, MAX_MWP_UNCOMPRESSED_BYTES));
-            left -= data.byteLength;
-            if (rel.startsWith('.git/')) history.add(rel, data);
-            const dest = pathJoin(REPO_DIR, rel);
-            await ensureParentDir(pfs, dest);
-            await pfs.writeFile(dest, data);
-        } catch (e) {
-            if (e.code === HISTORY_LIMIT_CODE) return dropHistory(e);
-            console.warn('Skipping embedded repo file on import:', p, e);
-        }
-    }
     try {
-        await history.finish();
-        await measureRepoHistory(REPO_DIR, {keepIncomplete: true, costOf: history.costOf});
-    } catch (e) {
-        return dropHistory(e);
+        await openAnySize(input, anySize => unpackEmbeddedRepo(zip, entryPaths, anySize), 'embedded-history');
+    } catch (error) {
+        console.warn('Opening the project without its history:', error);
+        await deleteRepo();
+        if (!error.declined) reportDamagedHistory();
+        return false;
     }
 
     return true;

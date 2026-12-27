@@ -9,6 +9,7 @@ import {setFileHandle, setProjectError} from '../../reducers/tw';
 import unpackage from '../unpackager';
 import {importRepoFromSb3} from '../git/browser-git';
 import {buildSb3FromCurrentRepo, importMwp} from '../git/mwp.js';
+import {approveSize, confirmProjectSize, openAnySize} from '../../modules/project-file';
 import {adoptImportedProjectHistory, markProjectHistoryLoading, preloadProjectHistory} from '../git/project-history.js';
 import {
     getRememberedPlatformProjectState
@@ -285,8 +286,13 @@ const SBFileUploaderHOC = function (WrappedComponent) {
                 if (/\.html$/i.test(filename || '')) {
                     // The selected file is private to this upload operation.
                     // eslint-disable-next-line require-atomic-updates
-                    projectData = (await unpackage(new Blob([projectData], {type: 'text/html'}))).data;
+                    projectData = await openAnySize(projectData, async anySize => {
+                        const {data} = await unpackage(new Blob([projectData], {type: 'text/html'}), {anySize});
+                        if (anySize) approveSize(data);
+                        return data;
+                    });
                 }
+                if (!isMwp) await confirmProjectSize(projectData);
                 await withProjectReplacement(this.props.vm, this.props.projectTitle || 'Before opening a file',
                     async () => {
                         markProjectHistoryLoading();
@@ -323,7 +329,7 @@ const SBFileUploaderHOC = function (WrappedComponent) {
                 }
             } catch (error) {
                 log.error(error);
-                this.props.onLoadingFailed(error);
+                if (!error.declined) this.props.onLoadingFailed(error);
             } finally {
                 try {
                     await preloadProjectHistory(this.props.vm, {force: true});

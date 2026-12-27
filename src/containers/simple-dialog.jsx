@@ -54,7 +54,7 @@ class SimpleDialogContainer extends React.PureComponent {
             return null;
         }
 
-        const {type, title, message, defaultValue, dialogId, choices} = this.props.simpleDialogConfig;
+        const {type, title, message, defaultValue, dialogId, choices, cancelLabel} = this.props.simpleDialogConfig;
 
         return (
             <SimpleDialog
@@ -64,6 +64,7 @@ class SimpleDialogContainer extends React.PureComponent {
                 message={message}
                 defaultValue={defaultValue}
                 choices={choices}
+                cancelLabel={cancelLabel}
                 onOk={this.handleOk}
                 onCancel={this.handleCancel}
             />
@@ -80,6 +81,7 @@ SimpleDialogContainer.propTypes = {
         message: PropTypes.node.isRequired,
         defaultValue: PropTypes.string,
         choices: PropTypes.arrayOf(PropTypes.object),
+        cancelLabel: PropTypes.string,
         dialogId: PropTypes.number,
         onOk: PropTypes.func,
         onCancel: PropTypes.func

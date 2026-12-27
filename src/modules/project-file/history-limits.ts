@@ -1,5 +1,6 @@
 import {Inflate} from 'pako';
-import {HISTORY_LIMIT_CODE, MAX_MWP_UNCOMPRESSED_BYTES} from './archive';
+import {MAX_MWP_UNCOMPRESSED_BYTES} from './archive';
+import {tooLarge} from './size-limits';
 
 const MEGABYTE = 1024 * 1024;
 export const MAX_HISTORY_PATH = 4096;
@@ -34,6 +35,9 @@ const LIMITS = {
     snapshot: 1024 * MEGABYTE
 };
 export type HistoryLimits = typeof LIMITS;
+export const NO_LIMITS = Object.fromEntries(
+    Object.keys(LIMITS).map(name => [name, Infinity])
+) as HistoryLimits;
 
 const MAX_DEFLATE_GROWTH = 1040;
 const LINK_BYTES = 4096;
@@ -57,9 +61,7 @@ const TAG = 4;
 const OFFSET_DELTA = 6;
 const NAMED_DELTA = 7;
 
-export const historyTooLarge = (): Error => Object.assign(
-    new Error('The history of this project is too large to open'), {code: HISTORY_LIMIT_CODE}
-);
+export const historyTooLarge = (): Error => tooLarge('history');
 export const historyDamaged = (): Error => new Error('The history of this project is damaged');
 
 interface PackObject {

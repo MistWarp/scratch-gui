@@ -15,6 +15,7 @@ import {
 } from '../../reducers/project-state';
 import log from '../utils/log';
 import {withProjectOperation} from '../project-operation.js';
+import {confirmProjectSize} from '../../modules/project-file';
 import {takeLoadHandoff} from '../../modules/project-session';
 import {addOpusSupport} from '../../modules/sound-compression';
 
@@ -101,7 +102,11 @@ const vmManagerHOC = function (WrappedComponent) {
             // tw: stop when loading new project
             vm.quit();
             const {prepareHistory, release, rollback} = takeLoadHandoff(vm);
-            const load = () => vm.loadProject(projectData, {skipGitImport: true});
+            const open = () => vm.loadProject(projectData, {skipGitImport: true});
+            const load = () => {
+                const confirmed = confirmProjectSize(projectData);
+                return confirmed ? confirmed.then(open) : open();
+            };
             return (release ? Promise.resolve().then(load) : withProjectOperation(vm, load, {readsProject: false}))
                 .then(() => {
                     if (!this._isMounted || loadGeneration !== this.loadGeneration) return false;

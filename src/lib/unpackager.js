@@ -1,4 +1,5 @@
 import JSZip from '@turbowarp/jszip';
+import {checkProjectSize, readBytes, readWhole} from '../modules/project-file';
 
 const SCRATCH3_ASSET = /^[a-f0-9]{32}\.[a-z0-9]{3}$/i;
 const SCRATCH2_ASSET = /^[0-9]+\.[a-z0-9]{3}$/i;
@@ -17,9 +18,11 @@ const checkLength = (byteLength, encoded) => {
     if (!(byteLength <= encoded.length)) throw new UnpackageError('no-project', 'The file is damaged.');
 };
 
-const unzipOrNull = async binaryData => {
+const unzipOrNull = async (binaryData, anySize) => {
+    const bytes = await readBytes(binaryData);
+    if (!anySize) checkProjectSize(bytes);
     try {
-        return await JSZip.loadAsync(binaryData);
+        return await JSZip.loadAsync(bytes);
     } catch (e) {
         return null;
     }
@@ -216,12 +219,12 @@ const findFileInZip = (zip, path) => {
     return null;
 };
 
-const unpackageBinaryBlob = async data => {
-    const projectZip = await unzipOrNull(data);
+const unpackageBinaryBlob = async (data, anySize) => {
+    const projectZip = await unzipOrNull(data, anySize);
 
     if (projectZip) {
         const projectJSON = findFileInZip(projectZip, 'project.json');
-        const projectJSONData = JSON.parse(await projectJSON.async('text'));
+        const projectJSONData = JSON.parse(new TextDecoder().decode(await readWhole(projectJSON)));
         const type = identifyProjectJSONType(projectJSONData);
         return {
             type,
@@ -245,8 +248,8 @@ const zipToArrayBuffer = zip => {
     });
 };
 
-const unpackage = async blob => {
-    const packagedZip = await unzipOrNull(blob);
+const unpackage = async (blob, {anySize = false} = {}) => {
+    const packagedZip = await unzipOrNull(blob, anySize);
 
     if (packagedZip) {
         const projectJSON = findFileInZip(packagedZip, 'project.json');
@@ -279,8 +282,8 @@ const unpackage = async blob => {
       findFileInZip(packagedZip, 'project')
         );
         if (projectBinary) {
-            const projectData = await projectBinary.async('arraybuffer');
-            return unpackageBinaryBlob(projectData);
+            const {buffer: projectData} = await readWhole(projectBinary);
+            return unpackageBinaryBlob(projectData, anySize);
         }
 
         throw new UnpackageError('no-project-in-zip', 'Input was a zip but we could not find a project.');
@@ -292,13 +295,13 @@ const unpackage = async blob => {
     if (base85Matches.length) {
         const base85 = base85Matches.map(i => i[1]).join('');
         const length = base85Matches.map(i => +i[2]).reduce((a, b) => a + b, 0);
-        return unpackageBinaryBlob(decodeBase85WithoutLengthHeader(base85, length));
+        return unpackageBinaryBlob(decodeBase85WithoutLengthHeader(base85, length), anySize);
     }
 
     base85Matches = matchAll(text, /<script type="p4-project">([^<]+)<\/script>/g);
     if (base85Matches.length) {
         const base85 = base85Matches.map(i => i[1]).join('');
-        return unpackageBinaryBlob(decodeBase85WithLengthHeader(base85));
+        return unpackageBinaryBlob(decodeBase85WithLengthHeader(base85), anySize);
     }
 
     const base85Match = (
@@ -307,7 +310,7 @@ const unpackage = async blob => {
     );
     if (base85Match) {
         const base85 = base85Match[1];
-        return unpackageBinaryBlob(decodeBase85WithLengthHeader(base85));
+        return unpackageBinaryBlob(decodeBase85WithLengthHeader(base85), anySize);
     }
 
     const dataURIMatch = (
@@ -317,7 +320,7 @@ const unpackage = async blob => {
     );
     if (dataURIMatch) {
         const dataURI = dataURIMatch[1];
-        return unpackageBinaryBlob(decodeDataURI(dataURI));
+        return unpackageBinaryBlob(decodeDataURI(dataURI), anySize);
     }
 
     let htmlifierOptions = text

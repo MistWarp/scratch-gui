@@ -54,7 +54,7 @@ class SimpleDialogComponent extends React.Component {
     };
     
     render () {
-        const {type, title, message, choices} = this.props;
+        const {type, title, message, choices, cancelLabel} = this.props;
         const isPrompt = type === 'prompt';
         const isConfirm = type === 'confirm';
         
@@ -102,7 +102,7 @@ class SimpleDialogComponent extends React.Component {
                                 variant="secondary"
                                 onClick={this.props.onCancel}
                             >
-                                <FormattedMessage {...messages.cancel} />
+                                {cancelLabel || <FormattedMessage {...messages.cancel} />}
                             </Button>
                         )}
                         {choices ? choices.map(choice => (
@@ -132,6 +132,7 @@ SimpleDialogComponent.propTypes = {
     title: PropTypes.string.isRequired,
     message: PropTypes.node.isRequired,
     defaultValue: PropTypes.string,
+    cancelLabel: PropTypes.string,
     choices: PropTypes.arrayOf(PropTypes.shape({
         value: PropTypes.string.isRequired,
         label: PropTypes.string.isRequired

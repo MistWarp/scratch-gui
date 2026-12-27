@@ -1,6 +1,7 @@
 import React from 'react';
 import {mountWithIntl} from '../../helpers/intl-helpers.jsx';
 import ProjectLoadError from '../../../src/components/project-load-error/project-load-error.jsx';
+import {tooLarge} from '../../../src/modules/project-file/size-limits';
 import {ScratchImportError} from '../../../src/modules/scratch-import';
 
 describe('project load error', () => {
@@ -76,5 +77,35 @@ describe('project load error', () => {
         );
         expect(wrapper.find('a')).toHaveLength(0);
         expect(wrapper.find('button').text()).toBe('Try again');
+    });
+
+    test('links an embedded large project to the editor', () => {
+        const address = 'https://example.com/a project.sb3?key=1&next=2';
+        history.replaceState(null, '', `/embed.html?project_url=${encodeURIComponent(address)}`);
+        const wrapper = mountWithIntl(
+            <ProjectLoadError
+                error={tooLarge('project')}
+                isEmbedded
+                onRetry={jest.fn()}
+            />
+        );
+        history.replaceState(null, '', '/');
+        const link = wrapper.find('a');
+        expect(wrapper.text()).toContain('very large');
+        expect(link.text()).toBe('Open in the editor');
+        expect(new URL(link.prop('href'), 'https://example.com').searchParams.get('project_url')).toBe(address);
+        expect(wrapper.find('button')).toHaveLength(0);
+    });
+
+    test('lets a large project be tried again outside an embed', () => {
+        const wrapper = mountWithIntl(
+            <ProjectLoadError
+                error={tooLarge('history')}
+                onRetry={jest.fn()}
+            />
+        );
+        expect(wrapper.text()).toContain('very large');
+        expect(wrapper.text()).not.toContain('Open in the editor');
+        expect(wrapper.find('button')).toHaveLength(1);
     });
 });

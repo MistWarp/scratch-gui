@@ -27,7 +27,6 @@ jest.mock('../../../src/modules/project-file/history-limits', () => {
 
 const {git, getFs, REPO_DIR, deleteRepo, importRepoFromSb3, repoExists} = require('../../../src/lib/git/browser-git.js');
 const {exportCurrentMwp, importMwp} = require('../../../src/lib/git/mwp.js');
-const {HISTORY_LIMIT_CODE} = require('../../../src/modules/project-file');
 const author = {name: 'Test', email: 'test@example.com', timestamp: 1000};
 const bytes = blob => new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -66,7 +65,7 @@ test.each([{snapshotFiles: 2}, {snapshot: 898}])('history over %p is refused and
     const head = await commit('three.txt', 'third');
     const saved = await bytes((await exportCurrentMwp({})).blob);
     Object.assign(mockLimits, limits);
-    await expect(importMwp(saved)).rejects.toMatchObject({code: HISTORY_LIMIT_CODE});
+    await expect(importMwp(saved)).rejects.toMatchObject({part: 'history'});
     expect(await git.resolveRef({fs: getFs(), dir: REPO_DIR, ref: 'HEAD'})).toBe(head);
     Object.assign(mockLimits, {snapshotFiles: 3, snapshot: 899});
     await expect(importMwp(saved)).resolves.toMatchObject({head});
@@ -80,7 +79,7 @@ test('every branch counts, not only the open one', async () => {
     await git.checkout({fs, dir: REPO_DIR, ref: 'main'});
     const saved = await bytes((await exportCurrentMwp({})).blob);
     mockLimits.snapshotFiles = 1;
-    await expect(importMwp(saved)).rejects.toMatchObject({code: HISTORY_LIMIT_CODE});
+    await expect(importMwp(saved)).rejects.toMatchObject({part: 'history'});
 });
 
 test('a project with embedded history over a limit opens without the history', async () => {
@@ -111,7 +110,7 @@ test('the commit that opens is measured even when a tag shares the name of its b
     const saved = await bytes((await exportCurrentMwp({})).blob);
     const project = await embedded(saved);
     mockLimits.snapshotFiles = 1;
-    await expect(importMwp(saved)).rejects.toMatchObject({code: HISTORY_LIMIT_CODE});
+    await expect(importMwp(saved)).rejects.toMatchObject({part: 'history'});
     await expect(importRepoFromSb3(project)).resolves.toBe(false);
 });
 
@@ -125,7 +124,7 @@ test('the commit that opens is measured when the file of its branch is somewhere
     zip.file('.git/refs/tags/main', second);
     const saved = await zip.generateAsync({type: 'uint8array'});
     mockLimits.snapshotFiles = 1;
-    await expect(importMwp(saved)).rejects.toMatchObject({code: HISTORY_LIMIT_CODE});
+    await expect(importMwp(saved)).rejects.toMatchObject({part: 'history'});
     await expect(git.resolveRef({fs, dir: REPO_DIR, ref: 'HEAD'})).resolves.toBe(second);
 });
 

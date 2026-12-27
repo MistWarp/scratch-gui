@@ -1,7 +1,8 @@
 import React, {useCallback} from 'react';
 import PropTypes from 'prop-types';
 import {FormattedMessage} from 'react-intl';
-import {isSplitEditor} from '../../lib/account/origins.js';
+import {isTooLarge} from '../../modules/project-file';
+import {editorRoot, isSplitEditor} from '../../lib/account/origins.js';
 import {ScratchImportError} from '../../modules/scratch-import';
 import styles from './project-load-error.css';
 
@@ -24,7 +25,16 @@ export const isUnreadableProject = error => (
     UNREADABLE_PROJECT.test(String((error && error.message) || error || ''))
 );
 
-export const isProjectLoadError = error => Boolean(unknownExtensionId(error) || isUnreadableProject(error));
+export const isProjectLoadError = error => Boolean(
+    unknownExtensionId(error) || isUnreadableProject(error) || isTooLarge(error)
+);
+
+const editorHref = () => {
+    const projectUrl = new URLSearchParams(location.search).get('project_url');
+    if (!projectUrl) return null;
+    const editor = process.env.ROUTING_STYLE === 'wildcard' ? editorRoot() : 'editor.html';
+    return `${editor}?${new URLSearchParams({project_url: projectUrl})}`;
+};
 
 const ScratchImportAdvice = ({error}) => {
     if (error.reason === 'missing') {
@@ -64,6 +74,8 @@ ScratchImportAdvice.propTypes = {
 const ProjectLoadError = ({error, isEmbedded, onNewProject, onOpenFile, onRetry}) => {
     const missingExtension = unknownExtensionId(error);
     const failedImport = error instanceof ScratchImportError;
+    const isLarge = isTooLarge(error);
+    const largeProjectHref = isLarge && isEmbedded ? editorHref() : null;
     const handleNewProject = useCallback(event => {
         if (!onNewProject) return;
         event.preventDefault();
@@ -92,6 +104,23 @@ const ProjectLoadError = ({error, isEmbedded, onNewProject, onOpenFile, onRetry}
                             values={{extension: <code>{missingExtension}</code>}}
                         />
                     </p>
+                ) : isLarge ? (
+                    <p>
+                        {largeProjectHref ? (
+                            <FormattedMessage
+                                // eslint-disable-next-line max-len
+                                defaultMessage="This project is very large and may crash this page. You can still open it in the editor."
+                                description="Shown in an embedded player when a project is very large"
+                                id="mw.projectLoadError.largeEmbed"
+                            />
+                        ) : (
+                            <FormattedMessage
+                                defaultMessage="This project is very large and may crash this page."
+                                description="Shown when a very large project was not opened"
+                                id="mw.projectLoadError.large"
+                            />
+                        )}
+                    </p>
                 ) : failedImport ? (
                     <p><ScratchImportAdvice error={error} /></p>
                 ) : (
@@ -115,7 +144,20 @@ const ProjectLoadError = ({error, isEmbedded, onNewProject, onOpenFile, onRetry}
                     </React.Fragment>
                 )}
                 <div className={styles.actions}>
-                    {missingExtension || !onRetry ? null : (
+                    {largeProjectHref ? (
+                        <a
+                            href={largeProjectHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            <FormattedMessage
+                                defaultMessage="Open in the editor"
+                                description="Link from an embedded player to the editor, for a very large project"
+                                id="mw.projectLoadError.openInEditor"
+                            />
+                        </a>
+                    ) : null}
+                    {missingExtension || largeProjectHref || !onRetry ? null : (
                         <button
                             type="button"
                             onClick={onRetry}

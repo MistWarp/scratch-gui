@@ -9,6 +9,7 @@ import {
     rememberPlatformProject, restorePlatformProject, snapshotPlatformProject
 } from '../community/publish.js';
 import {importRepoFromSb3} from '../git/browser-git.js';
+import {confirmProjectSize} from '../../modules/project-file';
 import {openSimpleDialog} from '../../reducers/modals';
 import {isLocked} from '../locked-editor.js';
 import {canStudentSessionLoadUrl} from '../rotur/student-flag.js';
@@ -249,6 +250,8 @@ const SB3PostMessageHOC = function (WrappedComponent) {
                 }));
             return consent.then(async accepted => {
                 if (!accepted || !this.isCurrentRequest(request)) return false;
+                await confirmProjectSize(arrayBuffer);
+                if (!this.isCurrentRequest(request)) return false;
                 const previousPlatformProject = snapshotPlatformProject();
                 let loadError = null;
                 try {

@@ -1,11 +1,11 @@
 import JSZip from '@turbowarp/jszip';
+import {checkProjectSize, tooLarge} from './size-limits';
 
 export const MWP_FORMAT = 'mistwarp-project';
 export const MWP_VERSION = 1;
 export const MWP_COMPACT_VERSION = 2;
 export const MWP_MANIFEST = 'mwp.json';
 export const MWP_HEAD = '.git/HEAD';
-export const HISTORY_LIMIT_CODE = 'history_limits';
 export const MAX_MWP_UNCOMPRESSED_BYTES = 512 * 1024 * 1024;
 
 const MAX_MANIFEST_BYTES = 16 * 1024 * 1024;
@@ -21,7 +21,9 @@ interface EntryStream {
     resume: () => EntryStream;
 }
 
-export const readEntry = (file: JSZip.JSZipObject, limit: number): Promise<Uint8Array> => (
+export const readEntry = (
+    file: JSZip.JSZipObject, limit: number, refuse: () => Error = () => tooLarge('project')
+): Promise<Uint8Array> => (
     new Promise((resolve, reject) => {
         const chunks: Uint8Array[] = [];
         let size = 0;
@@ -32,9 +34,7 @@ export const readEntry = (file: JSZip.JSZipObject, limit: number): Promise<Uint8
             if (size > limit) {
                 stream.pause();
                 chunks.length = 0;
-                reject(Object.assign(
-                    new Error('MistWarp project expands beyond 512 MB'), {code: HISTORY_LIMIT_CODE}
-                ));
+                reject(refuse());
                 return;
             }
             chunks.push(chunk);
@@ -53,8 +53,13 @@ export const readEntry = (file: JSZip.JSZipObject, limit: number): Promise<Uint8
     })
 );
 
-const readSmallText = async (file: JSZip.JSZipObject): Promise<string> => (
-    new TextDecoder().decode(await readEntry(file, MAX_MANIFEST_BYTES))
+export const readWhole = (file: JSZip.JSZipObject): Promise<Uint8Array> => {
+    const stated = (file as unknown as {_data?: {uncompressedSize?: number}})._data?.uncompressedSize;
+    return readEntry(file, stated ?? Infinity, () => new Error('Corrupted zip: a file is larger than it should be'));
+};
+
+const readSmallText = async (file: JSZip.JSZipObject, anySize: boolean): Promise<string> => (
+    new TextDecoder().decode(await readEntry(file, anySize ? Infinity : MAX_MANIFEST_BYTES))
 );
 
 export interface MwpManifest {
@@ -87,14 +92,14 @@ export const isGitPath = (path: string): boolean => path.startsWith('.git/');
 const filePaths = (zip: JSZip): string[] => Object.values(zip.files).filter(file => !file.dir)
     .map(file => file.name);
 
-const readArchiveHead = async (zip: JSZip): Promise<{branch: string; head: string}> => {
+const readArchiveHead = async (zip: JSZip, anySize: boolean): Promise<{branch: string; head: string}> => {
     const entry = zip.file(MWP_HEAD);
     if (!entry) return {branch: '', head: ''};
-    const value = (await readSmallText(entry)).trim();
+    const value = (await readSmallText(entry, anySize)).trim();
     const branch = /^ref:\s*refs\/heads\/(\S+)$/.exec(value)?.[1];
     if (!branch) return {branch: '', head: value};
     const refEntry = zip.file(`.git/refs/heads/${branch}`);
-    return {branch, head: refEntry ? (await readSmallText(refEntry)).trim() : ''};
+    return {branch, head: refEntry ? (await readSmallText(refEntry, anySize)).trim() : ''};
 };
 
 const isProjectFolderArchive = (paths: string[]): boolean => (
@@ -104,8 +109,8 @@ const isProjectFolderArchive = (paths: string[]): boolean => (
     paths.some(path => FRACTCH_SOURCE.test(path))
 );
 
-const deriveMwpManifest = async (zip: JSZip, paths: string[]): Promise<MwpManifest> => {
-    const {branch, head} = await readArchiveHead(zip);
+const deriveMwpManifest = async (zip: JSZip, paths: string[], anySize: boolean): Promise<MwpManifest> => {
+    const {branch, head} = await readArchiveHead(zip, anySize);
     return {
         projectFolder: !zip.file(MWP_HEAD),
         format: MWP_FORMAT,
@@ -122,18 +127,38 @@ const deriveMwpManifest = async (zip: JSZip, paths: string[]): Promise<MwpManife
     };
 };
 
-export const loadMwp = async (input: ArchiveInput): Promise<MwpArchive> => {
-    const zip = await JSZip.loadAsync(input);
+export const readBytes = (input: ArchiveInput): Promise<ArrayBuffer | Uint8Array> => {
+    if (!(input instanceof Blob)) return Promise.resolve(input);
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+            resolve(reader.result as ArrayBuffer);
+        };
+        reader.onerror = () => {
+            reject(reader.error ?? new Error('Could not read the file'));
+        };
+        reader.readAsArrayBuffer(input);
+    });
+};
+
+export interface OpenOptions {
+    anySize?: boolean;
+}
+
+export const loadMwp = async (input: ArchiveInput, {anySize = false}: OpenOptions = {}): Promise<MwpArchive> => {
+    const bytes = await readBytes(input);
+    if (!anySize) checkProjectSize(bytes, {files: MAX_MWP_FILES, bytes: MAX_MWP_UNCOMPRESSED_BYTES});
+    const zip = await JSZip.loadAsync(bytes);
     const paths = filePaths(zip);
-    if (paths.length > MAX_MWP_FILES || paths.some(path => path === '.git' || !safeArchivePath(path))) {
-        throw new Error('Unsafe or oversized MistWarp project');
+    if (paths.some(path => path === '.git' || !safeArchivePath(path))) {
+        throw new Error('Unsafe MistWarp project');
     }
     const entry = zip.file(MWP_MANIFEST);
     if (!entry || isProjectFolderArchive(paths)) {
         if (!zip.file(MWP_HEAD) && !isProjectFolderArchive(paths)) throw new Error('This file is missing mwp.json');
-        return {zip, manifest: await deriveMwpManifest(zip, paths), paths, derived: true};
+        return {zip, manifest: await deriveMwpManifest(zip, paths, anySize), paths, derived: true};
     }
-    const manifest = JSON.parse(await readSmallText(entry)) as MwpManifest;
+    const manifest = JSON.parse(await readSmallText(entry, anySize)) as MwpManifest;
     if (manifest.format !== MWP_FORMAT || !MWP_VERSIONS.has(manifest.version)) {
         throw new Error('Unsupported MistWarp project version');
     }

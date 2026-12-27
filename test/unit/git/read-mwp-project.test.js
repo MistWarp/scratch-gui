@@ -143,7 +143,7 @@ test('stops at trees that repeat each other', async () => {
         for (const [path, data] of objects) zip.file(path, data);
         zip.file('.git/HEAD', `${commit}\n`);
     });
-    await expect(readMwpProject(bomb)).rejects.toThrow('too many files');
+    await expect(readMwpProject(bomb)).rejects.toThrow('very large');
     await expect(readMwpProject(bomb, {signal: AbortSignal.abort()})).rejects.toThrow();
 }, 30000);
 
@@ -153,5 +153,5 @@ test('stops unpacking a file that is larger than it says it may be', async () =>
     zip.file('mwp.json', ' '.repeat(17 * 1024 * 1024));
     const bomb = await zip.generateAsync({type: 'arraybuffer', compression: 'DEFLATE'});
     expect(bomb.byteLength).toBeLessThan(100000);
-    await expect(loadMwp(bomb)).rejects.toThrow('expands beyond');
+    await expect(loadMwp(bomb)).rejects.toThrow('very large');
 });

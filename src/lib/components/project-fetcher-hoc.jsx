@@ -40,6 +40,7 @@ import {
 } from '../git/project-history.js';
 import {buildSb3FromFractchTree} from '../git/fractch-tree.js';
 import {buildSb3FromCurrentRepo, importMwp, isMwpArchive} from '../git/mwp.js';
+import {approveSize, confirmProjectSize} from '../../modules/project-file';
 import {
     getAuth as getRoturGitAuth,
     downloadArchive,
@@ -401,14 +402,17 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                 openedFrom = `link:${jsonUrl}`;
                 assetPromise = (hasBridge() ? bridgeFetch(jsonUrl) : fetchArrayBuffer(jsonUrl))
                     .then(async buffer => {
+                        await confirmProjectSize(buffer);
                         if (!(await isMwpArchive(buffer))) return {data: buffer};
                         return withHistoryWorkspace(async () => {
                             if (fetchGeneration !== this.fetchGeneration) return null;
                             rememberPlatformProject(null);
                             setRemoteProjectHistory(null);
                             const sb3 = await buildSb3FromCurrentRepo(await importMwp(buffer));
+                            const data = await sb3.arrayBuffer();
+                            approveSize(data);
                             return fetchGeneration === this.fetchGeneration ?
-                                {data: await sb3.arrayBuffer(), historyPrepared: true} :
+                                {data, historyPrepared: true} :
                                 null;
                         });
                     });
