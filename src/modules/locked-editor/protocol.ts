@@ -75,6 +75,9 @@ export const isHostCommand = (value: unknown): value is HostCommand => (
 export type RoturRequest = {id: number; action: 'consent'; scopes: string[]} |
     {id: number; action: 'call' | 'game'; method: string; args: unknown[]};
 
+export type SentRoturRequest = {id: number; action: 'consent'; scopes: string[]} |
+    {id: number; action: 'call' | 'game'; method: string; args: string};
+
 export const GAME_METHODS: readonly string[] = [
     'data.load', 'data.save', 'inventory.load', 'inventory.grant', 'marketplace.open', 'marketplace.owns',
     'marketplace.purchase'
@@ -89,6 +92,8 @@ export type GuestMessage = {type: 'opened'} |
     {type: 'project'; id: number; names: string[]; files: Record<string, unknown>; picture: string | null} |
     {type: 'project-failed'; id: number; message: string} |
     {type: 'rotur'; request: RoturRequest};
+
+export type SentMessage = Exclude<GuestMessage, {type: 'rotur'}> | {type: 'rotur'; request: SentRoturRequest};
 
 const LONGEST_TEXT = 300;
 const MOST_ROWS = 100;
@@ -135,9 +140,11 @@ const readState = (value: unknown): GuestState => {
     };
 };
 
-const plain = (value: unknown): unknown => {
+const readArgs = (value: unknown): unknown[] | null => {
+    if (typeof value !== 'string') return null;
     try {
-        return JSON.parse(JSON.stringify(value)) as unknown;
+        const args = JSON.parse(value) as unknown;
+        return Array.isArray(args) ? args as unknown[] : null;
     } catch {
         return null;
     }
@@ -155,8 +162,8 @@ const readRotur = (value: unknown): RoturRequest | null => {
     }
     if ((value.action !== 'call' && value.action !== 'game') || typeof value.method !== 'string') return null;
     if (value.action === 'game' && !GAME_METHODS.includes(value.method)) return null;
-    const args = plain(value.args);
-    return {id, action: value.action, method: value.method, args: Array.isArray(args) ? args as unknown[] : []};
+    const args = readArgs(value.args);
+    return args && {id, action: value.action, method: value.method, args};
 };
 
 const readPicture = (value: unknown): string | null => (

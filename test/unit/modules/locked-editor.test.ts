@@ -253,6 +253,20 @@ describe('locked editor', () => {
         expect(host.files()).toBeNull();
     });
 
+    test('keeps a file saved under a few names, but not under many', async () => {
+        const guest = await openProject();
+        const listed = (extensions: string[]): ProjectFiles => ({
+            'project.json': projectJson(),
+            ...Object.fromEntries(extensions.map(extension => [`${hashOf('e')}.${extension}`, bytes('e-same')]))
+        });
+        guest.onCollect(() => Promise.resolve({files: listed(['a', 'b', 'c', 'd']), picture: null}));
+        await host.refresh();
+        await host.refresh();
+        expect(host.files()).toEqual(listed(['a', 'b', 'c', 'd']));
+        guest.onCollect(() => Promise.resolve({files: listed(['a', 'b', 'c', 'd', 'e']), picture: null}));
+        await expect(host.refresh()).rejects.toThrow('the same file too many times');
+    });
+
     test('ignores a picture that is not a PNG', async () => {
         const guest = await openProject();
         guest.onCollect(() => Promise.resolve({
@@ -386,6 +400,39 @@ describe('locked editor', () => {
         expect(game).toHaveBeenCalledTimes(1);
         call.mockRejectedValueOnce(new Error('You cancelled this Rotur action'));
         await expect(guest.callRotur('status.set', [])).rejects.toThrow('You cancelled');
+    });
+
+    test('Rotur arguments cross as text, so one value cannot be repeated for free', async () => {
+        const call = jest.fn(() => Promise.resolve(null));
+        vm.runtime.roturHost = {call, ensureConsent: call, grantedScopes: () => []};
+        vm.runtime.mistwarpGameHost = {call};
+        let port: FakePort | undefined;
+        framePage.postMessage = (_data, _origin, ports) => {
+            [port] = ports as FakePort[];
+        };
+        host.start(handover, {});
+        host.attach(frame);
+        outside.dispatch({data: {type: 'mw:locked-editor-ready'}, source: framePage});
+        await flush();
+        const ask = async (args: unknown) => {
+            port?.postMessage({type: 'rotur', request: {id: 1, action: 'call', method: 'status.get', args}});
+            await flush();
+        };
+        for (const args of [[['mist']], {length: 1}, '{"length":1}', '[', null]) await ask(args);
+        expect(call).not.toHaveBeenCalled();
+        await ask('[["mist"],{"deep":[1]}]');
+        expect(call).toHaveBeenCalledWith('status.get', [['mist'], {deep: [1]}]);
+    });
+
+    test('says so when Rotur arguments cannot be sent', async () => {
+        const call = jest.fn(() => Promise.resolve(null));
+        vm.runtime.roturHost = {call, ensureConsent: call, grantedScopes: () => []};
+        vm.runtime.mistwarpGameHost = {call};
+        const guest = await openProject();
+        const loop: unknown[] = [];
+        loop.push(loop);
+        await expect(guest.callRotur('status.get', loop)).rejects.toThrow('circular');
+        expect(call).not.toHaveBeenCalled();
     });
 
     test('limits how many Rotur requests wait at once', async () => {

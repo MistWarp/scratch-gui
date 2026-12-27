@@ -1,7 +1,7 @@
 import {
     EMPTY_GUEST_STATE, READY, sameState,
-    type GuestMessage, type GuestState, type HostCommand, type HostMessage, type OpenMessage, type ProjectFiles,
-    type EditorUser
+    type EditorUser, type GuestState, type HostCommand, type HostMessage, type OpenMessage, type ProjectFiles,
+    type SentMessage, type SentRoturRequest
 } from './protocol';
 
 const CHANGE_GAP = 250;
@@ -67,7 +67,7 @@ export const createLockedGuest = (page: Window = window): LockedGuest => {
         openProject = resolve;
     });
 
-    const send = (message: GuestMessage) => port?.postMessage(message);
+    const send = (message: SentMessage) => port?.postMessage(message);
 
     const flushChange = () => {
         if (changeTimer) clearTimeout(changeTimer);
@@ -150,14 +150,11 @@ export const createLockedGuest = (page: Window = window): LockedGuest => {
     page.addEventListener('message', onPort);
     page.parent.postMessage({type: READY}, '*');
 
-    type Ask = {action: 'consent'; scopes: string[]} |
-        {action: 'call' | 'game'; method: string; args: unknown[]};
-
-    const askRotur = (request: Ask) => new Promise<unknown>((resolve, reject) => {
+    const askRotur = (prepare: (id: number) => SentRoturRequest) => new Promise<unknown>((resolve, reject) => {
         const id = ++requests;
         answers.set(id, {resolve, reject});
         try {
-            send({type: 'rotur', request: {id, ...request}});
+            send({type: 'rotur', request: prepare(id)});
         } catch (error) {
             answers.delete(id);
             reject(new Error(messageOf(error)));
@@ -198,8 +195,8 @@ export const createLockedGuest = (page: Window = window): LockedGuest => {
         user: () => user,
         projectId: () => projectId,
         grantedScopes: () => [...granted],
-        askConsent: scopes => askRotur({action: 'consent', scopes}),
-        callRotur: (method, args) => askRotur({action: 'call', method, args}),
-        callGame: (method, args) => askRotur({action: 'game', method, args})
+        askConsent: scopes => askRotur(id => ({id, action: 'consent', scopes})),
+        callRotur: (method, args) => askRotur(id => ({id, action: 'call', method, args: JSON.stringify(args)})),
+        callGame: (method, args) => askRotur(id => ({id, action: 'game', method, args: JSON.stringify(args)}))
     };
 };
