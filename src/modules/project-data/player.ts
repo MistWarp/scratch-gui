@@ -24,6 +24,7 @@ interface PlayerPage {
 interface PlayerDatabases {
     factory: IDBFactory;
     databaseClass: {prototype: IDBDatabase};
+    ignored?: readonly string[];
     page: PlayerPage;
     warn: (message: string) => void;
 }
@@ -114,7 +115,7 @@ const createSaver = (save: (name: string) => Promise<void>) => {
 };
 
 const keepProjectDatabases = async (player: PlayerDatabases): Promise<{saveNow: () => void}> => {
-    const {factory, page, warn} = player;
+    const {factory, ignored = [], page, warn} = player;
     const answer = await pageAnswer(page, {type: LOAD}, ({type}) => type === LOADED, LOAD_WAIT);
     if (!answer || !Array.isArray(answer.databases)) {
         warn('Saved project data could not be loaded, so IndexedDB changes will not be kept this time.');
@@ -152,7 +153,7 @@ const keepProjectDatabases = async (player: PlayerDatabases): Promise<{saveNow: 
     };
     const saver = createSaver(save);
     watchChanges(player, (name, deleted) => {
-        if (name.startsWith(GIT_DATABASE)) return;
+        if (name.startsWith(GIT_DATABASE) || ignored.includes(name)) return;
         if (deleted) unreadable.delete(name);
         saver.changed(name);
     });

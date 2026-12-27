@@ -7,4 +7,7 @@ export type {Settings} from './seed';
 export {GAME_METHODS} from './protocol';
 export {STAYED_IN_PROJECT, createLockedEditorHost} from './host';
 export {createLockedGuest} from './guest';
-export {guestSettings, lockedEditorAddress, nameWithSettings, readSharedSettings} from './seed';
+export {
+    PROJECT_DATA_LINK, guestSettings, isKeptInProject, isKeptOutside, isLayoutSetting, lockedEditorAddress,
+    nameWithSettings, readSharedSettings
+} from './seed';

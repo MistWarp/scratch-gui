@@ -98,6 +98,8 @@ import {
     uploadSounds,
     uploadSprites
 } from '../lib/asset-upload.js';
+import {LOCKED_PROJECT} from '../lib/code-mode/code-drafts.js';
+import {lockedGuest} from '../lib/locked-editor.js';
 import {getRememberedPlatformProjectState} from '../lib/community/publish.js';
 import {installKeyScope} from '../lib/code-mode/key-scope.js';
 import {setCursorBlockProvider, showBlock} from '../lib/code-mode/mode-switch.js';
@@ -1200,6 +1202,7 @@ class CodeWorkbench extends React.Component {
         if (target) this.openFile(scriptTab(target.id), {preview: false});
     }
     layoutKey () {
+        if (lockedGuest()) return LOCKED_PROJECT;
         const platformProject = getRememberedPlatformProjectState();
         if (platformProject && platformProject.id) return `platform:${platformProject.id}`;
         return projectSession(this.props.vm).openedFrom;

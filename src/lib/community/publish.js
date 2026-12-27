@@ -55,6 +55,7 @@ const buildSparseSb3 = async (files, platformId) => {
     return zipProjectFiles(files, name => name === 'project.json' || missingSet.has(name));
 };
 
+const SAME_PROJECT = 'same-project';
 const PLATFORM_ID_KEY = 'mw:mistwarp-current-project';
 const SCRATCH_ORIGIN_KEY = 'mw:mistwarp-scratch-origin';
 
@@ -69,7 +70,11 @@ const getRememberedPlatformProjectState = () => {
     }
 };
 
-const rememberPlatformProject = (project, {resetSaveBase = false} = {}) => {
+const announceProject = isSameProject => window.dispatchEvent(new CustomEvent('mw:platform-project-changed', {
+    detail: isSameProject ? SAME_PROJECT : null
+}));
+
+const rememberPlatformProject = (project, {isSameProject = false, resetSaveBase = false} = {}) => {
     try {
         const previous = session.readString(PLATFORM_ID_KEY);
         const previousProject = getRememberedPlatformProjectState();
@@ -104,7 +109,7 @@ const rememberPlatformProject = (project, {resetSaveBase = false} = {}) => {
             return;
         }
         if (previous !== session.readString(PLATFORM_ID_KEY)) {
-            window.dispatchEvent(new Event('mw:platform-project-changed'));
+            announceProject(isSameProject);
         }
     } catch (e) {
         // ignore
@@ -118,11 +123,11 @@ const rememberSavedCloudServer = cloudServer => {
 
 const snapshotPlatformProject = () => session.readString(PLATFORM_ID_KEY);
 
-const restorePlatformProject = snapshot => {
+const restorePlatformProject = (snapshot, {isSameProject = false} = {}) => {
     const restored = snapshot === null ?
         session.remove(PLATFORM_ID_KEY) :
         session.writeString(PLATFORM_ID_KEY, snapshot);
-    if (restored) window.dispatchEvent(new Event('mw:platform-project-changed'));
+    if (restored) announceProject(isSameProject);
 };
 
 const getRememberedPlatformProject = () => {
@@ -340,7 +345,7 @@ const publishWorkspace = async ({
             platformProject = {id: platformId, isOwner: true, shared: false};
         }
 
-        if (createdNow) rememberPlatformProject(platformProject);
+        if (createdNow) rememberPlatformProject(platformProject, {isSameProject: true});
         let replaceApproval = '';
         if (replaceHistory) {
             if (createdNow) adoptImportedProjectHistory(vm, importedHistory.manifest, platformProject);
@@ -500,7 +505,7 @@ const publishWorkspace = async ({
             } catch (_) {
                 // best-effort cleanup
             }
-            restorePlatformProject(previousProject);
+            restorePlatformProject(previousProject, {isSameProject: true});
             setRemoteProjectHistory(originalProject);
             if (replaceHistory) projectSession(vm).historyHydration = importedHistory;
         }
@@ -586,6 +591,7 @@ const publishToMistWarp = options => withProjectOperation(options.vm, async () =
 });
 
 export {
+    SAME_PROJECT,
     snapshotPlatformProject,
     restorePlatformProject,
     publishToMistWarp,

@@ -18,6 +18,21 @@ const SHARED_PREFIXES = [
     'mw:debugger:', 'mw:menu-bar:', 'mw:stage-controls:', 'mw:style-', 'mw:varmanager:'
 ];
 
+const LAYOUT_KEYS = new Set([
+    'mw:code-mode:explorer-open', 'mw:code-mode:explorer-width', 'mw:code-mode:palette-open',
+    'mw:code-mode:panel-open', 'mw:editor-mode', 'mw:editor-welcome'
+]);
+
+const LAYOUT_PREFIXES = ['mw:debugger:', 'mw:varmanager:'];
+
+const PLAIN_VALUE = /^[\w.-]{1,40}$/;
+
+const KEPT_EDITOR_KEYS = new Set(['mw:code-mode:layouts']);
+
+const EDITOR_PREFIXES = ['mw:', 'tw:'];
+
+export const PROJECT_DATA_LINK = 'mw:project-data';
+
 const SHARED_PARAMETERS = [
     'clones', 'fps', 'hqpen', 'interpolate', 'limitless', 'nocompile', 'offscreen', 'size', 'stuck', 'turbo',
     'warp_timer'
@@ -28,6 +43,18 @@ export type Settings = Record<string, string>;
 export const isSharedSetting = (key: string): boolean => (
     SHARED_KEYS.has(key) || SHARED_PREFIXES.some(prefix => key.startsWith(prefix))
 );
+
+const isLayoutKey = (key: string): boolean => (
+    LAYOUT_KEYS.has(key) || (key.length <= 80 && LAYOUT_PREFIXES.some(prefix => key.startsWith(prefix)))
+);
+
+export const isLayoutSetting = (key: string, value: string): boolean => isLayoutKey(key) && PLAIN_VALUE.test(value);
+
+export const isKeptInProject = (key: string): boolean => (
+    KEPT_EDITOR_KEYS.has(key) || !EDITOR_PREFIXES.some(prefix => key.startsWith(prefix))
+);
+
+export const isKeptOutside = (key: string): boolean => isLayoutKey(key) || isKeptInProject(key);
 
 export const readSharedSettings = (store: Pick<Store, 'keys' | 'readString'>): Settings => {
     const settings: Settings = {};

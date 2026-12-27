@@ -103,6 +103,8 @@ const classifyDraft = (draft, emittedText) => {
     return draft.baseHash === baseHash(emittedText) ? 'restore' : 'stale';
 };
 
+const LOCKED_PROJECT = 'locked';
+
 const projectIdentity = ({projectId, fileHandle, isScratchDesktop}) => {
     if (projectId && projectId !== '0' && projectId !== 0) return `project:${projectId}`;
     if (isScratchDesktop && fileHandle && fileHandle.name) return `file:${fileHandle.name}`;
@@ -118,6 +120,7 @@ const resetDraftStore = () => {
 };
 
 export {
+    LOCKED_PROJECT,
     baseHash,
     classifyDraft,
     draftKey,
