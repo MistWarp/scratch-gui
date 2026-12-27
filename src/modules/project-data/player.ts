@@ -84,6 +84,8 @@ const watchChanges = (
     };
 };
 
+const COMPLETE_WAIT = 20;
+
 const createSaver = (save: (name: string) => Promise<void>) => {
     const waiting = new Set<string>();
     let saving: Promise<void> | null = null;
@@ -116,6 +118,7 @@ const createSaver = (save: (name: string) => Promise<void>) => {
             if (!saving && timer === null) timer = setTimeout(() => void run(), 0);
         },
         flush: async () => {
+            await new Promise(resolve => setTimeout(resolve, COMPLETE_WAIT));
             if (saving) await saving;
             while (waiting.size) await run();
         },
