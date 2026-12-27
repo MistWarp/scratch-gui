@@ -1,7 +1,8 @@
 import {afterEach, beforeEach, describe, expect, jest, test} from '@jest/globals';
 
 import {
-    FRAME_FEATURES, editorParameters, nameWithSettings, preloadEditor, preloadOnStartup, prepareNextEditor, takePreload
+    FRAME_FEATURES, editorParameters, lockedEditorAddress, nameWithSettings, preloadEditor, preloadOnStartup,
+    prepareNextEditor, rememberOptionChanges, resetOptionChanges, takePreload
 } from '../../../src/modules/locked-editor';
 import {LOCKED_SANDBOX} from '../../../src/modules/player-frame';
 import {local} from '../../../src/modules/storage';
@@ -41,6 +42,22 @@ describe('preparing an isolated editor', () => {
         Reflect.deleteProperty(page, 'EditorPreload');
         preloadOnStartup();
         expect(frames()).toHaveLength(1);
+    });
+
+    test('settings edited in one project stay out of the next, with the original link options intact', () => {
+        const address = {pathname: '/editor', search: '?fps=50&lang=it&k=private'};
+        const edit = (query: string) => {
+            rememberOptionChanges(address, new URLSearchParams(query));
+            address.search = query;
+        };
+        edit('?fps=45&offscreen&lang=it&k=private');
+        edit('?fps=60&size=640x320&offscreen&lang=it&k=private');
+        expect(lockedEditorAddress(address)).toBe('/editor?fps=50&lang=it');
+        expect(address.search).toContain('fps=60');
+        address.search = '?fps=24&size=640x320&offscreen&lang=it&k=private';
+        expect(lockedEditorAddress(address)).toBe('/editor?fps=24&lang=it');
+        expect(resetOptionChanges(address)?.toString()).toBe('fps=24&lang=it&k=private');
+        expect(resetOptionChanges(address)).toBeNull();
     });
 
     test('a cached editor reads only runtime settings from its fragment', () => {

@@ -278,7 +278,7 @@ const LockedEditorFrame = props => {
         username: roturUsername || ''
     }), [roturId, roturUsername, username]);
     const editor = lockedEditor(vm);
-    const {busy, direct, generation, guest, held, paused, phase} = useLockedEditor(vm);
+    const {busy, direct, generation, guest, held, paused, phase, reopened} = useLockedEditor(vm);
     const withheld = useWithheld(vm);
     const isLocked = direct || phase !== 'off';
     const anchor = useRef(null);
@@ -370,6 +370,7 @@ const LockedEditorFrame = props => {
         sentOptions.current = options;
         if (direct && openedGeneration.current !== generation) {
             openedGeneration.current = generation;
+            if (reopened) editor.run('options', options);
             return;
         }
         const changes = {};
@@ -383,7 +384,7 @@ const LockedEditorFrame = props => {
             }
         }
         if (Object.keys(changes).length) editor.run('options', changes);
-    }, [direct, editor, generation, options, phase]);
+    }, [direct, editor, generation, options, phase, reopened]);
 
     useEffect(() => {
         const {runtime} = vm;

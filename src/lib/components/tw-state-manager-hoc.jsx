@@ -39,7 +39,7 @@ import {lockedEditor, lockedGuest, opensInFrame} from '../locked-editor.js';
 import {isSplitEditor} from '../account/origins.js';
 import {showStandardAlert} from '../../reducers/alerts';
 import {extensionAccess, PROJECT_CODE} from '../../modules/extension-access';
-import {editorParameters} from '../../modules/locked-editor';
+import {editorParameters, rememberOptionChanges} from '../../modules/locked-editor';
 import {local} from '../../modules/storage';
 
 const USERNAME_KEY = 'tw:username';
@@ -565,7 +565,9 @@ const TWStateManager = function (WrappedComponent) {
                 this.props.turbo !== prevProps.turbo
             ) {
                 const previous = opensInFrame(this.props.vm) ? prevProps : null;
-                setSearchParams(projectParameters(location.search, this.props, previous));
+                const params = projectParameters(location.search, this.props, previous);
+                if (previous) rememberOptionChanges(location, params);
+                setSearchParams(params);
             }
         }
         componentWillUnmount () {

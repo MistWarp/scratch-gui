@@ -539,7 +539,7 @@ describe('locked editor', () => {
             guest.opened();
             await loading;
             expect(vm.runtime.handleProjectLoaded).toHaveBeenCalledTimes(1);
-            expect(host.getState()).toMatchObject({phase: 'open', busy: false, direct: true});
+            expect(host.getState()).toMatchObject({phase: 'open', busy: false, direct: true, reopened: false});
             expect(() => host.files()).toThrow('not responding');
             await expect(host.release()).rejects.toThrow('own editor');
         });
@@ -698,6 +698,7 @@ describe('locked editor', () => {
             const reopened = bootGuest();
             expect(new Uint8Array((await reopened.project).project)).toEqual(input);
             reopened.opened();
+            expect(host.getState().reopened).toBe(true);
             await flush();
             const saved = {'project.json': projectJson('edited')};
             reopened.onCollect(() => Promise.resolve({files: saved, picture: null}));

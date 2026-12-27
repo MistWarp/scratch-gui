@@ -465,6 +465,10 @@ const savePoint = async (vm, title, type) => {
     return writePoint(db, vm, title, type);
 };
 
+const saveCachedRestorePoint = (vm, title) => (
+    backupCopy(vm) ? savePoint(vm, title, TYPE_AUTOMATIC) : Promise.resolve()
+);
+
 const createRestorePoint = async (vm, title, type, onLeaving) => {
     const identity = projectIdentity(vm);
     const copy = onLeaving && backupCopy(vm);
@@ -832,6 +836,7 @@ export default {
     TYPE_MANUAL,
     getAllRestorePoints,
     createRestorePoint,
+    saveCachedRestorePoint,
     createSafetyRestorePoint,
     isStorageUnavailableError,
     removeExtraneousRestorePoints,

@@ -87,8 +87,47 @@ export const guestSettings = (page: Window = window): Settings | null => (
         settingsFromName(page.name) : null
 );
 
-const sharedParameters = (search: string): URLSearchParams => {
-    const current = new URLSearchParams(search);
+type Address = Pick<Location, 'pathname' | 'search'>;
+interface Change {
+    initial: string | null;
+    current: string | null;
+}
+const changes = new WeakMap<Address, Map<string, Change>>();
+
+export const rememberOptionChanges = (address: Address, next: URLSearchParams): void => {
+    const before = new URLSearchParams(address.search);
+    const changed = changes.get(address) ?? new Map<string, Change>();
+    for (const key of SHARED_PARAMETERS) {
+        const previous = before.get(key);
+        const current = next.get(key);
+        if (previous === current) continue;
+        const last = changed.get(key);
+        const initial = last?.current === previous ? last.initial : previous;
+        if (initial === current) changed.delete(key);
+        else changed.set(key, {initial, current});
+    }
+    if (changed.size) changes.set(address, changed);
+    else changes.delete(address);
+};
+
+const nextProjectParameters = (address: Address): URLSearchParams => {
+    const params = new URLSearchParams(address.search);
+    for (const [key, {current, initial}] of changes.get(address) ?? []) {
+        if (params.get(key) !== current) continue;
+        if (initial === null) params.delete(key);
+        else params.set(key, initial);
+    }
+    return params;
+};
+
+export const resetOptionChanges = (address: Address): URLSearchParams | null => {
+    if (!changes.has(address)) return null;
+    const params = nextProjectParameters(address);
+    changes.delete(address);
+    return params;
+};
+
+const sharedParameters = (current: URLSearchParams): URLSearchParams => {
     const kept = new URLSearchParams();
     for (const key of SHARED_PARAMETERS) {
         const value = current.get(key);
@@ -105,10 +144,11 @@ const sharedParameters = (search: string): URLSearchParams => {
 export const editorParameters = (
     {protocol, search, hash}: Pick<Location, 'protocol' | 'search' | 'hash'> = location
 ): URLSearchParams => (
-    protocol === 'blob:' && hash.startsWith('#?') ? sharedParameters(hash.slice(1)) : new URLSearchParams(search)
+    protocol === 'blob:' && hash.startsWith('#?') ?
+        sharedParameters(new URLSearchParams(hash.slice(1))) : new URLSearchParams(search)
 );
 
-export const lockedEditorAddress = ({pathname, search}: {pathname: string; search: string}): string => {
-    const query = sharedParameters(search).toString();
-    return `${pathname}${query ? `?${query}` : ''}`;
+export const lockedEditorAddress = (address: Address): string => {
+    const query = sharedParameters(nextProjectParameters(address)).toString();
+    return `${address.pathname}${query ? `?${query}` : ''}`;
 };

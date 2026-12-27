@@ -16,5 +16,5 @@ export {createLockedGuest} from './guest';
 export {connectPreview, isPreviewGuest, previewSettings, type PreviewPhase} from './preview';
 export {
     PROJECT_DATA_LINK, editorParameters, guestSettings, isKeptInProject, isKeptOutside, isLayoutSetting,
-    lockedEditorAddress, nameWithSettings, readSharedSettings
+    lockedEditorAddress, nameWithSettings, readSharedSettings, rememberOptionChanges, resetOptionChanges
 } from './seed';

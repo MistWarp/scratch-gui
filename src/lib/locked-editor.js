@@ -7,8 +7,9 @@ import {loadProjectMetadata} from '../modules/project-metadata';
 import {isLockedPage} from '../modules/extension-trust';
 import {
     STAYED_IN_PROJECT, createLockedEditorHost, createLockedGuest, guestSettings, isPreviewGuest,
-    prepareNextEditor
+    prepareNextEditor, resetOptionChanges
 } from '../modules/locked-editor';
+import {setSearchParams} from './utils/navigation';
 
 const COMPRESSED = /\.(?:json|svg|ttf|otf)$/;
 const ZIP_DATE = new Date(1591657163000);
@@ -48,6 +49,8 @@ const lockedEditor = vm => {
             readSource,
             prepareFrame: prepareNextEditor,
             onProjectInfo: ({meta, width, height, theme, options}) => {
+                const initial = resetOptionChanges(location);
+                if (initial) setSearchParams(initial);
                 loadProjectMetadata(vm, meta);
                 loadCloudIdentity(vm, meta.cloudId);
                 storedOptions.set(vm, {mistwarpTheme: theme});

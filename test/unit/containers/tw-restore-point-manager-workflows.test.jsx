@@ -14,6 +14,7 @@ jest.mock('../../../src/lib/api/restore-points', () => ({
     TYPE_MANUAL: 1,
     readInterval: jest.fn(() => -1),
     createRestorePoint: jest.fn(() => Promise.resolve()),
+    saveCachedRestorePoint: jest.fn(() => Promise.resolve()),
     removeExtraneousRestorePoints: jest.fn(() => Promise.resolve()),
     createSafetyRestorePoint: jest.fn(() => Promise.resolve()),
     exportRestorePoint: jest.fn(() => Promise.resolve()),
@@ -278,6 +279,33 @@ describe('restore point manager workflows', () => {
             visibility.mockRestore();
             localStorage.removeItem('mw:unsaved-device-backup');
         }
+    });
+
+    test('leaving while a timed backup waits for the frame keeps a single cached recovery copy', async () => {
+        const manager = makeManager({projectChanged: true, projectTitle: 'drawing'});
+        const key = 'mw:unsaved-device-backup';
+        manager.state.interval = 300000;
+        manager.changedSinceBackup = true;
+        let finish;
+        const refreshing = new Promise(resolve => {
+            RestorePointAPI.createRestorePoint.mockImplementationOnce(() => new Promise(done => {
+                finish = done;
+                resolve();
+            }));
+        });
+        RestorePointAPI.saveCachedRestorePoint.mockResolvedValueOnce(17);
+        const pending = manager.createRestorePoint(RestorePointAPI.TYPE_AUTOMATIC);
+        await refreshing;
+        expect(manager.changedSinceBackup).toBe(false);
+        manager.handlePageHidden({type: 'pagehide'});
+        manager.handlePageHidden({type: 'pagehide'});
+        await Promise.resolve();
+        expect(RestorePointAPI.saveCachedRestorePoint).toHaveBeenCalledTimes(1);
+        expect(JSON.parse(localStorage.getItem(key))).toMatchObject({id: 17, alive: 0});
+        finish(18);
+        await pending;
+        expect(JSON.parse(localStorage.getItem(key))).toMatchObject({id: 18, alive: 0});
+        localStorage.removeItem(key);
     });
 
     test('publishes a recovery id while the frame is still busy refreshing the backup', async () => {

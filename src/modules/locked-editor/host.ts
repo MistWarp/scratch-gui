@@ -15,6 +15,7 @@ export interface LockedEditorState {
     phase: LockedPhase;
     generation: number;
     direct: boolean;
+    reopened: boolean;
     busy: boolean;
     held: boolean;
     paused: boolean;
@@ -138,7 +139,7 @@ export const createLockedEditorHost = ({
     timeout = COLLECT_TIMEOUT, host = window,
     isUserActive = () => (host.navigator as Partial<Navigator>).userActivation?.isActive ?? true
 }: HostOptions): LockedEditorHost => {
-    const off = {phase: 'off', guest: EMPTY_GUEST_STATE} as const;
+    const off = {phase: 'off', reopened: false, guest: EMPTY_GUEST_STATE} as const;
     let state: LockedEditorState = {...off, generation: 0, direct: false, busy: false, held: false, paused: false};
     let port: MessagePort | null = null;
     let readyFrame: Window | null = null;
@@ -386,7 +387,7 @@ export const createLockedEditorHost = ({
         hasJoined = false;
         if (state.direct) watchOpening();
         const generation = state.generation + 1;
-        update({phase: 'starting', generation});
+        update({phase: 'starting', reopened: state.direct && !needsMetadata, generation});
         begin(generation).catch(() => {
             if (state.generation === generation) halt();
         });
@@ -705,7 +706,7 @@ export const createLockedEditorHost = ({
                 if (error) reject(error);
                 else resolve();
             };
-            update({phase: 'starting', busy: true, guest: EMPTY_GUEST_STATE, generation});
+            update({phase: 'starting', reopened: false, busy: true, guest: EMPTY_GUEST_STATE, generation});
         });
         if (state.generation !== generation || state.phase !== 'open') throw notResponding();
         vm.runtime.handleProjectLoaded();

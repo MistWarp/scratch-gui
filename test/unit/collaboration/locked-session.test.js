@@ -157,6 +157,26 @@ test('a single loaded editor hosts a room while the signed-in page stays empty',
     expect(frame.vm.editingTarget.blocks.getBlock('from-other-person')).toBeTruthy();
 });
 
+test('hosting keeps declined and unavailable extensions in the room and the next save', async () => {
+    const page = editor();
+    const {frame} = directEditor(page);
+    const urls = {declined: 'https://example.com/declined.js', offline: 'https://example.com/offline.js'};
+    addBlock(frame.vm, 'declined-block', 'declined_example');
+    addBlock(frame.vm, 'unavailable-block', 'offline_example');
+    frame.vm.extensionManager.recordUnloadedExtension('declined', urls.declined, {denied: true});
+    frame.vm.extensionManager.recordUnloadedExtension('offline', urls.offline, {error: new Error('Offline')});
+    await page.service.connectToRoom('test', 'host', true, 'public');
+    await until(() => page.service.getInviteLink() && frame.service.isConnected);
+    addBlock(frame.vm, 'after-joining');
+    const room = page.service._session.replica.state;
+    await until(() => room.targets.get(frame.vm.editingTarget.id).blocks.has('after-joining'));
+    for (const [id, url] of Object.entries(urls)) {
+        expect(room.extensions.get(id)).toMatchObject({url});
+        expect(frame.vm.extensionManager.isExtensionUnloaded(id)).toBe(true);
+    }
+    expect(JSON.parse(frame.vm.toJSON()).extensionURLs).toMatchObject(urls);
+});
+
 test('switching projects during capture does not attach the new one to the old room', async () => {
     const page = editor();
     const {frame, control} = directEditor(page);

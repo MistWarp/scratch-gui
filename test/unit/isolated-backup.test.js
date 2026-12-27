@@ -31,6 +31,16 @@ beforeEach(() => {
     refreshProject.mockImplementation(() => projectFiles.mockReturnValue(files(2)));
 });
 
+test('a concurrent backup can save a validated copy with no second request to the frame', async () => {
+    backupCopy.mockReturnValue(null);
+    expect(await backups.saveCachedRestorePoint(vm, 'no copy')).toBeUndefined();
+    backupCopy.mockReturnValue('stale');
+    const id = await backups.saveCachedRestorePoint(vm, 'drawing');
+    expect(refreshProject).not.toHaveBeenCalled();
+    await backups.loadRestorePoint(vm, id);
+    expect(vm.loadProject.mock.calls[0][0][0]).toBe(1);
+});
+
 test('hiding a tab with an up-to-date copy needs no round trip to the frame', async () => {
     backupCopy.mockReturnValue('current');
     const remember = jest.fn();

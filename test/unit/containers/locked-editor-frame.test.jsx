@@ -30,7 +30,7 @@ const makeVM = () => ({
     stopAll: jest.fn()
 });
 
-const makeStore = (vm, {live = false} = {}) => {
+const makeStore = (vm, {live = false, settings = {}} = {}) => {
     const actions = [];
     const store = createStore((state, action) => {
         actions.push(action);
@@ -44,7 +44,7 @@ const makeStore = (vm, {live = false} = {}) => {
                 projectTitle: 'Game',
                 rotur: {id: '1', username: 'mist'},
                 theme: {theme: {}},
-                tw: {username: 'mist'},
+                tw: {username: 'mist', ...settings},
                 vm
             }
         };
@@ -145,6 +145,44 @@ describe('LockedEditorFrame', () => {
             extensions: ['https://example.com/c.js'],
             sources: {'https://example.com/c.js': 'https://api.mistwarp.org/c'}
         });
+        wrapper.unmount();
+    });
+
+    test('a recovered frame gets the full current options after opening, while a new project keeps its own', () => {
+        const vm = makeVM();
+        const editor = lockedEditor(vm);
+        const run = jest.spyOn(editor, 'run');
+        const listeners = new Set();
+        jest.spyOn(editor, 'subscribe').mockImplementation(listener => {
+            listeners.add(listener);
+            return () => listeners.delete(listener);
+        });
+        const initial = {...editor.getState(), phase: 'open', direct: true};
+        const state = jest.spyOn(editor, 'getState').mockReturnValue(initial);
+        const change = next => act(() => {
+            state.mockReturnValue({...initial, ...next});
+            for (const listener of listeners) listener();
+        });
+        const settings = {framerate: 47, compilerOptions: {warpTimer: true}, runtimeOptions: {realLayerIndexes: true}};
+        const {store} = makeStore(vm, {settings});
+        const wrapper = mountWithIntl(<Page
+            store={store}
+            vm={vm}
+        />);
+        const options = () => run.mock.calls.filter(([command]) => command === 'options');
+        expect(options()).toHaveLength(0);
+        change({phase: 'stopped'});
+        change({phase: 'starting', generation: 1, reopened: true});
+        settings.interpolation = true;
+        act(() => {
+            store.dispatch({type: 'interpolation'});
+        });
+        expect(options()).toHaveLength(0);
+        change({generation: 1, reopened: true});
+        expect(options()).toEqual([['options', expect.objectContaining(settings)]]);
+        change({phase: 'starting', generation: 2});
+        change({generation: 2});
+        expect(options()).toHaveLength(1);
         wrapper.unmount();
     });
 

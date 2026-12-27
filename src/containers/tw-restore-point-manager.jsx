@@ -143,6 +143,7 @@ export class TWRestorePointManager extends React.Component {
         // Repeated automatic failures alert once until a backup works again.
         this.automaticFailureShown = false;
         this.createPromise = null;
+        this.keepPendingCopy = null;
         this.deleting = false;
         this.loadingRestorePoint = false;
         this.exportingRestorePoints = new Set();
@@ -211,10 +212,14 @@ export class TWRestorePointManager extends React.Component {
         const closing = event && event.type === 'pagehide';
         if (!closing && document.visibilityState !== 'hidden') return;
         if (closing) this.leaving = true;
-        if (this.props.projectChanged && this.changedSinceBackup && this.props.hasEverEnteredEditor &&
-            this.state.interval >= 0 && !this.createPromise) {
-            this.cancelQueuedRestorePoint();
-            this.createRestorePoint(RestorePointAPI.TYPE_AUTOMATIC, {immediate: true});
+        if (this.props.projectChanged && this.props.hasEverEnteredEditor && this.state.interval >= 0) {
+            if (this.keepPendingCopy) {
+                this.keepPendingCopy();
+                this.keepPendingCopy = null;
+            } else if (this.changedSinceBackup && !this.createPromise) {
+                this.cancelQueuedRestorePoint();
+                this.createRestorePoint(RestorePointAPI.TYPE_AUTOMATIC, {immediate: true});
+            }
         }
         touchUnsavedBackup(this.leaving);
     }
@@ -471,6 +476,18 @@ export class TWRestorePointManager extends React.Component {
             rememberUnsavedBackup({id, title, created: Date.now()});
             if (this.leaving) touchUnsavedBackup(true);
         };
+        let saved = false;
+        if (!immediate) {
+            this.keepPendingCopy = () => {
+                const {vm, projectTitle} = this.props;
+                const identity = projectIdentity(vm);
+                RestorePointAPI.saveCachedRestorePoint(vm, projectTitle)
+                    .then(id => {
+                        if (!saved) remember(id, identity, projectTitle);
+                    })
+                    .catch(error => log.warn('Could not keep the cached project', error));
+            };
+        }
         this.createPromise = Promise.all([
             // Serialising the project blocks the page. Manual backups wait a little so the UI can
             // update first; automatic ones wait until the project stops running and the page is idle.
@@ -481,6 +498,8 @@ export class TWRestorePointManager extends React.Component {
                     const identity = projectIdentity(vm);
                     const onLeaving = immediate ? id => remember(id, identity, projectTitle) : null;
                     const id = await RestorePointAPI.createRestorePoint(vm, projectTitle, type, onLeaving);
+                    this.keepPendingCopy = null;
+                    saved = typeof id !== 'undefined';
                     remember(id, identity, projectTitle);
                     return RestorePointAPI.removeExtraneousRestorePoints();
                 }),
@@ -513,6 +532,7 @@ export class TWRestorePointManager extends React.Component {
                 return false;
             })
             .then(result => {
+                this.keepPendingCopy = null;
                 this.createPromise = null;
                 return result;
             });

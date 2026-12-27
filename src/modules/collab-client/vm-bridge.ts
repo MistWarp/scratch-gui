@@ -152,7 +152,9 @@ export class VmBridge {
                 }
             }
             this.targetsDirty = true;
-            for (const id of Object.keys(captured.extensions)) this.extensions.add(id);
+            for (const id of Object.keys(captured.extensions)) {
+                if (!vm.extensionManager.isExtensionUnloaded(id)) this.extensions.add(id);
+            }
         } else {
             for (const target of originalTargets(vm)) this.mirror.set(target.id, toTargetState(target));
             for (const id of loadedExtensions(vm).keys()) this.extensions.add(id);
