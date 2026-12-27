@@ -276,6 +276,7 @@ const deleteOrphanWorkspaces = async current => {
     }
 };
 
+const PACK_PATH = /\/objects\/pack(?:\/|$)/;
 const LOOSE_OBJECT = /\/objects\/[0-9a-f]{2}\/[0-9a-f]{38}$/;
 
 const getFs = () => {
@@ -322,12 +323,33 @@ const getFs = () => {
         ready.catch(() => {});
         // Git and the editor only see methods that wait for the workspace to be ready.
         const pause = createPause();
-        const takeTurn = createTurns();
+        const packReads = new Set();
+        const takeTurn = createTurns(packReads);
+        const run = async (property, args) => (await ready)[property](...args);
+        const readPack = async (property, args) => {
+            const reading = run(property, args);
+            packReads.add(reading);
+            try {
+                return await reading;
+            } finally {
+                packReads.delete(reading);
+            }
+        };
+        const readLooseObject = async args => {
+            try {
+                return await run('readFile', args);
+            } catch (error) {
+                await takeTurn();
+                throw error;
+            }
+        };
         next.promises = new Proxy(next.promises, {
             get: (target, property) => (typeof target[property] === 'function' ?
                 async (...args) => {
-                    await (property === 'readFile' && LOOSE_OBJECT.test(args[0]) ? takeTurn() : pause());
-                    return (await ready)[property](...args);
+                    if (PACK_PATH.test(args[0])) return readPack(property, args);
+                    await pause();
+                    return property === 'readFile' && LOOSE_OBJECT.test(args[0]) ?
+                        readLooseObject(args) : run(property, args);
                 } :
                 target[property])
         });

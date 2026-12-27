@@ -175,13 +175,12 @@ test('a shallow history still knows the commit it starts after', async () => {
     await expect(isInHistory('b'.repeat(40), next)).resolves.toBe(false);
 });
 
-test('stored objects are read one at a time, so the page can respond in between', async () => {
-    const oids = [];
-    for (let i = 0; i < 5; i++) oids.push(await commit(`version ${i}`, 1000 + i, [], `refs/heads/v${i}`));
+test('objects that are not files of their own are looked for one at a time', async () => {
+    const oids = Array.from('abcde', letter => letter.repeat(40));
     let turns = 0;
     const timer = setInterval(() => turns++, 0);
     const seen = await Promise.all(oids.map(async oid => {
-        await git.readCommit({fs: getFs(), dir: REPO_DIR, oid});
+        await expect(git.readCommit({fs: getFs(), dir: REPO_DIR, oid})).rejects.toThrow('Could not find');
         return turns;
     }));
     clearInterval(timer);
