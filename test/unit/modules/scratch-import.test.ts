@@ -26,6 +26,18 @@ describe('importing a Scratch project', () => {
         expect(fetch.mock.calls[0]?.[0]).toBe('https://relay.mistwarp.org/v1/scratch/123');
     });
 
+    test('counts a page inside another website as an embed', async () => {
+        const fetch = answering(found());
+        const place = globalThis as {window?: unknown};
+        place.window = {location: {search: ''}, parent: {}};
+        try {
+            await lookUpScratchProject('123', {fetch});
+        } finally {
+            delete place.window;
+        }
+        expect(fetch.mock.calls[0]?.[0]).toBe('https://relay.mistwarp.org/v1/scratch/123?for=embed');
+    });
+
     test('never asks about anything but a number', async () => {
         const fetch = answering(found());
         expect(await reasonOf(lookUpScratchProject('../pass', {fetch}))).toBe('target');
@@ -37,7 +49,7 @@ describe('importing a Scratch project', () => {
         expect((await lookUpScratchProject('123', {fetch: recovering, wait})).title).toBe('Cat');
         const stuck = answering(refusing('busy'));
         expect(await reasonOf(lookUpScratchProject('123', {fetch: stuck, wait}))).toBe('busy');
-        expect(stuck).toHaveBeenCalledTimes(3);
+        expect(stuck).toHaveBeenCalledTimes(7);
     });
 
     test.each(['missing', 'off', 'scratch', 'spent'])('reports %s without trying again', async reason => {

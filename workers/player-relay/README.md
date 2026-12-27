@@ -2,7 +2,7 @@
 
 A Cloudflare Worker that makes requests for projects running in the locked player, so websites see its address instead of the player's. The player side lives in `src/modules/player-relay`, and the page rule in `functions/_share/player-policy.js`.
 
-The player only uses the relay when the Pages variable `PLAYER_RELAY_URL` is set to its address, `https://relay.mistwarp.org`. Without it the player works as it did before.
+The player only uses the relay when the Pages variable `PLAYER_RELAY_URL` is set to its address, `https://relay.mistwarp.org`. Without it the player sends requests itself, as it did before the relay, but embeds cannot open Scratch projects.
 
 | Path | Purpose |
 | --- | --- |
@@ -31,9 +31,9 @@ Playing or importing a Scratch project starts with a lookup. It takes a numeric 
 
 A download token starts with the time it expires, about five minutes after Scratch makes it. An answer is kept until 30 seconds before that, and never longer than 270 seconds. That a project is missing is kept for a minute. Each Cloudflare location keeps its own copy, and the Durable Object keeps one in memory for all of them, so a busy project costs about one lookup every few minutes. Nothing about a project is written to storage. A project that stops being shared can still be opened for up to five minutes.
 
-Lookups have their own limits and never use the player's daily total. `IMPORTS_PER_SECOND` applies to everyone together, `DAILY_IMPORTS` is the shared daily cap, and `DAILY_IMPORTS_PER_ADDRESS` is for one address. Lookups that arrive together wait up to five seconds for their turn, and people who open the same project share one. One address can have three waiting at once.
+Lookups have their own limits and never use the player's daily total. `IMPORTS_PER_SECOND` applies to everyone together, `DAILY_IMPORTS` is the shared daily cap, and `DAILY_IMPORTS_PER_ADDRESS` is for one address. Lookups that arrive together wait up to five seconds for their turn, and people who open the same project share one. One address can have five waiting at once, and the player keeps trying for about half a minute, so a class can open different projects together.
 
-An embedded player runs without an address of its own, so the MistWarp page around it (`functions/_share/player-shell.js`) does the lookup, for the project in its own address only, and adds `?for=embed`. `IMPORT_ORIGINS` must never contain `null`, because any website can make a request with that origin. Embeds can use at most `DAILY_EMBED_IMPORTS` of the daily cap, wait half as long, and are counted apart from the same person's other lookups, so a popular embed cannot stop people opening projects on MistWarp. Set `DAILY_EMBED_IMPORTS` to `0` to stop only embeds.
+An embedded player runs without an address of its own, so the MistWarp page around it (`functions/_share/player-shell.js`) does the lookup, for the project in its own address only, and adds `?for=embed`. Any other MistWarp page inside a frame adds it too. `IMPORT_ORIGINS` must never contain `null`, because any website can make a request with that origin. Embeds can use at most `DAILY_EMBED_IMPORTS` of the daily cap, wait half as long, and are counted apart from the same person's other lookups, so a popular embed cannot stop people opening projects on MistWarp. Set `DAILY_EMBED_IMPORTS` to `0` to stop only embeds.
 
 If Scratch refuses a request, all lookups stop for at least ten minutes. Do not work around a block.
 

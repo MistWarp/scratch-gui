@@ -11,7 +11,7 @@ const MISSING_SECONDS = 60;
 const LONGEST_KEPT_SECONDS = 270;
 const TOKEN_MARGIN_SECONDS = 30;
 const LONGEST_WAIT_MS = {import: 5000, embed: 2500};
-const MAX_WAITING_PER_ADDRESS = 3;
+const MAX_WAITING_PER_ADDRESS = 5;
 const MAX_UNANSWERED = {import: 5, embed: 3};
 const PAUSE_SECONDS = 600;
 const LONGEST_PAUSE_SECONDS = 24 * 60 * 60;
@@ -135,17 +135,21 @@ export class ImportDesk {
         return answer && answer.until > this.clock() ? answer : null;
     }
 
+    forgetOld (now) {
+        for (const [id, {until}] of this.answers) {
+            if (until <= now) this.answers.delete(id);
+        }
+    }
+
     remember (id, found) {
         const now = this.clock();
-        for (const [old, {until}] of this.answers) {
-            if (until <= now) this.answers.delete(old);
-        }
         const answer = {...found, until: keptUntil(found, now)};
         if (answer.until > now) this.answers.set(id, answer);
         return answer;
     }
 
     find ({id, address, kind = 'import'}) {
+        this.forgetOld(this.clock());
         const kept = this.recall(id);
         if (kept) return Promise.resolve(kept);
         const question = `${kind}:${id}`;

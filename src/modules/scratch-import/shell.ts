@@ -10,8 +10,10 @@ interface ShellAnswer {
     text: string;
 }
 
+const isFramed = (page?: FramedPage): boolean => page !== undefined && !Object.is(page.parent, page);
+
 const shellAround = (page: FramedPage): FramedPage['parent'] | null => (
-    !Object.is(page.parent, page) && new URLSearchParams(page.location.search).has(SHELL_PARAM) ? page.parent : null
+    isFramed(page) && new URLSearchParams(page.location.search).has(SHELL_PARAM) ? page.parent : null
 );
 
 const fetchThroughShell = (shell: FramedPage['parent']): typeof fetch => (_address, init) => (
@@ -36,5 +38,5 @@ const fetchFor = (page?: FramedPage): typeof fetch => {
     return shell ? fetchThroughShell(shell) : fetch;
 };
 
-export {fetchFor};
+export {fetchFor, isFramed};
 export type {FramedPage};

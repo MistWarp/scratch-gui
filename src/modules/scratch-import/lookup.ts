@@ -1,9 +1,16 @@
-import {fetchFor} from './shell';
-import {IMPORT_PATH, type ImportRefusal, type ScratchImport, isImportRefusal, isScratchId} from './protocol';
+import {fetchFor, isFramed} from './shell';
+import {
+    EMBED_MARK,
+    IMPORT_PATH,
+    type ImportRefusal,
+    type ScratchImport,
+    isImportRefusal,
+    isScratchId
+} from './protocol';
 
 const RELAY = 'https://relay.mistwarp.org';
 const TIMEOUT_MS = 20000;
-const RETRY_AFTER_MS = [2000, 5000];
+const RETRY_AFTER_MS = [2000, 3000, 4000, 6000, 8000, 10000];
 
 type ImportProblem = ImportRefusal | 'unreachable';
 
@@ -34,8 +41,13 @@ const isScratchImport = (value: unknown): value is ScratchImport => {
 };
 
 const askRelay = async (id: string, request: typeof fetch): Promise<ScratchImport | ImportProblem> => {
+    const stopper = new AbortController();
+    const timer = setTimeout(() => {
+        stopper.abort();
+    }, TIMEOUT_MS);
     try {
-        const response = await request(`${RELAY}${IMPORT_PATH}${id}`, {signal: AbortSignal.timeout(TIMEOUT_MS)});
+        const mark = isFramed(globalThis.window) ? `?${EMBED_MARK.join('=')}` : '';
+        const response = await request(`${RELAY}${IMPORT_PATH}${id}${mark}`, {signal: stopper.signal});
         if (!response.ok) {
             const reason = await response.text();
             return isImportRefusal(reason) ? reason : 'unreachable';
@@ -44,6 +56,8 @@ const askRelay = async (id: string, request: typeof fetch): Promise<ScratchImpor
         return isScratchImport(found) ? found : 'unreachable';
     } catch {
         return 'unreachable';
+    } finally {
+        clearTimeout(timer);
     }
 };
 
@@ -55,7 +69,7 @@ const lookUpScratchProject = async (
     let answer = await askRelay(id, request);
     for (const delay of RETRY_AFTER_MS) {
         if (answer !== 'busy') break;
-        await wait(delay);
+        await wait(delay * (0.5 + Math.random()));
         answer = await askRelay(id, request);
     }
     if (typeof answer === 'string') throw new ScratchImportError(answer, id);

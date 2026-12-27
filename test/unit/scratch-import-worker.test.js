@@ -259,14 +259,30 @@ describe('looking up a Scratch project', () => {
         expect((await ask('123')).status).toBe(200);
     });
 
-    test('lets one address hold only three places in the queue', async () => {
-        const mine = ['1', '2', '3', '4', '5'].map(id => ask(id, {address: 'a'}));
+    test('lets one address hold only five places in the queue', async () => {
+        const mine = ['1', '2', '3', '4', '5', '8', '9'].map(id => ask(id, {address: 'a'}));
         await settle();
         const other = ask('6', {address: 'b'});
-        await passTime(3000);
+        await passTime(4000);
         expect((await Promise.all(mine)).filter(({text}) => text === 'busy')).toHaveLength(2);
         expect((await other).status).toBe(200);
         expect((await ask('7', {address: 'a'})).status).toBe(200);
+    });
+
+    test('lets a class behind one address open thirty different projects', async () => {
+        const {lookUpScratchProject} = jest.requireActual('../../src/modules/scratch-import');
+        const viaRelay = async address => {
+            const {status, text} = await ask(address.split('/').pop());
+            return new Response(text, {status});
+        };
+        const wait = milliseconds => new Promise(resolve => {
+            sleepers.push({at: now + milliseconds, resolve});
+        });
+        const pupils = Array.from({length: 30}, (_, index) => lookUpScratchProject(`${index + 1}`, {fetch: viaRelay, wait}));
+        await settle();
+        await passTime(50000);
+        expect((await Promise.all(pupils)).every(({title}) => title === 'Cat')).toBe(true);
+        expect(sent).toHaveLength(30);
     });
 
     test('has at most five lookups unanswered when Scratch is slow', async () => {
@@ -352,6 +368,10 @@ describe('looking up a Scratch project', () => {
         now += 271 * 1000;
         await ask('2');
         expect([...desk.answers.keys()]).toEqual(['2']);
+        store.pauseUntil(now + DAY);
+        now += 271 * 1000;
+        expect((await ask('3')).text).toBe('scratch');
+        expect(desk.answers.size).toBe(0);
     });
 
     test('counts an embed apart from the same person\'s other lookups', async () => {
