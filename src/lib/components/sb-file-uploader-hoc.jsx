@@ -293,7 +293,7 @@ const SBFileUploaderHOC = function (WrappedComponent) {
                         if (isMwp) {
                             importedManifest = await importMwp(projectData);
                             // eslint-disable-next-line require-atomic-updates
-                            projectData = await (await buildSb3FromCurrentRepo()).arrayBuffer();
+                            projectData = await (await buildSb3FromCurrentRepo(importedManifest)).arrayBuffer();
                         }
                         this.props.vm.quit();
                         projectSession(this.props.vm).openedFrom = null;

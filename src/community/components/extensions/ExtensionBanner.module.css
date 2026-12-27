@@ -1,0 +1,51 @@
+.banner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 260px;
+    gap: var(--space-2);
+}
+
+.image {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    aspect-ratio: 2 / 1;
+    overflow: hidden;
+    border-radius: var(--radius-sm);
+    background: var(--bg-card);
+}
+
+.image > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.actions {
+    display: flex;
+    gap: var(--space-2);
+}
+
+.upload {
+    position: relative;
+    flex: 1 1 auto;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+.upload:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.upload input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+@media (max-width: 620px) {
+    .banner {
+        width: 100%;
+    }
+}

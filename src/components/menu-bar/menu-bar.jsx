@@ -188,7 +188,7 @@ import extensionDevMessages from '../extension-dev/messages.js';
 import sharedMessages from '../../lib/constants/shared-messages';
 
 import SeeInsideButton from './tw-see-inside.jsx';
-import {keepingCloudIdentity} from '../../modules/cloud-server';
+import {keepingCloudIdentity, savedCloudOf} from '../../modules/cloud-server';
 import {projectSession} from '../../modules/project-session';
 import {spriteUndo} from '../../modules/sprite-undo';
 
@@ -1214,7 +1214,8 @@ class MenuBar extends React.Component {
                     baseCommit: platformProject && platformProject.remixBaseCommit,
                     message: 'Initial version',
                     commitChanges: false,
-                    compact: true
+                    compact: true,
+                    savedCloud: savedCloudOf(this.props.vm)
                 }));
             });
             if (handle) {

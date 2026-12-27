@@ -15,7 +15,8 @@ import log from '../lib/utils/log.js';
 import {initAppearanceSettings} from '../lib/mw-appearance-settings';
 import {initOperatorArrows} from '../lib/mw-operator-arrows';
 import {initStyleSettings} from '../lib/mw-style-settings';
-import {lockedGuest} from '../lib/locked-editor.js';
+import {isExtensionPreview, lockedGuest} from '../lib/locked-editor.js';
+import {openCategory} from '../lib/extension-blocks.js';
 import {captureThumbnailDataUri} from '../lib/community/publish.js';
 import {runShortcut, updateShortcuts} from '../lib/shortcuts/event-router.js';
 import {PROJECT_CODE} from '../modules/extension-access';
@@ -55,6 +56,13 @@ const loadExtensions = (vm, urls) => Promise.all(urls.map(async url => {
         log.error(`Could not load ${url}`, error);
     }
 }));
+
+const openPreview = async (vm, [url]) => {
+    await vm.extensionManager.loadExtensionURL(url);
+    const added = Object.entries(vm.extensionManager.getExtensionURLs()).find(([, address]) => address === url);
+    if (!added) throw new Error('The extension added no blocks.');
+    await openCategory(added[0]);
+};
 
 const applyOptions = (vm, options) => {
     if (typeof options.framerate === 'number') vm.setFramerate(options.framerate);
@@ -143,6 +151,7 @@ const LockedGuest = ({codeMode, dispatch, errors, fullScreen, isShowingProject, 
         guest.project
             .then(({extensions, user}) => {
                 dispatch(setUsername(user.name));
+                if (isExtensionPreview()) return openPreview(vm, extensions).then(guest.opened);
                 guest.opened();
                 return loadExtensions(vm, extensions);
             })

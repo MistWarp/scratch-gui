@@ -20,6 +20,11 @@ jest.mock('../../../src/lib/community/publish.js', () => ({
     publishToMistWarp: jest.fn()
 }));
 jest.mock('../../../src/lib/utils/download-blob', () => jest.fn());
+const mockSavedCloud = {server: 'mistwarp', id: 'a'.repeat(20)};
+jest.mock('../../../src/modules/cloud-server', () => ({
+    ...jest.requireActual('../../../src/modules/cloud-server'),
+    savedCloudOf: jest.fn(() => mockSavedCloud)
+}));
 
 describe('MistWarp smart save results', () => {
     beforeEach(() => {
@@ -32,6 +37,7 @@ describe('MistWarp smart save results', () => {
 
         await expect(smartSave({vm: {}, title: 'My/Project', onSaved})).resolves.toBe(true);
         expect(createMwp).toHaveBeenCalledTimes(1);
+        expect(createMwp).toHaveBeenCalledWith(expect.objectContaining({savedCloud: mockSavedCloud}));
         expect(downloadBlob).toHaveBeenCalledWith('My_Project.mwp', expect.any(Blob));
         expect(onSaved).toHaveBeenCalledTimes(1);
     });

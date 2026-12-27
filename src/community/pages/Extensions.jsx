@@ -149,9 +149,20 @@ const Extensions = () => {
         </SignInPrompt>
     );
     if (tab === 'browse') content = <Browse query={query} sort={sort} />;
-    else if (user && tab === 'mine') content = <MyExtensions justSent={params.has('sent')} />;
-    else if (user) {
-        content = <Publish update={params.get('update')} onSent={() => navigate('/extensions?tab=mine&sent=1')} />;
+    else if (user && tab === 'mine') {
+        content = (
+            <MyExtensions
+                bannerFailed={params.get('sent') === 'no-banner'}
+                justSent={params.has('sent')}
+            />
+        );
+    } else if (user) {
+        content = (
+            <Publish
+                update={params.get('update')}
+                onSent={({bannerFailed}) => navigate(`/extensions?tab=mine&sent=${bannerFailed ? 'no-banner' : '1'}`)}
+            />
+        );
     }
 
     return (

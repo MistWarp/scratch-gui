@@ -20,6 +20,8 @@ jest.mock('../../../src/lib/rotur/identity.js', () => ({
 
 const {git, getFs, REPO_DIR, deleteRepo} = require('../../../src/lib/git/browser-git.js');
 const {createMwp, importMwp, buildSb3FromCurrentRepo} = require('../../../src/lib/git/mwp.js');
+const {installCloudIdentity, savedCloudOf} = require('../../../src/modules/cloud-server');
+const {installProjectMetadata} = require('../../../src/modules/project-metadata');
 const bytes = blob => new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result);
@@ -649,4 +651,65 @@ test('a missing local branch object routes cloud saves to recovery', async () =>
     await expect(createMwp({
         cloud: true, remoteHead: manifest.head, branch: 'main', sb3Files: projectFiles(2), commitChanges: false
     })).rejects.toMatchObject({code: 'history_unavailable'});
+});
+
+describe('the cloud server in a file saved to the computer', () => {
+    const id = 'a'.repeat(20);
+    const vmWith = meta => {
+        const handlers = new Map();
+        const vm = {registerProjectMetadata: (key, handler) => handlers.set(key, handler)};
+        installProjectMetadata(vm);
+        installCloudIdentity(vm);
+        handlers.forEach((handler, key) => handler.deserialize?.(meta[key], {...meta}));
+        return vm;
+    };
+    const save = (meta, options) => createMwp({
+        ...source('sb3Files', 1), commitChanges: false, compact: true, savedCloud: savedCloudOf(vmWith(meta)), ...options
+    });
+    const reopen = async (blob, change = manifest => manifest) => {
+        const archive = await JSZip.loadAsync(await bytes(blob));
+        archive.file('mwp.json', JSON.stringify(change(JSON.parse(await archive.file('mwp.json').async('text')))));
+        await deleteRepo();
+        const manifest = await importMwp(await archive.generateAsync({type: 'arraybuffer'}));
+        const zip = await JSZip.loadAsync(await bytes(await buildSb3FromCurrentRepo(manifest)));
+        return JSON.parse(await zip.file('project.json').async('text')).meta;
+    };
+
+    test('a project on our server keeps its server and ID', async () => {
+        const {blob} = await save({cloudServer: 'mistwarp', cloudId: id});
+        const meta = await reopen(blob);
+        expect(meta).toMatchObject({semver: '3.0.0', cloudServer: 'mistwarp', cloudId: id});
+        expect(savedCloudOf(vmWith(meta))).toEqual({server: 'mistwarp', id});
+    });
+
+    test('an older project gains nothing', async () => {
+        const {blob, manifest} = await save({});
+        expect(manifest).not.toHaveProperty('savedCloud');
+        const meta = await reopen(blob);
+        expect(meta).not.toHaveProperty('cloudServer');
+        expect(meta).not.toHaveProperty('cloudId');
+    });
+
+    test('an upload never carries it', async () => {
+        const {blob, manifest} = await save({cloudServer: 'mistwarp', cloudId: id}, {cloud: true});
+        expect(manifest).not.toHaveProperty('savedCloud');
+        const archive = await JSZip.loadAsync(await bytes(blob));
+        expect(await archive.file('mwp.json').async('text')).not.toContain(id);
+    });
+
+    test.each([
+        ['another address', {server: 'wss://example.com', id}, {}],
+        ['another name', {server: 'constructor', id}, {}],
+        ['text', 'mistwarp', {}],
+        ['nothing', null, {}],
+        ['a list', ['mistwarp', id], {}],
+        ['an invalid ID', {server: 'mistwarp', id: '../../other'}, {cloudServer: 'mistwarp'}],
+        ['an ID that is not text', {server: 'mistwarp', id: {length: 20}}, {cloudServer: 'mistwarp'}],
+        ['extra fields', {server: 'mistwarp', id, targets: []}, {cloudServer: 'mistwarp', cloudId: id}]
+    ])('a changed file with %s is not believed', async (_name, savedCloud, expected) => {
+        const {blob} = await save({cloudServer: 'mistwarp', cloudId: id});
+        const {semver, vm, agent, ...cloud} = await reopen(blob, manifest => ({...manifest, savedCloud}));
+        expect([semver, vm, agent].every(value => typeof value === 'string')).toBe(true);
+        expect(cloud).toEqual(expected);
+    });
 });

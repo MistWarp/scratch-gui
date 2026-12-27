@@ -1,7 +1,7 @@
 /* eslint-disable max-len */
 import PropTypes from 'prop-types';
 import React, {useCallback, useEffect, useState} from 'react';
-import {Eye, EyeOff, Plus, Puzzle, Trash2, Upload} from 'lucide-react';
+import {Plus, Puzzle, Upload} from 'lucide-react';
 import {Link} from 'react-router-dom';
 import api from '../../api';
 import {useCommunityIntl} from '../../i18n.jsx';
@@ -11,6 +11,7 @@ import EmptyState from '../ui/EmptyState.jsx';
 import Notice from '../ui/Notice.jsx';
 import StatusMessage from '../ui/StatusMessage.jsx';
 import {ExtensionImage} from './ExtensionCard.jsx';
+import ExtensionOwnerMenu from './ExtensionOwnerMenu.jsx';
 import styles from './MyExtensions.module.css';
 
 const stateOf = ({newest, status}) => {
@@ -20,12 +21,11 @@ const stateOf = ({newest, status}) => {
     return status === 'unlisted' ? 'hidden' : 'published';
 };
 
-const MyExtensions = ({justSent}) => {
+const MyExtensions = ({bannerFailed, justSent}) => {
     const {text: communityText} = useCommunityIntl();
     const [extensions, setExtensions] = useState(null);
     const [error, setError] = useState('');
     const [actionError, setActionError] = useState('');
-    const [busy, setBusy] = useState('');
 
     const load = useCallback(() => {
         setError('');
@@ -36,17 +36,10 @@ const MyExtensions = ({justSent}) => {
         load();
     }, [load]);
 
-    const setListed = async (id, listed) => {
-        setBusy(id);
-        setActionError('');
-        try {
-            await api.setExtensionListed(id, listed);
-            await load();
-        } catch (listedError) {
-            setActionError(listedError.message);
-        }
-        setBusy('');
-    };
+    const change = (id, changes) => setExtensions(current => current.map(extension => (
+        extension.id === id ? {...extension, ...changes} : extension
+    )));
+    const forget = id => setExtensions(current => current.filter(extension => extension.id !== id));
 
     const describe = extension => {
         const {newest, version} = extension;
@@ -85,17 +78,28 @@ const MyExtensions = ({justSent}) => {
                     {communityText('Sent. You get a notification when the check is finished.')}
                 </Notice>
             ) : null}
+            {bannerFailed ? (
+                <Notice variant="warning">
+                    {communityText('The banner did not upload. You can add it on the extension\'s page.')}
+                </Notice>
+            ) : null}
             {actionError ? <Notice variant="error">{actionError}</Notice> : null}
             <ul className={styles.list}>
                 {extensions.map(extension => {
                     const state = stateOf(extension);
-                    const listed = extension.status === 'published';
                     return (
                         <li key={extension.id}>
                             <span className={styles.image}><ExtensionImage extension={extension} /></span>
                             <div className={styles.text}>
                                 <Link to={`/extensions/${encodeURIComponent(extension.id)}`}>{extension.name}</Link>
                                 <p data-state={state}>{describe(extension)}</p>
+                                {extension.version ? (
+                                    <p>
+                                        {communityText('{count, plural, one {# vote} other {# votes}}', {count: extension.votes})}
+                                        {' · '}
+                                        {communityText('{count, plural, one {Used by # project} other {Used by # projects}}', {count: extension.projects})}
+                                    </p>
+                                ) : null}
                             </div>
                             {state === 'removed' ? null : (
                                 <div className={styles.actions}>
@@ -109,18 +113,13 @@ const MyExtensions = ({justSent}) => {
                                             {communityText('New version')}
                                         </Button>
                                     )}
-                                    <Button
-                                        busy={busy === extension.id}
+                                    <ExtensionOwnerMenu
+                                        extension={extension}
+                                        onChange={changes => change(extension.id, changes)}
+                                        onDeleted={() => forget(extension.id)}
+                                        onError={setActionError}
                                         size="small"
-                                        onClick={() => setListed(extension.id, extension.version && !listed)}
-                                    >
-                                        {extension.version ?
-                                            (listed ? <EyeOff aria-hidden="true" size={14} /> : <Eye aria-hidden="true" size={14} />) :
-                                            <Trash2 aria-hidden="true" size={14} />}
-                                        {extension.version ?
-                                            (listed ? communityText('Hide') : communityText('Show')) :
-                                            communityText('Withdraw')}
-                                    </Button>
+                                    />
                                 </div>
                             )}
                         </li>
@@ -132,6 +131,7 @@ const MyExtensions = ({justSent}) => {
 };
 
 MyExtensions.propTypes = {
+    bannerFailed: PropTypes.bool,
     justSent: PropTypes.bool
 };
 

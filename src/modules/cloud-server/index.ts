@@ -3,8 +3,8 @@ export {
     keepProjectCloudServer, metaWithCloudServer, projectCloudServer
 } from './server';
 export {
-    installCloudIdentity, keepingCloudIdentity, projectCloudId, withOwnCloudIdentity, withoutCloudId,
-    withoutSavedCloudId
+    type SavedCloud, installCloudIdentity, keepingCloudIdentity, metaFromSavedCloud, projectCloudId, savedCloudOf,
+    withOwnCloudIdentity, withoutCloudId, withoutSavedCloudId
 } from './identity';
 export {
     type PackagedCloud, type PublishedProject, keepPackagerSettings, packagedCloud, packagedCloudId, packagerSettingsKey

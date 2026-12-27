@@ -63,7 +63,7 @@ import {hasBridge, bridgeFetch} from '../community/embed-bridge.js';
 import {projectCloudServer} from '../../modules/cloud-server';
 import {isLockedPage} from '../../modules/extension-trust';
 import {playerSoundsFromParam, readPlayerSounds} from '../../modules/player-sounds';
-import {lockedGuest} from '../locked-editor.js';
+import {isExtensionPreview, lockedGuest} from '../locked-editor.js';
 import {cachedFetchBuffer} from '../community/cached-fetch.js';
 import {createStarterProject, getStarter} from '../starter-projects.js';
 import defaultProjectData from '../default-project/project-data.js';
@@ -357,7 +357,7 @@ const ProjectFetcherHOC = function (WrappedComponent) {
             let sourceProvidesHistory = false;
             let scratchOrigin = null;
             let openedFrom = null;
-            if (lockedGuest()) {
+            if (lockedGuest() && !isExtensionPreview()) {
                 assetPromise = lockedGuest().project.then(({project, title}) => ({data: project, title}));
             } else if (hashProjectId || platformProject) {
                 sourceProvidesHistory = true;
@@ -400,8 +400,7 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                             if (fetchGeneration !== this.fetchGeneration) return null;
                             rememberPlatformProject(null);
                             setRemoteProjectHistory(null);
-                            await importMwp(buffer);
-                            const sb3 = await buildSb3FromCurrentRepo();
+                            const sb3 = await buildSb3FromCurrentRepo(await importMwp(buffer));
                             return fetchGeneration === this.fetchGeneration ?
                                 {data: await sb3.arrayBuffer(), historyPrepared: true} :
                                 null;

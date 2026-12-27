@@ -1,5 +1,5 @@
 import {createFrameGuest} from '../modules/frame-link';
-import {PROJECT_DATA_LINK, guestSettings, isKeptOutside} from '../modules/locked-editor';
+import {PROJECT_DATA_LINK, guestSettings, isKeptOutside, isPreviewGuest} from '../modules/locked-editor';
 import {createMemoryCookies, createMemoryStorage, memoryDatabases} from '../modules/memory-storage';
 import {keepProjectDatabases} from '../modules/project-data';
 import {local} from '../modules/storage';
@@ -36,7 +36,7 @@ if (settings) {
     define('localStorage', createMemoryStorage({
         seed: Object.entries(settings),
         onChange: (change, key, value) => {
-            if (isRestoring || (change !== 'clear' && !isKeptOutside(key))) return;
+            if (isRestoring || isPreviewGuest() || (change !== 'clear' && !isKeptOutside(key))) return;
             link.send(change, change === 'set' ? {key, value} : {key});
         }
     }));
@@ -56,6 +56,7 @@ export const flushKeptData = () => flushDatabases();
 export const installDatabases = async () => {
     const library = await import('fake-indexeddb');
     for (const [name, value] of Object.entries(memoryDatabases(library))) define(name, value);
+    if (isPreviewGuest()) return;
     try {
         await restoreEntries();
         const {flush, saveNow} = await keepProjectDatabases({

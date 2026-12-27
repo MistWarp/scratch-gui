@@ -37,6 +37,10 @@
     flex: 1 1 320px;
 }
 
+.media {
+    flex: 0 0 auto;
+}
+
 .title {
     display: flex;
     align-items: center;
@@ -81,11 +85,16 @@
         font-size: var(--fs-2xl);
     }
 
+    .media,
     .actions {
         width: 100%;
     }
 
     .actions > * {
         flex: 1 1 auto;
+    }
+
+    .actions > :has(> button[aria-haspopup="menu"]) {
+        flex: 0 0 auto;
     }
 }

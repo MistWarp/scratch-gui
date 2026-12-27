@@ -17,7 +17,7 @@ import {getVanillaPalette} from '../lib/mw-vanilla-palette';
 import {canLockEditor} from '../lib/locked-editor.js';
 import {isStudentSession} from '../lib/rotur/student-flag.js';
 import log from '../lib/utils/log';
-import {getActiveWorkspace} from '../modules/blocks-registry';
+import {selectCategory} from '../lib/extension-blocks.js';
 import {chooseExtension} from '../modules/extension-access';
 import {loadStoreItems, mistiumItems, turboWarpItems} from '../modules/extension-catalog';
 import {checkStoreExtension} from '../modules/extension-trust';
@@ -145,12 +145,6 @@ const useProjectEntries = vm => {
         };
     }, [refresh, vm]);
     return [entries, refresh];
-};
-
-const selectCategory = id => {
-    const workspace = getActiveWorkspace();
-    const toolbox = workspace && workspace.toolbox_;
-    if (toolbox) toolbox.setSelectedCategoryById(id);
 };
 
 const ExtensionLibrary = ({
