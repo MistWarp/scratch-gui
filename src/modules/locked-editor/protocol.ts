@@ -1,4 +1,14 @@
 export const READY = 'mw:locked-editor-ready';
+export const EDITOR_FILES = 'mw:editor-files';
+export const BOOT_FAILED = 'mw:editor-boot-failed';
+export const BOOT_TIMEOUT = 60000;
+
+export interface EditorFiles {
+    base: string;
+    scripts: [string, Blob][];
+    styles: [string, string][];
+    entry: string[];
+}
 
 export type ProjectFiles = Record<string, Uint8Array>;
 

@@ -1,4 +1,4 @@
-export {};
+import type {EditorFiles} from './protocol';
 
 interface ModuleSource {
     integrity: string;
@@ -7,7 +7,7 @@ interface ModuleSource {
 }
 
 declare const publicEditor: {
-    boot: string;
+    file: string;
     modules: Record<string, ModuleSource>;
     entry: string[];
     css: [string, string][];
@@ -15,15 +15,19 @@ declare const publicEditor: {
 
 const base = new URL('../', self.location.href).href;
 const address = (file: string) => new URL(file, base).href;
-const read = async (name: string, integrity: string) => {
+const download = async (name: string, integrity: string, cache: RequestCache) => {
     const response = await fetch(address(name), {
-        mode: 'same-origin', redirect: 'error', cache: 'force-cache', integrity
+        mode: 'same-origin', redirect: 'error', cache, integrity
     });
     if (!response.ok) throw new Error('The editor asset is unavailable.');
     return response.text();
 };
 
-const script = async ([name, {integrity, changes}]: [string, ModuleSource]) => {
+const read = (name: string, integrity: string) => (
+    download(name, integrity, 'force-cache').catch(() => download(name, integrity, 'reload'))
+);
+
+const script = async ([name, {integrity, changes}]: [string, ModuleSource]): Promise<[string, Blob]> => {
     const source = await read(name, integrity);
     const parts: string[] = [];
     const original = JSON.stringify(address(name));
@@ -37,32 +41,28 @@ const script = async ([name, {integrity, changes}]: [string, ModuleSource]) => {
         offset = end;
     }
     parts.push(source.slice(offset));
-    return [address(name), parts.join('')];
+    return [address(name), new Blob([parts.join('')], {type: 'text/javascript'})];
 };
 
-const assemble = async (language: string) => {
+const assemble = async (language: string): Promise<EditorFiles> => {
+    if (address(publicEditor.file) !== self.location.href) throw new Error('The editor build changed.');
     const files = Object.entries(publicEditor.modules).filter(([, {locale}]) => (
         !locale || language === locale || language.startsWith(`${locale}-`)
     ));
     const [scripts, styles] = await Promise.all([
         Promise.all(files.map(script)),
-        Promise.all(publicEditor.css.map(async ([name, integrity]) => [address(name), await read(name, integrity)]))
+        Promise.all(publicEditor.css.map(async ([name, integrity]): Promise<[string, string]> => (
+            [address(name), await read(name, integrity)]
+        )))
     ]);
-    const data = JSON.stringify({scripts, styles, entry: publicEditor.entry.map(address)}).replaceAll('<', '\\u003c');
-    const html = [
-        '<!DOCTYPE html><html translate="no"><head><meta charset="utf-8">',
-        '<meta name="referrer" content="no-referrer">',
-        '<meta name="viewport" content="width=device-width,initial-scale=1">',
-        `<base href="${base}"></head><body><div id="app"></div>`,
-        '<script>{const cachedEditor=', data, ';', publicEditor.boot,
-        '}document.currentScript.remove()</script></body></html>'
-    ];
-    return new Blob(html, {type: 'text/html'});
+    return {base, scripts, styles, entry: publicEditor.entry.map(address)};
 };
 
-self.onmessage = ({data}: MessageEvent<string>) => {
-    void assemble(data).then(result => {
-        self.postMessage(result);
+self.onmessage = ({data, ports}: MessageEvent<string>) => {
+    void assemble(data).then(files => {
+        ports[0]?.postMessage(files);
+        ports[0]?.close();
+        self.postMessage(files);
     }, () => {
         self.postMessage(null);
     });

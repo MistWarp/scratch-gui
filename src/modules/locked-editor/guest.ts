@@ -207,6 +207,12 @@ export const createLockedGuest = (page: Window = window): LockedGuest => {
         },
         opened: info => {
             ready = true;
+            if (direct) {
+                void project.then(message => {
+                    message.project = new ArrayBuffer(0);
+                    delete message.assetData;
+                });
+            }
             send({type: 'opened', info});
             send({type: 'state', state});
         },

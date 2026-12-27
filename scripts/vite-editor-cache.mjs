@@ -49,12 +49,19 @@ export const writeEditorCache = async ({output, bundle, root, boot, worker}) => 
     const file = path.join(output, 'editor.html');
     const html = fs.readFileSync(file, 'utf8');
     const files = await editorCacheFiles(output, html, bundle);
-    const content = `const publicEditor = ${JSON.stringify({...files, boot})};\n${worker}`;
-    const hash = createHash('sha256').update(content)
+    const hash = createHash('sha256').update(JSON.stringify({files, boot, worker}))
         .digest('hex')
         .slice(0, 20);
     const script = `assets/editor-cache-${hash}.js`;
+    const content = `const publicEditor = ${JSON.stringify({...files, file: script})};\n${worker}`;
     fs.writeFileSync(path.join(output, script), content);
-    const tag = `<meta name="mw-editor-cache" content="${root}${script}">`;
-    fs.writeFileSync(file, html.replace('</head>', `  ${tag}\n  </head>`));
+    const shell = '<!DOCTYPE html><html translate="no"><head><meta charset="utf-8">' +
+        '<meta name="referrer" content="no-referrer">' +
+        '<meta name="viewport" content="width=device-width,initial-scale=1"></head>' +
+        `<body><div id="app"></div><script>${boot}` +
+        ';document.currentScript.remove()</script></body></html>';
+    const tag = `<meta name="mw-editor-cache" content="${root}${script}" ` +
+        `data-boot="${Buffer.from(shell).toString('base64')}">`;
+    const start = html.includes('</title>') ? '</title>' : '<head>';
+    fs.writeFileSync(file, html.replace(start, `${start}\n    ${tag}`));
 };

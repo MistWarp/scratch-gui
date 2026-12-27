@@ -123,7 +123,7 @@ const LockedFrame = ({generation, intl, isDragging, isFullScreen, isOpen, isPaus
     useEffect(() => {
         if (preloaded) return;
         const detach = editor.attach(frame.current);
-        const url = editor.getState().direct ? editorSource(address) : address;
+        const url = editor.getState().direct ? editorSource(address, frame.current) : address;
         setSource(url);
         return () => {
             forgetEditorSource(url);

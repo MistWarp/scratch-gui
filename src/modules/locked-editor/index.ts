@@ -6,9 +6,9 @@ export {openingMetadata, readProjectInfo, writeProjectInfo, type ProjectInfo} fr
 export type {LockedGuest, SavedProject} from './guest';
 export {frameOptions, frameResources, resourcesOf, type FrameResources} from './resources';
 export type {Settings} from './seed';
+export {editorSource, forgetEditorSource, prepareEditorCache} from './editor-cache';
 export {
-    FRAME_FEATURES, editorSource, forgetEditorSource, isolateProjects, preloadEditor, prepareEditorCache,
-    preloadOnStartup, prepareNextEditor, takePreload
+    FRAME_FEATURES, isolateProjects, preloadEditor, preloadOnStartup, prepareNextEditor, takePreload
 } from './preload';
 export {GAME_METHODS} from './protocol';
 export {STAYED_IN_PROJECT, createLockedEditorHost} from './host';

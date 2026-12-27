@@ -2,8 +2,8 @@ import {afterEach, beforeEach, describe, expect, jest, test} from '@jest/globals
 
 import JSZip from '@turbowarp/jszip';
 import {
-    connectPreview, createLockedEditorHost, createLockedGuest, guestSettings, lockedEditorAddress, nameWithSettings,
-    previewSettings, readProjectInfo, readSharedSettings, STAYED_IN_PROJECT, writeProjectInfo,
+    connectPreview, createLockedEditorHost, createLockedGuest, frameOptions, guestSettings, lockedEditorAddress,
+    nameWithSettings, previewSettings, readProjectInfo, readSharedSettings, STAYED_IN_PROJECT, writeProjectInfo,
     type HostVm, type LockedEditorHost, type LockedGuest, type ProjectFiles
 } from '../../../src/modules/locked-editor';
 import {approveSize, setSizeQuestion} from '../../../src/modules/project-file';
@@ -407,6 +407,52 @@ describe('locked editor', () => {
             }
         });
 
+        test('the starter page can wait for a slow editor download before opening the project', async () => {
+            jest.useFakeTimers();
+            try {
+                frame.src = 'blob:https://editor.mistwarp.org/editor';
+                host.attach(frame, false, true);
+                const loading = interceptor(projectJson(), {}, next);
+                await flush();
+                host.start(handover, {});
+                await jest.advanceTimersByTimeAsync(15000);
+                expect(host.getState().phase).toBe('starting');
+                const guest = bootGuest();
+                await guest.project;
+                guest.opened();
+                await loading;
+                expect(host.getState().phase).toBe('open');
+            } finally {
+                jest.useRealTimers();
+            }
+        });
+
+        test.each([false, true])('an unavailable editor stops promptly, before the project starts %s', async early => {
+            const unavailable = {source: framePage, data: {type: 'mw:editor-boot-failed'}};
+            host.attach(frame);
+            outside.dispatch({...unavailable, source: outside});
+            if (early) outside.dispatch(unavailable);
+            const input = projectJson();
+            const loading = interceptor(input, {}, next);
+            await flush();
+            host.start(handover, {});
+            if (!early) {
+                expect(host.getState().phase).toBe('starting');
+                outside.dispatch(unavailable);
+            }
+            await expect(loading).rejects.toThrow('not responding');
+            expect(host.getState().phase).toBe('stopped');
+            expect(vm.runtime.handleProjectLoaded).not.toHaveBeenCalled();
+            host.reopen();
+            host.attach(frame);
+            const guest = bootGuest();
+            expect(new Uint8Array((await guest.project).project)).toEqual(input);
+            guest.opened();
+            await flush();
+            outside.dispatch(unavailable);
+            expect(host.getState().phase).toBe('open');
+        });
+
         test('a busy frame gets time to finish and a stalled one stops', async () => {
             jest.useFakeTimers();
             try {
@@ -426,6 +472,39 @@ describe('locked editor', () => {
             } finally {
                 jest.useRealTimers();
             }
+        });
+
+        test('keeps the original only for recovery until a full copy replaces it', async () => {
+            const input = projectJson();
+            const asset = bytes('a-original');
+            const name = `${hashOf('a')}.svg`;
+            const assetData = {[name]: asset.slice().buffer};
+            const loading = interceptor(input, frameOptions({sources: {}, assetData}), next);
+            await flush();
+            host.start(handover, {});
+            host.attach(frame);
+            const guest = bootGuest();
+            const message = await guest.project;
+            expect(new Uint8Array(message.project)).toEqual(input);
+            expect(message.assetData).toEqual(assetData);
+            guest.opened();
+            await loading;
+            expect(message.project.byteLength).toBe(0);
+            expect(message.assetData).toBeUndefined();
+            expect(host.originalFile()).toBe(input.buffer);
+            const files = {'project.json': projectJson('edit'), [name]: asset};
+            guest.onCollect(() => Promise.resolve({files, picture: null}));
+            await host.refresh();
+            expect(host.originalFile()).toBeNull();
+            host.close();
+            host.reopen();
+            host.attach(frame);
+            const reopened = bootGuest();
+            const nextMessage = await reopened.project;
+            expect(nextMessage.project).toBe(zipped);
+            expect(nextMessage.assetData).toBeUndefined();
+            reopened.opened();
+            await flush();
         });
 
         test('edits are copied for recovery without marking a save as done', async () => {

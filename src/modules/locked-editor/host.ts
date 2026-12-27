@@ -1,6 +1,6 @@
 import {approveSize, confirmProjectSize, isSizeApproved, passApproval} from '../project-file';
 import {
-    EMPTY_GUEST_STATE, READY, readGuestMessage, sameState,
+    BOOT_FAILED, BOOT_TIMEOUT, EMPTY_GUEST_STATE, READY, readGuestMessage, sameState,
     type GuestState, type HostCommand, type HostMessage, type OpenMessage, type ProjectFiles, type RoturRequest,
     type EditorUser
 } from './protocol';
@@ -144,6 +144,8 @@ export const createLockedEditorHost = ({
     let port: MessagePort | null = null;
     let readyFrame: Window | null = null;
     let pageLoaded = false;
+    let bootFailed = false;
+    let readyTimeout = AFTER_LOAD_TIMEOUT;
     let finishOpening: ((error?: Error) => void) | null = null;
     let openingTimer: ReturnType<typeof setTimeout> | undefined;
     let nextCopyAt = 0;
@@ -198,6 +200,7 @@ export const createLockedEditorHost = ({
         port = null;
         readyFrame = null;
         pageLoaded = false;
+        bootFailed = false;
         finishOpening?.(error ?? notResponding());
         roturRequests = 0;
         for (const {reject} of waiting.values()) reject(notResponding());
@@ -242,7 +245,7 @@ export const createLockedEditorHost = ({
         clearTimeout(openingTimer);
         openingTimer = setTimeout(() => {
             halt(notResponding());
-        }, pageLoaded && !readyFrame ? AFTER_LOAD_TIMEOUT : OPEN_TIMEOUT);
+        }, pageLoaded && !readyFrame ? readyTimeout : OPEN_TIMEOUT);
     };
 
     const answerRotur = async (request: RoturRequest) => {
@@ -398,6 +401,10 @@ export const createLockedEditorHost = ({
             if (state.phase !== 'starting' || handover || !original) return;
             handover = next;
             settings = nextSettings;
+            if (bootFailed) {
+                halt();
+                return;
+            }
             const {generation} = state;
             connect();
             begin(generation).catch(() => {
@@ -449,11 +456,17 @@ export const createLockedEditorHost = ({
                 return;
             }
             pageLoaded = true;
+            readyTimeout = frame.src.startsWith('blob:') ? BOOT_TIMEOUT : AFTER_LOAD_TIMEOUT;
             if (!readyFrame && state.phase === 'starting') watchOpening();
         };
         const onMessage = (event: MessageEvent<{type?: unknown} | null>) => {
-            if (!frame.contentWindow || event.source !== frame.contentWindow || event.data?.type !== READY) return;
-            if (state.generation !== generation) return;
+            if (!frame.contentWindow || event.source !== frame.contentWindow || state.generation !== generation) return;
+            if (state.direct && !readyFrame && event.data?.type === BOOT_FAILED) {
+                bootFailed = true;
+                if (state.phase === 'starting' && handover) halt();
+                return;
+            }
+            if (event.data?.type !== READY || bootFailed) return;
             if (port || readyFrame) {
                 if (state.phase !== 'off') halt();
                 return;
@@ -482,6 +495,9 @@ export const createLockedEditorHost = ({
         lastCollected = id;
         collected = files;
         original = null;
+        if (resources?.assetData && Object.keys(resources.assetData).every(name => Object.hasOwn(files, name))) {
+            resources = {...resources, assetData: undefined};
+        }
         known = state.direct ? files : {...known, ...files};
         copiedAt = Date.now();
         picture = thumbnail;

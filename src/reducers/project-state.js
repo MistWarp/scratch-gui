@@ -156,6 +156,7 @@ const reducer = function (state, action) {
         if (state.loadingState === LoadingState.LOADING_VM_FILE_UPLOAD ||
             state.loadingState === LoadingState.LOADING_VM_NEW_DEFAULT) {
             return Object.assign({}, state, {
+                projectData: null,
                 loadingState: LoadingState.SHOWING_WITHOUT_ID,
                 projectId: defaultProjectId,
                 isNewDefault: state.loadingState === LoadingState.LOADING_VM_NEW_DEFAULT
@@ -165,6 +166,7 @@ const reducer = function (state, action) {
     case DONE_LOADING_VM_WITH_ID:
         if (state.loadingState === LoadingState.LOADING_VM_WITH_ID) {
             return Object.assign({}, state, {
+                projectData: null,
                 loadingState: LoadingState.SHOWING_WITH_ID
             });
         }
@@ -172,6 +174,7 @@ const reducer = function (state, action) {
     case DONE_LOADING_VM_TO_SAVE:
         if (state.loadingState === LoadingState.LOADING_VM_FILE_UPLOAD) {
             return Object.assign({}, state, {
+                projectData: null,
                 loadingState: LoadingState.AUTO_UPDATING
             });
         }

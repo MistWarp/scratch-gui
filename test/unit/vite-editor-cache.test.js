@@ -43,7 +43,17 @@ test('the offline editor uses the built entry, its imports, and the styles for t
                 ['"./later.js"', 'assets/later.js'], ['import.meta', null]
             ]);
             await writeEditorCache({output, bundle, root: '/site/', boot: 'boot()', worker: 'worker()'});
-            process.stdout.write(fs.readFileSync(path.join(output, 'editor.html')));
+            const result = fs.readFileSync(path.join(output, 'editor.html'), 'utf8');
+            const file = result.split('content="/site/')[1].split('"')[0];
+            const source = fs.readFileSync(path.join(output, file), 'utf8');
+            const manifest = JSON.parse(source.split('\\n')[0].slice('const publicEditor = '.length, -1));
+            assert.equal(manifest.file, file);
+            assert.equal(manifest.modules['assets/start.js'].integrity, main.integrity);
+            assert.equal(manifest.css[0][1], 'sha256-' + createHash('sha256').update('body{}').digest('base64'));
+            assert.ok(result.indexOf('mw-editor-cache') < result.indexOf('type="module"'));
+            const boot = result.match(/data-boot="([^"]+)"/)[1];
+            assert.ok(Buffer.from(boot, 'base64').toString().includes('<script>boot();'));
+            process.stdout.write(result);
             delete bundle['assets/base.js'];
             await assert.rejects(editorCacheFiles(output, html, bundle), /Missing editor import/);
         } finally {

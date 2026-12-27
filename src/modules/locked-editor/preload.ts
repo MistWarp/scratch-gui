@@ -1,57 +1,13 @@
 import {LOCKED_SANDBOX} from '../player-frame';
 import {local} from '../storage';
-import {READY} from './protocol';
+import {BOOT_FAILED, BOOT_TIMEOUT, READY} from './protocol';
+import {editorSource, forgetEditorSource, hasEditorFiles} from './editor-cache';
 import {lockedEditorAddress, nameWithSettings, readSharedSettings} from './seed';
 
 export const FRAME_FEATURES = 'autoplay; clipboard-write; fullscreen; gamepad';
 export const isolateProjects = (): boolean => true;
 
 const preload = Symbol.for('mw:editor-preload');
-
-let cached: Blob | null = null;
-let language = '';
-let preparing: Promise<void> | null = null;
-
-export const prepareEditorCache = (locale = 'en'): void => {
-    if (locale === language || window.parent !== window || window.origin === 'null' ||
-        typeof HTMLScriptElement.supports !== 'function' || !HTMLScriptElement.supports('importmap') ||
-        typeof Worker === 'undefined') return;
-    const path = document.head.querySelector<HTMLMetaElement>('meta[name="mw-editor-cache"]')?.content;
-    if (!path) return;
-    const url = new URL(path, location.href);
-    if (url.origin !== location.origin || !/\/assets\/editor-cache-[a-f0-9]{20}\.js$/.test(url.pathname)) return;
-    language = locale;
-    preparing = new Promise<void>(resolve => {
-        const worker = new Worker(url);
-        const timeout = window.setTimeout(() => {
-            finish();
-        }, 30000);
-        const finish = (file?: unknown) => {
-            clearTimeout(timeout);
-            if (locale === language && file instanceof Blob && file.type === 'text/html') cached = file;
-            worker.terminate();
-            resolve();
-        };
-        worker.onmessage = (event: MessageEvent<unknown>) => {
-            finish(event.data);
-        };
-        worker.onerror = () => {
-            finish();
-        };
-        worker.postMessage(locale.toLowerCase());
-    }).catch(() => undefined);
-};
-
-export const editorSource = (address: string): string => {
-    if (!cached) return address;
-    const url = new URL(address, location.href);
-    const query = lockedEditorAddress({pathname: '', search: url.search});
-    return URL.createObjectURL(cached) + (query ? `#${query}` : '');
-};
-
-export const forgetEditorSource = (url: string): void => {
-    if (url.startsWith('blob:')) URL.revokeObjectURL(url.replace(/#.*$/, ''));
-};
 
 interface Preload {
     frame: HTMLIFrameElement;
@@ -85,7 +41,7 @@ export const preloadEditor = (page: Page = window): (() => void) | undefined => 
     frame.referrerPolicy = 'no-referrer';
     frame.allow = FRAME_FEATURES;
     frame.name = nameWithSettings(readSharedSettings(local));
-    const source = editorSource(address.href);
+    const source = editorSource(address.href, frame, page);
     frame.src = source;
 
     let complete: (ready: boolean) => void = () => undefined;
@@ -99,7 +55,12 @@ export const preloadEditor = (page: Page = window): (() => void) | undefined => 
         frame.remove();
     };
     const onReady = (event: MessageEvent<{type?: unknown} | null>) => {
-        if (!frame.contentWindow || event.source !== frame.contentWindow || event.data?.type !== READY) return;
+        if (!frame.contentWindow || event.source !== frame.contentWindow) return;
+        if (!entry.ready && event.data?.type === BOOT_FAILED) {
+            discard();
+            return;
+        }
+        if (event.data?.type !== READY) return;
         if (entry.ready) {
             discard();
             return;
@@ -116,7 +77,7 @@ export const preloadEditor = (page: Page = window): (() => void) | undefined => 
         if (!entry.ready) {
             page.setTimeout(() => {
                 complete(false);
-            }, 3000);
+            }, source.startsWith('blob:') ? BOOT_TIMEOUT : 3000);
         }
         forgetEditorSource(source);
     };
@@ -160,8 +121,7 @@ export const prepareNextEditor = async (page: Page = window): Promise<boolean> =
     const name = nameWithSettings(readSharedSettings(local));
     let entry = takePreload(name, page);
     if (!page.navigator.onLine && !entry?.ready) {
-        if (!cached && preparing) await preparing;
-        if (!cached) return false;
+        if (!await hasEditorFiles(page)) return false;
         if (entry && !entry.source.startsWith('blob:')) {
             takePreload('', page);
             entry = null;
@@ -176,7 +136,7 @@ export const prepareNextEditor = async (page: Page = window): Promise<boolean> =
     const expired = new Promise<boolean>(resolve => {
         timer = page.setTimeout(() => {
             resolve(false);
-        }, 30000);
+        }, BOOT_TIMEOUT);
     });
     const ready = await Promise.race([entry.available, expired]);
     page.clearTimeout(timer);

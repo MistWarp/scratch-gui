@@ -153,6 +153,18 @@ describe('preparing an isolated editor', () => {
         }
     });
 
+    test('a preparation failure only cancels the switch for the matching frame', async () => {
+        const ready = prepareNextEditor();
+        const [frame] = frames();
+        if (!frame) throw new Error('Expected another editor');
+        const data = {type: 'mw:editor-boot-failed'};
+        page.dispatchEvent(new MessageEvent('message', {source: page, data}));
+        expect(frames()).toEqual([frame]);
+        page.dispatchEvent(new MessageEvent('message', {source: frame.contentWindow, data}));
+        await expect(ready).resolves.toBe(false);
+        expect(frames()).toHaveLength(0);
+    });
+
     test('no cached editor while offline keeps the current project open', async () => {
         const network = jest.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
         try {

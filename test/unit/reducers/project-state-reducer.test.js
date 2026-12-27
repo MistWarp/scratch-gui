@@ -92,6 +92,18 @@ test('onFetchedProjectData new loads project data into vm', () => {
     expect(resultState.projectData).toBe('1010101');
 });
 
+test.each([
+    [LoadingState.LOADING_VM_WITH_ID, false],
+    [LoadingState.LOADING_VM_NEW_DEFAULT, false],
+    [LoadingState.LOADING_VM_FILE_UPLOAD, false],
+    [LoadingState.LOADING_VM_FILE_UPLOAD, true]
+])('releases the original file after loading %s, can save %s', (loadingState, canSave) => {
+    const state = {loadingState, projectData: new ArrayBuffer(16)};
+    const action = onLoadedProject(loadingState, canSave, true);
+    expect(projectStateReducer(state, action).projectData).toBeNull();
+    expect(state.projectData.byteLength).toBe(16);
+});
+
 // onLoadedProject: LOADING_VM_WITH_ID
 
 test('onLoadedProject(LOADING_VM_WITH_ID, true, true) results in state SHOWING_WITH_ID', () => {
