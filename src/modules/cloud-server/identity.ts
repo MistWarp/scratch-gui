@@ -1,5 +1,7 @@
 import {type ProjectMetadataVM} from '../project-metadata';
-import {type CloudServer, cloudServerOf, keepProjectCloudServer, metaWithCloudServer, projectCloudServer} from './server';
+import {
+    type CloudServer, cloudServerOf, keepProjectCloudServer, metaWithCloudServer, projectCloudServer
+} from './server';
 
 const CLOUD_ID_KEY = 'cloudId';
 const CLOUD_ID = /^[a-z0-9]{20}$/;
