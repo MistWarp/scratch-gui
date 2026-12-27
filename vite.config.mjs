@@ -355,6 +355,10 @@ const pagesAndAssets = (env, root, library, generatedInputs) => {
             if (!library && fs.existsSync(docs)) {
                 fs.cpSync(docs, path.join(out, 'docs'), {recursive: true});
             }
+            const packager = absolute(env.MW_PACKAGER_BUILD || '../packager/dist');
+            if (!library && fs.existsSync(packager)) {
+                fs.cpSync(packager, path.join(out, 'package'), {recursive: true});
+            }
             if (library) {
                 fs.mkdirSync(path.join(out, 'libraries'), {recursive: true});
                 const libraries = fs.readdirSync(absolute('src/lib/libraries')).filter(file => file.endsWith('.json'));

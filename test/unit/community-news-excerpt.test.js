@@ -5,6 +5,10 @@ describe('news excerpts', () => {
         expect(routeFor('https://mistwarp.org/spaces/sp1')).toEqual({kind: 'space', id: 'sp1', to: '/spaces/sp1'});
         expect(routeFor('/p/claim-mistwarp')).toEqual({kind: 'project', slug: 'claim-mistwarp', to: '/p/claim-mistwarp'});
         expect(routeFor('https://mistwarp.org/project/p1#x')).toEqual({kind: 'project', id: 'p1', to: '/project/p1#x'});
+        for (const href of ['https://mistwarp.org/package/', '/package', '/docs/blocks?x=1']) {
+            expect(routeFor(href)).toEqual({kind: 'external', href});
+        }
+        expect(routeFor('/packages')).toEqual({kind: 'page', to: '/packages'});
         expect(routeFor('https://scratch.mit.edu/projects/1')).toEqual({kind: 'external', href: 'https://scratch.mit.edu/projects/1'});
     });
 
