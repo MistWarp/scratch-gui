@@ -69,10 +69,12 @@ Workspace.propTypes = {
 const TryExtension = ({name, onVersionChange, version, versions}) => {
     const {text: communityText} = useCommunityIntl();
     const isPhone = useMediaQuery(PHONE_QUERY);
-    const [isWanted, setIsWanted] = useState(false);
+    const [isOpen, setIsOpen] = useState(!isPhone);
     const [attempt, setAttempt] = useState(0);
+    useEffect(() => {
+        if (!isPhone) setIsOpen(true);
+    }, [isPhone]);
     const chosen = versions.find(entry => entry.version === version);
-    const isOpen = isWanted || !isPhone;
     const restart = () => setAttempt(current => current + 1);
 
     return (
@@ -115,7 +117,7 @@ const TryExtension = ({name, onVersionChange, version, versions}) => {
             ) : (
                 <Button
                     className={styles.open}
-                    onClick={() => setIsWanted(true)}
+                    onClick={() => setIsOpen(true)}
                 >
                     <Blocks aria-hidden="true" size={18} />
                     {communityText('Show the blocks')}
