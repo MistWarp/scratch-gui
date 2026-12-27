@@ -92,6 +92,11 @@ describe('project opening', () => {
             act(() => progress({stage: 'prepare', loaded: 1, total: 4}));
             expect(message()).toContain('Preparing assets (1/4)');
             expect(width()).toBeGreaterThan(downloading);
+            act(() => progress({stage: 'prepare', loaded: 4, total: 4}));
+            expect(message()).toContain('Preparing project');
+            const bar = wrapper.instance().barInnerEl;
+            expect(bar.compareDocumentPosition(splash.querySelector('[role="status"]')) &
+                Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
             act(() => progress({stage: 'installing', loaded: 1, total: 1}));
             expect(width()).toBeLessThan(100);
             expect(splash.firstChild).toBe(blocks);

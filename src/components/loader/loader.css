@@ -179,15 +179,16 @@
 
 .status {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
     gap: 0.5rem;
-    min-height: 22px;
-    margin: 5px 8px;
+    min-height: 44px;
+    margin: 0.75rem 0.5rem 0;
 }
 
 .stage-icon {
     flex: none;
+    margin-top: 2px;
     animation: icon-pop 0.35s ease-out;
 }
 
@@ -269,14 +270,13 @@
 
 .detail {
     height: 16px;
-    margin-top: 8px;
     font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
     color: inherit;
 }
 
 .random-message {
-    margin: 20px auto 0;
+    margin: 12px auto 0;
     min-height: 2.5em;
     overflow-wrap: anywhere;
     font-size: 0.9rem;
@@ -332,11 +332,11 @@
     }
 
     .container .title {
-        margin: 0.25rem 0;
+        margin: 0 0 0.5rem;
     }
 }
 
-@media (max-height: 250px) {
+@media (max-height: 275px) {
     .container .title,
     .container .detail {
         display: none;

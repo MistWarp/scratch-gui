@@ -363,6 +363,18 @@ class LoaderComponent extends React.Component {
                 ) : null}
 
                 <div
+                    className={classNames(styles.barOuter, {
+                        [styles.indeterminate]: !this.state.stage || this.props.isFetching
+                    })}
+                    hidden={!settings.showProgress}
+                >
+                    <div
+                        className={styles.barInner}
+                        ref={this.barInnerRef}
+                    />
+                </div>
+
+                <div
                     className={styles.status}
                     hidden={!settings.showStatus}
                 >
@@ -377,18 +389,6 @@ class LoaderComponent extends React.Component {
                         className={styles.message}
                         ref={this.messageRef}
                         role="status"
-                    />
-                </div>
-
-                <div
-                    className={classNames(styles.barOuter, {
-                        [styles.indeterminate]: !this.state.stage || this.props.isFetching
-                    })}
-                    hidden={!settings.showProgress}
-                >
-                    <div
-                        className={styles.barInner}
-                        ref={this.barInnerRef}
                     />
                 </div>
 
