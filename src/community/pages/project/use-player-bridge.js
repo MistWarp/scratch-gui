@@ -1,15 +1,22 @@
-import {useCallback, useMemo} from 'react';
+import {useCallback, useEffect, useMemo, useState} from 'react';
 import {themeCustomFor} from '../../api';
 import {getUsernameOverride} from '../../../lib/rotur/cloud-sync.js';
 import {useEmbedFetchBridge, useEmbedStorageBridge} from './use-embed-bridges.js';
+import useDeviceBridge from './use-device-bridge.js';
 import useFullscreenBridge from './use-fullscreen-bridge.js';
 import useGamesBridge from './use-games-bridge.js';
 import useRoturBridge from './use-rotur-bridge.js';
+import {createPromptQueue} from '../../../modules/prompt-queue';
 import {local} from '../../../modules/storage';
 
 // Everything the sandboxed player frame can ask this page for: project files, MistWarp
 // Games saves and purchases, Rotur calls, storage, and who is signed in.
 const usePlayerBridge = ({id, project, user, userLoading, stageFrame}) => {
+    const [prompt, setPrompt] = useState(null);
+    const [prompts] = useState(() => createPromptQueue(setPrompt));
+    useEffect(() => {
+        prompts.clear();
+    }, [id, prompts]);
     useEmbedFetchBridge(project, stageFrame);
     useFullscreenBridge(stageFrame);
 
@@ -37,7 +44,10 @@ const usePlayerBridge = ({id, project, user, userLoading, stageFrame}) => {
         gamesProjectId, userLoading, gamesUserMessage, stageFrame
     );
 
-    const roturModal = useRoturBridge({id, project, user, userLoading, userMessage, gamesProjectId, stageFrame});
+    useRoturBridge({id, project, user, userLoading, userMessage, gamesProjectId, prompts, stageFrame});
+    useDeviceBridge({
+        projectId: gamesProjectId, projectName: userMessage.projectName, prompts, stageFrame
+    });
 
     const sendThemeToStage = useCallback(() => {
         try {
@@ -59,7 +69,7 @@ const usePlayerBridge = ({id, project, user, userLoading, stageFrame}) => {
 
     useEmbedStorageBridge(project, stageFrame);
 
-    return {roturModal, gameMarketplace, setGameMarketplace, sendThemeToStage};
+    return {roturModal: prompt, gameMarketplace, setGameMarketplace, sendThemeToStage};
 };
 
 export default usePlayerBridge;

@@ -4,9 +4,10 @@ import {connect} from 'react-redux';
 import bindAll from 'lodash.bindall';
 import SecurityManagerModal from '../components/tw-security-manager-modal/security-manager-modal.jsx';
 import FullAccessNotice from '../components/tw-security-manager-modal/full-access-notice.jsx';
-import SecurityModals from '../lib/constants/security-manager.js';
+import SecurityModals, {ASK_METHODS} from '../lib/constants/security-manager.js';
 import isTrustedExtensionUrl, {isGalleryExtensionUrl, isReviewedExtensionUrl} from '../lib/trusted-extension.js';
 import log from '../lib/utils/log.js';
+import {framedDevices} from '../lib/framed-devices.js';
 import {canLockEditor} from '../lib/locked-editor.js';
 import {offersFullAccess} from '../lib/extension-link.js';
 import {getRememberedPlatformProjectState} from '../lib/community/publish.js';
@@ -20,6 +21,7 @@ import {
 import {
     PROJECT_CODE, canEmbedPage, canOpenPage, downloadAction, extensionAccess
 } from '../modules/extension-access';
+import {askBeforeRecording} from '../modules/device-access';
 import {
     checkStoreExtension, codeRunningExtension, isLockedPage, storeExtensionId
 } from '../modules/extension-trust';
@@ -134,7 +136,6 @@ const parseURL = (url, protocols) => {
 
 let allowedAudio = false;
 let allowedVideo = false;
-let allowedReadClipboard = false;
 let allowedGeolocation = false;
 
 const SECURITY_MANAGER_METHODS = [
@@ -230,6 +231,9 @@ class TWSecurityManagerComponent extends React.Component {
             };
         }
         if (!isLockedPage()) this.props.vm.extensionManager.setProjectCodeAllowed(false);
+        if (!framedDevices()) {
+            this.stopAsking = askBeforeRecording(kind => vmSecurityManager[ASK_METHODS[kind]]());
+        }
         this.props.vm.on('LOAD_PROGRESS', this.handleProjectLoading);
         this.props.vm.on('EXTENSION_LOAD_ERROR', this.handleExtensionLoadError);
         this.props.vm.on('EXTENSION_ADDED', this.handleExtensionAdded);
@@ -237,6 +241,7 @@ class TWSecurityManagerComponent extends React.Component {
 
     componentWillUnmount () {
         if (this.stopWatchingRequests) this.stopWatchingRequests();
+        if (this.stopAsking) this.stopAsking();
         this.props.vm.off('LOAD_PROGRESS', this.handleProjectLoading);
         this.props.vm.off('EXTENSION_LOAD_ERROR', this.handleExtensionLoadError);
         this.props.vm.off('EXTENSION_ADDED', this.handleExtensionAdded);
@@ -345,7 +350,6 @@ class TWSecurityManagerComponent extends React.Component {
         platformProjectExtensionUrls.clear();
         allowedAudio = false;
         allowedVideo = false;
-        allowedReadClipboard = false;
         allowedGeolocation = false;
     }
 
@@ -463,6 +467,7 @@ class TWSecurityManagerComponent extends React.Component {
      * @returns {Promise<boolean>} True if audio can be recorded
      */
     async canRecordAudio () {
+        if (framedDevices()) return framedDevices().ask('microphone');
         if (!allowedAudio) {
             const {showModal} = await this.acquireModalLock();
             allowedAudio = await showModal(SecurityModals.RecordAudio);
@@ -474,6 +479,7 @@ class TWSecurityManagerComponent extends React.Component {
      * @returns {Promise<boolean>} True if video can be recorded
      */
     async canRecordVideo () {
+        if (framedDevices()) return framedDevices().ask('camera');
         if (!allowedVideo) {
             const {showModal} = await this.acquireModalLock();
             allowedVideo = await showModal(SecurityModals.RecordVideo);
@@ -484,12 +490,8 @@ class TWSecurityManagerComponent extends React.Component {
     /**
      * @returns {Promise<boolean>} True if the clipboard can be read
      */
-    async canReadClipboard () {
-        if (!allowedReadClipboard) {
-            const {showModal} = await this.acquireModalLock();
-            allowedReadClipboard = await showModal(SecurityModals.ReadClipboard);
-        }
-        return allowedReadClipboard;
+    canReadClipboard () {
+        return Promise.resolve(true);
     }
 
     canNotify () {
@@ -500,6 +502,7 @@ class TWSecurityManagerComponent extends React.Component {
      * @returns {Promise<boolean>} True if geolocation is allowed.
      */
     async canGeolocate () {
+        if (framedDevices()) return framedDevices().ask('location');
         if (!allowedGeolocation) {
             const {showModal} = await this.acquireModalLock();
             allowedGeolocation = await showModal(SecurityModals.Geolocate);

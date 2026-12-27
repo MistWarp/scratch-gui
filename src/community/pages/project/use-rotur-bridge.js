@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState} from 'react';
+import {useEffect, useRef} from 'react';
 import {
     hasFullGrant, commitGrant, callRotur, grantedScopesFor,
     activityAllowed, rememberActivityDecision
@@ -8,18 +8,14 @@ import {
 } from '../../../lib/rotur/project-methods.js';
 import {getRoturSettings, setRoturSetting} from '../../../lib/rotur/settings.js';
 import ProjectActivityScope from '../../../lib/rotur/project-activity-scope.js';
-import {createPromptQueue} from '../../../modules/prompt-queue';
 import {blockProjectPrompts, isProjectPromptBlocked} from '../../../lib/project-prompt-blocking.js';
 
-const useRoturBridge = ({id, project, user, userLoading, userMessage, gamesProjectId, stageFrame}) => {
+const useRoturBridge = ({id, project, user, userLoading, userMessage, gamesProjectId, prompts, stageFrame}) => {
     const roturActivityScope = useRef(null);
-    const [roturModal, setRoturModal] = useState(null);
-    const [prompts] = useState(() => createPromptQueue(setRoturModal));
 
     useEffect(() => {
         const scope = new ProjectActivityScope(callRotur);
         roturActivityScope.current = scope;
-        prompts.clear();
         return () => {
             if (roturActivityScope.current === scope) roturActivityScope.current = null;
             scope.clear();
@@ -218,8 +214,6 @@ const useRoturBridge = ({id, project, user, userLoading, userMessage, gamesProje
         }
         return () => window.removeEventListener('message', onMessage);
     }, [user, userLoading, project, id, userMessage]);
-
-    return roturModal;
 };
 
 export default useRoturBridge;

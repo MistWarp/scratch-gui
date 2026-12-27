@@ -1306,6 +1306,52 @@
     "src/community/components/CommentThread.jsx:1199",
     "src/community/components/ProfileComments.jsx:208"
   ],
+  "This project": [
+    "src/community/components/DeviceModal.jsx:10",
+    "src/community/components/RoturConsentModal.jsx:23"
+  ],
+  "Use your camera?": [
+    "src/community/components/DeviceModal.jsx:14"
+  ],
+  "\"{value1}\" wants to see video from your camera.": [
+    "src/community/components/DeviceModal.jsx:15"
+  ],
+  "It may be able to share the pictures with other people.": [
+    "src/community/components/DeviceModal.jsx:16"
+  ],
+  "Share your location?": [
+    "src/community/components/DeviceModal.jsx:20"
+  ],
+  "\"{value1}\" wants to know where you are.": [
+    "src/community/components/DeviceModal.jsx:21"
+  ],
+  "It may be able to share your location with other people.": [
+    "src/community/components/DeviceModal.jsx:22"
+  ],
+  "Use your microphone?": [
+    "src/community/components/DeviceModal.jsx:26"
+  ],
+  "\"{value1}\" wants to hear sound from your microphone.": [
+    "src/community/components/DeviceModal.jsx:27"
+  ],
+  "It may be able to share the sound with other people.": [
+    "src/community/components/DeviceModal.jsx:28"
+  ],
+  "Block this project": [
+    "src/community/components/DeviceModal.jsx:38",
+    "src/community/components/GameMarketplaceModal.jsx:184",
+    "src/community/components/RoturConsentModal.jsx:32",
+    "src/community/components/RoturConsentModal.jsx:68"
+  ],
+  "Not now": [
+    "src/community/components/DeviceModal.jsx:39",
+    "src/community/components/RoturConsentModal.jsx:33",
+    "src/community/components/RoturConsentModal.jsx:70",
+    "src/community/pages/ThemeImport.jsx:47"
+  ],
+  "Allow": [
+    "src/community/components/DeviceModal.jsx:40"
+  ],
   "Costumes": [
     "src/community/components/DiffView.jsx:19"
   ],
@@ -1666,11 +1712,6 @@
   ],
   "Project shop": [
     "src/community/components/GameMarketplaceModal.jsx:176"
-  ],
-  "Block this project": [
-    "src/community/components/GameMarketplaceModal.jsx:184",
-    "src/community/components/RoturConsentModal.jsx:32",
-    "src/community/components/RoturConsentModal.jsx:68"
   ],
   "Loading shop…": [
     "src/community/components/GameMarketplaceModal.jsx:187"
@@ -4036,16 +4077,8 @@
   "Add anything that helps a moderator understand the problem.": [
     "src/community/components/ReportModal.jsx:182"
   ],
-  "This project": [
-    "src/community/components/RoturConsentModal.jsx:23"
-  ],
   "Show activity on your profile?": [
     "src/community/components/RoturConsentModal.jsx:28"
-  ],
-  "Not now": [
-    "src/community/components/RoturConsentModal.jsx:33",
-    "src/community/components/RoturConsentModal.jsx:70",
-    "src/community/pages/ThemeImport.jsx:47"
   ],
   "Allow all": [
     "src/community/components/RoturConsentModal.jsx:34"

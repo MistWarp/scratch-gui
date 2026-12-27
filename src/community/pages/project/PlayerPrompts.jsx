@@ -1,4 +1,5 @@
 import React from 'react';
+import DeviceModal from '../../components/DeviceModal.jsx';
 import RoturConsentModal from '../../components/RoturConsentModal.jsx';
 import GameMarketplaceModal from '../../components/GameMarketplaceModal.jsx';
 import {blockProjectPrompts} from '../../../lib/project-prompt-blocking.js';
@@ -6,7 +7,16 @@ import {blockProjectPrompts} from '../../../lib/project-prompt-blocking.js';
 // Trusted prompts the sandboxed player asks this page to show: Rotur consent and the MistWarp Games marketplace.
 const PlayerPrompts = ({roturModal, gameMarketplace, setGameMarketplace}) => (
     <React.Fragment>
-        {roturModal ? (
+        {roturModal && roturModal.type === 'device' ? (
+            <DeviceModal
+                key={roturModal.key}
+                data={roturModal.data}
+                onAllow={() => roturModal.onAllow()}
+                onBlock={() => roturModal.onBlock()}
+                onDeny={() => roturModal.onDeny()}
+            />
+        ) : null}
+        {roturModal && roturModal.type !== 'device' ? (
             <RoturConsentModal
                 type={roturModal.type}
                 data={roturModal.data}

@@ -1,5 +1,5 @@
-import getUserMedia from 'get-user-media-promise';
 import SharedAudioContext from './shared-audio-context.js';
+import {recordForUser} from '../../modules/device-access';
 import {computeRMS, computeChunkedRMS} from './audio-util.js';
 
 class AudioRecorder {
@@ -22,7 +22,7 @@ class AudioRecorder {
 
     startListening (onStarted, onUpdate, onError) {
         try {
-            getUserMedia({audio: true})
+            recordForUser({audio: true})
                 .then(userMediaStream => {
                     if (this.disposed) {
                         userMediaStream.getTracks().forEach(track => track.stop());
