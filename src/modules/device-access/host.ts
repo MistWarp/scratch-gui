@@ -1,5 +1,5 @@
 import {createAsker, type AskForDevice} from './asker';
-import {createFrameHost, withTransfer} from '../frame-link';
+import {createFrameHost, withTransfer, type LinkedFrame} from '../frame-link';
 import {openStream, type OutgoingStream} from './outgoing-stream';
 import {
     LINK_NAME, kindsOf, placeOf, readId, readKind, readLocate, readMediaRequest, readTrack,
@@ -8,7 +8,7 @@ import {
 
 export interface DeviceHostOptions {
     ask: AskForDevice;
-    frame: () => Window | null | undefined;
+    frame: () => LinkedFrame | null | undefined;
     page?: Window;
 }
 
@@ -30,20 +30,6 @@ const readClipboard = async (
     }));
 };
 
-type FullScreenDocument = Partial<Document> & {
-    webkitExitFullscreen?: () => unknown;
-    webkitFullscreenElement?: Element | null;
-};
-
-const leaveFullScreen = async (page: FullScreenDocument) => {
-    if (!page.fullscreenElement && !page.webkitFullscreenElement) return;
-    try {
-        await (page.exitFullscreen ?? page.webkitExitFullscreen)?.call(page as Document);
-    } catch {
-        return;
-    }
-};
-
 const listDevices = async ({mediaDevices}: Navigator, isAllowed: (kind: DeviceKind) => boolean) => {
     const devices = await mediaDevices.enumerateDevices();
     return devices.map(({deviceId, groupId, kind, label}): ListedDevice => (
@@ -54,10 +40,7 @@ const listDevices = async ({mediaDevices}: Navigator, isAllowed: (kind: DeviceKi
 
 export const createDeviceHost = ({ask, frame, page = window}: DeviceHostOptions): {dispose: () => void} => {
     const {navigator} = page;
-    const asker = createAsker(async kind => {
-        await leaveFullScreen(page.document);
-        return ask(kind);
-    });
+    const asker = createAsker(ask);
     const opened = new Set<MediaStream>();
     const streams = new Map<number, OutgoingStream>();
     const watches = new Map<number, number>();
@@ -118,7 +101,7 @@ export const createDeviceHost = ({ask, frame, page = window}: DeviceHostOptions)
         try {
             await requireAll(['location']);
         } catch (error) {
-            waitingForPlace.delete(id);
+            if (connection === startedIn) waitingForPlace.delete(id);
             throw error;
         }
         if (!waitingForPlace.delete(id)) return;

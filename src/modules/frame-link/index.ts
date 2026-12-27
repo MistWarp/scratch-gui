@@ -14,9 +14,11 @@ export interface FrameGuest extends Peer {
     connect: () => void;
 }
 
+export type LinkedFrame = Pick<HTMLIFrameElement, 'addEventListener' | 'contentWindow' | 'removeEventListener'>;
+
 export interface FrameHostOptions {
     events?: Handlers;
-    frame: () => Window | null | undefined;
+    frame: () => LinkedFrame | null | undefined;
     handlers?: Handlers;
     name: string;
     onConnect?: () => void;
@@ -29,7 +31,7 @@ export interface FrameGuestOptions {
     handlers?: Handlers;
     name: string;
     onDisconnect?: () => void;
-    page?: {parent: Pick<Window, 'postMessage'>};
+    page?: {addEventListener?: Window['addEventListener']; parent: Pick<Window, 'postMessage'>};
 }
 
 interface Message {
@@ -45,9 +47,13 @@ interface Waiting {
     resolve: (value: unknown) => void;
 }
 
+const ANSWER_TIMEOUT = 5000;
 const FRAME_CHECK_GAP = 1000;
 const MOST_REQUESTS = 32;
 const CONNECT_TIMEOUT = 5000;
+
+const ANSWER = 'still-there';
+const LEAVING = 'leaving';
 
 const TRANSFERS = new WeakMap<object, Transferable[]>();
 
@@ -166,12 +172,15 @@ export const createFrameHost = ({
     events = {}, frame, handlers = {}, name, onConnect, onDisconnect, page = window
 }: FrameHostOptions): FrameHost => {
     let peer: ReturnType<typeof createPeer> | null = null;
+    let linked: LinkedFrame | null = null;
     let source: MessageEventSource | null = null;
     let timer: ReturnType<typeof setInterval> | undefined;
 
     const disconnect = () => {
         if (!peer) return;
         clearInterval(timer);
+        linked?.removeEventListener('load', checkAnswer);
+        linked = null;
         peer.send('closed');
         peer.close();
         peer = null;
@@ -180,16 +189,31 @@ export const createFrameHost = ({
     };
 
     const isConnected = () => {
-        if (peer && frame() !== source) disconnect();
+        if (peer && frame()?.contentWindow !== source) disconnect();
         return peer !== null;
+    };
+
+    const checkAnswer = () => {
+        const asked = peer;
+        if (!asked) return;
+        const giveUp = setTimeout(() => {
+            if (peer === asked) disconnect();
+        }, ANSWER_TIMEOUT);
+        asked.request(ANSWER).catch(() => undefined)
+            .finally(() => {
+                clearTimeout(giveUp);
+            });
     };
 
     const onMessage = (event: MessageEvent<{type?: unknown} | null>) => {
         const [port] = event.ports;
-        if (!port || event.data?.type !== name || !event.source || event.source !== frame()) return;
+        const current = frame();
+        if (!port || event.data?.type !== name || !event.source || event.source !== current?.contentWindow) return;
         disconnect();
+        linked = current;
+        linked.addEventListener('load', checkAnswer);
         ({source} = event);
-        peer = createPeer(port, handlers, events, disconnect);
+        peer = createPeer(port, handlers, {...events, [LEAVING]: disconnect}, disconnect);
         timer = setInterval(isConnected, FRAME_CHECK_GAP);
         peer.send('ready');
         onConnect?.();
@@ -215,6 +239,11 @@ export const createFrameGuest = (
     {events = {}, handlers = {}, name, onDisconnect, page = window}: FrameGuestOptions
 ): FrameGuest => {
     let connection: Promise<ReturnType<typeof createPeer>> | null = null;
+    page.addEventListener?.('pagehide', () => {
+        connection?.then(peer => {
+            peer.send(LEAVING);
+        }, () => undefined);
+    });
 
     const open = () => {
         connection ??= new Promise((resolve, reject) => {
@@ -226,7 +255,7 @@ export const createFrameGuest = (
                 reject(new DOMException('The page outside did not answer.', 'NotAllowedError'));
                 onDisconnect?.();
             };
-            const peer = createPeer(port1, handlers, {
+            const peer = createPeer(port1, {...handlers, [ANSWER]: () => true}, {
                 ...events,
                 closed: giveUp,
                 ready: () => {

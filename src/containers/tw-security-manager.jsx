@@ -21,7 +21,7 @@ import {
 import {
     PROJECT_CODE, canEmbedPage, canOpenPage, downloadAction, extensionAccess
 } from '../modules/extension-access';
-import {askBeforeRecording, createAsker} from '../modules/device-access';
+import {askBeforeRecording, createAsker, leaveFullScreen} from '../modules/device-access';
 import {
     checkStoreExtension, codeRunningExtension, isLockedPage, storeExtensionId
 } from '../modules/extension-trust';
@@ -202,6 +202,7 @@ class TWSecurityManagerComponent extends React.Component {
         bindAll(this, SECURITY_MANAGER_METHODS);
         this.deviceAsker = createAsker(async kind => {
             const {showModal} = await this.acquireModalLock();
+            if (!this.projectPromptsBlocked()) await leaveFullScreen();
             return showModal(DEVICE_MODALS[kind]);
         });
         this.nextModalCallbacks = [];

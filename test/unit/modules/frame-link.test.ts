@@ -1,11 +1,23 @@
 import {afterEach, beforeEach, describe, expect, jest, test} from '@jest/globals';
 import {MessageChannel as NodeChannel} from 'worker_threads';
 
-import {createFrameGuest, createFrameHost, type FrameHost, type Handlers} from '../../../src/modules/frame-link';
+import {createFrameGuest, createFrameHost, type FrameHost, type Handlers, type LinkedFrame} from '../../../src/modules/frame-link';
 
 const wait = () => new Promise(resolve => {
     setTimeout(resolve, 20);
 });
+
+const frameOf = (contentWindow: unknown) => {
+    const loads = new Set<unknown>();
+    return {
+        contentWindow,
+        addEventListener: (_type: string, listener: unknown) => loads.add(listener),
+        removeEventListener: (_type: string, listener: unknown) => loads.delete(listener),
+        load: () => {
+            for (const listener of loads) (listener as () => void)();
+        }
+    } as unknown as LinkedFrame & {load: () => void};
+};
 
 describe('frame link', () => {
     const realChannel = globalThis.MessageChannel;
@@ -34,7 +46,7 @@ describe('frame link', () => {
     });
 
     const makeHost = (handlers: Handlers, options = {}) => {
-        host = createFrameHost({name: 'test', frame: () => source, page, handlers, ...options});
+        host = createFrameHost({name: 'test', frame: () => frameOf(source), page, handlers, ...options});
         return host;
     };
 
@@ -126,22 +138,43 @@ describe('frame link', () => {
         const every = jest.spyOn(globalThis, 'setInterval');
         const onDisconnect = jest.fn();
         const onLost = jest.fn();
-        let current: unknown = source;
+        const element = frameOf(source);
+        let current: LinkedFrame | null = element;
         const outside = makeHost({hello: () => 'hi'}, {onDisconnect, frame: () => current});
         const guest = createFrameGuest({name: 'test', page: guestPage(), onDisconnect: onLost});
         await expect(guest.request('hello')).resolves.toBe('hi');
         expect(outside.isConnected()).toBe(true);
-        current = {};
+        current = frameOf({});
         const [check, gap] = every.mock.calls[0] as unknown as [() => void, number];
         every.mockRestore();
         expect(gap).toBe(1000);
         check();
         expect(onDisconnect).toHaveBeenCalledTimes(1);
         expect(outside.isConnected()).toBe(false);
-        current = source;
+        current = element;
         await wait();
         expect(onLost).toHaveBeenCalledTimes(1);
         await expect(guest.request('hello')).resolves.toBe('hi');
+    });
+
+    test('a page that takes over the frame without a word is let go', async () => {
+        const later = jest.spyOn(globalThis, 'setTimeout');
+        const onDisconnect = jest.fn();
+        const element = frameOf(source);
+        makeHost({hello: () => 'hi'}, {onDisconnect, frame: () => element});
+        const guest = createFrameGuest({name: 'test', page: guestPage()});
+        await guest.request('hello');
+        element.load();
+        await wait();
+        expect(onDisconnect).not.toHaveBeenCalled();
+        for (const port of opened) port.close();
+        later.mockClear();
+        element.load();
+        const [giveUp, delay] = later.mock.calls[0] as unknown as [() => void, number];
+        later.mockRestore();
+        expect(delay).toBe(5000);
+        giveUp();
+        expect(onDisconnect).toHaveBeenCalledTimes(1);
     });
 
     test('gives up when nothing outside answers', async () => {

@@ -1,7 +1,8 @@
 import {afterEach, beforeEach, describe, expect, jest, test} from '@jest/globals';
 
 import {
-    askBeforeRecording, createAsker, createDeviceHost, installFramedDevices, recordForUser, type DeviceKind
+    askBeforeRecording, createAsker, createDeviceHost, installFramedDevices, leaveFullScreen, recordForUser,
+    type DeviceKind
 } from '../../../src/modules/device-access';
 
 const flush = async () => {
@@ -44,7 +45,6 @@ const position = {timestamp: 5, coords: {latitude: 1, longitude: 2, accuracy: 3}
 const makeOutside = () => {
     const listeners = new Set<(event: unknown) => void>();
     const outside = {
-        document: {},
         addEventListener: (_type: string, listener: (event: unknown) => void) => listeners.add(listener),
         removeEventListener: (_type: string, listener: (event: unknown) => void) => listeners.delete(listener),
         navigator: {
@@ -108,7 +108,11 @@ describe('device access', () => {
         };
         host = createDeviceHost({
             ask,
-            frame: () => source as Window,
+            frame: () => ({
+                contentWindow: source as Window,
+                addEventListener: () => undefined,
+                removeEventListener: () => undefined
+            }),
             page: setup.outside as unknown as Window
         });
     });
@@ -190,6 +194,25 @@ describe('device access', () => {
         expect(setup.outside.navigator.geolocation.clearWatch).toHaveBeenCalledTimes(16);
     });
 
+    test('a question from a page that was left does not cancel the same question from the next', async () => {
+        const allow: ((isAllowed: boolean) => void)[] = [];
+        ask.mockImplementation(() => new Promise(resolve => {
+            allow.push(resolve);
+        }));
+        for (let page = 0; page < 2; page++) {
+            const channel = new FakeChannel();
+            setup.receive({data: {type: 'mw:devices'}, ports: [channel.port2], source: frame.source});
+            channel.port1.postMessage({type: 'locate', id: 1, value: {id: 1, watch: true}});
+            await flush();
+        }
+        expect(allow).toHaveLength(2);
+        for (const answer of allow) {
+            answer(true);
+            await flush();
+        }
+        expect(setup.outside.navigator.geolocation.watchPosition).toHaveBeenCalledTimes(1);
+    });
+
     test('a camera that opens after the project closed is turned off', async () => {
         answers = {camera: true};
         const stop = jest.fn();
@@ -204,17 +227,6 @@ describe('device access', () => {
         open({getTracks: () => [{stop}]} as unknown as MediaStream);
         await flush();
         expect(stop).toHaveBeenCalled();
-    });
-
-    test('full screen is left before a question', async () => {
-        const exitFullscreen = jest.fn(() => {
-            expect(ask).not.toHaveBeenCalled();
-            return Promise.resolve();
-        });
-        Object.assign(setup.outside.document, {fullscreenElement: {}, exitFullscreen});
-        await install().ask('camera');
-        expect(exitFullscreen).toHaveBeenCalledTimes(1);
-        expect(ask).toHaveBeenCalledTimes(1);
     });
 
     test('asks once for the same thing while a question is open and after it is allowed', async () => {
@@ -323,6 +335,16 @@ describe('device access', () => {
         await jest.advanceTimersByTimeAsync(6000);
         await expect(asked).resolves.toBe(false);
     });
+});
+
+test('a frame in full screen makes room for a question, and a page in full screen stays', async () => {
+    const exitFullscreen = jest.fn(() => Promise.resolve());
+    const documentElement = {} as HTMLElement;
+    await leaveFullScreen({documentElement, exitFullscreen});
+    await leaveFullScreen({documentElement, exitFullscreen, fullscreenElement: documentElement});
+    expect(exitFullscreen).not.toHaveBeenCalled();
+    await leaveFullScreen({documentElement, exitFullscreen, fullscreenElement: {} as Element});
+    expect(exitFullscreen).toHaveBeenCalledTimes(1);
 });
 
 describe('asking for a device', () => {

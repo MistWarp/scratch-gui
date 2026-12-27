@@ -95,7 +95,7 @@ const LockedFrame = ({generation, intl, isOpen, isPaused, name, vm}) => {
     }, [address, editor, generation]);
     useEffect(() => createDeviceHost({
         ask: kind => vm.extensionManager.securityManager[ASK_METHODS[kind]](),
-        frame: () => frame.current && frame.current.contentWindow
+        frame: () => frame.current
     }).dispose, [generation, vm]);
     useEffect(() => {
         if (isOpen && document.activeElement === document.body) frame.current.focus();
