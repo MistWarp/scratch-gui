@@ -21,6 +21,7 @@ import {connect} from 'react-redux';
 import {compose} from 'redux';
 import {FormattedMessage, defineMessages, injectIntl, intlShape} from 'react-intl';
 import {getIsLoading} from '../reducers/project-state.js';
+import {scratchDetailsOf} from '../reducers/tw.js';
 // import DOMElementRenderer from '../containers/dom-element-renderer.jsx';
 import AppStateHOC from '../lib/components/app-state-hoc.jsx';
 import ErrorBoundaryHOC from '../lib/components/error-boundary-hoc.jsx';
@@ -32,6 +33,7 @@ import '../lib/api/fix-history.js';
 import GUI from './render-gui.jsx';
 import MenuBar from '../components/menu-bar/menu-bar.jsx';
 import ProjectInput from '../components/tw-project-input/project-input.jsx';
+import Description from '../components/tw-description/description.jsx';
 import BrowserModal from '../components/browser-modal/browser-modal.jsx';
 import CloudVariableBadge from '../containers/tw-cloud-variable-badge.jsx';
 import {DOCS_BASE} from '../lib/help/index.js';
@@ -345,6 +347,7 @@ class Interface extends React.Component {
             isPlayerOnly,
             isRtl,
             projectId,
+            scratchDetails,
             /* eslint-enable no-unused-vars */
             ...props
         } = this.props;
@@ -394,6 +397,15 @@ class Interface extends React.Component {
                                     <CloudVariableBadge />
                                 </div>
                             )}
+                            {scratchDetails && (scratchDetails.instructions || scratchDetails.credits) ? (
+                                <div className={styles.section}>
+                                    <Description
+                                        instructions={scratchDetails.instructions}
+                                        credits={scratchDetails.credits}
+                                        projectId={projectId}
+                                    />
+                                </div>
+                            ) : null}
                             <div className={styles.section}>
                                 <p>
                                     <FormattedMessage
@@ -423,6 +435,10 @@ Interface.propTypes = {
         width: PropTypes.number,
         height: PropTypes.number
     }),
+    scratchDetails: PropTypes.shape({
+        credits: PropTypes.string,
+        instructions: PropTypes.string
+    }),
     isFullScreen: PropTypes.bool,
     isLoading: PropTypes.bool,
     isPlayerOnly: PropTypes.bool,
@@ -433,6 +449,7 @@ Interface.propTypes = {
 const mapStateToProps = state => ({
     hasCloudVariables: state.scratchGui.tw.hasCloudVariables,
     customStageSize: state.scratchGui.customStageSize,
+    scratchDetails: scratchDetailsOf(state),
     isFullScreen: state.scratchGui.mode.isFullScreen,
     isLoading: getIsLoading(state.scratchGui.projectState.loadingState),
     isPlayerOnly: state.scratchGui.mode.isPlayerOnly,

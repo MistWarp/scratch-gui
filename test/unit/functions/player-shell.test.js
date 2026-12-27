@@ -53,7 +53,7 @@ describe('the page around an embedded player', () => {
     test('looks up the project in its own address and tells only the player', async () => {
         const {asked, outside, player} = await openShell('https://mistwarp.org/embed?autoplay#123?x=1', found);
         expect(asked).toEqual([]);
-        expect(await lookUp('123', player)).toEqual({title: 'Cat', token: '1_a'});
+        expect(await lookUp('123', player)).toMatchObject({title: 'Cat', token: '1_a'});
         expect(asked).toEqual([`${RELAY}/v1/scratch/123?for=embed`]);
         expect(outside.postMessage).not.toHaveBeenCalled();
     });

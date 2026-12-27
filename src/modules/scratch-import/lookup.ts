@@ -5,7 +5,9 @@ import {
     type ImportRefusal,
     type ScratchImport,
     isImportRefusal,
-    isScratchId
+    isScratchId,
+    readText,
+    readUsername
 } from './protocol';
 
 const RELAY = 'https://relay.mistwarp.org';
@@ -35,9 +37,16 @@ const pause = (milliseconds: number): Promise<void> => new Promise(resolve => {
     setTimeout(resolve, milliseconds);
 });
 
-const isScratchImport = (value: unknown): value is ScratchImport => {
-    const {title, token} = (value ?? {}) as Partial<Record<string, unknown>>;
-    return typeof title === 'string' && typeof token === 'string' && token !== '';
+const readImport = (value: unknown): ScratchImport | null => {
+    const {title, token, author, instructions, credits} = (value ?? {}) as Partial<Record<string, unknown>>;
+    if (typeof title !== 'string' || typeof token !== 'string' || token === '') return null;
+    return {
+        title,
+        token,
+        author: readUsername(author),
+        instructions: readText(instructions),
+        credits: readText(credits)
+    };
 };
 
 const askRelay = async (id: string, request: typeof fetch): Promise<ScratchImport | ImportProblem> => {
@@ -52,8 +61,7 @@ const askRelay = async (id: string, request: typeof fetch): Promise<ScratchImpor
             const reason = await response.text();
             return isImportRefusal(reason) ? reason : 'unreachable';
         }
-        const found: unknown = await response.json();
-        return isScratchImport(found) ? found : 'unreachable';
+        return readImport(await response.json()) ?? 'unreachable';
     } catch {
         return 'unreachable';
     } finally {

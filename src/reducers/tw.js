@@ -12,6 +12,7 @@ const CLEAR_COMPILE_ERRORS = 'tw/CLEAR_COMPILE_ERRORS';
 const SET_FILE_HANDLE = 'tw/SET_FILE_HANDLE';
 const SET_USERNAME_INVALID = 'tw/SET_USERNAME_INVALID';
 const SET_HAS_CLOUD_VARIABLES = 'tw/SET_HAS_CLOUD_VARIABLES';
+const SET_SCRATCH_DETAILS = 'tw/SET_SCRATCH_DETAILS';
 const SET_CLOUD_HOST = 'tw/SET_CLOUD_HOST';
 const SET_CLOUD_UNREACHABLE = 'tw/SET_CLOUD_UNREACHABLE';
 const SET_PLATFORM_MISMATCH_DETAILS = 'tw/SET_PLATFORM_MISMATCH_DETAILS';
@@ -44,7 +45,8 @@ export const initialState = {
         platform: null,
         callback: null
     },
-    projectError: null
+    projectError: null,
+    scratchDetails: null
 };
 
 const reducer = function (state, action) {
@@ -104,6 +106,10 @@ const reducer = function (state, action) {
     case SET_USERNAME_INVALID:
         return Object.assign({}, state, {
             usernameInvalid: action.usernameInvalid
+        });
+    case SET_SCRATCH_DETAILS:
+        return Object.assign({}, state, {
+            scratchDetails: action.details
         });
     case SET_HAS_CLOUD_VARIABLES:
         return Object.assign({}, state, {
@@ -223,6 +229,19 @@ const setUsernameInvalid = function (usernameInvalid) {
     };
 };
 
+const setScratchDetails = function (details) {
+    return {
+        type: SET_SCRATCH_DETAILS,
+        details: details
+    };
+};
+
+const scratchDetailsOf = function (state) {
+    const {projectState, tw} = state.scratchGui;
+    const details = tw.scratchDetails;
+    return details && details.projectId === projectState.projectId ? details : null;
+};
+
 const setHasCloudVariables = function (hasCloudVariables) {
     return {
         type: SET_HAS_CLOUD_VARIABLES,
@@ -276,6 +295,8 @@ export {
     setFileHandle,
     setUsernameInvalid,
     setHasCloudVariables,
+    setScratchDetails,
+    scratchDetailsOf,
     setCloudHost,
     setCloudUnreachable,
     setPlatformMismatchDetails,

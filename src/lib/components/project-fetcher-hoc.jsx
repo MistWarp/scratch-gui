@@ -26,6 +26,7 @@ import {
     BLOCKS_TAB_INDEX
 } from '../../reducers/editor-tab.js';
 import {openSimpleDialog} from '../../reducers/modals.js';
+import {setScratchDetails} from '../../reducers/tw.js';
 
 import log from '../utils/log.js';
 import storage from '../persistence/storage.js';
@@ -427,12 +428,17 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                 const untitled = scratchOrigin ? this.props.intl.formatMessage(defaultProjectTitleMessage) : null;
                 openedFrom = String(projectId) === String(defaultProjectId) ? 'unsaved' : `project:${projectId}`;
                 assetPromise = findScratchProject(String(projectId))
-                    .then(async ({title, token}) => {
+                    .then(async ({token, ...scratch}) => {
                         storage.setProjectToken(token);
                         const asset = await storage.load(
                             storage.AssetType.Project, projectId, storage.DataFormat.JSON
                         );
-                        return asset && {data: asset.data, title: title || untitled};
+                        const hasDetails = scratch.author || scratch.instructions || scratch.credits;
+                        return asset && {
+                            data: asset.data,
+                            title: scratch.title || untitled,
+                            scratchDetails: hasDetails ? {...scratch, projectId: String(projectId)} : null
+                        };
                     });
             }
 
@@ -475,6 +481,9 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                         fetchInitiatedLoad = true;
                         if (projectAsset.title) {
                             this.props.onSetProjectTitle(projectAsset.title);
+                        }
+                        if (projectAsset.scratchDetails) {
+                            this.props.onSetScratchDetails(projectAsset.scratchDetails);
                         }
                         rememberScratchOrigin(scratchOrigin);
                         projectSession(this.props.vm).openedFrom = openedFrom;
@@ -529,6 +538,7 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                 onError: onErrorProp,
                 onFetchedProjectData: onFetchedProjectDataProp,
                 onProjectUnchanged,
+                onSetScratchDetails,
                 onShowProjectSwitchError,
                 projectHost,
                 projectId,
@@ -564,6 +574,7 @@ const ProjectFetcherHOC = function (WrappedComponent) {
         onProjectUnchanged: PropTypes.func,
         onAbortProjectSwitch: PropTypes.func,
         onSetProjectTitle: PropTypes.func,
+        onSetScratchDetails: PropTypes.func,
         onShowProjectSwitchError: PropTypes.func,
         projectHost: PropTypes.string,
         projectToken: PropTypes.string,
@@ -600,7 +611,8 @@ const ProjectFetcherHOC = function (WrappedComponent) {
             dispatch(onFetchedProjectData(projectData, loadingState)),
         setProjectId: projectId => dispatch(setProjectId(projectId)),
         onProjectUnchanged: () => dispatch(setProjectUnchanged()),
-        onSetProjectTitle: title => dispatch(setProjectTitle(title))
+        onSetProjectTitle: title => dispatch(setProjectTitle(title)),
+        onSetScratchDetails: details => dispatch(setScratchDetails(details))
     });
     // Allow incoming props to override redux-provided props. Used to mock in tests.
     const mergeProps = (stateProps, dispatchProps, ownProps) => Object.assign(

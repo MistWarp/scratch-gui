@@ -22,8 +22,23 @@ describe('importing a Scratch project', () => {
 
     test('asks the relay for the title and token', async () => {
         const fetch = answering(found());
-        expect(await lookUpScratchProject('123', {fetch})).toEqual({title: 'Cat', token: '1_a'});
+        expect(await lookUpScratchProject('123', {fetch})).toEqual({
+            title: 'Cat', token: '1_a', author: '', instructions: '', credits: ''
+        });
         expect(fetch.mock.calls[0]?.[0]).toBe('https://relay.mistwarp.org/v1/scratch/123');
+    });
+
+    test('passes on who made the project and what they wrote', async () => {
+        const details = {author: 'someone', instructions: 'Press space', credits: 'Thanks'};
+        const fetch = answering(Response.json({title: 'Cat', token: '1_a', ...details}));
+        expect(await lookUpScratchProject('123', {fetch})).toEqual({title: 'Cat', token: '1_a', ...details});
+    });
+
+    test('limits the text and drops an odd author name', async () => {
+        const odd = {author: '../evil', instructions: 'a'.repeat(9000), credits: {html: 'x'}};
+        const fetch = answering(Response.json({title: 'Cat', token: '1_a', ...odd}));
+        const {author, credits, instructions} = await lookUpScratchProject('123', {fetch});
+        expect({author, credits, length: instructions.length}).toEqual({author: '', credits: '', length: 5000});
     });
 
     test('counts a page inside another website as an embed', async () => {

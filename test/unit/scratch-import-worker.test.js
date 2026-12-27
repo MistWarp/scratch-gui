@@ -110,6 +110,7 @@ describe('looking up a Scratch project', () => {
     const realFetch = global.fetch;
     const realCaches = global.caches;
     const token = `${Math.floor(Date.now() / 1000) + 300}_abc123`;
+    const details = {author: 'someone', instructions: 'Press space', credits: 'Thanks'};
     let sent;
     let scratch;
     let kept;
@@ -153,7 +154,15 @@ describe('looking up a Scratch project', () => {
         desk = deskWith();
         withinLimit = true;
         limited = [];
-        scratch = () => Response.json({title: 'Cat', project_token: token, author: {username: 'someone'}});
+        scratch = () => Response.json({
+            title: 'Cat',
+            project_token: token,
+            author: {id: 5, username: 'someone', profile: {bio: 'private'}},
+            instructions: 'Press space',
+            description: 'Thanks',
+            remix: {},
+            stats: {views: 1}
+        });
         global.fetch = (url, init) => {
             sent.push({url, ...init});
             return Promise.resolve().then(scratch);
@@ -189,12 +198,26 @@ describe('looking up a Scratch project', () => {
         return {status: response.status, text: await response.text(), headers: response.headers};
     };
 
-    test('returns only the title and token, to the editor alone', async () => {
+    test('returns only the token and what the project page shows, to the editor alone', async () => {
         const {status, text, headers} = await ask('123');
         expect(status).toBe(200);
-        expect(JSON.parse(text)).toEqual({title: 'Cat', token});
+        expect(JSON.parse(text)).toEqual({title: 'Cat', token, ...details});
         expect(headers.get('access-control-allow-origin')).toBe(EDITOR);
         expect(headers.get('cache-control')).toBe('no-store');
+    });
+
+    test('limits the text and refuses an odd author name', async () => {
+        scratch = () => Response.json({
+            title: 'T'.repeat(300),
+            project_token: token,
+            author: {username: '<b>someone</b>'},
+            instructions: 'a'.repeat(9000),
+            description: {html: 'x'}
+        });
+        const found = JSON.parse((await ask('123')).text);
+        expect(found.title).toHaveLength(200);
+        expect(found.instructions).toHaveLength(5000);
+        expect(found).toMatchObject({author: '', credits: ''});
     });
 
     test('sends Scratch the project ID and nothing about the person', async () => {
@@ -245,7 +268,7 @@ describe('looking up a Scratch project', () => {
 
     test('asks Scratch once for the same project', async () => {
         await ask('123');
-        expect(JSON.parse((await ask('123')).text)).toEqual({title: 'Cat', token});
+        expect(JSON.parse((await ask('123')).text)).toEqual({title: 'Cat', token, ...details});
         now += 1000;
         await ask('124');
         expect(sent.map(({url}) => url.split('/').pop())).toEqual(['123', '124']);
@@ -330,7 +353,7 @@ describe('looking up a Scratch project', () => {
             await ask('123');
             anotherPlace();
             now += 60 * 1000;
-            expect(JSON.parse((await ask('123', {address: 'b'})).text)).toEqual({title: 'Cat', token});
+            expect(JSON.parse((await ask('123', {address: 'b'})).text)).toEqual({title: 'Cat', token, ...details});
             expect(kept.get(`${RELAY}/v1/scratch/123`).headers.get('cache-control')).toMatch(/^public, max-age=(?:209|210)$/);
             expect(sent).toHaveLength(1);
             expect(store.read(Math.floor(now / DAY))).toBe(1);

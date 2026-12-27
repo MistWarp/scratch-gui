@@ -1,4 +1,11 @@
-import {EMBED_MARK, IMPORT_PATH, IMPORT_REFUSALS, isScratchId} from '../../../src/modules/scratch-import/protocol';
+import {
+    EMBED_MARK,
+    IMPORT_PATH,
+    IMPORT_REFUSALS,
+    isScratchId,
+    readText,
+    readUsername
+} from '../../../src/modules/scratch-import/protocol';
 import {dayOf} from './ledger.js';
 
 const SCRATCH_API = 'https://api.scratch.mit.edu/projects/';
@@ -99,8 +106,13 @@ export const askScratch = async (id, onRefused) => {
     }
     const project = JSON.parse(await readLimited(response));
     if (!project || !TOKEN.test(project.project_token)) return {refusal: 'missing'};
-    const title = typeof project.title === 'string' ? project.title.slice(0, MAX_TITLE) : '';
-    return {title, token: project.project_token};
+    return {
+        title: readText(project.title, MAX_TITLE),
+        token: project.project_token,
+        author: readUsername(project.author?.username),
+        instructions: readText(project.instructions),
+        credits: readText(project.description)
+    };
 };
 
 const keptUntil = (found, now) => {
@@ -207,8 +219,8 @@ export const importProject = async (request, url, env, {desk, address}) => {
     const id = url.pathname.slice(IMPORT_PATH.length);
     if (!isScratchId(id)) return refuse('target');
     const kind = url.searchParams.get(EMBED_MARK[0]) === EMBED_MARK[1] ? 'embed' : 'import';
-    const answer = ({refusal, title, token}) => (
-        refusal ? refuse(refusal) : Response.json({title, token}, {headers})
+    const answer = ({refusal, title, token, author, instructions, credits}) => (
+        refusal ? refuse(refusal) : Response.json({title, token, author, instructions, credits}, {headers})
     );
     const cacheKey = `${url.origin}${IMPORT_PATH}${id}`;
     try {

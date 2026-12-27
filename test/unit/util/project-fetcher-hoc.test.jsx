@@ -450,7 +450,9 @@ describe('ProjectFetcherHOC', () => {
         });
         const open = async (id, {isEmbedded = false} = {}) => {
             const vm = withLoadProjectInterceptors({loadProject: jest.fn(), quit: jest.fn()});
-            const props = {onFetchedProjectData: jest.fn(), onSetProjectTitle: jest.fn()};
+            const props = {
+                onFetchedProjectData: jest.fn(), onSetProjectTitle: jest.fn(), onSetScratchDetails: jest.fn()
+            };
             const instance = mountFetcher({...props, store: page(isEmbedded), vm});
             await instance.fetchProject(id, LoadingState.FETCHING_WITH_ID);
             const handoff = takeLoadHandoff(vm);
@@ -501,6 +503,14 @@ describe('ProjectFetcherHOC', () => {
             expect(error).toBe(refusal);
             expect(onFetchedProjectData).not.toHaveBeenCalled();
             expect(storage.load).not.toHaveBeenCalled();
+        });
+
+        test('keeps who made the project and what they wrote, but never the token', async () => {
+            const details = {title: 'Cat', author: 'someone', instructions: 'Press space', credits: 'Thanks'};
+            lookUpScratchProject.mockResolvedValue({...details, token: '1_a'});
+            expect((await open('123')).onSetScratchDetails).toHaveBeenCalledWith({...details, projectId: '123'});
+            lookUpScratchProject.mockResolvedValue({title: 'Cat', author: '', token: '1_a'});
+            expect((await open('123')).onSetScratchDetails).not.toHaveBeenCalled();
         });
 
         test('plays a Scratch project in an embed', async () => {

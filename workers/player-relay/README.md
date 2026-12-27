@@ -9,7 +9,7 @@ The player only uses the relay when the Pages variable `PLAYER_RELAY_URL` is set
 | `GET /v1/pass?project=<id>` | Issues a pass that lasts 24 hours. |
 | `/v1/r/<pass>/https/<host>/<path>` | Makes one request. |
 | `/v1/r/<pass>/wss/<host>/<path>` | Opens a WebSocket. |
-| `GET /v1/scratch/<id>` | Gets the title and download token of a shared Scratch project, so MistWarp can play or import it. |
+| `GET /v1/scratch/<id>` | Gets the title, author, instructions, credits and download token of a shared Scratch project, so MistWarp can play or import it. |
 
 ## Limits
 
