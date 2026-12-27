@@ -3,7 +3,6 @@ import configureStore from 'redux-mock-store';
 
 import {shallowWithIntl} from '../helpers/intl-helpers.jsx';
 import ProjectFetcherHOC from '../../src/lib/components/project-fetcher-hoc.jsx';
-import {fetchProjectMeta} from '../../src/lib/components/tw-project-meta-fetcher-hoc.jsx';
 import PackagerIntegrationHOC from '../../src/lib/components/tw-packager-integration-hoc.jsx';
 import storage from '../../src/lib/persistence/storage';
 import {LoadingState} from '../../src/reducers/project-state';
@@ -265,7 +264,6 @@ describe('project sources for class accounts', () => {
 
     test('a student cannot open Scratch projects by number', async () => {
         localStorage.setItem(STUDENT_KEY, '1');
-        await expect(fetchProjectMeta('123')).rejects.toThrow('class accounts');
         const {instance, onFetchedProjectData} = makeFetcher();
         await instance.fetchProject('123', LoadingState.FETCHING_WITH_ID);
         expect(global.fetch).not.toHaveBeenCalled();

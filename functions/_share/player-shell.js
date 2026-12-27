@@ -1,6 +1,6 @@
-const PLAYER_FEATURES = 'autoplay; clipboard-write; fullscreen; gamepad';
+import {EMBED_MARK, IMPORT_PATH, SHELL_PARAM, SHELL_QUESTION} from '../../src/modules/scratch-import/protocol';
 
-export const SHELL_PARAM = 'mw_framed';
+const PLAYER_FEATURES = 'autoplay; clipboard-write; fullscreen; gamepad';
 
 export const needsShell = request => {
     const url = new URL(request.url);
@@ -10,7 +10,7 @@ export const needsShell = request => {
     return destination === 'document' || request.headers.get('Sec-Fetch-Site') !== 'same-origin';
 };
 
-const page = sandbox => `<!DOCTYPE html>
+const page = (relay, sandbox) => `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -28,12 +28,37 @@ const page = sandbox => `<!DOCTYPE html>
         url.searchParams.set('${SHELL_PARAM}', '1');
         return url.href;
     };
+    var scratchProject = /^#(\\d+)/.exec(location.hash);
+    var lookup = null;
+    var lookUp = function () {
+        if (!scratchProject) return Promise.resolve({ok: false, text: 'target'});
+        if (!lookup) {
+            lookup = fetch('${relay}${IMPORT_PATH}' + scratchProject[1] + '?${EMBED_MARK.join('=')}')
+                .then(function (response) {
+                    return response.text().then(function (text) {
+                        return {ok: response.ok, text: text};
+                    });
+                })
+                .catch(function () {
+                    return {ok: false, text: ''};
+                })
+                .finally(function () {
+                    lookup = null;
+                });
+        }
+        return lookup;
+    };
     player.title = 'MistWarp project';
     player.allow = '${PLAYER_FEATURES}';
     player.setAttribute('sandbox', '${sandbox}');
     player.src = address();
     window.addEventListener('message', function (event) {
         if (event.source === player.contentWindow) {
+            if (event.data && event.data.type === '${SHELL_QUESTION}') {
+                var reply = event.ports[0];
+                if (reply) lookUp().then(reply.postMessage.bind(reply));
+                return;
+            }
             if (window.parent !== window) window.parent.postMessage(event.data, '*', event.ports);
         } else if (event.source === window.parent) {
             player.contentWindow.postMessage(event.data, '*', event.ports);
@@ -54,11 +79,12 @@ const page = sandbox => `<!DOCTYPE html>
 </body>
 </html>`;
 
-export const shellResponse = (origin, sandbox) => new Response(page(sandbox), {
+export const shellResponse = (origin, relay, sandbox) => new Response(page(relay, sandbox), {
     headers: {
         'Cache-Control': 'no-store',
         'Content-Security-Policy': `default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; ` +
-            `img-src ${origin}/favicon.ico; frame-src ${origin}/embed; form-action 'none'; base-uri 'none'`,
+            `connect-src ${relay}${IMPORT_PATH}; img-src ${origin}/favicon.ico; frame-src ${origin}/embed; ` +
+            `form-action 'none'; base-uri 'none'`,
         'Content-Type': 'text/html; charset=utf-8',
         'Referrer-Policy': 'strict-origin-when-cross-origin',
         'X-Content-Type-Options': 'nosniff'

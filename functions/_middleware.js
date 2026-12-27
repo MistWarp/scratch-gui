@@ -582,7 +582,7 @@ const unconditional = request => {
 const lockedEmbedResponse = async (request, next, env) => {
     const {origin} = new URL(request.url);
     const relay = relayUrl(env);
-    if (relay && needsShell(request)) return shellResponse(origin, LOCKED_SANDBOX);
+    if (relay && needsShell(request)) return shellResponse(origin, relay, LOCKED_SANDBOX);
     const classAccount = isClassAccount(request);
     const served = await (classAccount || relay ? next(unconditional(request)) : next());
     const response = lockedPage(served);

@@ -16,10 +16,13 @@ const [, DEPLOYED_ORIGINS] = fs.readFileSync(
 
 const memoryStore = () => {
     const days = new Map();
+    const embeds = new Map();
     let until = 0;
     return {
         read: day => days.get(day) || 0,
         write: (day, total) => days.set(day, total),
+        readEmbeds: day => embeds.get(day) || 0,
+        writeEmbeds: (day, total) => embeds.set(day, total),
         pausedUntil: () => until,
         pauseUntil: next => {
             until = next;
@@ -28,7 +31,7 @@ const memoryStore = () => {
 };
 
 describe('the import allowance', () => {
-    const limits = {perDay: 100, perAddress: 50, perSecond: 2};
+    const limits = {perDay: 100, embedsPerDay: 60, perAddress: 50, perSecond: 2};
     const allowanceWith = (changes, store = memoryStore()) => new ImportAllowance(store, {...limits, ...changes});
 
     test('spaces out imports that arrive together, then says it is busy', () => {
@@ -73,10 +76,41 @@ describe('the import allowance', () => {
     });
 });
 
-describe('importing a Scratch project', () => {
+describe('the allowance for embeds', () => {
+    const allowanceWith = (changes, store = memoryStore()) => new ImportAllowance(
+        store, {perDay: 100, embedsPerDay: 60, perAddress: 50, perSecond: 2, ...changes}
+    );
+
+    test('runs out before the shared one, and stays out when memory is lost', () => {
+        const store = memoryStore();
+        const allowance = allowanceWith({embedsPerDay: 1}, store);
+        expect(allowance.take({now: NOW, address: 'a', kind: 'embed'})).toEqual({wait: 0});
+        expect(allowance.take({now: NOW + 1000, address: 'b', kind: 'embed'})).toEqual({refusal: 'spent'});
+        expect(allowance.take({now: NOW + 1000, address: 'b', kind: 'import'})).toEqual({wait: 0});
+        const restarted = allowanceWith({embedsPerDay: 1}, store);
+        expect(restarted.take({now: NOW + 2000, address: 'c', kind: 'embed'})).toEqual({refusal: 'spent'});
+        expect(restarted.take({now: NOW + DAY, address: 'c', kind: 'embed'})).toEqual({wait: 0});
+    });
+
+    test('counts toward the shared daily limit', () => {
+        const allowance = allowanceWith({perDay: 1});
+        allowance.take({now: NOW, address: 'a', kind: 'embed'});
+        expect(allowance.take({now: NOW + 1000, address: 'b'})).toEqual({refusal: 'spent'});
+    });
+
+    test('leaves room in the queue and in the address limit for other lookups', () => {
+        const allowance = allowanceWith({perAddress: 6});
+        const embeds = Array.from({length: 9}, () => allowance.take({now: NOW, address: 'a', kind: 'embed'}));
+        expect(embeds.filter(({refusal}) => refusal === 'busy')).toHaveLength(3);
+        expect(allowance.take({now: NOW, address: 'a'})).toEqual({wait: 3000});
+    });
+});
+
+describe('looking up a Scratch project', () => {
     const realFetch = global.fetch;
     const realCaches = global.caches;
     const token = `${Math.floor(Date.now() / 1000) + 300}_abc123`;
+    const details = {author: 'someone', instructions: 'Press space', credits: 'Thanks'};
     let sent;
     let scratch;
     let kept;
@@ -85,9 +119,10 @@ describe('importing a Scratch project', () => {
     let now;
     let sleepers;
     let withinLimit;
+    let limited;
 
     const deskWith = limits => new ImportDesk(
-        new ImportAllowance(store, {perDay: 1000, perAddress: 100, perSecond: 2, ...limits}),
+        new ImportAllowance(store, {perDay: 1000, embedsPerDay: 1000, perAddress: 100, perSecond: 2, ...limits}),
         {
             clock: () => now,
             wait: milliseconds => new Promise(resolve => {
@@ -118,7 +153,16 @@ describe('importing a Scratch project', () => {
         store = memoryStore();
         desk = deskWith();
         withinLimit = true;
-        scratch = () => Response.json({title: 'Cat', project_token: token, author: {username: 'someone'}});
+        limited = [];
+        scratch = () => Response.json({
+            title: 'Cat',
+            project_token: token,
+            author: {id: 5, username: 'someone', profile: {bio: 'private'}},
+            instructions: 'Press space',
+            description: 'Thanks',
+            remix: {},
+            stats: {views: 1}
+        });
         global.fetch = (url, init) => {
             sent.push({url, ...init});
             return Promise.resolve().then(scratch);
@@ -142,7 +186,10 @@ describe('importing a Scratch project', () => {
         const response = await importProject(request, url, {
             SCRATCH_IMPORTS: 'true',
             IMPORT_ORIGINS: DEPLOYED_ORIGINS,
-            IMPORTS_PER_ADDRESS: {limit: () => Promise.resolve({success: withinLimit})},
+            IMPORTS_PER_ADDRESS: {limit: ({key}) => {
+                limited.push(key);
+                return Promise.resolve({success: withinLimit});
+            }},
             ...env
         }, {
             address,
@@ -151,12 +198,26 @@ describe('importing a Scratch project', () => {
         return {status: response.status, text: await response.text(), headers: response.headers};
     };
 
-    test('returns only the title and token, to the editor alone', async () => {
+    test('returns only the token and what the project page shows, to the editor alone', async () => {
         const {status, text, headers} = await ask('123');
         expect(status).toBe(200);
-        expect(JSON.parse(text)).toEqual({title: 'Cat', token});
+        expect(JSON.parse(text)).toEqual({title: 'Cat', token, ...details});
         expect(headers.get('access-control-allow-origin')).toBe(EDITOR);
         expect(headers.get('cache-control')).toBe('no-store');
+    });
+
+    test('limits the text and refuses an odd author name', async () => {
+        scratch = () => Response.json({
+            title: 'T'.repeat(300),
+            project_token: token,
+            author: {username: '<b>someone</b>'},
+            instructions: 'a'.repeat(9000),
+            description: {html: 'x'}
+        });
+        const found = JSON.parse((await ask('123')).text);
+        expect(found.title).toHaveLength(200);
+        expect(found.instructions).toHaveLength(5000);
+        expect(found).toMatchObject({author: '', credits: ''});
     });
 
     test('sends Scratch the project ID and nothing about the person', async () => {
@@ -207,7 +268,7 @@ describe('importing a Scratch project', () => {
 
     test('asks Scratch once for the same project', async () => {
         await ask('123');
-        expect(JSON.parse((await ask('123')).text)).toEqual({title: 'Cat', token});
+        expect(JSON.parse((await ask('123')).text)).toEqual({title: 'Cat', token, ...details});
         now += 1000;
         await ask('124');
         expect(sent.map(({url}) => url.split('/').pop())).toEqual(['123', '124']);
@@ -221,14 +282,30 @@ describe('importing a Scratch project', () => {
         expect((await ask('123')).status).toBe(200);
     });
 
-    test('lets one address hold only three places in the queue', async () => {
-        const mine = ['1', '2', '3', '4', '5'].map(id => ask(id, {address: 'a'}));
+    test('lets one address hold only five places in the queue', async () => {
+        const mine = ['1', '2', '3', '4', '5', '8', '9'].map(id => ask(id, {address: 'a'}));
         await settle();
         const other = ask('6', {address: 'b'});
-        await passTime(3000);
+        await passTime(4000);
         expect((await Promise.all(mine)).filter(({text}) => text === 'busy')).toHaveLength(2);
         expect((await other).status).toBe(200);
         expect((await ask('7', {address: 'a'})).status).toBe(200);
+    });
+
+    test('lets a class behind one address open thirty different projects', async () => {
+        const {lookUpScratchProject} = jest.requireActual('../../src/modules/scratch-import');
+        const viaRelay = async address => {
+            const {status, text} = await ask(address.split('/').pop());
+            return new Response(text, {status});
+        };
+        const wait = milliseconds => new Promise(resolve => {
+            sleepers.push({at: now + milliseconds, resolve});
+        });
+        const pupils = Array.from({length: 30}, (_, index) => lookUpScratchProject(`${index + 1}`, {fetch: viaRelay, wait}));
+        await settle();
+        await passTime(50000);
+        expect((await Promise.all(pupils)).every(({title}) => title === 'Cat')).toBe(true);
+        expect(sent).toHaveLength(30);
     });
 
     test('has at most five lookups unanswered when Scratch is slow', async () => {
@@ -266,6 +343,89 @@ describe('importing a Scratch project', () => {
         scratch = () => Response.json({title: 'Cat', project_token: old});
         expect((await ask('123')).status).toBe(200);
         expect(kept.size).toBe(0);
+    });
+
+    const anotherPlace = () => kept.clear();
+
+    test('answers other Cloudflare locations without another lookup, until the token is about to expire', async () => {
+        now = NOW;
+        jest.spyOn(Date, 'now').mockImplementation(() => now);
+        const fresh = `${(NOW / 1000) + 300}_abc`;
+        scratch = () => Response.json({title: 'Cat', project_token: fresh});
+        try {
+            await ask('123');
+            anotherPlace();
+            now += 60 * 1000;
+            expect(JSON.parse((await ask('123', {address: 'b'})).text)).toMatchObject({title: 'Cat', token: fresh});
+            expect(kept.get(`${RELAY}/v1/scratch/123`).headers.get('cache-control')).toBe('public, max-age=210');
+            expect(sent).toHaveLength(1);
+            expect(store.read(Math.floor(now / DAY))).toBe(1);
+            now += 212 * 1000;
+            await ask('123');
+            expect(sent).toHaveLength(2);
+        } finally {
+            Date.now.mockRestore();
+        }
+    });
+
+    test('goes by the time in the token, up to 270 seconds', async () => {
+        const seconds = Math.floor(now / 1000);
+        for (const [id, life, keptFor] of [['1', 100, 70], ['2', 90000, 270]]) {
+            scratch = () => Response.json({title: 'Cat', project_token: `${seconds + life}_abc`});
+            await ask(id);
+            now += 1000;
+            const {until} = await kept.get(`${RELAY}/v1/scratch/${id}`).json();
+            expect(Math.abs(until - now - (keptFor * 1000))).toBeLessThan(2000);
+        }
+    });
+
+    test('never repeats a cached token that is about to expire', async () => {
+        const stale = {title: 'Old', token: '1_old', until: Date.now() - 1};
+        kept.set(`${RELAY}/v1/scratch/123`, Response.json(stale));
+        expect(JSON.parse((await ask('123')).text).title).toBe('Cat');
+        kept.set(`${RELAY}/v1/scratch/124`, Response.json({title: 'Old', token: '1_old'}));
+        now += 1000;
+        expect(JSON.parse((await ask('124')).text).title).toBe('Cat');
+    });
+
+    test('forgets answers once they are too old', async () => {
+        scratch = () => Response.json({title: 'Cat', project_token: `${Math.floor(now / 1000) + 300}_abc`});
+        await ask('1');
+        now += 271 * 1000;
+        await ask('2');
+        expect([...desk.answers.keys()]).toEqual(['2']);
+        store.pauseUntil(now + DAY);
+        now += 271 * 1000;
+        expect((await ask('3')).text).toBe('scratch');
+        expect(desk.answers.size).toBe(0);
+    });
+
+    test('counts an embed apart from the same person\'s other lookups', async () => {
+        desk = deskWith({embedsPerDay: 0});
+        expect(await ask('123?for=embed')).toMatchObject({status: 503, text: 'spent'});
+        expect((await ask('123')).status).toBe(200);
+        expect((await ask('123?for=embed')).status).toBe(200);
+        expect(sent).toHaveLength(1);
+        expect(limited).toEqual(['embed:tag', 'import:tag']);
+        expect((await ask('123?for=embed', {origin: 'null'})).status).toBe(403);
+    });
+
+    test('keeps lookups free for people when embeds are waiting on Scratch', async () => {
+        const replies = [];
+        scratch = () => new Promise(resolve => {
+            replies.push(() => resolve(Response.json({title: 'Cat', project_token: token})));
+        });
+        const embeds = Array.from({length: 5}, (_, index) => ask(`${index + 1}?for=embed`, {address: `a${index}`}));
+        await settle();
+        await passTime(3000);
+        expect(sent).toHaveLength(3);
+        const person = ask('9');
+        await settle();
+        await passTime(3000);
+        expect(sent).toHaveLength(4);
+        replies.forEach(reply => reply());
+        expect((await person).status).toBe(200);
+        expect((await Promise.all(embeds)).filter(({status}) => status === 429)).toHaveLength(2);
     });
 
     test('says when a project is missing or unshared', async () => {
