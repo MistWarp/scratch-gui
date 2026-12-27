@@ -6,22 +6,22 @@ export const EMBED_STORAGE_SEED_LIMIT = 58000;
 
 export const storedSize = (name, value) => seedSize({[name]: value});
 
-const savedSizes = (store, prefix) => {
+const savedSizes = prefix => {
     const sizes = new Map();
-    for (const key of store.keys()) {
+    for (const key of local.keys()) {
         if (!key.startsWith(prefix)) continue;
         const name = key.slice(prefix.length);
-        sizes.set(name, storedSize(name, store.readString(key) || ''));
+        sizes.set(name, storedSize(name, local.readString(key) || ''));
     }
     return sizes;
 };
 
-export const createProjectStorage = (projectId, {limit = EMBED_STORAGE_SEED_LIMIT, store = local} = {}) => {
+export const createProjectStorage = projectId => {
     const prefix = `${EMBED_STORAGE_PREFIX}${projectId}:`;
     let sizes;
     let total;
     const refresh = () => {
-        sizes = savedSizes(store, prefix);
+        sizes = savedSizes(prefix);
         total = [...sizes.values()].reduce((sum, size) => sum + size, 0);
     };
     refresh();
@@ -31,22 +31,21 @@ export const createProjectStorage = (projectId, {limit = EMBED_STORAGE_SEED_LIMI
     };
     return {
         refresh,
-        read: () => [...sizes.keys()].map(name => [name, store.readString(prefix + name) || '']),
         set (name, value) {
             const size = storedSize(name, value);
             const next = total - (sizes.get(name) || 0) + size;
-            if (next > limit && next > total) return false;
-            if (!store.writeString(prefix + name, value)) return false;
+            if (next > EMBED_STORAGE_SEED_LIMIT && next > total) return false;
+            if (!local.writeString(prefix + name, value)) return false;
             sizes.set(name, size);
             total = next;
             return true;
         },
         remove (name) {
-            store.remove(prefix + name);
+            local.remove(prefix + name);
             forget(name);
         },
         clear () {
-            for (const name of savedSizes(store, prefix).keys()) store.remove(prefix + name);
+            for (const name of savedSizes(prefix).keys()) local.remove(prefix + name);
             sizes.clear();
             total = 0;
         }

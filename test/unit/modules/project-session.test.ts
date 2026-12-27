@@ -13,7 +13,9 @@ describe('projectSession', () => {
             requireExplicitPush: false,
             approvedRemotes: new Set(),
             historyHydration: null,
-            openedFrom: null
+            openedFrom: null,
+            isReplacedByFile: false,
+            unsavedData: null
         });
     });
 
@@ -53,7 +55,9 @@ describe('detachProjectSession', () => {
             requireExplicitPush: true,
             approvedRemotes: new Set(),
             historyHydration: null,
-            openedFrom: null
+            openedFrom: null,
+            isReplacedByFile: false,
+            unsavedData: null
         });
         expect(session.approvedRemotes).not.toBe(remotes);
     });

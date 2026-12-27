@@ -71,7 +71,6 @@ import RestorePointAPI from '../api/restore-points';
 import {isStudentSession} from '../rotur/student-flag.js';
 import {isGalleryExtensionUrl} from '../trusted-extension.js';
 import {withHistoryWorkspace} from '../../modules/project-history';
-import {hashString} from 'scratch-vm/src/serialization/fractch-context';
 import {projectSession, setLoadHandoff, takeLoadHandoff} from '../../modules/project-session';
 
 const isGallerySampleUrl = url => typeof url === 'string' && (
@@ -145,6 +144,9 @@ const clearProjectSourceOnForeignLoads = vm => {
         if (foreign && !(options && options.mwSameProject)) projectSession(vm).openedFrom = null;
         return Promise.resolve(next()).then(result => {
             if (fetched) rememberSavedCloudServer(projectCloudServer(vm));
+            if (fetched || (foreign && !(options && options.mwSameProject))) {
+                Object.assign(projectSession(vm), {isReplacedByFile: false, unsavedData: null});
+            }
             if (foreign) {
                 clearProjectSourceFromUrl();
                 rememberScratchOrigin(null);
@@ -371,7 +373,7 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                     loadPlatformProject(id, source);
             } else if (cloneUrl) {
                 sourceProvidesHistory = true;
-                openedFrom = `clone:${hashString(cloneUrl)}`;
+                openedFrom = `clone:${cloneUrl}`;
                 assetPromise = withHistoryWorkspace(async () => {
                     if (fetchGeneration !== this.fetchGeneration) return null;
                     rememberPlatformProject(null);
@@ -390,7 +392,7 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                     projectUrl = `https://${projectUrl}`;
                 }
                 const jsonUrl = projectUrl;
-                openedFrom = `link:${hashString(jsonUrl)}`;
+                openedFrom = `link:${jsonUrl}`;
                 assetPromise = (hasBridge() ? bridgeFetch(jsonUrl) : fetchArrayBuffer(jsonUrl))
                     .then(async buffer => {
                         if (!(await isMwpArchive(buffer))) return {data: buffer};

@@ -55,7 +55,6 @@ const buildSparseSb3 = async (files, platformId) => {
     return zipProjectFiles(files, name => name === 'project.json' || missingSet.has(name));
 };
 
-const SAME_PROJECT = 'same-project';
 const PLATFORM_ID_KEY = 'mw:mistwarp-current-project';
 const SCRATCH_ORIGIN_KEY = 'mw:mistwarp-scratch-origin';
 
@@ -70,9 +69,9 @@ const getRememberedPlatformProjectState = () => {
     }
 };
 
-const announceProject = isSameProject => window.dispatchEvent(new CustomEvent('mw:platform-project-changed', {
-    detail: isSameProject ? SAME_PROJECT : null
-}));
+const announceProject = (isSameProject, previousId = null) => window.dispatchEvent(new CustomEvent(
+    'mw:platform-project-changed', {detail: isSameProject ? {previousId} : null}
+));
 
 const rememberPlatformProject = (project, {isSameProject = false, resetSaveBase = false} = {}) => {
     try {
@@ -109,7 +108,7 @@ const rememberPlatformProject = (project, {isSameProject = false, resetSaveBase 
             return;
         }
         if (previous !== session.readString(PLATFORM_ID_KEY)) {
-            announceProject(isSameProject);
+            announceProject(isSameProject, previousProject && previousProject.id);
         }
     } catch (e) {
         // ignore
@@ -124,10 +123,11 @@ const rememberSavedCloudServer = cloudServer => {
 const snapshotPlatformProject = () => session.readString(PLATFORM_ID_KEY);
 
 const restorePlatformProject = (snapshot, {isSameProject = false} = {}) => {
+    const previousId = getRememberedPlatformProjectState()?.id;
     const restored = snapshot === null ?
         session.remove(PLATFORM_ID_KEY) :
         session.writeString(PLATFORM_ID_KEY, snapshot);
-    if (restored) announceProject(isSameProject);
+    if (restored) announceProject(isSameProject, previousId);
 };
 
 const getRememberedPlatformProject = () => {
@@ -472,6 +472,10 @@ const publishWorkspace = async ({
         };
         rememberPlatformProject(platformProject, {resetSaveBase: true});
         projectSession(vm).pendingDiskOverwrite = false;
+        if (projectSession(vm).isReplacedByFile) {
+            projectSession(vm).isReplacedByFile = false;
+            announceProject(true);
+        }
         syncLocal = localHistoryComplete && !mwp.shallow && platformProject.gitHead === mwp.manifest.head &&
             (!mwp.manifest.branch || platformProject.gitBranch === mwp.manifest.branch);
         if (syncLocal) {
@@ -591,7 +595,6 @@ const publishToMistWarp = options => withProjectOperation(options.vm, async () =
 });
 
 export {
-    SAME_PROJECT,
     snapshotPlatformProject,
     restorePlatformProject,
     publishToMistWarp,

@@ -310,7 +310,9 @@ const SBFileUploaderHOC = function (WrappedComponent) {
                     adoptImportedProjectHistory(this.props.vm, importedManifest, platform);
                 }
                 // Only an explicit save may publish the imported code/history.
-                projectSession(this.props.vm).pendingDiskOverwrite = Boolean(platform);
+                Object.assign(projectSession(this.props.vm), {
+                    isReplacedByFile: Boolean(platform), pendingDiskOverwrite: Boolean(platform), unsavedData: null
+                });
                 this.props.onSetFileHandle(this.pendingFileHandle || null);
                 if (filename) this.props.onSetProjectTitle(this.getProjectTitleFromFilename(filename));
                 loadingSuccess = true;

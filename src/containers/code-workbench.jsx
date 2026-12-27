@@ -98,6 +98,7 @@ import {
     uploadSounds,
     uploadSprites
 } from '../lib/asset-upload.js';
+import {hashString} from 'scratch-vm/src/serialization/fractch-context';
 import {LOCKED_PROJECT} from '../lib/code-mode/code-drafts.js';
 import {lockedGuest} from '../lib/locked-editor.js';
 import {getRememberedPlatformProjectState} from '../lib/community/publish.js';
@@ -1205,7 +1206,10 @@ class CodeWorkbench extends React.Component {
         if (lockedGuest()) return LOCKED_PROJECT;
         const platformProject = getRememberedPlatformProjectState();
         if (platformProject && platformProject.id) return `platform:${platformProject.id}`;
-        return projectSession(this.props.vm).openedFrom;
+        const {openedFrom} = projectSession(this.props.vm);
+        return openedFrom && openedFrom.replace(
+            /^(clone|link):(.*)$/s, (_, kind, address) => `${kind}:${hashString(address)}`
+        );
     }
     restoreTiles ({reloaded = false} = {}) {
         const {collaborating, projectReady, vm} = this.props;

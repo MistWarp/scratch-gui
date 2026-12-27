@@ -426,8 +426,8 @@ describe('ProjectFetcherHOC', () => {
         expect((await open('?token=abc', '123')).openedFrom).toBe('project:123');
         const one = await open('?project_url=https://example.com/one.sb3');
         const two = await open('?project_url=https://example.com/two.sb3');
-        expect(one.openedFrom).toMatch(/^link:[0-9a-f]+$/);
-        expect(two.openedFrom).not.toBe(one.openedFrom);
+        expect(one.openedFrom).toBe('link:https://example.com/one.sb3');
+        expect(two.openedFrom).toBe('link:https://example.com/two.sb3');
         const starter = await open(`?starter=${STARTERS[0].id}`);
         expect(starter.openedFrom).toBe(`starter:${STARTERS[0].id}`);
         await starter.vm.loadProject('fetched');

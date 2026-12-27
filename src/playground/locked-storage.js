@@ -4,12 +4,14 @@ import {createMemoryCookies, createMemoryStorage, memoryDatabases} from '../modu
 import {keepProjectDatabases} from '../modules/project-data';
 import {local} from '../modules/storage';
 
+const DRAFTS_DATABASE = 'mw-code-drafts';
 const EDITOR_DATABASES = ['TW_AutoSave', 'TW_Backpack', 'TW_RestorePoints'];
 
 const settings = guestSettings();
 const dataListeners = new Set();
 let link = null;
 let isRestoring = false;
+let flushDatabases = () => Promise.resolve();
 
 const warn = message => console.warn(message);
 
@@ -49,18 +51,22 @@ const restoreEntries = async () => {
     isRestoring = false;
 };
 
+export const flushKeptData = () => flushDatabases();
+
 export const installDatabases = async () => {
     const library = await import('fake-indexeddb');
     for (const [name, value] of Object.entries(memoryDatabases(library))) define(name, value);
     try {
         await restoreEntries();
-        const {saveNow} = await keepProjectDatabases({
+        const {flush, saveNow} = await keepProjectDatabases({
             factory: library.default,
             databaseClass: library.IDBDatabase,
+            eager: [DRAFTS_DATABASE],
             ignored: EDITOR_DATABASES,
             page: {send: message => link.send('data', message), subscribe},
             warn
         });
+        flushDatabases = flush;
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'hidden') saveNow();
         });

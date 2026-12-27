@@ -13,6 +13,8 @@ interface WorkspaceState {
     approvedRemotes: Set<string>;
     historyHydration: HistoryHydration | null;
     openedFrom: string | null;
+    isReplacedByFile: boolean;
+    unsavedData: object | null;
 }
 
 export type ProjectSession = WorkspaceState;
@@ -22,7 +24,9 @@ const newSession = (): ProjectSession => ({
     requireExplicitPush: false,
     approvedRemotes: new Set(),
     historyHydration: null,
-    openedFrom: null
+    openedFrom: null,
+    isReplacedByFile: false,
+    unsavedData: null
 });
 
 const detachedWorkspace = (): WorkspaceState => ({
@@ -30,7 +34,9 @@ const detachedWorkspace = (): WorkspaceState => ({
     requireExplicitPush: true,
     approvedRemotes: new Set(),
     historyHydration: null,
-    openedFrom: null
+    openedFrom: null,
+    isReplacedByFile: false,
+    unsavedData: null
 });
 
 const sessions = new WeakMap<object, ProjectSession>();

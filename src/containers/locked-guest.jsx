@@ -5,6 +5,7 @@ import {connect} from 'react-redux';
 import SettingsStore from '../addons/settings-store-singleton';
 import {subscribe as subscribeExtensions} from '../lib/extension-dev/session.js';
 import {flushBlockly} from '../lib/code-mode/apply-pipeline.js';
+import {flushDraftWrites} from '../lib/code-mode/code-drafts.js';
 import {subscribeTexts, unappliedFileCount} from '../lib/code-mode/text-store.js';
 import {isCodeMode} from '../lib/editor-visibility.js';
 import {LANGUAGE_KEY} from '../lib/utils/detect-locale.js';
@@ -19,6 +20,7 @@ import {captureThumbnailDataUri} from '../lib/community/publish.js';
 import {runShortcut, updateShortcuts} from '../lib/shortcuts/event-router.js';
 import {PROJECT_CODE} from '../modules/extension-access';
 import {local} from '../modules/storage';
+import {flushKeptData} from '../playground/locked-storage.js';
 import {countAllProblems} from '../reducers/extension-dev.js';
 import {selectLocale} from '../reducers/locales.js';
 import {closeSettingsModal} from '../reducers/modals.js';
@@ -29,11 +31,17 @@ import {setTheme} from '../reducers/theme.js';
 import {setUsername} from '../reducers/tw.js';
 
 const PICTURE_WAIT = 2000;
+const SAVE_WAIT = 3000;
 
 const takePicture = vm => Promise.race([
     captureThumbnailDataUri(vm).catch(() => null),
     new Promise(resolve => setTimeout(resolve, PICTURE_WAIT, null))
 ]);
+
+const saveKeptData = () => Promise.race([
+    flushDraftWrites().then(flushKeptData),
+    new Promise(resolve => setTimeout(resolve, SAVE_WAIT))
+]).catch(error => log.error('Could not save the data of this project', error));
 
 const loadExtensions = (vm, urls) => Promise.all(urls.map(async url => {
     const manager = vm.extensionManager;
@@ -74,7 +82,7 @@ const LockedGuest = ({codeMode, dispatch, errors, fullScreen, isShowingProject, 
         vm.on('PROJECT_CHANGED', onChanged);
         guest.onCollect(async () => {
             flushBlockly(vm);
-            const picture = await takePicture(vm);
+            const [picture] = await Promise.all([takePicture(vm), saveKeptData()]);
             return {files: vm.saveProjectSb3DontZip(), picture};
         });
         const stops = [
