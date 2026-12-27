@@ -200,6 +200,7 @@ const pageDefinitions = {
     'embed': ['embed.html', 'embed', 'embed.jsx'],
     'addon-settings': ['addons.html', 'simple', 'addon-settings.jsx'],
     'credits': ['credits.html', 'simple', 'credits/credits.jsx'],
+    'extension-preview': ['extension-preview.html', 'index', 'extension-preview.jsx'],
     'account-frame': ['account-frame.html', 'simple', 'account-frame.jsx']
 };
 

@@ -1,18 +1,20 @@
 /* eslint-disable max-len */
 import React, {useCallback, useEffect, useState} from 'react';
-import {
-    AppWindow, Blocks, Boxes, Camera, Clipboard, Code2, ExternalLink, FileCode2, Heart, MapPin, MessageSquare,
-    MonitorUp, Plus, Save, ScanSearch, Upload, Usb, Wifi
-} from 'lucide-react';
-import {Link, useParams} from 'react-router-dom';
+import {Blocks, Boxes, CalendarDays, ExternalLink, Heart, Plus, Upload} from 'lucide-react';
+import {Link, useNavigate, useParams} from 'react-router-dom';
 import api, {editorUrl} from '../api';
-import {formatBytes, formatDate} from '../format.js';
+import {PERMISSIONS, knownPermissions} from '../extension-permissions.js';
+import {formatDate} from '../format.js';
 import {useCommunityIntl} from '../i18n.jsx';
 import setPageMeta from '../page-meta.js';
 import {useUser} from '../UserContext.jsx';
 import Avatar from '../components/Avatar.jsx';
 import SectionNav from '../components/SectionNav.jsx';
-import {ExtensionImage} from '../components/extensions/ExtensionCard.jsx';
+import ExtensionBanner from '../components/extensions/ExtensionBanner.jsx';
+import ExtensionOwnerMenu from '../components/extensions/ExtensionOwnerMenu.jsx';
+import ExtensionProjects from '../components/extensions/ExtensionProjects.jsx';
+import ExtensionVersions from '../components/extensions/ExtensionVersions.jsx';
+import TryExtension from '../components/extensions/TryExtension.jsx';
 import Button from '../components/ui/Button.jsx';
 import Notice from '../components/ui/Notice.jsx';
 import PageHeader from '../components/ui/PageHeader.jsx';
@@ -20,36 +22,16 @@ import SectionHeading from '../components/ui/SectionHeading.jsx';
 import StatusMessage from '../components/ui/StatusMessage.jsx';
 import styles from './Extension.module.css';
 
-const PERMISSIONS = {
-    'network': {icon: Wifi, label: 'Connects to other websites'},
-    'runs-code': {icon: Code2, label: 'Runs code it creates while the project plays'},
-    'browser-storage': {icon: Save, label: 'Saves data in your browser'},
-    'page': {icon: AppWindow, label: 'Changes the page around the project'},
-    'clipboard': {icon: Clipboard, label: 'Uses the clipboard'},
-    'location': {icon: MapPin, label: 'Asks where you are'},
-    'camera-or-microphone': {icon: Camera, label: 'Asks for the camera or microphone'},
-    'screen': {icon: MonitorUp, label: 'Asks to record the screen'},
-    'devices': {icon: Usb, label: 'Connects to devices'},
-    'editor-internals': {icon: Blocks, label: 'Works directly with the editor and project'},
-    'messaging': {icon: MessageSquare, label: 'Sends messages to other windows'},
-    'hidden-global-access': {icon: ScanSearch, label: 'Looks up browser features by name while it runs'}
-};
-
-const VERSION_STATES = {
-    queued: 'Waiting to be checked',
-    reviewing: 'Being checked',
-    denied: 'Not published',
-    withdrawn: 'Withdrawn'
-};
-
 const Extension = () => {
-    const {text: communityText} = useCommunityIntl();
+    const {rich: communityRich, text: communityText} = useCommunityIntl();
     const {id} = useParams();
+    const navigate = useNavigate();
     const {user, login} = useUser();
     const [details, setDetails] = useState(null);
     const [error, setError] = useState('');
     const [voting, setVoting] = useState(false);
-    const [voteError, setVoteError] = useState('');
+    const [actionError, setActionError] = useState('');
+    const [trying, setTrying] = useState('');
 
     const load = useCallback(() => {
         setError('');
@@ -57,6 +39,7 @@ const Extension = () => {
     }, [id]);
     useEffect(() => {
         setDetails(null);
+        setTrying('');
         load();
     }, [load, user && user.username]);
 
@@ -71,12 +54,12 @@ const Extension = () => {
             return;
         }
         setVoting(true);
-        setVoteError('');
+        setActionError('');
         try {
             const {votes, voted} = await api.voteExtension(id, !extension.voted);
             setDetails(current => ({...current, extension: {...current.extension, votes, voted}}));
         } catch (requestError) {
-            setVoteError(requestError.message);
+            setActionError(requestError.message);
         }
         setVoting(false);
     };
@@ -92,8 +75,26 @@ const Extension = () => {
         );
     }
 
+    if (extension.status === 'deleted') {
+        return (
+            <main className={styles.page}>
+                <SectionNav active="extensions" />
+                <StatusMessage>
+                    {communityText('{name} was deleted by its author. Projects that use it keep working.', {name: extension.name})}
+                </StatusMessage>
+            </main>
+        );
+    }
+
     const isAuthor = Boolean(user && user.username.toLowerCase() === extension.author.toLowerCase());
-    const permissions = extension.permissions.filter(name => PERMISSIONS[name]);
+    const permissions = knownPermissions(extension.permissions);
+    const published = details.versions.filter(({status}) => status === 'published');
+    const version = published.some(entry => entry.version === trying) ? trying : published[0] && published[0].version;
+    const change = changes => setDetails(current => ({...current, extension: {...current.extension, ...changes}}));
+    const tryVersion = chosen => {
+        setTrying(chosen);
+        document.getElementById('try').scrollIntoView({behavior: 'smooth', block: 'start'});
+    };
     return (
         <main className={styles.page}>
             <SectionNav active="extensions" />
@@ -101,14 +102,55 @@ const Extension = () => {
                 compact
                 backTo="/extensions"
                 backLabel={communityText('All extensions')}
+                details={(
+                    <ul className={styles.stats}>
+                        <li>
+                            <Avatar size={24} username={extension.author} />
+                            <Link className={styles.author} to={`/users/${encodeURIComponent(extension.author)}`}>
+                                {extension.author}
+                            </Link>
+                        </li>
+                        <li>
+                            <Heart aria-hidden="true" size={16} />
+                            {communityText('{count, plural, one {# vote} other {# votes}}', {count: extension.votes})}
+                        </li>
+                        <li>
+                            <Boxes aria-hidden="true" size={16} />
+                            {communityText('{count, plural, one {Used by # project} other {Used by # projects}}', {count: extension.projects})}
+                        </li>
+                        {extension.updated ? (
+                            <li>
+                                <CalendarDays aria-hidden="true" size={16} />
+                                {communityText('Updated {date}', {date: formatDate(extension.updated)})}
+                            </li>
+                        ) : null}
+                    </ul>
+                )}
+                lead={extension.description}
+                media={(
+                    <ExtensionBanner
+                        extension={extension}
+                        isAuthor={isAuthor}
+                        onChange={change}
+                        onError={setActionError}
+                    />
+                )}
                 title={extension.name}
                 actions={(
                     <>
                         {isAuthor ? (
-                            <Button as={Link} to={`/extensions?tab=publish&update=${encodeURIComponent(id)}`}>
-                                <Upload aria-hidden="true" size={16} />
-                                {communityText('New version')}
-                            </Button>
+                            <>
+                                <ExtensionOwnerMenu
+                                    extension={extension}
+                                    onChange={change}
+                                    onDeleted={() => navigate('/extensions?tab=mine')}
+                                    onError={setActionError}
+                                />
+                                <Button as={Link} to={`/extensions?tab=publish&update=${encodeURIComponent(id)}`}>
+                                    <Upload aria-hidden="true" size={16} />
+                                    {communityText('New version')}
+                                </Button>
+                            </>
                         ) : (
                             <Button
                                 aria-pressed={extension.voted}
@@ -129,92 +171,79 @@ const Extension = () => {
                     </>
                 )}
             />
-            {voteError ? <Notice variant="error">{voteError}</Notice> : null}
-            <div className={styles.layout}>
-                <div className={styles.main}>
-                    <div className={styles.image}><ExtensionImage extension={extension} /></div>
-                    <p className={styles.description}>{extension.description}</p>
-                    {extension.summary && extension.summary !== extension.description ? (
-                        <section>
-                            <SectionHeading title={communityText('What it does')} />
-                            <p className={styles.summary}>{extension.summary}</p>
-                        </section>
-                    ) : null}
-                    <section>
-                        <SectionHeading count={details.versions.length} title={communityText('Versions')} />
-                        <ol className={styles.versions}>
-                            {details.versions.map(version => (
-                                <li key={`${version.version}-${version.created}`}>
-                                    <div className={styles.versionLine}>
-                                        <strong>{version.version}</strong>
-                                        <span>{formatDate(version.decided || version.created)}</span>
-                                        {VERSION_STATES[version.status] ?
-                                            <span>{communityText(VERSION_STATES[version.status])}</span> : null}
-                                        {version.url ? (
-                                            <a href={version.url} rel="noreferrer" target="_blank">
-                                                <FileCode2 aria-hidden="true" size={14} />
-                                                {communityText('Code ({size})', {size: formatBytes(version.bytes)})}
-                                            </a>
-                                        ) : null}
-                                    </div>
-                                    {version.reason ? <p className={styles.reason}>{version.reason}</p> : null}
-                                    {version.notes ? <p>{version.notes}</p> : null}
-                                </li>
-                            ))}
-                        </ol>
-                    </section>
-                </div>
-                <aside className={styles.side}>
-                    <Link className={styles.author} to={`/users/${encodeURIComponent(extension.author)}`}>
-                        <Avatar size={32} username={extension.author} />
-                        <span>{extension.author}</span>
-                    </Link>
-                    <ul className={styles.facts}>
-                        <li>
-                            <Heart aria-hidden="true" size={16} />
-                            {communityText('{count, plural, one {# vote} other {# votes}}', {count: extension.votes})}
-                        </li>
-                        <li>
-                            <Boxes aria-hidden="true" size={16} />
-                            {communityText('{count, plural, one {Used by # project} other {Used by # projects}}', {count: extension.projects})}
-                        </li>
-                        <li>
-                            <Blocks aria-hidden="true" size={16} />
-                            <code>{extension.blockId}</code>
-                        </li>
-                        {extension.homepage ? (
-                            <li>
-                                <ExternalLink aria-hidden="true" size={16} />
-                                <a href={extension.homepage} rel="noreferrer nofollow" target="_blank">
-                                    {communityText('Source')}
-                                </a>
-                            </li>
+            {isAuthor && extension.status === 'unlisted' ? (
+                <Notice variant="info">
+                    {communityText('Hidden from the store. Projects that use it keep working.')}
+                </Notice>
+            ) : null}
+            {actionError ? <Notice variant="error">{actionError}</Notice> : null}
+            <div className={styles.sections}>
+                {version ? (
+                    <TryExtension
+                        name={extension.name}
+                        version={version}
+                        versions={published}
+                        onVersionChange={setTrying}
+                    />
+                ) : null}
+                <div className={styles.layout}>
+                    <div className={styles.main}>
+                        {extension.summary && extension.summary !== extension.description ? (
+                            <section>
+                                <SectionHeading title={communityText('What it does')} />
+                                <p className={styles.summary}>{extension.summary}</p>
+                            </section>
                         ) : null}
-                    </ul>
-                    {permissions.length ? (
-                        <section>
-                            <SectionHeading as="h3" title={communityText('What it can use')} />
-                            <ul className={styles.facts}>
-                                {permissions.map(name => {
-                                    const {icon: Icon, label} = PERMISSIONS[name];
-                                    return (
-                                        <li key={name}>
-                                            <Icon aria-hidden="true" size={16} />
-                                            {communityText(label)}
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                        </section>
-                    ) : null}
-                    {extension.tags.length ? (
-                        <p className={styles.tags}>
-                            {extension.tags.map(tag => (
-                                <Link key={tag} to={`/extensions?q=${encodeURIComponent(tag)}`}>{`#${tag}`}</Link>
-                            ))}
-                        </p>
-                    ) : null}
-                </aside>
+                        <ExtensionVersions
+                            current={extension.version}
+                            trying={version}
+                            extensionId={id}
+                            versions={isAuthor ? details.versions : published}
+                            onRemoved={isAuthor ? load : null}
+                            onTry={tryVersion}
+                        />
+                    </div>
+                    <aside className={styles.side}>
+                        <ul className={styles.facts}>
+                            <li>
+                                <Blocks aria-hidden="true" size={16} />
+                                <span>{communityRich('Extension ID {id}', {id: <code>{extension.blockId}</code>})}</span>
+                            </li>
+                            {extension.homepage ? (
+                                <li>
+                                    <ExternalLink aria-hidden="true" size={16} />
+                                    <a href={extension.homepage} rel="noreferrer nofollow" target="_blank">
+                                        {communityText('Source')}
+                                    </a>
+                                </li>
+                            ) : null}
+                        </ul>
+                        {permissions.length ? (
+                            <section>
+                                <SectionHeading as="h3" title={communityText('What it can use')} />
+                                <ul className={styles.facts}>
+                                    {permissions.map(name => {
+                                        const {icon: Icon, label} = PERMISSIONS[name];
+                                        return (
+                                            <li key={name}>
+                                                <Icon aria-hidden="true" size={16} />
+                                                {communityText(label)}
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            </section>
+                        ) : null}
+                        {extension.tags.length ? (
+                            <p className={styles.tags}>
+                                {extension.tags.map(tag => (
+                                    <Link key={tag} to={`/extensions?q=${encodeURIComponent(tag)}`}>{`#${tag}`}</Link>
+                                ))}
+                            </p>
+                        ) : null}
+                    </aside>
+                </div>
+                <ExtensionProjects id={id} />
             </div>
         </main>
     );

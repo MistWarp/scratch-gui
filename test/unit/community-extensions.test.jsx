@@ -8,16 +8,30 @@ import ExtensionForm from '../../src/community/components/extensions/ExtensionFo
 import MyExtensions, {stateOf} from '../../src/community/components/extensions/MyExtensions.jsx';
 import Extension from '../../src/community/pages/Extension.jsx';
 
+jest.mock('../../src/community/components/extensions/TryExtension.jsx', () => {
+    const FakeWorkspace = ({version}) => <div id="try">{`Trying ${version}`}</div>;
+    return FakeWorkspace;
+});
+jest.mock('../../src/community/components/extensions/banner-file.js', () => ({
+    BANNER_TYPES: 'image/png',
+    readBanner: jest.fn(file => (file.name === 'broken.png' ? Promise.reject(new Error('No')) : Promise.resolve(file)))
+}));
+
 let mockUser = null;
 jest.mock('../../src/community/UserContext.jsx', () => ({useUser: () => ({user: mockUser, login: jest.fn()})}));
 jest.mock('../../src/community/api', () => ({
     __esModule: true,
     default: {
+        deleteExtension: jest.fn(),
         extension: jest.fn(),
+        extensionProjects: jest.fn(),
         myExtensions: jest.fn(),
+        removeExtensionVersion: jest.fn(),
+        setExtensionBanner: jest.fn(),
         setExtensionListed: jest.fn(),
         submitExtension: jest.fn(),
         submitExtensionVersion: jest.fn(),
+        updateExtension: jest.fn(),
         voteExtension: jest.fn()
     },
     editorUrl: ({extension}) => `/editor?extension=${encodeURIComponent(extension)}`,
@@ -59,6 +73,7 @@ beforeEach(() => {
     mockUser = null;
     jest.clearAllMocks();
     api.extension.mockResolvedValue({extension: CLOCK, versions: VERSIONS, own: false});
+    api.extensionProjects.mockResolvedValue({projects: []});
     api.myExtensions.mockResolvedValue({extensions: [], submissions: {limit: 5, left: 3, resets: 0}});
 });
 
@@ -70,7 +85,7 @@ const openPage = async () => {
                 element={<Extension />}
             />
         </Routes>, '/extensions/clock'
-    ));
+    ), {attachTo: document.body.appendChild(document.createElement('div'))});
     await settle(wrapper);
     return wrapper;
 };
@@ -108,27 +123,111 @@ describe('own extensions', () => {
         expect(stateOf({status: 'published', newest: {status: 'published'}})).toBe('published');
     });
 
-    test('shows the reason for a denial and withdraws one that was never published', async () => {
-        api.myExtensions.mockResolvedValue({extensions: [{
-            ...CLOCK, status: 'pending', version: '', newest: {status: 'denied', version: '1.0', reason: 'It sends tokens away.'}
-        }]});
-        api.setExtensionListed.mockResolvedValue({});
-        const wrapper = mount(router(<MyExtensions />));
+    const pressMenu = async (wrapper, label) => {
+        wrapper.find('button[aria-haspopup="menu"]').simulate('click');
         await settle(wrapper);
+        const item = [...document.querySelectorAll('[role="menuitem"]')].find(({textContent}) => textContent === label);
+        await act(async () => item.click());
+        await settle(wrapper);
+    };
+    const dialog = () => document.querySelector('[role="dialog"]');
+    const mine = async extension => {
+        api.myExtensions.mockResolvedValue({extensions: [extension]});
+        const wrapper = mount(router(<MyExtensions />), {attachTo: document.body.appendChild(document.createElement('div'))});
+        await settle(wrapper);
+        return wrapper;
+    };
+
+    test('shows the reason for a denial, and deletes after asking', async () => {
+        api.deleteExtension.mockResolvedValue({ok: true, projects: 0});
+        const wrapper = await mine({
+            ...CLOCK, projects: 2, newest: {status: 'denied', version: '1.1', reason: 'It sends tokens away.'}
+        });
         expect(wrapper.text()).toContain('It sends tokens away.');
-        wrapper.find('button').simulate('click');
+        await pressMenu(wrapper, 'Delete');
+        expect(api.deleteExtension).not.toHaveBeenCalled();
+        expect(dialog().textContent).toContain('2 projects use it');
+        const confirm = [...dialog().querySelectorAll('button')].pop();
+        await act(async () => confirm.click());
         await settle(wrapper);
-        expect(api.setExtensionListed.mock.calls[0][0]).toBe('clock');
-        expect(api.setExtensionListed.mock.calls[0][1]).toBeFalsy();
+        expect(api.deleteExtension).toHaveBeenCalledWith('clock');
+        expect(wrapper.text()).toContain('You haven\'t published an extension yet');
+        wrapper.unmount();
+    });
+
+    test('hides one from the store and shows what happened', async () => {
+        api.setExtensionListed.mockResolvedValue({status: 'unlisted'});
+        const wrapper = await mine({...CLOCK, newest: {status: 'published', version: '1.0'}});
+        await pressMenu(wrapper, 'Hide from the store');
+        expect(api.setExtensionListed).toHaveBeenCalledWith('clock', false);
+        expect(wrapper.text()).toContain('Hidden from the store');
+        wrapper.unmount();
+    });
+
+    test('edits the details without a new version', async () => {
+        api.updateExtension.mockResolvedValue({extension: {...CLOCK, description: 'New words here'}});
+        const wrapper = await mine({...CLOCK, newest: {status: 'published', version: '1.0'}});
+        await pressMenu(wrapper, 'Edit details');
+        const form = dialog().querySelector('form');
+        await act(async () => form.dispatchEvent(new Event('submit', {bubbles: true, cancelable: true})));
+        await settle(wrapper);
+        expect(api.updateExtension).toHaveBeenCalledWith('clock', {
+            description: 'Tells the time.', homepage: '', tags: ['time']
+        });
+        expect(dialog()).toBe(null);
+        wrapper.unmount();
+    });
+});
+
+describe('versions', () => {
+    const TWO = [
+        {...VERSIONS[0], version: '2.0', bytes: 300, permissions: ['network'], notes: 'Second', url: `${URL_1}?2`, created: 2},
+        {...VERSIONS[0], version: '1.5', status: 'retired', created: 1.5},
+        {...VERSIONS[0], permissions: ['clipboard']}
+    ];
+
+    test('say what changed, and can be tried one by one', async () => {
+        api.extension.mockResolvedValue({extension: {...CLOCK, version: '2.0'}, versions: TWO, own: false});
+        Element.prototype.scrollIntoView = jest.fn();
+        const wrapper = await openPage();
+        const text = wrapper.text();
+        expect(text).toContain('Trying 2.0');
+        expect(text).toContain('Can now: Connects to other websites');
+        expect(text).toContain('No longer: Uses the clipboard');
+        expect(text).toContain('(+200 B)');
+        expect(text).not.toContain('1.5');
+        expect(text).not.toContain('Take back');
+        wrapper.find('button').filterWhere(node => node.text() === 'Try')
+            .simulate('click');
+        await settle(wrapper);
+        expect(wrapper.text()).toContain('Trying 1.0');
+    });
+
+    test('authors take one back, but never the last', async () => {
+        mockUser = {username: 'ada'};
+        api.extension.mockResolvedValue({extension: {...CLOCK, version: '2.0'}, versions: TWO, own: true});
+        const wrapper = await openPage();
+        expect(wrapper.text()).toContain('Taken back');
+        expect(wrapper.find('button').filterWhere(node => node.text() === 'Take back')).toHaveLength(2);
+        api.extension.mockResolvedValue({extension: CLOCK, versions: VERSIONS, own: true});
+        const single = await openPage();
+        expect(single.find('button').filterWhere(node => node.text() === 'Take back')).toHaveLength(0);
+    });
+
+    test('a deleted extension says so', async () => {
+        api.extension.mockResolvedValue({extension: {...CLOCK, status: 'deleted'}, versions: VERSIONS, own: false});
+        const wrapper = await openPage();
+        expect(wrapper.text()).toContain('Clock was deleted by its author');
     });
 });
 
 describe('sending an extension', () => {
     const chooseFile = async wrapper => {
         const source = 'class A { getInfo() { return {id: "clock", name: "Clock"}; } }';
-        wrapper.find('input[type="file"]').simulate('change', {
-            target: {files: [{name: 'clock.js', size: source.length, text: () => Promise.resolve(source)}]}
-        });
+        wrapper.find('input[type="file"]').at(0)
+            .simulate('change', {
+                target: {files: [{name: 'clock.js', size: source.length, text: () => Promise.resolve(source)}]}
+            });
         await settle(wrapper);
     };
 
@@ -162,6 +261,30 @@ describe('sending an extension', () => {
         await settle(wrapper);
         expect(api.submitExtensionVersion.mock.calls[0]).toMatchObject(['clock', {version: '1.1'}]);
         expect(wrapper.text()).toContain('still being reviewed');
+    });
+
+    test('sends the banner after the extension, and says when only the banner failed', async () => {
+        const onSent = jest.fn();
+        api.submitExtension.mockResolvedValue({extension: {id: 'clock-2'}});
+        api.setExtensionBanner.mockRejectedValue(new Error('Too large'));
+        global.URL.createObjectURL = () => 'blob:banner';
+        global.URL.revokeObjectURL = () => {};
+        const wrapper = mount(router(<ExtensionForm onSent={onSent} />));
+        await settle(wrapper);
+        const pick = name => wrapper.find('input[type="file"]').at(1)
+            .simulate('change', {target: {files: [{name}]}});
+        pick('broken.png');
+        await settle(wrapper);
+        expect(wrapper.text()).toContain('That image could not be opened.');
+        pick('banner.png');
+        await settle(wrapper);
+        wrapper.find('input[type="file"]').at(0)
+            .simulate('change', {target: {files: [{name: 'clock.js', size: 9, text: () => Promise.resolve('let a = 1;')}]}});
+        await settle(wrapper);
+        wrapper.find('form').simulate('submit');
+        await settle(wrapper);
+        expect(api.setExtensionBanner).toHaveBeenCalledWith('clock-2', {name: 'banner.png'});
+        expect(onSent).toHaveBeenCalledWith({bannerFailed: true});
     });
 
     test('nothing can be sent once the day is used up', async () => {

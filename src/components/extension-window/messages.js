@@ -40,7 +40,7 @@ export default defineMessages({
     back: {
         id: 'mw.extensionWindow.back',
         defaultMessage: 'All extensions',
-        description: 'Button on a small screen that goes back from one extension to the list'
+        description: 'Button that goes back from one extension to all of them'
     },
     usedHere: {
         id: 'mw.extensionWindow.usedHere',
@@ -121,6 +121,31 @@ export default defineMessages({
         id: 'mw.extensionWindow.noMatches',
         defaultMessage: 'No extensions match "{query}".',
         description: 'Shown when a search finds no extensions'
+    },
+    addNamed: {
+        id: 'mw.extensionWindow.addNamed',
+        defaultMessage: 'Add {name}',
+        description: 'Accessible name of the plus button on an extension card'
+    },
+    results: {
+        id: 'mw.extensionWindow.results',
+        defaultMessage: 'Results',
+        description: 'Heading over the extensions that match a search'
+    },
+    showGrid: {
+        id: 'mw.extensionWindow.showGrid',
+        defaultMessage: 'Show as a grid',
+        description: 'Button that switches the list of extensions to large pictures'
+    },
+    showList: {
+        id: 'mw.extensionWindow.showList',
+        defaultMessage: 'Show as a list',
+        description: 'Button that switches the grid of extensions to a list'
+    },
+    open: {
+        id: 'mw.extensionWindow.open',
+        defaultMessage: 'Open',
+        description: 'Hint next to the Enter key while extensions are shown as a grid'
     },
     add: {
         id: 'mw.extensionWindow.add',
