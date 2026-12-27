@@ -440,7 +440,7 @@ describe('locked editor', () => {
         host.start(handover, {});
         await host.release();
         expect(vm.loadProject).toHaveBeenCalledWith(zipped, {
-            mwSameProject: true, mwPreserveProjectSource: true, skipGitImport: true
+            mwKeepsNewExtensions: true, mwSameProject: true, mwPreserveProjectSource: true, skipGitImport: true
         });
         expect(host.getState()).toMatchObject({phase: 'off', held: true});
     });

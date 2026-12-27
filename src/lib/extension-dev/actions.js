@@ -145,7 +145,7 @@ const describeCreateError = (intl, messages, error) => {
 const createExtensionFromSource = async ({vm, dispatch, intl, messages, source, unsandboxed}) => {
     if (canLockEditor()) {
         await checkSyntax(source);
-        extensionAccess(vm).withhold({url: toDataURL(source)});
+        extensionAccess(vm).withhold({url: toDataURL(source), isNew: true});
         return [];
     }
     const skipsSandbox = unsandboxed || runsUnsandboxed();

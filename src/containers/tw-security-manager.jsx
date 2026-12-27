@@ -216,6 +216,7 @@ class TWSecurityManagerComponent extends React.Component {
         this.modalLocked = false;
         this.projectLoads = 0;
         this.loadsSavedProject = true;
+        this.keepsNewExtensions = false;
         this.leftOutLinks = [];
         this.takesLinks = new Promise(resolve => {
             this.decideLinks = resolve;
@@ -251,7 +252,11 @@ class TWSecurityManagerComponent extends React.Component {
             };
         }
         this.stopWatchingLoads = this.props.vm.addLoadProjectInterceptor?.((input, options, next) => {
-            if (!options?.mwSameProject) this.loadsSavedProject = !options?.mwPreserveProjectSource;
+            this.keepsNewExtensions = Boolean(options?.mwKeepsNewExtensions);
+            if (!options?.mwSameProject) {
+                this.loadsSavedProject = !options?.mwPreserveProjectSource ||
+                    this.isRememberedProject(options.mwSavedProject);
+            }
             return next();
         });
         if (!isLockedPage()) this.props.vm.extensionManager.setProjectCodeAllowed(false);
@@ -384,7 +389,9 @@ class TWSecurityManagerComponent extends React.Component {
             this.loadsSavedProject && !getRememberedPlatformProjectState() &&
             OPEN_TO_LINKS.test(projectSession(this.props.vm).openedFrom || '')
         );
-        extensionAccess(this.props.vm).beginProject(this.projectLoads === 1);
+        extensionAccess(this.props.vm).beginProject(({fromLink, isNew}) => (
+            (fromLink && this.projectLoads === 1) || (this.keepsNewExtensions && Boolean(fromLink || isNew))
+        ));
         if (this.locksHere()) {
             for (const [id] of this.sandboxedExtensions()) this.props.vm.extensionManager.removeExtension(id);
         }
@@ -455,6 +462,10 @@ class TWSecurityManagerComponent extends React.Component {
         const sameCode = url.startsWith('data:') ||
             (this.usesPinnedCopy(url) && !(options && options.pinned === false));
         return sameCode && await isPlatformTrustedExtension(url) ? 'unsandboxed' : 'iframe';
+    }
+
+    isRememberedProject (id) {
+        return Boolean(id) && String(getRememberedPlatformProjectState()?.id) === id;
     }
 
     locksHere () {

@@ -459,6 +459,7 @@ export const createLockedEditorHost = ({
                 latest = await readLatest();
             }
         }
+        const isUnread = !latest;
         if (!latest && state.phase !== 'off') {
             latest = await zip(known);
             passApproval(opened, latest);
@@ -471,7 +472,10 @@ export const createLockedEditorHost = ({
         setHeld(true);
         try {
             await vm.loadProject(latest, {
-                mwSameProject: true, mwPreserveProjectSource: true, skipGitImport: true
+                mwSameProject: true,
+                mwPreserveProjectSource: true,
+                skipGitImport: true,
+                ...(isUnread && {mwKeepsNewExtensions: true})
             });
         } catch (error) {
             if (loadsStarted > loadsBefore + 1) letGo();

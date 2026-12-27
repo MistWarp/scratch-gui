@@ -3,7 +3,7 @@ import {TextEncoder} from 'util';
 import {TWSecurityManagerComponent} from '../../src/containers/tw-security-manager.jsx';
 import {hashExtensionUrl} from '../../src/lib/community/api.js';
 import {rememberPlatformProject} from '../../src/lib/community/publish.js';
-import {extensionAccess} from '../../src/modules/extension-access';
+import {chooseExtension, extensionAccess} from '../../src/modules/extension-access';
 import {projectSession} from '../../src/modules/project-session';
 
 Object.defineProperty(global, 'crypto', {value: webcrypto, configurable: true});
@@ -42,6 +42,7 @@ const install = ({isLoading = false, openedFrom = 'unsaved', loaded = {custom: '
     component.componentDidMount();
     if (!isLoading) component.handleProjectLoading({stage: 'building'});
     return {
+        choose: url => chooseExtension(vm, url, {canLock: true, isTrusted: false}),
         component,
         load: options => interceptor(null, options, () => component.handleProjectLoading({stage: 'building'})),
         manager,
@@ -157,6 +158,27 @@ test('a project that was replaced while it loaded holds nothing back', async () 
     component.handleProjectLoading({stage: 'building'});
     expect(await asked).toBe(false);
     expect(withheld()).toEqual([]);
+});
+
+test('an extension just added is kept when the project returns before the editor read it', async () => {
+    const {choose, load, manager, withheld} = install({loaded: {}});
+    await manager.canLoadExtensionFromProject(CUSTOM, WHOLE);
+    choose(EMBEDDED);
+    load({mwKeepsNewExtensions: true, mwPreserveProjectSource: true, mwSameProject: true});
+    expect(withheld()).toMatchObject([{url: EMBEDDED, isNew: true}]);
+    load({mwPreserveProjectSource: true, mwSameProject: true});
+    expect(withheld()).toEqual([]);
+});
+
+test('a live session on the saved project keeps using its saved copies', async () => {
+    openPlatformProject({id: 'p1', projectJsonUrl: 'https://storage.example/project.json'});
+    const {load, manager, withheld} = install({loaded: {}});
+    load({mwPreserveProjectSource: true, mwSavedProject: 'p2'});
+    await manager.canLoadExtensionFromProject(CUSTOM, WHOLE);
+    expect(withheld()[0].source).toBeUndefined();
+    load({mwPreserveProjectSource: true, mwSavedProject: 'p1'});
+    await manager.canLoadExtensionFromProject(CUSTOM, WHOLE);
+    expect(withheld()[0].source).toContain('/projects/p1/extensions/');
 });
 
 test('the project page keeps the sandbox, and going into the editor moves what ran in it', async () => {

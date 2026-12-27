@@ -6,12 +6,13 @@ export interface WithheldExtension {
     url: string;
     name: string | null;
     fromLink: boolean;
+    isNew?: boolean;
     show?: boolean;
     source?: string;
 }
 
 export interface ExtensionAccess {
-    beginProject: (keepsLinked?: boolean) => void;
+    beginProject: (keeps?: (extension: WithheldExtension) => boolean) => void;
     withhold: (extension: Partial<WithheldExtension> & {url: string}) => void;
     isWithheld: (url: string) => boolean;
     release: (url: string) => void;
@@ -30,10 +31,10 @@ export const createExtensionAccess = (): ExtensionAccess => {
     };
     const isWithheld = (url: string) => entries.some(entry => entry.url === url);
     return {
-        beginProject: (keepsLinked = false) => {
-            update(entries.filter(entry => keepsLinked && entry.fromLink));
+        beginProject: (keeps = () => false) => {
+            update(entries.filter(keeps));
         },
-        withhold: ({url, name = null, fromLink = false, show, source}) => {
+        withhold: ({url, name = null, fromLink = false, isNew, show, source}) => {
             const existing = entries.find(entry => entry.url === url);
             if (existing && (fromLink || !existing.fromLink)) {
                 if (source && !existing.source) {
@@ -41,7 +42,9 @@ export const createExtensionAccess = (): ExtensionAccess => {
                 }
                 return;
             }
-            const added = {url, name, fromLink, ...(show && {show}), ...(source && {source})};
+            const added = {
+                url, name, fromLink, ...(isNew && {isNew}), ...(show && {show}), ...(source && {source})
+            };
             update([...entries.filter(entry => entry !== existing), added]);
         },
         isWithheld,
@@ -83,7 +86,7 @@ export const chooseExtension = (
     const isProjectCode = url === 'patching';
     const name = codeRunningExtension(url);
     if (canLock && (isProjectCode || name || !isTrusted)) {
-        access.withhold({url: isProjectCode ? PROJECT_CODE : url, name});
+        access.withhold({url: isProjectCode ? PROJECT_CODE : url, name, isNew: true});
         return false;
     }
     if (access.isWithheld(isProjectCode ? PROJECT_CODE : url)) {

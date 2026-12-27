@@ -15,7 +15,7 @@ describe('withheld extensions', () => {
         access.withhold({url: 'b', fromLink: true});
         expect(access.withheld().map(({url}) => url)).toEqual(['a', 'b']);
         expect(listener).toHaveBeenCalledTimes(2);
-        access.beginProject(true);
+        access.beginProject(({fromLink}) => fromLink);
         expect(access.withheld().map(({url}) => url)).toEqual(['b']);
         access.release('b');
         expect(access.isWithheld('b')).toBe(false);
