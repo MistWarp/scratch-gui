@@ -29,6 +29,7 @@ import {
 import {
     buildSb3FromFractchTree, projectFilesFromSb3, worktreeAssetPaths, writeProjectToFractchTree
 } from './fractch-tree.js';
+import {getSavedProjectFiles} from '../saved-sounds.js';
 import {metaFromSavedCloud} from '../../modules/cloud-server';
 import {
     KEPT_ROOT_FILES, MAX_MWP_UNCOMPRESSED_BYTES, MWP_COMPACT_VERSION, MWP_FORMAT, MWP_MANIFEST, MWP_VERSION, NO_LIMITS,
@@ -622,6 +623,10 @@ const checkHistoryBeforeSave = async () => {
 };
 
 const createMwp = async options => {
+    if (options?.fromBackup) {
+        await recallHistorySounds(options.vm);
+        options = {...options, sb3Files: getSavedProjectFiles(options.vm)};
+    }
     const canLeaveHistory = Boolean(options?.vm || options?.sb3Files) &&
         !options.remoteHead && !options.replaceHistory;
     if (canLeaveHistory && options.leaveHistory && await isHistoryDamaged()) return packageWithoutHistory(options);

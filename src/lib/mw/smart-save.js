@@ -3,7 +3,7 @@ import {projectSession} from '../../modules/project-session';
 import {withHistoryWorkspace} from '../../modules/project-history';
 import {guardSavedCallback} from './save-guard.js';
 import {isProjectOperationActive, isProjectOperationActiveError, withProjectOperation} from '../project-operation.js';
-import {lockedGuest} from '../locked-editor.js';
+import {isStayedInProjectError, lockedGuest} from '../locked-editor.js';
 import openMistWarpShareWindow from './open-mw-share-window.js';
 import {getRememberedPlatformProjectState, publishToMistWarp} from '../community/publish.js';
 import {request} from '../community/api.js';
@@ -53,16 +53,17 @@ const runSmartSave = async ({vm, title, onSaved}) => {
         setSaveFeedback(vm, 'downloading');
         let blob;
         try {
-            ({blob} = await withProjectOperation(vm, () =>
+            ({blob} = await withProjectOperation(vm, ({fromBackup} = {}) =>
                 withHistoryWorkspace(() => createMwp({
                     vm,
+                    fromBackup,
                     message: 'Save MistWarp project',
                     commitChanges: false,
                     compact: true,
                     savedCloud: savedCloudOf(vm)
-                }))));
+                })), {manualSave: true}));
         } catch (e) {
-            if (isProjectOperationActiveError(e) ||
+            if (isProjectOperationActiveError(e) || isStayedInProjectError(e) ||
                 (e.name === 'AbortError' && e.code === 'history_unavailable')) {
                 // Another operation started first; nothing was attempted.
                 setSaveFeedback(vm, null);
@@ -90,11 +91,13 @@ const runSmartSave = async ({vm, title, onSaved}) => {
     }
 
     try {
-        onSavedIfCurrent(await publishToMistWarp({vm, title: null, updateOnly: true, commitChanges: false}));
+        onSavedIfCurrent(await publishToMistWarp({
+            vm, title: null, updateOnly: true, commitChanges: false, manualSave: true
+        }));
         return true;
     } catch (e) {
         // An autosave or other operation won the race: not a failure to report.
-        if (isProjectOperationActiveError(e)) return false;
+        if (isProjectOperationActiveError(e) || isStayedInProjectError(e)) return false;
         if (e && e.code === 'agreement_required') agreementConfirmed = false;
         openMistWarpShareWindow({
             vm,

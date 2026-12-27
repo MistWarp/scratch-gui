@@ -35,7 +35,7 @@ import {SUGGESTED_TAGS, toggleTag} from '../../modules/project-tags';
 import {AI_USES, toggleAiUse} from '../../modules/ai-disclosure';
 import {projectSession} from '../../modules/project-session';
 import Button from '../button/button.jsx';
-import {projectIdentity, projectZip, refreshProject} from '../../lib/locked-editor.js';
+import {isStayedInProjectError, projectIdentity, refreshProject, zipProjectCopy} from '../../lib/locked-editor.js';
 import log from '../../lib/utils/log.js';
 import styles from './share-window.css';
 
@@ -637,7 +637,7 @@ class ShareWindow extends React.Component {
         const {vm, intl} = this.props;
         await withProjectOperation(vm, () => withHistoryWorkspace(async () => {
             const local = projectSession(vm).historyHydration;
-            let blob = await makePortable(await projectZip(vm));
+            let blob = await makePortable(await zipProjectCopy(vm));
             if (local?.ready && local.projectId === this.initialDestination) {
                 try {
                     blob = await embedRepoIntoSb3Blob(blob, {strict: true});
@@ -646,7 +646,7 @@ class ShareWindow extends React.Component {
                 }
             }
             downloadBlob(projectFilename(this.state.title, 'project', 'sb3'), blob);
-        }));
+        }), {manualSave: true});
     }
     async handleDownloadEdits () {
         if (this.state.downloading) return;
@@ -658,8 +658,11 @@ class ShareWindow extends React.Component {
                 await this.downloadWorkspace();
             }
             this.setState({downloading: false});
-        } catch {
-            this.setState({downloading: false, notice: this.props.intl.formatMessage(messages.downloadFailed)});
+        } catch (error) {
+            this.setState({
+                downloading: false,
+                notice: isStayedInProjectError(error) ? null : this.props.intl.formatMessage(messages.downloadFailed)
+            });
         }
     }
     handleSaveAnyway () {
@@ -736,6 +739,7 @@ class ShareWindow extends React.Component {
             }
             const result = await publishToMistWarp({
                 vm: this.props.vm,
+                manualSave: true,
                 title: isUpdate ? null : this.state.title,
                 changeMessage,
                 commitChanges,
@@ -767,6 +771,10 @@ class ShareWindow extends React.Component {
             onSaved(result);
         } catch (e) {
             this.releasePublish();
+            if (isStayedInProjectError(e)) {
+                this.setState({status: null, phase: null});
+                return;
+            }
             const currentDestination = getRememberedPlatformProjectState()?.id;
             if (e.createdProjectId &&
                 e.createdProjectId === currentDestination &&

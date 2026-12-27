@@ -71,6 +71,30 @@
     text-align: center;
 }
 
+.recovery {
+    position: absolute;
+    z-index: 1;
+    bottom: min(3rem, 10%);
+    left: 50%;
+    transform: translateX(-50%);
+    box-sizing: border-box;
+    width: min(38rem, calc(100% - 2 * $space));
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: calc(2 * $space);
+    padding: calc(2 * $space);
+    background: $ui-modal-background;
+    color: $text-primary;
+    border-radius: $radius;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.recovery .text {
+    flex: 1 1 16rem;
+}
+
 .waiting {
     position: fixed;
     left: 50%;

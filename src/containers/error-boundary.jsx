@@ -6,7 +6,7 @@ import {reportSiteError} from '../lib/error-reporter.js';
 import downloadBlob from '../lib/utils/download-blob.js';
 import {projectFilename} from '../lib/utils/safe-filename.js';
 import {makePortable} from '../lib/saved-sounds.js';
-import {canDownloadProject, projectZip} from '../lib/locked-editor.js';
+import {backupTime, canDownloadProject, projectZip, zipProjectCopy} from '../lib/locked-editor.js';
 
 // The VM usually survives a rendering crash, so the project can still be saved.
 const getRecoverableVm = () => {
@@ -127,7 +127,7 @@ class ErrorBoundary extends React.Component {
         if (!vm || this.state.downloadState === 'saving') return;
         this.setState({downloadState: 'saving'});
         Promise.resolve()
-            .then(() => projectZip(vm))
+            .then(() => (backupTime(vm) === null ? projectZip(vm) : zipProjectCopy(vm)))
             .then(makePortable)
             .then(blob => {
                 // .sb3 rather than .mwp: building a .mwp needs the project history code,
@@ -171,6 +171,7 @@ class ErrorBoundary extends React.Component {
         if (this.state.error) {
             return (
                 <CrashMessageComponent
+                    backupTime={backupTime(getRecoverableVm())}
                     errorMessage={this.formatErrorMessage()}
                     downloadState={this.state.downloadState}
                     onDownloadProject={this.canDownloadProject() ? this.handleDownloadProject : null}

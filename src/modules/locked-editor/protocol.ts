@@ -69,6 +69,7 @@ export interface OpenMessage {
 }
 
 export type HostMessage = OpenMessage |
+    {type: 'ping'} |
     {type: 'run'; command: string; value?: unknown} |
     {type: 'extensions'; extensions: string[]; sources: Record<string, string>} |
     {type: 'setting'; key: string; value: string | null} |
@@ -104,6 +105,7 @@ export type GuestMessage = {type: 'opened'; info?: string} |
     {type: 'metadata'; meta: string} |
     {type: 'failed'; message: string; readingProject?: boolean} |
     {type: 'progress'} |
+    {type: 'pong'} |
     {type: 'changed'} |
     {type: 'pressed'} |
     {type: 'state'; state: GuestState} |
@@ -204,6 +206,7 @@ export const readGuestMessage = (data: unknown): GuestMessage | null => {
         return typeof data.info === 'string' ? {type: 'opened', info: data.info} : {type: 'opened'};
     case 'metadata':
         return typeof data.meta === 'string' && data.meta.length <= 65536 ? {type: 'metadata', meta: data.meta} : null;
+    case 'pong':
     case 'progress':
     case 'changed':
     case 'pressed':

@@ -32,6 +32,21 @@ beforeEach(() => {
     });
 });
 
+test('automatic saves cannot choose a backup and the next manual save must ask', async () => {
+    const editor = lockedEditor(vm);
+    editor.isolate();
+    editor.refresh = jest.fn().mockRejectedValue(new Error('closed'));
+    editor.prepareSave = jest.fn().mockResolvedValue('backup');
+    const save = jest.fn();
+    await expect(withProjectOperation(vm, save)).rejects.toThrow('closed');
+    expect(editor.prepareSave).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
+    await withProjectOperation(vm, save, {manualSave: true});
+    expect(editor.prepareSave).toHaveBeenCalledTimes(1);
+    expect(save).toHaveBeenCalledWith({fromBackup: true});
+    expect(isProjectOperationActive(vm)).toBe(false);
+});
+
 test('backup failure prevents every mutation', async () => {
     const replace = jest.fn();
     RestorePointAPI.createSafetyRestorePoint.mockRejectedValue(new Error('disk full'));

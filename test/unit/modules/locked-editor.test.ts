@@ -27,8 +27,10 @@ class FakePort {
     other: FakePort | null = null;
     onmessage: ((event: {data: unknown}) => void) | null = null;
     private waiting: unknown[] = [];
+    static ignorePing = false;
 
     postMessage (data: unknown) {
+        if (FakePort.ignorePing && (data as {type?: string} | null)?.type === 'ping') return;
         const {other} = this;
         if (!other) return;
         void Promise.resolve().then(() => {
@@ -60,6 +62,7 @@ const makePage = () => {
         addEventListener: (_type: string, listener: Listener) => listeners.add(listener),
         removeEventListener: (_type: string, listener: Listener) => listeners.delete(listener),
         navigator: {},
+        document: Object.assign(new EventTarget(), {hidden: false}),
         dispatch: (event: unknown) => {
             for (const listener of [...listeners]) listener(event);
         }
@@ -168,6 +171,8 @@ describe('locked editor', () => {
     });
 
     afterEach(() => {
+        host.close();
+        FakePort.ignorePing = false;
         globalThis.MessageChannel = original;
     });
 
@@ -597,6 +602,194 @@ describe('locked editor', () => {
             } finally {
                 jest.useRealTimers();
             }
+        });
+
+        test('only missed replies while visible offer recovery, and a late reply keeps the running project', async () => {
+            jest.useFakeTimers();
+            try {
+                const {guest, loading} = await start(projectJson());
+                guest.opened();
+                await loading;
+                const {generation} = host.getState();
+                await jest.advanceTimersByTimeAsync(60000);
+                expect(host.getState().recoveryTime).toBeNull();
+                FakePort.ignorePing = true;
+                await jest.advanceTimersByTimeAsync(9000);
+                outside.document.hidden = true;
+                outside.document.dispatchEvent(new Event('visibilitychange'));
+                await jest.advanceTimersByTimeAsync(180000);
+                expect(host.getState().recoveryTime).toBeNull();
+                outside.document.hidden = false;
+                outside.document.dispatchEvent(new Event('visibilitychange'));
+                await jest.advanceTimersByTimeAsync(9000);
+                expect(host.getState().recoveryTime).toBeNull();
+                await jest.advanceTimersByTimeAsync(60000);
+                expect(host.getState()).toMatchObject({generation, phase: 'open', recoveryTime: expect.any(Number)});
+                guest.changed();
+                await flush();
+                expect(host.getState()).toMatchObject({generation, phase: 'open', recoveryTime: null});
+                host.reopen();
+                expect(host.getState().generation).toBe(generation);
+                host.close();
+                expect(host.getState().recoveryTime).toBeNull();
+            } finally {
+                jest.useRealTimers();
+            }
+        });
+
+        test('a stalled editor can reopen twice using the same saved edits', async () => {
+            jest.useFakeTimers();
+            try {
+                const {guest, loading} = await start(projectJson());
+                guest.opened();
+                await loading;
+                const files = {'project.json': projectJson('recovered')};
+                guest.onCollect(() => Promise.resolve({files, picture: null}));
+                await host.refresh();
+                const time = Date.now();
+                FakePort.ignorePing = true;
+                for (let i = 0; i < 2; i++) {
+                    await jest.advanceTimersByTimeAsync(15000);
+                    expect(host.getState()).toMatchObject({phase: 'open', recoveryTime: time});
+                    host.reopen();
+                    await expect(host.refresh()).rejects.toThrow('not responding');
+                    await expect(host.prepareSave()).rejects.toThrow('not responding');
+                    host.attach(frame);
+                    const reopened = bootGuest();
+                    expect((await reopened.project).project).toBe(zipped);
+                    reopened.opened();
+                    await flush();
+                    expect(host.files()).toEqual(files);
+                    expect(host.getState()).toMatchObject({phase: 'open', recoveryTime: null, reopened: true});
+                }
+                host.close();
+            } finally {
+                jest.useRealTimers();
+            }
+        });
+
+        test('only an explicit save may use an older copy, with a fresh answer each time', async () => {
+            const {guest, loading} = await start(projectJson());
+            guest.opened();
+            await loading;
+            const files = {'project.json': projectJson('last saved')};
+            guest.onCollect(() => Promise.resolve({files, picture: null}));
+            await host.refresh();
+            host.close();
+            const ask = jest.fn(() => Promise.resolve(false));
+            host.onUnreadable(ask);
+            await expect(host.refresh()).rejects.toThrow('not responding');
+            expect(ask).not.toHaveBeenCalled();
+            await expect(host.prepareSave()).rejects.toMatchObject({code: STAYED_IN_PROJECT});
+            expect(ask).toHaveBeenCalledWith(host.copyTime());
+            expect(host.backupsSaved()).toBe(0);
+            ask.mockResolvedValue(true);
+            await expect(host.prepareSave()).resolves.toBe('backup');
+            expect(host.files()).toEqual(files);
+            expect(host.backupsSaved()).toBe(1);
+            await expect(host.refresh()).rejects.toThrow('not responding');
+            ask.mockResolvedValue(false);
+            await expect(host.prepareSave()).rejects.toMatchObject({code: STAYED_IN_PROJECT});
+            expect(ask).toHaveBeenCalledTimes(3);
+        });
+
+        test('a save begun just before a stall asks promptly and keeps the late copy after cancel', async () => {
+            jest.useFakeTimers();
+            try {
+                const {guest, loading} = await start(projectJson());
+                guest.opened();
+                await loading;
+                FakePort.ignorePing = true;
+                await jest.advanceTimersByTimeAsync(14990);
+                let send: () => void = () => undefined;
+                const files = {'project.json': projectJson('late')};
+                guest.onCollect(() => new Promise(resolve => {
+                    send = () => {
+                        resolve({files, picture: null});
+                    };
+                }));
+                const ask = jest.fn(() => Promise.resolve(false));
+                host.onUnreadable(ask);
+                const saving = host.prepareSave();
+                await Promise.all([
+                    expect(saving).rejects.toMatchObject({code: STAYED_IN_PROJECT}),
+                    jest.advanceTimersByTimeAsync(11)
+                ]);
+                expect(ask).toHaveBeenCalledTimes(1);
+                send();
+                await flush();
+                expect(host.files()).toEqual(files);
+                expect(host.getState()).toMatchObject({phase: 'open', recoveryTime: null});
+                host.close();
+            } finally {
+                jest.useRealTimers();
+            }
+        });
+
+        test('a project responding during the question supplies the latest edits', async () => {
+            jest.useFakeTimers();
+            try {
+                const {guest, loading} = await start(projectJson());
+                guest.opened();
+                await loading;
+                const files = {'project.json': projectJson('newest')};
+                guest.onCollect(() => Promise.resolve({files, picture: null}));
+                FakePort.ignorePing = true;
+                await jest.advanceTimersByTimeAsync(15000);
+                host.onUnreadable(async () => {
+                    guest.changed();
+                    await flush();
+                    return true;
+                });
+                await expect(host.prepareSave()).resolves.toBe('current');
+                expect(host.files()).toEqual(files);
+                expect(host.getState()).toMatchObject({phase: 'open', reopened: false, recoveryTime: null});
+                host.close();
+            } finally {
+                jest.useRealTimers();
+            }
+        });
+
+        test('saving before the first copy asks before reopening the original', async () => {
+            const input = projectJson();
+            const {guest, loading} = await start(input);
+            guest.opened();
+            await loading;
+            host.close();
+            host.onUnreadable(() => Promise.resolve(false));
+            await expect(host.prepareSave()).rejects.toMatchObject({code: STAYED_IN_PROJECT});
+            expect(host.getState().phase).toBe('stopped');
+            host.onUnreadable(() => Promise.resolve(true));
+            const saving = host.prepareSave();
+            await flush();
+            expect(host.getState().phase).toBe('starting');
+            host.attach(frame);
+            const reopened = bootGuest();
+            expect(new Uint8Array((await reopened.project).project)).toEqual(input);
+            const files = {'project.json': projectJson('from original')};
+            reopened.onCollect(() => Promise.resolve({files, picture: null}));
+            reopened.opened();
+            await expect(saving).resolves.toBe('current');
+            expect(host.files()).toEqual(files);
+        });
+
+        test('a backup answer cannot carry across a project switch', async () => {
+            const {guest, loading} = await start(projectJson());
+            guest.opened();
+            await loading;
+            host.close();
+            let answer: (yes: boolean) => void = () => undefined;
+            host.onUnreadable(() => new Promise(resolve => {
+                answer = resolve;
+            }));
+            const saving = host.prepareSave();
+            await flush();
+            const replacement = await start(projectJson('new project'));
+            replacement.guest.opened();
+            await replacement.loading;
+            answer(true);
+            await expect(saving).rejects.toMatchObject({code: STAYED_IN_PROJECT});
+            expect(host.getState()).toMatchObject({phase: 'open', reopened: false});
         });
 
         test('the project identity changes on replacement and survives a frame restart', async () => {

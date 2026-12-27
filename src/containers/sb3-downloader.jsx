@@ -5,7 +5,7 @@ import {connect} from 'react-redux';
 import {projectTitleInitialState, setProjectTitle} from '../reducers/project-title';
 import downloadBlob from '../lib/utils/download-blob';
 import {setProjectUnchanged} from '../reducers/project-changed';
-import {showStandardAlert, showAlertWithTimeout} from '../reducers/alerts';
+import {closeAlertWithId, showStandardAlert, showAlertWithTimeout} from '../reducers/alerts';
 import {setFileHandle} from '../reducers/tw';
 import {getIsShowingProject} from '../reducers/project-state';
 import log from '../lib/utils/log';
@@ -13,7 +13,9 @@ import {projectFilename} from '../lib/utils/safe-filename.js';
 import {trackDaily} from '../community/analytics.js';
 import {guardSavedCallback} from '../lib/mw/smart-save.js';
 import {convertSoundsToWav} from '../lib/saved-sounds.js';
-import {isLocked, projectAssets, projectZip, projectZipStream, refreshProject} from '../lib/locked-editor.js';
+import {
+    downloadProjectZip, isLocked, isStayedInProjectError, projectAssets, projectZipStream, refreshProject
+} from '../lib/locked-editor.js';
 import {hasOpusSounds} from '../modules/sound-compression';
 
 // from sb-file-uploader-hoc.jsx
@@ -104,7 +106,7 @@ class SB3Downloader extends React.Component {
         return hasOpusSounds(projectAssets(this.props.vm));
     }
     async readPlayableProject () {
-        const project = await projectZip(this.props.vm);
+        const project = await downloadProjectZip(this.props.vm);
         if (!this.hasOpusSounds()) return {content: project, converted: true};
         try {
             let converted = true;
@@ -318,6 +320,7 @@ class SB3Downloader extends React.Component {
     handleSaveError (e) {
         // AbortError can happen when someone cancels the file selector dialog
         if (e && e.name === 'AbortError') {
+            if (isStayedInProjectError(e)) this.props.onCloseSavingAlert();
             return;
         }
         log.error(e);
@@ -358,6 +361,7 @@ SB3Downloader.propTypes = {
     canSaveProject: PropTypes.bool,
     onSetFileHandle: PropTypes.func,
     onSetProjectTitle: PropTypes.func,
+    onCloseSavingAlert: PropTypes.func,
     onShowSavingAlert: PropTypes.func,
     onShowSaveSuccessAlert: PropTypes.func,
     onShowSaveErrorAlert: PropTypes.func,
@@ -386,6 +390,7 @@ const mapStateToProps = state => ({
 const mapDispatchToProps = dispatch => ({
     onSetFileHandle: fileHandle => dispatch(setFileHandle(fileHandle)),
     onSetProjectTitle: title => dispatch(setProjectTitle(title)),
+    onCloseSavingAlert: () => dispatch(closeAlertWithId('saving')),
     onShowSavingAlert: () => showAlertWithTimeout(dispatch, 'saving'),
     onShowSaveSuccessAlert: () => showAlertWithTimeout(dispatch, 'twSaveToDiskSuccess'),
     onShowSaveErrorAlert: () => dispatch(showStandardAlert('savingError')),

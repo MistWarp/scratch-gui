@@ -593,7 +593,7 @@ const publishToMistWarp = options => withProjectOperation(options.vm, async () =
         reportActionableError(e, {context: 'save'});
         throw e;
     }
-});
+}, {manualSave: options.manualSave});
 
 export {
     snapshotPlatformProject,

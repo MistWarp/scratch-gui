@@ -32,3 +32,13 @@ test('changes read into a locked project\'s copy count as saved, later ones do n
     done();
     expect(onSaved).toHaveBeenCalledTimes(1);
 });
+
+test('saving the backup does not mark work in an unresponsive editor as saved', () => {
+    const vm = makeVM();
+    const editor = lockedEditor(vm);
+    const onSaved = jest.fn();
+    const done = guardSavedCallback(vm, onSaved);
+    editor.backupsSaved = () => 1;
+    done();
+    expect(onSaved).not.toHaveBeenCalled();
+});

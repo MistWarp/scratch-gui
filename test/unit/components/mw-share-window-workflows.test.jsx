@@ -236,6 +236,20 @@ describe('MistWarp share window workflows', () => {
         wrapper.unmount();
     });
 
+    test('cancelling the backup question keeps the save window ready without a download error', async () => {
+        const vm = {addLoadProjectInterceptor: jest.fn(), runtime: {}};
+        const editor = lockedEditor(vm);
+        editor.isolate();
+        editor.prepareSave = jest.fn().mockRejectedValue({code: 'stayed_in_project'});
+        const wrapper = makeWindow('save', {vm});
+        await wrapper.instance().handleDownloadEdits();
+        expect(editor.prepareSave).toHaveBeenCalledTimes(1);
+        expect(downloadBlob).not.toHaveBeenCalled();
+        expect(wrapper.state('notice')).toBeNull();
+        expect(wrapper.state('downloading')).toBe(false);
+        wrapper.unmount();
+    });
+
     test('the stale-save download includes the current local branches and uncommitted code', async () => {
         getRememberedPlatformProjectState.mockReturnValue({id: 'first'});
         const wrapper = makeWindow('update', {initialError: {code: 'head_changed'}});

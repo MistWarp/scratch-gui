@@ -1214,11 +1214,12 @@ class MenuBar extends React.Component {
             // Loading cloud history and packing the archive can take a while.
             this.props.onShowGitStatus('savingMwp');
             const platformProject = getRememberedPlatformProjectState();
-            const exported = await withProjectOperation(this.props.vm, async () => {
+            const exported = await withProjectOperation(this.props.vm, async ({fromBackup} = {}) => {
                 await ensureProjectHistoryHydrated(this.props.vm);
                 return withHistoryWorkspace(() => createMwp({
                     vm: this.props.vm,
                     leaveHistory,
+                    fromBackup,
                     projectId: platformProject && platformProject.id,
                     remixParent: platformProject && platformProject.remixParent,
                     baseCommit: platformProject && platformProject.remixBaseCommit,
@@ -1227,7 +1228,7 @@ class MenuBar extends React.Component {
                     compact: true,
                     savedCloud: savedCloudOf(this.props.vm)
                 }));
-            });
+            }, {manualSave: true});
             if (handle && !(exported.withoutHistory && openedHandle)) {
                 const writable = await handle.createWritable();
                 await writable.write(exported.blob);

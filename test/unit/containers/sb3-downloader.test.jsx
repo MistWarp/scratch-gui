@@ -1,3 +1,4 @@
+import {lockedEditor} from '../../../src/lib/locked-editor.js';
 import {SB3Downloader} from '../../../src/containers/sb3-downloader.jsx';
 import downloadBlob from '../../../src/lib/utils/download-blob';
 import {convertSoundsToWav} from '../../../src/lib/saved-sounds.js';
@@ -48,6 +49,24 @@ describe('SB3Downloader save results', () => {
         finishSave(new Blob());
         await expect(firstSave).resolves.toBe(true);
         expect(props.onProjectUnchanged).toHaveBeenCalledTimes(1);
+    });
+
+    test('cancelling a backup clears the progress alert without reporting a save or an error', async () => {
+        const props = makeProps({
+            vm: {addLoadProjectInterceptor: jest.fn(), runtime: {}},
+            onCloseSavingAlert: jest.fn()
+        });
+        const editor = lockedEditor(props.vm);
+        editor.isolate();
+        editor.prepareSave = jest.fn().mockRejectedValue({code: 'stayed_in_project'});
+        const downloader = new SB3Downloader(props);
+        await expect(downloader.downloadProject()).resolves.toBe(false);
+        expect(props.onShowSavingAlert).toHaveBeenCalledTimes(1);
+        expect(props.onCloseSavingAlert).toHaveBeenCalledTimes(1);
+        expect(props.onShowSaveErrorAlert).not.toHaveBeenCalled();
+        expect(props.onShowSaveSuccessAlert).not.toHaveBeenCalled();
+        expect(props.onProjectUnchanged).not.toHaveBeenCalled();
+        expect(props.vm.saveProjectSb3).not.toHaveBeenCalled();
     });
 
     test('returns false when project serialization fails', async () => {

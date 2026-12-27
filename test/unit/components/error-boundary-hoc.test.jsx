@@ -1,3 +1,4 @@
+import {lockedEditor} from '../../../src/lib/locked-editor.js';
 import React from 'react';
 import {Provider} from 'react-redux';
 const {mountWithIntl} = require('../../helpers/intl-helpers.jsx');
@@ -86,6 +87,40 @@ describe('ErrorBoundary', () => {
             expect(window.vm.saveProjectSb3).toHaveBeenCalledTimes(1);
             expect(window.URL.createObjectURL).toHaveBeenCalledWith(blob);
         } finally {
+            delete window.vm;
+            window.URL.createObjectURL = createObjectURL;
+            window.URL.revokeObjectURL = revokeObjectURL;
+        }
+    });
+
+    test('the crash screen dates its copy and downloads it without reading the closed editor', async () => {
+        window.vm = {runtime: {targets: []}, addLoadProjectInterceptor: jest.fn(), saveProjectSb3: jest.fn()};
+        const editor = lockedEditor(window.vm);
+        editor.isolate();
+        editor.hasCopy = () => true;
+        editor.copyTime = () => new Date(2026, 0, 1, 10, 21).getTime();
+        editor.refresh = jest.fn().mockRejectedValue(new Error('closed'));
+        editor.files = jest.fn(() => ({'project.json': new TextEncoder().encode('{"targets":[]}')}));
+        const {createObjectURL, revokeObjectURL} = window.URL;
+        window.URL.createObjectURL = jest.fn(() => 'blob:copy');
+        window.URL.revokeObjectURL = jest.fn();
+        const wrapper = mountWithIntl(
+            <Provider store={store}><ErrorBoundary action="test"><ChildComponent /></ErrorBoundary></Provider>
+        );
+        try {
+            wrapper.find(ChildComponent).simulateError(new Error('boom'));
+            wrapper.update();
+            expect(wrapper.text()).toContain('Anything changed since 10:21');
+            expect(editor.files).not.toHaveBeenCalled();
+            wrapper.find('button').filterWhere(node => /Download project/.test(node.text()))
+                .simulate('click');
+            await waitForDownload();
+            expect(editor.refresh).not.toHaveBeenCalled();
+            expect(window.vm.saveProjectSb3).not.toHaveBeenCalled();
+            expect(editor.files).toHaveBeenCalled();
+            expect(window.URL.createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
+        } finally {
+            wrapper.unmount();
             delete window.vm;
             window.URL.createObjectURL = createObjectURL;
             window.URL.revokeObjectURL = revokeObjectURL;

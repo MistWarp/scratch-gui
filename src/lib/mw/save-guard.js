@@ -1,4 +1,4 @@
-import {onceRefreshed} from '../locked-editor.js';
+import {backupsSaved, onceRefreshed} from '../locked-editor.js';
 import {getRememberedPlatformProjectState} from '../community/publish.js';
 
 const projectChangeStates = new WeakMap();
@@ -20,13 +20,14 @@ const getProjectChangeState = vm => {
 
 const guardSavedCallback = (vm, onSaved) => {
     const state = getProjectChangeState(vm);
+    const backups = backupsSaved(vm);
     let sequence = state && state.sequence;
     onceRefreshed(vm, () => {
         sequence = state && state.sequence;
     });
     const destination = getRememberedPlatformProjectState()?.id;
     return result => {
-        if ((!state || state.sequence === sequence) &&
+        if (backups === backupsSaved(vm) && (!state || state.sequence === sequence) &&
             (!destination || destination === getRememberedPlatformProjectState()?.id)) onSaved(result);
     };
 };

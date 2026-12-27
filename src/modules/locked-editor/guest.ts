@@ -124,6 +124,9 @@ export const createLockedGuest = (page: Window = window): LockedGuest => {
 
     const receive = (message: HostMessage) => {
         switch (message.type) {
+        case 'ping':
+            send({type: 'pong'});
+            return;
         case 'open':
             ({user, projectId} = message);
             direct = message.direct === true;

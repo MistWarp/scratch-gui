@@ -15,7 +15,7 @@ import {canLockEditor, lockedEditor} from '../lib/locked-editor.js';
 import {notifyTexts, subscribeTexts, unappliedFileCount} from '../lib/code-mode/text-store.js';
 import {subscribe as subscribeExtensions} from '../lib/extension-dev/session.js';
 import log from '../lib/utils/log.js';
-import {projectIdle, withProjectOperation} from '../lib/project-operation.js';
+import {isProjectOperationActive, projectIdle, withProjectOperation} from '../lib/project-operation.js';
 import {runShortcut} from '../lib/shortcuts/event-router.js';
 import useElementBox from '../lib/use-element-box.js';
 import useLockedEditor from '../lib/use-locked-editor.js';
@@ -30,6 +30,7 @@ import {local} from '../modules/storage';
 import {openCollaborationModal} from '../reducers/collaboration.js';
 import {openGitModal, openShortcutManagerModal, openSimpleDialog} from '../reducers/modals.js';
 import {getIsShowingProject} from '../reducers/project-state';
+import {oldCopy} from '../components/crash-message/recovery.js';
 import LockedBackpack from './locked-backpack.jsx';
 import styles from './locked-editor-frame.css';
 
@@ -44,12 +45,6 @@ const messages = defineMessages({
         defaultMessage: 'Go on without the latest changes?',
         description: 'Title of the question shown when the newest version of a project cannot be backed up',
         id: 'mw.lockedEditor.oldCopyTitle'
-    },
-    oldCopy: {
-        defaultMessage: 'The latest version of this project can\'t be read. ' +
-            'Anything changed since {time} would be lost.',
-        description: 'Question shown when the newest version of a project cannot be backed up. {time} is a time of day',
-        id: 'mw.lockedEditor.oldCopy'
     },
     oldCopyConfirm: {
         defaultMessage: 'Go on',
@@ -199,18 +194,18 @@ LockedFrame.propTypes = {
     }).isRequired
 };
 
-const StoppedNotice = ({onReopen}) => (
+const StoppedNotice = ({onReopen, warning}) => (
     <div
-        className={styles.stopped}
+        className={warning ? styles.recovery : styles.stopped}
         role="alert"
     >
         <p className={styles.text}>
-            <FormattedMessage
+            {warning || <FormattedMessage
                 // eslint-disable-next-line max-len
                 defaultMessage="This project closed its own editor. You can open it again from its last save or backup."
                 description="Shown when the code of a project reloaded or closed the frame its editor is in"
                 id="mw.lockedEditor.stopped"
-            />
+            />}
         </p>
         <Button
             variant="primary"
@@ -245,7 +240,8 @@ const OpeningNotice = () => (
 );
 
 StoppedNotice.propTypes = {
-    onReopen: PropTypes.func.isRequired
+    onReopen: PropTypes.func.isRequired,
+    warning: PropTypes.string
 };
 
 const useAddonSettingsVersion = () => {
@@ -278,7 +274,7 @@ const LockedEditorFrame = props => {
         username: roturUsername || ''
     }), [roturId, roturUsername, username]);
     const editor = lockedEditor(vm);
-    const {busy, direct, generation, guest, held, paused, phase, reopened} = useLockedEditor(vm);
+    const {busy, direct, generation, guest, held, paused, phase, recoveryTime, reopened} = useLockedEditor(vm);
     const withheld = useWithheld(vm);
     const isLocked = direct || phase !== 'off';
     const anchor = useRef(null);
@@ -335,7 +331,7 @@ const LockedEditorFrame = props => {
         dispatch(openSimpleDialog({
             type: 'confirm',
             title: intl.formatMessage(messages.oldCopyTitle),
-            message: intl.formatMessage(messages.oldCopy, {time: intl.formatTime(copiedAt)}),
+            message: intl.formatMessage(oldCopy, {time: intl.formatTime(copiedAt)}),
             choices: [{value: 'confirm', label: intl.formatMessage(messages.oldCopyConfirm)}],
             onOk: () => resolve(true),
             onCancel: () => resolve(false)
@@ -424,10 +420,12 @@ const LockedEditorFrame = props => {
     }, [direct, editor, isPlayerOnly, vm]);
 
     const handleReopen = useCallback(() => {
+        if (recoveryTime !== null && (editor.getState().recoveryTime !== recoveryTime ||
+            isProjectOperationActive(vm))) return;
         if (!direct) setLegacyName(nameWithSettings(readSharedSettings(local)));
         sentExtensions.current = withheld;
         editor.reopen(asHandover(withheld));
-    }, [direct, editor, withheld]);
+    }, [direct, editor, recoveryTime, vm, withheld]);
 
     if (isWaitingForDrafts) {
         return (
@@ -460,6 +458,12 @@ const LockedEditorFrame = props => {
                     style={isFullScreen ? null : box}
                 >
                     {phase === 'stopped' ? <StoppedNotice onReopen={handleReopen} /> : null}
+                    {phase === 'open' && recoveryTime !== null && !paused ? (
+                        <StoppedNotice
+                            warning={intl.formatMessage(oldCopy, {time: intl.formatTime(recoveryTime)})}
+                            onReopen={handleReopen}
+                        />
+                    ) : null}
                     {phase === 'starting' ? <OpeningNotice /> : null}
                     {phase !== 'stopped' && name ? (
                         <LockedFrame

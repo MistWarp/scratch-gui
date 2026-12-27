@@ -104,9 +104,12 @@ const hasOpenProject = vm => {
 const canDownloadProject = vm => {
     const host = knownHost(vm);
     if (!host?.getState().direct) return hasOpenProject(vm);
-    if (host.getState().phase === 'open') return true;
     return host.hasCopy();
 };
+
+const backupTime = vm => (opensInFrame(vm) ? knownHost(vm).copyTime() : null);
+
+const backupsSaved = vm => knownHost(vm)?.backupsSaved() || 0;
 
 const backupCopy = vm => {
     const host = knownHost(vm);
@@ -116,6 +119,19 @@ const backupCopy = vm => {
 
 const refreshProject = async vm => {
     await knownHost(vm)?.refresh();
+};
+
+const isStayedInProjectError = error => error?.code === STAYED_IN_PROJECT;
+
+const prepareProjectSave = async vm => {
+    const host = knownHost(vm);
+    if (!host) return false;
+    try {
+        return (await host.prepareSave()) === 'backup';
+    } catch (error) {
+        if (isStayedInProjectError(error)) error.name = 'AbortError';
+        throw error;
+    }
 };
 
 const settleProject = async vm => {
@@ -147,8 +163,6 @@ const onFrameClosed = (vm, listener) => {
     });
 };
 
-const isStayedInProjectError = error => error?.code === STAYED_IN_PROJECT;
-
 const unappliedInFrame = () => (currentHost?.isLocked() ? currentHost.getState().guest.unapplied : null);
 
 const lockedFiles = vm => {
@@ -158,14 +172,23 @@ const lockedFiles = vm => {
 
 const projectFiles = vm => lockedFiles(vm) || vm.saveProjectSb3DontZip();
 
-const lockedZip = async (vm, type) => {
-    await refreshProject(vm);
+const zipProjectCopy = (vm, type) => {
     const files = lockedFiles(vm);
     if (!files) return vm.saveProjectSb3(type);
     return zipFiles(files).generateAsync({type: type || 'blob', mimeType: 'application/x.scratch.sb3'});
 };
 
-const projectZip = (vm, type) => (isLocked(vm) ? lockedZip(vm, type) : vm.saveProjectSb3(type));
+const projectZip = async (vm, type) => {
+    if (!isLocked(vm)) return vm.saveProjectSb3(type);
+    await refreshProject(vm);
+    return zipProjectCopy(vm, type);
+};
+
+const downloadProjectZip = async vm => {
+    if (!isLocked(vm)) return vm.saveProjectSb3();
+    await prepareProjectSave(vm);
+    return zipProjectCopy(vm);
+};
 
 const projectZipStream = vm => {
     const files = lockedFiles(vm);
@@ -195,7 +218,10 @@ export {
     frameOptionsOf,
     hasOpenProject,
     backupCopy,
+    backupsSaved,
+    backupTime,
     canDownloadProject,
+    downloadProjectZip,
     canLockEditor,
     isExtensionPreview,
     isLocked,
@@ -208,6 +234,7 @@ export {
     originalBackup,
     onceRefreshed,
     pauseProject,
+    prepareProjectSave,
     projectAssets,
     projectFiles,
     projectIdentity,
@@ -219,5 +246,6 @@ export {
     runInProject,
     runsUnsandboxed,
     settleProject,
-    unappliedInFrame
+    unappliedInFrame,
+    zipProjectCopy
 };

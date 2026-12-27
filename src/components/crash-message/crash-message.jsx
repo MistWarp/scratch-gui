@@ -1,7 +1,8 @@
 import PropTypes from 'prop-types';
 import React from 'react';
 import Box from '../box/box.jsx';
-import {FormattedMessage} from 'react-intl';
+import {FormattedMessage, FormattedTime} from 'react-intl';
+import {oldCopy} from './recovery.js';
 
 import styles from './crash-message.css';
 import reloadIcon from './reload.svg';
@@ -40,6 +41,14 @@ const CrashMessage = props => (
                     />
                 )}
             </p>
+            {props.onDownloadProject && typeof props.backupTime === 'number' && (
+                <p>
+                    <FormattedMessage
+                        {...oldCopy}
+                        values={{time: <FormattedTime value={props.backupTime} />}}
+                    />
+                </p>
+            )}
             {props.errorMessage && (
                 <p className={styles.errorMessage}>
                     {props.errorMessage}
@@ -109,6 +118,7 @@ const CrashMessage = props => (
 );
 
 CrashMessage.propTypes = {
+    backupTime: PropTypes.number,
     downloadState: PropTypes.oneOf(['saving', 'saved', 'failed']),
     eventId: PropTypes.string,
     errorMessage: PropTypes.string,
