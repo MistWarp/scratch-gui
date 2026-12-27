@@ -59,7 +59,7 @@ const compressSb3Sounds = async (zip, names) => {
     return compressFiles(files, compressed, wanted => Promise.resolve(wanted));
 };
 
-const convertSoundsToWav = project => turnOpusIntoWav(project, {hash: md5});
+const convertSoundsToWav = (project, onSkipped) => turnOpusIntoWav(project, {hash: md5, onSkipped});
 
 const makePortable = async project => {
     try {

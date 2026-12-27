@@ -1,9 +1,8 @@
 import JSZip from '@turbowarp/jszip';
 import {compareProjects, filesToProject, projectAssetPaths, projectToFiles} from 'fractch';
+import {buildSb3FromFiles, isKeptRootEntry} from '../../modules/project-file';
 import {getSavedProjectFiles} from '../saved-sounds.js';
 import {refreshProject} from '../locked-editor.js';
-
-const KEPT_ROOT_ENTRIES = new Set(['.git', '.gitignore', 'README.md']);
 
 const YIELD_INTERVAL_MS = 30;
 
@@ -88,7 +87,7 @@ const clearWorkingTree = async ({pfs, dir}) => {
         return;
     }
     await Promise.all(entries.map(async entry => {
-        if (KEPT_ROOT_ENTRIES.has(entry)) return;
+        if (isKeptRootEntry(entry)) return;
         await removeRecursive(pfs, `${dir}/${entry}`);
     }));
 };
@@ -105,7 +104,7 @@ const listGeneratedTree = async (pfs, dir) => {
             return;
         }
         for (const entry of entries) {
-            if (isRoot && KEPT_ROOT_ENTRIES.has(entry)) continue;
+            if (isRoot && isKeptRootEntry(entry)) continue;
             const path = `${current}/${entry}`;
             const stat = await lstatOf(pfs, path);
             if (!stat) continue;
@@ -317,13 +316,6 @@ const notExactError = differences => {
     return error;
 };
 
-const zipProject = ({projectJson, assets}) => {
-    const zip = new JSZip();
-    zip.file('project.json', JSON.stringify(projectJson));
-    for (const [md5ext, data] of assets) zip.file(md5ext, data);
-    return zip.generateAsync({type: 'uint8array'});
-};
-
 const buildSb3FromFractchTree = async ({fs, dir, onProgress, meta = {}} = {}) => {
     if (!fs || !dir) {
         throw new Error('Invalid filesystem or directory');
@@ -331,12 +323,11 @@ const buildSb3FromFractchTree = async ({fs, dir, onProgress, meta = {}} = {}) =>
     if (typeof onProgress === 'function') {
         onProgress({phase: 'pack', message: 'Rebuilding project from fractch…', completed: 0, total: 1});
     }
-    const built = await filesToProject(await readTreeFiles(fs, dir));
+    const files = await readTreeFiles(fs, dir);
     if (typeof onProgress === 'function') {
         onProgress({phase: 'pack', message: 'Compressing project…', completed: 1, total: 1});
     }
-    const projectJson = {...built.projectJson, meta: {...built.projectJson.meta, ...meta}};
-    return zipProject({...built, projectJson});
+    return buildSb3FromFiles(files, meta);
 };
 
 export {
