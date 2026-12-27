@@ -38,6 +38,7 @@ import {lockedGuest} from '../locked-editor.js';
 import {isSplitEditor} from '../account/origins.js';
 import {showStandardAlert} from '../../reducers/alerts';
 import {extensionAccess} from '../../modules/extension-access';
+import {isScratchId} from '../../modules/scratch-import';
 import {local} from '../../modules/storage';
 
 const USERNAME_KEY = 'tw:username';
@@ -98,6 +99,8 @@ class Router {
         return '';
     }
 }
+
+const OPENED_IN_EDITOR = 'editor';
 
 class HashRouter extends Router {
     onhashchange () {
@@ -196,13 +199,6 @@ class WildcardRouter extends Router {
         const path = location.pathname.substr(this.root.length);
         const parts = path.split('/');
 
-        const parseProjectId = id => {
-            if (id) {
-                return this.onSetProjectId(id);
-            }
-            return this.onSetProjectId(defaultProjectId);
-        };
-
         const parsePageType = type => {
             if (!detectPageType) {
                 return;
@@ -219,8 +215,9 @@ class WildcardRouter extends Router {
         };
 
         if (+parts[0] && Number.isFinite(+parts[0])) {
-            if (!await parseProjectId(parts[0])) return false;
-            parsePageType(parts[1]);
+            const opened = await this.onSetProjectId(parts[0]);
+            if (!opened) return false;
+            if (opened !== OPENED_IN_EDITOR) parsePageType(parts[1]);
         } else {
             if (!await this.onSetProjectId(defaultProjectId)) return false;
             parsePageType(parts[0] || (this.editorAtRoot ? 'editor' : ''));
@@ -660,8 +657,13 @@ const TWStateManager = function (WrappedComponent) {
                     return false;
                 }
             }
+            const isImport = !this.props.isEmbedded && isScratchId(`${id}`);
+            if (isImport) {
+                this.props.onSetIsPlayerOnly(false);
+                this.props.onSetIsFullScreen(false);
+            }
             this.props.onSetProjectId(id);
-            return true;
+            return isImport ? OPENED_IN_EDITOR : true;
         }
         onSetIsPlayerOnly (isPlayerOnly) {
             this.props.onSetIsPlayerOnly(isPlayerOnly);

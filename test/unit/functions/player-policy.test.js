@@ -106,7 +106,7 @@ describe('the player\'s page rule', () => {
             .split(' ')
             .filter(source => /^https?:\/\/[^/]+\/?$/.test(source));
         expect(whole.filter((source, index) => whole.indexOf(source) === index))
-            .toEqual(['https://projects.scratch.mit.edu/']);
+            .toEqual([]);
     });
 
     test('ignores a relay address that could add rules', () => {
@@ -129,7 +129,7 @@ describe('the page rule of the player host', () => {
             '127.0.0.1:20111', 'api.mistwarp.org', 'assets.mistwarp.org', 'assets.scratch.mit.edu', 'avatars.rotur.dev',
             'cloud.mistwarp.org', 'clouddata.turbowarp.org', 'device-manager.scratch.mit.edu:20110',
             'example.net', 'mwapi.mistium.com', 'mwassets.mistium.com', 'play.example.net',
-            'projects.scratch.mit.edu', 'synthesis-service.scratch.mit.edu', 'trampoline.turbowarp.org'
+            'synthesis-service.scratch.mit.edu', 'trampoline.turbowarp.org'
         ]);
         expect(rules['default-src']).toEqual(["'none'"]);
         expect(rules['frame-src']).toEqual(["'none'"]);

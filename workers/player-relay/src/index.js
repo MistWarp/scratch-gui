@@ -1,6 +1,6 @@
 import {DurableObject} from 'cloudflare:workers';
 import {PASS_PATH, REFUSALS, REFUSAL_HEADER, RELAY_PATH, relayUrl} from '../../../src/modules/player-relay/protocol';
-import {IMPORT_PATH} from '../../../src/modules/scratch-import';
+import {IMPORT_PATH} from '../../../src/modules/scratch-import/protocol';
 import {Refused, forward, forwardPreflight} from './forward.js';
 import {ImportAllowance, ImportDesk, importProject} from './imports.js';
 import {Leases, Ledger, dayOf} from './ledger.js';

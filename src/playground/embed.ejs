@@ -11,6 +11,33 @@
     <meta property="og:image" content="https://mistwarp.org/images/apple-touch-icon.png" />
     <meta property="og:url" content="https://mistwarp.org/" />
     <title><%= page.title %></title>
+    <script>
+      (function() {
+        'use strict';
+
+        var params = new URLSearchParams(location.search);
+        if (['mw', 'platform_project', 'project_url', 'clone'].some(name => params.has(name))) return;
+        var match = location.hash.match(/^#([1-9]\d*)/) || location.pathname.match(/\/([1-9]\d*)\/embed(?:\.html)?$/);
+        if (!match) return;
+        window.stop();
+        var body = document.createElement('body');
+        body.style.cssText = 'margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;' +
+          'justify-content:center;gap:12px;padding:16px;box-sizing:border-box;text-align:center;' +
+          'background:#b660be;color:#fff;font:600 16px "Helvetica Neue",Helvetica,Arial,sans-serif';
+        var message = document.createElement('p');
+        message.style.margin = '0';
+        message.textContent = 'MistWarp no longer plays Scratch projects here.';
+        var link = document.createElement('a');
+        link.href = 'https://scratch.mit.edu/projects/' + match[1] + '/';
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.style.color = 'inherit';
+        link.textContent = 'Play this project on Scratch';
+        body.append(message, link);
+        if (document.body) document.body.replaceWith(body);
+        else document.documentElement.append(body);
+      }());
+    </script>
     <style>
       .splash-screen {
         position: absolute;

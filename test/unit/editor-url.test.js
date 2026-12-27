@@ -109,6 +109,19 @@ describe('editor routes on the editor origin', () => {
         history.replaceState(null, '', '/explore');
     });
 
+    test('an old Scratch project link stays in the editor that imports it', async () => {
+        const WildcardRouter = loadRouter({account: 'https://abc.scratch-gui.pages.dev'});
+        const handlers = {...callbacks(), onSetProjectId: jest.fn(() => Promise.resolve('editor'))};
+        for (const path of ['/123', '/123/fullscreen']) {
+            history.replaceState(null, '', path);
+            await new WildcardRouter(handlers).parseURL(true);
+            expect(handlers.onSetProjectId).toHaveBeenLastCalledWith('123');
+        }
+        expect(handlers.onSetIsPlayerOnly).not.toHaveBeenCalled();
+        expect(handlers.onSetIsFullScreen).not.toHaveBeenCalled();
+        history.replaceState(null, '', '/explore');
+    });
+
     test('other origins keep the TurboWarp paths', () => {
         const WildcardRouter = loadRouter({});
         const router = new WildcardRouter(callbacks());

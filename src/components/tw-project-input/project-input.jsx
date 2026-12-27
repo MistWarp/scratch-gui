@@ -5,6 +5,7 @@ import bindAll from 'lodash.bindall';
 import {Tooltip} from 'react-tooltip';
 import {defineMessages, injectIntl, intlShape} from 'react-intl';
 import {defaultProjectId} from '../../reducers/project-state';
+import {setPlayer} from '../../reducers/mode';
 import styles from './project-input.css';
 import {setProjectId} from '../../lib/utils/navigation';
 
@@ -12,9 +13,9 @@ const PROJECT_BASE = 'https://scratch.mit.edu/projects/';
 
 const messages = defineMessages({
     tooltip: {
-        defaultMessage: 'Copy and paste a Scratch project link here!',
-        description: 'Project ID input tooltip',
-        id: 'tw.input.tooltip'
+        defaultMessage: 'Paste a Scratch project link here to import it into the editor.',
+        description: 'Tooltip on the box for a Scratch project link',
+        id: 'mw.scratchImport.inputTooltip'
     }
 });
 
@@ -125,7 +126,10 @@ const mapStateToProps = state => ({
 });
 
 const mapDispatchToProps = dispatch => ({
-    setProjectId: projectId => setProjectId(dispatch, projectId)
+    setProjectId: projectId => {
+        if (projectId !== defaultProjectId) dispatch(setPlayer(false));
+        setProjectId(dispatch, projectId);
+    }
 });
 
 export default injectIntl(connect(

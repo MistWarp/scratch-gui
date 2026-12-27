@@ -13,13 +13,9 @@ const PROJECT_FILES = [
     'https://assets.mistwarp.org/assets/'
 ];
 const SCRATCH_FILES = [
-    'https://projects.scratch.mit.edu/',
     'https://assets.scratch.mit.edu/internalapi/asset/',
     'https://synthesis-service.scratch.mit.edu/synth',
-    'https://trampoline.turbowarp.org/api/',
-    'https://trampoline.turbowarp.org/proxy/',
-    'https://trampoline.turbowarp.org/translate/',
-    'https://trampoline.turbowarp.org/avatars/'
+    'https://trampoline.turbowarp.org/translate/'
 ];
 const CLOUD_VARIABLES = ['wss://clouddata.turbowarp.org/', 'wss://cloud.mistwarp.org/'];
 const AVATARS = 'https://avatars.rotur.dev/';

@@ -24,7 +24,6 @@ import {getIsLoading} from '../reducers/project-state.js';
 // import DOMElementRenderer from '../containers/dom-element-renderer.jsx';
 import AppStateHOC from '../lib/components/app-state-hoc.jsx';
 import ErrorBoundaryHOC from '../lib/components/error-boundary-hoc.jsx';
-import TWProjectMetaFetcherHOC from '../lib/components/tw-project-meta-fetcher-hoc.jsx';
 import TWStateManagerHOC from '../lib/components/tw-state-manager-hoc.jsx';
 import SBFileUploaderHOC from '../lib/components/sb-file-uploader-hoc.jsx';
 import TWPackagerIntegrationHOC from '../lib/components/tw-packager-integration-hoc.jsx';
@@ -33,8 +32,6 @@ import '../lib/api/fix-history.js';
 import GUI from './render-gui.jsx';
 import MenuBar from '../components/menu-bar/menu-bar.jsx';
 import ProjectInput from '../components/tw-project-input/project-input.jsx';
-import FeaturedProjects from '../components/tw-featured-projects/featured-projects.jsx';
-import Description from '../components/tw-description/description.jsx';
 import BrowserModal from '../components/browser-modal/browser-modal.jsx';
 import CloudVariableBadge from '../containers/tw-cloud-variable-badge.jsx';
 import {DOCS_BASE} from '../lib/help/index.js';
@@ -45,7 +42,6 @@ import runAddons from '../addons/entry';
 import {APP_NAME, FEEDBACK_URL, GITHUB_URL} from '../lib/constants/brand.js';
 
 import windowManager from '../addons/window-system/window-manager';
-import {isStudentSession} from '../lib/rotur/student-flag.js';
 import usePlayerStageWidth from '../components/gui/use-player-stage-width.js';
 import {FIXED_WIDTH} from '../lib/constants/layout-constants';
 
@@ -344,7 +340,6 @@ class Interface extends React.Component {
             /* eslint-disable no-unused-vars */
             intl,
             hasCloudVariables,
-            description,
             isFullScreen,
             isLoading,
             isPlayerOnly,
@@ -394,86 +389,24 @@ class Interface extends React.Component {
                             <div className={styles.section}>
                                 <ProjectInput />
                             </div>
-                            {(
-                                // eslint-disable-next-line max-len
-                                description.instructions === 'unshared' || description.credits === 'unshared'
-                            ) && (
-                                <div className={classNames(styles.infobox, styles.unsharedUpdate)}>
-                                    <p>
-                                        <FormattedMessage
-                                            defaultMessage="Unshared projects are no longer visible."
-                                            description="Appears on unshared projects"
-                                            id="tw.unshared2.1"
-                                        />
-                                    </p>
-                                    <p>
-                                        <FormattedMessage
-                                            defaultMessage="For more information, visit: {link}"
-                                            description="Appears on unshared projects"
-                                            id="tw.unshared.2"
-                                            values={{
-                                                link: (
-                                                    <a
-                                                        href="https://mistwarp.org/docs/advanced/unshared-projects/"
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                    >
-                                                        {'https://mistwarp.org/docs/advanced/unshared-projects/'}
-                                                    </a>
-                                                )
-                                            }}
-                                        />
-                                    </p>
-                                    <p>
-                                        <FormattedMessage
-                                            // eslint-disable-next-line max-len
-                                            defaultMessage="If the project was shared recently, this message may appear incorrectly for a few minutes."
-                                            description="Appears on unshared projects"
-                                            id="tw.unshared.cache"
-                                        />
-                                    </p>
-                                    <p>
-                                        <FormattedMessage
-                                            // eslint-disable-next-line max-len
-                                            defaultMessage="If this project is actually shared, please report a bug."
-                                            description="Appears on unshared projects"
-                                            id="tw.unshared.bug"
-                                        />
-                                    </p>
-                                </div>
-                            )}
                             {hasCloudVariables && projectId !== '0' && (
                                 <div className={styles.section}>
                                     <CloudVariableBadge />
                                 </div>
                             )}
-                            {description.instructions || description.credits ? (
-                                <div className={styles.section}>
-                                    <Description
-                                        instructions={description.instructions}
-                                        credits={description.credits}
-                                        projectId={projectId}
-                                    />
-                                </div>
-                            ) : null}
                             <div className={styles.section}>
                                 <p>
                                     <FormattedMessage
                                         // eslint-disable-next-line max-len
-                                        defaultMessage="{APP_NAME} is a Scratch mod that compiles projects to JavaScript to make them run really fast. Try it out by inputting a project ID or URL above or choosing a featured project below."
-                                        description="Description of TurboWarp on the homepage"
-                                        id="tw.home.description"
+                                        defaultMessage="{APP_NAME} is a Scratch mod that compiles projects to JavaScript to make them run really fast. To open one of your Scratch projects, paste its link above and it will be imported into the editor."
+                                        description="Description of MistWarp, below the project link box"
+                                        id="mw.home.importDescription"
                                         values={{
                                             APP_NAME
                                         }}
                                     />
                                 </p>
                             </div>
-                            {isStudentSession() ? null : (
-                                <div className={styles.section}>
-                                    <FeaturedProjects studio="50866201" />
-                                </div>
-                            )}
                         </React.Fragment>
                     ) : null}
                 </PageColumn>
@@ -490,10 +423,6 @@ Interface.propTypes = {
         width: PropTypes.number,
         height: PropTypes.number
     }),
-    description: PropTypes.shape({
-        credits: PropTypes.string,
-        instructions: PropTypes.string
-    }),
     isFullScreen: PropTypes.bool,
     isLoading: PropTypes.bool,
     isPlayerOnly: PropTypes.bool,
@@ -504,7 +433,6 @@ Interface.propTypes = {
 const mapStateToProps = state => ({
     hasCloudVariables: state.scratchGui.tw.hasCloudVariables,
     customStageSize: state.scratchGui.customStageSize,
-    description: state.scratchGui.tw.description,
     isFullScreen: state.scratchGui.mode.isFullScreen,
     isLoading: getIsLoading(state.scratchGui.projectState.loadingState),
     isPlayerOnly: state.scratchGui.mode.isPlayerOnly,
@@ -522,7 +450,6 @@ const ConnectedInterface = injectIntl(connect(
 const WrappedInterface = compose(
     AppStateHOC,
     ErrorBoundaryHOC('TW Interface'),
-    TWProjectMetaFetcherHOC,
     TWStateManagerHOC,
     TWPackagerIntegrationHOC
 )(ConnectedInterface);

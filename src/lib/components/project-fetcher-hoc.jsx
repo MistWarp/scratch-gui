@@ -31,7 +31,6 @@ import log from '../utils/log.js';
 import storage from '../persistence/storage.js';
 
 import VM from 'scratch-vm';
-import {fetchProjectMeta} from './tw-project-meta-fetcher-hoc.jsx';
 import {cloneRepo, cloneRepoFromArchive, cloneRepoFromHistory, deleteRepo} from '../git/browser-git.js';
 import {
     markProjectHistoryLoading,
@@ -73,6 +72,7 @@ import {isGalleryExtensionUrl} from '../trusted-extension.js';
 import {withHistoryWorkspace} from '../../modules/project-history';
 import {hashString} from 'scratch-vm/src/serialization/fractch-context';
 import {projectSession, setLoadHandoff, takeLoadHandoff} from '../../modules/project-session';
+import {isScratchId, lookUpScratchProject} from '../../modules/scratch-import';
 
 const isGallerySampleUrl = url => typeof url === 'string' && (
     isGalleryExtensionUrl(url) || url.startsWith('https://extensions-mistium.pages.dev/')
@@ -192,28 +192,11 @@ const loadPlatformProject = async (id, source) => {
     return {data, title: project.title, platformProject: {...project, trustedExtensions: trustedExtensions || []}};
 };
 
-// TW: Temporary hack for project tokens
-const fetchProjectToken = async projectId => {
-    if (projectId === '0') {
-        return null;
-    }
-    // Parse ?token=abcdef
-    const searchParams = new URLSearchParams(location.search);
-    if (searchParams.has('token')) {
-        return searchParams.get('token');
-    }
-    // Parse #1?token=abcdef
-    const hashParams = new URLSearchParams(location.hash.split('?')[1]);
-    if (hashParams.has('token')) {
-        return hashParams.get('token');
-    }
-    try {
-        const metadata = await fetchProjectMeta(projectId);
-        return metadata.project_token;
-    } catch (e) {
-        log.error(e);
-        throw new Error('Cannot access project token. Project is probably unshared. See https://mistwarp.org/docs/advanced/unshared-projects/');
-    }
+const findScratchProject = projectId => {
+    if (projectId === defaultProjectId) return Promise.resolve({title: null, token: null});
+    const token = new URLSearchParams(location.search).get('token') ||
+        new URLSearchParams(location.hash.split('?')[1]).get('token');
+    return token ? Promise.resolve({title: null, token}) : lookUpScratchProject(projectId);
 };
 
 /* Higher Order Component to provide behavior for loading projects by id. If
@@ -418,6 +401,8 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                     data: JSON.stringify(createStarterProject(starter.id, this.props.intl.formatMessage)),
                     title: starter.title
                 }) : Promise.reject(new Error('This starter is not available. Choose a starter from the homepage.'));
+            } else if (this.props.isEmbedded && isScratchId(String(projectId))) {
+                assetPromise = Promise.reject(new Error('Scratch projects cannot be embedded.'));
             } else if (student && String(projectId) !== String(defaultProjectId)) {
                 assetPromise = Promise.reject(new Error('Scratch projects are not available for class accounts.'));
             } else {
@@ -425,11 +410,13 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                     scratchOrigin = String(projectId);
                 }
                 openedFrom = String(projectId) === String(defaultProjectId) ? 'unsaved' : `project:${projectId}`;
-                // TW: Temporary hack for project tokens
-                assetPromise = fetchProjectToken(projectId)
-                    .then(token => {
+                assetPromise = findScratchProject(String(projectId))
+                    .then(async ({title, token}) => {
                         storage.setProjectToken(token);
-                        return storage.load(storage.AssetType.Project, projectId, storage.DataFormat.JSON);
+                        const asset = await storage.load(
+                            storage.AssetType.Project, projectId, storage.DataFormat.JSON
+                        );
+                        return asset && {data: asset.data, title};
                     });
             }
 

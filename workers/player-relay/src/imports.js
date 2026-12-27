@@ -1,4 +1,4 @@
-import {IMPORT_PATH, IMPORT_REFUSALS, isScratchId} from '../../../src/modules/scratch-import';
+import {IMPORT_PATH, IMPORT_REFUSALS, isScratchId} from '../../../src/modules/scratch-import/protocol';
 import {dayOf} from './ledger.js';
 
 const SCRATCH_API = 'https://api.scratch.mit.edu/projects/';
