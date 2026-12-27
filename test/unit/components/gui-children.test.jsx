@@ -84,6 +84,23 @@ describe('GUIComponent children', () => {
         }
     });
 
+    test('replacing a stopped editor on the player route covers the old retry button', () => {
+        const props = baseProps();
+        const editor = lockedEditor(props.vm);
+        jest.spyOn(editor, 'getState').mockReturnValue({...editor.getState(), direct: false, phase: 'stopped'});
+        const wrapper = mountWithIntl(<GUIComponent
+            {...props}
+            loading
+        />);
+        try {
+            expect(wrapper.find('[data-loader]').hostNodes()).toHaveLength(1);
+            wrapper.setProps({loading: false});
+            expect(wrapper.find('[data-loader]').hostNodes()).toHaveLength(0);
+        } finally {
+            wrapper.unmount();
+        }
+    });
+
     test('switching between custom children and the editor keeps the hook order stable', () => {
         const wrapper = mountWithIntl(
             <GUIComponent {...baseProps()}>

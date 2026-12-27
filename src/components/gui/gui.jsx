@@ -178,7 +178,8 @@ const GUIComponent = props => {
     const codeMode = editorMode === CODE_MODE;
     const isLockedGuest = Boolean(lockedGuest());
     const {direct, phase: lockedPhase} = useLockedEditor(vm);
-    const showLoader = !isLockedGuest && (!isPlayerOnly || direct) && lockedPhase !== 'stopped' &&
+    const showLoader = !isLockedGuest && (!isPlayerOnly || direct) &&
+        !(direct && lockedPhase === 'stopped') &&
         (loading || isCreating || (direct && lockedPhase === 'starting'));
     usePreloadEditorWindowsWhenIdle(isPlayerOnly || direct || loading);
     const [lockedFrameSlot, setLockedFrameSlot] = useState(null);

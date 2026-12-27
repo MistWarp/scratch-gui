@@ -1,8 +1,12 @@
 import {getLoaderSettings} from '../lib/mw/loader-settings.js';
+import {ensureColorContrast} from '../lib/themes/color-contrast.js';
 import {local} from '../modules/storage';
+
+declare const SPLASH_ACCENTS: Record<string, string>;
 
 interface SplashTheme {
     gui?: string;
+    colors?: {ui?: {panel?: string}};
     accent?: string | {
         primaryColor?: string;
         colors?: {color?: string}[];
@@ -28,18 +32,31 @@ const readTheme = (): SplashTheme | null => {
     return stored?.inlineCustomTheme ?? stored;
 };
 
+const hex = (value: unknown): value is string => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+
+const accentOf = (accent: SplashTheme['accent']): string | null => {
+    if (typeof accent === 'string') {
+        const color = SPLASH_ACCENTS[accent];
+        return typeof color === 'string' ? color : null;
+    }
+    const color = accent?.primaryColor ?? accent?.colors?.[0]?.color ?? accent?.guiColors?.['looks-secondary'];
+    return hex(color) ? color : null;
+};
+
 const root = document.documentElement;
 const settings = getLoaderSettings() as {showAnimation: boolean};
 if (!settings.showAnimation) root.style.setProperty('--splash-blocks', 'none');
 const theme = readTheme();
+const dark = theme?.gui ? theme.gui === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+const midnight = theme?.gui === 'midnight';
 if (local.readString('mw:accent-menu-bar') === 'false') {
-    const dark = theme?.gui ? theme.gui === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
     if (dark) root.style.setProperty('--splash-color', '#333');
-    if (theme?.gui === 'midnight') root.style.setProperty('--splash-color', '#222');
-} else if (typeof theme?.accent === 'string') {
-    root.dataset.splashAccent = theme.accent;
-} else if (theme?.accent) {
-    const accent = theme.accent;
-    const color = accent.primaryColor ?? accent.colors?.[0]?.color ?? accent.guiColors?.['looks-secondary'];
-    if (typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color)) root.style.setProperty('--splash-color', color);
+    if (midnight) root.style.setProperty('--splash-color', '#222');
+} else {
+    const accent = accentOf(theme?.accent);
+    if (accent) {
+        const panel = theme?.colors?.ui?.panel;
+        const surface = hex(panel) ? panel : midnight ? '#000000' : dark ? '#111111' : '#ffffff';
+        root.style.setProperty('--splash-color', ensureColorContrast(accent, surface, 3));
+    }
 }

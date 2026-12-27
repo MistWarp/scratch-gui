@@ -1,28 +1,69 @@
 import {afterEach, describe, expect, jest, test} from '@jest/globals';
 import {local} from '../../src/modules/storage';
+import {Theme} from '../../src/lib/themes/index.js';
+import {ACCENTS} from '../../src/lib/themes/accents.js';
+import {applyGuiColors} from '../../src/lib/themes/guiHelpers.js';
+
+const accents = Object.fromEntries(
+    ACCENTS.map(({name, accent}) => [name.toLowerCase(), accent.guiColors['looks-secondary']])
+);
 
 const root = document.documentElement;
 const color = () => root.style.getPropertyValue('--splash-color');
-const start = () => {
-    jest.isolateModules(() => {
-        jest.requireActual('../../src/playground/project-splash');
-    });
+const start = (prefersDark = false) => {
+    const media = Object.getOwnPropertyDescriptor(window, 'matchMedia');
+    Object.defineProperty(window, 'matchMedia', {configurable: true, value: () => ({matches: prefersDark})});
+    Object.assign(globalThis, {SPLASH_ACCENTS: accents});
+    try {
+        jest.isolateModules(() => {
+            jest.requireActual('../../src/playground/project-splash');
+        });
+    } finally {
+        Reflect.deleteProperty(globalThis, 'SPLASH_ACCENTS');
+        if (media) Object.defineProperty(window, 'matchMedia', media);
+        else Reflect.deleteProperty(window, 'matchMedia');
+    }
 };
 
 describe('the first project loading screen', () => {
     afterEach(() => {
         for (const key of ['tw:theme', 'tw:custom-themes', 'mw:loader-settings', 'mw:accent-menu-bar']) local.remove(key);
-        root.style.removeProperty('--splash-color');
-        root.style.removeProperty('--splash-blocks');
-        delete root.dataset.splashAccent;
+        root.removeAttribute('style');
     });
 
     test('uses the saved accent and animation preference before the editor mounts', () => {
-        local.writeJSON('tw:theme', {accent: 'blue'});
+        local.writeJSON('tw:theme', {gui: 'dark', accent: 'blue'});
         local.writeJSON('mw:loader-settings', {showAnimation: false});
         start();
-        expect(root.dataset.splashAccent).toBe('blue');
+        expect(color()).toBe(accents.blue);
         expect(root.style.getPropertyValue('--splash-blocks')).toBe('none');
+    });
+
+    test.each([['yellow', 'light'], ['rotur', 'dark'], ['orange', 'midnight']])(
+        'matches the editor contrast adjustment for %s on %s',
+        (accent, gui) => {
+            local.writeJSON('tw:theme', {accent, gui});
+            start();
+            const first = color();
+            applyGuiColors(new Theme(accent, gui, 'three'));
+            expect(first).toBe(root.style.getPropertyValue('--menu-bar-background'));
+        }
+    );
+
+    test('uses the system appearance when the saved theme only names the accent', () => {
+        local.writeJSON('tw:theme', {accent: 'rotur'});
+        start(true);
+        const first = color();
+        applyGuiColors(new Theme('rotur', 'dark', 'three'));
+        expect(first).toBe(root.style.getPropertyValue('--menu-bar-background'));
+    });
+
+    test('adjusts inline colours against the custom panel before the editor renders', () => {
+        local.writeJSON('tw:theme', {inlineCustomTheme: {
+            gui: 'dark', colors: {ui: {panel: '#ffffff'}}, accent: {primaryColor: '#ffcc00'}
+        }});
+        start();
+        expect(color()).toBe('rgb(180, 144, 0)');
     });
 
     test('reads the selected theme from the saved list', () => {

@@ -57,13 +57,13 @@ const sharedResolve = {
 
 const buildChecks = {eval: false, toleratedTransform: false};
 
-const buildScript = async filename => {
+const buildScript = async (filename, define = {}) => {
     const result = await build({
         configFile: false,
         publicDir: false,
         logLevel: 'warn',
         resolve: sharedResolve,
-        define: {'process.env.NODE_ENV': JSON.stringify('production')},
+        define: {'process.env.NODE_ENV': JSON.stringify('production'), ...define},
         plugins: [nodePolyfills()],
         build: {write: false,
             minify: false,
@@ -208,10 +208,14 @@ const pageDefinitions = {
 
 const buildSplash = async () => {
     const {module: {ACCENT_MAP}} = await runnerImport(absolute('src/lib/themes/accents.js'), {configFile: false});
+    const colors = Object.fromEntries(
+        Object.entries(ACCENT_MAP).map(([id, accent]) => [id, accent.guiColors['looks-secondary']])
+    );
     return {
-        script: await bundleScript(absolute('src/playground/project-splash.ts')),
-        block: fs.readFileSync(absolute('src/components/loader/top-block.svg'), 'base64'),
-        colors: Object.entries(ACCENT_MAP).map(([id, accent]) => [id, accent.guiColors['looks-secondary']])
+        script: await buildScript(absolute('src/playground/project-splash.ts'), {
+            SPLASH_ACCENTS: JSON.stringify(colors)
+        }),
+        block: fs.readFileSync(absolute('src/components/loader/top-block.svg'), 'base64')
     };
 };
 

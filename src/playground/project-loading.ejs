@@ -1,15 +1,13 @@
 <script><%- page.splash.script %></script>
 <style>
-  <% for (const [id, color] of page.splash.colors) { %>
-  :root[data-splash-accent="<%= id %>"] { --splash-color: <%= color %>; }
-  <% } %>
   html:has(.splash-screen:not([hidden])) {
     overflow: hidden;
   }
-  html:not(:has(#app)), .splash-screen {
+  html:not(:has(#app)) {
     background-color: var(--menu-bar-background, var(--splash-color, #b660be));
   }
   .splash-screen {
+    background-color: var(--menu-bar-background, var(--splash-color, #b660be));
     position: fixed;
     inset: 0;
     z-index: 9500;
