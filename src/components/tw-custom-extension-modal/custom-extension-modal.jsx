@@ -132,16 +132,7 @@ const CustomExtensionModal = props => (
                 </React.Fragment>
             )}
 
-            {props.runsLocked ? (
-                <p>
-                    <FormattedMessage
-                        // eslint-disable-next-line max-len
-                        defaultMessage="It runs unsandboxed in a locked copy of the editor. It can change this project, but can't reach your account or your other projects."
-                        description="Says how a custom extension runs, below the place to choose it"
-                        id="mw.customExtensionModal.runsLocked"
-                    />
-                </p>
-            ) : (
+            {props.runsLocked ? null : (
                 <p className={windowStyles.warning}>
                     <FormattedMessage
                         // eslint-disable-next-line max-len

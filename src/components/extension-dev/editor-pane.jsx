@@ -41,6 +41,7 @@ import {
     needsFirstApplyRestorePoint
 } from '../../lib/extension-dev/session.js';
 import {baseHash, classifyDraft, loadDraft, scheduleDraftWrite} from '../../lib/code-mode/code-drafts.js';
+import {runsUnsandboxed} from '../../lib/locked-editor.js';
 import RestorePointAPI from '../../lib/api/restore-points.js';
 import {DOCS_BASE} from '../../lib/help/index.js';
 
@@ -579,6 +580,8 @@ const EditorPane = props => {
     ];
 
     const applyHint = props.applyHint ? ` (${props.applyHint})` : '';
+    const mode = entry.mode === 'unsandboxed' ? messages.modeUnsandboxed : messages.modeSandboxed;
+    const modeLabel = entry.mode && !runsUnsandboxed() ? intl.formatMessage(mode) : null;
 
     return (
         <div
@@ -591,11 +594,7 @@ const EditorPane = props => {
                 <div className={styles.toolbarTitle}>
                     <h2 className={styles.paneHeading}>{entry.name}</h2>
                     <span className={styles.toolbarFacts}>
-                        {[
-                            entry.id === entry.name ? null : entry.id,
-                            entry.mode === 'unsandboxed' ? intl.formatMessage(messages.modeUnsandboxed) :
-                                (entry.mode ? intl.formatMessage(messages.modeSandboxed) : null)
-                        ].filter(Boolean).join(', ')}
+                        {[entry.id === entry.name ? null : entry.id, modeLabel].filter(Boolean).join(', ')}
                     </span>
                 </div>
                 <span
