@@ -174,3 +174,15 @@ test('a shallow history still knows the commit it starts after', async () => {
     await expect(isInHistory(missing, next)).resolves.toBe(true);
     await expect(isInHistory('b'.repeat(40), next)).resolves.toBe(false);
 });
+
+test('objects that are not files of their own are looked for one at a time', async () => {
+    const oids = Array.from('abcde', letter => letter.repeat(40));
+    let turns = 0;
+    const timer = setInterval(() => turns++, 0);
+    const seen = await Promise.all(oids.map(async oid => {
+        await expect(git.readCommit({fs: getFs(), dir: REPO_DIR, oid})).rejects.toThrow('Could not find');
+        return turns;
+    }));
+    clearInterval(timer);
+    expect(new Set(seen).size).toBeGreaterThan(2);
+});

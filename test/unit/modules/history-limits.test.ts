@@ -3,7 +3,8 @@ import {createHash} from 'crypto';
 import {deflate} from 'pako';
 import {HISTORY_LIMIT_CODE} from '../../../src/modules/project-file';
 import {
-    checkBranchCount, createCommitList, createFolderSize, createHistoryCheck, createTextLimit, createWorkLimit,
+    checkBranchCount, createCommitList, createFolderSize, createHistoryCheck, createTextLimit,
+    createTurns, createWorkLimit,
     historyTooLarge,
     measureEntries
 } from '../../../src/modules/project-file/history-limits';
@@ -341,4 +342,29 @@ describe('reading history', () => {
         await expect(measure(id('5'))).rejects.toThrow('missing');
         await expect(measure(id('5'), {keepIncomplete: true})).resolves.toBe('measured');
     });
+});
+
+test('turns wait for busy work, even when it fails, and keep their order', async () => {
+    const busy = new Set<Promise<unknown>>();
+    const takeTurn = createTurns(busy);
+    const seen: string[] = [];
+    let fail = (): void => undefined;
+    const work = new Promise((_resolve, reject) => {
+        fail = () => {
+            busy.delete(work);
+            reject(new Error('Cannot read'));
+        };
+    });
+    busy.add(work);
+    const turns = ['first', 'second'].map(async turn => {
+        await takeTurn();
+        seen.push(turn);
+    });
+    await new Promise(resolve => {
+        setTimeout(resolve, 20);
+    });
+    expect(seen).toEqual([]);
+    fail();
+    await Promise.all(turns);
+    expect(seen).toEqual(['first', 'second']);
 });
