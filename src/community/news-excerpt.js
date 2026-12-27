@@ -1,6 +1,8 @@
 // Turns a news post's markdown into a short, plain excerpt whose links stay
 // links, and finds a picture for it.
 
+import {isStaticSitePath} from './static-site-path.js';
+
 const LINK = /!?\[([^\]]*)\]\(([^)\s]+)[^)]*\)|(https?:\/\/[^\s<>()]+[^\s<>().,!?:;'"])/g;
 const SITE = /^https?:\/\/(?:www\.)?mistwarp\.org(?=\/|$)/i;
 
@@ -12,7 +14,7 @@ const SITE = /^https?:\/\/(?:www\.)?mistwarp\.org(?=\/|$)/i;
 export const routeFor = url => {
     const value = String(url || '');
     const path = SITE.test(value) ? value.replace(SITE, '') || '/' : value;
-    if (!path.startsWith('/')) return {kind: 'external', href: value};
+    if (!path.startsWith('/') || isStaticSitePath(path)) return {kind: 'external', href: value};
     const [pathname] = path.split(/[?#]/);
     let match = pathname.match(/^\/project\/([\w-]+)/);
     if (match) return {kind: 'project', id: match[1], to: path};

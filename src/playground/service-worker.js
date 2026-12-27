@@ -99,6 +99,9 @@ const staleWhileRevalidate = async request => {
     return cached || fetchPromise;
 };
 
+const isCachedByPackager = url => url.origin === self.location.origin &&
+    /^\/package(?:\/|$)/.test(url.pathname);
+
 // Fetch event - implement caching strategies
 self.addEventListener('fetch', event => {
     const {request} = event;
@@ -113,6 +116,8 @@ self.addEventListener('fetch', event => {
     // Never cache the deploy version check; the update toast must always
     // see the latest version.json from the network.
     if (url.pathname.endsWith('/version.json')) return;
+
+    if (isCachedByPackager(url)) return;
 
     // Handle different types of requests with appropriate strategies
     if (request.mode === 'navigate') {

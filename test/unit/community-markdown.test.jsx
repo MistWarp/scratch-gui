@@ -25,6 +25,13 @@ describe('community Markdown', () => {
         wrapper.unmount();
     });
 
+    test('opens the docs and the packager as their own sites', () => {
+        const wrapper = render('[pack](/package/) [docs](/docs/blocks) [news](/news)');
+        expect(wrapper.find('Link').map(link => link.prop('to'))).toEqual(['/news']);
+        expect(wrapper.find('a').map(link => link.prop('href'))).toEqual(['/package/', '/docs/blocks', '/news']);
+        wrapper.unmount();
+    });
+
     test('only makes safe links clickable, and sends outside links away safely', () => {
         const wrapper = render('[safe](/news/post) [out](https://example.com/a) [unsafe](javascript:alert(1)) ' +
             '[data](data:text/html,x) http://plain.test');
