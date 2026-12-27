@@ -1,4 +1,4 @@
-import {type MwpArchive} from './archive';
+import {MAX_MWP_FILES, type MwpArchive} from './archive';
 
 export type ReadBytes = (path: string) => Promise<Uint8Array>;
 
@@ -56,14 +56,18 @@ const createArchiveFs = ({paths}: MwpArchive, readBytes: ReadBytes) => {
 };
 
 export const readCommittedFiles = async (
-    archive: MwpArchive, readBytes: ReadBytes, countBytes: (bytes: Uint8Array) => void
+    archive: MwpArchive, readBytes: ReadBytes, countBytes: (bytes: Uint8Array) => void, signal?: AbortSignal
 ): Promise<Map<string, Uint8Array>> => {
     const {default: git} = await import('isomorphic-git');
     const repo = {fs: createArchiveFs(archive, readBytes), dir: '/', cache: {}};
     const files = new Map<string, Uint8Array>();
+    let entries = 0;
     const readTree = async (oid: string, folder: string): Promise<void> => {
         const {tree} = await git.readTree({...repo, oid});
         for (const entry of tree) {
+            entries++;
+            if (entries > MAX_MWP_FILES) throw new Error('MistWarp project has too many files');
+            signal?.throwIfAborted();
             const path = `${folder}${entry.path}`;
             if (entry.type === 'tree') {
                 await readTree(entry.oid, `${path}/`);

@@ -9,7 +9,7 @@ export const MAX_MWP_UNCOMPRESSED_BYTES = 512 * 1024 * 1024;
 
 const MWP_VERSIONS = new Set<unknown>([MWP_VERSION, MWP_COMPACT_VERSION]);
 const FRACTCH_SOURCE = /^[^/]+\/.+\.fractch$/;
-const MAX_MWP_FILES = 20000;
+export const MAX_MWP_FILES = 20000;
 
 export interface MwpManifest {
     [key: string]: unknown;

@@ -7,7 +7,9 @@ import {readCommittedFiles} from './git-files';
 
 const LEGACY_SNAPSHOT = 'project.sb3';
 
-export const readMwpProject = async (input: ArchiveInput): Promise<Uint8Array> => {
+export const readMwpProject = async (
+    input: ArchiveInput, {signal}: {signal?: AbortSignal} = {}
+): Promise<Uint8Array> => {
     const archive = await loadMwp(input);
     const {zip, manifest, paths} = archive;
     let total = 0;
@@ -25,7 +27,7 @@ export const readMwpProject = async (input: ArchiveInput): Promise<Uint8Array> =
 
     let files = new Map<string, Uint8Array>();
     if (manifest.worktree === false) {
-        files = await readCommittedFiles(archive, readBytes, countBytes);
+        files = await readCommittedFiles(archive, readBytes, countBytes, signal);
     } else {
         for (const path of paths) {
             if (path !== MWP_MANIFEST && !isGitPath(path)) files.set(path, await readBytes(path));

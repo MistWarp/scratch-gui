@@ -110,3 +110,39 @@ test.each([
 ])('refuses %s', async (name, edit, message) => {
     await expect(readMwpProject(await editArchive(saved, edit))).rejects.toThrow(message);
 });
+
+test('stops at trees that repeat each other', async () => {
+    const objects = new Map();
+    const missing = () => Promise.reject(Object.assign(new Error('missing'), {code: 'ENOENT'}));
+    const fs = {promises: {
+        readFile: missing,
+        writeFile: async (path, data) => objects.set(path, Buffer.from(data)),
+        mkdir: async () => {},
+        rmdir: missing,
+        unlink: missing,
+        stat: missing,
+        lstat: missing,
+        readdir: async () => [],
+        readlink: missing,
+        symlink: missing
+    }};
+    const repo = {fs, gitdir: '.git'};
+    let oid = await git.writeBlob({...repo, blob: new Uint8Array()});
+    const names = Array.from({length: 150}, (_, index) => `f${index}`).sort();
+    for (const [mode, type] of [['100644', 'blob'], ['040000', 'tree'], ['040000', 'tree']]) {
+        const entry = {mode, type, oid};
+        oid = await git.writeTree({...repo, tree: names.map(path => ({...entry, path}))});
+    }
+    const author = {name: 'a', email: 'a', timestamp: 0, timezoneOffset: 0};
+    const commit = await git.writeCommit({
+        ...repo, commit: {message: 'x', tree: oid, parent: [], author, committer: author}
+    });
+    const bomb = await editArchive(saved, (zip, manifest) => {
+        manifest.worktree = false;
+        manifest.head = commit;
+        for (const [path, data] of objects) zip.file(path, data);
+        zip.file('.git/HEAD', `${commit}\n`);
+    });
+    await expect(readMwpProject(bomb)).rejects.toThrow('too many files');
+    await expect(readMwpProject(bomb, {signal: AbortSignal.abort()})).rejects.toThrow();
+}, 30000);
