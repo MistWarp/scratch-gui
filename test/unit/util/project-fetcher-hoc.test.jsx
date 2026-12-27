@@ -480,13 +480,17 @@ describe('ProjectFetcherHOC', () => {
 
         test('keeps a token from the address instead of looking one up', async () => {
             window.history.replaceState({}, '', '/?token=abc');
-            expect((await open('123')).openedFrom).toBe('project:123');
+            const {onSetProjectTitle, openedFrom} = await open('123');
+            expect(openedFrom).toBe('project:123');
+            expect(onSetProjectTitle).toHaveBeenCalledWith('Project');
             expect(lookUpScratchProject).not.toHaveBeenCalled();
             expect(storage.setProjectToken).toHaveBeenLastCalledWith('abc');
         });
 
         test('never looks up the default project', async () => {
-            expect((await open('0')).openedFrom).toBe('unsaved');
+            const {onSetProjectTitle, openedFrom} = await open('0');
+            expect(openedFrom).toBe('unsaved');
+            expect(onSetProjectTitle).not.toHaveBeenCalled();
             expect(lookUpScratchProject).not.toHaveBeenCalled();
         });
 

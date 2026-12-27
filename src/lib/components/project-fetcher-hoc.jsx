@@ -7,7 +7,7 @@ import bindAll from 'lodash.bindall';
 import {connect} from 'react-redux';
 
 import {setProjectUnchanged} from '../../reducers/project-changed.js';
-import {setProjectTitle} from '../../reducers/project-title.js';
+import {defaultProjectTitleMessage, setProjectTitle} from '../../reducers/project-title.js';
 import {
     LoadingStates,
     defaultProjectId,
@@ -409,6 +409,7 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                 if (/^\d+$/.test(String(projectId)) && String(projectId) !== String(defaultProjectId)) {
                     scratchOrigin = String(projectId);
                 }
+                const untitled = scratchOrigin ? this.props.intl.formatMessage(defaultProjectTitleMessage) : null;
                 openedFrom = String(projectId) === String(defaultProjectId) ? 'unsaved' : `project:${projectId}`;
                 assetPromise = findScratchProject(String(projectId))
                     .then(async ({title, token}) => {
@@ -416,7 +417,7 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                         const asset = await storage.load(
                             storage.AssetType.Project, projectId, storage.DataFormat.JSON
                         );
-                        return asset && {data: asset.data, title};
+                        return asset && {data: asset.data, title: title || untitled};
                     });
             }
 
