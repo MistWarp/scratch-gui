@@ -121,17 +121,22 @@ test('platform projects trust only hashes approved by the server', async () => {
     expect(isTrustedExtension('https://extensions.mistium.com/featured/example.js')).toBe(true);
 });
 
-test('only extensions discovered in a platform project use its saved source URL', async () => {
+test('only extensions discovered in a platform project use its saved source, without its key', async () => {
+    global.fetch = jest.fn(() => Promise.resolve({ok: true, text: () => Promise.resolve('saved copy')}));
     openPlatformProject({id: 'project-1', projectJsonUrl: 'https://storage.example/project.json?k=secret'});
     const {manager} = install();
     expect(await manager.rewriteExtensionURL(EMBEDDED)).toBe(EMBEDDED);
     await manager.canLoadExtensionFromProject(CUSTOM, WHOLE);
-    expect(await manager.rewriteExtensionURL(CUSTOM)).toMatch(
+    expect(await manager.rewriteExtensionURL(CUSTOM)).toBe('data:application/javascript,saved%20copy');
+    expect(global.fetch.mock.calls[0][0]).toMatch(
         /^https:\/\/api\.mistwarp\.org\/v1\/projects\/project-1\/extensions\/[a-f0-9]{64}\/source\?k=secret$/
     );
     const spriteExtension = 'https://example.com/sprite.js';
     await manager.canLoadExtensionFromProject(spriteExtension, {wholeProject: false});
     expect(await manager.rewriteExtensionURL(spriteExtension)).toBe(spriteExtension);
+    global.fetch.mockRejectedValue(new Error('offline'));
+    expect(await manager.rewriteExtensionURL(CUSTOM)).toContain('/projects/project-1/extensions/');
+    delete global.fetch;
 });
 
 describe('opening a project in the editor', () => {

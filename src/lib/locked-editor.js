@@ -28,7 +28,7 @@ const withOwnCloud = (vm, files) => {
 };
 
 const readSource = async address => {
-    const response = await fetch(address, {credentials: 'omit', signal: AbortSignal.timeout(SOURCE_WAIT)});
+    const response = await fetch(address, {credentials: 'omit', signal: AbortSignal.timeout?.(SOURCE_WAIT)});
     return response.ok ? response.text() : null;
 };
 
@@ -145,6 +145,7 @@ const projectPicture = vm => knownHost(vm)?.picture() || null;
 const runInProject = (vm, command, value) => Boolean(knownHost(vm)?.run(command, value));
 
 export {
+    readSource,
     canLockEditor,
     isExtensionPreview,
     isLocked,

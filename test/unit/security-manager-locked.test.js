@@ -4,6 +4,7 @@ import {TWSecurityManagerComponent} from '../../src/containers/tw-security-manag
 import {hashExtensionUrl} from '../../src/lib/community/api.js';
 import {rememberPlatformProject} from '../../src/lib/community/publish.js';
 import {extensionAccess} from '../../src/modules/extension-access';
+import {projectSession} from '../../src/modules/project-session';
 
 Object.defineProperty(global, 'crypto', {value: webcrypto, configurable: true});
 Object.defineProperty(global, 'TextEncoder', {value: TextEncoder, configurable: true});
@@ -13,7 +14,7 @@ const EMBEDDED = 'data:application/javascript,extension%20source';
 const GALLERY = 'https://extensions.turbowarp.org/Lily/Skins.js';
 const WHOLE = {wholeProject: true};
 
-const install = ({isLoading = false, loaded = {custom: 'iframe', skins: 'unsandboxed'}, ...props} = {}) => {
+const install = ({isLoading = false, openedFrom = 'unsaved', loaded = {custom: 'iframe', skins: 'unsandboxed'}, ...props} = {}) => {
     const manager = {};
     const modes = {...loaded};
     let interceptor;
@@ -37,6 +38,7 @@ const install = ({isLoading = false, loaded = {custom: 'iframe', skins: 'unsandb
         }
     };
     const component = new TWSecurityManagerComponent({vm, securityManager: {}, ...props});
+    projectSession(vm).openedFrom = openedFrom;
     component.componentDidMount();
     if (!isLoading) component.handleProjectLoading({stage: 'building'});
     return {
@@ -70,16 +72,29 @@ test('extensions from anywhere go straight to the locked editor, and reviewed on
 
 test('one a link asks for belongs to the first project only', async () => {
     const {component, manager, withheld} = install({isLoading: true});
-    await manager.canLoadExtensionFromProject(CUSTOM, {fromLink: true});
+    const asked = manager.canLoadExtensionFromProject(CUSTOM, {fromLink: true});
+    expect(withheld()).toEqual([]);
     component.handleProjectLoading({stage: 'building'});
+    expect(await asked).toBe(false);
     expect(withheld()).toEqual([{url: CUSTOM, name: null, fromLink: true}]);
     component.handleProjectLoading({stage: 'building'});
     expect(withheld()).toEqual([]);
     expect(await manager.canLoadExtensionFromProject(CUSTOM, {fromLink: true})).toBe(false);
 });
 
-test('a link cannot add an extension to a saved project that does not use it', async () => {
-    openPlatformProject({id: 'p1', projectJsonUrl: 'https://storage.example/project.json'});
+test.each([
+    ['unsaved', true], ['starter:maze', true], ['link:https://example.com/a.sb3', true], ['project:104', true],
+    ['backup:3', false], ['clone:https://git.rotur.dev/mist/private.git', false], [null, false]
+])('a link may add an extension to %s: %s', async (openedFrom, isAllowed) => {
+    const {component, manager, withheld} = install({isLoading: true, openedFrom});
+    const asked = manager.canLoadExtensionFromProject(CUSTOM, {fromLink: true});
+    component.handleProjectLoading({stage: 'building'});
+    await asked;
+    expect(withheld()).toHaveLength(isAllowed ? 1 : 0);
+});
+
+test('a link cannot add an extension to a saved project that does not use it, whatever the address says', async () => {
+    rememberPlatformProject({id: 'p1', projectJsonUrl: 'https://storage.example/project.json'});
     const onLinkLeftOut = jest.fn();
     const {component, manager, withheld} = install({isLoading: true, onLinkLeftOut});
     const show = () => {
@@ -87,8 +102,9 @@ test('a link cannot add an extension to a saved project that does not use it', a
         component.props = {...before, isShowingProject: true};
         component.componentDidUpdate(before);
     };
-    expect(await manager.canLoadExtensionFromProject(CUSTOM, {fromLink: true})).toBe(false);
+    const asked = manager.canLoadExtensionFromProject(CUSTOM, {fromLink: true});
     component.handleProjectLoading({stage: 'building'});
+    expect(await asked).toBe(false);
     expect(withheld()).toEqual([]);
     expect(onLinkLeftOut).not.toHaveBeenCalled();
     show();
