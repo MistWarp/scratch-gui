@@ -24,6 +24,7 @@ import {
     availableBranchName, mergeProjectBranches, validBranchName, withHistoryWorkspace
 } from '../../modules/project-history';
 import {GIT_DATABASE} from '../../modules/project-data';
+import {keepingCloudIdentity} from '../../modules/cloud-server';
 import {projectSession} from '../../modules/project-session';
 import {getSavedProjectFiles, recallSounds} from '../saved-sounds.js';
 import {refreshProject} from '../locked-editor.js';
@@ -501,7 +502,8 @@ const restoreProjectFromCurrentRef = async vm => {
         }
 
         vm.quit();
-        await vm.loadProject(snapshot, {skipGitImport: true, mwPreserveProjectSource: true});
+        await keepingCloudIdentity(vm, () =>
+            vm.loadProject(snapshot, {skipGitImport: true, mwPreserveProjectSource: true}));
     } catch (e) {
         throw new Error(`Failed to restore project: ${e.message}`);
     }
@@ -635,7 +637,8 @@ const checkoutBranchAndRestore = async ({vm, ref}) => {
 const restoreCommitChanges = async ({vm, oid}) => {
     const snapshot = await readSnapshotAtCommit(oid);
     vm.quit();
-    await vm.loadProject(snapshot, {skipGitImport: true, mwPreserveProjectSource: true});
+    await keepingCloudIdentity(vm, () =>
+        vm.loadProject(snapshot, {skipGitImport: true, mwPreserveProjectSource: true}));
 };
 
 const assertRemotesAllowed = () => {

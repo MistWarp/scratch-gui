@@ -967,7 +967,7 @@ cd "$(dirname "$0")"
       'wss://clouddata.turbowarp.org',
       'wss://clouddata.turbowarp.xyz'
     ] : this.options.cloudVariables.cloudHost;
-    return `new Scaffolding.Cloud.WebSocketProvider(${JSON.stringify(cloudHost)}, ${JSON.stringify(this.options.projectId)})`;
+    return `new Scaffolding.Cloud.WebSocketProvider(${JSON.stringify(cloudHost)}, ${JSON.stringify(this.options.cloudVariables.projectId || this.options.projectId)})`;
   }
 
   makeLocalStorageProvider () {
@@ -1811,6 +1811,7 @@ Packager.DEFAULT_OPTIONS = () => ({
   cloudVariables: {
     mode: 'ws',
     cloudHost: 'wss://clouddata.turbowarp.org',
+    projectId: '',
     custom: {},
     specialCloudBehaviors: false,
     unsafeCloudBehaviors: false,

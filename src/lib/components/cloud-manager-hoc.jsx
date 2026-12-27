@@ -15,12 +15,17 @@ import {
     showAlertWithTimeout
 } from '../../reducers/alerts';
 import {openUsernameModal} from '../../reducers/modals';
-import {setUsernameInvalid, setCloudHost} from '../../reducers/tw';
+import {setUsernameInvalid, setCloudHost, setCloudUnreachable} from '../../reducers/tw';
+import {
+    MISTWARP_CLOUD_HOST, TURBOWARP_CLOUD_HOST, cloudHostFor, projectCloudServer
+} from '../../modules/cloud-server';
 
 /**
  * TW: Our scratch-vm has an alternative fix to the cloud variable and video sensing privacy concerns.
  */
 const DISABLE_WITH_VIDEO_SENSING = false;
+
+const UNREACHABLE_AFTER_MS = 8000;
 
 /*
  * Higher Order Component to manage the connection to the cloud server.
@@ -34,6 +39,7 @@ const cloudManagerHOC = function (WrappedComponent) {
             this.cloudProvider = null;
             bindAll(this, [
                 'handleCloudDataUpdate',
+                'handleConnectionChange',
                 'handleExtensionAdded'
             ]);
 
@@ -113,16 +119,42 @@ const cloudManagerHOC = function (WrappedComponent) {
         isConnected () {
             return this.cloudProvider && !!this.cloudProvider.connection;
         }
+        getCloudHost () {
+            const {projectId, projectPicksCloudHost, reduxCloudHost, vm} = this.props;
+            if (!projectPicksCloudHost || reduxCloudHost !== TURBOWARP_CLOUD_HOST) return reduxCloudHost;
+            return cloudHostFor(projectCloudServer(vm), projectId);
+        }
+        handleConnectionChange (connected) {
+            if (connected) {
+                this.stopWaitingForCloud();
+            } else if (!this.unreachableTimeout) {
+                this.unreachableTimeout = setTimeout(() => {
+                    this.props.onSetCloudUnreachable(true);
+                }, UNREACHABLE_AFTER_MS);
+            }
+        }
+        stopWaitingForCloud () {
+            if (!this.unreachableTimeout) return;
+            clearTimeout(this.unreachableTimeout);
+            this.unreachableTimeout = null;
+            this.props.onSetCloudUnreachable(false);
+        }
         connectToCloud () {
+            const cloudHost = this.getCloudHost();
             this.cloudProvider = new CloudProvider(
-                this.props.reduxCloudHost,
+                cloudHost,
                 this.props.vm,
                 this.props.username,
                 this.props.projectId);
             this.cloudProvider.onInvalidUsername = this.props.onInvalidUsername;
+            if (cloudHost === MISTWARP_CLOUD_HOST) {
+                this.cloudProvider.onConnectionChange = this.handleConnectionChange;
+                this.handleConnectionChange(false);
+            }
             this.props.vm.setCloudProvider(this.cloudProvider);
         }
         disconnectFromCloud () {
+            this.stopWaitingForCloud();
             if (this.cloudProvider) {
                 this.cloudProvider.requestCloseConnection();
                 this.cloudProvider = null;
@@ -151,8 +183,10 @@ const cloudManagerHOC = function (WrappedComponent) {
                 cloudHost,
                 reduxCloudHost,
                 cloudVariablesDisabledByUser,
+                onSetCloudUnreachable,
                 onSetReduxCloudHost,
                 projectId,
+                projectPicksCloudHost,
                 username,
                 hasCloudPermission,
                 isShowingWithId,
@@ -177,12 +211,14 @@ const cloudManagerHOC = function (WrappedComponent) {
         cloudHost: PropTypes.string,
         reduxCloudHost: PropTypes.string,
         cloudVariablesDisabledByUser: PropTypes.bool.isRequired,
+        onSetCloudUnreachable: PropTypes.func,
         onSetReduxCloudHost: PropTypes.func,
         hasCloudPermission: PropTypes.bool,
         isShowingWithId: PropTypes.bool.isRequired,
         onInvalidUsername: PropTypes.func,
         onShowCloudInfo: PropTypes.func,
         projectId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+        projectPicksCloudHost: PropTypes.bool,
         username: PropTypes.string,
         vm: PropTypes.instanceOf(VM).isRequired
     };
@@ -208,6 +244,7 @@ const cloudManagerHOC = function (WrappedComponent) {
     };
 
     const mapDispatchToProps = dispatch => ({
+        onSetCloudUnreachable: unreachable => dispatch(setCloudUnreachable(unreachable)),
         onSetReduxCloudHost: cloudHost => dispatch(setCloudHost(cloudHost)),
         onShowCloudInfo: () => showAlertWithTimeout(dispatch, 'cloudInfo'),
         onInvalidUsername: () => {

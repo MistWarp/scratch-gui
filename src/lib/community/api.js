@@ -1,4 +1,4 @@
-import {clearContentCache} from './cached-fetch.js';
+import {cachedFetchJson, clearContentCache} from './cached-fetch.js';
 import {isGalleryExtensionUrl} from '../trusted-extension.js';
 import {trackApiSuccess} from '../../community/analytics.js';
 import {setMinorAccount} from '../minor-account.js';
@@ -7,6 +7,7 @@ import {
     createApiError, createNetworkError, createTimeoutError, friendlyError
 } from '../../community/api-errors.js';
 import {reportActionableError} from '../error-reporter.js';
+import {cloudServerOf, metaWithCloudServer, withoutSavedCloudId} from '../../modules/cloud-server';
 import {createPlatformApi, staleCacheTest} from '../../modules/platform-api';
 import {fileSizes, uploadLimitError, uploadProjectForm} from '../../modules/project-upload';
 import {session as sessionStore} from '../../modules/storage';
@@ -185,8 +186,10 @@ const prepareSparseProjectUpload = async (id, sb3Blob) => {
     const missingSet = new Set(missing);
     const wanted = assetNames.filter(name => missingSet.has(name));
     const {compressSb3Sounds} = await importWithRetry(() => import('../saved-sounds.js'));
-    const {'project.json': projectJson, ...sounds} =
+    const {'project.json': savedJson, ...sounds} =
         await compressSb3Sounds(source, wanted.filter(name => name.endsWith('.wav')));
+    const projectJson = new TextEncoder()
+        .encode(withoutSavedCloudId(new TextDecoder().decode(savedJson)));
     const others = await Promise.all(wanted.filter(name => !name.endsWith('.wav'))
         .map(async name => [name, await source.file(name).async('uint8array')]));
     const added = {...sounds, ...Object.fromEntries(others)};
@@ -204,7 +207,24 @@ const prepareSparseProjectUpload = async (id, sb3Blob) => {
     return sparse.generateAsync({type: 'blob', mimeType: 'application/x.scratch.sb3'});
 };
 
-const uploadProject = async (id, sb3Blob, thumbnailBlob, onUploadProgress, {
+const withSavedCloudServer = async (id, sb3Blob) => {
+    const {project} = await request(`/projects/${id}`, {cache: false});
+    if (!project?.projectJsonUrl) return sb3Blob;
+    const saved = cloudServerOf((await cachedFetchJson(project.projectJsonUrl)).meta);
+    const JSZip = await loadJSZip();
+    const zip = await JSZip.loadAsync(sb3Blob);
+    const projectFile = zip.file('project.json');
+    if (!projectFile) return sb3Blob;
+    const projectJson = JSON.parse(await projectFile.async('text'));
+    if (cloudServerOf(projectJson.meta) === saved) return sb3Blob;
+    projectJson.meta = metaWithCloudServer(projectJson.meta, saved);
+    zip.file('project.json', JSON.stringify(projectJson));
+    return zip.generateAsync({
+        type: 'blob', mimeType: 'application/x.scratch.sb3', compression: 'DEFLATE'
+    });
+};
+
+const uploadProject = async (id, projectBlob, thumbnailBlob, onUploadProgress, {
     workspace,
     git,
     expectedHead,
@@ -223,6 +243,7 @@ const uploadProject = async (id, sb3Blob, thumbnailBlob, onUploadProgress, {
     mergeTree,
     extensions
 } = {}) => {
+    const sb3Blob = mergeTree || restoreCommit ? await withSavedCloudServer(id, projectBlob) : projectBlob;
     const form = new FormData();
     form.append('project', sb3Blob, 'project.sb3');
     form.append('extensions', JSON.stringify(

@@ -73,6 +73,7 @@ import {
     preloadProjectHistory,
     subscribeProjectHistory
 } from '../lib/git/project-history.js';
+import {keepingCloudIdentity} from '../modules/cloud-server';
 import {local} from '../modules/storage';
 import {projectSession} from '../modules/project-session';
 
@@ -826,7 +827,8 @@ export class TWGitModal extends React.Component {
             await this.ensureLocalHistory();
             const snapshot = await readSnapshotAtCommit(previous.oid);
             this.props.vm.quit();
-            await this.props.vm.loadProject(snapshot, {skipGitImport: true, mwPreserveProjectSource: true});
+            await keepingCloudIdentity(this.props.vm, () =>
+                this.props.vm.loadProject(snapshot, {skipGitImport: true, mwPreserveProjectSource: true}));
 
             const headLine = head && head.commit && head.commit.message ? head.commit.message.split('\n')[0] : '';
             const undoMessage = `Undo: ${headLine || head.oid.slice(0, 7)}`;

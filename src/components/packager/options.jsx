@@ -1,6 +1,7 @@
 /* eslint-disable react/jsx-no-bind, max-len, indent, react/jsx-indent, react/jsx-indent-props, react/jsx-closing-bracket-location, no-negated-condition */
 import React from 'react';
 import PropTypes from 'prop-types';
+import CloudSharing from './cloud-sharing.jsx';
 import {Section, ImageInput, ColorPicker, CustomExtensions, LearnMore} from './controls.jsx';
 import SelectMenu from '../dropdown/select-menu.jsx';
 import styles from './packager.module.css';
@@ -652,6 +653,7 @@ const PackagerOptions = ({model}) => {
                             pattern={'wss?:.*'}
                         />
                         </label>
+                    <CloudSharing model={model} />
                 </div></> : null}
                     <p >{$_('options.cloudVariables-ws-help')}</p>
                     <p >{$_('options.cloudVariables-local-help')}</p>

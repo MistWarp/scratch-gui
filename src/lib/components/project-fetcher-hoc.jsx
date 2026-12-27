@@ -51,6 +51,7 @@ import {
     getRememberedPlatformProjectState,
     getScratchOrigin,
     rememberPlatformProject,
+    rememberSavedCloudServer,
     rememberScratchOrigin
 } from '../community/publish.js';
 import {
@@ -59,6 +60,7 @@ import {
     getServerTrustedExtensions
 } from '../community/api.js';
 import {hasBridge, bridgeFetch} from '../community/embed-bridge.js';
+import {projectCloudServer} from '../../modules/cloud-server';
 import {isLockedPage} from '../../modules/extension-trust';
 import {playerSoundsFromParam, readPlayerSounds} from '../../modules/player-sounds';
 import {lockedGuest} from '../locked-editor.js';
@@ -137,10 +139,12 @@ const clearProjectSourceOnForeignLoads = vm => {
     if (!vm || vmsClearingProjectSource.has(vm)) return;
     vmsClearingProjectSource.add(vm);
     vm.addLoadProjectInterceptor((input, options, next) => {
-        const foreign = !fetchInitiatedLoad && !(options && options.mwPreserveProjectSource);
+        const fetched = fetchInitiatedLoad;
+        const foreign = !fetched && !(options && options.mwPreserveProjectSource);
         fetchInitiatedLoad = false;
         if (foreign && !(options && options.mwSameProject)) projectSession(vm).openedFrom = null;
         return Promise.resolve(next()).then(result => {
+            if (fetched) rememberSavedCloudServer(projectCloudServer(vm));
             if (foreign) {
                 clearProjectSourceFromUrl();
                 rememberScratchOrigin(null);

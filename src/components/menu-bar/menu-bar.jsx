@@ -191,6 +191,7 @@ import extensionDevMessages from '../extension-dev/messages.js';
 import sharedMessages from '../../lib/constants/shared-messages';
 
 import SeeInsideButton from './tw-see-inside.jsx';
+import {keepingCloudIdentity} from '../../modules/cloud-server';
 import {projectSession} from '../../modules/project-session';
 import {spriteUndo} from '../../modules/sprite-undo';
 
@@ -1126,7 +1127,8 @@ class MenuBar extends React.Component {
                 const bytes = await buildSb3FromFractchTree({fs: fs.promises, dir: GIT_REPO_DIR});
                 const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
                 this.props.vm.quit();
-                await this.props.vm.loadProject(buffer, {skipGitImport: true, mwPreserveProjectSource: true});
+                await keepingCloudIdentity(this.props.vm, () =>
+                    this.props.vm.loadProject(buffer, {skipGitImport: true, mwPreserveProjectSource: true}));
             });
             projectSession(this.props.vm).pendingDiskOverwrite = true;
             this.props.vm.renderer.draw();

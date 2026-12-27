@@ -38,6 +38,7 @@
   "tw.browserModal.desktopSettings": "Open Desktop Settings",
   "mw.closeButton.back": "Back",
   "mw.closeButton.close": "Close",
+  "mw.cloudUnreachable": "Can't reach the cloud variable server. Shared scores won't update until it's back.",
   "mw.codeMode.sprites": "Sprites",
   "mw.codeMode.blocks": "Blocks",
   "mw.codeMode.dockTabs": "Sprites and blocks",
