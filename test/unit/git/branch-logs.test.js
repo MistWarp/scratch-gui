@@ -186,3 +186,20 @@ test('objects that are not files of their own are looked for one at a time', asy
     clearInterval(timer);
     expect(new Set(seen).size).toBeGreaterThan(2);
 });
+
+test('an object that reads as nothing gives the page a turn too', async () => {
+    const fs = getFs();
+    const names = Array.from('abcde', letter => `${REPO_DIR}/.git/objects/${letter.repeat(2)}/${letter.repeat(38)}`);
+    for (const name of names) {
+        await fs.promises.mkdir(name.slice(0, -39)).catch(() => {});
+        await fs.promises.writeFile(name, '');
+    }
+    let turns = 0;
+    const timer = setInterval(() => turns++, 0);
+    const seen = await Promise.all(names.map(async name => {
+        await expect(fs.promises.readFile(name, 'utf8')).resolves.toBe('');
+        return turns;
+    }));
+    clearInterval(timer);
+    expect(new Set(seen).size).toBeGreaterThan(2);
+});

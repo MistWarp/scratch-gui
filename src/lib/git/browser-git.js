@@ -25,8 +25,9 @@ import {
 } from '../../modules/project-history';
 import {GIT_DATABASE} from '../../modules/project-data';
 import {
-    MAX_MWP_UNCOMPRESSED_BYTES, NO_LIMITS, checkBranchCount, createHistoryCheck, createHistoryMeasure,
-    createPause, createTurns, isTooLarge, openAnySize, readEntry, reportDamagedHistory
+    MAX_MWP_UNCOMPRESSED_BYTES, NO_LIMITS, checkBranchCount, checkHistoryPaths, createHistoryCheck,
+    createHistoryMeasure, createPause, createTurns, isHistoryFolder, isTooLarge, listPackedObjects, openAnySize,
+    readEntry, reportDamagedHistory
 } from '../../modules/project-file';
 import {keepingCloudIdentity} from '../../modules/cloud-server';
 import {projectSession} from '../../modules/project-session';
@@ -279,6 +280,48 @@ const deleteOrphanWorkspaces = async current => {
 const PACK_PATH = /\/objects\/pack(?:\/|$)/;
 const LOOSE_OBJECT = /\/objects\/[0-9a-f]{2}\/[0-9a-f]{38}$/;
 
+const MAX_HEAD_BYTES = 64 * 1024;
+const branchOfHead = head => /^ref:\s*refs\/heads\/(\S+)/.exec(head)?.[1];
+
+const repairHistory = async (raw, dir) => {
+    const head = await raw.readFile(`${dir}/.git/HEAD`, 'utf8').catch(() => '');
+    const backend = raw._backend;
+    const find = path => path.split('/').filter(Boolean)
+        .reduce((folder, name) => folder?.get(name), backend?._cache?._root?.get('/'));
+    const root = find(`${dir}/.git`);
+    if (!root) return;
+    const branches = [];
+    let repaired = false;
+    const visit = (folder, path) => {
+        for (const [name, item] of folder) {
+            if (typeof name !== 'string') continue;
+            const itemPath = `${path}/${name}`;
+            const stat = item.get(0);
+            if (stat.type === 'file' && isHistoryFolder(itemPath)) {
+                stat.type = 'dir';
+                repaired = true;
+            }
+            if (stat.type === 'file' && itemPath.startsWith('.git/refs/heads/')) branches.push(itemPath);
+            if (item.size > 1) visit(item, itemPath);
+        }
+    };
+    visit(root, '.git');
+    const moved = checkHistoryPaths(branches, branchOfHead(head));
+    for (const [path, name] of moved) {
+        const oid = await raw.readFile(`${dir}/${path}`).catch(() => null);
+        if (oid) await raw.writeFile(`${dir}/${name}`, oid);
+        else moved.delete(path);
+    }
+    for (const path of moved.keys()) {
+        const item = find(`${dir}/${path}`);
+        if (item.size > 1) item.get(0).type = 'dir';
+        else find(`${dir}/${path.slice(0, path.lastIndexOf('/'))}`).delete(path.slice(path.lastIndexOf('/') + 1));
+    }
+    if (repaired || moved.size) backend.saveSuperblock();
+};
+
+const reportRepair = error => console.warn('Could not check the project history', error);
+
 const getFs = () => {
     if (!fsSingleton) {
         // Each page owns a separate database, held by a Web Lock while the page is open.
@@ -295,7 +338,9 @@ const getFs = () => {
             // so storage that will not open reports an unhandled rejection. Deferred, the
             // first real operation opens it and its caller receives the error.
             const raw = new LightningFS(name, {defer: true}).promises;
-            if (!reused) {
+            if (reused) {
+                await repairHistory(raw, REPO_DIR).catch(reportRepair);
+            } else {
                 const source = new LightningFS(previousName, {defer: true}).promises;
                 let found = false;
                 try {
@@ -305,6 +350,7 @@ const getFs = () => {
                     if (error.code !== 'ENOENT') throw error;
                 }
                 if (found) {
+                    await repairHistory(source, REPO_DIR).catch(reportRepair);
                     for (const path of await listFilesRecursive(source, REPO_DIR)) {
                         // LightningFS returns undefined when the browser evicted a file's
                         // contents but kept its metadata. Skip it rather than failing the copy.
@@ -326,6 +372,13 @@ const getFs = () => {
         const packReads = new Set();
         const takeTurn = createTurns(packReads);
         const run = async (property, args) => (await ready)[property](...args);
+        const checkFolder = async path => {
+            const folder = path.slice(0, path.lastIndexOf('/'));
+            const stat = folder && await run('stat', [folder]).catch(() => null);
+            if (stat && !stat.isDirectory()) {
+                throw Object.assign(new Error(`ENOTDIR: ${folder} is a file`), {code: 'ENOTDIR'});
+            }
+        };
         const readPack = async (property, args) => {
             const reading = run(property, args);
             packReads.add(reading);
@@ -336,16 +389,18 @@ const getFs = () => {
             }
         };
         const readLooseObject = async args => {
+            let data = null;
             try {
-                return await run('readFile', args);
-            } catch (error) {
-                await takeTurn();
-                throw error;
+                data = await run('readFile', args);
+            } finally {
+                if (!data) await takeTurn();
             }
+            return data;
         };
         next.promises = new Proxy(next.promises, {
             get: (target, property) => (typeof target[property] === 'function' ?
                 async (...args) => {
+                    if (property === 'writeFile' || property === 'mkdir') await checkFolder(args[0]);
                     if (PACK_PATH.test(args[0])) return readPack(property, args);
                     await pause();
                     return property === 'readFile' && LOOSE_OBJECT.test(args[0]) ?
@@ -386,7 +441,7 @@ const clearWorkdirExceptGit = async pfs => {
 const initRepo = async ({
     dir = REPO_DIR, defaultBranch = 'main', vm = null, sb3Files = null,
     initialMessage = 'Initial version', initialParent = '',
-    initialParents = null, author, onProgress, allowLoss = true
+    initialParents = null, author, onProgress, allowLoss = true, ignoreRules = null
 } = {}) => {
     if (!validBranchName(defaultBranch)) {
         throw new Error('Invalid default branch name');
@@ -421,6 +476,10 @@ const initRepo = async ({
                 });
                 if (written && written.differences.length) throw notExactError(written.differences);
                 await stageAll(fs, dir, {onProgress, files: written?.files});
+            }
+            if (ignoreRules) {
+                await pfs.writeFile(pathJoin(dir, '.gitignore'), ignoreRules);
+                await git.add({fs, dir, filepath: '.gitignore'});
             }
 
             const commitOptions = {
@@ -1438,9 +1497,36 @@ const addCloudObjects = async (zip, fs, dir, oids) => {
     }
 };
 
+const REPLACEABLE = /^\.git\/(?:config$|index$|objects\/|refs\/(?!heads\/))/;
+
+const findUnsaved = async (zip, oids, omitted) => {
+    const loose = Array.from(oids).filter(oid => (
+        !omitted?.has(oid) && !zip.file(`.git/objects/${oid.slice(0, 2)}/${oid.slice(2)}`)
+    ));
+    if (!loose.length) return loose;
+    const packed = await Promise.all(zip.file(/^\.git\/objects\/pack\/[^/]+\.idx$/)
+        .filter(index => zip.file(index.name.replace(/\.idx$/, '.pack')))
+        .map(async index => listPackedObjects(await index.async('uint8array'))));
+    return loose.filter(oid => !packed.some(names => names.has(oid)));
+};
+
+const completeHistory = async (zip, {fs, dir, heads, requiredObjects, omitted}) => {
+    await addCloudObjects(zip, fs, dir, await findUnsaved(zip, requiredObjects, omitted));
+    for (const [branch, oid] of heads) {
+        const path = `.git/refs/heads/${branch}`;
+        if (!zip.file(path)) zip.file(path, `${oid}\n`);
+    }
+    checkHistoryPaths(Object.values(zip.files).filter(file => !file.dir)
+        .map(file => file.name));
+    if (!zip.file('.git/HEAD') || (await findUnsaved(zip, requiredObjects, omitted)).length) {
+        throw Object.assign(new Error('A file is missing from the local history.'), {code: 'history_unavailable'});
+    }
+};
+
 const buildRepoZip = async ({
     dir = REPO_DIR, cloud = false, includeGitDir = true, includeWorktree = true, includeObjectOids = null,
-    worktreeAssetRefs = null, referencedAssets = null, omitWorktreeBlobs = false, report = null
+    worktreeAssetRefs = null, referencedAssets = null, omitWorktreeBlobs = false, report = null, heads = null,
+    requiredObjects = null
 } = {}) => {
     const fs = getFs();
     const pfs = fs.promises;
@@ -1515,6 +1601,7 @@ const buildRepoZip = async ({
                     compression: zipCompressionFor(relPath)
                 });
             } catch (e) {
+                if (heads && REPLACEABLE.test(relPath)) return;
                 throw Object.assign(new Error(`Could not read ${relPath} while saving: ${e.message}`), {
                     code: 'history_unavailable'
                 });
@@ -1525,11 +1612,18 @@ const buildRepoZip = async ({
 
     if (cloud) {
         if (includeObjectOids) await addCloudObjects(zip, fs, dir, includeObjectOids);
-        for (const branch of await git.listBranches({fs, dir})) {
+        for (const branch of heads?.keys() ?? await git.listBranches({fs, dir})) {
             if (!validBranchName(branch)) throw new Error(`Invalid branch name: ${branch}`);
             const ref = `refs/heads/${branch}`;
-            const oid = await git.resolveRef({fs, dir, ref});
+            const oid = heads?.get(branch) ?? await git.resolveRef({fs, dir, ref});
             zip.file(`.git/${ref}`, `${oid}\n`);
+        }
+    }
+    if (heads) {
+        await completeHistory(zip, {fs, dir, heads, requiredObjects, omitted});
+        if (omitted && report) {
+            const rebuilt = await findUnsaved(zip, Array.from(requiredObjects).filter(oid => omitted.has(oid)));
+            report.omittedBlobs = Math.max(report.omittedBlobs, rebuilt.length);
         }
     }
     return zip;
@@ -2150,6 +2244,11 @@ const embedRepoIntoSb3Blob = async (blob, {strict = false} = {}) => {
 const unpackEmbeddedRepo = async (zip, entryPaths, anySize) => {
     const pfs = getFs().promises;
     const limits = anySize ? NO_LIMITS : {};
+    const headFile = zip.file(`${GIT_EMBED_DIR}/.git/HEAD`);
+    const head = headFile ? await readEntry(headFile, anySize ? Infinity : MAX_HEAD_BYTES) : new Uint8Array();
+    const moved = checkHistoryPaths(
+        entryPaths.map(path => path.slice(GIT_EMBED_DIR.length + 1)), branchOfHead(new TextDecoder().decode(head))
+    );
     await deleteRepo();
     await ensureDir(pfs, REPO_DIR);
 
@@ -2167,7 +2266,7 @@ const unpackEmbeddedRepo = async (zip, entryPaths, anySize) => {
             const data = await readEntry(zip.files[p], anySize ? Infinity : Math.min(left, MAX_MWP_UNCOMPRESSED_BYTES));
             left -= data.byteLength;
             if (rel.startsWith('.git/')) history.add(rel, data);
-            const dest = pathJoin(REPO_DIR, rel);
+            const dest = pathJoin(REPO_DIR, moved.get(rel) ?? rel);
             await ensureParentDir(pfs, dest);
             await pfs.writeFile(dest, data);
         } catch (e) {

@@ -390,6 +390,7 @@ const publishWorkspace = async ({
             vm,
             savedHeads: Array.isArray(savedLogs) ? savedLogs.map(entry => entry?.oids?.[0]).filter(Boolean) : [],
             sb3Files,
+            replaceHistory,
             projectId: platformId,
             remixParent: platformProject && platformProject.remixParent,
             baseCommit: platformProject && platformProject.remixBaseCommit,

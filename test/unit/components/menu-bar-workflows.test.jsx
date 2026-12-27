@@ -1,9 +1,11 @@
+import downloadBlob from '../../../src/lib/utils/download-blob';
 import {MenuBar, mapDispatchToProps} from '../../../src/components/menu-bar/menu-bar.jsx';
 import {openExtensionLibrary} from '../../../src/reducers/modals';
 import {commitProject, pull, push, repoExists} from '../../../src/lib/git/browser-git';
-import {createMwp} from '../../../src/lib/git/mwp.js';
+import {checkHistoryBeforeSave, createMwp} from '../../../src/lib/git/mwp.js';
 import RestorePointAPI from '../../../src/lib/api/restore-points.js';
 
+jest.mock('../../../src/lib/utils/download-blob', () => jest.fn());
 jest.mock('../../../src/lib/git/browser-git', () => ({
     REPO_DIR: '/repo',
     commitProject: jest.fn(() => Promise.resolve()),
@@ -13,11 +15,13 @@ jest.mock('../../../src/lib/git/browser-git', () => ({
     repoExists: jest.fn(() => Promise.resolve(false))
 }));
 jest.mock('../../../src/lib/git/mwp.js', () => ({
+    checkHistoryBeforeSave: jest.fn(() => Promise.resolve(false)),
     createMwp: jest.fn(() => Promise.resolve({blob: new Blob()}))
 }));
 jest.mock('../../../src/lib/git/project-history.js', () => ({
     ensureProjectHistoryHydrated: jest.fn(() => Promise.resolve()),
     getProjectHistoryState: jest.fn(() => ({phase: 'idle'})),
+    isProjectHistoryHydrated: jest.fn(() => true),
     preloadProjectHistory: jest.fn(() => Promise.resolve()),
     subscribeProjectHistory: jest.fn()
 }));
@@ -272,6 +276,63 @@ describe('menu bar file workflows', () => {
 
         await expect(menuBar.saveMwp(true)).resolves.toBe(true);
         expect(createMwp).toHaveBeenLastCalledWith(expect.objectContaining({savedCloud: mockSavedCloud}));
+    });
+
+    describe('a save without history', () => {
+        const blob = new Blob();
+        const writable = {write: jest.fn(), close: jest.fn()};
+        const makeSaver = (opened, picked) => {
+            const menuBar = makeMenuBar({
+                intl,
+                onCloseGitStatus: jest.fn(),
+                onGitStatusDone: jest.fn(),
+                onRequestCloseFile: jest.fn(),
+                onShowGitStatus: jest.fn(),
+                projectTitle: 'Project',
+                showSaveFilePicker: jest.fn(() => Promise.resolve(picked)),
+                showToast: jest.fn(),
+                vm: {}
+            });
+            menuBar.mwpSaving = false;
+            menuBar.state = {mwpFileHandle: opened};
+            menuBar.setState = jest.fn();
+            return menuBar;
+        };
+        const makeHandle = () => ({createWritable: jest.fn(() => Promise.resolve(writable))});
+
+        test('never replaces the opened file', async () => {
+            createMwp.mockResolvedValueOnce({blob, withoutHistory: true});
+            const handle = makeHandle();
+            await expect(makeSaver(handle).saveMwp(false)).resolves.toBe(true);
+            expect(handle.createWritable).not.toHaveBeenCalled();
+            expect(downloadBlob).toHaveBeenCalledWith(expect.stringMatching(/\.mwp$/), blob);
+        });
+
+        test('is agreed to before a place is picked', async () => {
+            checkHistoryBeforeSave.mockResolvedValueOnce(true);
+            createMwp.mockResolvedValueOnce({blob, withoutHistory: true});
+            const menuBar = makeSaver(null, makeHandle());
+            await expect(menuBar.saveMwp(false)).resolves.toBe(true);
+            expect(menuBar.props.showSaveFilePicker).not.toHaveBeenCalled();
+            expect(createMwp).toHaveBeenLastCalledWith(expect.objectContaining({leaveHistory: true}));
+            expect(downloadBlob).toHaveBeenCalledWith(expect.stringMatching(/\.mwp$/), blob);
+        });
+
+        test('picks no place after a cancel', async () => {
+            checkHistoryBeforeSave.mockRejectedValueOnce(Object.assign(new Error('x'), {name: 'AbortError'}));
+            const menuBar = makeSaver(null, makeHandle());
+            await expect(menuBar.saveMwp(true)).resolves.toBe(false);
+            expect(menuBar.props.showSaveFilePicker).not.toHaveBeenCalled();
+            expect(menuBar.props.showToast).not.toHaveBeenCalled();
+        });
+
+        test('fills a file that was already picked', async () => {
+            createMwp.mockResolvedValueOnce({blob, withoutHistory: true});
+            const handle = makeHandle();
+            await expect(makeSaver(makeHandle(), handle).saveMwp(true)).resolves.toBe(true);
+            expect(writable.write).toHaveBeenCalledWith(blob);
+            expect(handle.createWritable).toHaveBeenCalledTimes(1);
+        });
     });
 
     test('ignores another MWP save while the first picker is open', async () => {

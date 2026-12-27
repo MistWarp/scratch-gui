@@ -54,12 +54,31 @@ const messages = defineMessages({
         defaultMessage: 'The history saved in this project could not be read, so the project was opened without it. Saving over the file will remove its history for good.',
         description: 'Shown when the version history inside a project file is damaged',
         id: 'mw.projectSize.damagedHistory'
+    },
+    unsavedHistory: {
+        // eslint-disable-next-line max-len
+        defaultMessage: 'Part of this project\'s history is damaged and can\'t be saved. You can save the project as it is now, but the file won\'t include any earlier versions.',
+        description: 'Question asked when a project is saved and part of its version history is damaged',
+        id: 'mw.projectSize.unsavedHistory'
+    },
+    saveWithoutHistory: {
+        defaultMessage: 'Save without history',
+        description: 'Button that saves a project and leaves out its damaged version history',
+        id: 'mw.projectSize.saveWithoutHistory'
     }
 });
 
 const dialogFor = (question, format) => {
     if (question === 'damaged-history') {
         return {type: 'alert', title: format(messages.historyTitle), message: format(messages.damagedHistory)};
+    }
+    if (question === 'unsaved-history') {
+        return {
+            type: 'confirm',
+            title: format(messages.historyTitle),
+            message: format(messages.unsavedHistory),
+            choices: [{value: 'save', label: format(messages.saveWithoutHistory)}]
+        };
     }
     if (question === 'embedded-history') {
         return {

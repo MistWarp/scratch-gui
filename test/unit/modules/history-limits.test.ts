@@ -3,7 +3,7 @@ import {createHash} from 'crypto';
 import {deflate} from 'pako';
 import {isTooLarge} from '../../../src/modules/project-file';
 import {
-    checkBranchCount, createCommitList, createFolderSize, createHistoryCheck, createTextLimit,
+    checkBranchCount, createCommitList, createFolderSize, checkHistoryPaths, createHistoryCheck, createTextLimit,
     createTurns, createWorkLimit,
     historyTooLarge,
     measureEntries
@@ -83,6 +83,61 @@ describe('loose objects', () => {
     });
 });
 
+test('nothing can be stored inside an object', () => {
+    const add = (path: string): boolean => {
+        createHistoryCheck().add(path, text('a'));
+        return true;
+    };
+    const object = `.git/objects/ab/${'c'.repeat(38)}`;
+    expect(() => add(`${object}/file`)).toThrow('damaged');
+    expect(() => add(`${object}/more/file`)).toThrow('damaged');
+    expect(add(`${object}c/file`)).toBe(true);
+    expect(add(object)).toBe(true);
+});
+
+describe('the paths of a history', () => {
+    const object = `.git/objects/ab/${'c'.repeat(38)}`;
+
+    test.each([
+        '.git/objects', '.git/objects/ab', '.git/objects/pack', '.git/refs', '.git/refs/heads', '.git/logs',
+        '.git/HEAD/file', '.git/index/file', `${object}/file`, '.git/objects/a\0b'
+    ])('%j is refused', path => {
+        expect(() => checkHistoryPaths(['project.json', path], 'main')).toThrow('damaged');
+    });
+
+    test('a file cannot also be a folder', () => {
+        expect(() => checkHistoryPaths(['.git/other', '.git/other.txt', '.git/other/a/b'], 'main')).toThrow('damaged');
+        expect(() => checkHistoryPaths(['.git/refs/tags/a/b', '.git/refs/tags/a'], 'main')).toThrow('damaged');
+    });
+
+    test('ordinary paths all stay', () => {
+        const paths = [
+            'project.json', 'a', 'a/b', '.gitignore', '.git/HEAD', '.git/config', '.git/index', '.git/packed-refs',
+            object, `.git/objects/ab/${'d'.repeat(38)}`, '.git/objects/info/packs', '.git/objects/pack/pack-1.pack',
+            '.git/refs/heads/main', '.git/refs/heads/main-2', '.git/refs/heads/new/one', '.git/refs/heads/new/two',
+            '.git/refs/remotes/origin/main', '.git/refs/tags/main', '.git/logs/HEAD', '.git/logs/refs/heads/main'
+        ];
+        expect(checkHistoryPaths(paths, 'main').size).toBe(0);
+        expect(checkHistoryPaths([], 'main').size).toBe(0);
+    });
+
+    test.each([
+        ['one', {'one/two': 'one-two', 'one/two/three': 'one-two-three'}],
+        ['one/two', {'one': 'one-2', 'one/two/three': 'one-two-three'}],
+        ['other', {'one/two': 'one-two', 'one/two/three': 'one-two-three'}]
+    ])('with %s open, a branch inside another branch gets a free name', (branch, moved) => {
+        const ref = (branchName: string): string => `.git/refs/heads/${branchName}`;
+        expect(checkHistoryPaths(['one', 'one/two', 'one/two/three', 'other'].map(ref), branch)).toEqual(
+            new Map(Object.entries(moved).map(([from, to]) => [ref(from), ref(to)]))
+        );
+    });
+
+    test('a free name is one that no branch uses', () => {
+        const refs = ['a', 'a/b', 'a-b', 'a-b-2/c'].map(ref => `.git/refs/heads/${ref}`);
+        expect(checkHistoryPaths(refs, 'a')).toEqual(new Map([[refs[1], '.git/refs/heads/a-b-3']]));
+    });
+});
+
 test('settings with very long lines are refused', () => {
     const add = (path: string, value: string): boolean => {
         createHistoryCheck().add(path, text(value));
@@ -130,6 +185,15 @@ describe('packed objects', () => {
         expect(history.costOf(name(9))).toBeNull();
         await expect(check([file], {objectWork: works[1]})).rejects.toThrow(refused);
         await expect(check([file], {objectWork: works[2]})).resolves.toBe('accepted');
+    });
+
+    test('the changes of a whole chain are counted together', async () => {
+        const first = change(base.length, copy(100, 200, 12));
+        const second = change(first.length, copy(200, 200, 12));
+        const next = change(base.length + first.length, copy(100, 200, 12));
+        await expect(check([pack([base, first, second])], {deltaSteps: 23})).rejects.toThrow(refused);
+        await expect(check([pack([base, first, second])], {deltaSteps: 24})).resolves.toBe('accepted');
+        await expect(check([pack([base, first, next])], {deltaSteps: 12})).resolves.toBe('accepted');
     });
 
     test('the work of reading is counted before an object is read, and also when that fails', () => {

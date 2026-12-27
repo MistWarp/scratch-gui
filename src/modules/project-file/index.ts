@@ -3,11 +3,14 @@ export {
     MWP_VERSION, isMwpArchive, loadMwp, checkEntrySizes, readBytes, readEntry, readWhole, safeArchivePath,
     type ArchiveInput, type MwpArchive, type MwpManifest
 } from './archive';
-export {buildSb3FromFiles, isKeptRootEntry} from './assemble';
-export {NO_LIMITS, checkBranchCount, createHistoryCheck, createPause, createTurns} from './history-limits';
+export {KEPT_ROOT_FILES, buildSb3FromFiles, isKeptRootEntry} from './assemble';
+export {
+    NO_LIMITS, checkBranchCount, checkHistoryPaths, createHistoryCheck, createPause, createTurns, isHistoryFolder,
+    listPackedObjects
+} from './history-limits';
 export {createHistoryMeasure} from './history-objects';
 export {readMwpProject} from './read';
 export {
     approveSize, checkProjectSize, confirmProjectSize, isSizeApproved, isTooLarge, openAnySize, passApproval,
-    reportDamagedHistory, setSizeQuestion, tooLarge
+    confirmLeavingHistory, reportDamagedHistory, setSizeQuestion, tooLarge
 } from './size-limits';

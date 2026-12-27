@@ -51,6 +51,11 @@ const PATH_COPIES = 4;
 const CONFIG = '.git/config';
 const SMALL_SETTINGS = /^\.git\/(?:HEAD|packed-refs|shallow|refs\/.*)$/;
 const LOOSE_OBJECT = /^\.git\/objects\/[0-9a-f]{2}\/[0-9a-f]{38}$/;
+const INSIDE_LOOSE_OBJECT = /^\.git\/objects\/[0-9a-f]{2}\/[0-9a-f]{38}\//;
+const INSIDE_GIT_FILE = /^\.git\/(?:HEAD|config|index|packed-refs|shallow)\//;
+const GIT_FOLDER = /^\.git\/(?:info|logs|objects(?:\/(?:[0-9a-f]{2}|info|pack))?|refs(?:\/(?:heads|remotes|tags))?)$/;
+const BRANCHES = '.git/refs/heads/';
+const LONGEST_BRANCH = 90;
 export const PACK_FOLDER = '.git/objects/pack/';
 const PACK_HEADER_BYTES = 12;
 const PAUSE_AFTER_MS = 40;
@@ -87,6 +92,7 @@ export interface ObjectCost {
 }
 interface Weight extends ObjectCost {
     size: number;
+    steps: number;
     links: number;
     limit: number;
 }
@@ -318,6 +324,7 @@ const weighPacks = async (
         work: limits.object,
         loose: 0,
         stored: 0,
+        steps: 0,
         links: 1,
         limit: limits.object
     };
@@ -364,11 +371,13 @@ const weighPacks = async (
                     most(({work}) => work),
                 loose: 0,
                 stored: 0,
+                steps: item.steps + most(({steps}) => steps),
                 links: 1 + most(({links}) => links),
                 limit: known.reduce((value, {limit}) => Math.min(value, limit), item.limit)
             };
             if (
                 weight.links > limits.chainLength || weight.work > limits.objectWork ||
+                weight.steps > limits.deltaSteps ||
                 Math.max(item.size, item.stored) > weight.limit
             ) throw historyTooLarge();
             weights.set(item, weight);
@@ -406,6 +415,49 @@ const settingsLimit = (path: string, limits: HistoryLimits): number => {
     return path === '.git/index' ? limits.index : limits.settings;
 };
 
+export const isHistoryFolder = (path: string): boolean => GIT_FOLDER.test(path);
+
+export const listPackedObjects = async (index: Uint8Array): Promise<Set<string>> => {
+    const {named} = await readIndex(index, countNames(index), createPause());
+    return new Set(named.keys());
+};
+
+const isWithin = (path: string, folder: string): boolean => path.startsWith(`${folder}/`);
+
+const findFreeName = (path: string, taken: string[]): string => {
+    const name = path.slice(BRANCHES.length).replaceAll('/', '-')
+        .slice(0, LONGEST_BRANCH);
+    for (let number = 1; ; number++) {
+        const free = BRANCHES + (number > 1 ? `${name}-${String(number)}` : name);
+        if (!taken.some(other => other === free || isWithin(other, free) || isWithin(free, other))) return free;
+    }
+};
+
+export const checkHistoryPaths = (paths: string[], branch = ''): Map<string, string> => {
+    const history = paths.filter(path => path.startsWith('.git/'));
+    if (history.some(path => (
+        path.includes('\0') || GIT_FOLDER.test(path) || INSIDE_GIT_FILE.test(path) || INSIDE_LOOSE_OBJECT.test(path)
+    ))) throw historyDamaged();
+    const current = `${BRANCHES}${branch}`;
+    const branches = history.filter(path => path.startsWith(BRANCHES));
+    const moving = new Set(branches.filter(path => isWithin(path, current) || isWithin(current, path)));
+    const names = history.filter(path => !moving.has(path)).map(path => path.replaceAll('/', '\0'))
+        .sort();
+    let last = '';
+    for (const name of names) {
+        if (!last || !name.startsWith(`${last}\0`)) {
+            last = name;
+            continue;
+        }
+        const path = name.replaceAll('\0', '/');
+        if (!path.startsWith(BRANCHES)) throw historyDamaged();
+        moving.add(path);
+    }
+    const moved = new Map<string, string>();
+    for (const path of moving) moved.set(path, findFreeName(path, [...branches, ...moved.values()]));
+    return moved;
+};
+
 export const createHistoryCheck = (custom: Partial<HistoryLimits> = {}): HistoryCheck => {
     const limits = {...LIMITS, ...custom};
     const indexes = new Map<string, Uint8Array>();
@@ -415,6 +467,7 @@ export const createHistoryCheck = (custom: Partial<HistoryLimits> = {}): History
     let weights = new Map<PackObject, Weight>();
     return {
         add: (path: string, data: Uint8Array): void => {
+            if (INSIDE_LOOSE_OBJECT.test(path)) throw historyDamaged();
             if (path.startsWith(PACK_FOLDER) && path.endsWith('.idx')) indexes.set(path.slice(0, -4), data);
             else if (path.startsWith(PACK_FOLDER) && path.endsWith('.pack')) packs.set(path.slice(0, -5), data);
             else if (LOOSE_OBJECT.test(path)) {

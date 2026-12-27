@@ -19,9 +19,11 @@ jest.mock('../../../src/lib/rotur/identity.js', () => ({
 }));
 
 const {git, getFs, REPO_DIR, deleteRepo} = require('../../../src/lib/git/browser-git.js');
-const {createMwp, importMwp, buildSb3FromCurrentRepo} = require('../../../src/lib/git/mwp.js');
+const {getMistWarpAuthor} = require('../../../src/lib/rotur/identity.js');
+const {checkHistoryBeforeSave, createMwp, importMwp, buildSb3FromCurrentRepo} = require('../../../src/lib/git/mwp.js');
 const {installCloudIdentity, savedCloudOf} = require('../../../src/modules/cloud-server');
 const {installProjectMetadata} = require('../../../src/modules/project-metadata');
+const {setSizeQuestion} = require('../../../src/modules/project-file');
 const bytes = blob => new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result);
@@ -711,5 +713,184 @@ describe('the cloud server in a file saved to the computer', () => {
         const {semver, vm, agent, ...cloud} = await reopen(blob, manifest => ({...manifest, savedCloud}));
         expect([semver, vm, agent].every(value => typeof value === 'string')).toBe(true);
         expect(cloud).toEqual(expected);
+    });
+});
+
+describe('a project whose older versions are damaged', () => {
+    const fs = getFs();
+    const objectPath = oid => `${REPO_DIR}/.git/objects/${oid.slice(0, 2)}/${oid.slice(2)}`;
+    const readScore = async () => {
+        const zip = await JSZip.loadAsync(await bytes(await buildSb3FromCurrentRepo()));
+        return Object.values(JSON.parse(await zip.file('project.json').async('text')).targets[0].variables);
+    };
+    let head = '';
+    let stopAsking = () => {};
+    beforeEach(async () => {
+        const {manifest} = await createMwp({...source('sb3Files', 0), commitChanges: false});
+        head = await git.commit({
+            fs, dir: REPO_DIR, message: 'two', author: {name: 'Test', email: 'test@example.com'}
+        });
+        await fs.promises.unlink(objectPath(manifest.head));
+    });
+    afterEach(() => stopAsking());
+
+    test('is not saved when nobody can be asked', async () => {
+        await expect(createMwp({...source('sb3Files', 42), commitChanges: false}))
+            .rejects.toMatchObject({code: 'history_unavailable', message: 'A file is missing from the local history.'});
+    });
+
+    test('is not saved after a cancel, and nothing changes', async () => {
+        const ask = jest.fn(() => Promise.resolve(false));
+        stopAsking = setSizeQuestion(ask);
+        await expect(createMwp({...source('sb3Files', 42), commitChanges: false}))
+            .rejects.toMatchObject({name: 'AbortError'});
+        expect(ask.mock.calls).toEqual([['unsaved-history']]);
+        expect(await git.resolveRef({fs, dir: REPO_DIR, ref: 'HEAD'})).toBe(head);
+    });
+
+    test.each([
+        ['this computer', {commitChanges: false, compact: true}],
+        ['MistWarp', {commitChanges: false, cloud: true}]
+    ])('is saved to %s without them when told to', async (_place, options) => {
+        const ask = jest.fn(() => Promise.resolve(true));
+        stopAsking = setSizeQuestion(ask);
+        const saved = await createMwp({...source('sb3Files', 42), ...options});
+        expect(ask).toHaveBeenCalledTimes(1);
+        expect(saved).toMatchObject({withoutHistory: true, shallow: true, manifest: {branch: 'main', delta: false}});
+        expect(await git.resolveRef({fs, dir: REPO_DIR, ref: 'HEAD'})).toBe(head);
+        expect((await fs.promises.readdir('/')).filter(name => name.includes('-save-'))).toEqual([]);
+        await deleteRepo();
+        await importMwp(await bytes(saved.blob));
+        expect(await readScore()).toContainEqual(['score', 42]);
+        expect(await git.log({fs, dir: REPO_DIR})).toHaveLength(1);
+    });
+
+    test.each([
+        {remoteHead: '1'.repeat(40)}, {replaceHistory: true}
+    ])('is never saved over history on MistWarp: %j', async options => {
+        const ask = jest.fn(() => Promise.resolve(true));
+        stopAsking = setSizeQuestion(ask);
+        await expect(createMwp({...source('sb3Files', 42), commitChanges: false, cloud: true, ...options}))
+            .rejects.toMatchObject({code: expect.stringMatching(/^history_/)});
+        expect(ask).not.toHaveBeenCalled();
+    });
+
+    test('keeps the files that only the history folder holds', async () => {
+        stopAsking = setSizeQuestion(() => Promise.resolve(true));
+        await fs.promises.writeFile(`${REPO_DIR}/README.md`, 'About it');
+        await fs.promises.writeFile(`${REPO_DIR}/.gitignore`, '*.tmp');
+        const saved = await createMwp({...source('sb3Files', 42), commitChanges: false, compact: true});
+        await deleteRepo();
+        await importMwp(await bytes(saved.blob));
+        for (const [name, text] of [['README.md', 'About it'], ['.gitignore', '*.tmp']]) {
+            expect(await fs.promises.readFile(`${REPO_DIR}/${name}`, 'utf8')).toBe(text);
+            const {blob} = await git.readBlob({
+                fs, dir: REPO_DIR, oid: saved.manifest.head, filepath: name
+            });
+            expect(new TextDecoder().decode(blob)).toBe(text);
+        }
+    });
+
+    test('keeps every project file, even those that its ignore rules name', async () => {
+        stopAsking = setSizeQuestion(() => Promise.resolve(true));
+        await fs.promises.writeFile(`${REPO_DIR}/.gitignore`, 'Stage/');
+        const saved = await createMwp({...source('sb3Files', 42), commitChanges: false, compact: true});
+        await deleteRepo();
+        await importMwp(await bytes(saved.blob));
+        expect(await git.listFiles({fs, dir: REPO_DIR, ref: 'HEAD'})).toEqual(['.gitignore', 'Stage/main.fractch']);
+        expect(await fs.promises.readFile(`${REPO_DIR}/.gitignore`, 'utf8')).toBe('Stage/');
+    });
+
+    test.each([
+        ['the newest version', async () => {
+            await fs.promises.unlink(objectPath((await git.readCommit({fs, dir: REPO_DIR, oid: head})).commit.tree));
+        }],
+        ['the name of the open branch', () => fs.promises.unlink(`${REPO_DIR}/.git/HEAD`)]
+    ])('also asks on MistWarp when %s is missing', async (_name, damage) => {
+        await damage();
+        const ask = jest.fn(() => Promise.resolve(true));
+        stopAsking = setSizeQuestion(ask);
+        getMistWarpAuthor.mockResolvedValueOnce({name: 'Test', email: 'test@example.com'})
+            .mockResolvedValueOnce({name: 'Test', email: 'test@example.com'});
+        await expect(createMwp({...source('sb3Files', 42), projectId: 'new', commitChanges: true, cloud: true}))
+            .resolves.toMatchObject({withoutHistory: true});
+        expect(ask).toHaveBeenCalledTimes(1);
+    });
+
+    test('can be settled before a place to save is picked', async () => {
+        const ask = jest.fn(() => Promise.resolve(true));
+        stopAsking = setSizeQuestion(ask);
+        await expect(checkHistoryBeforeSave()).resolves.toBe(true);
+        await expect(createMwp({...source('sb3Files', 42), commitChanges: false, leaveHistory: true}))
+            .resolves.toMatchObject({withoutHistory: true});
+        expect(ask).toHaveBeenCalledTimes(1);
+        stopAsking = setSizeQuestion(() => Promise.resolve(false));
+        await expect(checkHistoryBeforeSave()).rejects.toMatchObject({name: 'AbortError'});
+    });
+});
+
+describe('a project whose history can still be read', () => {
+    const fs = getFs();
+    const {promises} = fs;
+    const ask = jest.fn(() => Promise.resolve(true));
+    let stopAsking = () => {};
+    beforeEach(async () => {
+        ask.mockClear();
+        stopAsking = setSizeQuestion(ask);
+        await createMwp({...source('sb3Files', 0), commitChanges: false});
+    });
+    afterEach(() => {
+        fs.promises = promises;
+        stopAsking();
+    });
+    const failing = (matches, error) => {
+        fs.promises = new Proxy(promises, {
+            get: (target, property) => (property === 'readFile' ? (path = '', ...args) => (
+                matches(path) ? Promise.reject(error()) : target.readFile(path, ...args)
+            ) : target[property])
+        });
+    };
+
+    test('is saved with it when an object that no version uses cannot be read', async () => {
+        const unused = await git.writeBlob({fs, dir: REPO_DIR, blob: new Uint8Array([1, 2, 3])});
+        failing(path => path.endsWith(unused.slice(2)), () => new Error('evicted'));
+        const saved = await createMwp({...source('sb3Files', 42), commitChanges: false});
+        expect(saved.withoutHistory).toBeUndefined();
+        expect(ask).not.toHaveBeenCalled();
+        await expect(checkHistoryBeforeSave()).resolves.toBe(false);
+    });
+
+    test('is saved with it even after an early answer to leave it out', async () => {
+        const saved = await createMwp({...source('sb3Files', 42), commitChanges: false, leaveHistory: true});
+        expect(saved.withoutHistory).toBeUndefined();
+    });
+
+    test.each(['index', 'config', 'refs/tags/v1'])('is saved with it when .git/%s cannot be read', async name => {
+        const head = await git.resolveRef({fs, dir: REPO_DIR, ref: 'HEAD'});
+        await git.writeRef({fs, dir: REPO_DIR, ref: 'refs/tags/v1', value: head, force: true});
+        failing(path => path.endsWith(`.git/${name}`), () => new Error('evicted'));
+        const saved = await createMwp({...source('sb3Files', 42), commitChanges: false, compact: true});
+        fs.promises = promises;
+        expect(ask).not.toHaveBeenCalled();
+        await deleteRepo();
+        await expect(importMwp(await bytes(saved.blob))).resolves.toMatchObject({head});
+        const next = await createMwp({
+            ...source('sb3Files', 43), commitChanges: true, message: 'next'
+        });
+        expect(await git.listFiles({fs, dir: REPO_DIR, ref: next.manifest.head})).toContain('Stage/main.fractch');
+    });
+
+    test('is not saved without it because of a brief storage problem', async () => {
+        let left = 1;
+        failing(path => /objects\/..\//.test(path) && left-- > 0, () => new DOMException('lost', 'UnknownError'));
+        await expect(createMwp({...source('sb3Files', 42), commitChanges: false})).rejects.toThrow();
+        expect(ask).not.toHaveBeenCalled();
+        await expect(createMwp({...source('sb3Files', 42), commitChanges: false})).resolves.toBeTruthy();
+    });
+
+    test('is not called damaged while storage is out of reach', async () => {
+        failing(path => path.includes('/.git/'), () => new DOMException('lost', 'UnknownError'));
+        await expect(createMwp({...source('sb3Files', 42), commitChanges: false})).rejects.toThrow();
+        expect(ask).not.toHaveBeenCalled();
     });
 });
