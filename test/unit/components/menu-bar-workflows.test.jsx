@@ -26,6 +26,12 @@ jest.mock('../../../src/lib/api/restore-points.js', () => ({
     createSafetyRestorePoint: jest.fn(async () => 42)
 }));
 
+const mockSavedCloud = {server: 'mistwarp', id: 'a'.repeat(20)};
+jest.mock('../../../src/modules/cloud-server', () => ({
+    ...jest.requireActual('../../../src/modules/cloud-server'),
+    savedCloudOf: jest.fn(() => mockSavedCloud)
+}));
+
 const intl = {
     formatMessage: (message, values = {}) => message.defaultMessage
         .replace(/\{(\w+)\}/g, (match, name) => (name in values ? values[name] : match))
@@ -253,7 +259,8 @@ describe('menu bar file workflows', () => {
         expect(showSaveFilePicker.mock.invocationCallOrder[0])
             .toBeLessThan(createMwp.mock.invocationCallOrder[0]);
         expect(createMwp).toHaveBeenCalledWith(expect.objectContaining({
-            commitChanges: false
+            commitChanges: false,
+            savedCloud: mockSavedCloud
         }));
         expect(menuBar.props.onShowGitStatus).toHaveBeenCalledWith('savingMwp');
         expect(showSaveFilePicker.mock.invocationCallOrder[0])
@@ -262,6 +269,9 @@ describe('menu bar file workflows', () => {
             .toBeLessThan(createMwp.mock.invocationCallOrder[0]);
         expect(menuBar.props.onGitStatusDone).toHaveBeenCalledWith('twSaveToDiskSuccess');
         expect(menuBar.props.showToast).not.toHaveBeenCalled();
+
+        await expect(menuBar.saveMwp(true)).resolves.toBe(true);
+        expect(createMwp).toHaveBeenLastCalledWith(expect.objectContaining({savedCloud: mockSavedCloud}));
     });
 
     test('ignores another MWP save while the first picker is open', async () => {

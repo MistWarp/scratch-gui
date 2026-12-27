@@ -1,3 +1,4 @@
+import {savedCloudOf} from '../../modules/cloud-server';
 import {projectSession} from '../../modules/project-session';
 import {withHistoryWorkspace} from '../../modules/project-history';
 import {guardSavedCallback} from './save-guard.js';
@@ -54,7 +55,11 @@ const runSmartSave = async ({vm, title, onSaved}) => {
         try {
             ({blob} = await withProjectOperation(vm, () =>
                 withHistoryWorkspace(() => createMwp({
-                    vm, message: 'Save MistWarp project', commitChanges: false, compact: true
+                    vm,
+                    message: 'Save MistWarp project',
+                    commitChanges: false,
+                    compact: true,
+                    savedCloud: savedCloudOf(vm)
                 }))));
         } catch (e) {
             if (isProjectOperationActiveError(e)) {

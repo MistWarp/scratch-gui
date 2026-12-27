@@ -398,8 +398,7 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                             if (fetchGeneration !== this.fetchGeneration) return null;
                             rememberPlatformProject(null);
                             setRemoteProjectHistory(null);
-                            await importMwp(buffer);
-                            const sb3 = await buildSb3FromCurrentRepo();
+                            const sb3 = await buildSb3FromCurrentRepo(await importMwp(buffer));
                             return fetchGeneration === this.fetchGeneration ?
                                 {data: await sb3.arrayBuffer(), historyPrepared: true} :
                                 null;

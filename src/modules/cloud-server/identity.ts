@@ -85,6 +85,23 @@ export const keepingCloudIdentity = async <T>(vm: ProjectMetadataVM, load: () =>
     }
 };
 
+export interface SavedCloud {
+    server: CloudServer;
+    id: string;
+}
+
+export const savedCloudOf = (vm: ProjectMetadataVM): SavedCloud | null => {
+    const server = projectCloudServer(vm);
+    return server === 'mistwarp' ? {server, id: projectCloudId(vm)} : null;
+};
+
+export const metaFromSavedCloud = (saved: unknown): Record<string, unknown> => {
+    if (typeof saved !== 'object' || saved === null) return {};
+    const {server, id} = saved as Partial<Record<keyof SavedCloud, unknown>>;
+    if (server !== 'mistwarp') return {};
+    return metaWithCloudServer(isCloudId(id) ? {[CLOUD_ID_KEY]: id} : {}, server);
+};
+
 export const withoutSavedCloudId = (projectJson: string): string => {
     if (!projectJson.includes(`"${CLOUD_ID_KEY}"`)) return projectJson;
     const project = JSON.parse(projectJson) as {meta?: Record<string, unknown>};
