@@ -1,0 +1,331 @@
+/** @jest-environment node */
+
+import fs from 'fs';
+import {join} from 'path';
+import {IMPORT_AGENT, ImportAllowance, ImportDesk, importProject} from '../../workers/player-relay/src/imports.js';
+import {importKey, importTag, newSecret} from '../../workers/player-relay/src/pass.js';
+
+const DAY = 86400000;
+const NOW = Date.UTC(2026, 0, 1);
+const RELAY = 'https://relay.example.net';
+const EDITOR = 'https://editor.mistwarp.org';
+const PERSON = '198.51.100.7';
+const [, DEPLOYED_ORIGINS] = fs.readFileSync(
+    join(__dirname, '../../workers/player-relay/wrangler.jsonc'), 'utf8'
+).match(/"IMPORT_ORIGINS": "([^"]+)"/);
+
+const memoryStore = () => {
+    const days = new Map();
+    let until = 0;
+    return {
+        read: day => days.get(day) || 0,
+        write: (day, total) => days.set(day, total),
+        pausedUntil: () => until,
+        pauseUntil: next => {
+            until = next;
+        }
+    };
+};
+
+describe('the import allowance', () => {
+    const limits = {perDay: 100, perAddress: 50, perSecond: 2};
+    const allowanceWith = (changes, store = memoryStore()) => new ImportAllowance(store, {...limits, ...changes});
+
+    test('spaces out imports that arrive together, then says it is busy', () => {
+        const allowance = allowanceWith();
+        const answers = Array.from({length: 13}, (_, index) => allowance.take({now: NOW, address: `a${index}`}));
+        expect(answers.slice(0, 3)).toEqual([{wait: 0}, {wait: 500}, {wait: 1000}]);
+        expect(answers[10]).toEqual({wait: 5000});
+        expect(answers.slice(11)).toEqual([{refusal: 'busy'}, {refusal: 'busy'}]);
+        expect(allowance.take({now: NOW + 5500, address: 'later'})).toEqual({wait: 0});
+    });
+
+    test('never starts more than two a second', () => {
+        const allowance = allowanceWith({perDay: 1000, perAddress: 1000});
+        const starts = [];
+        for (let now = NOW; now < NOW + 20000; now += 70) {
+            const {wait} = allowance.take({now, address: 'a'});
+            if (typeof wait === 'number') starts.push(now + wait);
+        }
+        expect(starts.length).toBeGreaterThan(40);
+        for (let index = 1; index < starts.length; index++) {
+            expect(starts[index] - starts[index - 1]).toBeGreaterThanOrEqual(500);
+        }
+    });
+
+    test('stops one address and the whole day at their limits, and starts again the next day', () => {
+        const allowance = allowanceWith({perDay: 3, perAddress: 2});
+        const take = (step, address) => allowance.take({now: NOW + (step * 1000), address});
+        expect([take(0, 'a'), take(1, 'a'), take(2, 'a'), take(3, 'b'), take(4, 'c')]).toEqual([
+            {wait: 0}, {wait: 0}, {refusal: 'busy'}, {wait: 0}, {refusal: 'spent'}
+        ]);
+        expect(allowance.take({now: NOW + DAY, address: 'a'})).toEqual({wait: 0});
+    });
+
+    test('keeps the daily total and a pause when the counts in memory are lost', () => {
+        const store = memoryStore();
+        allowanceWith({perDay: 1}, store).take({now: NOW, address: 'a'});
+        expect(allowanceWith({perDay: 1}, store).take({now: NOW, address: 'b'})).toEqual({refusal: 'spent'});
+        allowanceWith({}, store).pause({now: NOW, seconds: 600});
+        allowanceWith({}, store).pause({now: NOW, seconds: 60});
+        expect(allowanceWith({}, store).take({now: NOW + 599000, address: 'c'})).toEqual({refusal: 'scratch'});
+        expect(allowanceWith({}, store).take({now: NOW + 600000, address: 'c'})).toEqual({wait: 0});
+    });
+});
+
+describe('importing a Scratch project', () => {
+    const realFetch = global.fetch;
+    const realCaches = global.caches;
+    const token = `${Math.floor(Date.now() / 1000) + 300}_abc123`;
+    let sent;
+    let scratch;
+    let kept;
+    let desk;
+    let store;
+    let now;
+    let sleepers;
+    let withinLimit;
+
+    const deskWith = limits => new ImportDesk(
+        new ImportAllowance(store, {perDay: 1000, perAddress: 100, perSecond: 2, ...limits}),
+        {
+            clock: () => now,
+            wait: milliseconds => new Promise(resolve => {
+                sleepers.push({at: now + milliseconds, resolve});
+            })
+        }
+    );
+    const settle = () => new Promise(resolve => {
+        setImmediate(resolve);
+    });
+    const wakeSleepers = () => {
+        sleepers.filter(({at}) => at <= now).forEach(({resolve}) => resolve());
+        sleepers = sleepers.filter(({at}) => at > now);
+    };
+    const passTime = async milliseconds => {
+        for (const end = now + milliseconds; now < end;) {
+            now += 100;
+            wakeSleepers();
+            await settle();
+        }
+    };
+
+    beforeEach(() => {
+        sent = [];
+        kept = new Map();
+        now = Date.now();
+        sleepers = [];
+        store = memoryStore();
+        desk = deskWith();
+        withinLimit = true;
+        scratch = () => Response.json({title: 'Cat', project_token: token, author: {username: 'someone'}});
+        global.fetch = (url, init) => {
+            sent.push({url, ...init});
+            return Promise.resolve().then(scratch);
+        };
+        global.caches = {default: {
+            match: key => Promise.resolve(kept.get(key)?.clone()),
+            put: (key, response) => Promise.resolve(kept.set(key, response))
+        }};
+    });
+
+    afterEach(() => {
+        global.fetch = realFetch;
+        global.caches = realCaches;
+    });
+
+    const ask = async (path, {origin = EDITOR, address = 'tag', env} = {}) => {
+        const url = new URL(`${RELAY}/v1/scratch/${path}`);
+        const request = new Request(url, {
+            headers: {origin, 'cf-connecting-ip': PERSON, 'cookie': 'a=b', 'user-agent': 'Someone', 'accept-language': 'cy'}
+        });
+        const response = await importProject(request, url, {
+            SCRATCH_IMPORTS: 'true',
+            IMPORT_ORIGINS: DEPLOYED_ORIGINS,
+            IMPORTS_PER_ADDRESS: {limit: () => Promise.resolve({success: withinLimit})},
+            ...env
+        }, {
+            address,
+            desk: {findImport: asked => desk.find(asked)}
+        });
+        return {status: response.status, text: await response.text(), headers: response.headers};
+    };
+
+    test('returns only the title and token, to the editor alone', async () => {
+        const {status, text, headers} = await ask('123');
+        expect(status).toBe(200);
+        expect(JSON.parse(text)).toEqual({title: 'Cat', token});
+        expect(headers.get('access-control-allow-origin')).toBe(EDITOR);
+        expect(headers.get('cache-control')).toBe('no-store');
+    });
+
+    test('sends Scratch the project ID and nothing about the person', async () => {
+        await ask('123');
+        expect(sent).toHaveLength(1);
+        expect(sent[0].url).toBe('https://api.scratch.mit.edu/projects/123');
+        expect(sent[0].headers).toEqual({'accept': 'application/json', 'user-agent': IMPORT_AGENT});
+        expect(sent[0].redirect).toBe('manual');
+        expect(sent[0].signal).toBeInstanceOf(AbortSignal);
+        expect(JSON.stringify([sent, [...kept.keys()]])).not.toContain(PERSON);
+    });
+
+    test.each([
+        '', '0', '012', '-1', '1.5', '1e3', 'abc', '123/remixes', '123/', '../users/a', '%31', '123%2Fremixes',
+        '1234567890123', '１２３', '123;a'
+    ])('refuses the ID %p without asking Scratch', async id => {
+        expect((await ask(id)).status).toBe(400);
+        expect(sent).toHaveLength(0);
+    });
+
+    test.each([
+        '', 'null', 'https://example.com', 'http://editor.mistwarp.org', 'https://editor.mistwarp.org.example.com',
+        'https://scratch-gui.pages.dev.example.com', 'https://a.b.scratch-gui.pages.dev', 'https://evilscratch-gui.pages.dev',
+        'http://packager.mistwarp.org', 'https://packager.mistwarp.org.example.com', 'https://evil-packager.mistwarp.org',
+        'https://a.packager.mistwarp.org', 'https://packager.warp.mistium.com.example.com', 'https://warp.mistium.com',
+        'https://a.packager.warp.mistium.com', 'https://packager.mistwarp.org:8443',
+        'https://evil-packager.warp.mistium.com', 'http://packager.warp.mistium.com'
+    ])('refuses a page at %p', async origin => {
+        const {status, headers} = await ask('123', {origin});
+        expect(status).toBe(403);
+        expect(headers.get('access-control-allow-origin')).toBeNull();
+        expect(sent).toHaveLength(0);
+    });
+
+    test.each([
+        'https://mistwarp.org', EDITOR, 'https://packager.mistwarp.org', 'https://packager.warp.mistium.com',
+        'https://scratch-gui.pages.dev', 'https://a-branch.scratch-gui.pages.dev'
+    ])('answers a page at %p', async origin => {
+        const {status, headers} = await ask('123', {origin});
+        expect(status).toBe(200);
+        expect(headers.get('access-control-allow-origin')).toBe(origin);
+    });
+
+    test('ignores anything after the ID in the address', async () => {
+        await ask('123?url=https://example.com');
+        expect(sent[0].url).toBe('https://api.scratch.mit.edu/projects/123');
+    });
+
+    test('asks Scratch once for the same project', async () => {
+        await ask('123');
+        expect(JSON.parse((await ask('123')).text)).toEqual({title: 'Cat', token});
+        now += 1000;
+        await ask('124');
+        expect(sent.map(({url}) => url.split('/').pop())).toEqual(['123', '124']);
+    });
+
+    test('lets a whole class open the same project with one lookup', async () => {
+        const answers = await Promise.all(Array.from({length: 40}, () => ask('123')));
+        expect(answers.every(({status}) => status === 200)).toBe(true);
+        expect(sent).toHaveLength(1);
+        withinLimit = false;
+        expect((await ask('123')).status).toBe(200);
+    });
+
+    test('lets one address hold only three places in the queue', async () => {
+        const mine = ['1', '2', '3', '4', '5'].map(id => ask(id, {address: 'a'}));
+        await settle();
+        const other = ask('6', {address: 'b'});
+        await passTime(3000);
+        expect((await Promise.all(mine)).filter(({text}) => text === 'busy')).toHaveLength(2);
+        expect((await other).status).toBe(200);
+        expect((await ask('7', {address: 'a'})).status).toBe(200);
+    });
+
+    test('has at most five lookups unanswered when Scratch is slow', async () => {
+        const replies = [];
+        scratch = () => new Promise(resolve => {
+            replies.push(() => resolve(Response.json({title: 'Cat', project_token: token})));
+        });
+        const answers = Array.from({length: 8}, (_, index) => ask(`${index + 1}`, {address: `a${index}`}));
+        await settle();
+        await passTime(6000);
+        expect(sent).toHaveLength(5);
+        replies.forEach(reply => reply());
+        const texts = (await Promise.all(answers)).map(({status}) => status);
+        expect(texts).toEqual([200, 200, 200, 200, 200, 429, 429, 429]);
+        const next = ask('9');
+        await settle();
+        expect(sent).toHaveLength(6);
+        replies.pop()();
+        expect((await next).status).toBe(200);
+    });
+
+    test('drops the imports still waiting when Scratch refuses one', async () => {
+        scratch = () => new Response('', {status: 429});
+        const answers = Array.from({length: 10}, (_, index) => ask(`${index + 1}`, {address: `a${index}`}));
+        await settle();
+        await passTime(6000);
+        expect((await Promise.all(answers)).every(({text}) => text === 'scratch')).toBe(true);
+        expect(sent).toHaveLength(1);
+        expect((await ask('99')).text).toBe('scratch');
+        expect(sent).toHaveLength(1);
+    });
+
+    test('does not keep a token that is about to expire', async () => {
+        const old = `${Math.floor(Date.now() / 1000) + 20}_abc`;
+        scratch = () => Response.json({title: 'Cat', project_token: old});
+        expect((await ask('123')).status).toBe(200);
+        expect(kept.size).toBe(0);
+    });
+
+    test('says when a project is missing or unshared', async () => {
+        scratch = () => new Response('{"code":"NotFound"}', {status: 404});
+        expect(await ask('123')).toMatchObject({status: 404, text: 'missing'});
+        expect(await ask('123')).toMatchObject({status: 404, text: 'missing'});
+        expect(sent).toHaveLength(1);
+        scratch = () => Response.json({title: 'Cat'});
+        now += 1000;
+        expect((await ask('124')).text).toBe('missing');
+    });
+
+    test.each([
+        [403, null, 600], [401, null, 600], [429, '5', 600], [429, '3600', 3600], [429, '99999999', 86400],
+        [429, 'Wed, 21 Oct 2026 07:28:00 GMT', 600]
+    ])('stops asking for a while on a %p that says %p', async (status, retryAfter, seconds) => {
+        scratch = () => new Response('', {status, headers: retryAfter ? {'retry-after': retryAfter} : {}});
+        expect(await ask('1')).toMatchObject({status: 502, text: 'scratch'});
+        expect(store.pausedUntil()).toBe(now + (seconds * 1000));
+        expect(kept.size).toBe(0);
+    });
+
+    test.each([
+        ['an error', () => new Response('', {status: 500})],
+        ['a redirect', () => new Response(null, {status: 302, headers: {location: 'https://example.com/'}})],
+        ['something that is not JSON', () => new Response('<html>')],
+        ['a very large answer', () => new Response('a'.repeat(300 * 1024))],
+        ['no answer', () => Promise.reject(new Error('timed out'))]
+    ])('gives up on %s without pausing everyone', async (name, answer) => {
+        scratch = answer;
+        expect(await ask('123')).toMatchObject({status: 502, text: 'scratch'});
+        expect(sent).toHaveLength(1);
+        expect(store.pausedUntil()).toBe(0);
+        expect(kept.size).toBe(0);
+    });
+
+    test('does not ask Scratch when switched off or over a limit', async () => {
+        expect(await ask('123', {env: {SCRATCH_IMPORTS: 'false'}})).toMatchObject({status: 503, text: 'off'});
+        withinLimit = false;
+        expect(await ask('123')).toMatchObject({status: 429, text: 'busy'});
+        withinLimit = true;
+        desk = deskWith({perDay: 0});
+        expect(await ask('123')).toMatchObject({status: 503, text: 'spent'});
+        expect(sent).toHaveLength(0);
+    });
+
+    test('says so when the lookup itself fails', async () => {
+        desk = {find: () => Promise.reject(new Error('reset'))};
+        const {status, text, headers} = await ask('123');
+        expect({status, text}).toEqual({status: 502, text: 'scratch'});
+        expect(headers.get('access-control-allow-origin')).toBe(EDITOR);
+    });
+});
+
+test('import tags hide the address and group a home connection', async () => {
+    const key = await importKey(newSecret());
+    const tag = address => importTag(key, address, 1);
+    expect(await tag(PERSON)).not.toContain('198');
+    expect(await tag(PERSON)).not.toBe(await tag('198.51.100.8'));
+    expect(await tag('2001:470:1:1200::5')).toBe(await tag('2001:470:1:12ff:9:9:9:9'));
+    expect(await tag('2001:470:1:1200::5')).not.toBe(await tag('2001:470:1:1300::5'));
+    expect(await tag('2001:470::5')).toBe(await tag('2001:470:0:00ff::1'));
+});

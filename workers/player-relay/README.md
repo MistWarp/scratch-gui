@@ -9,6 +9,7 @@ The player only uses the relay when the Pages variable `PLAYER_RELAY_URL` is set
 | `GET /v1/pass?project=<id>` | Issues a pass that lasts 24 hours. |
 | `/v1/r/<pass>/https/<host>/<path>` | Makes one request. |
 | `/v1/r/<pass>/wss/<host>/<path>` | Opens a WebSocket. |
+| `GET /v1/scratch/<id>` | Gets the title and download token of a shared Scratch project, so the editor can import it. |
 
 ## Limits
 
@@ -24,6 +25,16 @@ Links inside a stylesheet are rewritten as it passes through, so its fonts, imag
 
 Links in a stylesheet and module imports from a CDN keep the pass from when they were loaded, so they stop working after 24 hours.
 
+## Scratch imports
+
+An import takes a numeric project ID from the editor or the packager and asks only `api.scratch.mit.edu`. The project, its images and its sounds still come straight from Scratch. Answers are kept for up to a minute.
+
+Imports have their own limits and never use the player's daily total. `IMPORTS_PER_SECOND` applies to everyone together, `DAILY_IMPORTS` is the shared daily cap, and `DAILY_IMPORTS_PER_ADDRESS` is for one address. Imports that arrive together wait up to five seconds for their turn, and people who open the same project share one lookup. One address can have three lookups waiting at once.
+
+If Scratch refuses a request, all imports stop for at least ten minutes. Do not work around a block.
+
+Set `SCRATCH_IMPORTS` to `false` to stop imports and keep the rest of the relay. To do it without a deploy, change the variable in the Cloudflare dashboard, then change it here as well, because the next deploy puts back the value in `wrangler.jsonc`.
+
 ## What it does not hide
 
 New tabs, websites a player chooses to show, and cloud variables connect directly. Code written to defeat the relay may still find a way in some browsers.
@@ -32,5 +43,5 @@ New tabs, websites a player chooses to show, and cloud variables connect directl
 
 ```sh
 npx wrangler dev --config workers/player-relay/wrangler.jsonc
-npx jest test/unit/player-relay-worker.test.js
+npx jest test/unit/player-relay-worker.test.js test/unit/scratch-import-worker.test.js
 ```
