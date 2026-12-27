@@ -1,49 +1,30 @@
-import bindAll from 'lodash.bindall';
+/* eslint-disable react/jsx-no-bind */
 import PropTypes from 'prop-types';
-import React from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import VM from 'scratch-vm';
-import {defineMessages, injectIntl, intlShape} from 'react-intl';
-import log from '../lib/utils/log';
 import {connect} from 'react-redux';
-import {showStandardAlert} from '../reducers/alerts';
+import {injectIntl, intlShape} from 'react-intl';
 
-import extensionLibraryContent, {
-    galleryError,
-    galleryLoading,
-    galleryMore
-} from '../lib/libraries/extensions/index.jsx';
-import extensionTags from '../lib/libraries/tw-extension-tags';
+import ExtensionWindow from '../components/extension-window/extension-window.jsx';
+import messages from '../components/extension-window/messages.js';
+import {applyExtensionSource} from '../lib/code-mode/extension-apply.js';
+import {request} from '../lib/community/api.js';
+import {openExtension, openRemoveExtensions} from '../lib/extension-dev/actions.js';
+import {getEntries, isCollaborating} from '../lib/extension-dev/session.js';
+import {messageText} from '../lib/libraries/extension-search.js';
+import extensionLibraryContent from '../lib/libraries/extensions/index.jsx';
 import {getVanillaPalette} from '../lib/mw-vanilla-palette';
 import {canLockEditor} from '../lib/locked-editor.js';
-import {chooseExtension} from '../modules/extension-access';
 import {isStudentSession} from '../lib/rotur/student-flag.js';
+import log from '../lib/utils/log';
+import {getActiveWorkspace} from '../modules/blocks-registry';
+import {chooseExtension} from '../modules/extension-access';
+import {loadStoreItems, mistiumItems, turboWarpItems} from '../modules/extension-catalog';
+import {checkStoreExtension} from '../modules/extension-trust';
+import {showStandardAlert} from '../reducers/alerts.js';
+import {activateTab, BLOCKS_TAB_INDEX} from '../reducers/editor-tab.js';
 
-import LibraryComponent from '../components/tw-extension-library/extension-library.jsx';
-import extensionIcon from '../components/action-menu/icon--sprite.svg';
-
-const messages = defineMessages({
-    extensionTitle: {
-        defaultMessage: 'Choose an Extension',
-        description: 'Heading for the extension library',
-        id: 'gui.extensionLibrary.chooseAnExtension'
-    }
-});
-
-const toLibraryItem = extension => {
-    if (typeof extension === 'object') {
-        return ({
-            rawURL: extension.iconURL || extensionIcon,
-            ...extension
-        });
-    }
-    return extension;
-};
-
-const translateGalleryItem = (extension, locale) => ({
-    ...extension,
-    name: extension.nameTranslations[locale] || extension.name,
-    description: extension.descriptionTranslations[locale] || extension.description
-});
+const EDITOR_URL = `${process.env.ROOT}editor`;
 
 let cachedGallery = null;
 
@@ -57,284 +38,266 @@ const fetchCatalog = async (name, url) => {
     return data.extensions;
 };
 
-const fetchLibrary = async () => {
-    const [twResult, mistiumResult] = await Promise.allSettled([
-        fetchCatalog('TurboWarp', 'https://extensions.turbowarp.org/generated-metadata/extensions-v0.json'),
-        fetchCatalog('Mistium', 'https://extensions.mistium.com/generated-metadata/extensions-v0.json')
-    ]);
+const fetchTurboWarp = async locale => turboWarpItems(
+    await fetchCatalog('TurboWarp', 'https://extensions.turbowarp.org/generated-metadata/extensions-v0.json'),
+    locale,
+    EDITOR_URL
+);
 
-    if (twResult.status === 'rejected' && mistiumResult.status === 'rejected') {
-        throw new Error(`${twResult.reason.message}; ${mistiumResult.reason.message}`);
-    }
-    if (twResult.status === 'rejected') log.error(twResult.reason);
-    if (mistiumResult.status === 'rejected') log.error(mistiumResult.reason);
+const fetchMistium = async locale => mistiumItems(
+    await fetchCatalog('Mistium', 'https://extensions.mistium.com/generated-metadata/extensions-v0.json'),
+    locale,
+    EDITOR_URL
+);
 
-    const twData = twResult.status === 'fulfilled' ? twResult.value : [];
-    const mistiumData = mistiumResult.status === 'fulfilled' ? mistiumResult.value : [];
-    
-    // Process TurboWarp extensions
-    const twExtensions = twData.map(extension => ({
-        name: extension.name,
-        nameTranslations: extension.nameTranslations || {},
-        description: extension.description,
-        descriptionTranslations: extension.descriptionTranslations || {},
-        extensionId: extension.id,
-        extensionURL: `https://extensions.turbowarp.org/${extension.slug}.js`,
-        iconURL: `https://extensions.turbowarp.org/${extension.image || 'images/unknown.svg'}`,
-        source: 'tw',
-        tags: ['tw'],
-        credits: [
-            ...(extension.by || []),
-            ...(extension.original || [])
-        ].map(credit => {
-            if (credit.link) {
-                return (
-                    <a
-                        href={credit.link}
-                        target="_blank"
-                        rel="noreferrer"
-                        key={credit.name}
-                    >
-                        {credit.name}
-                    </a>
-                );
+const listedItems = items => items.filter(item => item.extensionId !== 'faceSensing');
+
+const fetchLibrary = async (locale = 'en', onPart = () => {}) => {
+    const parts = await Promise.all([
+        [() => fetchTurboWarp(locale)],
+        isStudentSession() ? [() => fetchMistium(locale)] :
+            [() => loadStoreItems(request), () => fetchMistium(locale)]
+    ].map(async sources => {
+        for (const [index, load] of sources.entries()) {
+            try {
+                const items = listedItems(await load());
+                onPart(items);
+                return {items, complete: index === 0};
+            } catch (error) {
+                log.error(error);
             }
-            return credit.name;
-        }),
-        docsURI: extension.docs ? `https://extensions.turbowarp.org/${extension.slug}` : null,
-        samples: extension.samples ? extension.samples.map(sample => ({
-            href: `${process.env.ROOT}editor?project_url=https://extensions.turbowarp.org/samples/${encodeURIComponent(sample)}.sb3`,
-            text: sample
-        })) : null,
-        incompatibleWithScratch: true,
-        featured: true
+        }
+        return {items: [], complete: false};
     }));
-    
-    // Process Mistium extensions
-    const mistiumExtensions = mistiumData
-        .filter(ext => ext.featured)
-        .map(extension => ({
-            name: extension.name,
-            nameTranslations: extension.nameTranslations || {},
-            description: extension.description,
-            descriptionTranslations: extension.descriptionTranslations || {},
-            extensionId: extension.id,
-            extensionURL: `https://extensions.mistium.com/featured/${extension.name}.js`,
-            iconURL: `https://extensions.mistium.com/${extension.image || 'images/unknown.svg'}`,
-            source: 'mistium',
-            tags: ['mistium'],
-            credits: [
-                ...(extension.by || []),
-                ...(extension.original || [])
-            ].map(credit => {
-                if (credit.link) {
-                    return (
-                        <a
-                            href={credit.link}
-                            target="_blank"
-                            rel="noreferrer"
-                            key={credit.name}
-                        >
-                            {credit.name}
-                        </a>
-                    );
-                }
-                return credit.name;
-            }),
-            docsURI: null,
-            samples: extension.samples ? extension.samples.map(sample => ({
-                href: `${process.env.ROOT}editor?project_url=https://extensions-mistium.pages.dev/samples/${encodeURIComponent(sample)}.sb3`,
-                text: sample
-            })) : null,
-            incompatibleWithScratch: true,
-            featured: true
-        }));
-    
-    // Combine both extension sets
-    return [...twExtensions, ...mistiumExtensions];
+    return {items: parts.flatMap(part => part.items), complete: parts.every(part => part.complete)};
 };
 
-class ExtensionLibrary extends React.PureComponent {
-    constructor (props) {
-        super(props);
-        bindAll(this, [
-            'handleItemSelect'
-        ]);
-        this.state = {
-            gallery: cachedGallery,
-            galleryError: null,
-            galleryTimedOut: false
-        };
-        this._isMounted = false;
-        this.galleryTimeout = null;
-        this.loadingExtensions = new Set();
-    }
-    componentDidMount () {
-        this._isMounted = true;
-        if (!this.state.gallery) {
-            this.galleryTimeout = setTimeout(() => {
-                if (this._isMounted) {
-                    this.setState({
-                        galleryTimedOut: true
-                    });
-                }
-            }, 750);
+const builtInItems = vanilla => extensionLibraryContent
+    .filter(item => !vanilla || item.tags.includes('scratch'))
+    .map(item => ({credits: [], permissions: [], ...item, source: item.tags[0]}));
 
-            fetchLibrary()
-                .then(gallery => {
-                    cachedGallery = gallery;
-                    if (this._isMounted) {
-                        this.setState({
-                            gallery
-                        });
-                    }
-                    clearTimeout(this.galleryTimeout);
-                    this.galleryTimeout = null;
-                })
-                .catch(error => {
-                    log.error(error);
-                    if (this._isMounted) {
-                        this.setState({
-                            galleryError: error
-                        });
-                    }
-                    clearTimeout(this.galleryTimeout);
-                    this.galleryTimeout = null;
-                });
-        }
-    }
-    componentWillUnmount () {
-        this._isMounted = false;
-        clearTimeout(this.galleryTimeout);
-        this.galleryTimeout = null;
-    }
-    handleItemSelect (item) {
-        if (item.href) {
-            return;
-        }
+const loadDetails = storeId => request(`/extensions/${encodeURIComponent(storeId)}`);
 
-        const extensionId = item.extensionId;
+const fetchSource = async url => {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`HTTP status ${response.status}`);
+    return response.text();
+};
 
-        if (extensionId === 'custom_extension') {
-            if (!isStudentSession()) this.props.onOpenCustomExtensionModal();
-            return;
-        }
+const reasonOf = error => (error && error.message) || String(error);
 
-        if (extensionId === 'procedures_enable_return') {
-            if (this.props.onEnableProcedureReturns) {
-                this.props.onEnableProcedureReturns();
-            }
-            
-            // Switch to blocks tab after enabling returns
-            if (typeof this.props.onActivateBlocksTab === 'function') {
-                this.props.onActivateBlocksTab();
-            }
-            
-            // Switch to My Blocks category after enabling returns (correct ID is "more")
-            if (typeof this.props.onCategorySelected === 'function') {
-                this.props.onCategorySelected('more');
-            }
-            return;
-        }
-
-        const url = item.extensionURL ? item.extensionURL : extensionId;
-        if (!item.disabled) {
-            const {extensionManager} = this.props.vm;
-            const isLoaded = extensionManager.isExtensionLoaded(extensionId);
-            const isOff = extensionId === 'patching' && extensionManager.projectCodeAllowed === false;
-            if ((!isLoaded || isOff) && !chooseExtension(this.props.vm, url, {
-                live: this.props.live, canLock: canLockEditor()
-            })) return;
-            if (isLoaded) {
-                if (typeof this.props.onCategorySelected === 'function') {
-                    this.props.onCategorySelected(extensionId);
-                }
+const useGallery = (locale, student, wanted) => {
+    const key = `${locale}:${student ? 'student' : 'everyone'}`;
+    const [gallery, setGallery] = useState({key, items: [], status: wanted ? 'loading' : 'ready'});
+    const votes = useRef(new Map());
+    const latest = useRef(null);
+    const withVotes = items => items.map(item => ({...item, ...votes.current.get(item.storeId)}));
+    const load = useCallback(async () => {
+        const started = Symbol(key);
+        latest.current = started;
+        setGallery({key, items: [], status: 'loading'});
+        const {complete, items} = await fetchLibrary(locale, part => {
+            if (latest.current !== started) return;
+            setGallery(current => ({...current, items: [...current.items, ...withVotes(part)]}));
+        });
+        const found = withVotes(items);
+        if (complete) cachedGallery = {key, items: found};
+        if (latest.current === started) setGallery({key, items: found, status: complete ? 'ready' : 'error'});
+    }, [key, locale]);
+    useEffect(() => {
+        if (wanted) {
+            if (cachedGallery && cachedGallery.key === key) {
+                setGallery({key, items: cachedGallery.items, status: 'ready'});
             } else {
-                if (this.loadingExtensions.has(extensionId)) return;
-                this.loadingExtensions.add(extensionId);
-                return this.props.vm.extensionManager.loadExtensionURL(url)
-                    .then(() => {
-                        if (typeof this.props.onCategorySelected === 'function') {
-                            this.props.onCategorySelected(extensionId);
-                        }
-                        return true;
-                    })
-                    .catch(err => {
-                        log.error(err);
-                        this.props.onShowExtensionError();
-                        return false;
-                    })
-                    .finally(() => {
-                        this.loadingExtensions.delete(extensionId);
-                    });
+                load();
             }
         }
-    }
-    render () {
-        const vanilla = getVanillaPalette();
-        let library = null;
-        if (vanilla || this.state.gallery || this.state.galleryError || this.state.galleryTimedOut) {
-            const student = isStudentSession();
-            library = extensionLibraryContent
-                .filter(extension => !vanilla || (extension.tags.includes('scratch') && !extension.extensionURL))
-                .filter(extension => !student || extension.extensionId !== 'custom_extension')
-                .map(toLibraryItem);
-            if (!vanilla) {
-                library.push('---');
-                if (this.state.gallery) {
-                    library.push(toLibraryItem(galleryMore));
-                    const locale = this.props.intl.locale;
-                    library.push(
-                        ...this.state.gallery
-                            .filter(i => i.extensionId !== 'faceSensing')
-                            .map(i => translateGalleryItem(i, locale))
-                            .map(toLibraryItem)
-                    );
-                } else if (this.state.galleryError) {
-                    library.push(toLibraryItem(galleryError));
-                } else {
-                    library.push(toLibraryItem(galleryLoading));
-                }
-            }
-        }
+        return () => {
+            latest.current = null;
+        };
+    }, [key, load, wanted]);
+    const change = useCallback((storeId, changes) => {
+        votes.current.set(storeId, changes);
+        if (cachedGallery) cachedGallery = {...cachedGallery, items: withVotes(cachedGallery.items)};
+        setGallery(current => ({...current, items: withVotes(current.items)}));
+    }, []);
+    return {change, load, ...(gallery.key === key ? gallery : {items: [], status: 'loading'})};
+};
 
-        return (
-            <LibraryComponent
-                data={library}
-                filterable
-                persistableKey="extensionId"
-                id="extensionLibrary"
-                tags={extensionTags}
-                title={this.props.intl.formatMessage(messages.extensionTitle)}
-                visible={this.props.visible}
-                onItemSelected={this.handleItemSelect}
-                onRequestClose={this.props.onRequestClose}
-            />
-        );
-    }
-}
+const activeEntries = vm => getEntries(vm)
+    .filter(({id}) => id !== 'patching' || vm.extensionManager.projectCodeAllowed !== false);
+
+const useProjectEntries = vm => {
+    const [entries, setEntries] = useState(() => activeEntries(vm));
+    const refresh = useCallback(() => setEntries(activeEntries(vm)), [vm]);
+    useEffect(() => {
+        const {runtime} = vm;
+        let timer = null;
+        const settle = () => {
+            clearTimeout(timer);
+            timer = setTimeout(refresh);
+        };
+        const events = ['EXTENSION_ADDED', 'EXTENSION_REMOVED', 'EXTENSION_RELOADED', 'PROJECT_LOADED'];
+        for (const event of events) runtime.on(event, settle);
+        return () => {
+            clearTimeout(timer);
+            for (const event of events) runtime.off(event, settle);
+        };
+    }, [refresh, vm]);
+    return [entries, refresh];
+};
+
+const selectCategory = id => {
+    const workspace = getActiveWorkspace();
+    const toolbox = workspace && workspace.toolbox_;
+    if (toolbox) toolbox.setSelectedCategoryById(id);
+};
+
+const ExtensionLibrary = ({
+    collaborating, dispatch, intl, onOpenCustomExtensionModal, onRequestClose, username, vm
+}) => {
+    const vanilla = Boolean(getVanillaPalette());
+    const student = isStudentSession();
+    const {change, items: gallery, load, status} = useGallery(intl.locale, student, !vanilla);
+    const items = useMemo(() => [...builtInItems(vanilla), ...gallery], [gallery, vanilla]);
+    const [entries, refresh] = useProjectEntries(vm);
+    const [busy, setBusy] = useState(() => new Set());
+    const [notice, setNotice] = useState(null);
+    const [questions, setQuestions] = useState({});
+    const working = useRef(new Set());
+    const asking = useRef(new Map());
+    const mounted = useRef(true);
+
+    useEffect(() => {
+        const declineAll = () => {
+            for (const answer of [...asking.current.values()]) answer(false);
+        };
+        vm.runtime.on('PROJECT_LOADED', declineAll);
+        return () => {
+            mounted.current = false;
+            vm.runtime.off('PROJECT_LOADED', declineAll);
+            declineAll();
+        };
+    }, [vm]);
+
+    const run = async (key, message, name, task) => {
+        if (working.current.has(key)) return;
+        working.current.add(key);
+        setBusy(new Set(working.current));
+        setNotice(null);
+        let failure = null;
+        try {
+            await task();
+        } catch (error) {
+            log.error(error);
+            failure = intl.formatMessage(message, {name, reason: reasonOf(error)});
+        }
+        working.current.delete(key);
+        if (!mounted.current) {
+            if (failure && message !== messages.voteFailed) dispatch(showStandardAlert('extensionLoadError'));
+            return;
+        }
+        if (failure) setNotice(failure);
+        setBusy(new Set(working.current));
+        refresh();
+    };
+
+    const add = item => run(item.extensionId, messages.addFailed, messageText(item.name, intl), async () => {
+        const url = item.extensionURL || item.extensionId;
+        await checkStoreExtension(url, request);
+        if (!chooseExtension(vm, url, {live: collaborating, canLock: canLockEditor()})) {
+            onRequestClose();
+            return;
+        }
+        if (!vm.extensionManager.isExtensionLoaded(item.extensionId)) await vm.extensionManager.loadExtensionURL(url);
+        selectCategory(item.extensionId);
+    });
+
+    const ask = (id, version, impact) => new Promise(resolve => {
+        const answer = agreed => {
+            asking.current.delete(id);
+            if (mounted.current) setQuestions(({[id]: _, ...rest}) => rest);
+            resolve(agreed);
+        };
+        if (!mounted.current) {
+            resolve(false);
+            return;
+        }
+        asking.current.set(id, answer);
+        setQuestions(current => ({...current, [id]: {version, impact, answer}}));
+    });
+
+    const update = (entry, item) => run(entry.id, messages.updateFailed, entry.name, async () => {
+        const source = await fetchSource(item.extensionURL);
+        let kept = false;
+        const confirm = async impact => {
+            const agreed = await ask(entry.id, item.version, impact);
+            kept = !agreed;
+            return agreed;
+        };
+        try {
+            await applyExtensionSource({vm, id: entry.id, source, url: item.extensionURL, confirm});
+        } catch (error) {
+            if (!kept) throw error;
+        }
+    });
+
+    const vote = item => run(`vote:${item.storeId}`, messages.voteFailed, item.name, async () => {
+        const {votes, voted} = await request(`/extensions/${encodeURIComponent(item.storeId)}/vote`, {
+            method: 'POST',
+            body: {vote: !item.voted}
+        });
+        change(item.storeId, {votes, voted});
+    });
+
+    const leaveTo = action => (...args) => {
+        onRequestClose();
+        action(...args);
+    };
+
+    return (
+        <ExtensionWindow
+            busy={busy}
+            canPublish={!student && gallery.some(item => item.storeId)}
+            entries={entries}
+            items={items}
+            loadDetails={loadDetails}
+            notice={notice}
+            onAdd={add}
+            onDismissNotice={() => setNotice(null)}
+            onLoadOwn={vanilla || student ? null : onOpenCustomExtensionModal}
+            onRemove={collaborating ? null : leaveTo(id => openRemoveExtensions(dispatch, [id]))}
+            onRequestClose={onRequestClose}
+            onRetry={load}
+            onShowBlocks={leaveTo(id => {
+                dispatch(activateTab(BLOCKS_TAB_INDEX));
+                setTimeout(() => selectCategory(id));
+            })}
+            onUpdate={collaborating || student ? null : update}
+            onViewCode={leaveTo(id => openExtension(dispatch, id))}
+            onVote={vote}
+            questions={questions}
+            status={status}
+            username={username}
+        />
+    );
+};
 
 ExtensionLibrary.propTypes = {
+    collaborating: PropTypes.bool,
+    dispatch: PropTypes.func.isRequired,
     intl: intlShape.isRequired,
-    live: PropTypes.bool,
-    onActivateBlocksTab: PropTypes.func,
-    onCategorySelected: PropTypes.func,
-    onEnableProcedureReturns: PropTypes.func,
     onOpenCustomExtensionModal: PropTypes.func,
-    onRequestClose: PropTypes.func,
-    onShowExtensionError: PropTypes.func.isRequired,
-    visible: PropTypes.bool,
-    vm: PropTypes.instanceOf(VM).isRequired // eslint-disable-line react/no-unused-prop-types
+    onRequestClose: PropTypes.func.isRequired,
+    username: PropTypes.string,
+    vm: PropTypes.instanceOf(VM).isRequired
 };
 
 const mapStateToProps = state => ({
-    live: state.scratchGui.collaboration.isConnected
+    collaborating: isCollaborating(state),
+    username: (state.scratchGui.rotur && state.scratchGui.rotur.username) || null
 });
 
-const mapDispatchToProps = dispatch => ({
-    onShowExtensionError: () => dispatch(showStandardAlert('extensionLoadError'))
-});
-
-export default injectIntl(connect(mapStateToProps, mapDispatchToProps)(ExtensionLibrary));
+export default injectIntl(connect(mapStateToProps, dispatch => ({dispatch}))(ExtensionLibrary));
 
 export {ExtensionLibrary, fetchLibrary};

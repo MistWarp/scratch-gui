@@ -13,6 +13,7 @@ const SECTION_LEADS = {
     collections: 'A curated project list with submissions closed by default.',
     bounties: 'Funded improvements open across public MistWarp projects.',
     themes: 'Discover community-made looks for MistWarp.',
+    extensions: 'New blocks made by the community. Every version is checked before it is published.',
     roadmap: 'Follow work in progress, see what is done, and vote on what comes next.',
     mine: 'Spaces you own, curate, follow, or have been invited to.',
     posts: 'Popular posts from claw, the Rotur social network.'
@@ -25,6 +26,7 @@ const getSectionPage = (pathname, search) => {
     if (pathname === '/bounties') return {active: 'bounties', lead: 'bounties'};
     if (pathname === '/roadmap') return {active: 'roadmap', lead: 'roadmap'};
     if (pathname === '/themes') return {active: 'themes', lead: 'themes'};
+    if (pathname === '/extensions') return {active: 'extensions', lead: 'extensions'};
     if (pathname === '/spaces') {
         const kind = new URLSearchParams(search).get('kind');
         if (kind === 'challenge') return {active: 'challenges', lead: 'challenges'};
@@ -35,7 +37,7 @@ const getSectionPage = (pathname, search) => {
     return null;
 };
 
-const CARD_SECTIONS = ['studios', 'challenges', 'collections', 'themes'];
+const CARD_SECTIONS = ['studios', 'challenges', 'collections', 'themes', 'extensions'];
 const LIST_MEDIA = {bounties: null, roadmap: null};
 const sectionSkeleton = (active, label) => {
     if (active === 'projects') return <CardGridSkeleton label={label} />;

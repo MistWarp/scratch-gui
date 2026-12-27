@@ -1,0 +1,31 @@
+.cover {
+    position: relative;
+    display: grid;
+    width: 100%;
+    height: 100%;
+    place-items: center;
+    overflow: hidden;
+    color: #fff;
+    container-type: size;
+}
+
+.icon {
+    position: absolute;
+    width: auto;
+    height: 82cqh;
+    opacity: 0.28;
+}
+
+.name {
+    position: relative;
+    display: -webkit-box;
+    max-width: 88%;
+    overflow: hidden;
+    font-size: 11cqw;
+    font-weight: 700;
+    line-height: 1.1;
+    text-align: center;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}

@@ -8,7 +8,6 @@ import VM from 'scratch-vm';
 
 import Loader from '../loader/loader.jsx';
 import Box from '../box/box.jsx';
-import {getActiveWorkspace} from '../../modules/blocks-registry';
 import ChatDock from '../mw-chat/chat-dock.jsx';
 import PanelErrorBoundary from '../panel-error-boundary/panel-error-boundary.jsx';
 import {closeChat} from '../../lib/originchats/chat-ui.js';
@@ -43,22 +42,6 @@ import useShortcutCallbacks from './use-shortcut-callbacks.js';
 import useWorkspacePinch from './use-workspace-pinch.js';
 import styles from './gui.css';
 import {getGuiComponents} from './gui-components';
-
-const handleEnableProcedureReturns = () => {
-    try {
-        const workspace = getActiveWorkspace();
-
-        if (workspace && workspace.enableProcedureReturns) {
-            workspace.enableProcedureReturns();
-
-            if (workspace.refreshToolboxSelection_) {
-                workspace.refreshToolboxSelection_();
-            }
-        }
-    } catch (error) {
-        console.error('Error enabling procedure returns:', error);
-    }
-};
 
 const handleCloseChat = () => closeChat();
 
@@ -437,7 +420,6 @@ const GUIComponent = props => {
                                 visible={extensionLibraryVisible}
                                 onRequestClose={onRequestCloseExtensionLibrary}
                                 onOpenCustomExtensionModal={onOpenCustomExtensionModal}
-                                onEnableProcedureReturns={handleEnableProcedureReturns}
                             />
                         </IsolatedPanel>
                     ) : null}

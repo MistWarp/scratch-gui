@@ -32,7 +32,8 @@ const searchWordsOf = (item, intl) => wordsOf([
     messageText(item.description, intl),
     item.extensionId,
     Array.isArray(item.tags) ? item.tags.join(' ') : '',
-    messageText(item.credits, intl),
+    Array.isArray(item.keywords) ? item.keywords.join(' ') : '',
+    (item.credits || []).map(credit => credit.name).join(' '),
     messageText(item.collaborator, intl)
 ].filter(Boolean).join(' '));
 

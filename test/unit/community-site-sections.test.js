@@ -29,6 +29,7 @@ describe('site sections', () => {
         expect(currentSection('/news')).toBeNull();
         expect(currentSection('/roadmap/entry/abc')).toBe('community');
         expect(currentSection('/themes/abc')).toBe('workshop');
+        expect(currentSection('/extensions/abc')).toBe('workshop');
         expect(currentSection('/')).toBeNull();
         expect(currentSection('/settings')).toBeNull();
         expect(currentPage('/themes/abc')).toBeNull();

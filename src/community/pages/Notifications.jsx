@@ -5,7 +5,7 @@ import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
 import {
     AppWindow, AtSign, Bell, ChartColumn, ChevronDown, Coins, Eye, Flag, Gavel, GitFork, GitMerge,
-    GitPullRequest, Heart, Layers3, Lightbulb, Megaphone, MessageCircle, PawPrint, Repeat2, RotateCcw, Settings,
+    GitPullRequest, Heart, Layers3, Lightbulb, Megaphone, MessageCircle, PawPrint, Puzzle, Repeat2, RotateCcw, Settings,
     ShieldAlert, Sparkles, Star, Trash2, UserPlus, Users, GraduationCap
 } from 'lucide-react';
 import {projectUrl} from '../api';
@@ -93,6 +93,7 @@ const TYPE_ICON = {
     classroom_co_teacher: GraduationCap,
     classroom_transferred: GraduationCap,
     classroom_returned: GraduationCap,
+    extension_review: Puzzle,
     content_removed: Trash2,
     content_restored: RotateCcw,
     notification: AppWindow

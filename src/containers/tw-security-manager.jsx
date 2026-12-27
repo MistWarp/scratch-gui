@@ -10,7 +10,7 @@ import log from '../lib/utils/log.js';
 import {canLockEditor} from '../lib/locked-editor.js';
 import {offersFullAccess} from '../lib/extension-link.js';
 import {getRememberedPlatformProjectState} from '../lib/community/publish.js';
-import {extensionSourceUrl, hashExtensionUrl} from '../lib/community/api.js';
+import {extensionSourceUrl, hashExtensionUrl, request} from '../lib/community/api.js';
 import {blockProjectPrompts, isProjectPromptBlocked} from '../lib/project-prompt-blocking.js';
 import {isStudentSession} from '../lib/rotur/student-flag.js';
 import {ACCOUNT_ORIGIN, EDITOR_ORIGIN, PLAYER_ORIGIN, isPlayerOrigin} from '../lib/account/origins.js';
@@ -20,7 +20,9 @@ import {
 import {
     PROJECT_CODE, canEmbedPage, canOpenPage, downloadAction, extensionAccess
 } from '../modules/extension-access';
-import {codeRunningExtension, isLockedPage} from '../modules/extension-trust';
+import {
+    checkStoreExtension, codeRunningExtension, isLockedPage, storeExtensionId
+} from '../modules/extension-trust';
 import {whenRelayReady} from '../modules/player-relay';
 import {showStandardAlert} from '../reducers/alerts';
 
@@ -157,7 +159,7 @@ const SECURITY_MANAGER_METHODS = [
 const linkTrustedExtensionUrls = new Set();
 
 const isStudentGalleryExtension = url => typeof url === 'string' &&
-    isReviewedExtensionUrl(url) && !codeRunningExtension(url);
+    isReviewedExtensionUrl(url) && !storeExtensionId(url) && !codeRunningExtension(url);
 
 const denyForStudents = () => Promise.resolve(false);
 
@@ -412,22 +414,24 @@ class TWSecurityManagerComponent extends React.Component {
         return rewritten;
     }
 
-    canLoadExtensionFromProject (url, options) {
+    async canLoadExtensionFromProject (url, options) {
         const wholeProject = Boolean(options && options.wholeProject === true);
+        if (!isLockedPage()) await checkStoreExtension(url, request);
         if (!isLockedPage() && runsProjectCode(url)) {
             extensionAccess(this.props.vm).withhold({
                 url,
                 name: codeRunningExtension(url),
                 fromLink: Boolean(options && options.fromLink === true)
             });
-            return Promise.resolve(false);
+            return false;
         }
         if (isPlatformProjectLoad() && wholeProject) platformProjectExtensionUrls.add(url);
-        return Promise.resolve(true);
+        return true;
     }
 
     async canKeepExtension (url, {wholeProject}) {
         if (isLockedPage()) return true;
+        await checkStoreExtension(url, request);
         if (runsProjectCode(url)) return false;
         return !wholeProject || await this.getSandboxMode(url) === 'unsandboxed';
     }

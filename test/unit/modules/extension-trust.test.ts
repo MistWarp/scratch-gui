@@ -1,5 +1,8 @@
 import {expect, test} from '@jest/globals';
-import {codeRunningExtension, isGalleryUrl, isLockedPage, isReviewedUrl, playerEntry} from '../../../src/modules/extension-trust';
+import {
+    checkStoreExtension, codeRunningExtension, isGalleryUrl, isLockedPage, isReviewedUrl, playerEntry, storeExtensionId,
+    storeExtensionVersion
+} from '../../../src/modules/extension-trust';
 
 const FEATURED = 'https://extensions.mistium.com/featured';
 
@@ -51,6 +54,51 @@ test('only the featured part of the Mistium gallery counts as reviewed', () => {
         `${FEATURED}/`,
         'https://example.com/featured/a.js'
     ]) expect(isReviewedUrl(url)).toBe(false);
+});
+
+test('a store extension is judged by the version that loads', async () => {
+    const address = (version: string) => `https://api.mistwarp.org/v1/extensions/python/${version}/python.js`;
+    const get = (path: string) => {
+        expect(path).toBe('/extensions/python');
+        return Promise.resolve({
+            extension: {name: 'Run code'},
+            versions: [
+                {version: '3', permissions: ['network']}, {version: '2', permissions: ['runs-code']}, {version: '1'}
+            ]
+        });
+    };
+    const check = async (version: string, ask = get) => {
+        await checkStoreExtension(address(version), ask);
+        return codeRunningExtension(address(version));
+    };
+    expect(codeRunningExtension(address('3'))).toBe('python');
+    expect(await check('3', () => Promise.reject(new Error('offline')))).toBe('python');
+    expect(await check('3')).toBe(null);
+    expect(await check('3', () => Promise.reject(new Error('offline')))).toBe(null);
+    for (const version of ['2', '1']) expect(await check(version)).toBe('Run code');
+    expect(await check('9')).toBe('python');
+});
+
+test('only a published file in the store counts as the store', () => {
+    const store = 'https://api.mistwarp.org/v1/extensions';
+    expect(storeExtensionId(`${store}/clock/1.0/clock.js`)).toBe('clock');
+    expect(storeExtensionVersion(`${store}/clock/1.0.12/clock.js`)).toBe('1.0.12');
+    expect(storeExtensionVersion('https://example.com/clock/1.0/clock.js')).toBe(null);
+    expect(isGalleryUrl(`${store}/clock/1.0/clock.js`)).toBe(true);
+    for (const url of [
+        `${store}/clock/1.0/other.js`,
+        `${store}/clock/1.0/clock.js?x`,
+        `${store}/clock/1.0/clock.js#x`,
+        `${store}/clock/../../projects/1/clock.js`,
+        `${store}/clock/1.0/%63lock.js`,
+        'https://api.mistwarp.org/v1/projects/p1/extensions/abc/source',
+        `https://evil.example/${store}/clock/1.0/clock.js`,
+        'http://api.mistwarp.org/v1/extensions/clock/1.0/clock.js',
+        null
+    ]) {
+        expect(storeExtensionId(url)).toBe(null);
+        expect(isGalleryUrl(url)).toBe(false);
+    }
 });
 
 test('a page is locked only when the browser gave it no origin on the web', () => {

@@ -63,8 +63,6 @@ import roturSocialIcon from './rotur/social.png';
 import roturShopIcon from './rotur/shop.png';
 import roturFilesIcon from './rotur/files.png';
 import patchingIcon from './patching/patching.png';
-import customExtensionIcon from './custom/custom.svg';
-import galleryIcon from './gallery/gallery.svg';
 import {APP_NAME} from '../../constants/brand';
 import {MULTIPLAYER_ENABLED} from '../../mistwarp-games/config.js';
 
@@ -75,7 +73,7 @@ export default [
         iconURL: mistwarpPlayersIcon,
         description: 'Use the signed-in player\'s name, avatar, and profile.',
         incompatibleWithScratch: true,
-        tags: ['mistwarp-games'],
+        tags: ['mistwarp', 'games'],
         featured: true
     },
     ...(MULTIPLAYER_ENABLED ? [{
@@ -84,7 +82,7 @@ export default [
         iconURL: mistwarpMultiplayerIcon,
         description: 'Put players in rooms and share their positions or game state.',
         incompatibleWithScratch: true,
-        tags: ['mistwarp-games'],
+        tags: ['mistwarp', 'games'],
         featured: true
     }] : []),
     {
@@ -93,7 +91,7 @@ export default [
         iconURL: mistwarpDataIcon,
         description: 'Load and save each player\'s progress.',
         incompatibleWithScratch: true,
-        tags: ['mistwarp-games'],
+        tags: ['mistwarp', 'games'],
         featured: true
     },
     {
@@ -102,7 +100,7 @@ export default [
         iconURL: mistwarpMarketplaceIcon,
         description: 'Sell products and open your game\'s shop.',
         incompatibleWithScratch: true,
-        tags: ['mistwarp-games'],
+        tags: ['mistwarp', 'games'],
         featured: true
     },
     {
@@ -111,7 +109,7 @@ export default [
         iconURL: mistwarpInventoryIcon,
         description: 'Give players items and use items they already own.',
         incompatibleWithScratch: true,
-        tags: ['mistwarp-games'],
+        tags: ['mistwarp', 'games'],
         featured: true
     },
     {
@@ -135,7 +133,7 @@ export default [
             />
         ),
         incompatibleWithScratch: true,
-        tags: ['tw'],
+        tags: ['mistwarp'],
         featured: true
     },
     {
@@ -144,7 +142,7 @@ export default [
         iconURL: patchingIcon,
         description: 'Inject JavaScript into compiled projects.',
         incompatibleWithScratch: true,
-        tags: ['mistium'],
+        tags: ['mistwarp'],
         featured: true
     },
     {
@@ -153,7 +151,7 @@ export default [
         iconURL: roturAccountIcon,
         description: 'Log in with Rotur and read who the player is.',
         incompatibleWithScratch: true,
-        tags: ['rotur'],
+        tags: ['mistwarp', 'rotur'],
         featured: true
     },
     {
@@ -162,7 +160,7 @@ export default [
         iconURL: roturEconomyIcon,
         description: 'Credits, transfers, and daily rewards.',
         incompatibleWithScratch: true,
-        tags: ['rotur'],
+        tags: ['mistwarp', 'rotur'],
         featured: true
     },
     {
@@ -171,7 +169,7 @@ export default [
         iconURL: roturKeysIcon,
         description: 'Buy, sell, and check Rotur keys.',
         incompatibleWithScratch: true,
-        tags: ['rotur'],
+        tags: ['mistwarp', 'rotur'],
         featured: true
     },
     {
@@ -180,7 +178,7 @@ export default [
         iconURL: roturStatusIcon,
         description: 'Read and set Rotur status and presence.',
         incompatibleWithScratch: true,
-        tags: ['rotur'],
+        tags: ['mistwarp', 'rotur'],
         featured: true
     },
     {
@@ -189,7 +187,7 @@ export default [
         iconURL: roturSocialIcon,
         description: 'Posts, follows, and friends on Rotur.',
         incompatibleWithScratch: true,
-        tags: ['rotur'],
+        tags: ['mistwarp', 'rotur'],
         featured: true
     },
     {
@@ -198,7 +196,7 @@ export default [
         iconURL: roturShopIcon,
         description: 'Items and cosmetics marketplace.',
         incompatibleWithScratch: true,
-        tags: ['rotur'],
+        tags: ['mistwarp', 'rotur'],
         featured: true
     },
     {
@@ -207,29 +205,8 @@ export default [
         iconURL: roturFilesIcon,
         description: 'Read and manage your Rotur file storage.',
         incompatibleWithScratch: true,
-        tags: ['rotur'],
+        tags: ['mistwarp', 'rotur'],
         featured: true
-    },
-    {
-        name: (
-            <FormattedMessage
-                defaultMessage="Custom Extension"
-                description="Name of library item to load a custom extension from a remote source"
-                id="tw.customExtension.name"
-            />
-        ),
-        extensionId: 'custom_extension',
-        iconURL: customExtensionIcon,
-        description: (
-            <FormattedMessage
-                defaultMessage="Load custom extensions from URLs, files, or JavaScript source code."
-                description="Description of library item to load a custom extension from a custom source"
-                id="tw.customExtension.description"
-            />
-        ),
-        tags: ['tw'],
-        featured: true
-        // Not marked as incompatible with Scratch so that clicking on it doesn't show a prompt
     },
     {
         name: (
@@ -536,71 +513,3 @@ export default [
         helpLink: 'https://scratch.mit.edu/vernier'
     }
 ];
-
-export const galleryLoading = {
-    name: (
-        <FormattedMessage
-            defaultMessage="More extensions from TurboWarp"
-            description="Name of the extension library card that opens the TurboWarp extension gallery website"
-            id="mw.extensionGallery.name"
-        />
-    ),
-    href: 'https://extensions.turbowarp.org/',
-    extensionId: 'gallery',
-    iconURL: galleryIcon,
-    description: (
-        <FormattedMessage
-            defaultMessage="Loading extensions from the TurboWarp extension gallery…"
-            description="Appears while loading extension list from the TurboWarp extension gallery"
-            id="mw.extensionGallery.loading"
-        />
-    ),
-    tags: ['tw'],
-    featured: true
-};
-
-export const galleryMore = {
-    name: (
-        <FormattedMessage
-            defaultMessage="More extensions from TurboWarp"
-            description="Name of the extension library card that opens the TurboWarp extension gallery website"
-            id="mw.extensionGallery.name"
-        />
-    ),
-    href: 'https://extensions.turbowarp.org/',
-    extensionId: 'gallery',
-    iconURL: galleryIcon,
-    description: (
-        <FormattedMessage
-            // eslint-disable-next-line max-len
-            defaultMessage="Opens the TurboWarp extension gallery website in a new tab. Its extensions are also listed under TurboWarp."
-            description="Appears after the extension list from the TurboWarp gallery was loaded successfully"
-            id="mw.extensionGallery.more"
-        />
-    ),
-    tags: ['tw'],
-    featured: true
-};
-
-export const galleryError = {
-    name: (
-        <FormattedMessage
-            defaultMessage="More extensions from TurboWarp"
-            description="Name of the extension library card that opens the TurboWarp extension gallery website"
-            id="mw.extensionGallery.name"
-        />
-    ),
-    href: 'https://extensions.turbowarp.org/',
-    extensionId: 'gallery',
-    iconURL: galleryIcon,
-    description: (
-        <FormattedMessage
-            // eslint-disable-next-line max-len
-            defaultMessage="The TurboWarp extension gallery could not be loaded. Select this card to browse it on extensions.turbowarp.org."
-            description="Appears when an error occurred loading extension list from the TurboWarp extension gallery"
-            id="mw.extensionGallery.error"
-        />
-    ),
-    tags: ['tw'],
-    featured: true
-};
