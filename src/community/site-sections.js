@@ -115,8 +115,7 @@ const SECTIONS = [
                 icon: Package,
                 label: 'Packager',
                 hint: 'Turn a project into an app or web page.',
-                href: 'https://packager.warp.mistium.com/',
-                external: true
+                href: '/package/'
             }
         ]
     }

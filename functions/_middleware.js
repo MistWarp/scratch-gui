@@ -14,6 +14,7 @@ const POST_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const VIDEO_URL = /\.(?:mp4|webm|mov|m4v|ogv)(?:[?#]|$)/i;
 const STATIC_FILE_PATH = /^\/(?:assets|js|static\/assets)\//;
 const DOCS_PATH = /^\/docs(?:\/|$)/;
+const STATIC_SITE_PATH = /^\/(?:docs|package)(?:\/|$)/;
 const LEGACY_EMBED_PATH = /^\/(\d+|p[A-Za-z0-9]+)\/embed\/?$/;
 const EDITOR_HOST = 'editor.mistwarp.org';
 const EDITOR_ORIGIN = `https://${EDITOR_HOST}`;
@@ -470,7 +471,7 @@ const hostOf = url => url.hostname.replace(/\.$/, '');
 const isFilePath = pathname => STATIC_FILE_PATH.test(pathname) || FILE_PATH.test(pathname);
 
 const pagePath = pathname => {
-    if (DOCS_PATH.test(pathname) || isFilePath(pathname)) return pathname;
+    if (STATIC_SITE_PATH.test(pathname) || isFilePath(pathname)) return pathname;
     const path = pathname.replace(/(.)\/+$/, '$1').replace(/\.html$/i, '');
     if (path === '/index') return '/';
     const prefixed = path.match(EDITOR_PREFIXED_APP_PAGE);
@@ -758,7 +759,7 @@ const metaForPath = pathname => {
 const isPageNavigation = (url, request) => request.method === 'GET' &&
     (request.headers.get('Accept') || '').includes('text/html') &&
     !request.headers.has('If-None-Match') && !request.headers.has('If-Modified-Since') &&
-    !isFilePath(url.pathname) && !SKIP_PATHS.has(url.pathname) && !DOCS_PATH.test(url.pathname);
+    !isFilePath(url.pathname) && !SKIP_PATHS.has(url.pathname) && !STATIC_SITE_PATH.test(url.pathname);
 
 const lookupMeta = async pathname => {
     try {
@@ -818,7 +819,7 @@ export const onRequest = async context => {
 
     const earlyMeta = isPageNavigation(url, request) ? lookupMeta(url.pathname) : null;
     const isCommunityPage = !isFilePath(url.pathname) && !SKIP_PATHS.has(url.pathname) &&
-        !DOCS_PATH.test(url.pathname);
+        !STATIC_SITE_PATH.test(url.pathname);
     const framesPlayer = isCommunityPage && relayUrl(context.env) !== null;
     let response = await (framesPlayer ? next(unconditional(request)) : next());
     const contentType = response.headers.get('content-type') || '';
@@ -830,7 +831,7 @@ export const onRequest = async context => {
         response.headers.delete('ETag');
         response.headers.append('Content-Security-Policy', framingPolicy(`https://${PLAYER_HOST}`));
     }
-    if (SKIP_PATHS.has(url.pathname) || DOCS_PATH.test(url.pathname)) return response;
+    if (SKIP_PATHS.has(url.pathname) || STATIC_SITE_PATH.test(url.pathname)) return response;
 
     const meta = await (earlyMeta || lookupMeta(url.pathname));
     if (!meta) return response;

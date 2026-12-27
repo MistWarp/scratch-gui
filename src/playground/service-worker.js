@@ -32,7 +32,7 @@ self.addEventListener('activate', event => {
     event.waitUntil(
         caches.keys().then(cacheNames => Promise.all(
             cacheNames.map(cacheName => {
-                if (cacheName !== CACHE_NAME && cacheName !== RUNTIME_CACHE) {
+                if (cacheName.startsWith('mistwarp-') && ![CACHE_NAME, RUNTIME_CACHE].includes(cacheName)) {
                     console.log('Deleting old cache:', cacheName);
                     return caches.delete(cacheName);
                 }
