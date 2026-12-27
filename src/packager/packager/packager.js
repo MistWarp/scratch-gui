@@ -1,6 +1,7 @@
 import {EventTarget, CustomEvent} from '../common/event-target';
 import sha256 from './sha256';
 import escapeXML from '../common/escape-xml';
+import {toInlineImage, toInlineJSON} from '../common/inline';
 import largeAssets from './large-assets';
 import request from '../common/request';
 import pngToAppleICNS from './icns';
@@ -967,11 +968,11 @@ cd "$(dirname "$0")"
       'wss://clouddata.turbowarp.org',
       'wss://clouddata.turbowarp.xyz'
     ] : this.options.cloudVariables.cloudHost;
-    return `new Scaffolding.Cloud.WebSocketProvider(${JSON.stringify(cloudHost)}, ${JSON.stringify(this.options.cloudVariables.projectId || this.options.projectId)})`;
+    return `new Scaffolding.Cloud.WebSocketProvider(${toInlineJSON(cloudHost)}, ${toInlineJSON(this.options.cloudVariables.projectId || this.options.projectId)})`;
   }
 
   makeLocalStorageProvider () {
-    return `new Scaffolding.Cloud.LocalStorageProvider(${JSON.stringify(`cloudvariables:${this.options.projectId}`)})`;
+    return `new Scaffolding.Cloud.LocalStorageProvider(${toInlineJSON(`cloudvariables:${this.options.projectId}`)})`;
   }
 
   makeCustomProvider () {
@@ -987,7 +988,7 @@ cd "$(dirname "$0")"
     result += 'for (const provider of Object.values(providers)) scaffolding.addCloudProvider(provider);\n';
     for (const variableName of Object.keys(variables)) {
       const providerToUse = variables[variableName];
-      result += `scaffolding.addCloudProviderOverride(${JSON.stringify(variableName)}, providers[${JSON.stringify(providerToUse)}] || null);\n`;
+      result += `scaffolding.addCloudProviderOverride(${toInlineJSON(variableName)}, providers[${toInlineJSON(providerToUse)}] || null);\n`;
     }
     result += '}';
     return result;
@@ -1090,7 +1091,7 @@ cd "$(dirname "$0")"
           }
         };
         xhr.responseType = 'arraybuffer';
-        xhr.open('GET', ${JSON.stringify(src)});
+        xhr.open('GET', ${toInlineJSON(src)});
         xhr.send();
       })`;
     }
@@ -1150,7 +1151,7 @@ cd "$(dirname "$0")"
     if (this.options.app.icon === null) {
       return '';
     }
-    const data = await Adapter.readAsURL(this.options.app.icon, 'app icon');
+    const data = toInlineImage(await Adapter.readAsURL(this.options.app.icon, 'app icon'));
     return `<link rel="icon" href="${data}">`;
   }
 
@@ -1162,7 +1163,7 @@ cd "$(dirname "$0")"
       // Configured to use a custom cursor but no image was selected
       return 'auto';
     }
-    const data = await Adapter.readAsURL(this.options.cursor.custom, 'custom cursor');
+    const data = toInlineImage(await Adapter.readAsURL(this.options.cursor.custom, 'custom cursor'));
     return `url(${data}) ${this.options.cursor.center.x} ${this.options.cursor.center.y}, auto`;
   }
 
@@ -1294,7 +1295,7 @@ cd "$(dirname "$0")"
     }
     #loading {
       ${this.options.loadingScreen.image && this.options.loadingScreen.imageMode === 'stretch'
-        ? `background-image: url(${await Adapter.readAsURL(this.options.loadingScreen.image, 'stretched loading screen')});
+        ? `background-image: url(${toInlineImage(await Adapter.readAsURL(this.options.loadingScreen.image, 'stretched loading screen'))});
       background-repeat: no-repeat;
       background-size: contain;
       background-position: center;`
@@ -1394,7 +1395,7 @@ cd "$(dirname "$0")"
   <div id="loading" class="screen">
     <noscript>Enable JavaScript</noscript>
     ${this.options.loadingScreen.text ? `<h1 class="loading-text">${escapeXML(this.options.loadingScreen.text)}</h1>` : ''}
-    ${this.options.loadingScreen.image && this.options.loadingScreen.imageMode === 'normal' ? `<div class="loading-image"><img src="${await Adapter.readAsURL(this.options.loadingScreen.image, 'loading-screen')}"></div>` : ''}
+    ${this.options.loadingScreen.image && this.options.loadingScreen.imageMode === 'normal' ? `<div class="loading-image"><img src="${toInlineImage(await Adapter.readAsURL(this.options.loadingScreen.image, 'loading-screen'))}"></div>` : ''}
     ${this.options.loadingScreen.progressBar ? '<div class="progress-bar-outer"><div class="progress-bar-inner" id="loading-inner"></div></div>' : ''}
   </div>
 
@@ -1436,7 +1437,7 @@ cd "$(dirname "$0")"
       const scaffolding = new Scaffolding.Scaffolding();
       scaffolding.width = ${this.options.stageWidth};
       scaffolding.height = ${this.options.stageHeight};
-      scaffolding.resizeMode = ${JSON.stringify(this.options.resizeMode)};
+      scaffolding.resizeMode = ${toInlineJSON(this.options.resizeMode)};
       scaffolding.editableLists = ${this.options.monitors.editableLists};
       scaffolding.usePackagedRuntime = ${this.options.packagedRuntime};
       scaffolding.setup();
@@ -1453,8 +1454,8 @@ cd "$(dirname "$0")"
         videoProvider: vm.runtime.ioDevices.video.provider
       };
 
-      scaffolding.setUsername(${JSON.stringify(this.options.username)}.replace(/#/g, () => Math.floor(Math.random() * 10)));
-      scaffolding.setAccentColor(${JSON.stringify(this.options.appearance.accent)});
+      scaffolding.setUsername(${toInlineJSON(this.options.username)}.replace(/#/g, () => Math.floor(Math.random() * 10)));
+      scaffolding.setAccentColor(${toInlineJSON(this.options.appearance.accent)});
 
       try {
         ${this.options.cloudVariables.mode === 'ws' ?
@@ -1587,14 +1588,14 @@ cd "$(dirname "$0")"
       if (vm.renderer.setMaxTextureDimension) vm.renderer.setMaxTextureDimension(${this.options.maxTextureDimension});
 
       if (typeof ScaffoldingAddons !== 'undefined') {
-        ScaffoldingAddons.run(scaffolding, ${JSON.stringify(this.getAddonOptions())});
+        ScaffoldingAddons.run(scaffolding, ${toInlineJSON(this.getAddonOptions())});
       }
 
       scaffolding.setExtensionSecurityManager({
         getSandboxMode: () => 'unsandboxed',
         canLoadExtensionFromProject: () => true
       });
-      for (const extension of ${JSON.stringify(await this.generateExtensionURLs())}) {
+      for (const extension of ${toInlineJSON(await this.generateExtensionURLs())}) {
         vm.extensionManager.loadExtensionURL(extension);
       }
 
@@ -1636,7 +1637,7 @@ cd "$(dirname "$0")"
   ${await this.generateGetProjectData()}
   <script>
     const run = async () => {
-      scaffolding.accountOptions = ${JSON.stringify({projectId: this.options.mistwarpProjectId || '',
+      scaffolding.accountOptions = ${toInlineJSON({projectId: this.options.mistwarpProjectId || '',
         storageId: this.options.projectId, title: this.options.app.windowTitle})};
       const projectData = await getProjectData();
       await scaffolding.loadProject(projectData);

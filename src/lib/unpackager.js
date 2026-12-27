@@ -1,5 +1,22 @@
 import JSZip from '@turbowarp/jszip';
 
+const SCRATCH3_ASSET = /^[a-f0-9]{32}\.[a-z0-9]{3}$/i;
+const SCRATCH2_ASSET = /^[0-9]+\.[a-z0-9]{3}$/i;
+
+class UnpackageError extends Error {
+    constructor (code, message) {
+        super(message);
+        this.name = 'UnpackageError';
+        this.code = code;
+    }
+}
+
+const isProjectEntry = name => name === 'project.json' || SCRATCH3_ASSET.test(name) || SCRATCH2_ASSET.test(name);
+
+const checkLength = (byteLength, encoded) => {
+    if (!(byteLength <= encoded.length)) throw new UnpackageError('no-project', 'The file is damaged.');
+};
+
 const unzipOrNull = async binaryData => {
     try {
         return await JSZip.loadAsync(binaryData);
@@ -56,6 +73,7 @@ const decodeBase85WithLengthHeader = payload => {
         const stringToBytes = bytes => new TextEncoder().encode(bytes);
         const lengthEndsAt = str.indexOf(',');
         const byteLength = +str.substring(0, lengthEndsAt);
+        checkLength(byteLength, str);
         const resultBuffer = new ArrayBuffer(toMultipleOfFour(byteLength));
         const resultView = new DataView(resultBuffer);
         const stringBytes = stringToBytes(str);
@@ -86,6 +104,7 @@ const decodeBase85WithLengthHeader = payload => {
         const stringToBytes = bytes => new TextEncoder().encode(bytes);
         const lengthEndsAt = str.indexOf(',');
         const byteLength = +str.substring(0, lengthEndsAt);
+        checkLength(byteLength, str);
         const resultBuffer = new ArrayBuffer(toMultipleOfFour(byteLength));
         const resultView = new DataView(resultBuffer);
         const stringBytes = stringToBytes(str);
@@ -119,6 +138,7 @@ const decodeBase85WithLengthHeader = payload => {
             .split('')
             .map(i => String.fromCharCode(i.charCodeAt(0) - 49))
             .join('');
+        checkLength(byteLength, str);
         const resultBuffer = new ArrayBuffer(toMultipleOfFour(byteLength));
         const resultView = new DataView(resultBuffer);
         for (let i = lengthEndsAt + 1, j = 0; i < str.length; i += 5, j += 4) {
@@ -150,6 +170,7 @@ const decodeBase85WithoutLengthHeader = (str, length) => {
         return code - 0x2a;
     };
 
+    checkLength(length, str);
     const buffer = new ArrayBuffer(Math.ceil(length / 4) * 4);
     const view = new DataView(buffer, 0, Math.floor(str.length / 5 * 4));
     for (let i = 0, j = 0; i < str.length; i += 5, j += 4) {
@@ -236,16 +257,13 @@ const unpackage = async blob => {
             let sb3Assets = 0;
             let sb2Assets = 0;
 
-            for (const path of Object.keys(innerZip.files)) {
-                if (path === 'project.json') {
-                    // do nothing
-                } else if (/^[a-f0-9]{32}\.[a-z0-9]{3}$/i.test(path)) {
-                    sb3Assets++;
-                } else if (/^[0-9]+\.[a-z0-9]{3}$/i.test(path)) {
-                    sb2Assets++;
-                } else {
-                    innerZip.remove(path);
-                }
+            for (const fullPath of Object.keys(innerZip.files)) {
+                if (!fullPath.startsWith(innerZip.root)) continue;
+                const path = fullPath.slice(innerZip.root.length);
+                if (!path) continue;
+                if (!isProjectEntry(path)) innerZip.remove(path);
+                else if (SCRATCH3_ASSET.test(path)) sb3Assets++;
+                else if (SCRATCH2_ASSET.test(path)) sb2Assets++;
             }
 
             const type = sb2Assets > 0 && sb3Assets === 0 ? 'sb2' : 'sb3';
@@ -265,7 +283,7 @@ const unpackage = async blob => {
             return unpackageBinaryBlob(projectData);
         }
 
-        throw new Error('Input was a zip but we could not find a project.');
+        throw new UnpackageError('no-project-in-zip', 'Input was a zip but we could not find a project.');
     }
 
     const text = await readAsText(blob);
@@ -320,7 +338,7 @@ const unpackage = async blob => {
         for (const name of Object.keys(htmlifierAssets)) {
             const nameInZip = name === 'project' ? 'project.json' : name;
             const dataURI = htmlifierAssets[name];
-            newZip.file(nameInZip, decodeDataURI(dataURI));
+            if (isProjectEntry(nameInZip)) newZip.file(nameInZip, decodeDataURI(dataURI));
         }
 
         return {
@@ -337,7 +355,7 @@ const unpackage = async blob => {
         const newZip = new JSZip();
         newZip.file('project.json', projectJSON);
         for (const name of Object.keys(assetsJSON)) {
-            newZip.file(name, decodeDataURI(assetsJSON[name]));
+            if (isProjectEntry(name)) newZip.file(name, decodeDataURI(assetsJSON[name]));
         }
 
         return {
@@ -347,7 +365,8 @@ const unpackage = async blob => {
     }
 
     if (text.includes('<script src="script.js"></script>')) {
-        throw new Error('It looks like the project was packaged as a zip, but only the HTML file was provided.');
+        throw new UnpackageError('zip-needed',
+            'It looks like the project was packaged as a zip, but only the HTML file was provided.');
     }
 
     if (
@@ -358,10 +377,11 @@ const unpackage = async blob => {
     text.includes('<div class="sc-monitor-overlay"')
     ) {
         // eslint-disable-next-line max-len
-        throw new Error('It looks like you saved the HTML after the project loads. This does not work as the project data is removed from the HTML as the project loads to save memory.');
+        throw new UnpackageError('saved-while-running', 'It looks like you saved the HTML after the project loads. This does not work as the project data is removed from the HTML as the project loads to save memory.');
     }
 
-    throw new Error('Input was not a zip and we could not find project.');
+    throw new UnpackageError('no-project', 'Input was not a zip and we could not find project.');
 };
 
+export {UnpackageError};
 export default unpackage;

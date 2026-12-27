@@ -191,6 +191,32 @@ describe('resampling to the rate of Opus', () => {
 });
 
 describe('Ogg Opus files', () => {
+    test('a length longer than the sound is not believed', async () => {
+        const {loadLibrary} = makeLibrary();
+        const file = await encodeOggOpus(from(ramp(960)), SOURCE, loadLibrary);
+        const view = new DataView(file.buffer, file.byteOffset, file.byteLength);
+        let last = 0;
+        for (let offset = 0; offset + 4 < file.byteLength; offset++) {
+            if (view.getUint32(offset) === 0x4f676753) last = offset;
+        }
+        view.setBigInt64(last + 6, 10000000000n, true);
+        const {samples, packets} = readOggOpus(file);
+        expect(samples).toBe(packets.length * 5760);
+    });
+
+    test('empty packets do not count as sound', async () => {
+        const {loadLibrary} = makeLibrary();
+        const file = await encodeOggOpus(from(ramp(960)), SOURCE, loadLibrary);
+        const empty = new Uint8Array(27 + 255);
+        empty.set([0x4f, 0x67, 0x67, 0x53]);
+        new DataView(empty.buffer).setBigInt64(6, 10000000000n, true);
+        empty[26] = 255;
+        const joined = new Uint8Array(file.byteLength + empty.byteLength);
+        joined.set(file);
+        joined.set(empty, file.byteLength);
+        expect(readOggOpus(joined).packets).toHaveLength(readOggOpus(file).packets.length);
+    });
+
     test.each([1, 648, 649, 960, 48000, 100001])('%i samples need no trimming at the end', async length => {
         const {frames, free, loadLibrary} = makeLibrary();
         const samples = ramp(length);
@@ -531,6 +557,42 @@ describe('exporting a project file', () => {
         const saved = await JSZip.loadAsync(portable);
         expect(portable.type).toBe('application/x.scratch.sprite3');
         expect(Object.keys(saved.files).sort()).toEqual([`${hash(new Uint8Array(244))}.wav`, 'sprite.json']);
+    });
+
+    test('a sound too large for a WAV stays as it is and the others are converted', async () => {
+        const pages = Array.from({length: 460}, () => {
+            const page = new Uint8Array(27 + 255 + 255);
+            page.set([0x4f, 0x67, 0x67, 0x53]);
+            new DataView(page.buffer).setBigInt64(6, 10000000000n, true);
+            page[26] = 255;
+            return page.fill(1, 27);
+        });
+        const small = await opusFile();
+        const huge = Uint8Array.from([small, ...pages, ...pages].flatMap(part => Array.from(part)));
+        const project = await makeProject([
+            {name: 'huge', assetId: 'aa', dataFormat: 'ogg'}, {name: 'small', assetId: 'bb', dataFormat: 'ogg'}
+        ], {'aa.ogg': huge, 'bb.ogg': small});
+        const convert = jest.fn(() => Promise.resolve({data: new Uint8Array(244), rate: 48000, sampleCount: 100}));
+        const onSkipped = jest.fn();
+        const zip = await JSZip.loadAsync(await turnOpusIntoWav(project, {hash, convert, onSkipped}));
+        expect(convert).toHaveBeenCalledTimes(1);
+        expect(onSkipped).toHaveBeenCalledTimes(1);
+        expect(Object.keys(zip.files)).toContain('aa.ogg');
+        expect(Object.keys(zip.files)).not.toContain('bb.ogg');
+    });
+
+    test('a sound longer than an hour can still be read', async () => {
+        const {loadLibrary} = makeLibrary();
+        const file = await encodeOggOpus({...from(ramp(100))}, SOURCE, loadLibrary);
+        const page = new Uint8Array(27 + 255 + 255);
+        page.set([0x4f, 0x67, 0x67, 0x53]);
+        new DataView(page.buffer).setBigInt64(6, 10000000000n, true);
+        page[26] = 255;
+        page.fill(1, 27);
+        const bytes = new Uint8Array(file.byteLength + (page.byteLength * 130));
+        bytes.set(file);
+        for (let index = 0; index < 130; index++) bytes.set(page, file.byteLength + (index * page.byteLength));
+        expect(readOggOpus(bytes).samples).toBeGreaterThan(48000 * 3600);
     });
 
     test('leaves Ogg Vorbis sounds alone', async () => {
