@@ -573,8 +573,10 @@ describe('exporting a project file', () => {
             {name: 'huge', assetId: 'aa', dataFormat: 'ogg'}, {name: 'small', assetId: 'bb', dataFormat: 'ogg'}
         ], {'aa.ogg': huge, 'bb.ogg': small});
         const convert = jest.fn(() => Promise.resolve({data: new Uint8Array(244), rate: 48000, sampleCount: 100}));
-        const zip = await JSZip.loadAsync(await turnOpusIntoWav(project, {hash, convert}));
+        const onSkipped = jest.fn();
+        const zip = await JSZip.loadAsync(await turnOpusIntoWav(project, {hash, convert, onSkipped}));
         expect(convert).toHaveBeenCalledTimes(1);
+        expect(onSkipped).toHaveBeenCalledTimes(1);
         expect(Object.keys(zip.files)).toContain('aa.ogg');
         expect(Object.keys(zip.files)).not.toContain('bb.ogg');
     });

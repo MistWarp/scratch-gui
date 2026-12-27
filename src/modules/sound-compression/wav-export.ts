@@ -10,6 +10,7 @@ const MAX_WAV_BYTES = 2 * 1024 * 1024 * 1024;
 export interface WavExportOptions {
     hash: (bytes: Uint8Array) => string;
     convert?: typeof opusToWav;
+    onSkipped?: () => void;
 }
 
 export const hasOpusSounds = (assets: Iterable<{data?: Uint8Array | null} | null | undefined>): boolean => {
@@ -20,7 +21,7 @@ export const hasOpusSounds = (assets: Iterable<{data?: Uint8Array | null} | null
 };
 
 export const turnOpusIntoWav = async (
-    project: Blob, {hash, convert = opusToWav}: WavExportOptions
+    project: Blob, {hash, convert = opusToWav, onSkipped}: WavExportOptions
 ): Promise<Blob> => {
     const zip = await JSZip.loadAsync(project);
     const projectFile = zip.file('project.json') ?? zip.file('sprite.json');
@@ -44,6 +45,7 @@ export const turnOpusIntoWav = async (
             const size = samples * channels * 2;
             if (total + size > MAX_WAV_BYTES) {
                 converted.set(fileName, null);
+                onSkipped?.();
                 continue;
             }
             total += size;
