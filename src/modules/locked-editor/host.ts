@@ -1,8 +1,8 @@
 import {approveSize, confirmProjectSize, isSizeApproved, passApproval} from '../project-file';
 import {
-    BOOT_FAILED, BOOT_TIMEOUT, EMPTY_GUEST_STATE, READY, readGuestMessage, sameState,
+    BOOT_FAILED, BOOT_TIMEOUT, EMPTY_GUEST_STATE, READY, advances, readGuestMessage, sameState,
     type GuestState, type HostCommand, type HostMessage, type OpenMessage, type ProjectFiles, type RoturRequest,
-    type EditorUser
+    type EditorUser, type ProjectProgress
 } from './protocol';
 import {acceptProject, projectBytes} from './project-copy';
 import {readProjectInfo, type ProjectInfo} from './project-info';
@@ -76,6 +76,7 @@ export interface LockedEditorHost {
     getState: () => LockedEditorState;
     subscribe: (listener: () => void) => () => void;
     onCommand: (listener: (command: HostCommand) => void) => () => void;
+    onProgress: (listener: (progress: ProjectProgress) => void) => () => void;
     onPressed: (listener: () => void) => () => void;
     isLocked: () => boolean;
     isolate: () => void;
@@ -127,6 +128,7 @@ interface Waiting {
 
 const COLLECT_TIMEOUT = 30000;
 const OPEN_TIMEOUT = 300000;
+const MAX_OPEN_TIME = OPEN_TIMEOUT * 3;
 const AFTER_LOAD_TIMEOUT = 3000;
 const COPY_GAP = 1400;
 const MAX_COPY_GAP = 30000;
@@ -157,6 +159,8 @@ export const createLockedEditorHost = ({
     let bootFailed = false;
     let readyTimeout = AFTER_LOAD_TIMEOUT;
     let finishOpening: ((error?: Error) => void) | null = null;
+    let progress: ProjectProgress | null = null;
+    let openingDeadline = 0;
     let openingTimer: ReturnType<typeof setTimeout> | undefined;
     let monitor: ReturnType<typeof watchEditor> | undefined;
     let nextCopyAt = 0;
@@ -194,6 +198,7 @@ export const createLockedEditorHost = ({
     const waiting = new Map<number, Waiting>();
     const listeners = new Set<() => void>();
     const refreshListeners = new Set<() => void>();
+    const progressListeners = new Set<(value: ProjectProgress) => void>();
     const pressListeners = new Set<() => void>();
     const commandListeners = new Set<(command: HostCommand) => void>();
 
@@ -262,9 +267,16 @@ export const createLockedEditorHost = ({
 
     const watchOpening = () => {
         clearTimeout(openingTimer);
+        const wait = pageLoaded && !readyFrame ? readyTimeout : OPEN_TIMEOUT;
         openingTimer = setTimeout(() => {
             halt(notResponding());
-        }, pageLoaded && !readyFrame ? readyTimeout : OPEN_TIMEOUT);
+        }, Math.min(wait, openingDeadline - Date.now()));
+    };
+
+    const beginOpening = () => {
+        progress = null;
+        openingDeadline = Date.now() + MAX_OPEN_TIME;
+        watchOpening();
     };
 
     const answerRotur = async (request: RoturRequest) => {
@@ -301,7 +313,11 @@ export const createLockedEditorHost = ({
         case 'pong':
             return;
         case 'progress':
-            if (state.direct && state.phase === 'starting') watchOpening();
+            if (!state.direct || state.phase !== 'starting' || !project || Date.now() >= openingDeadline) return;
+            if (!advances(message.progress, progress)) return;
+            progress = message.progress;
+            watchOpening();
+            for (const listener of progressListeners) listener(progress);
             return;
         case 'metadata':
             if (needsMetadata && project && state.phase === 'starting' && initialMetadata === null) {
@@ -416,7 +432,7 @@ export const createLockedEditorHost = ({
     const openNext = () => {
         project = null;
         hasJoined = false;
-        if (state.direct) watchOpening();
+        if (state.direct) beginOpening();
         const generation = state.generation + 1;
         update({phase: 'starting', readError: null, reopened: state.direct && !needsMetadata, generation});
         begin(generation).catch(() => {
@@ -797,7 +813,7 @@ export const createLockedEditorHost = ({
         copiedAt = Date.now();
         vm.emitLoadProgress('building');
         await new Promise<void>((resolve, reject) => {
-            watchOpening();
+            beginOpening();
             finishOpening = error => {
                 clearTimeout(openingTimer);
                 finishOpening = null;
@@ -869,6 +885,13 @@ export const createLockedEditorHost = ({
             commandListeners.add(listener);
             return () => {
                 commandListeners.delete(listener);
+            };
+        },
+        onProgress: listener => {
+            progressListeners.add(listener);
+            if (state.phase === 'starting' && progress) listener(progress);
+            return () => {
+                progressListeners.delete(listener);
             };
         },
         onPressed: listener => {

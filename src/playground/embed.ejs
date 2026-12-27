@@ -11,41 +11,7 @@
     <meta property="og:image" content="https://mistwarp.org/images/apple-touch-icon.png" />
     <meta property="og:url" content="https://mistwarp.org/" />
     <title><%= page.title %></title>
-    <style>
-      .splash-screen {
-        position: absolute;
-        width: 100%;
-        height: 100%;
-        top: 0;
-        left: 0;
-        background-color: #b660be;
-        color: white;
-        font-weight: 600;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        text-align: center;
-        font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-      }
-      .splash-screen[hidden] {
-        display: none;
-      }
-      .splash-spinner:after {
-        content: " ";
-        display: block;
-        width: 64px;
-        height: 64px;
-        border-radius: 50%;
-        border: 6px solid;
-        border-color: white transparent white transparent;
-        animation: splash-spinner 1.2s linear infinite;
-      }
-      @keyframes splash-spinner {
-        0% { transform: rotate(0deg); }
-        100% { transform: rotate(360deg); }
-      }
-    </style>
+    <%- include('project-loading.ejs') %>
   </head>
   <body>
     <noscript>
@@ -54,8 +20,9 @@
       </div>
     </noscript>
 
-    <div class="splash-screen" hidden id="splash-need-js">
-      <div class="splash-spinner"></div>
+    <div class="splash-screen" id="splash-need-js">
+      <div class="splash-blocks" aria-hidden="true"><span></span></div>
+      <div id="project-loading"></div>
     </div>
 
     <script>
@@ -63,10 +30,10 @@
         'use strict';
 
         var splash = document.getElementById('splash-need-js');
-        splash.hidden = false;
 
         window.SplashEnd = () => {
-          splash.hidden = true;
+          var loader = splash.querySelector('#project-loading');
+          if (loader) splash.hidden = !loader.hasChildNodes();
         };
       }());
     </script>

@@ -1,7 +1,9 @@
 import React from 'react';
 import VM from 'scratch-vm';
+import {act} from 'react-dom/test-utils';
 
 import {mountWithIntl} from '../../helpers/intl-helpers.jsx';
+import {lockedEditor} from '../../../src/lib/locked-editor.js';
 import {GUIComponent} from '../../../src/components/gui/gui.jsx';
 
 jest.mock('../../../src/components/gui/gui-components', () => {
@@ -12,6 +14,9 @@ jest.mock('../../../src/components/gui/gui-components', () => {
         preloadLazyGuiComponents: () => {}
     };
 });
+jest.mock('../../../src/components/loader/loader.jsx', () => ({messageId}) => (
+    <div data-loader={messageId || 'fallback'} />
+));
 jest.mock('../../../src/components/gui/editor-pane.jsx', () => () => null);
 jest.mock('../../../src/components/gui/gui-windows.jsx', () => () => null);
 jest.mock('../../../src/components/gui/editor-overlays.jsx', () => () => null);
@@ -34,6 +39,51 @@ const baseProps = () => ({
 });
 
 describe('GUIComponent children', () => {
+    test('one loader spans fetching, opening and recovery and stays out of the way of retry', () => {
+        const props = baseProps();
+        const editor = lockedEditor(props.vm);
+        const initial = {...editor.getState(), direct: true};
+        const state = jest.spyOn(editor, 'getState').mockReturnValue(initial);
+        let update;
+        jest.spyOn(editor, 'subscribe').mockImplementation(listener => {
+            update = listener;
+            return () => {};
+        });
+        const wrapper = mountWithIntl(<GUIComponent
+            {...props}
+            isCreating
+            loading
+        />);
+        const loader = () => wrapper.find('[data-loader]').hostNodes();
+        const phase = value => {
+            state.mockReturnValue({...initial, phase: value});
+            act(() => update());
+            wrapper.update();
+        };
+        try {
+            expect(loader()).toHaveLength(1);
+            const first = loader().getDOMNode();
+            expect(first.dataset.loader).toBe('gui.loader.headline');
+            phase('starting');
+            wrapper.setProps({loading: false, isCreating: false});
+            expect(loader().getDOMNode()).toBe(first);
+            phase('open');
+            expect(loader()).toHaveLength(0);
+            wrapper.setProps({loading: true});
+            phase('stopped');
+            expect(loader()).toHaveLength(0);
+            phase('starting');
+            expect(loader()).toHaveLength(1);
+            wrapper.setProps({isPlayerOnly: true});
+            expect(loader()).toHaveLength(1);
+            phase('open');
+            wrapper.setProps({loading: false});
+            expect(loader()).toHaveLength(0);
+        } finally {
+            wrapper.unmount();
+        }
+    });
+
     test('switching between custom children and the editor keeps the hook order stable', () => {
         const wrapper = mountWithIntl(
             <GUIComponent {...baseProps()}>

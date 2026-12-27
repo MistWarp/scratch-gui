@@ -3,7 +3,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
-import {defineConfig, loadEnv, build, esmExternalRequirePlugin, transformWithOxc} from 'vite';
+import {defineConfig, loadEnv, build, esmExternalRequirePlugin, runnerImport, transformWithOxc} from 'vite';
 import react from '@vitejs/plugin-react';
 import {viteCommonjs} from '@originjs/vite-plugin-commonjs';
 import {nodePolyfills} from 'vite-plugin-node-polyfills';
@@ -206,7 +206,17 @@ const pageDefinitions = {
     'account-frame': ['account-frame.html', 'simple', 'account-frame.jsx']
 };
 
+const buildSplash = async () => {
+    const {module: {ACCENT_MAP}} = await runnerImport(absolute('src/lib/themes/accents.js'), {configFile: false});
+    return {
+        script: await bundleScript(absolute('src/playground/project-splash.ts')),
+        block: fs.readFileSync(absolute('src/components/loader/top-block.svg'), 'base64'),
+        colors: Object.entries(ACCENT_MAP).map(([id, accent]) => [id, accent.guiColors['looks-secondary']])
+    };
+};
+
 const pagesAndAssets = (env, root, library, generatedInputs) => {
+    let loadingScreen;
     const routeRoot = root || '/';
     const selected = Object.entries(pageDefinitions).filter(([name]) =>
         (!env.ONLY_ENTRY || name === env.ONLY_ENTRY) &&
@@ -223,8 +233,11 @@ const pagesAndAssets = (env, root, library, generatedInputs) => {
                 page.name === 'addon-settings' ? `Addon Settings - ${APP_NAME}` : APP_NAME;
         const preload = page.name === 'editor' ?
             await bundleScript(absolute('src/modules/locked-editor/preload-entry.ts')) : '';
-        const html = ejs.render(fs.readFileSync(absolute(`src/playground/${page.template}.ejs`), 'utf8'),
-            {page: {root, APP_NAME, title, name: page.name, preload}});
+        const template = absolute(`src/playground/${page.template}.ejs`);
+        if (page.template !== 'simple') loadingScreen ??= buildSplash();
+        const splash = await loadingScreen;
+        const html = ejs.render(fs.readFileSync(template, 'utf8'),
+            {page: {root, APP_NAME, title, name: page.name, preload, splash}}, {filename: template});
         const escape = value => String(value).replace(/&/g, '&amp;')
             .replace(/"/g, '&quot;')
             .replace(/</g, '&lt;');

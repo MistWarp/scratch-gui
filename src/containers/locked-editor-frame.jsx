@@ -464,7 +464,7 @@ const LockedEditorFrame = props => {
                             onReopen={handleReopen}
                         />
                     ) : null}
-                    {phase === 'starting' ? <OpeningNotice /> : null}
+                    {!direct && phase === 'starting' ? <OpeningNotice /> : null}
                     {phase !== 'stopped' && name ? (
                         <LockedFrame
                             generation={generation}

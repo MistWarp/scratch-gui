@@ -20,7 +20,7 @@ import {setStageSize} from '../../reducers/stage-size';
 import {getPageMinHeight, getStagePanelStyle, getUnconstrainedEditorWidth} from '../../modules/editor-layout';
 
 import LockedEditorFrame from '../../containers/locked-editor-frame.jsx';
-import {lockedGuest} from '../../lib/locked-editor.js';
+import {lockedEditor, lockedGuest} from '../../lib/locked-editor.js';
 import useLockedEditor from '../../lib/use-locked-editor.js';
 import StarterGuide from './starter-guide.jsx';
 import EditorPane from './editor-pane.jsx';
@@ -178,7 +178,8 @@ const GUIComponent = props => {
     const codeMode = editorMode === CODE_MODE;
     const isLockedGuest = Boolean(lockedGuest());
     const {direct, phase: lockedPhase} = useLockedEditor(vm);
-    const showLoader = !isLockedGuest && !(direct && lockedPhase === 'stopped');
+    const showLoader = !isLockedGuest && (!isPlayerOnly || direct) && lockedPhase !== 'stopped' &&
+        (loading || isCreating || (direct && lockedPhase === 'starting'));
     usePreloadEditorWindowsWhenIdle(isPlayerOnly || direct || loading);
     const [lockedFrameSlot, setLockedFrameSlot] = useState(null);
     useShortcutCallbacks(
@@ -257,7 +258,7 @@ const GUIComponent = props => {
                 {windows}
             </PlayerPage>
         ) : (
-            <React.Suspense fallback={<Loader isFullScreen />}>
+            <React.Suspense fallback={showLoader || isLockedGuest ? null : <Loader isFullScreen />}>
                 <Box
                     className={styles.pageWrapper}
                     data-editor-arrangement={arrangement}
@@ -270,10 +271,8 @@ const GUIComponent = props => {
                     <EditorOverlays
                         alertsVisible={alertsVisible}
                         connectionModalVisible={connectionModalVisible}
-                        isCreating={isCreating && showLoader}
                         isRtl={isRtl}
                         isTelemetryEnabled={isTelemetryEnabled}
-                        loading={loading && showLoader}
                         telemetryModalVisible={telemetryModalVisible}
                         vm={vm}
                         onClickDesktopSettings={onClickDesktopSettings}
@@ -441,6 +440,13 @@ const GUIComponent = props => {
 
     return (
         <React.Fragment>
+            {showLoader ? (
+                <Loader
+                    isFullScreen
+                    editor={direct ? lockedEditor(vm) : null}
+                    messageId={isCreating && !loading ? 'gui.loader.creating' : 'gui.loader.headline'}
+                />
+            ) : null}
             {page}
             {isLockedGuest ? null : (
                 <LockedEditorFrame

@@ -1,10 +1,11 @@
 import {
     EMPTY_GUEST_STATE, READY, sameState,
     type EditorUser, type GuestState, type HostCommand, type HostMessage, type OpenMessage, type ProjectFiles,
-    type SentMessage, type SentRoturRequest
+    type ProjectProgress, type SentMessage, type SentRoturRequest
 } from './protocol';
 
 const CHANGE_GAP = 250;
+const PROGRESS_GAP = 80;
 
 export interface SavedProject {
     files: ProjectFiles;
@@ -20,7 +21,7 @@ export interface LockedGuest {
     metadata: (meta: string) => void;
     opened: (info?: string) => void;
     failed: (error: unknown) => void;
-    progress: () => void;
+    progress: (stage: ProjectProgress['stage'], loaded?: number, total?: number) => void;
     changed: () => void;
     pressed: () => void;
     setState: (change: Partial<GuestState>) => void;
@@ -65,6 +66,7 @@ export const createLockedGuest = (page: Window = window): LockedGuest => {
     let granted: string[] = [];
     let requests = 0;
     let lastProgress = -Infinity;
+    let lastStage: ProjectProgress['stage'] | undefined;
     let changeTimer: ReturnType<typeof setTimeout> | null = null;
     let changePending = false;
     let collect: ((live: boolean) => Promise<SavedProject>) | null = null;
@@ -222,10 +224,13 @@ export const createLockedGuest = (page: Window = window): LockedGuest => {
         failed: error => {
             send({type: 'failed', message: messageOf(error)});
         },
-        progress: () => {
-            if (!direct || ready || Date.now() - lastProgress < 1000) return;
-            lastProgress = Date.now();
-            send({type: 'progress'});
+        progress: (stage, loaded = 0, total = 0) => {
+            if (!direct || ready) return;
+            const now = Date.now();
+            if (stage === lastStage && loaded !== total && now - lastProgress < PROGRESS_GAP) return;
+            lastStage = stage;
+            lastProgress = now;
+            send({type: 'progress', progress: {stage, loaded, total}});
         },
         changed,
         pressed: () => {

@@ -90,6 +90,7 @@ describe('locked editor', () => {
     const prepareFrame = jest.fn<() => Promise<boolean>>();
     const onProjectInfo = jest.fn();
     let outside: ReturnType<typeof makePage>;
+    let framePort: FakePort;
     let frame: HTMLIFrameElement;
     let framePage: ReturnType<typeof makePage> & {parent: unknown; postMessage: (...args: unknown[]) => void};
     let active: boolean;
@@ -121,6 +122,7 @@ describe('locked editor', () => {
             ...inner,
             parent: null,
             postMessage: (data: unknown, _origin: unknown, ports: unknown) => {
+                [framePort] = ports as [FakePort];
                 inner.dispatch({data, ports, source: framePage.parent});
             }
         };
@@ -481,12 +483,88 @@ describe('locked editor', () => {
             expect(host.getState().phase).toBe('open');
         });
 
+        test('only forwards bounded progress in order until the frame opens', async () => {
+            const report = jest.fn();
+            const unsubscribe = host.onProgress(report);
+            const {guest, loading} = await start(projectJson());
+            const publish = (progress: unknown) => {
+                framePort.postMessage({type: 'progress', progress});
+            };
+            const count = {stage: 'download', loaded: 1, total: 5};
+            publish(null);
+            publish({...count, stage: 'other'});
+            publish({...count, loaded: -1});
+            publish({...count, loaded: 6});
+            publish({...count, total: 1.5});
+            publish({...count, total: Infinity});
+            publish({...count, total: 10000001});
+            publish({...count, total: 0, loaded: 0});
+            publish({...count, total: '5'});
+            publish({...count, stage: 'parsing', total: Number.MAX_SAFE_INTEGER});
+            await flush();
+            expect(report).not.toHaveBeenCalled();
+            guest.progress('building');
+            publish({...count, message: 'unused'});
+            publish({...count, loaded: 0});
+            publish({...count, loaded: 2, total: 20});
+            publish(count);
+            publish({...count, stage: 'parsing'});
+            await flush();
+            expect(report.mock.calls).toEqual([[{stage: 'building', loaded: 0, total: 0}], [count]]);
+            const later = jest.fn();
+            const stop = host.onProgress(later);
+            expect(later).toHaveBeenCalledWith(count);
+            unsubscribe();
+            guest.progress('prepare', 4, 6);
+            await flush();
+            expect(later).toHaveBeenLastCalledWith({stage: 'prepare', loaded: 4, total: 6});
+            expect(report).toHaveBeenCalledTimes(2);
+            guest.opened();
+            await loading;
+            publish({stage: 'installing', loaded: 1, total: 1});
+            await flush();
+            expect(later).toHaveBeenCalledTimes(2);
+            stop();
+        });
+
+        test('even increasing progress has a deadline, and a retry starts from scratch', async () => {
+            jest.useFakeTimers();
+            try {
+                const {guest, loading} = await start(projectJson());
+                for (let step = 1; step <= 4; step++) {
+                    jest.advanceTimersByTime(200000);
+                    guest.progress('download', step, 6);
+                    await flush();
+                    expect(host.getState().phase).toBe('starting');
+                }
+                jest.advanceTimersByTime(100001);
+                await expect(loading).rejects.toThrow('not responding');
+                expect(host.getState().phase).toBe('stopped');
+                host.reopen();
+                host.attach(frame);
+                const retry = bootGuest();
+                await retry.project;
+                const report = jest.fn();
+                const stop = host.onProgress(report);
+                expect(report).not.toHaveBeenCalled();
+                retry.progress('parsing', 0, 16);
+                await flush();
+                expect(report).toHaveBeenCalledWith({stage: 'parsing', loaded: 0, total: 16});
+                retry.opened();
+                await flush();
+                expect(host.getState().phase).toBe('open');
+                stop();
+            } finally {
+                jest.useRealTimers();
+            }
+        });
+
         test('a busy frame gets time to finish and a stalled one stops', async () => {
             jest.useFakeTimers();
             try {
                 const {guest, loading} = await start(projectJson());
                 jest.advanceTimersByTime(280000);
-                guest.progress();
+                guest.progress('building');
                 await flush();
                 jest.advanceTimersByTime(260000);
                 expect(host.getState().phase).toBe('starting');
