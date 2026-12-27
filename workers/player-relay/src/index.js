@@ -1,6 +1,8 @@
 import {DurableObject} from 'cloudflare:workers';
 import {PASS_PATH, REFUSALS, REFUSAL_HEADER, RELAY_PATH, relayUrl} from '../../../src/modules/player-relay/protocol';
+import {IMPORT_PATH} from '../../../src/modules/scratch-import';
 import {Refused, forward, forwardPreflight} from './forward.js';
+import {ImportAllowance, importProject} from './imports.js';
 import {Leases, Ledger, dayOf} from './ledger.js';
 import {addressTag, importKey, issuePass, newSecret, readPass} from './pass.js';
 import {forwardSocket} from './socket.js';
@@ -19,11 +21,8 @@ export class RelayLedger extends DurableObject {
         this.sql.exec('CREATE TABLE IF NOT EXISTS secrets (name TEXT PRIMARY KEY, value TEXT NOT NULL)');
         this.sql.exec('INSERT OR IGNORE INTO secrets VALUES (?, ?)', 'signing', newSecret());
         this.ledger = new Ledger({
-            read: day => {
-                const [row] = this.sql.exec('SELECT requests FROM days WHERE day = ?', day).toArray();
-                return row ? row.requests : 0;
-            },
-            write: (day, requests) => this.sql.exec('INSERT OR REPLACE INTO days VALUES (?, ?)', day, requests)
+            read: day => this.requestsOn(day),
+            write: (day, requests) => this.recordRequests(day, requests)
         }, {
             requests: Number(env.DAILY_REQUESTS),
             essentialRequests: Number(env.DAILY_EXTENSION_REQUESTS),
@@ -32,6 +31,26 @@ export class RelayLedger extends DurableObject {
             playsPerAddress: Number(env.PLAYS_PER_ADDRESS),
             perAddress: Number(env.DAILY_PER_ADDRESS)
         });
+        this.sql.exec('CREATE TABLE IF NOT EXISTS pauses (name TEXT PRIMARY KEY, until INTEGER NOT NULL)');
+        this.imports = new ImportAllowance({
+            read: day => this.requestsOn(day),
+            write: (day, requests) => this.recordRequests(day, requests),
+            pausedUntil: () => this.sql.exec('SELECT until FROM pauses').toArray()[0]?.until || 0,
+            pauseUntil: until => this.sql.exec('INSERT OR REPLACE INTO pauses VALUES (?, ?)', 'scratch', until)
+        }, {
+            perDay: Number(env.DAILY_IMPORTS),
+            perAddress: Number(env.DAILY_IMPORTS_PER_ADDRESS),
+            perSecond: Number(env.IMPORTS_PER_SECOND)
+        });
+    }
+
+    requestsOn (day) {
+        const [row] = this.sql.exec('SELECT requests FROM days WHERE day = ?', day).toArray();
+        return row ? row.requests : 0;
+    }
+
+    recordRequests (day, requests) {
+        this.sql.exec('INSERT OR REPLACE INTO days VALUES (?, ?)', day, requests);
     }
 
     secret () {
@@ -45,12 +64,22 @@ export class RelayLedger extends DurableObject {
     trouble (request) {
         return this.ledger.trouble({...request, now: Date.now()});
     }
+
+    takeImport (request) {
+        return this.imports.take({...request, now: Date.now()});
+    }
+
+    pauseImports (request) {
+        this.imports.pause({...request, now: Date.now()});
+    }
 }
 
 const leases = new Leases();
 let signingKey = null;
 
 const ledgerOf = env => env.LEDGER.get(env.LEDGER.idFromName('ledger'));
+
+const importLedgerOf = env => env.LEDGER.get(env.LEDGER.idFromName('scratch-imports'));
 
 const rememberKey = key => {
     signingKey = key;
@@ -134,6 +163,9 @@ export default {
             const address = await addressTag(key, caller, dayOf(Date.now()));
             if (url.pathname === PASS_PATH && request.method === 'GET') {
                 return await askForPass(request, url, env, key, address);
+            }
+            if (url.pathname.startsWith(IMPORT_PATH) && request.method === 'GET') {
+                return await importProject(request, url, env, {allowance: importLedgerOf(env), address});
             }
             if (url.pathname.startsWith(RELAY_PATH)) return await relay(request, url, env, key, address);
             return new Response('Not found', {status: 404});
