@@ -20,7 +20,7 @@ const ReleasePlayer = ({id, release, title}) => {
     const project = useMemo(() => ({id, title, projectJsonUrl: jsonUrl, assetsBase}), [id, title, jsonUrl, assetsBase]);
     return (
         <div className={styles.releasePlayer}>
-            <FramedPlayer project={project} />
+            <FramedPlayer project={project} keepsData={false} />
         </div>
     );
 };

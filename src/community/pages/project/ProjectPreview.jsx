@@ -14,7 +14,7 @@ const ProjectPreview = ({project}) => {
         <section className={styles.preview}>
             <h2>{communityText('Preview')}</h2>
             {playing ? (
-                <FramedPlayer project={project} />
+                <FramedPlayer project={project} keepsData />
             ) : (
                 <div
                     className={styles.previewFrame}

@@ -47,6 +47,7 @@ test('a release plays inside the page and its key stays out of the player addres
     const frame = wrapper.find('iframe');
     expect(frame.prop('src')).toContain(encodeURIComponent('https://api.test/r2.json'));
     expect(wrapper.html()).not.toContain('secret');
+    expect(frame.prop('src')).not.toContain('mw_storage');
     expect(frame.prop('sandbox')).toContain('allow-scripts');
     wrapper.unmount();
 });

@@ -11,13 +11,13 @@ import useFullscreenBridge from './use-fullscreen-bridge.js';
 import usePlayerIsolation from '../../use-player-isolation.js';
 import styles from '../ProjectCode.module.css';
 
-const FramedPlayer = ({project}) => {
+const FramedPlayer = ({project, keepsData}) => {
     const [ratio, setRatio] = useState(3 / 4);
     const frame = useRef(null);
     const [prompt, setPrompt] = useState(null);
     const [prompts] = useState(() => createPromptQueue(setPrompt));
     useEmbedFetchBridge(project, frame);
-    useEmbedStorageBridge(project, frame);
+    useEmbedStorageBridge(keepsData ? project : null, frame);
     useFullscreenBridge(frame);
     useDeviceBridge({projectId: project.id, projectName: project.title, prompts, stageFrame: frame});
     useEffect(() => {
@@ -26,8 +26,8 @@ const FramedPlayer = ({project}) => {
     const isolated = usePlayerIsolation(project, frame);
     const {id, projectJsonUrl, assetsBase, assetsMirrorBase} = project;
     const src = useMemo(
-        () => embedUrl(project, {applyProjectTheme: false, persistStorage: true, isolated}),
-        [id, projectJsonUrl, assetsBase, assetsMirrorBase, isolated]
+        () => embedUrl(project, {applyProjectTheme: false, persistStorage: keepsData, isolated}),
+        [id, projectJsonUrl, assetsBase, assetsMirrorBase, isolated, keepsData]
     );
     useEffect(() => {
         const onMessage = event => {
@@ -62,6 +62,7 @@ const FramedPlayer = ({project}) => {
 };
 
 FramedPlayer.propTypes = {
+    keepsData: PropTypes.bool.isRequired,
     project: PropTypes.shape({
         assetsBase: PropTypes.string,
         assetsMirrorBase: PropTypes.string,
