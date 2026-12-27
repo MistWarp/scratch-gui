@@ -4,40 +4,8 @@ import PropTypes from 'prop-types';
 import React from 'react';
 import {GitCompare, X} from 'lucide-react';
 
+import {lineDiff} from '../../lib/line-diff.js';
 import styles from './workbench.css';
-
-const MAX_CELLS = 4000000;
-
-const lineDiff = (before, after) => {
-    const a = String(before || '').split('\n');
-    const b = String(after || '').split('\n');
-    if (a.length * b.length > MAX_CELLS) {
-        return a.map(text => ({type: 'removed', text})).concat(b.map(text => ({type: 'added', text})));
-    }
-    const table = Array.from({length: a.length + 1}, () => new Uint32Array(b.length + 1));
-    for (let i = a.length - 1; i >= 0; i--) {
-        for (let j = b.length - 1; j >= 0; j--) {
-            table[i][j] = a[i] === b[j] ? table[i + 1][j + 1] + 1 : Math.max(table[i + 1][j], table[i][j + 1]);
-        }
-    }
-    const rows = [];
-    let i = 0;
-    let j = 0;
-    while (i < a.length || j < b.length) {
-        if (i < a.length && j < b.length && a[i] === b[j]) {
-            rows.push({type: 'same', text: a[i]});
-            i++;
-            j++;
-        } else if (j < b.length && (i === a.length || table[i][j + 1] >= table[i + 1][j])) {
-            rows.push({type: 'added', text: b[j]});
-            j++;
-        } else {
-            rows.push({type: 'removed', text: a[i]});
-            i++;
-        }
-    }
-    return rows;
-};
 
 const DiffView = ({beforeLabel, afterLabel, onClose, sections, title, closeLabel}) => (
     <div

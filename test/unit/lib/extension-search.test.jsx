@@ -1,7 +1,7 @@
 import React from 'react';
 import {FormattedMessage, IntlProvider} from 'react-intl';
 import extensions from '../../../src/lib/libraries/extensions/index.jsx';
-import {matchesExtensionQuery, messageText} from '../../../src/lib/libraries/extension-search.js';
+import {matchesExtensionQuery, messageText, rankExtension} from '../../../src/lib/libraries/extension-search.js';
 
 const {intl} = new IntlProvider({locale: 'en', messages: {}}, {}).getChildContext();
 const byId = id => extensions.find(item => item.extensionId === id);
@@ -30,5 +30,20 @@ describe('extension library search', () => {
         expect(search('pen music')).toEqual([]);
         expect(search('pen')).not.toContain('mistwarpMarketplace');
         expect(search('micro:bit')).toContain('microbit');
+    });
+
+    test('ranks an exact name over a part of one, and names over descriptions', () => {
+        const rank = (query, item) => rankExtension({extensionId: 'x', description: '', ...item}, query, intl);
+        const ranks = [
+            rank('sound', {name: 'Sound'}),
+            rank('sound', {name: 'SoundUtils'}),
+            rank('sound', {name: 'Better Sound'}),
+            rank('db', {name: 'IndexedDB'}),
+            rank('sound', {name: 'Mixer', keywords: ['sound']}),
+            rank('sound', {name: 'Mixer', description: 'Changes the sound'})
+        ];
+        expect(ranks).toEqual([0, 1, 2, 3, 4, 5]);
+        expect(rank('indexed db', {name: 'IndexedDB'})).toBe(0);
+        expect(rank('sound', {name: 'Pen'})).toBe(-1);
     });
 });

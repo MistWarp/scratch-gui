@@ -2,19 +2,26 @@
 import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React, {useEffect, useMemo, useRef, useState} from 'react';
-import {ArrowLeft, FileInput, Search, Upload, X} from 'lucide-react';
+import {ArrowLeft, FileInput, LayoutGrid, List, Search, Upload, X} from 'lucide-react';
 import {injectIntl, intlShape} from 'react-intl';
 
 import Modal from '../../containers/windowed-modal.jsx';
 import Button from '../button/button.jsx';
 import {ACCOUNT_ORIGIN} from '../../lib/account/origins.js';
-import {matchesExtensionQuery} from '../../lib/libraries/extension-search.js';
-import {groupRows, itemState, updateFor} from '../../modules/extension-catalog';
-import ExtensionList, {GROUP_LENGTH, optionId} from './extension-list.jsx';
+import {rankExtension} from '../../lib/libraries/extension-search.js';
+import {groupRows, itemState, searchRows, updateFor} from '../../modules/extension-catalog';
+import {local} from '../../modules/storage';
+import nearestCard from './card-steps.js';
+import ExtensionGrid from './extension-grid.jsx';
+import {isAlwaysWhole} from './extension-groups.jsx';
+import ExtensionList, {GROUP_LENGTH} from './extension-list.jsx';
 import ExtensionPreview from './extension-preview.jsx';
-import {entryShape, itemShape} from './item-parts.jsx';
+import {entryShape, itemShape, optionId} from './item-parts.jsx';
 import messages from './messages.js';
 import styles from './extension-window.css';
+
+const VIEW_KEY = 'mw:extension-view';
+const CARD_KEYS = ['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp'];
 
 const isVisible = element => Boolean(element && element.getClientRects().length);
 
@@ -32,18 +39,18 @@ const ExtensionWindow = ({
     const [expanded, setExpanded] = useState(() => new Set());
     const [picked, setPicked] = useState(null);
     const [opened, setOpened] = useState(false);
+    const [isGrid, setIsGrid] = useState(() => local.readString(VIEW_KEY) === 'grid');
     const back = useRef(null);
     const input = useRef(null);
+    const list = useRef(null);
     const preview = useRef(null);
     const searching = query.trim();
 
     const groups = useMemo(() => {
-        const found = groupRows(items, entries, candidate => matchesExtensionQuery(
+        if (!searching) return groupRows(items, entries);
+        return searchRows(items, entries, candidate => rankExtension(
             candidate.extensionId ? candidate : {name: candidate.name, extensionId: candidate.id}, searching, intl
         ));
-        return searching ? found.map(group => (
-            {...group, rows: group.rows.filter(({entry}) => !entry || group.name === 'project')}
-        )) : found;
     }, [entries, intl, items, searching]);
     const rows = groups.flatMap(group => group.rows);
     const row = (picked && (rows.find(({key}) => key === picked.key) ||
@@ -75,7 +82,7 @@ const ExtensionWindow = ({
         const next = rows[rows.indexOf(row) + step];
         if (!next) return;
         const group = groups.find(found => found.rows.includes(next));
-        if (!searching && group.name !== 'project' && group.rows.indexOf(next) >= GROUP_LENGTH) {
+        if (!isAlwaysWhole(group.name) && group.rows.indexOf(next) >= GROUP_LENGTH) {
             setExpanded(current => new Set([...current, group.name]));
         }
         setPicked(next);
@@ -84,8 +91,24 @@ const ExtensionWindow = ({
             if (option) option.scrollIntoView({block: 'nearest'});
         });
     };
+    const cards = () => [...list.current.querySelectorAll('[data-extension-card]')];
+    const pressGridKey = event => {
+        if (event.key === 'ArrowDown') {
+            const [first] = cards();
+            if (!first) return;
+            event.preventDefault();
+            first.focus();
+        } else if (event.key === 'Enter' && searching && row) {
+            event.preventDefault();
+            choose(row);
+        }
+    };
     const pressKey = event => {
         if (event.nativeEvent.isComposing) return;
+        if (isGrid) {
+            pressGridKey(event);
+            return;
+        }
         const steps = {ArrowDown: 1, ArrowUp: -1};
         if (steps[event.key]) {
             event.preventDefault();
@@ -96,15 +119,45 @@ const ExtensionWindow = ({
             else choose(row);
         }
     };
+    const pressCardKey = event => {
+        const card = event.target.closest('li')?.querySelector('[data-extension-card]');
+        if (!card || !CARD_KEYS.includes(event.key)) return;
+        event.preventDefault();
+        const next = nearestCard(cards(), card, event.key);
+        if (next) next.focus();
+        else if (event.key === 'ArrowUp') input.current.focus();
+    };
     const pressListKey = event => {
+        if (isGrid) {
+            pressCardKey(event);
+            return;
+        }
         if (event.target.getAttribute('role') !== 'option') return;
         input.current.focus();
         pressKey(event);
+    };
+    const changeView = () => {
+        local.writeString(VIEW_KEY, isGrid ? 'list' : 'grid');
+        setIsGrid(!isGrid);
+        setOpened(false);
     };
     const goBack = () => {
         setOpened(false);
         const option = document.getElementById(optionId(row.key));
         if (option) requestAnimationFrame(() => option.focus());
+    };
+
+    const enterDoes = isGrid ? messages.open : {added: messages.showBlocks, available: messages.add}[state];
+    const ViewIcon = isGrid ? List : LayoutGrid;
+    const shown = {
+        busy,
+        canUpdate: Boolean(onUpdate),
+        expanded,
+        groups,
+        items,
+        loading: status === 'loading',
+        onChoose: choose,
+        onToggle: toggle
     };
 
     return (
@@ -137,51 +190,73 @@ const ExtensionWindow = ({
                         </button>
                     </div>
                 ) : null}
-                <div className={classNames(styles.body, {[styles.bodyCovered]: opened && row})}>
+                <div
+                    className={classNames(styles.body, {
+                        [styles.bodyCovered]: opened && row,
+                        [styles.bodyGrid]: isGrid
+                    })}
+                >
                     <div className={styles.side}>
-                        <label className={styles.search}>
-                            <Search
-                                aria-hidden="true"
-                                size={18}
-                            />
-                            <input
-                                aria-activedescendant={row ? optionId(row.key) : null}
-                                aria-autocomplete="list"
-                                aria-controls={groups.map(({name}) => `extension-group-${name}`).join(' ')}
-                                aria-expanded="true"
-                                aria-label={intl.formatMessage(messages.search)}
-                                autoFocus={canHover}
-                                onChange={event => {
-                                    setQuery(event.target.value);
-                                    setPicked(null);
-                                }}
-                                onKeyDown={pressKey}
-                                ref={input}
-                                placeholder={status === 'ready' ?
-                                    intl.formatMessage(messages.searchCount, {count: items.length}) :
-                                    intl.formatMessage(messages.search)}
-                                role="combobox"
-                                type="text"
-                                value={query}
-                            />
-                        </label>
+                        <div className={styles.bar}>
+                            <label className={styles.search}>
+                                <Search
+                                    aria-hidden="true"
+                                    size={18}
+                                />
+                                <input
+                                    {...(isGrid ? null : {
+                                        'aria-activedescendant': row ? optionId(row.key) : null,
+                                        'aria-autocomplete': 'list',
+                                        'aria-controls': groups.map(({name}) => `extension-group-${name}`).join(' '),
+                                        'aria-expanded': 'true',
+                                        'role': 'combobox'
+                                    })}
+                                    aria-label={intl.formatMessage(messages.search)}
+                                    autoFocus={canHover}
+                                    onChange={event => {
+                                        setQuery(event.target.value);
+                                        setPicked(null);
+                                    }}
+                                    onKeyDown={pressKey}
+                                    ref={input}
+                                    placeholder={status === 'ready' ?
+                                        intl.formatMessage(messages.searchCount, {count: items.length}) :
+                                        intl.formatMessage(messages.search)}
+                                    type="text"
+                                    value={query}
+                                />
+                            </label>
+                            <button
+                                aria-label={intl.formatMessage(isGrid ? messages.showList : messages.showGrid)}
+                                className={styles.viewButton}
+                                onClick={changeView}
+                                title={intl.formatMessage(isGrid ? messages.showList : messages.showGrid)}
+                                type="button"
+                            >
+                                <ViewIcon
+                                    aria-hidden="true"
+                                    size={18}
+                                />
+                            </button>
+                        </div>
                         <div
                             className={styles.list}
+                            ref={list}
                             onKeyDown={pressListKey}
                         >
-                            <ExtensionList
-                                busy={busy}
-                                canUpdate={Boolean(onUpdate)}
-                                expanded={expanded}
-                                groups={groups}
-                                items={items}
-                                loading={status === 'loading'}
-                                onChoose={choose}
-                                onRun={run}
-                                onToggle={toggle}
-                                searching={Boolean(searching)}
-                                selected={row ? row.key : null}
-                            />
+                            {isGrid ? (
+                                <ExtensionGrid
+                                    {...shown}
+                                    entries={entries}
+                                    onAdd={onAdd}
+                                />
+                            ) : (
+                                <ExtensionList
+                                    {...shown}
+                                    onRun={run}
+                                    selected={row ? row.key : null}
+                                />
+                            )}
                             {rows.length || status === 'loading' ? null : (
                                 <p className={styles.empty}>
                                     {intl.formatMessage(messages.noMatches, {query: searching})}
@@ -242,11 +317,8 @@ const ExtensionWindow = ({
                     {canHover ? (
                         <p className={styles.hints}>
                             <span><kbd>{'↑'}</kbd><kbd>{'↓'}</kbd>{intl.formatMessage(messages.look)}</span>
-                            {state === 'available' || state === 'added' ? (
-                                <span>
-                                    <kbd>{'Enter'}</kbd>
-                                    {intl.formatMessage(state === 'added' ? messages.showBlocks : messages.add)}
-                                </span>
+                            {enterDoes ? (
+                                <span><kbd>{'Enter'}</kbd>{intl.formatMessage(enterDoes)}</span>
                             ) : null}
                         </p>
                     ) : null}
