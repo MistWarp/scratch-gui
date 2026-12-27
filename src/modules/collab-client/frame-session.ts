@@ -107,7 +107,7 @@ export class FrameSession extends Emitter<FrameSessionEvents> {
     }
 
     sharePresence (type: string, payload: JsonRecord): void {
-        this.link.send('presence', {type, payload});
+        this.link.send('presence', {type, payload: JSON.stringify(payload)});
     }
 
     shareFollowing (following: boolean): void {
@@ -127,7 +127,7 @@ export class FrameSession extends Emitter<FrameSessionEvents> {
             for (const {n, edits} of this.replica.waiting) {
                 if (n <= this.sentUpTo) continue;
                 this.sentUpTo = n;
-                this.link.send('edits', {n, edits});
+                this.link.send('edits', {n, edits: JSON.stringify(edits)});
             }
         });
     }

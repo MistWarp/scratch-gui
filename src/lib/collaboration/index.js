@@ -1,3 +1,4 @@
+import md5 from 'js-md5';
 import {withProjectReplacement} from '../project-replacement.js';
 import {detachWorkspace} from '../workspace-state.js';
 import {leaveProjectSource} from '../../modules/project-session';
@@ -33,6 +34,11 @@ const EDIT_REFUSED = {
     tooLarge: 'That change is too large to share, so it was taken back.',
     watching: 'You are watching this session, so your changes were not kept. Ask the host to let you edit.',
     invalid: 'The live session could not accept your last change, so it was undone.'
+};
+const FRAME_PROBLEMS = {
+    'edit-too-large': EDIT_REFUSED.tooLarge,
+    'file-too-large': ASSET_TOO_LARGE,
+    'read-only': EDIT_REFUSED.watching
 };
 
 const roomCodeError = () => {
@@ -100,6 +106,7 @@ class CollabService extends Emitter {
         this._skippedTimer = null;
         this._skipped = new Set();
         this._baseAssets = new Map();
+        this._frameFiles = {ids: new Set(), size: 0};
         this._loads = Promise.resolve();
         this._loadToken = 0;
         this._ownLoads = 0;
@@ -317,7 +324,11 @@ class CollabService extends Emitter {
                     return relay.project;
                 }
             },
-            onDisconnect: stop
+            onDisconnect: () => {
+                const wasLive = relay !== null;
+                stop();
+                if (wasLive) editor().close();
+            }
         });
         const end = () => {
             if (!relay) return;
@@ -343,8 +354,9 @@ class CollabService extends Emitter {
             keepFile: (id, bytes) => {
                 if (!this._baseAssets.has(id)) this._baseAssets.set(id, bytes);
             },
-            onReadOnly: () => this._reportEditError(EDIT_REFUSED.watching),
-            onTooLarge: () => this._reportEditError(ASSET_TOO_LARGE),
+            files: this._frameFiles,
+            md5,
+            onProblem: problem => this._reportEditError(FRAME_PROBLEMS[problem]),
             send: link.send,
             targets: () => baseTargets(this.vm)
         });

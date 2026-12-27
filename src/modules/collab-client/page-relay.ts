@@ -1,5 +1,5 @@
 import {hashOf, isEditList, type JsonRecord, type ProjectSnapshot, type Touched} from '../collab-document';
-import {ASSET_ID, type BaseTarget, type CollabRole, type CollabUser} from '../collab-protocol';
+import {ASSET_ID, MAX_MESSAGE_BYTES, type BaseTarget, type CollabRole, type CollabUser} from '../collab-protocol';
 import {StateFollower} from './follow';
 import type {Session} from './session';
 
@@ -25,13 +25,21 @@ export interface RelayProject {
     targets: BaseTarget[];
 }
 
+export interface FileBudget {
+    ids: Set<string>;
+    size: number;
+}
+
+export type RelayProblem = 'edit-too-large' | 'file-too-large' | 'read-only';
+
 export interface PageRelayOptions {
+    files: FileBudget;
+    md5: (bytes: Uint8Array) => string;
+    onProblem: (problem: RelayProblem) => void;
     session: Session;
     canEdit: () => boolean;
     isViewer: boolean;
     keepFile: (id: string, bytes: Uint8Array) => void;
-    onReadOnly: () => void;
-    onTooLarge: () => void;
     send: (type: string, value: unknown) => void;
     targets: () => BaseTarget[];
 }
@@ -40,13 +48,19 @@ type Loose = Record<string, unknown>;
 
 const loose = (value: unknown): Loose => (typeof value === 'object' && value !== null ? value as Loose : {});
 
+const parse = (text: string): unknown => {
+    try {
+        return JSON.parse(text) as unknown;
+    } catch {
+        return null;
+    }
+};
+
 export class PageRelay {
     private readonly follower: StateFollower;
     private readonly stops: (() => void)[];
     private heard = 0;
     private told = 0;
-    private kept = 0;
-    private readonly files = new Set<string>();
     private presence = {since: 0, count: 0};
     private startedOver = -Infinity;
     private startingOver: ReturnType<typeof setTimeout> | null = null;
@@ -94,15 +108,21 @@ export class PageRelay {
     }
 
     takeEdits (value: unknown): void {
-        const {n, edits} = loose(value);
+        const {n, edits: text} = loose(value);
         if (!Number.isSafeInteger(n) || (n as number) <= this.heard) return;
         this.heard = n as number;
-        const {canEdit, onReadOnly, session} = this.options;
+        const {canEdit, onProblem, session} = this.options;
         if (!canEdit()) {
-            onReadOnly();
+            onProblem('read-only');
             this.startOver();
             return;
         }
+        if (typeof text !== 'string' || text.length > MAX_MESSAGE_BYTES) {
+            onProblem('edit-too-large');
+            this.startOver();
+            return;
+        }
+        const edits = parse(text);
         if (!isEditList(edits) || session.unsent >= MOST_WAITING) {
             this.startOver();
             return;
@@ -113,27 +133,30 @@ export class PageRelay {
     takeFile (value: unknown): void {
         const {bytes: view, id} = loose(value);
         if (typeof id !== 'string' || !ASSET_ID.test(id) || !ArrayBuffer.isView(view)) return;
-        if (!this.options.canEdit() || this.files.has(id)) return;
-        if (view.byteLength > LARGEST_FILE || this.kept + view.byteLength > MOST_KEPT) {
-            this.options.onTooLarge();
+        const {canEdit, files, keepFile, md5, onProblem, session} = this.options;
+        if (!canEdit() || files.ids.has(id)) return;
+        if (view.byteLength > LARGEST_FILE || files.size + view.byteLength > MOST_KEPT) {
+            onProblem('file-too-large');
             return;
         }
-        const bytes = new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
-        this.files.add(id);
-        this.kept += bytes.byteLength;
-        this.options.keepFile(id, bytes);
-        this.options.session.assets.provide(id, bytes);
+        const bytes = new Uint8Array(view.buffer, view.byteOffset, view.byteLength).slice();
+        if (md5(bytes) !== id.split('.')[0]) return;
+        files.ids.add(id);
+        files.size += bytes.byteLength;
+        keepFile(id, bytes);
+        session.assets.provide(id, bytes);
     }
 
     takePresence (value: unknown): void {
-        const {payload, type} = loose(value);
-        if (typeof type !== 'string' || typeof payload !== 'object' || payload === null) return;
+        const {payload: text, type} = loose(value);
+        if (typeof type !== 'string' || typeof text !== 'string') return;
         const now = Date.now();
         if (now - this.presence.since >= PRESENCE_WINDOW_MS) this.presence = {since: now, count: 0};
         if (++this.presence.count > MOST_PRESENCE) return;
-        const text = JSON.stringify(payload);
         if (type.length + text.length > LONGEST_PRESENCE) return;
-        this.options.session.sharePresence(type, JSON.parse(text) as JsonRecord);
+        const payload = parse(text);
+        if (typeof payload !== 'object' || payload === null) return;
+        this.options.session.sharePresence(type, payload as JsonRecord);
     }
 
     async file (id: unknown): Promise<Uint8Array> {

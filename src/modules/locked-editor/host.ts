@@ -55,6 +55,7 @@ export interface LockedEditorHost {
     attach: (frame: HTMLIFrameElement) => () => void;
     reopen: (extensions?: string[]) => void;
     restart: () => void;
+    close: () => void;
     run: (command: string, value?: unknown) => boolean;
     syncSettings: (settings: Settings) => void;
     setTitle: (title: string) => void;
@@ -280,6 +281,10 @@ export const createLockedEditorHost = ({
         openNext();
     };
 
+    const close = () => {
+        if (state.phase === 'starting' || state.phase === 'open') halt();
+    };
+
     const attach = (frame: HTMLIFrameElement) => {
         const {generation} = state;
         const onMessage = (event: MessageEvent<{type?: unknown} | null>) => {
@@ -291,7 +296,7 @@ export const createLockedEditorHost = ({
         host.addEventListener('message', onMessage);
         return () => {
             host.removeEventListener('message', onMessage);
-            if (state.generation === generation && (state.phase === 'starting' || state.phase === 'open')) halt();
+            if (state.generation === generation) close();
         };
     };
 
@@ -457,6 +462,7 @@ export const createLockedEditorHost = ({
         attach,
         reopen,
         restart,
+        close,
         run: (command, value) => {
             if (state.phase === 'off') return false;
             if (state.phase === 'open') send({type: 'run', command, value});

@@ -97,10 +97,15 @@ the account and everything only a host may do. Its own copy of the project never
    invite, the owner secret or the token.
 2. `FrameSession` stands in for `Session` there, with its own `Replica`, so the `VmBridge` inside works as it does
    everywhere else. It sends numbered edits.
-3. `PageRelay` checks who may edit and the shape of every message, limits sizes and rates, and submits the edits to the
-   real session.
+3. `PageRelay` checks who may edit and the shape of every message, limits sizes and rates, checks files against their
+   md5, and submits the edits to the real session. Edits and presence cross as JSON text, because a structured clone
+   can hold shared references that take forever to walk.
 4. `StateFollower` works out what changed in the page's copy and sends that back, with the number of the last edit it
    has heard and a hash. When the hashes differ the locked editor gets the whole project again, at most twice a second.
+
+While the session lasts, the copy in the page outside is the newest one. If the locked editor closes or stops
+answering, saving and "Open again" use that copy. Once the session ends, a locked editor that is still open has the
+newest copy again.
 
 Treat everything that comes out of the locked editor as hostile. Project code can change what its own person may change,
 and nothing else.

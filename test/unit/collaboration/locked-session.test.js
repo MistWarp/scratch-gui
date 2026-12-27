@@ -1,3 +1,5 @@
+import md5 from 'js-md5';
+
 import {CollabService} from '../../../src/lib/collaboration';
 import {addBlock, assetServer, makeVM, until, wait} from '../../fixtures/collab-editors';
 import {World} from '../../fixtures/collab-world';
@@ -200,8 +202,8 @@ test('damaged messages from the frame are ignored', async () => {
     const before = text(page);
     const {link} = frame.service._session;
     link.send('edits', null);
-    link.send('edits', {n: 1, edits: 'nothing'});
-    link.send('edits', {n: 2, edits: [{k: 'blocks', t: '__proto__', i: 'a', v: {}}]});
+    link.send('edits', {n: 1, edits: '"nothing"'});
+    link.send('edits', {n: 2, edits: JSON.stringify([{k: 'blocks', t: '__proto__', i: 'a', v: {}}])});
     link.send('file', {id: '../../secret', bytes: new Uint8Array(1)});
     link.send('presence', {type: 'cursor', payload: 'x'});
     await wait(30);
@@ -309,18 +311,52 @@ test('a frame that is still opening when the session ends starts over', async ()
     expect(restart).toHaveBeenCalledTimes(1);
 });
 
-test('the same file counts once, and files over the limit are reported', async () => {
+const png = bytes => ({id: `${md5(bytes)}.png`, bytes});
+
+test('files count once for the whole session, under their own name, and over the limit are reported', async () => {
     const page = await host();
     const frame = await lock(page);
     const {link} = frame.service._session;
-    const relay = page.service._relay;
-    const id = letter => `${letter.repeat(32)}.png`;
-    for (let round = 0; round < 3; round++) link.send('file', {id: id('a'), bytes: new Uint8Array(1000)});
-    await until(() => relay.kept > 0);
-    await wait(10);
-    expect(relay.kept).toBe(1000);
-    relay.kept = 400 * 1024 * 1024;
-    link.send('file', {id: id('b'), bytes: new Uint8Array(1000)});
+    const {_frameFiles: files, _baseAssets: kept} = page.service;
+    const first = png(new Uint8Array(1000).fill(1));
+    const wrong = {id: `${'b'.repeat(32)}.png`, bytes: new Uint8Array(1000)};
+    link.send('file', wrong);
+    for (let round = 0; round < 3; round++) link.send('file', first);
+    const tiny = png(new Uint8Array(new ArrayBuffer(5000), 0, 1));
+    link.send('file', tiny);
+    await until(() => files.ids.has(tiny.id));
+    expect(files.size).toBe(1001);
+    expect(kept.has(wrong.id)).toBe(false);
+    expect(kept.get(tiny.id).buffer.byteLength).toBe(1);
+    files.size = 400 * 1024 * 1024;
+    link.send('file', png(new Uint8Array(1000).fill(2)));
     await until(() => page.problems.length);
     expect(page.problems[0].error).toContain('too large to share');
+});
+
+test('messages that would take forever to check are refused straight away', async () => {
+    const page = await host();
+    const frame = await lock(page);
+    const before = text(page);
+    let layers = {};
+    for (let depth = 0; depth < 38; depth++) layers = {x: layers, y: layers};
+    const relay = page.service._relay;
+    const share = jest.spyOn(page.service._session, 'sharePresence');
+    relay.takeEdits({n: 1, edits: [{k: 'layout', p: layers}]});
+    relay.takePresence({type: 'cursor', payload: layers});
+    relay.takeEdits({n: 2, edits: '[{"k":"layout"'});
+    relay.takePresence({type: 'cursor', payload: '{'});
+    expect(share).not.toHaveBeenCalled();
+    expect(text(page)).toBe(before);
+    addBlock(page.vm, 'fine');
+    await until(() => frame.vm.editingTarget.blocks.getBlock('fine'));
+});
+
+test('a frame that drops its connection during the session is closed', async () => {
+    const page = await host();
+    const close = jest.spyOn(lockedEditor(page.vm), 'close');
+    const frame = await lock(page);
+    frame.service._session.link.send('leaving');
+    await until(() => close.mock.calls.length);
+    expect(page.service._relay).toBe(null);
 });
