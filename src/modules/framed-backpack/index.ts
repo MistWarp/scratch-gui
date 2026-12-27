@@ -1,4 +1,4 @@
-import {createFrameGuest, createFrameHost} from '../frame-link';
+import {createFrameGuest, createFrameHost, type LinkedFrame} from '../frame-link';
 
 export interface NewItem {
     body: string;
@@ -35,7 +35,7 @@ export interface Drag {
 }
 
 export interface BackpackHostOptions {
-    frame: () => Window | null | undefined;
+    frame: () => LinkedFrame | null | undefined;
     now?: () => number;
     onPlace: (place: Place) => void;
     onToggle: () => void;

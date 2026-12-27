@@ -40,7 +40,11 @@ const connect = (options: Partial<Parameters<typeof createBackpackHost>[0]> = {}
     const onPlace = jest.fn();
     const onToggle = jest.fn();
     const host = createBackpackHost({
-        frame: () => source,
+        frame: () => ({
+            contentWindow: source,
+            addEventListener: () => undefined,
+            removeEventListener: () => undefined
+        }),
         onPlace,
         onToggle,
         page: {

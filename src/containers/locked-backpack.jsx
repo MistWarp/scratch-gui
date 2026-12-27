@@ -11,7 +11,7 @@ const createAdapter = (frame, onPlace) => {
     return {
         connect: ({onPlace: onDragPlace, onToggle, save}) => {
             host = createBackpackHost({
-                frame: () => frame.current && frame.current.contentWindow,
+                frame: () => frame.current,
                 onPlace: place => {
                     onPlace(place.box);
                     onDragPlace(place);
