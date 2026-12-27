@@ -20,8 +20,8 @@ jest.mock('../../../src/lib/git/fractch-tree.js', () => ({
 jest.mock('../../../src/lib/rotur/identity.js', () => ({getMistWarpAuthor: jest.fn()}));
 
 const mockLimits = {};
-jest.mock('../../../src/modules/project-file', () => {
-    const actual = jest.requireActual('../../../src/modules/project-file');
+jest.mock('../../../src/modules/project-file/history-limits', () => {
+    const actual = jest.requireActual('../../../src/modules/project-file/history-limits');
     return {...actual, createFolderSize: depth => actual.createFolderSize(depth, mockLimits)};
 });
 
@@ -101,4 +101,37 @@ test('embedded history with a missing object is still kept', async () => {
     const project = await embedded(await zip.generateAsync({type: 'uint8array'}));
     await expect(importRepoFromSb3(project)).resolves.toBe(true);
     await expect(repoExists()).resolves.toBe(true);
+});
+
+test('the commit that opens is measured even when a tag shares the name of its branch', async () => {
+    const fs = getFs();
+    const first = await commit('one.txt', 'first');
+    await commit('two.txt', 'second');
+    await git.writeRef({fs, dir: REPO_DIR, ref: 'refs/tags/main', value: first});
+    const saved = await bytes((await exportCurrentMwp({})).blob);
+    const project = await embedded(saved);
+    mockLimits.snapshotFiles = 1;
+    await expect(importMwp(saved)).rejects.toMatchObject({code: HISTORY_LIMIT_CODE});
+    await expect(importRepoFromSb3(project)).resolves.toBe(false);
+});
+
+test('embedded history with a damaged pack is left out', async () => {
+    await commit('one.txt', 'first');
+    const zip = await JSZip.loadAsync(await bytes((await exportCurrentMwp({})).blob));
+    const index = Buffer.alloc(1032 + 28);
+    index.writeUInt32BE(0xff744f63, 0);
+    index.writeUInt32BE(2, 4);
+    index.writeUInt32BE(1, 1028);
+    zip.file('.git/objects/pack/a.idx', index);
+    zip.file('.git/objects/pack/a.pack', Buffer.alloc(40));
+    const project = await embedded(await zip.generateAsync({type: 'uint8array'}));
+    await expect(importRepoFromSb3(project)).resolves.toBe(false);
+    await expect(repoExists()).resolves.toBe(false);
+});
+
+test('a file in place of the history folder is refused', async () => {
+    const zip = new JSZip();
+    zip.file('.git', 'gitdir: elsewhere');
+    zip.file('mwp.json', JSON.stringify({format: 'mistwarp-project', version: 1, branch: 'main', head: ''}));
+    await expect(importMwp(await zip.generateAsync({type: 'uint8array'}))).rejects.toThrow('Unsafe');
 });

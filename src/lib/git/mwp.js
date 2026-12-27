@@ -15,6 +15,7 @@ import {
     getRepoChanges,
     git,
     initRepo,
+    measureRepoHistory,
     readWorktreeFile,
     repoExists,
     stageAll,
@@ -110,8 +111,8 @@ const importMwp = async (input, destinationDir = REPO_DIR) => {
             await ensureParentDir(pfs, destination);
             await pfs.writeFile(destination, data);
         }
-        history.finish();
-        if (manifest.projectFolder) {
+        await history.finish();
+        if (derived && manifest.projectFolder) {
             await git.init({fs, dir: staging, defaultBranch: 'main'});
             await stageAll(fs, staging);
             await git.commit({fs, dir: staging, message: 'Open project files', author: getDefaultAuthor()});
@@ -134,14 +135,7 @@ const importMwp = async (input, destinationDir = REPO_DIR) => {
         // manifest on top. That archive is complete once every ref resolves,
         // so only a bare delta without its base objects is rejected here.
         try {
-            const branches = await git.listBranches({fs, dir: staging});
-            const checked = new Set();
-            const sizes = new Map();
-            for (const name of branches) {
-                const head = await git.resolveRef({fs, dir: staging, ref: name});
-                const found = await collectReachableObjectOids(head, checked, staging, {sizes});
-                found.forEach(oid => checked.add(oid));
-            }
+            await measureRepoHistory(staging, {costOf: history.costOf});
         } catch (error) {
             if (manifest.delta && error.code !== HISTORY_LIMIT_CODE) {
                 throw new Error('A history delta must be combined with its base before importing');
@@ -214,16 +208,22 @@ const attachMwpHistory = async (input, ref, requestedHead) => {
         history.add(path, data);
         objects.set(path, data);
     }
-    history.finish();
-    for (const [path, data] of objects) {
-        const destination = `${REPO_DIR}/${path}`;
-        await ensureParentDir(pfs, destination);
-        await pfs.writeFile(destination, data);
-    }
+    await history.finish();
     const head = requestedHead || manifest.head;
-    await collectReachableObjectOids(head, new Set(), REPO_DIR, {
-        verifyBlobs: false, complete: false, sizes: new Map()
-    });
+    const added = [];
+    try {
+        for (const [path, data] of objects) {
+            const destination = `${REPO_DIR}/${path}`;
+            if (await pfs.stat(destination).catch(() => null)) continue;
+            await ensureParentDir(pfs, destination);
+            await pfs.writeFile(destination, data);
+            added.push(destination);
+        }
+        await measureRepoHistory(REPO_DIR, {heads: [head], keepIncomplete: true, costOf: history.costOf});
+    } catch (error) {
+        for (const destination of added) await pfs.unlink(destination);
+        throw error;
+    }
     await git.readCommit({fs, dir: REPO_DIR, oid: head});
     await git.writeRef({fs, dir: REPO_DIR, ref: `refs/heads/${ref}`, value: head, force: true});
     return manifest;

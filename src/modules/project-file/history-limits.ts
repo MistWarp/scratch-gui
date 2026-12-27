@@ -1,14 +1,12 @@
 import {Inflate} from 'pako';
-import {MAX_MWP_UNCOMPRESSED_BYTES} from './archive';
-
-export const HISTORY_LIMIT_CODE = 'history_limits';
+import {HISTORY_LIMIT_CODE, MAX_MWP_UNCOMPRESSED_BYTES} from './archive';
 
 const MEGABYTE = 1024 * 1024;
 const LIMITS = {
     object: MAX_MWP_UNCOMPRESSED_BYTES,
     record: 32 * MEGABYTE,
     settings: 64 * MEGABYTE,
-    chain: 2048 * MEGABYTE,
+    work: 65536 * MEGABYTE,
     chainLength: 4096,
     pack: 8192 * MEGABYTE,
     packObjects: 1000000,
@@ -20,19 +18,23 @@ const LIMITS = {
 export type HistoryLimits = typeof LIMITS;
 
 const MAX_DEFLATE_GROWTH = 1040;
-const LOOSE_OBJECT = /^\.git\/objects\/[0-9a-f]{2}\/[^/]+$/;
-const PACK_FILE = /^\.git\/objects\/pack\/(.+)\.(idx|pack)$/;
+const LOOSE_OBJECT = /^\.git\/objects\/[0-9a-f]{2}\/[0-9a-f]{38}$/;
+export const PACK_FOLDER = '.git/objects/pack/';
+const PACK_HEADER_BYTES = 12;
+const PAUSE_AFTER_MS = 40;
 const INDEX_START = 0xff744f63;
 const BLOB = 3;
+const TAG = 4;
 const OFFSET_DELTA = 6;
 const NAMED_DELTA = 7;
 
 export const historyTooLarge = (): Error => Object.assign(
     new Error('The history of this project is too large to open'), {code: HISTORY_LIMIT_CODE}
 );
-const damaged = (): Error => new Error('The history of this project is damaged');
+export const historyDamaged = (): Error => new Error('The history of this project is damaged');
 
 interface PackObject {
+    stored: number;
     size: number;
     base: number | string | null;
     blob: boolean;
@@ -43,8 +45,12 @@ interface PackIndex {
     starts: Set<number>;
     objects: Map<number, PackObject>;
 }
-interface Weight {
-    bytes: number;
+export interface ObjectCost {
+    peak: number;
+    work: number;
+}
+interface Weight extends ObjectCost {
+    size: number;
     links: number;
     blob: boolean;
 }
@@ -80,6 +86,10 @@ const checkLooseObject = (data: Uint8Array, limits: HistoryLimits): void => {
         return true;
     });
 };
+
+const pause = (): Promise<void> => new Promise(resolve => {
+    setTimeout(resolve, 0);
+});
 
 const createDeltaReader = (limits: HistoryLimits) => {
     let header = 0;
@@ -127,7 +137,7 @@ const readIndex = (index: Uint8Array, limits: HistoryLimits): {named: Map<string
     if (index.byteLength < 1032 || view.getUint32(0) !== INDEX_START) return {named, starts};
     const count = view.getUint32(1028);
     if (count > limits.packObjects) throw historyTooLarge();
-    if (index.byteLength < 1032 + (count * 28)) throw damaged();
+    if (index.byteLength < 1032 + (count * 28)) throw historyDamaged();
     for (let item = 0; item < count; item++) {
         let name = '';
         for (let byte = 0; byte < 20; byte++) {
@@ -143,14 +153,16 @@ const readIndex = (index: Uint8Array, limits: HistoryLimits): {named: Map<string
 const readPackObject = (
     pack: Uint8Array, start: number, limits: HistoryLimits, spend: (bytes: number) => void
 ): PackObject => {
+    if (start < PACK_HEADER_BYTES) throw historyDamaged();
     let position = start;
     const next = (): number => {
         const byte = pack[position++];
-        if (typeof byte === 'undefined') throw damaged();
+        if (typeof byte === 'undefined') throw historyDamaged();
         return byte;
     };
     let byte = next();
     const type = (byte >> 4) & 7;
+    if (!type || (type > TAG && type < OFFSET_DELTA)) throw historyDamaged();
     while (byte & 0x80) byte = next();
     let base: PackObject['base'] = null;
     if (type === OFFSET_DELTA) {
@@ -161,7 +173,7 @@ const readPackObject = (
             distance = ((distance + 1) * 128) + (byte & 0x7f);
         }
         base = start - distance;
-        if (base < 0 || base >= start) throw damaged();
+        if (base < 0 || base >= start) throw historyDamaged();
     } else if (type === NAMED_DELTA) {
         base = '';
         for (let index = 0; index < 20; index++) base += hex(next());
@@ -176,16 +188,18 @@ const readPackObject = (
         delta?.read(chunk);
         return true;
     });
-    return {size: size + (delta?.target() ?? 0), base, blob: type === BLOB};
+    return {stored: size, size: delta?.target() ?? size, base, blob: type === BLOB};
 };
 
-const weighPacks = (packs: PackIndex[], limits: HistoryLimits): void => {
+const weighPacks = (packs: PackIndex[], limits: HistoryLimits): Map<PackObject, Weight> => {
     const weights = new Map<PackObject, Weight>();
-    const outside: Weight = {bytes: limits.object, links: 1, blob: false};
+    const outside: Weight = {
+        size: limits.object, peak: limits.object, work: limits.object, links: 1, blob: false
+    };
     const basesOf = (index: PackIndex, {base}: PackObject): {index: PackIndex; item: PackObject}[] => {
         if (typeof base === 'number') {
             const item = index.objects.get(base);
-            if (!item) throw damaged();
+            if (!item) throw historyDamaged();
             return [{index, item}];
         }
         if (base === null) return [];
@@ -210,48 +224,80 @@ const weighPacks = (packs: PackIndex[], limits: HistoryLimits): void => {
             const known = bases.map(base => weights.get(base.item) ?? outside);
             if (typeof item.base === 'string' && !index.named.has(item.base)) known.push(outside);
             const weight = {
-                bytes: item.size + Math.max(0, ...known.map(({bytes}) => bytes)),
+                size: item.size,
+                peak: Math.max(
+                    item.base === null ? item.size : 0,
+                    ...known.map(({peak, size}) => Math.max(peak, size + item.stored + item.size))
+                ),
+                work: item.stored + item.size + Math.max(0, ...known.map(({work}) => work)),
                 links: 1 + Math.max(0, ...known.map(({links}) => links)),
                 blob: item.base === null ? item.blob : known.every(({blob}) => blob)
             };
-            if (weight.bytes > limits.chain || weight.links > limits.chainLength) throw historyTooLarge();
-            if (!weight.blob && item.size > limits.record * 2) throw historyTooLarge();
+            if (weight.links > limits.chainLength) throw historyTooLarge();
+            if (!weight.blob && Math.max(item.size, item.stored) > limits.record) throw historyTooLarge();
             weights.set(item, weight);
         }
     }
+    return weights;
 };
 
 export interface HistoryCheck {
     add: (path: string, data: Uint8Array) => void;
-    finish: () => void;
+    finish: () => Promise<void>;
+    costOf: (oid: string) => ObjectCost | null;
 }
 
 export const createHistoryCheck = (custom: Partial<HistoryLimits> = {}): HistoryCheck => {
     const limits = {...LIMITS, ...custom};
     const indexes = new Map<string, Uint8Array>();
     const packs = new Map<string, Uint8Array>();
+    const loose = new Map<string, number>();
+    let checked: PackIndex[] = [];
+    let weights = new Map<PackObject, Weight>();
     return {
         add: (path: string, data: Uint8Array): void => {
-            const [, name, kind] = PACK_FILE.exec(path) ?? [];
-            if (name) (kind === 'idx' ? indexes : packs).set(name, data);
-            else if (LOOSE_OBJECT.test(path)) checkLooseObject(data, limits);
-            else if (data.byteLength > limits.settings) throw historyTooLarge();
+            if (path.startsWith(PACK_FOLDER) && path.endsWith('.idx')) indexes.set(path.slice(0, -4), data);
+            else if (path.startsWith(PACK_FOLDER) && path.endsWith('.pack')) packs.set(path.slice(0, -5), data);
+            else if (LOOSE_OBJECT.test(path)) {
+                checkLooseObject(data, limits);
+                loose.set(
+                    path.slice('.git/objects/'.length).replace('/', ''),
+                    Math.min(data.byteLength * MAX_DEFLATE_GROWTH, limits.record)
+                );
+            } else if (data.byteLength > limits.settings) throw historyTooLarge();
         },
-        finish: (): void => {
+        finish: async (): Promise<void> => {
             let left = limits.pack;
             const spend = (bytes: number): void => {
                 left -= bytes;
                 if (left < 0) throw historyTooLarge();
             };
-            const read = Array.from(indexes, ([name, data]): PackIndex => ({
+            checked = Array.from(indexes, ([name, data]): PackIndex => ({
                 pack: packs.get(name) ?? new Uint8Array(), ...readIndex(data, limits), objects: new Map()
             })).filter(({pack}) => pack.byteLength);
-            for (const {pack, starts, objects} of read) {
+            let started = Date.now();
+            for (const {pack, starts, objects} of checked) {
                 for (const start of starts) {
+                    if (Date.now() - started > PAUSE_AFTER_MS) {
+                        await pause();
+                        started = Date.now();
+                    }
                     objects.set(start, readPackObject(pack, start, limits, spend));
                 }
             }
-            weighPacks(read, limits);
+            weights = weighPacks(checked, limits);
+        },
+        costOf: (oid: string): ObjectCost | null => {
+            const found = checked.flatMap(({named, objects}) => {
+                const item = objects.get(named.get(oid) ?? -1);
+                return item ? weights.get(item) ?? [] : [];
+            });
+            const outside = loose.get(oid) ?? 0;
+            if (!found.length && !outside) return null;
+            return {
+                peak: Math.max(0, ...found.map(({peak}) => peak)),
+                work: Math.max(outside, ...found.map(({work}) => work))
+            };
         }
     };
 };
@@ -278,5 +324,16 @@ export const createFolderSize = (
                 size.files > limits.snapshotFiles || size.bytes > limits.snapshot || size.folders > limits.folders
             ) throw historyTooLarge();
         }
+    };
+};
+
+export const createWorkLimit = (
+    custom: Partial<HistoryLimits> = {}
+): (cost: ObjectCost | null | undefined, object: unknown) => void => {
+    let left = {...LIMITS, ...custom}.work;
+    return (cost: ObjectCost | null | undefined, object: unknown): void => {
+        const size = object instanceof Uint8Array ? object.byteLength : 0;
+        left -= cost?.peak || !size ? cost?.work ?? 0 : size;
+        if (left < 0) throw historyTooLarge();
     };
 };

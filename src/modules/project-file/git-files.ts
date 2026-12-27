@@ -1,7 +1,6 @@
 import {MAX_MWP_FILES, type MwpArchive, isGitPath} from './archive';
-import {createFolderSize, createHistoryCheck} from './history-limits';
-
-const PACK_FOLDER = '.git/objects/pack/';
+import {PACK_FOLDER, createFolderSize, createHistoryCheck} from './history-limits';
+import {createHistoryReader} from './history-objects';
 
 export type ReadBytes = (path: string) => Promise<Uint8Array>;
 
@@ -70,7 +69,7 @@ export const readCommittedFiles = async (
         history.add(path, data);
         packs.set(path, data);
     }
-    history.finish();
+    await history.finish();
     const readChecked: ReadBytes = async path => {
         const pack = packs.get(path);
         if (pack) return pack;
@@ -80,11 +79,12 @@ export const readCommittedFiles = async (
     };
     const repo = {fs: createArchiveFs(archive, readChecked), dir: '/', cache: {}};
     const files = new Map<string, Uint8Array>();
+    // eslint-disable-next-line @typescript-eslint/no-deprecated
+    const reader = createHistoryReader(oid => git.readObject({...repo, oid}), {costOf: history.costOf});
     let entries = 0;
     const readTree = async (oid: string, folder: string, depth: number): Promise<void> => {
         createFolderSize(depth);
-        const {tree} = await git.readTree({...repo, oid});
-        for (const entry of tree) {
+        for (const entry of await reader.read(oid, 'tree') ?? []) {
             entries++;
             if (entries > MAX_MWP_FILES) throw new Error('MistWarp project has too many files');
             if (signal?.aborted) throw new Error('Cancelled');
@@ -92,12 +92,13 @@ export const readCommittedFiles = async (
             if (entry.type === 'tree') {
                 await readTree(entry.oid, `${path}/`, depth + 1);
             } else if (entry.type === 'blob') {
-                const {blob} = await git.readBlob({...repo, oid: entry.oid});
+                const blob = await reader.read(entry.oid, 'blob') ?? new Uint8Array();
                 countBytes(blob);
                 files.set(path, blob);
             }
         }
     };
-    await readTree(await git.resolveRef({...repo, ref: 'HEAD'}), '', 0);
+    const commit = await reader.read(await reader.findCommit(await git.resolveRef({...repo, ref: 'HEAD'})), 'commit');
+    if (commit) await readTree(commit.tree, '', 0);
     return files;
 };
