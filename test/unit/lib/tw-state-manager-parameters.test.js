@@ -1,6 +1,7 @@
 import {
     confirmProjectSwitch,
     parseNonNegativeURLNumber,
+    projectParameters,
     restoreRouterURL
 } from '../../../src/lib/components/tw-state-manager-hoc';
 
@@ -15,6 +16,36 @@ describe('state manager URL number parsing', () => {
         expect(parseNonNegativeURLNumber('-1')).toBeNull();
         expect(parseNonNegativeURLNumber('fast')).toBeNull();
         expect(parseNonNegativeURLNumber('Infinity')).toBeNull();
+    });
+});
+
+describe('project URL overrides', () => {
+    const options = {
+        framerate: 60,
+        interpolation: true,
+        highQualityPen: true,
+        customStageSize: {width: 640, height: 450},
+        runtimeOptions: {maxClones: Infinity, fencing: false, miscLimits: false},
+        compilerOptions: {enabled: true}
+    };
+
+    test('changing one option keeps the other stored values local to this project', () => {
+        const next = {...options, runtimeOptions: {...options.runtimeOptions, fencing: true}};
+        expect(projectParameters('?offscreen&fps=50', next, options).toString()).toBe('fps=50');
+        expect(projectParameters('', {...options, framerate: 35}, options).toString()).toBe('fps=35');
+    });
+
+    test('without a frame, the full set of options is still written to the URL', () => {
+        const result = projectParameters('?60fps&nocompile', options, null);
+        expect(Object.fromEntries(result)).toEqual({
+            size: '640x450',
+            fps: '60',
+            interpolate: '',
+            hqpen: '',
+            clones: 'Infinity',
+            offscreen: '',
+            limitless: ''
+        });
     });
 });
 

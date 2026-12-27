@@ -47,11 +47,16 @@ const lockedEditor = vm => {
             md5,
             readSource,
             prepareFrame: prepareNextEditor,
-            onProjectInfo: ({meta, width, height, theme}) => {
+            onProjectInfo: ({meta, width, height, theme, options}) => {
                 loadProjectMetadata(vm, meta);
                 loadCloudIdentity(vm, meta.cloudId);
                 storedOptions.set(vm, {mistwarpTheme: theme});
                 vm.setStageSize(width, height);
+                vm.setFramerate(options.framerate);
+                vm.setInterpolation(options.interpolation);
+                vm.setCompilerOptions(options.compilerOptions);
+                vm.setRuntimeOptions(options.runtimeOptions);
+                vm.emit('UseHighQualityRenderChanged', options.highQualityPen);
             },
             zip: files => zipFiles(withOwnCloud(vm, files), false).generateAsync({type: 'arraybuffer'})
         });
@@ -83,6 +88,11 @@ const isLocked = vm => Boolean(knownHost(vm)?.isLocked());
 
 const opensInFrame = vm => Boolean(knownHost(vm)?.getState().direct);
 
+const projectIdentity = vm => {
+    const host = knownHost(vm);
+    return host?.getState().direct ? host.projectIdentity() : vm?.runtime?.getTargetForStage?.();
+};
+
 const hasOpenProject = vm => {
     const state = knownHost(vm)?.getState();
     return state?.direct ? state.phase === 'open' || state.phase === 'stopped' : Boolean(vm.runtime?.targets?.length);
@@ -93,6 +103,12 @@ const canDownloadProject = vm => {
     if (!host?.getState().direct) return hasOpenProject(vm);
     if (host.getState().phase === 'open') return true;
     return host.hasCopy();
+};
+
+const backupCopy = vm => {
+    const host = knownHost(vm);
+    if (!host?.getState().direct || !host.hasCopy()) return null;
+    return host.hasLatestCopy() ? 'current' : 'stale';
 };
 
 const refreshProject = async vm => {
@@ -175,6 +191,7 @@ export {
     readSource,
     frameOptionsOf,
     hasOpenProject,
+    backupCopy,
     canDownloadProject,
     canLockEditor,
     isExtensionPreview,
@@ -190,6 +207,7 @@ export {
     pauseProject,
     projectAssets,
     projectFiles,
+    projectIdentity,
     projectJsonOf,
     projectPicture,
     projectZip,

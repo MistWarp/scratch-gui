@@ -65,6 +65,13 @@ interface Preload {
 
 type Page = Window & {[preload]?: Preload};
 
+export const preloadOnStartup = (page: Page = window): void => {
+    if (!isolateProjects() || page !== page.parent || 'EditorPreload' in page ||
+        new URLSearchParams(page.location.search).get('classroom') === 'student' ||
+        local.readString('mw:classroom-student') === '1') return;
+    preloadEditor(page);
+};
+
 export const preloadEditor = (page: Page = window): (() => void) | undefined => {
     const parent = page.document.querySelector('body') ?? page.document.documentElement;
     if (page.parent !== page || page.origin === 'null' || page[preload] ||

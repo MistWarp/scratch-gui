@@ -1,6 +1,7 @@
 import {
     diffRecord, extensionOrder, plainCopy, RECORD_KINDS, sameValue, targetOrder, textOf, type Edit, type Json,
-    type JsonRecord, type ProjectState, type RecordKind, type TargetState, type Touched, type TouchedTarget
+    type JsonRecord, type ProjectSnapshot, type ProjectState, type RecordKind, type TargetSnapshot, type TargetState,
+    type Touched, type TouchedTarget
 } from '../collab-document';
 import {isEdit, reconcileEvent} from './block-events';
 import {missingBuiltin, recordMissingExtension} from './missing-extensions';
@@ -53,11 +54,12 @@ interface Dirty {
     values: Set<string>;
 }
 
-const toTargetState = (vmTarget: VmTarget): TargetState => {
-    const {isStage, props, ...records} = captureTarget(vmTarget);
+const fromSnapshot = ({isStage, props, ...records}: TargetSnapshot): TargetState => {
     const maps = RECORD_KINDS.map(kind => [kind, new Map(Object.entries(records[kind]))]);
     return {...Object.fromEntries(maps) as Record<RecordKind, Map<string, JsonRecord>>, isStage, props};
 };
+
+const toTargetState = (target: VmTarget): TargetState => fromSnapshot(captureTarget(target));
 
 const copyTarget = (target: TargetState): TargetState => {
     const maps = RECORD_KINDS.map(kind => [kind, new Map(target[kind])]);
@@ -125,7 +127,7 @@ export class VmBridge {
         this.sweepTimer = null;
     }
 
-    resume (): void {
+    resume (captured?: ProjectSnapshot): void {
         const {vm} = this.options;
         this.takeOver();
         this.mirror.clear();
@@ -136,13 +138,31 @@ export class VmBridge {
         this.loaded.clear();
         this.targetsDirty = false;
         vm.editingCommands.assignEditIds();
-        for (const target of originalTargets(vm)) this.mirror.set(target.id, toTargetState(target));
-        for (const id of loadedExtensions(vm).keys()) this.extensions.add(id);
+        if (captured && !this.options.isReadOnly()) {
+            for (const [id, target] of Object.entries(captured.targets)) {
+                this.mirror.set(id, fromSnapshot(target));
+                if (this.vmTarget(id)) {
+                    const dirty = this.marks(id);
+                    dirty.code = true;
+                    dirty.assets = true;
+                    dirty.props = new Set(Object.keys(target.props));
+                    dirty.values = new Set(Object.keys(target.variables));
+                } else {
+                    this.deleted.add(id);
+                }
+            }
+            this.targetsDirty = true;
+            for (const id of Object.keys(captured.extensions)) this.extensions.add(id);
+        } else {
+            for (const target of originalTargets(vm)) this.mirror.set(target.id, toTargetState(target));
+            for (const id of loadedExtensions(vm).keys()) this.extensions.add(id);
+        }
         for (const id of this.state.extensions.keys()) {
             if (vm.extensionManager.isExtensionUnloaded(id)) this.refusedExtensions.add(id);
         }
         this.suspended = false;
         vm.editingCommands.loadingSnapshot = false;
+        if (captured) this.flush();
         this.pullEverything();
         for (const target of this.state.targets.values()) {
             for (const block of target.blocks.values()) this.noteExtension(block);

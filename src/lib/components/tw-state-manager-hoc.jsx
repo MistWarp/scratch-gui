@@ -49,6 +49,35 @@ const parseNonNegativeURLNumber = value => {
     return Number.isFinite(number) && number >= 0 ? number : null;
 };
 
+const projectParameters = (search, next, previous) => {
+    const params = new URLSearchParams(search);
+    const update = (name, value, before, after) => {
+        if (previous && before === after) return;
+        if (value === null) params.delete(name);
+        else params.set(name, value);
+    };
+    const size = ({width, height}) => (
+        width === defaultStageSize.width && height === defaultStageSize.height ? null : `${width}x${height}`
+    );
+    const {runtimeOptions: runtime, compilerOptions: compiler} = next;
+    const stage = size(next.customStageSize);
+    update('size', stage, previous && size(previous.customStageSize), stage);
+    update('60fps', null, previous?.framerate, next.framerate);
+    update('fps', next.framerate === 30 ? null : next.framerate, previous?.framerate, next.framerate);
+    update('interpolate', next.interpolation ? '' : null, previous?.interpolation, next.interpolation);
+    update('turbo', next.turbo ? '' : null, previous?.turbo, next.turbo);
+    update('hqpen', next.highQualityPen ? '' : null, previous?.highQualityPen, next.highQualityPen);
+    if (compiler.enabled) update('nocompile', null, previous?.compilerOptions.enabled, compiler.enabled);
+    if (next.isPlayerOnly) {
+        update('stuck', compiler.warpTimer ? '' : null, previous?.compilerOptions.warpTimer, compiler.warpTimer);
+    }
+    update('clones', runtime.maxClones === 300 ? null : runtime.maxClones,
+        previous?.runtimeOptions.maxClones, runtime.maxClones);
+    update('offscreen', runtime.fencing ? null : '', previous?.runtimeOptions.fencing, runtime.fencing);
+    update('limitless', runtime.miscLimits ? null : '', previous?.runtimeOptions.miscLimits, runtime.miscLimits);
+    return params;
+};
+
 const confirmProjectSwitch = ({confirmWithMessage, openDialog, message}) => {
     if (confirmWithMessage) return Promise.resolve(confirmWithMessage(message)).then(Boolean);
     return new Promise(resolve => {
@@ -318,6 +347,9 @@ const TWStateManager = function (WrappedComponent) {
         }
         componentDidMount () {
             const urlParams = editorParameters();
+            if (opensInFrame(this.props.vm)) {
+                this.props.vm.on('UseHighQualityRenderChanged', this.props.onSetHighQualityPen);
+            }
 
             initAppearanceSettings();
             initStyleSettings();
@@ -522,6 +554,7 @@ const TWStateManager = function (WrappedComponent) {
                 }
             }
 
+            if (opensInFrame(this.props.vm) && lockedEditor(this.props.vm).getState().phase === 'starting') return;
             if (
                 this.props.customStageSize !== prevProps.customStageSize ||
                 this.props.runtimeOptions !== prevProps.runtimeOptions ||
@@ -531,80 +564,14 @@ const TWStateManager = function (WrappedComponent) {
                 this.props.interpolation !== prevProps.interpolation ||
                 this.props.turbo !== prevProps.turbo
             ) {
-                const searchParams = new URLSearchParams(location.search);
-                const runtimeOptions = this.props.runtimeOptions;
-                const compilerOptions = this.props.compilerOptions;
-
-                // Always remove legacy parameter
-                searchParams.delete('60fps');
-
-                const {width, height} = this.props.customStageSize;
-                if (width === defaultStageSize.width && height === defaultStageSize.height) {
-                    searchParams.delete('size');
-                } else {
-                    searchParams.set('size', `${width}x${height}`);
-                }
-
-                if (this.props.framerate === 30) {
-                    searchParams.delete('fps');
-                } else {
-                    searchParams.set('fps', this.props.framerate);
-                }
-
-                if (this.props.interpolation) {
-                    searchParams.set('interpolate', '');
-                } else {
-                    searchParams.delete('interpolate');
-                }
-
-                if (this.props.turbo) {
-                    searchParams.set('turbo', '');
-                } else {
-                    searchParams.delete('turbo');
-                }
-
-                if (this.props.highQualityPen) {
-                    searchParams.set('hqpen', '');
-                } else {
-                    searchParams.delete('hqpen');
-                }
-
-                if (compilerOptions.enabled) {
-                    searchParams.delete('nocompile');
-                }
-
-                if (this.props.isPlayerOnly) {
-                    if (compilerOptions.warpTimer) {
-                        searchParams.set('stuck', '');
-                    } else {
-                        searchParams.delete('stuck');
-                    }
-                } else {
-                    // Leave ?stuck as-is when in editor
-                }
-
-                if (runtimeOptions.maxClones === 300) {
-                    searchParams.delete('clones');
-                } else {
-                    searchParams.set('clones', runtimeOptions.maxClones);
-                }
-
-                if (runtimeOptions.fencing) {
-                    searchParams.delete('offscreen');
-                } else {
-                    searchParams.set('offscreen', '');
-                }
-
-                if (runtimeOptions.miscLimits) {
-                    searchParams.delete('limitless');
-                } else {
-                    searchParams.set('limitless', '');
-                }
-
-                setSearchParams(searchParams);
+                const previous = opensInFrame(this.props.vm) ? prevProps : null;
+                setSearchParams(projectParameters(location.search, this.props, previous));
             }
         }
         componentWillUnmount () {
+            if (opensInFrame(this.props.vm)) {
+                this.props.vm.off('UseHighQualityRenderChanged', this.props.onSetHighQualityPen);
+            }
             window.removeEventListener('hashchange', this.handleHashChange);
             window.removeEventListener('popstate', this.handlePopState);
             window.removeEventListener('message', this.handleParentIdentity);
@@ -838,6 +805,7 @@ export {
     WildcardRouter,
     confirmProjectSwitch,
     parseNonNegativeURLNumber,
+    projectParameters,
     restoreRouterURL,
     TWStateManager as default
 };

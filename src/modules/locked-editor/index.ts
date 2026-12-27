@@ -4,11 +4,11 @@ export type {
 } from './host';
 export {openingMetadata, readProjectInfo, writeProjectInfo, type ProjectInfo} from './project-info';
 export type {LockedGuest, SavedProject} from './guest';
-export {frameOptions, frameResources, type FrameResources} from './resources';
+export {frameOptions, frameResources, resourcesOf, type FrameResources} from './resources';
 export type {Settings} from './seed';
 export {
     FRAME_FEATURES, editorSource, forgetEditorSource, isolateProjects, preloadEditor, prepareEditorCache,
-    prepareNextEditor, takePreload
+    preloadOnStartup, prepareNextEditor, takePreload
 } from './preload';
 export {GAME_METHODS} from './protocol';
 export {STAYED_IN_PROJECT, createLockedEditorHost} from './host';

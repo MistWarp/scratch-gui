@@ -17,6 +17,7 @@ export interface LockedGuest {
     project: Promise<OpenMessage>;
     load: (next: () => Promise<unknown>) => Promise<unknown>;
     hasOpened: () => boolean;
+    metadata: (meta: string) => void;
     opened: (info?: string) => void;
     failed: (error: unknown) => void;
     progress: () => void;
@@ -201,6 +202,9 @@ export const createLockedGuest = (page: Window = window): LockedGuest => {
             }
         },
         hasOpened: () => ready,
+        metadata: meta => {
+            if (direct && !ready) send({type: 'metadata', meta});
+        },
         opened: info => {
             ready = true;
             send({type: 'opened', info});

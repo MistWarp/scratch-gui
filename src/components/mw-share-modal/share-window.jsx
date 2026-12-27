@@ -35,7 +35,7 @@ import {SUGGESTED_TAGS, toggleTag} from '../../modules/project-tags';
 import {AI_USES, toggleAiUse} from '../../modules/ai-disclosure';
 import {projectSession} from '../../modules/project-session';
 import Button from '../button/button.jsx';
-import {projectZip, refreshProject} from '../../lib/locked-editor.js';
+import {projectIdentity, projectZip, refreshProject} from '../../lib/locked-editor.js';
 import log from '../../lib/utils/log.js';
 import styles from './share-window.css';
 
@@ -412,7 +412,7 @@ class ShareWindow extends React.Component {
         this.publishInFlight = false;
         this.pendingPublish = null;
         this.initialDestination = getRememberedPlatformProjectState()?.id;
-        this.initialStage = props.vm.runtime?.getTargetForStage?.();
+        this.initialProject = projectIdentity(props.vm);
         this.thumbnailPreparation = null;
         this.thumbnailPreparationSource = null;
         this.remixSource = props.action === 'remix' ? getRememberedPlatformProjectState() : null;
@@ -587,7 +587,7 @@ class ShareWindow extends React.Component {
     async handleShareSaved () {
         const saved = this.state.done;
         if (!saved || saved.shared || this.publishInFlight || this.props.student) return;
-        if (this.initialStage !== this.props.vm.runtime?.getTargetForStage?.()) {
+        if (this.initialProject !== projectIdentity(this.props.vm)) {
             this.setState({notice: this.props.intl.formatMessage(messages.workspaceChanged)});
             return;
         }
@@ -627,7 +627,7 @@ class ShareWindow extends React.Component {
     }
     sameWorkspace () {
         return this.initialDestination === getRememberedPlatformProjectState()?.id &&
-            this.initialStage === this.props.vm.runtime?.getTargetForStage?.();
+            this.initialProject === projectIdentity(this.props.vm);
     }
     async downloadWorkspace () {
         if (!this.sameWorkspace()) {
@@ -770,7 +770,7 @@ class ShareWindow extends React.Component {
             const currentDestination = getRememberedPlatformProjectState()?.id;
             if (e.createdProjectId &&
                 e.createdProjectId === currentDestination &&
-                this.initialStage === this.props.vm.runtime?.getTargetForStage?.()) {
+                this.initialProject === projectIdentity(this.props.vm)) {
                 this.initialDestination = currentDestination;
             }
             if (e.code === 'agreement_required' && e.data && e.data.agreement) {

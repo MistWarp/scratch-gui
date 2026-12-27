@@ -68,10 +68,9 @@ describe('waiting for a quiet moment', () => {
         expect(done).toHaveBeenCalled();
     });
 
-    test('does not wait for scripts when the page is being hidden', async () => {
+    test('does not wait for scripts or idle time when the page is being hidden', async () => {
         const done = jest.fn();
         waitForQuietMoment({runtime: {threads: [{}]}}, {immediate: true}).then(done);
-        jest.advanceTimersByTime(300);
         await Promise.resolve();
         expect(done).toHaveBeenCalled();
     });

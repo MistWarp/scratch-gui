@@ -70,7 +70,9 @@ const applyOptions = (vm, options) => {
     if (typeof options.highQualityPen === 'boolean') vm.renderer.setUseHighQualityRender(options.highQualityPen);
     if (options.compilerOptions) vm.setCompilerOptions(options.compilerOptions);
     if (options.runtimeOptions) {
-        vm.renderer.useRealLayerIndexes = Boolean(options.runtimeOptions.realLayerIndexes);
+        if (typeof options.runtimeOptions.realLayerIndexes === 'boolean') {
+            vm.renderer.useRealLayerIndexes = options.runtimeOptions.realLayerIndexes;
+        }
         vm.setRuntimeOptions(options.runtimeOptions);
     }
     if (options.customStageSize) vm.setStageSize(options.customStageSize.width, options.customStageSize.height);
@@ -80,7 +82,7 @@ const LockedGuest = ({codeMode, dispatch, errors, fullScreen, isShowingProject, 
     turbo, vm}) => {
     const guest = lockedGuest();
     const opened = useRef(guest.hasOpened());
-    const initialMeta = useRef(null);
+    const sentMetadata = useRef(false);
     const isInCodeMode = useRef(codeMode);
     isInCodeMode.current = codeMode;
 
@@ -102,8 +104,9 @@ const LockedGuest = ({codeMode, dispatch, errors, fullScreen, isShowingProject, 
         });
         const onBuilding = ({stage}) => {
             guest.progress();
-            if (stage === 'building' && !opened.current && !initialMeta.current) {
-                initialMeta.current = openingMetadata(getLoadedProjectMeta(vm));
+            if (stage === 'building' && !opened.current && !sentMetadata.current) {
+                sentMetadata.current = true;
+                guest.metadata(JSON.stringify(openingMetadata(getLoadedProjectMeta(vm))));
             }
         };
         vm.on('LOAD_PROGRESS', onBuilding);
@@ -191,7 +194,13 @@ const LockedGuest = ({codeMode, dispatch, errors, fullScreen, isShowingProject, 
                 const isLive = !direct && await joinLiveSession(vm);
                 const {stageWidth, stageHeight} = vm.runtime;
                 const info = direct ? writeProjectInfo({
-                    meta: initialMeta.current || openingMetadata(getLoadedProjectMeta(vm)),
+                    options: {
+                        framerate: vm.runtime.frameLoop.framerate,
+                        interpolation: vm.runtime.interpolationEnabled,
+                        highQualityPen: vm.renderer?.useHighQualityRender,
+                        runtimeOptions: vm.runtime.runtimeOptions,
+                        compilerOptions: vm.runtime.compilerOptions
+                    },
                     width: stageWidth,
                     height: stageHeight,
                     theme: vm.runtime.getStoredProjectOptions()?.mistwarpTheme
@@ -250,8 +259,13 @@ LockedGuest.propTypes = {
         greenFlag: PropTypes.func,
         off: PropTypes.func,
         on: PropTypes.func,
+        renderer: PropTypes.shape({useHighQualityRender: PropTypes.bool}),
         runtime: PropTypes.shape({
+            compilerOptions: PropTypes.shape({}),
+            frameLoop: PropTypes.shape({framerate: PropTypes.number}),
             getStoredProjectOptions: PropTypes.func,
+            interpolationEnabled: PropTypes.bool,
+            runtimeOptions: PropTypes.shape({}),
             stageWidth: PropTypes.number,
             stageHeight: PropTypes.number,
             turboMode: PropTypes.bool

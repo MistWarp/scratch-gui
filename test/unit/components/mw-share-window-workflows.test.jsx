@@ -1,3 +1,4 @@
+import {lockedEditor} from '../../../src/lib/locked-editor.js';
 import React from 'react';
 import {shallow} from 'enzyme';
 
@@ -56,7 +57,7 @@ const makeWindow = (action = 'update', props = {}) => shallow(
         action={action}
         initialTitle="Project"
         intl={{formatMessage: message => message.defaultMessage}}
-        vm={{}}
+        vm={props.vm || {}}
         onClose={jest.fn()}
         onPublished={jest.fn()}
         onReviewStorage={jest.fn()}
@@ -75,6 +76,19 @@ describe('MistWarp share window workflows', () => {
         getScratchOrigin.mockReturnValue(null);
         getIdentityState.mockReturnValue({status: 'ready', user: {username: 'me'}});
         getRepoChanges.mockResolvedValue([{filepath: 'Stage.fractch', description: 'modified'}]);
+    });
+
+    test('two local projects in the isolated editor cannot share a pending save window', async () => {
+        const vm = {addLoadProjectInterceptor: jest.fn(), runtime: {}};
+        const editor = lockedEditor(vm);
+        editor.isolate();
+        const wrapper = makeWindow('save', {vm});
+        expect(wrapper.instance().sameWorkspace()).toBe(true);
+        editor.projectIdentity = () => ({});
+        expect(wrapper.instance().sameWorkspace()).toBe(false);
+        await wrapper.instance().handlePublish();
+        expect(publishToMistWarp).not.toHaveBeenCalled();
+        wrapper.unmount();
     });
 
     test('an immediate second publish click cannot start another upload', async () => {

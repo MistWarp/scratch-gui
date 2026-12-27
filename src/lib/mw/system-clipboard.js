@@ -1,3 +1,5 @@
+import {projectIdentity} from '../locked-editor.js';
+
 let systemClipboardActive = false;
 
 const stripBlockPositionAttributes = xml => {
@@ -211,8 +213,6 @@ const installSystemClipboardForBlocks = (ScratchBlocks, vm, onImportError) => {
         }
     };
 
-    const currentStage = () => (vm && vm.runtime ? vm.runtime.getTargetForStage() : null);
-
     const blockTypesIn = xml => [xml, ...xml.querySelectorAll('block, shadow')]
         .map(node => node.getAttribute('type') || '');
 
@@ -228,7 +228,7 @@ const installSystemClipboardForBlocks = (ScratchBlocks, vm, onImportError) => {
         const used = blockTypesIn(xml).map(extensionOf)
             .filter(isKnown);
         const ids = [...new Set([...listed, ...used])];
-        const fromThisProject = copied !== null && copied.stage === currentStage() &&
+        const fromThisProject = copied !== null && copied.project === projectIdentity(vm) &&
             (copied.xml === xml || copied.text === ScratchBlocks.Xml.domToText(xml));
         await vm.checkIncomingCode(
             fromThisProject ? ids.filter(id => !manager.isExtensionLoaded(id)) : ids,
@@ -277,7 +277,7 @@ const installSystemClipboardForBlocks = (ScratchBlocks, vm, onImportError) => {
         if (copiedXml) {
             const clone = copiedXml.cloneNode(true);
             stripBlockPositionAttributes(clone);
-            copied = {stage: currentStage(), xml: copiedXml, text: ScratchBlocks.Xml.domToText(clone)};
+            copied = {project: projectIdentity(vm), xml: copiedXml, text: ScratchBlocks.Xml.domToText(clone)};
         }
 
         if (
@@ -313,7 +313,7 @@ const installSystemClipboardForBlocks = (ScratchBlocks, vm, onImportError) => {
         }
 
         if (!canReadText() || readAccessDenied) {
-            if (copied && copied.stage !== currentStage()) return pasteFromAnotherProject();
+            if (copied && copied.project !== projectIdentity(vm)) return pasteFromAnotherProject();
             return pasteFromCurrentClipboardXml();
         }
 
@@ -330,7 +330,7 @@ const installSystemClipboardForBlocks = (ScratchBlocks, vm, onImportError) => {
             .then(async text => {
                 const parsed = parseClipboardTextToBlockXml(text);
                 if (!parsed || !parsed.xml) {
-                    if (copied && copied.stage !== currentStage()) return pasteFromAnotherProject();
+                    if (copied && copied.project !== projectIdentity(vm)) return pasteFromAnotherProject();
                     return pasteFromCurrentClipboardXml();
                 }
 
@@ -348,7 +348,7 @@ const installSystemClipboardForBlocks = (ScratchBlocks, vm, onImportError) => {
                 if (err.name === 'NotAllowedError') {
                     readAccessDenied = true;
                 }
-                if (copied && copied.stage !== currentStage()) return pasteFromAnotherProject();
+                if (copied && copied.project !== projectIdentity(vm)) return pasteFromAnotherProject();
                 return pasteFromCurrentClipboardXml();
             });
 

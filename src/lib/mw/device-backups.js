@@ -43,9 +43,13 @@ const whenIdle = callback => {
  * @returns {Promise<void>} Resolves when it is a good moment to back up.
  */
 const waitForQuietMoment = (vm, {immediate = false, maxWait = MAX_RUNNING_WAIT} = {}) => new Promise(resolve => {
+    if (immediate) {
+        resolve();
+        return;
+    }
     const deadline = Date.now() + maxWait;
     const check = () => {
-        if (!immediate && isProjectRunning(vm) && Date.now() < deadline) {
+        if (isProjectRunning(vm) && Date.now() < deadline) {
             setTimeout(check, RUNNING_POLL);
             return;
         }

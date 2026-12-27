@@ -3,7 +3,7 @@ import {afterEach, beforeEach, describe, expect, jest, test} from '@jest/globals
 import JSZip from '@turbowarp/jszip';
 import {
     connectPreview, createLockedEditorHost, createLockedGuest, guestSettings, lockedEditorAddress, nameWithSettings,
-    previewSettings, readSharedSettings, STAYED_IN_PROJECT,
+    previewSettings, readProjectInfo, readSharedSettings, STAYED_IN_PROJECT, writeProjectInfo,
     type HostVm, type LockedEditorHost, type LockedGuest, type ProjectFiles
 } from '../../../src/modules/locked-editor';
 import {approveSize, setSizeQuestion} from '../../../src/modules/project-file';
@@ -84,6 +84,7 @@ describe('locked editor', () => {
     let interceptor: Parameters<HostVm['addLoadProjectInterceptor']>[0];
     let host: LockedEditorHost;
     const prepareFrame = jest.fn<() => Promise<boolean>>();
+    const onProjectInfo = jest.fn();
     let outside: ReturnType<typeof makePage>;
     let frame: HTMLIFrameElement;
     let framePage: ReturnType<typeof makePage> & {parent: unknown; postMessage: (...args: unknown[]) => void};
@@ -151,9 +152,11 @@ describe('locked editor', () => {
         };
         vm = fakeVm as jest.Mocked<HostVm>;
         prepareFrame.mockReset().mockResolvedValue(true);
+        onProjectInfo.mockClear();
         host = createLockedEditorHost({
             vm,
             prepareFrame,
+            onProjectInfo,
             md5,
             host: outside as unknown as Window,
             isUserActive: () => active,
@@ -254,6 +257,57 @@ describe('locked editor', () => {
             expect(next).not.toHaveBeenCalled();
             expect(vm.saveProjectSb3).not.toHaveBeenCalled();
             expect(vm.saveProjectSb3DontZip).not.toHaveBeenCalled();
+        });
+
+        test('the page gets the runtime settings from the file, including unlimited clones', async () => {
+            const {loading, guest} = await start(projectJson());
+            const settings = {
+                framerate: 60,
+                interpolation: true,
+                highQualityPen: true,
+                runtimeOptions: {
+                    maxClones: Infinity,
+                    fencing: false,
+                    miscLimits: false,
+                    caseSensitiveLists: true,
+                    realLayerIndexes: true
+                },
+                compilerOptions: {enabled: false, warpTimer: true}
+            };
+            guest.opened(writeProjectInfo({options: settings, width: 480, height: 360, theme: null}));
+            await loading;
+            expect(onProjectInfo).toHaveBeenCalledWith(expect.objectContaining({options: settings}));
+        });
+
+        test('unrecognized, negative or malformed frame settings never become runtime options', () => {
+            const info = JSON.stringify({options: {
+                framerate: -2,
+                interpolation: 'on',
+                compilerOptions: {enabled: 0},
+                runtimeOptions: {maxClones: -10, fencing: 'false', x: true}
+            }});
+            expect(readProjectInfo(info, null).options).toEqual(readProjectInfo('', null).options);
+        });
+
+        test('uses the original cloud identity even when an extension supplies different details', async () => {
+            const {guest, loading} = await start(projectJson());
+            const meta = {cloudId: 'a'.repeat(20), author: {username: 'Original'}};
+            const later = {cloudId: 'b'.repeat(20), author: {username: 'Changed'}};
+            guest.metadata(JSON.stringify(meta));
+            guest.metadata(JSON.stringify(later));
+            await flush();
+            expect(onProjectInfo).not.toHaveBeenCalled();
+            guest.opened(JSON.stringify({meta: later, width: 640, height: 360}));
+            await loading;
+            expect(onProjectInfo).toHaveBeenCalledWith(expect.objectContaining({meta, width: 640, height: 360}));
+            expect(onProjectInfo).toHaveBeenCalledTimes(1);
+        });
+
+        test('never takes missing author or cloud details from the opened message', async () => {
+            const {guest, loading} = await start(projectJson());
+            guest.opened(JSON.stringify({meta: {cloudId: 'later'}}));
+            await loading;
+            expect(onProjectInfo).toHaveBeenCalledWith(expect.objectContaining({meta: {}}));
         });
 
         test('keeps the open project running when a new frame cannot start', async () => {
@@ -390,6 +444,8 @@ describe('locked editor', () => {
                 await flush();
                 expect(collect).not.toHaveBeenCalled();
                 await jest.advanceTimersByTimeAsync(1600);
+                expect(collect).not.toHaveBeenCalled();
+                await jest.advanceTimersByTimeAsync(200);
                 await flush();
                 expect(collect).toHaveBeenCalledTimes(1);
                 expect(refreshed).not.toHaveBeenCalled();
@@ -405,6 +461,59 @@ describe('locked editor', () => {
             } finally {
                 jest.useRealTimers();
             }
+        });
+
+        test('recovery waits for a pause in editing and backs off after a slow copy, without delaying Save', async () => {
+            jest.useFakeTimers();
+            try {
+                const {guest, loading} = await start(projectJson());
+                guest.opened();
+                await loading;
+                const files = {'project.json': projectJson('edited')};
+                const copy = jest.fn(() => {
+                    jest.setSystemTime(Date.now() + 500);
+                    return Promise.resolve({files, picture: null});
+                });
+                guest.onCollect(copy);
+                for (let i = 0; i < 10; i++) {
+                    guest.changed();
+                    await jest.advanceTimersByTimeAsync(300);
+                }
+                expect(copy).not.toHaveBeenCalled();
+                await jest.advanceTimersByTimeAsync(1500);
+                expect(copy).toHaveBeenCalledTimes(1);
+                expect(host.hasLatestCopy()).toBe(true);
+                guest.changed();
+                await jest.advanceTimersByTimeAsync(5000);
+                expect(copy).toHaveBeenCalledTimes(1);
+                expect(host.hasLatestCopy()).toBe(false);
+                await host.refresh();
+                expect(host.hasLatestCopy()).toBe(true);
+                expect(copy).toHaveBeenCalledTimes(2);
+                await jest.advanceTimersByTimeAsync(30000);
+                expect(copy).toHaveBeenCalledTimes(2);
+            } finally {
+                jest.useRealTimers();
+            }
+        });
+
+        test('the project identity changes on replacement and survives a frame restart', async () => {
+            const {guest, loading} = await start(projectJson());
+            guest.opened();
+            await loading;
+            const first = host.projectIdentity();
+            host.close();
+            host.reopen();
+            host.attach(frame);
+            const restarted = bootGuest();
+            await restarted.project;
+            restarted.opened();
+            await flush();
+            expect(host.projectIdentity()).toBe(first);
+            const second = await start(projectJson('next'));
+            second.guest.opened();
+            await second.loading;
+            expect(host.projectIdentity()).not.toBe(first);
         });
 
         test('a waiting frame sees nothing until the page has chosen the project and connected its services', async () => {

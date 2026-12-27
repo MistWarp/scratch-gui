@@ -280,6 +280,26 @@ describe('restore point manager workflows', () => {
         }
     });
 
+    test('publishes a recovery id while the frame is still busy refreshing the backup', async () => {
+        const manager = makeManager({projectChanged: true, projectTitle: 'drawing'});
+        const key = 'mw:unsaved-device-backup';
+        manager.leaving = true;
+        let finish;
+        RestorePointAPI.createRestorePoint.mockImplementationOnce((vm, title, type, ready) => {
+            ready(42);
+            return new Promise(resolve => {
+                finish = resolve;
+            });
+        });
+        const pending = manager.createRestorePoint(RestorePointAPI.TYPE_AUTOMATIC, {immediate: true});
+        await Promise.resolve();
+        expect(JSON.parse(localStorage.getItem(key))).toMatchObject({id: 42, alive: 0});
+        finish(43);
+        await pending;
+        expect(JSON.parse(localStorage.getItem(key))).toMatchObject({id: 43, alive: 0});
+        localStorage.removeItem(key);
+    });
+
     test('offers unsaved work from an earlier session and restores it as unsaved', async () => {
         localStorage.setItem('mw:unsaved-device-backup', JSON.stringify({
             id: 9, title: 'Game', created: 1000, session: 'earlier', alive: 0

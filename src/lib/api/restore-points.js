@@ -1,6 +1,7 @@
+import log from '../utils/log';
 import {base64ToArrayBuffer} from '../utils/base64';
 import {
-    isStayedInProjectError, opensInFrame, projectFiles as readProjectFiles, projectPicture,
+    backupCopy, isStayedInProjectError, opensInFrame, projectFiles as readProjectFiles, projectIdentity, projectPicture,
     refreshProject, settleProject
 } from '../locked-editor.js';
 import JSZip from '@turbowarp/jszip';
@@ -355,7 +356,7 @@ const generateThumbnail = vm => new Promise(resolve => {
     });
 });
 
-const savePoint = (vm, title, type) => openDB().then(db => new Promise((resolveTransaction, rejectTransaction) => {
+const writePoint = (db, vm, title, type) => new Promise((resolveTransaction, rejectTransaction) => {
     /** @type {Record<string, Uint8Array>} */
     const projectFiles = readProjectFiles(vm);
     const jsonData = projectFiles['project.json'];
@@ -382,29 +383,26 @@ const savePoint = (vm, title, type) => openDB().then(db => new Promise((resolveT
         /** @type {IDBValidKey} */
         let generatedId = null;
 
+        transaction.oncomplete = () => {
+            vm.emit('RESTORE_POINT_END');
+            resolveTransaction(generatedId);
+        };
         const writeThumbnail = () => {
-            const thumbnailStore = transaction.objectStore(THUMBNAIL_STORE);
-            const request = thumbnailStore.add(thumbnailData, generatedId);
-            request.onsuccess = () => {
-                vm.emit('RESTORE_POINT_END');
-                resolveTransaction(generatedId);
-            };
+            transaction.objectStore(THUMBNAIL_STORE).add(thumbnailData, generatedId);
         };
 
-        const writeMissingAssets = async missingAssets => {
+        const writeMissingAssets = missingAssets => {
             const assetStore = transaction.objectStore(ASSET_STORE);
-            for (const assetId of missingAssets) {
-                await new Promise(resolveAsset => {
-                    // TODO: should we insert arraybuffer or uint8array?
-                    const assetData = projectFiles[assetId];
-                    const request = assetStore.add(assetData, assetId);
-                    request.onsuccess = () => {
-                        resolveAsset();
-                    };
-                });
-            }
-
-            writeThumbnail();
+            let index = 0;
+            const writeNextAsset = () => {
+                if (index === missingAssets.length) {
+                    writeThumbnail();
+                    return;
+                }
+                const id = missingAssets[index++];
+                assetStore.add(projectFiles[id], id).onsuccess = writeNextAsset;
+            };
+            writeNextAsset();
         };
 
         const checkMissingAssets = () => {
@@ -458,15 +456,28 @@ const savePoint = (vm, title, type) => openDB().then(db => new Promise((resolveT
             vm.emit('RESTORE_POINT_END');
             rejectTransaction(error);
         });
-}));
+});
 
-/**
- * @param {VirtualMachine} vm scratch-vm instance
- * @param {string} title project title
- * @param {MetadataType} type restore point type
- * @returns {Promise<IDBValidKey>} resolves with the new restore point's ID when it is created
- */
-const createRestorePoint = (vm, title, type) => refreshProject(vm).then(() => savePoint(vm, title, type));
+const savePoint = async (vm, title, type) => {
+    const identity = projectIdentity(vm);
+    const db = await openDB();
+    if (identity !== projectIdentity(vm)) return;
+    return writePoint(db, vm, title, type);
+};
+
+const createRestorePoint = async (vm, title, type, onLeaving) => {
+    const identity = projectIdentity(vm);
+    const copy = onLeaving && backupCopy(vm);
+    if (copy) {
+        const id = await savePoint(vm, title, type);
+        if (identity !== projectIdentity(vm)) return id;
+        onLeaving(id);
+        if (copy === 'current') return id;
+    }
+    await refreshProject(vm);
+    if (identity !== projectIdentity(vm)) return;
+    return savePoint(vm, title, type);
+};
 
 // Safety copies are retained until the user deletes them. A failed backup must
 // stop the replacement that promised to preserve the current work.
@@ -702,7 +713,8 @@ const loadInPage = (vm, id) => openDB().then(db => new Promise((resolveProject, 
 const loadRestorePoint = async (vm, id) => {
     if (!opensInFrame(vm)) return loadInPage(vm, id);
     const {metadata, projectJSON, assets} = await readRestorePoint(id);
-    if (assets.length !== Object.keys(metadata.assets).length) throw new Error('A file in this backup is missing.');
+    const missing = Object.keys(metadata.assets).length - assets.length;
+    if (missing) log.warn(`Backup is missing ${missing} asset(s). Trying the remaining storage providers.`);
     const assetData = Object.fromEntries(assets.map(({md5ext, data}) => [md5ext, data]));
     return vm.loadProject(projectJSON, {
         skipGitImport: true,

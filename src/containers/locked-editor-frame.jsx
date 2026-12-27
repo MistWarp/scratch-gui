@@ -287,13 +287,16 @@ const LockedEditorFrame = props => {
     const canLock = canLockEditor() && withheld.length > 0 && isShowingProject && !isPlayerOnly && !busy && !held;
     const isWaitingForDrafts = canLock && !isLocked && drafts > 0;
     const wantsLock = canLock && !isWaitingForDrafts;
-    const [name, setName] = useState(() => (direct ? nameWithSettings(readSharedSettings(local)) : ''));
+    const [legacyName, setLegacyName] = useState('');
+    const initialSettings = useMemo(() => (direct ? readSharedSettings(local) : null), [direct, generation]);
+    const name = direct ? nameWithSettings(initialSettings) : legacyName;
     const sentOptions = useRef(options);
+    const openedGeneration = useRef(null);
     const sentExtensions = useRef([]);
 
     useEffect(() => {
-        if (direct) prepareEditorCache(locale);
-    }, [direct, locale]);
+        if (direct && phase === 'open') prepareEditorCache(locale);
+    }, [direct, locale, phase]);
 
     useEffect(() => {
         if (direct ? phase !== 'starting' : (!wantsLock || isLocked)) return;
@@ -302,8 +305,8 @@ const LockedEditorFrame = props => {
                 if (open.id !== LIVE_WINDOW) open.close();
             }
         }
-        const settings = readSharedSettings(local);
-        setName(nameWithSettings(settings));
+        const settings = initialSettings || readSharedSettings(local);
+        if (!direct) setLegacyName(nameWithSettings(settings));
         sentOptions.current = options;
         sentExtensions.current = withheld;
         editor.start({
@@ -362,11 +365,25 @@ const LockedEditorFrame = props => {
     }, [editor, phase, addonSettingsVersion, locale, settingsOpen, theme]);
 
     useEffect(() => {
-        if (phase !== 'open' || sentOptions.current === options) return;
-        const changes = Object.entries(options).filter(([key, value]) => sentOptions.current[key] !== value);
+        if (phase !== 'open') return;
+        const before = sentOptions.current;
         sentOptions.current = options;
-        if (changes.length) editor.run('options', Object.fromEntries(changes));
-    }, [editor, options, phase]);
+        if (direct && openedGeneration.current !== generation) {
+            openedGeneration.current = generation;
+            return;
+        }
+        const changes = {};
+        for (const [key, value] of Object.entries(options)) {
+            if (before[key] === value) continue;
+            if (key === 'compilerOptions' || key === 'runtimeOptions') {
+                const changed = Object.entries(value).filter(([option, item]) => before[key]?.[option] !== item);
+                if (changed.length) changes[key] = Object.fromEntries(changed);
+            } else {
+                changes[key] = value;
+            }
+        }
+        if (Object.keys(changes).length) editor.run('options', changes);
+    }, [direct, editor, generation, options, phase]);
 
     useEffect(() => {
         const {runtime} = vm;
@@ -406,10 +423,10 @@ const LockedEditorFrame = props => {
     }, [direct, editor, isPlayerOnly, vm]);
 
     const handleReopen = useCallback(() => {
-        setName(nameWithSettings(readSharedSettings(local)));
+        if (!direct) setLegacyName(nameWithSettings(readSharedSettings(local)));
         sentExtensions.current = withheld;
         editor.reopen(asHandover(withheld));
-    }, [editor, withheld]);
+    }, [direct, editor, withheld]);
 
     if (isWaitingForDrafts) {
         return (

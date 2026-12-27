@@ -108,6 +108,7 @@ class CollabService extends Emitter {
         this._skipped = new Set();
         this._baseAssets = new Map();
         this._frameBase = null;
+        this._creatingFrame = null;
         this._frameReady = false;
         this._frameFiles = {ids: new Set(), size: 0};
         this._loads = Promise.resolve();
@@ -152,13 +153,18 @@ class CollabService extends Emitter {
         let create;
         if (isHost) {
             if (!opensInFrame(this.vm)) await this._leaveLockedEditor();
+            const frame = opensInFrame(this.vm) && lockedEditor(this.vm);
+            const generation = frame && frame.getState().generation;
             const captured = await this._readProject();
-            if (this.roomId !== roomId) {
+            if (this.roomId !== roomId || (frame && frame.getState().generation !== generation)) {
                 this._returnToLockedEditor();
                 throw cancelledError();
             }
             const {base, assets} = captured;
-            if (opensInFrame(this.vm)) this._frameBase = base;
+            if (frame) {
+                this._frameBase = base;
+                this._creatingFrame = generation;
+            }
             this._baseAssets = assets;
             create = {base, privacy, inviteRole: options.inviteRole || 'watch'};
         }
@@ -240,8 +246,8 @@ class CollabService extends Emitter {
         if (this._frameReady && this._admitted && !this._relay) lockedEditor(this.vm).run('joinLive');
     }
 
-    _resumeBridge () {
-        if (this._bridge) this._bridge.resume();
+    _resumeBridge (captured) {
+        if (this._bridge) this._bridge.resume(captured);
         else {
             this._frameReady = true;
             this._joinFrame();
@@ -270,8 +276,8 @@ class CollabService extends Emitter {
             this._teardown();
             this.emit('disconnected', {isQuiet: true});
         });
-        adoptBase(vm, project, null);
-        this._resumeBridge();
+        if (!project.captured) adoptBase(vm, project, null);
+        this._resumeBridge(project.captured);
         this.isConnected = true;
         this.emit('connected-to-host');
         this._frameRoomChanged();
@@ -335,10 +341,16 @@ class CollabService extends Emitter {
                     const isShared = await this._shared();
                     if (join !== joins) throw new Error('This editor closed');
                     if (!isShared) return null;
+                    if (this._creatingFrame !== null && this._creatingFrame !== editor().getState().generation) {
+                        this.disconnect();
+                        return null;
+                    }
                     relay = this._createRelay(link);
                     this._relay = relay;
                     editor().setMirrored(true);
-                    return relay.project;
+                    const captured = this._creatingFrame === null ? null : this._frameBase?.snapshot;
+                    this._creatingFrame = null;
+                    return captured ? {...relay.project, captured} : relay.project;
                 }
             },
             onDisconnect: () => {
@@ -626,7 +638,10 @@ class CollabService extends Emitter {
         this.emit('project-sync-download-complete');
         this.emit('project-sync-apply-start');
         this._baseAssets = files;
-        if (opensInFrame(vm)) this._frameBase = base;
+        if (opensInFrame(vm)) {
+            this._frameBase = base;
+            this._creatingFrame = null;
+        }
         const editing = vm.editingTarget ? vm.editingTarget.id : null;
         const session = this._session;
         const input = await zipBase(vm, base, files);
@@ -702,6 +717,7 @@ class CollabService extends Emitter {
                             if (this._session === session) {
                                 this._baseAssets = assets;
                                 this._frameBase = base;
+                                this._creatingFrame = lockedEditor(this.vm).getState().generation;
                                 session.replaceProject(base);
                             }
                         } catch (error) {

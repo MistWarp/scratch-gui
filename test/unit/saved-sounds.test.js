@@ -2,6 +2,7 @@ import JSZip from '@turbowarp/jszip';
 import {
     compressProjectSounds, compressSb3Sounds, getSavedProjectFiles, makePortable, makeSoundPortable, recallSounds
 } from '../../src/lib/saved-sounds.js';
+import {lockedEditor} from '../../src/lib/locked-editor.js';
 import {createHistorySounds} from '../../src/lib/git/history-sounds.js';
 import {encodeOggOpus, opusToWav} from '../../src/modules/sound-compression';
 import {encodeWav} from '../helpers/wav';
@@ -78,6 +79,19 @@ const loadLibrary = () => Promise.resolve({
     createDecoder: () => Promise.resolve({decodeFloat: () => new Float32Array(960), free: () => null})
 });
 const makeOpus = sourceId => encodeOggOpus({channels: 1, frames: 960, read: () => null}, sourceId, loadLibrary);
+
+test('an isolated project remembers compressed files without a stage in the outer VM', async () => {
+    const vm = {addLoadProjectInterceptor: jest.fn(), runtime: {}};
+    const editor = lockedEditor(vm);
+    editor.isolate();
+    const files = makeFiles();
+    editor.files = () => files;
+    const opus = await makeOpus('a'.repeat(32));
+    await recallSounds(vm, () => Promise.resolve({opus}));
+    expect(Object.values(getSavedProjectFiles(vm))).toContainEqual(opus);
+    await compressProjectSounds(vm, files, askServer);
+    expect(mockCompressWav).not.toHaveBeenCalled();
+});
 
 describe('sounds that the project history already holds', () => {
     let dir;

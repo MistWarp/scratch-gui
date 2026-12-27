@@ -89,11 +89,13 @@ export interface LockedEditorHost {
     onRefreshed: (listener: () => void) => () => void;
     onUnreadable: (ask: AskAboutOldCopy) => () => void;
     settle: () => Promise<void>;
+    projectIdentity: () => object;
     originalFile: () => ArrayBuffer | null;
     restoreOriginal: () => (() => Promise<unknown>) | null;
     pause: () => () => void;
     keepSizeAnswer: () => () => void;
     hasCopy: () => boolean;
+    hasLatestCopy: () => boolean;
     files: () => ProjectFiles | null;
     picture: () => string | null;
     release: () => Promise<() => void>;
@@ -118,6 +120,8 @@ const COLLECT_TIMEOUT = 30000;
 const OPEN_TIMEOUT = 300000;
 const AFTER_LOAD_TIMEOUT = 3000;
 const COPY_GAP = 1400;
+const MAX_COPY_GAP = 30000;
+const COPY_INTERVAL_MULTIPLIER = 20;
 const COMMAND_GAP = 500;
 const MOST_ROTUR_REQUESTS = 16;
 
@@ -141,8 +145,10 @@ export const createLockedEditorHost = ({
     let pageLoaded = false;
     let finishOpening: ((error?: Error) => void) | null = null;
     let openingTimer: ReturnType<typeof setTimeout> | undefined;
+    let nextCopyAt = 0;
     let copyTimer: ReturnType<typeof setTimeout> | undefined;
     let needsMetadata = false;
+    let initialMetadata: string | null = null;
     let original: ArrayBuffer | null = null;
     let resources: FrameResources | undefined;
     let handover: Handover | null = null;
@@ -165,6 +171,8 @@ export const createLockedEditorHost = ({
     let lastApprovedLoad = 0;
     let requests = 0;
     let lastCollected = 0;
+    let editRevision = 0;
+    let copiedRevision = -1;
     let roturRequests = 0;
     let lastCommand = -Infinity;
     const oldCopyAccepted = new Set<number>();
@@ -197,6 +205,8 @@ export const createLockedEditorHost = ({
 
     const clearProject = () => {
         disconnect();
+        initialMetadata = null;
+        nextCopyAt = 0;
         original = null;
         resources = void 0;
         handover = null;
@@ -267,14 +277,20 @@ export const createLockedEditorHost = ({
         case 'progress':
             if (state.direct && state.phase === 'starting') watchOpening();
             return;
+        case 'metadata':
+            if (needsMetadata && project && state.phase === 'starting' && initialMetadata === null) {
+                initialMetadata = message.meta;
+            }
+            return;
         case 'opened':
             if (state.phase !== 'starting' || (state.direct && !project)) return;
             if (!hasJoined) isMirrored = false;
             if (state.direct) {
                 project = null;
                 clearTimeout(openingTimer);
-                if (needsMetadata && onProjectInfo) onProjectInfo(readProjectInfo(message.info));
+                if (needsMetadata && onProjectInfo) onProjectInfo(readProjectInfo(message.info, initialMetadata));
                 needsMetadata = false;
+                initialMetadata = null;
             }
             update({phase: 'open'});
             finishOpening?.();
@@ -284,7 +300,10 @@ export const createLockedEditorHost = ({
             return;
         case 'changed':
             if (state.phase !== 'open') return;
-            if (state.direct) scheduleCopy();
+            if (state.direct) {
+                editRevision++;
+                scheduleCopy();
+            }
             if (pauses > 0) changedWhilePaused = true;
             else vm.runtime.emitProjectChanged();
             return;
@@ -470,6 +489,8 @@ export const createLockedEditorHost = ({
     const collect = async (generation: number, live = false) => {
         clearTimeout(copyTimer);
         copyTimer = undefined;
+        const started = Date.now();
+        const revision = editRevision;
         const id = ++requests;
         const have = known;
         const answer = await new Promise<Parameters<Waiting['resolve']>[0]>((resolve, reject) => {
@@ -488,11 +509,15 @@ export const createLockedEditorHost = ({
         if (state.generation !== generation || state.phase !== 'open') throw notResponding();
         const files = acceptProject(answer, have, md5);
         rememberCopy(id, files, answer.picture);
+        if (state.direct && lastCollected === id) {
+            copiedRevision = revision;
+            nextCopyAt = copiedAt + Math.min(MAX_COPY_GAP, (copiedAt - started) * COPY_INTERVAL_MULTIPLIER);
+        }
         return {files, snapshot: answer.snapshot};
     };
 
     function scheduleCopy () {
-        if (copyTimer) return;
+        clearTimeout(copyTimer);
         const {generation} = state;
         copyTimer = setTimeout(() => {
             copyTimer = undefined;
@@ -502,7 +527,7 @@ export const createLockedEditorHost = ({
                 return;
             }
             void collect(generation).catch(() => undefined);
-        }, COPY_GAP);
+        }, Math.max(COPY_GAP, nextCopyAt - Date.now()));
     }
 
     const captureSession = async () => {
@@ -782,6 +807,7 @@ export const createLockedEditorHost = ({
         },
         refresh,
         captureSession,
+        projectIdentity: () => opened,
         originalFile: () => original,
         restoreOriginal,
         onRefreshed: listener => {
@@ -805,6 +831,7 @@ export const createLockedEditorHost = ({
             };
         },
         hasCopy: () => Boolean(collected),
+        hasLatestCopy: () => Boolean(collected) && copiedRevision === editRevision,
         files: () => {
             if (state.direct && !collected) throw notResponding();
             return collected;

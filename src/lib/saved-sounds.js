@@ -4,15 +4,15 @@ import {
     withCompressedSounds
 } from '../modules/sound-compression';
 import log from './utils/log.js';
-import {projectAssets, projectFiles} from './locked-editor.js';
+import {projectAssets, projectFiles, projectIdentity} from './locked-editor.js';
 
 const compressedByProject = new WeakMap();
 
 const compressedSoundsOf = vm => {
-    const stage = vm.runtime?.getTargetForStage?.();
-    if (!stage) return new Map();
-    if (!compressedByProject.has(stage)) compressedByProject.set(stage, new Map());
-    return compressedByProject.get(stage);
+    const identity = projectIdentity(vm);
+    if (!identity) return new Map();
+    if (!compressedByProject.has(identity)) compressedByProject.set(identity, new Map());
+    return compressedByProject.get(identity);
 };
 
 const recallSounds = async (vm, findInHistory) => {

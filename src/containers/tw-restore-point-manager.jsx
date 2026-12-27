@@ -1,3 +1,4 @@
+import {projectIdentity} from '../lib/locked-editor.js';
 import {withProjectReplacement} from '../lib/project-replacement.js';
 import {hasUnappliedCode} from '../lib/code-mode/text-store.js';
 import {detachWorkspace, withForeignProject} from '../lib/workspace-state.js';
@@ -464,17 +465,23 @@ export class TWRestorePointManager extends React.Component {
         }
 
         if (manual) this.props.onStartCreatingRestorePoint();
-        let createdId;
+        const remember = (id, identity, title) => {
+            if (typeof id === 'undefined' || !this.props.projectChanged ||
+                projectIdentity(this.props.vm) !== identity) return;
+            rememberUnsavedBackup({id, title, created: Date.now()});
+            if (this.leaving) touchUnsavedBackup(true);
+        };
         this.createPromise = Promise.all([
             // Serialising the project blocks the page. Manual backups wait a little so the UI can
             // update first; automatic ones wait until the project stops running and the page is idle.
             (manual ? sleep(SAVE_DELAY) : waitForQuietMoment(this.props.vm, {immediate}))
-                .then(() => {
+                .then(async () => {
                     this.changedSinceBackup = false;
-                    return RestorePointAPI.createRestorePoint(this.props.vm, this.props.projectTitle, type);
-                })
-                .then(id => {
-                    createdId = id;
+                    const {vm, projectTitle} = this.props;
+                    const identity = projectIdentity(vm);
+                    const onLeaving = immediate ? id => remember(id, identity, projectTitle) : null;
+                    const id = await RestorePointAPI.createRestorePoint(vm, projectTitle, type, onLeaving);
+                    remember(id, identity, projectTitle);
                     return RestorePointAPI.removeExtraneousRestorePoints();
                 }),
 
@@ -489,10 +496,6 @@ export class TWRestorePointManager extends React.Component {
                     this.hasAutomaticBackup = true;
                 }
                 this.automaticFailureShown = false;
-                if (this.props.projectChanged && typeof createdId !== 'undefined') {
-                    rememberUnsavedBackup({id: createdId, title: this.props.projectTitle, created: Date.now()});
-                    if (this.leaving) touchUnsavedBackup(true);
-                }
                 if (this.props.isModalVisible) {
                     this.refreshState();
                 }

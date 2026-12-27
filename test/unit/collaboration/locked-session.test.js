@@ -157,6 +157,48 @@ test('a single loaded editor hosts a room while the signed-in page stays empty',
     expect(frame.vm.editingTarget.blocks.getBlock('from-other-person')).toBeTruthy();
 });
 
+test('switching projects during capture does not attach the new one to the old room', async () => {
+    const page = editor();
+    const {frame, control} = directEditor(page);
+    const captured = control.captureSession.getMockImplementation();
+    control.captureSession.mockImplementationOnce(async () => {
+        const before = await captured();
+        const state = control.getState();
+        control.getState = () => ({...state, generation: state.generation + 1});
+        return before;
+    });
+    await expect(page.service.connectToRoom('test', 'host', true, 'public')).rejects.toMatchObject({cancelled: true});
+    expect(frame.service.isConnected).toBe(false);
+    expect(control.run).not.toHaveBeenCalledWith('joinLive');
+});
+
+test('the host keeps blocks, sprites and variable values edited while a new room is connecting', async () => {
+    const page = editor();
+    const {frame, control} = directEditor(page);
+    const captured = control.captureSession.getMockImplementation();
+    const bytes = await frame.vm.exportSprite(frame.vm.editingTarget.id, 'arraybuffer');
+    const first = frame.vm.editingTarget;
+    const stage = frame.vm.runtime.getTargetForStage();
+    stage.createVariable('speed', 'speed', '', false);
+    control.captureSession.mockImplementationOnce(async () => {
+        const before = await captured();
+        addBlock(frame.vm, 'edited-while-connecting');
+        frame.vm.setVariableValue(stage.id, 'speed', 7);
+        await frame.vm.renameSprite(first.id, 'Still here');
+        await frame.vm.addSprite(bytes);
+        return before;
+    });
+    await page.service.connectToRoom('test', 'host', true, 'public');
+    await until(() => page.service.getInviteLink() && frame.service.isConnected);
+    const friend = await join(page);
+    await until(() => friend.vm.runtime.targets.length === 3);
+    expect(frame.vm.runtime.getTargetById(first.id).blocks.getBlock('edited-while-connecting')).toBeTruthy();
+    expect(friend.vm.runtime.getTargetById(first.id).getName()).toBe('Still here');
+    expect(friend.vm.runtime.getTargetForStage().variables.speed.value).toBe(7);
+    expect(friend.vm.runtime.getTargetById(first.id).blocks.getBlock('edited-while-connecting')).toBeTruthy();
+    await same(frame, friend);
+});
+
 test('a single loaded editor joins the room through the page without waiting on itself', async () => {
     const owner = await host();
     const page = editor();

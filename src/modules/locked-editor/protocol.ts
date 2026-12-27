@@ -90,6 +90,7 @@ export const GAME_METHODS: readonly string[] = [
 ];
 
 export type GuestMessage = {type: 'opened'; info?: string} |
+    {type: 'metadata'; meta: string} |
     {type: 'failed'; message: string} |
     {type: 'progress'} |
     {type: 'changed'} |
@@ -190,6 +191,8 @@ export const readGuestMessage = (data: unknown): GuestMessage | null => {
     switch (data.type) {
     case 'opened':
         return typeof data.info === 'string' ? {type: 'opened', info: data.info} : {type: 'opened'};
+    case 'metadata':
+        return typeof data.meta === 'string' && data.meta.length <= 65536 ? {type: 'metadata', meta: data.meta} : null;
     case 'progress':
     case 'changed':
     case 'pressed':

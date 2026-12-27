@@ -20,6 +20,7 @@ export interface RelayRoom {
 }
 
 export interface RelayProject {
+    captured?: ProjectSnapshot;
     room: RelayRoom;
     snapshot: ProjectSnapshot;
     targets: BaseTarget[];

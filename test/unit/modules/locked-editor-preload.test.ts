@@ -1,7 +1,7 @@
 import {afterEach, beforeEach, describe, expect, jest, test} from '@jest/globals';
 
 import {
-    FRAME_FEATURES, editorParameters, nameWithSettings, preloadEditor, prepareNextEditor, takePreload
+    FRAME_FEATURES, editorParameters, nameWithSettings, preloadEditor, preloadOnStartup, prepareNextEditor, takePreload
 } from '../../../src/modules/locked-editor';
 import {LOCKED_SANDBOX} from '../../../src/modules/player-frame';
 import {local} from '../../../src/modules/storage';
@@ -22,6 +22,25 @@ describe('preparing an isolated editor', () => {
         page.history.replaceState({}, '', '/');
         local.remove('tw:theme');
         local.remove('mw:unrelated');
+        local.remove('mw:classroom-student');
+        Reflect.deleteProperty(page, 'EditorPreload');
+    });
+
+    test('avoids a speculative editor for desktop and class sessions', () => {
+        local.writeString('mw:classroom-student', '1');
+        preloadOnStartup();
+        expect(frames()).toHaveLength(0);
+        local.remove('mw:classroom-student');
+        page.history.replaceState({}, '', '/editor?classroom=student');
+        preloadOnStartup();
+        expect(frames()).toHaveLength(0);
+        page.history.replaceState({}, '', '/editor');
+        Object.defineProperty(page, 'EditorPreload', {configurable: true, value: {}});
+        preloadOnStartup();
+        expect(frames()).toHaveLength(0);
+        Reflect.deleteProperty(page, 'EditorPreload');
+        preloadOnStartup();
+        expect(frames()).toHaveLength(1);
     });
 
     test('a cached editor reads only runtime settings from its fragment', () => {

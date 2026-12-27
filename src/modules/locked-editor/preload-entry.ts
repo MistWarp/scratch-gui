@@ -1,3 +1,3 @@
-import {isolateProjects, preloadEditor} from './preload';
+import {preloadOnStartup} from './preload';
 
-if (isolateProjects()) preloadEditor();
+preloadOnStartup();
