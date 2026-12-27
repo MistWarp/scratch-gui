@@ -235,22 +235,23 @@ const ORPHAN_GRACE_MS = 60 * 1000;
 const hasLocks = () => typeof navigator !== 'undefined' && Boolean(navigator.locks);
 
 const claimWorkspace = name => new Promise(resolve => {
-    if (!hasLocks()) return resolve(false);
+    if (!hasLocks()) return resolve(null);
     navigator.locks.request(`${WORKSPACE_LOCK}${name}`, {ifAvailable: true}, lock => {
-        if (lock) {
-            if (!local.remove(`${ORPHAN_KEY}${name}`)) {
-                console.warn('Could not clear orphan mark for project history');
-            }
+        if (!lock) return resolve(null);
+        if (!local.remove(`${ORPHAN_KEY}${name}`)) {
+            console.warn('Could not clear orphan mark for project history');
         }
-        resolve(Boolean(lock));
-        return lock && new Promise(() => {});
-    }).catch(() => resolve(false));
+        return new Promise(release => resolve(release));
+    }).catch(() => resolve(null));
 });
+
+const workspaceName = () => `${FS_NAME}-${Date.now()}-${Math.random().toString(36)
+    .slice(2)}`;
 
 const readStoredWorkspace = () => session.readString(WORKSPACE_SESSION_KEY) || FS_NAME;
 
 const storedWorkspace = readStoredWorkspace();
-const storedWorkspaceClaim = storedWorkspace === FS_NAME ? Promise.resolve(false) : claimWorkspace(storedWorkspace);
+const storedWorkspaceClaim = storedWorkspace === FS_NAME ? Promise.resolve(null) : claimWorkspace(storedWorkspace);
 
 const deleteDatabase = name => new Promise(resolve => {
     const request = indexedDB.deleteDatabase(name);
@@ -322,7 +323,28 @@ const repairHistory = async (raw, dir) => {
 
 const reportRepair = error => console.warn('Could not check the project history', error);
 
-const getFs = () => {
+const startEmptyWorkspace = async releasePrevious => {
+    if (!hasLocks() || typeof indexedDB === 'undefined' || !indexedDB.databases) return null;
+    const name = workspaceName();
+    const release = await claimWorkspace(name);
+    if (!release) return null;
+    try {
+        const raw = new LightningFS(name, {defer: true}).promises;
+        await raw.stat('/');
+        if (session.writeString(WORKSPACE_SESSION_KEY, name)) {
+            if (releasePrevious) releasePrevious();
+            deleteOrphanWorkspaces(name).catch(() => {});
+            return raw;
+        }
+    } catch (error) {
+        release();
+        throw error;
+    }
+    release();
+    return null;
+};
+
+const getFs = ({startEmpty = false} = {}) => {
     if (!fsSingleton) {
         // Each page owns a separate database, held by a Web Lock while the page is open.
         // A reload reclaims its own database. A duplicated tab inherits sessionStorage
@@ -331,8 +353,11 @@ const getFs = () => {
         const ready = (async () => {
             const previousName = storedWorkspace;
             const reused = await storedWorkspaceClaim;
-            const name = reused ? previousName : `${FS_NAME}-${Date.now()}-${Math.random().toString(36)
-                .slice(2)}`;
+            if (startEmpty) {
+                const fresh = await startEmptyWorkspace(reused);
+                if (fresh) return fresh;
+            }
+            const name = reused ? previousName : workspaceName();
             if (!reused) await claimWorkspace(name);
             // Without defer, LightningFS starts an unawaited operation from its constructor,
             // so storage that will not open reports an unhandled rejection. Deferred, the
@@ -1154,8 +1179,8 @@ const commitProject = async ({
     }
 };
 
-const deleteRepo = async () => {
-    const fs = getFs();
+const deleteRepo = async ({startEmpty = false} = {}) => {
+    const fs = getFs({startEmpty});
     const pfs = fs.promises;
     let found;
     try {

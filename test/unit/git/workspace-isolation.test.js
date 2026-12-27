@@ -149,6 +149,109 @@ const openWorkspace = async () => {
     return sessionStorage.getItem('mw:git-workspace');
 };
 
+test('starting empty skips old history and makes the previous workspace eligible for cleanup', async () => {
+    sessionStorage.clear();
+    localStorage.clear();
+    installBrowserApis();
+    const previous = openPage();
+    const first = previous.getFs().promises;
+    await previous.ensureParentDir(first, '/repo/.git/HEAD');
+    await first.writeFile('/repo/.git/HEAD', 'previous');
+    await flush();
+    const oldName = sessionStorage.getItem('mw:git-workspace');
+    closeAllPages();
+    const next = openPage();
+    const read = jest.fn();
+    mockOverrides = {readFile: read};
+    await next.deleteRepo({startEmpty: true});
+    const newName = sessionStorage.getItem('mw:git-workspace');
+    expect(newName).not.toBe(oldName);
+    expect(heldLocks.has(`mw:git-workspace:${newName}`)).toBe(true);
+    expect(heldLocks.has(`mw:git-workspace:${oldName}`)).toBe(false);
+    expect(read).not.toHaveBeenCalled();
+    expect(await next.repoExists()).toBe(false);
+    await flush();
+    expect(localStorage.getItem(`mw:git-orphan:${oldName}`)).not.toBeNull();
+    expect(await first.readFile('/repo/.git/HEAD', 'utf8')).toBe('previous');
+});
+
+test('a duplicated tab starting empty never releases or deletes the first tab’s workspace', async () => {
+    sessionStorage.clear();
+    localStorage.clear();
+    installBrowserApis();
+    const first = openPage();
+    const pfs = first.getFs().promises;
+    await first.ensureParentDir(pfs, '/repo/.git/HEAD');
+    await pfs.writeFile('/repo/.git/HEAD', 'still in use');
+    const oldName = sessionStorage.getItem('mw:git-workspace');
+    const duplicate = openPage();
+    await duplicate.deleteRepo({startEmpty: true});
+    await flush();
+    expect(sessionStorage.getItem('mw:git-workspace')).not.toBe(oldName);
+    expect(heldLocks.has(`mw:git-workspace:${oldName}`)).toBe(true);
+    expect(localStorage.getItem(`mw:git-orphan:${oldName}`)).toBeNull();
+    expect(deletedDatabases).not.toContain(oldName);
+    expect(await pfs.readFile('/repo/.git/HEAD', 'utf8')).toBe('still in use');
+    expect(await duplicate.repoExists()).toBe(false);
+});
+
+test('a page already using its history keeps a single filesystem when the project is replaced', async () => {
+    sessionStorage.clear();
+    installBrowserApis();
+    const page = openPage();
+    const fs = page.getFs();
+    await page.ensureParentDir(fs.promises, '/repo/.git/HEAD');
+    const name = sessionStorage.getItem('mw:git-workspace');
+    await page.deleteRepo({startEmpty: true});
+    expect(page.getFs()).toBe(fs);
+    expect(sessionStorage.getItem('mw:git-workspace')).toBe(name);
+    expect(await page.repoExists()).toBe(false);
+});
+
+test('starting empty without database enumeration uses the page’s existing workspace', async () => {
+    sessionStorage.clear();
+    installBrowserApis();
+    const name = await openWorkspace();
+    closeAllPages();
+    delete indexedDB.databases;
+    const reload = openPage();
+    await reload.deleteRepo({startEmpty: true});
+    expect(sessionStorage.getItem('mw:git-workspace')).toBe(name);
+    expect([...heldLocks]).toEqual([`mw:git-workspace:${name}`]);
+    expect(deletedDatabases).toEqual([]);
+});
+
+test('without Web Locks starting empty leaves any other copy alone', async () => {
+    sessionStorage.clear();
+    const other = openPage();
+    const pfs = other.getFs().promises;
+    await other.ensureParentDir(pfs, '/repo/.git/HEAD');
+    await pfs.writeFile('/repo/.git/HEAD', 'original');
+    const duplicate = openPage();
+    await duplicate.deleteRepo({startEmpty: true});
+    expect(await duplicate.repoExists()).toBe(false);
+    expect(await pfs.readFile('/repo/.git/HEAD', 'utf8')).toBe('original');
+    expect(deletedDatabases).toEqual([]);
+});
+
+test('failed storage keeps the previous workspace selected and locked', async () => {
+    sessionStorage.clear();
+    installBrowserApis();
+    const previous = await openWorkspace();
+    closeAllPages();
+    mockOverrides = {stat: () => Promise.reject(new Error('Storage refused'))};
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+        const next = openPage();
+        await next.deleteRepo({startEmpty: true});
+        await flush();
+        expect(sessionStorage.getItem('mw:git-workspace')).toBe(previous);
+        expect([...heldLocks]).toEqual([`mw:git-workspace:${previous}`]);
+    } finally {
+        warn.mockRestore();
+    }
+});
+
 test('closed pages leave no databases behind but open pages keep theirs', async () => {
     sessionStorage.clear();
     localStorage.clear();

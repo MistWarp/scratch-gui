@@ -505,6 +505,7 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                             await resourcesForProject(projectAsset) : null;
                         if (fetchGeneration !== this.fetchGeneration) return;
                         if (!projectAsset.historyPrepared) {
+                            const startEmpty = isInitialFetch && !rollback && opensInFrame(this.props.vm);
                             const historyReady = await withHistoryWorkspace(async () => {
                                 if (fetchGeneration !== this.fetchGeneration) return false;
                                 if (projectAsset.platformProject) {
@@ -519,13 +520,13 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                                         }
                                     }
                                     rememberPlatformProject(project, {resetSaveBase: true});
-                                    await deleteRepo();
+                                    await deleteRepo({startEmpty});
                                     projectSession(this.props.vm).historyHydration = null;
                                     setRemoteProjectHistory(project);
                                 } else if (!sourceProvidesHistory) {
                                     rememberPlatformProject(null);
                                     setRemoteProjectHistory(null);
-                                    await deleteRepo();
+                                    await deleteRepo({startEmpty});
                                 }
                                 return fetchGeneration === this.fetchGeneration;
                             });
