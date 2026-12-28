@@ -247,8 +247,6 @@
   "initialise-sprite-position/@settings-select-duplicate-custom": "Position x/y spécifiée",
   "initialise-sprite-position/@settings-select-duplicate-keep": "La/Le même que le sprite original",
   "initialise-sprite-position/@settings-select-duplicate-randomize": "Aléatoire",
-  "blocks2image/@description": "Faites un clic droit sur la zone de code de l'éditeur pour exporter les blocs sous formes d'images SVG / PNG.",
-  "blocks2image/@name": "Enregistrer les blocs en tant qu'image",
   "remove-curved-stage-border/@description": "Enlève les bords arrondis de la scène, vous permettant de voir les coins.",
   "remove-curved-stage-border/@name": "Enlever les bords arrondis de la scène",
   "transparent-orphans/@description": "Ajuste la transparence des blocs dans l'éditeur, avec des options séparées pour les blocs orphelins (ceux sans chapeau en haut de la pile) et les blocs qui sont déplacés.",

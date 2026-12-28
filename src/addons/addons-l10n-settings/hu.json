@@ -222,8 +222,6 @@
   "initialise-sprite-position/@name": "Személyre szabható pozíció az új szereplőknek",
   "initialise-sprite-position/@settings-name-x": "X pozíció",
   "initialise-sprite-position/@settings-name-y": "Y pozíció",
-  "blocks2image/@description": "Jobb kattintás a kódterületre, hogy exportálni lehessen a blokkokat SVG/PNG képekként",
-  "blocks2image/@name": "Blokkokmentése képként",
   "remove-curved-stage-border/@description": "Eltávolítja az íveltségét a színpad széleinek, így láthatóvá téve a sarkokban lévő dolgokat is.",
   "remove-curved-stage-border/@name": "Színpad lekerekített sarkainak eltávolítása",
   "transparent-orphans/@description": "Állítsd be kedvedre az átlátszóságát a blokkoknak a szerkesztőben különféle opciókkal a magányos blokkok részére (akik nem kapcsolódnak kezdeti blokkhoz) és a húzott blokkok részére is.",

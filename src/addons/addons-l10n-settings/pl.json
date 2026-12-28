@@ -210,8 +210,6 @@
   "initialise-sprite-position/@settings-select-duplicate-custom": "Konkretna pozycja x/y",
   "initialise-sprite-position/@settings-select-duplicate-keep": "Taka jak oryginalny duszek",
   "initialise-sprite-position/@settings-select-duplicate-randomize": "Losowa",
-  "blocks2image/@description": "Kliknij prawym klawiszem w edytorze kodu, aby wyeksportować bloki jako obrazy SVG/PNG.",
-  "blocks2image/@name": "Zapisz bloki jako obraz",
   "remove-curved-stage-border/@description": "Usuwa zaokrąglone krawędzie sceny, i pozwala zobaczyć jej rogi.",
   "remove-curved-stage-border/@name": "Usuwa zaokrąglone krawędzie w podglądzie projektu",
   "transparent-orphans/@description": "Dostosuj przezroczystość bloków w edytorze, korzystając z osobnych opcji dla bloków odłączonych (tych bez nagłówka) i bloków przeciąganych.",

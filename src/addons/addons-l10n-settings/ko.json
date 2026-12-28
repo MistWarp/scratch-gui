@@ -222,8 +222,6 @@
   "initialise-sprite-position/@settings-select-duplicate-custom": "정확한 x/y 포지션",
   "initialise-sprite-position/@settings-select-duplicate-keep": "원본 스프라이트와 같게",
   "initialise-sprite-position/@settings-select-duplicate-randomize": "랜덤",
-  "blocks2image/@description": "코드 영역을 우클릭해 블럭을 SVG/PNG 사진으로 내보냅니다.",
-  "blocks2image/@name": "블럭을 이미지로 저장",
   "remove-curved-stage-border/@description": "모서리를 볼 수 있도록 무대 주위의 곡선 테두리를 제거합니다.",
   "remove-curved-stage-border/@name": "무대 테두리 곡선 제거",
   "transparent-orphans/@description": "분리된 블럭(맨 위에 모자 블럭이 없는 블럭) 및 드래그 중인 블럭에 대한 별도의 설정을 사용하여 편집기에서 블럭의 투명도를 조정합니다.",

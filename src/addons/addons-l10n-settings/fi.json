@@ -260,8 +260,6 @@
   "initialise-sprite-position/@settings-select-duplicate-custom": "Tarkka x-/y-sijainti",
   "initialise-sprite-position/@settings-select-duplicate-keep": "Sama kuin alkuperäisellä hahmolla",
   "initialise-sprite-position/@settings-select-duplicate-randomize": "Satunnainen",
-  "blocks2image/@description": "Lataa lohkoja SVG-/PNG-kuvana napauttamalla hiiren kakkospainiketta koodialueella.",
-  "blocks2image/@name": "Tallenna lohkoja kuvana",
   "remove-curved-stage-border/@description": "Poistaa esiintymislavan kaarevat kulmat, jotta näet reunat.",
   "remove-curved-stage-border/@name": "Poista esiintymislavan kaarevat kulmat",
   "transparent-orphans/@description": "Säädä lohkojen läpinäkyvyyttä editorissa erillisillä asetuksilla yksin jätetyille lohkoille (niille, joissa ei ole hattulohkoa yläosassa) ja lohkoille, joita raahataan.",

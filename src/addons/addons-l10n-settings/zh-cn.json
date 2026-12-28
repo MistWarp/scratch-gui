@@ -260,8 +260,6 @@
   "initialise-sprite-position/@settings-select-duplicate-custom": "特定的x/y坐标",
   "initialise-sprite-position/@settings-select-duplicate-keep": "和原角色相同",
   "initialise-sprite-position/@settings-select-duplicate-randomize": "随机",
-  "blocks2image/@description": "右键单击代码区域以将积木导出为 SVG/PNG 图像。",
-  "blocks2image/@name": "保存积木为图像",
   "remove-curved-stage-border/@description": "移除舞台周围的弯曲边框，让您可以看到角落。",
   "remove-curved-stage-border/@name": "移除弯曲的舞台边框",
   "transparent-orphans/@description": "调整编辑器中块的透明度，为孤立块（顶部没有帽子块的那些）和正在拖动的块提供单独的选项。",

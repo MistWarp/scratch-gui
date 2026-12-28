@@ -258,8 +258,6 @@
   "initialise-sprite-position/@settings-select-duplicate-custom": "Specifieke x/y-positie",
   "initialise-sprite-position/@settings-select-duplicate-keep": "Hetzelfde als originele sprite",
   "initialise-sprite-position/@settings-select-duplicate-randomize": "Willekeurig",
-  "blocks2image/@description": "Gebruik de rechtermuisknop in het codegebied om blokken te exporteren als SVG/PNG-afbeeldingen.",
-  "blocks2image/@name": "Blokken opslaan als afbeelding",
   "remove-curved-stage-border/@description": "Verwijdert de ronde rand rond het speelveld zodat je de hoeken beter kunt zien.",
   "remove-curved-stage-border/@name": "Ronde speelveldrand verwijderen",
   "transparent-orphans/@description": "Pas de doorzichtigheid aan voor blokken in de editor, met aparte opties voor losse blokken (blokken zonder gebeurtenis-blokken erboven) en blokken die worden gesleept.",

@@ -258,8 +258,6 @@
   "initialise-sprite-position/@settings-select-duplicate-custom": "指定したX/Y座標",
   "initialise-sprite-position/@settings-select-duplicate-keep": "元スプライトと同じ",
   "initialise-sprite-position/@settings-select-duplicate-randomize": "ランダム",
-  "blocks2image/@description": "コードエリアを右クリックしてブロックをSVG/PNGとして出力する。",
-  "blocks2image/@name": "ブロックを画像に出力",
   "remove-curved-stage-border/@description": "ステージの枠の丸みをなくし、角を見れるようにする。",
   "remove-curved-stage-border/@name": "ステージの枠の丸み除去",
   "transparent-orphans/@description": "エディター内のつながっていないブロックやドラッグ中のブロックの透明度を調整する。",
