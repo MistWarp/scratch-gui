@@ -29,6 +29,8 @@ const makeVM = costumes => {
     };
     const vm = {
         editingTarget: target,
+        on: jest.fn(),
+        removeListener: jest.fn(),
         getCostume: jest.fn(index => {
             const asset = target.getCostumes()[index].asset;
             return asset ? 'data:image/png;base64,' : null;
@@ -83,6 +85,15 @@ describe('PaintEditorWrapper', () => {
         wrapper.update();
         expect(wrapper.find(PaintEditor)).toHaveLength(0);
         expect(vm.getCostume).not.toHaveBeenCalled();
+    });
+
+    test('stops listening for neighboring costumes when the editor closes', () => {
+        const vm = makeVM([makeCostume('a', 1)]);
+        const wrapper = mountWrapper(vm, 0);
+        expect(vm.on).toHaveBeenCalledWith('targetsUpdate', expect.any(Function));
+        const handler = vm.on.mock.calls[0][1];
+        wrapper.unmount();
+        expect(vm.removeListener).toHaveBeenCalledWith('targetsUpdate', handler);
     });
 
     test('clamps the selected costume to the last one', () => {
