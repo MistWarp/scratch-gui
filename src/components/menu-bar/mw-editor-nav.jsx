@@ -3,21 +3,15 @@ import PropTypes from 'prop-types';
 import React, {useEffect, useState} from 'react';
 import {connect} from 'react-redux';
 import {defineMessages, injectIntl, intlShape} from 'react-intl';
-import {BarChart3, FolderOpen, MessagesSquare} from 'lucide-react';
+import {FolderOpen, MessagesSquare} from 'lucide-react';
 
 import menuBarStyles from './menu-bar.css';
 import notificationStyles from './mw-notifications.css';
 import MwNotifications from './mw-notifications.jsx';
 import {getChatUi, subscribeChatUi, toggleChat} from '../../lib/originchats/chat-ui.js';
 import {getChatConnection, getDirectConnection} from '../../lib/originchats/connection.js';
-import {openProductsModal} from '../../reducers/modals.js';
 
 const messages = defineMessages({
-    analytics: {
-        defaultMessage: 'Project analytics',
-        description: 'Menu bar button that opens the project analytics and management window',
-        id: 'mw.editorNav.analytics'
-    },
     chat: {
         defaultMessage: 'Chat',
         description: 'Menu bar button that opens or closes the community chat pane',
@@ -108,21 +102,12 @@ ChatNavItem.propTypes = {
     intl: intlShape.isRequired
 };
 
-const MwEditorNav = ({intl, isPlatformProject, isPlayerOnly, isStudent, username, onOpenAnalytics}) => {
+const MwEditorNav = ({intl, isStudent, username}) => {
     if (!username || isStudent) {
         return null;
     }
-    // Analytics are for a MistWarp project being edited, not one played or loaded from Scratch.
-    const hasSavedProject = !isPlayerOnly && isPlatformProject;
     return (
         <React.Fragment>
-            {hasSavedProject && (
-                <NavItem
-                    icon={BarChart3}
-                    title={intl.formatMessage(messages.analytics)}
-                    onClick={onOpenAnalytics}
-                />
-            )}
             <ChatNavItem intl={intl} />
             <NavItem
                 title={intl.formatMessage(messages.myStuff)}
@@ -136,10 +121,7 @@ const MwEditorNav = ({intl, isPlatformProject, isPlayerOnly, isStudent, username
 
 MwEditorNav.propTypes = {
     intl: intlShape.isRequired,
-    isPlatformProject: PropTypes.bool,
-    isPlayerOnly: PropTypes.bool,
     isStudent: PropTypes.bool,
-    onOpenAnalytics: PropTypes.func.isRequired,
     username: PropTypes.string
 };
 
@@ -147,10 +129,6 @@ export {MwEditorNav};
 export default injectIntl(connect(
     state => ({
         username: state.scratchGui.rotur.username,
-        isPlayerOnly: state.scratchGui.mode.isPlayerOnly,
         isStudent: Boolean(state.scratchGui.rotur.isStudent)
-    }),
-    dispatch => ({
-        onOpenAnalytics: () => dispatch(openProductsModal())
     })
 )(MwEditorNav));

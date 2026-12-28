@@ -23,7 +23,6 @@ import {
     closeGameItemsModal,
     closeGitModal,
     closeHelpModal,
-    closeProductsModal,
     closeProjectMetadataModal,
     closeRestorePointModal,
     closeSettingsModal,
@@ -58,7 +57,6 @@ const GuiWindows = ({
         TWRestorePointManager,
         ExtensionDevListener,
         TWVariableManager,
-        MWProductsModal,
         MWGameItemsModal,
         MWHelpModal,
         MWProjectThemeModal,
@@ -102,15 +100,6 @@ const GuiWindows = ({
                     onClosePanel={onClosePanel}
                 >
                     <TWVariableManager />
-                </IsolatedPanel>
-            )}
-            {!isPlayerOnly && hasRotur() && (
-                <IsolatedPanel
-                    name="Products"
-                    closeAction={closeProductsModal}
-                    onClosePanel={onClosePanel}
-                >
-                    <MWProductsModal />
                 </IsolatedPanel>
             )}
             {!isPlayerOnly && hasRotur() && (

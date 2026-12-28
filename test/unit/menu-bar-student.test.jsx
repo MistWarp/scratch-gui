@@ -49,8 +49,6 @@ describe('editor menu bar for students', () => {
             intl={intl}
             isStudent
             username="adaokafor~yumrk"
-            isPlatformProject
-            onOpenAnalytics={() => {}}
         />);
         expect(student.find('button')).toHaveLength(0);
         expect(student.find('a')).toHaveLength(0);
@@ -58,36 +56,16 @@ describe('editor menu bar for students', () => {
         student.unmount();
     });
 
-    test('the editor nav keeps chat, my stuff, notifications and analytics for everyone else', () => {
+    test('the editor nav keeps chat, my stuff, and notifications for everyone else', () => {
         const teacher = renderIntl(<MwEditorNav
             intl={intl}
             isStudent={false}
             username="Mist"
-            isPlatformProject
-            onOpenAnalytics={() => {}}
         />);
         expect(teacher.find('[title="Chat"]').hostNodes()).toHaveLength(1);
         expect(teacher.find('a[href="/mystuff"]')).toHaveLength(1);
         expect(teacher.find('#notifications')).toHaveLength(1);
-        expect(teacher.find('[title="Project analytics"]').hostNodes()).toHaveLength(1);
         teacher.unmount();
-    });
-
-    test('analytics only show for a MistWarp project in the editor', () => {
-        const render = props => renderIntl(<MwEditorNav
-            intl={intl}
-            isStudent={false}
-            username="Mist"
-            onOpenAnalytics={() => {}}
-            {...props}
-        />);
-        const scratchProject = render({isPlatformProject: false});
-        expect(scratchProject.find('[title="Project analytics"]').hostNodes()).toHaveLength(0);
-        expect(scratchProject.find('a[href="/mystuff"]')).toHaveLength(1);
-        scratchProject.unmount();
-        const player = render({isPlatformProject: true, isPlayerOnly: true});
-        expect(player.find('[title="Project analytics"]').hostNodes()).toHaveLength(0);
-        player.unmount();
     });
 
     test('the account menu offers a student only Sign out', () => {

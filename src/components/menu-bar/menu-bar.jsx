@@ -90,7 +90,6 @@ import {
     openExtensionManagerModal,
     openExtensionLibrary,
     openVariableManagerModal,
-    openProductsModal,
     openGameItemsModal,
     openSimpleDialog
 } from '../../reducers/modals';
@@ -179,7 +178,7 @@ import {
     GitBranch, FileCog, Bug, Database, Undo, Redo, Handshake, Wrench,
     Download, AppWindow, Computer, Shield, Code, Code2,
     Blocks as BlocksIcon, Menu as MenuIcon, Globe, ExternalLink, Video,
-    ShoppingBag, Backpack, Check, Zap,
+    Backpack, Check, Zap,
     Bookmark, BookmarkPlus, Trash2, FolderOpen, FilePlus2
 } from 'lucide-react';
 import {countAllProblems} from '../../reducers/extension-dev.js';
@@ -554,7 +553,6 @@ class MenuBar extends React.Component {
             'handleClickGitModal',
             'handleClickDebugger',
             'handleClickVariableManager',
-            'handleClickProducts',
             'handleClickGameItems',
             'handleClickMediaRecorder',
             'handleOpenExtensionLibrary',
@@ -944,10 +942,6 @@ class MenuBar extends React.Component {
     handleClickVariableManager () {
         this.props.onClickVariableManager();
         this.props.onRequestCloseTools();
-    }
-    handleClickProducts () {
-        this.props.onClickProducts();
-        this.props.onRequestCloseEdit();
     }
     handleClickGameItems () {
         this.props.onClickGameItems();
@@ -2533,14 +2527,6 @@ class MenuBar extends React.Component {
                                     )}
                                 </MenuSection>
                                 {hasRotur() && !this.props.isPlayerOnly && !isScratchProject && <MenuSection>
-                                    <MenuItem onClick={this.handleClickProducts}>
-                                        <ShoppingBag size={20} />
-                                        <FormattedMessage
-                                            defaultMessage="Products"
-                                            description="Menu bar item to manage project products"
-                                            id="mw.menuBar.products"
-                                        />
-                                    </MenuItem>
                                     <MenuItem onClick={this.handleClickGameItems}>
                                         <Backpack size={20} />
                                         <FormattedMessage
@@ -2791,7 +2777,7 @@ class MenuBar extends React.Component {
                         data-mw-item="mw-editor-nav"
                         className={classNames(styles.menuBarLayoutItem, styles.editorNavSlot)}
                     >
-                        <MwEditorNav isPlatformProject={Boolean(this.state.mistwarpProject)} />
+                        <MwEditorNav />
                     </div>
                     <div
                         data-mw-item="rotur-account"
@@ -2879,7 +2865,6 @@ MenuBar.propTypes = {
     onClickPackager: PropTypes.func,
     onClickRestorePoints: PropTypes.func,
     onClickProjectMetadata: PropTypes.func,
-    onClickProducts: PropTypes.func,
     onClickGameItems: PropTypes.func,
     onClickVariableManager: PropTypes.func,
     onClickAddRestorePoint: PropTypes.func,
@@ -3011,7 +2996,6 @@ const mapDispatchToProps = dispatch => ({
     onRequestCloseAbout: () => dispatch(closeAboutMenu()),
     onClickRestorePoints: () => dispatch(openRestorePointModal()),
     onClickProjectMetadata: () => dispatch(openProjectMetadataModal()),
-    onClickProducts: () => dispatch(openProductsModal()),
     onClickGameItems: () => dispatch(openGameItemsModal()),
     onClickVariableManager: () => dispatch(openVariableManagerModal()),
     onClickExtensionManager: () => dispatch(openExtensionManagerModal()),

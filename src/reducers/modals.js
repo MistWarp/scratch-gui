@@ -29,7 +29,6 @@ const MODAL_ROTUR_LOGIN = 'roturLoginModal';
 const MODAL_PROJECT_METADATA = 'projectMetadataModal';
 const MODAL_HELP = 'helpModal';
 const MODAL_VARIABLE_MANAGER = 'variableManagerModal';
-const MODAL_PRODUCTS = 'productsModal';
 const MODAL_GAME_ITEMS = 'gameItemsModal';
 
 const initialState = {
@@ -58,7 +57,6 @@ const initialState = {
     [MODAL_PROJECT_METADATA]: false,
     [MODAL_HELP]: false,
     [MODAL_VARIABLE_MANAGER]: false,
-    [MODAL_PRODUCTS]: false,
     [MODAL_GAME_ITEMS]: false,
     projectMetadataView: 'project',
     helpEntry: null
@@ -202,12 +200,6 @@ const openVariableManagerModal = function () {
 const closeVariableManagerModal = function () {
     return closeModal(MODAL_VARIABLE_MANAGER);
 };
-const openProductsModal = function () {
-    return openModal(MODAL_PRODUCTS);
-};
-const closeProductsModal = function () {
-    return closeModal(MODAL_PRODUCTS);
-};
 const openGameItemsModal = function () {
     return openModal(MODAL_GAME_ITEMS);
 };
@@ -315,8 +307,6 @@ export {
     closeHelpModal,
     openVariableManagerModal,
     closeVariableManagerModal,
-    openProductsModal,
-    closeProductsModal,
     openGameItemsModal,
     closeGameItemsModal,
     openSimpleDialog,

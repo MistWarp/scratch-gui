@@ -18,7 +18,6 @@ import TWVariableManager from '../../containers/tw-variable-manager.jsx';
 import ExtensionDevListener from '../../containers/extension-dev-listener.jsx';
 import MWHelpModal from '../../containers/mw-help-modal.jsx';
 import MWProjectThemeModal from '../../containers/mw-project-theme-modal.jsx';
-import MWProductsModal from '../../containers/mw-products-modal.jsx';
 import MWGameItemsModal from '../../containers/mw-game-items-modal.jsx';
 import {loadFonts} from 'scratch-render-fonts';
 import {laterComponent, preloadLater, retryableLazy} from '../../lib/lazy-with-retry.js';
@@ -78,7 +77,6 @@ const components = {
     ExtensionDevListener,
     MWHelpModal,
     MWProjectThemeModal,
-    MWProductsModal,
     MWGameItemsModal,
     ExtensionLibrary,
     RecordModal,
