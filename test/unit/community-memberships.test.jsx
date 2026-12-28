@@ -79,7 +79,7 @@ test('shows actual plan entitlements and keeps checkout on Rotur without marking
         expect(cards.at(2).text()).toContain('Custom project branding');
         expect(cards.at(2).text()).not.toContain('Custom project URLs');
         expect(cards.at(3).text()).toContain('Custom project URLs');
-        expect(wrapper.find('a[href="https://rotur.dev/premium"]')).toHaveLength(5);
+        expect(wrapper.find('a[href="https://rotur.dev/membership?source=mistwarp"]')).toHaveLength(5);
         expect(wrapper.text()).not.toContain('Your membership');
         expect(wrapper.find('a[href="https://editor.mistwarp.org/"]').length).toBeGreaterThan(0);
         expect(wrapper.text()).not.toContain('project sales fee');
@@ -113,7 +113,7 @@ test('explains how daily credits pay for Lite using the plan allowances', async 
     expect(copy).toContain('raises your Rotur storage from 1 GB to 5 GB');
     expect(copy).toContain('fewer than 20 credits when it renews, you go back to Free');
     expect(callout.find('a[href="/wallet"]').text()).toBe('Claim daily credits');
-    expect(callout.find('a[href="https://rotur.dev/premium"]').text()).toBe('Get Lite with credits');
+    expect(callout.find('a[href="https://rotur.dev/membership?source=mistwarp"]').text()).toBe('Get Lite with credits');
     const lite = wrapper.find('article').filterWhere(node => node.find('h3').text() === 'Lite');
     expect(lite.find('strong').text()).toBe('20 credits/month');
     expect(lite.find('p').text()).toBe('Free with daily credits, or pay with credits you already have.');

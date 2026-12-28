@@ -4600,22 +4600,32 @@
     "src/community/components/ThemeCard.jsx:36"
   ],
   "Preview thumbnail": [
-    "src/community/components/ThumbnailPicker.jsx:38"
+    "src/community/components/ThumbnailPicker.jsx:80"
   ],
   "Choose another GIF": [
-    "src/community/components/ThumbnailPicker.jsx:39"
+    "src/community/components/ThumbnailPicker.jsx:81"
+  ],
+  "Use first frame": [
+    "src/community/components/ThumbnailPicker.jsx:82",
+    "src/community/components/ThumbnailPicker.jsx:114"
   ],
   "Use thumbnail": [
-    "src/community/components/ThumbnailPicker.jsx:39"
+    "src/community/components/ThumbnailPicker.jsx:82"
   ],
   "Choose a valid GIF up to 1 MB and 960 pixels per side.": [
-    "src/community/components/ThumbnailPicker.jsx:47"
+    "src/community/components/ThumbnailPicker.jsx:90"
   ],
   "Thumbnail preview": [
-    "src/community/components/ThumbnailPicker.jsx:51"
+    "src/community/components/ThumbnailPicker.jsx:94"
   ],
   "GIFs can run up to 5 seconds with Plus or 15 seconds with Pro.": [
-    "src/community/components/ThumbnailPicker.jsx:59"
+    "src/community/components/ThumbnailPicker.jsx:102"
+  ],
+  "You can use the first frame for free.": [
+    "src/community/components/ThumbnailPicker.jsx:103"
+  ],
+  "Animate with Plus": [
+    "src/community/components/ThumbnailPicker.jsx:106"
   ],
   "Date unknown": [
     "src/community/components/TransactionHistory.jsx:76"
@@ -8154,7 +8164,7 @@
     "src/community/pages/ManageProject.jsx:235"
   ],
   "Sign in to manage your projects.": [
-    "src/community/pages/ManageProject.jsx:287"
+    "src/community/pages/ManageProject.jsx:288"
   ],
   "Curators": [
     "src/community/pages/ManageSpace.jsx:38",

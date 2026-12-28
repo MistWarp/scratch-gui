@@ -239,6 +239,7 @@ const ManagedProject = ({id, viewerName, perks}) => {
                 {section === 'overview' ? <OverviewTab perks={perks} project={project} /> : null}
                 {section === 'page' ? (
                     <DetailsTab
+                        viewerName={viewerName}
                         {...fields}
                         perks={perks}
                         onThumbnail={uploadThumbnail}
