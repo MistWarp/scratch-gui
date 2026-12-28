@@ -1,31 +1,28 @@
 /* eslint-disable react/jsx-no-bind */
 import PropTypes from 'prop-types';
-import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
 import ReactDOM from 'react-dom';
 import {connect} from 'react-redux';
 import {defineMessages, injectIntl, intlShape} from 'react-intl';
 
 import WindowManager from '../../addons/window-system/window-manager';
-import {CHAT_URL, fetchServerInfo, getChatConnection} from '../../lib/originchats/connection.js';
+import {isSplitEditor} from '../../lib/account/origins.js';
+import {getIdentity, subscribeIdentity} from '../../lib/account/bridge.js';
 import * as identity from '../../lib/rotur/identity.js';
-import {cleanHost} from '../../lib/originchats/embeds.js';
 import {captureScript, renderScriptSvg} from '../../lib/originchats/script-image.js';
-import {chatDragActive, startLiveDrag} from '../../lib/originchats/script-drag.js';
+import {chatDragActive} from '../../lib/originchats/script-drag.js';
 import {placeInViewport} from '../../lib/backpack/code-payload.js';
 import {
     MAX_WIDTH,
     MIN_WIDTH,
     closeChat,
     getChatUi,
-    offerFiles,
     setChatMode,
-    setChatSpace,
     setChatWidth,
     setFloatingBounds,
     subscribeChatUi
 } from '../../lib/originchats/chat-ui.js';
 import {openRoturLoginModal} from '../../reducers/modals.js';
-import {ChatActions} from './chat-actions.js';
 import IsolatedPanel from '../gui/isolated-panel.jsx';
 import {laterComponent} from '../../lib/lazy-with-retry.js';
 import styles from './chat-pane.css';
@@ -57,10 +54,6 @@ const useStore = (subscribe, read) => {
     return value;
 };
 
-const connection = getChatConnection();
-const subscribeConnection = listener => connection.subscribe(listener);
-const readConnection = () => connection.getState();
-
 const useViewportWidth = () => {
     const [width, setWidth] = useState(() => window.innerWidth);
     useEffect(() => {
@@ -73,7 +66,8 @@ const useViewportWidth = () => {
 
 const notifyLayout = () => requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
 
-const FloatingChat = ({children, title}) => {
+const FloatingChat = ({children, title, open}) => {
+    const windowRef = useRef(null);
     const [container, setContainer] = useState(null);
     useEffect(() => {
         const bounds = getChatUi().floating || {};
@@ -92,7 +86,10 @@ const FloatingChat = ({children, title}) => {
             resizable: true,
             minimizable: false,
             maximizable: false,
-            onClose: closeChat,
+            onBeforeClose: () => {
+                closeChat();
+                return false;
+            },
             onMove: (x, y) => setFloatingBounds({x, y}),
             onResize: (w, h) => setFloatingBounds({width: w, height: h})
         });
@@ -100,22 +97,27 @@ const FloatingChat = ({children, title}) => {
         element.className = styles.windowContent;
         win.setContent(element);
         if (typeof win.fitToViewport === 'function') win.fitToViewport();
-        win.show();
+        windowRef.current = win;
         setContainer(element);
         return () => {
             setContainer(null);
             win.destroy(false);
         };
     }, [title]);
+    useEffect(() => {
+        if (open) windowRef.current.show();
+        else windowRef.current.hide();
+    }, [open, title]);
     return container ? ReactDOM.createPortal(children, container) : null;
 };
 
 FloatingChat.propTypes = {
+    open: PropTypes.bool,
     children: PropTypes.node,
     title: PropTypes.string.isRequired
 };
 
-const DockedChat = ({children, intl, width}) => {
+const DockedChat = ({children, intl, width, open}) => {
     const [dragWidth, setDragWidth] = useState(null);
     const dragRef = useRef(null);
     const layoutFrame = useRef(null);
@@ -166,7 +168,7 @@ const DockedChat = ({children, intl, width}) => {
     return (
         <aside
             className={styles.dock}
-            style={{width: current}}
+            style={{width: current, display: open ? 'flex' : 'none'}}
             data-chat-dock
         >
             <div
@@ -191,12 +193,12 @@ const DockedChat = ({children, intl, width}) => {
 };
 
 DockedChat.propTypes = {
+    open: PropTypes.bool,
     children: PropTypes.node,
     intl: intlShape.isRequired,
     width: PropTypes.number.isRequired
 };
 
-const HOME_SERVER = cleanHost(CHAT_URL);
 
 const readInviteParam = () => {
     try {
@@ -215,63 +217,20 @@ const pointInside = (element, point) => {
 
 const ChatDock = ({intl, isRtl, onOpenLogin, username, vm, workspaceMetrics}) => {
     const ui = useStore(subscribeChatUi, getChatUi);
-    const account = useStore(identity.subscribe, identity.getState);
-    const currentUser = account.status === 'ready' && account.user && !account.user.isStudent ? account.user : null;
-    const serverState = useStore(subscribeConnection, readConnection);
+    const account = useStore(isSplitEditor() ? subscribeIdentity : identity.subscribe,
+        isSplitEditor() ? getIdentity : identity.getState);
+    const currentUser = account.status === 'ready' && account.user?.id && !account.user.isStudent ?
+        account.user : null;
     const viewport = useViewportWidth();
-    const [info, setInfo] = useState(null);
-    const [inviteCode, setInviteCode] = useState(readInviteParam);
+    const [inviteCode] = useState(readInviteParam);
     const [blockDrag, setBlockDrag] = useState(false);
-    const [peer, setPeer] = useState('');
     const paneRef = useRef(null);
     const metricsRef = useRef(workspaceMetrics);
     metricsRef.current = workspaceMetrics;
-    const space = ui.space;
 
-    useEffect(() => {
-        connection.setViewing(ui.open && space === 'server');
-    }, [ui.open, space]);
-
-    useEffect(() => {
-        setPeer('');
-    }, [username, ui.open]);
-
-    useEffect(() => {
-        if (!ui.open || !username || info) return;
-        let alive = true;
-        fetchServerInfo(CHAT_URL)
-            .then(data => alive && setInfo(data))
-            .catch(() => null);
-        return () => {
-            alive = false;
-        };
-    }, [ui.open, username, info]);
-
-    useEffect(() => {
-        if (!username) {
-            if (connection.getState().status !== 'idle' || connection.getState().membership !== 'unknown') {
-                connection.disconnect({keepMembership: false});
-            }
-            return;
-        }
-        if (!ui.open || serverState.status !== 'idle') return;
-        if (serverState.membership === 'unknown') connection.checkMembership(username);
-        else if (serverState.membership === 'member') connection.connect();
-    }, [ui.open, username, serverState.status, serverState.membership]);
-
-    useEffect(() => {
-        const me = serverState.me;
-        if (me && username && me.username.toLowerCase() !== username.toLowerCase()) {
-            connection.disconnect({keepMembership: false});
-        }
-    }, [serverState.me, username]);
-
-    const chattingIn = useCallback(() => {
-        const current = getChatUi();
-        if (current.space === 'dms') return false;
-        const state = connection.getState();
-        return current.open && state.status === 'ready' && Boolean(state.active);
-    }, []);
+    const composer = useRef(null);
+    const [dragging, setDragging] = useState(false);
+    const chattingIn = useCallback(() => getChatUi().open && Boolean(composer.current), []);
 
     useEffect(() => {
         if (!vm) return;
@@ -279,18 +238,22 @@ const ChatDock = ({intl, isRtl, onOpenLogin, username, vm, workspaceMetrics}) =>
         let point = null;
         const over = () => outside && !chatDragActive() && chattingIn() && pointInside(paneRef.current, point);
         const onMove = event => {
-            point = {x: event.clientX, y: event.clientY};
+            const pointer = event.touches?.[0] || event;
+            point = {x: pointer.clientX, y: pointer.clientY};
             if (outside) setBlockDrag(over());
         };
         const onUpdate = isOutside => {
             outside = isOutside;
+            setDragging(Boolean(outside));
             setBlockDrag(over());
         };
         const onEnd = (blocks, topBlockId) => {
             const dropped = !chatDragActive() && chattingIn() && pointInside(paneRef.current, point);
             outside = false;
+            setDragging(false);
             setBlockDrag(false);
             if (!dropped) return;
+            const offer = composer.current;
             const captured = captureScript(topBlockId);
             if (!captured) return;
             let payload;
@@ -302,14 +265,14 @@ const ChatDock = ({intl, isRtl, onOpenLogin, username, vm, workspaceMetrics}) =>
             renderScriptSvg(captured, payload)
                 .then(svg => {
                     const file = new File([svg], 'script.svg', {type: 'image/svg+xml'});
-                    file.mwScript = true;
-                    offerFiles([file]);
+                    if (offer && composer.current === offer) offer(file);
                 })
                 .catch(() => null);
         };
         const onPointerUp = () => {
             setTimeout(() => {
                 outside = false;
+                setDragging(false);
                 setBlockDrag(false);
             }, 200);
         };
@@ -329,29 +292,6 @@ const ChatDock = ({intl, isRtl, onOpenLogin, username, vm, workspaceMetrics}) =>
         };
     }, [vm, chattingIn]);
 
-    const leave = useCallback(() => {
-        connection.disconnect();
-        closeChat();
-    }, []);
-
-    const joinServer = useCallback(access => {
-        setInviteCode(null);
-        connection.join(access || {});
-    }, []);
-
-    const retryServer = useCallback(() => {
-        if (connection.getState().membership === 'unknown') {
-            connection.patch({status: 'idle', error: null});
-        } else {
-            connection.reconnect();
-        }
-    }, []);
-
-    const openDirect = useCallback(name => {
-        setChatSpace('dms');
-        setPeer(name);
-    }, []);
-
     const addScript = useCallback(async payload => {
         const target = vm && vm.editingTarget;
         if (!target) return false;
@@ -367,64 +307,50 @@ const ChatDock = ({intl, isRtl, onOpenLogin, username, vm, workspaceMetrics}) =>
         }
     }, [vm, isRtl]);
 
-    const actions = useMemo(() => ({
-        addScript,
-        canAddScript: Boolean(vm),
-        homeServer: HOME_SERVER,
-        homeMembership: serverState.membership,
-        joinHomeServer: code => {
-            setChatSpace('server');
-            const current = connection.getState();
-            if (current.membership === 'member' && current.status !== 'idle') return;
-            joinServer(code ? {invite: code} : {});
-        },
-        openDirect,
-        startScriptDrag: (payload, event, image) => startLiveDrag(vm, payload, event, image)
-    }), [addScript, vm, serverState.membership, joinServer, openDirect]);
-
-    if (!ui.open || !username) return null;
-
+    const owner = currentUser?.id;
+    const [opened, setOpened] = useState(null);
+    useEffect(() => {
+        if (ui.open || !owner) setOpened(owner || null);
+        notifyLayout();
+    }, [ui.open, owner]);
+    if ((!ui.open && (!owner || opened !== owner)) || !username) return null;
     const floating = ui.mode === 'floating' || viewport < DOCK_MIN_VIEWPORT;
     const pane = (
-        <ChatActions.Provider value={actions}>
-            <IsolatedPanel
-                name="Chat"
-                onClose={closeChat}
-            >
-                <ChatPane
-                    blockDrag={blockDrag}
-                    canDock={viewport >= DOCK_MIN_VIEWPORT}
-                    accountId={currentUser && currentUser.id ? String(currentUser.id) : ''}
-                    peer={peer}
-                    floating={floating}
-                    info={info}
-                    inviteCode={inviteCode}
-                    paneRef={paneRef}
-                    server={{connection, state: serverState}}
-                    space={space}
-                    username={space === 'dms' ? (currentUser?.username || '') : (username || '')}
-                    onClose={closeChat}
-                    onDirect={openDirect}
-                    onJoinServer={joinServer}
-                    onLeave={leave}
-                    onRetryServer={retryServer}
-                    onSignIn={onOpenLogin}
-                    onSpace={next => {
-                        setPeer('');
-                        setChatSpace(next);
-                    }}
-                    onToggleMode={() => setChatMode(floating ? 'docked' : 'floating')}
-                />
-            </IsolatedPanel>
-        </ChatActions.Provider>
+        <IsolatedPanel
+            name="Chat"
+            onClose={closeChat}
+        >
+            <ChatPane
+                key={currentUser ? currentUser.username + currentUser.id : 'login'}
+                accountId={String(currentUser?.id || '')}
+                blockDrag={blockDrag}
+                canDock={viewport >= DOCK_MIN_VIEWPORT}
+                composer={composer}
+                dragging={dragging}
+                floating={floating}
+                intl={intl}
+                invite={inviteCode || ''}
+                paneRef={paneRef}
+                username={currentUser?.username || ''}
+                onAdd={addScript}
+                onSignIn={onOpenLogin}
+                onToggleMode={() => setChatMode(floating ? 'docked' : 'floating')}
+            />
+        </IsolatedPanel>
     );
 
     if (floating) {
-        return <FloatingChat title={intl.formatMessage(messages.windowTitle)}>{pane}</FloatingChat>;
+        return (
+            <FloatingChat
+                open={ui.open}
+                title={intl.formatMessage(messages.windowTitle)}
+            >{pane}</FloatingChat>
+        );
     }
     return (
         <DockedChat
             intl={intl}
+            open={ui.open}
             width={ui.width}
         >{pane}</DockedChat>
     );
