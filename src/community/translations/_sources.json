@@ -890,7 +890,7 @@
   ],
   "What changed": [
     "src/community/components/ChangesView.jsx:399",
-    "src/community/components/extensions/ExtensionForm.jsx:186",
+    "src/community/components/extensions/ExtensionForm.jsx:187",
     "src/community/components/extensions/ExtensionReviews.jsx:56"
   ],
   "This sprite has no changes to its blocks, costumes or sounds.": [
@@ -1623,7 +1623,7 @@
   ],
   "Version": [
     "src/community/components/Footer.jsx:129",
-    "src/community/components/extensions/ExtensionForm.jsx:164"
+    "src/community/components/extensions/ExtensionForm.jsx:165"
   ],
   "This remix and {value1} changed the same files. Edit the text conflicts and choose which version of each asset to keep.": [
     "src/community/components/ForkStatus.jsx:20"
@@ -1690,7 +1690,7 @@
   "Sending…": [
     "src/community/components/FriendButton.jsx:128",
     "src/community/components/ReportModal.jsx:124",
-    "src/community/components/extensions/ExtensionForm.jsx:222",
+    "src/community/components/extensions/ExtensionForm.jsx:223",
     "src/community/pages/Support.jsx:160",
     "src/community/pages/project/ContributionPanel.jsx:219"
   ],
@@ -2334,7 +2334,7 @@
   "Name": [
     "src/community/components/MyStuffProjects.jsx:36",
     "src/community/components/classroom/ClassStudents.jsx:222",
-    "src/community/components/extensions/ExtensionForm.jsx:160",
+    "src/community/components/extensions/ExtensionForm.jsx:161",
     "src/community/pages/ManageSpace.jsx:647",
     "src/community/pages/ManageSpace.jsx:728",
     "src/community/pages/Spaces.jsx:276",
@@ -5477,7 +5477,7 @@
   ],
   "Description": [
     "src/community/components/extensions/ExtensionDetailsModal.jsx:63",
-    "src/community/components/extensions/ExtensionForm.jsx:169",
+    "src/community/components/extensions/ExtensionForm.jsx:170",
     "src/community/pages/ManageSpace.jsx:648",
     "src/community/pages/ManageSpace.jsx:728",
     "src/community/pages/Roadmap.jsx:516",
@@ -5487,82 +5487,82 @@
   ],
   "Tags (optional)": [
     "src/community/components/extensions/ExtensionDetailsModal.jsx:67",
-    "src/community/components/extensions/ExtensionForm.jsx:191"
+    "src/community/components/extensions/ExtensionForm.jsx:192"
   ],
   "sound, tools": [
     "src/community/components/extensions/ExtensionDetailsModal.jsx:68",
-    "src/community/components/extensions/ExtensionForm.jsx:192"
+    "src/community/components/extensions/ExtensionForm.jsx:193"
   ],
   "Link to the source (optional)": [
     "src/community/components/extensions/ExtensionDetailsModal.jsx:71",
-    "src/community/components/extensions/ExtensionForm.jsx:195"
+    "src/community/components/extensions/ExtensionForm.jsx:196"
   ],
   "The name and the code change when you publish a new version.": [
     "src/community/components/extensions/ExtensionDetailsModal.jsx:74"
   ],
   "The file is larger than 1 MB.": [
-    "src/community/components/extensions/ExtensionForm.jsx:65",
-    "src/community/components/extensions/ExtensionForm.jsx:100"
+    "src/community/components/extensions/ExtensionForm.jsx:66",
+    "src/community/components/extensions/ExtensionForm.jsx:101"
   ],
   "The file could not be read.": [
-    "src/community/components/extensions/ExtensionForm.jsx:73"
+    "src/community/components/extensions/ExtensionForm.jsx:74"
   ],
   "Paste JavaScript or choose a file.": [
-    "src/community/components/extensions/ExtensionForm.jsx:94"
+    "src/community/components/extensions/ExtensionForm.jsx:95"
   ],
   "Update {name}": [
-    "src/community/components/extensions/ExtensionForm.jsx:131"
+    "src/community/components/extensions/ExtensionForm.jsx:132"
   ],
   "Publish an extension": [
-    "src/community/components/extensions/ExtensionForm.jsx:132",
+    "src/community/components/extensions/ExtensionForm.jsx:133",
     "src/community/components/extensions/MyExtensions.jsx:69"
   ],
   "Every submission is checked before publication. Follow progress and see feedback in Your extensions.": [
-    "src/community/components/extensions/ExtensionForm.jsx:134"
+    "src/community/components/extensions/ExtensionForm.jsx:135"
   ],
   "Review feedback": [
-    "src/community/components/extensions/ExtensionForm.jsx:137",
+    "src/community/components/extensions/ExtensionForm.jsx:138",
     "src/community/components/extensions/ExtensionReviews.jsx:203"
   ],
   "You have used all {limit} submissions for today. You can send the next one on {date}.": [
-    "src/community/components/extensions/ExtensionForm.jsx:140"
+    "src/community/components/extensions/ExtensionForm.jsx:141"
   ],
   "Choose a JavaScript file": [
-    "src/community/components/extensions/ExtensionForm.jsx:148"
-  ],
-  "One file, up to 1 MB. Don't minify it, or it can't be checked.": [
     "src/community/components/extensions/ExtensionForm.jsx:149"
   ],
+  "One file, up to 1 MB. Don't minify it, or it can't be checked.": [
+    "src/community/components/extensions/ExtensionForm.jsx:150"
+  ],
   "JavaScript file": [
-    "src/community/components/extensions/ExtensionForm.jsx:153"
+    "src/community/components/extensions/ExtensionForm.jsx:154"
   ],
   "Extension ID: {id}": [
-    "src/community/components/extensions/ExtensionForm.jsx:177",
+    "src/community/components/extensions/ExtensionForm.jsx:178",
     "src/community/components/extensions/ExtensionReviews.jsx:141"
   ],
   "Extension ID": [
-    "src/community/components/extensions/ExtensionForm.jsx:180"
+    "src/community/components/extensions/ExtensionForm.jsx:181"
   ],
   "The id your getInfo() returns. It can't change later, because projects are saved with it.": [
-    "src/community/components/extensions/ExtensionForm.jsx:182"
+    "src/community/components/extensions/ExtensionForm.jsx:183"
   ],
   "Release notes (optional)": [
-    "src/community/components/extensions/ExtensionForm.jsx:186"
+    "src/community/components/extensions/ExtensionForm.jsx:187"
   ],
   "JavaScript source": [
-    "src/community/components/extensions/ExtensionForm.jsx:200"
+    "src/community/components/extensions/ExtensionForm.jsx:201"
   ],
   "Paste code or choose a file above": [
-    "src/community/components/extensions/ExtensionForm.jsx:207"
+    "src/community/components/extensions/ExtensionForm.jsx:208"
   ],
   "Publishing a new version keeps existing projects on their original code.": [
-    "src/community/components/extensions/ExtensionForm.jsx:216"
+    "src/community/components/extensions/ExtensionForm.jsx:217"
   ],
   "Send for review": [
-    "src/community/components/extensions/ExtensionForm.jsx:228"
+    "src/community/components/extensions/ExtensionForm.jsx:229"
   ],
   "{left} of {limit} submissions left today": [
-    "src/community/components/extensions/ExtensionForm.jsx:231"
+    "src/community/components/extensions/ExtensionForm.jsx:232"
   ],
   "Manage {name}": [
     "src/community/components/extensions/ExtensionOwnerMenu.jsx:53"

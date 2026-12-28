@@ -2,6 +2,7 @@
 import PropTypes from 'prop-types';
 import React, {useEffect, useRef, useState} from 'react';
 import {FileCode2, Upload} from 'lucide-react';
+import {getState as identityState} from '../../../lib/rotur/identity.js';
 import api from '../../api';
 import {MAX_SOURCE_BYTES, describeSource, nextVersion, splitTags} from '../../extension-source.js';
 import {formatDateTime} from '../../format.js';
@@ -104,11 +105,11 @@ const ExtensionForm = ({extension, onSent}) => {
         const body = {...fields, tags: splitTags(fields.tags)};
         delete body.reason;
         try {
-            const session = api.loadSession();
+            const author = identityState().user?.username;
             const sent = await (extension ?
                 api.submitExtensionVersion(extension.id, body) :
                 api.submitExtension(body));
-            const bannerFailed = Boolean(banner) && (session !== api.loadSession() ||
+            const bannerFailed = Boolean(banner) && (!author || author !== identityState().user?.username ||
                 await api.setExtensionBanner(sent.extension.id, banner).then(() => false, () => true));
             if (!mounted.current) return;
             onSent(sent.version?.submission ?

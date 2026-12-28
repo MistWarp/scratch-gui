@@ -3,6 +3,7 @@ import React from 'react';
 import {act} from 'react-dom/test-utils';
 import {mount} from 'enzyme';
 import {MemoryRouter, Route, Routes} from 'react-router-dom';
+import {getState as identityState} from '../../src/lib/rotur/identity.js';
 import api from '../../src/community/api';
 import ExtensionForm from '../../src/community/components/extensions/ExtensionForm.jsx';
 import Extensions from '../../src/community/pages/Extensions.jsx';
@@ -20,6 +21,7 @@ jest.mock('../../src/community/components/extensions/banner-file.js', () => ({
 }));
 
 let mockUser = null;
+jest.mock('../../src/lib/rotur/identity.js', () => ({getState: jest.fn(() => ({user: {username: 'ada'}}))}));
 jest.mock('../../src/community/UserContext.jsx', () => ({useUser: () => ({user: mockUser, login: jest.fn()})}));
 jest.mock('../../src/community/api', () => ({
     __esModule: true,
@@ -374,7 +376,12 @@ describe('sending an extension', () => {
         expect(onSent).toHaveBeenCalledWith({bannerFailed: true});
     });
 
-    test.each(['session', 'other', null])('finishes a banner only for the original session after navigation (%s)', async session => {
+    test.each([
+        ['ada', 'session', 1],
+        ['ada', 'refreshed', 1],
+        ['bob', 'other', 0],
+        [null, null, 0]
+    ])('only uploads the banner for the submitting account after navigation (%s, %s)', async (username, session, uploads) => {
         global.URL.createObjectURL = () => 'blob:banner';
         global.URL.revokeObjectURL = () => {};
         const onSent = jest.fn();
@@ -390,11 +397,13 @@ describe('sending an extension', () => {
         await settle(wrapper);
         api.submitExtensionVersion.mockResolvedValue({extension: CLOCK});
         api.setExtensionBanner.mockResolvedValue({});
-        api.loadSession.mockReturnValueOnce('session').mockReturnValueOnce(session);
+        api.loadSession.mockReturnValue('session');
         wrapper.find('form').simulate('submit');
         wrapper.unmount();
+        api.loadSession.mockReturnValue(session);
+        identityState.mockReturnValueOnce({user: username ? {username} : null});
         await act(() => new Promise(resolve => setTimeout(resolve, 0)));
-        expect(api.setExtensionBanner).toHaveBeenCalledTimes(session === 'session' ? 1 : 0);
+        expect(api.setExtensionBanner).toHaveBeenCalledTimes(uploads);
         expect(onSent).not.toHaveBeenCalled();
     });
 
