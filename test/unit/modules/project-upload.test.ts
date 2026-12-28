@@ -13,6 +13,7 @@ const transport = () => {
     const final = jest.fn<(form: FormData) => void>();
     const onChunk = jest.fn<(path: string) => void | Promise<void>>();
     const onStart = jest.fn<() => void>();
+    const parallelChunks = {current: false};
     const api: Pick<PlatformClient, 'request' | 'upload'> = {
         request: <T>(path: string, options?: RequestOptions) => {
             if (path.endsWith('/discard')) {
@@ -25,7 +26,9 @@ const transport = () => {
             }
             starts.push(options?.body);
             onStart();
-            return Promise.resolve({token: `token${starts.length.toString()}`} as T);
+            return Promise.resolve({
+                token: `token${starts.length.toString()}`, parallelChunks: parallelChunks.current
+            } as T);
         },
         upload: async <T>(path: string, form: FormData, progress?: UploadProgress) => {
             if (path.endsWith('/chunk')) {
@@ -39,7 +42,7 @@ const transport = () => {
             return {ok: true} as T;
         }
     };
-    return {api, starts, completed, discarded, chunks, final, onChunk, onStart};
+    return {api, starts, completed, discarded, chunks, final, onChunk, onStart, parallelChunks};
 };
 
 describe('uploadProjectForm', () => {
@@ -112,6 +115,52 @@ describe('uploadProjectForm', () => {
         expect(completed).toEqual(Array<string>(5).fill('/projects/123/upload-parts/token1/complete'));
         finishWorkspace?.();
         await expect(saved).resolves.toEqual({ok: true});
+    });
+
+    it('sends several chunks at a time when the server takes them in any order', async () => {
+        const {api, chunks, completed, final, onChunk, parallelChunks} = transport();
+        parallelChunks.current = true;
+        const finish: (() => void)[] = [];
+        onChunk.mockImplementation(() => new Promise(resolve => {
+            finish.push(resolve);
+        }));
+        const form = new FormData();
+        form.append('project', archive(chunkBytes * 5));
+        form.append('workspace', archive(chunkBytes * 7));
+        const progress = jest.fn<UploadProgress>();
+        const saved = uploadProjectForm(api, '123', form, progress);
+        let mostAtOnce = 0;
+        for (let sent = 0; sent < 12; sent += finish.splice(0).length) {
+            await new Promise(resolve => setTimeout(resolve, 0));
+            mostAtOnce = Math.max(mostAtOnce, finish.length);
+            expect(final).not.toHaveBeenCalled();
+            finish.reverse().forEach(resolve => {
+                resolve();
+            });
+        }
+        await expect(saved).resolves.toEqual({ok: true});
+        expect(mostAtOnce).toBe(4);
+        expect(chunks.map(({path, index}) => `${path} ${index}`).sort()).toEqual([
+            ...['0', '1', '2', '3', '4'].map(index => `/projects/123/upload-parts/token1/chunk ${index}`),
+            ...['0', '1', '2', '3', '4', '5', '6'].map(index => `/projects/123/upload-parts/token2/chunk ${index}`)
+        ]);
+        expect(completed).toEqual(['1', '2'].map(i => `/projects/123/upload-parts/token${i}/complete`));
+        const loaded = progress.mock.calls.map(([bytes]) => bytes);
+        expect(loaded).toEqual([...loaded].sort((a, b) => a - b));
+    });
+
+    it('stops sending and gives the space back when a chunk is refused', async () => {
+        const {api, chunks, discarded, final, onChunk, parallelChunks} = transport();
+        parallelChunks.current = true;
+        const refusal = Object.assign(new Error('Refused'), {status: 400});
+        onChunk.mockImplementationOnce(() => Promise.reject(refusal));
+        const form = new FormData();
+        form.append('project', archive(chunkBytes * 12));
+        await expect(uploadProjectForm(api, '123', form)).rejects.toBe(refusal);
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(chunks.length).toBeLessThan(12);
+        expect(final).not.toHaveBeenCalled();
+        expect(discarded).toEqual(['/projects/123/upload-parts/token1/discard']);
     });
 
     it('keeps inline uploads working when the server has no project staging', async () => {

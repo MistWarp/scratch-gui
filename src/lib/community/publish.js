@@ -7,6 +7,7 @@ import {
     remixProject, deleteProject, collectExtensionSources, bootstrapProjectHistory, fetchWorkspace
 } from './api';
 import {createMwp} from '../git/mwp.js';
+import {addStoredAssets} from '../git/stored-assets.js';
 import {embedRepoIntoSb3Blob, recallHistorySounds} from '../git/browser-git.js';
 import {saveBaseFor, saveBaseMatches, withHistoryWorkspace} from '../../modules/project-history';
 import {syncConfiguredRemotes} from '../git/sync-remotes.js';
@@ -342,7 +343,9 @@ const publishWorkspace = async ({
             const created = await createProject(payload);
             platformId = created.id;
             createdNow = true;
-            platformProject = {id: platformId, isOwner: true, shared: false};
+            platformProject = {
+                id: platformId, isOwner: true, shared: false, uploadFeatures: created.uploadFeatures || []
+            };
         }
 
         if (createdNow) rememberPlatformProject(platformProject, {isSameProject: true});
@@ -383,6 +386,7 @@ const publishWorkspace = async ({
         const extensionSourcesPromise = sb3BlobPromise.then(collectExtensionSources);
         const referenceStoredAssets = !commitChanges && !replaceHistory &&
             (platformProject?.uploadFeatures || []).includes('worktreeAssets');
+        const leaveOutStoredAssets = (platformProject?.uploadFeatures || []).includes('historyAssets');
         const savedLogs = localHistoryComplete && remoteHead && importedHistory?.manifest?.head === remoteHead &&
             importedHistory.projectId === String(platformId) ? importedHistory.manifest.graph?.branchLogs : null;
         const baseWorkspaceUrl = platformProject.workspaceUrl;
@@ -418,7 +422,7 @@ const publishWorkspace = async ({
                 await onHistoryBackup(hasLocalHistory ?
                     await embedRepoIntoSb3Blob(backup, {strict: true}) : backup);
             }
-            return createMwp({...mwpOptions, referenceStoredAssets});
+            return createMwp({...mwpOptions, referenceStoredAssets, leaveOutStoredAssets});
         });
         const prepared = await Promise.allSettled([
             thumbnailPromise,
@@ -435,6 +439,9 @@ const publishWorkspace = async ({
         const expectedEdited = platformProject.edited;
         const expectedRevision = platformProject.saveRevision;
         onProgress({phase: 'upload', message: 'Uploading project'});
+        const withStoredAssets = ({blob, leftOut}) => (commitChanges ?
+            addStoredAssets(blob, sb3Files, leftOut).then(full => ({...preparedMwp, blob: full})) :
+            withHistoryWorkspace(() => createMwp(mwpOptions)));
         const upload = () => uploadProject(uploadId, sb3Blob, thumbnail, (loaded, total) => {
             const percent = total > 0 ? Math.min(100, Math.floor((loaded / total) * 100)) : null;
             onProgress({
@@ -456,8 +463,9 @@ const publishWorkspace = async ({
         try {
             uploaded = await upload();
         } catch (e) {
-            if (!referenceStoredAssets || e.code !== 'worktree_assets_unavailable') throw e;
-            mwp = await withHistoryWorkspace(() => createMwp(mwpOptions));
+            const isPartial = referenceStoredAssets || preparedMwp.leftOut?.size;
+            if (!isPartial || e.code !== 'worktree_assets_unavailable') throw e;
+            mwp = await withStoredAssets(preparedMwp);
             uploaded = await upload();
         }
         uploadedProject = true;

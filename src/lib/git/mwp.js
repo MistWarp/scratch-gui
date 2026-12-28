@@ -37,6 +37,7 @@ import {
 } from '../../modules/project-file';
 import {buildWorktreeDelta, validBranchName} from '../../modules/project-history';
 import {getMistWarpAuthor} from '../rotur/identity.js';
+import {findStoredAssets, listStoredAssets} from './stored-assets.js';
 import {appendUnifiedHunks} from './unified-diff.js';
 import {
     computeLineDiff,
@@ -370,12 +371,17 @@ const collectHistory = async ({
 
 const exportCurrentMwp = async (metadata, {
     baseHead = '', includeWorktree = false, assumeBaseKnown = false, baseHistory = null, knownBaseHeads = [],
-    worktreeAssetRefs = null, compact = false, cloud = false, completeRefs = false, savedCloud = null, dir = REPO_DIR
+    worktreeAssetRefs = null, compact = false, cloud = false, completeRefs = false, savedCloud = null, dir = REPO_DIR,
+    storedFiles = null
 } = {}) => {
     const delta = Boolean(baseHead);
     const {repo, heads, requiredObjects} = await readingHistory(() => collectHistory({
         dir, cloud, baseHead, assumeBaseKnown, baseHistory, knownBaseHeads
     }));
+    const leftOut = cloud && storedFiles ? await findStoredAssets(
+        storedFiles, requiredObjects,
+        includeWorktree && !delta ? await worktreeAssetPaths(storedFiles) : new Map()
+    ) : new Map();
     const referencedAssets = {};
     const report = {omittedBlobs: 0};
     const zip = await buildRepoZip({
@@ -389,8 +395,10 @@ const exportCurrentMwp = async (metadata, {
         omitWorktreeBlobs: compact && !delta,
         report,
         heads,
-        requiredObjects
+        requiredObjects,
+        leftOut
     });
+    listStoredAssets(zip, leftOut);
     if (cloud && assumeBaseKnown) zip.remove('.git/config');
     const manifest = {
         format: MWP_FORMAT,
@@ -418,7 +426,7 @@ const exportCurrentMwp = async (metadata, {
         compression: 'DEFLATE',
         compressionOptions: {level: 6}
     });
-    return {blob, manifest};
+    return {blob, manifest, leftOut};
 };
 
 // Inspection must preserve uncommitted files and incomplete repositories too.
@@ -427,7 +435,8 @@ const preserveCurrentRepo = () => createRepoBackup();
 const packageMwp = async ({
     vm, sb3Files, projectId, remixParent, baseCommit, remoteHead, branch = 'main', additionalParents = [],
     message = 'Save project', commitChanges = true, requireChanges = false, baseHistory = null,
-    referenceStoredAssets = false, allowLoss = true, compact = false, cloud = false, completeRefs = false,
+    referenceStoredAssets = false, leaveOutStoredAssets = false, allowLoss = true, compact = false, cloud = false,
+    completeRefs = false,
     dir = REPO_DIR, onRollback, savedHeads = [], savedCloud = null, leaveHistory = false,
     ignoreRules = null
 }) => {
@@ -502,7 +511,8 @@ const packageMwp = async ({
             worktreeAssetRefs: referenceStoredAssets && !commitChanges && remoteHead && sb3Files ?
                 await worktreeAssetPaths(sb3Files) : null,
             compact,
-            savedCloud
+            savedCloud,
+            storedFiles: leaveOutStoredAssets ? sb3Files : null
         }
     );
 };

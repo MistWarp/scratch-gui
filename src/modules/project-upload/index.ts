@@ -4,6 +4,7 @@ export type {AssetLimits} from './limits';
 
 const MAX_INLINE_BYTES = 90_000_000;
 const CHUNK_BYTES = 8 * 1024 * 1024;
+const PARALLEL_CHUNKS = 4;
 const KEEPALIVE_MS = 4 * 60 * 1000;
 const ARCHIVE_FIELDS = ['project', 'workspace', 'mergeTree'] as const;
 
@@ -30,22 +31,52 @@ const retryPart = async <T>(send: () => Promise<T>): Promise<T> => {
     }
 };
 
-const stagePart = async (
-    api: UploadTransport, partPath: string, blob: Blob, chunks: number, onProgress: (loaded: number) => void
+interface UploadPart {
+    path: string;
+    file: Blob;
+    chunks: number;
+    parallel: boolean;
+}
+
+const sendChunk = async (
+    api: UploadTransport, {path, file}: UploadPart, index: number, onProgress: (loaded: number) => void
 ): Promise<void> => {
-    for (let index = 0; index < chunks; index++) {
-        const offset = index * CHUNK_BYTES;
-        const chunk = blob.slice(offset, offset + CHUNK_BYTES);
-        const form = new FormData();
-        form.append('index', String(index));
-        form.append('chunk', chunk, 'chunk.bin');
-        await retryPart(() => api.upload(`${partPath}/chunk`, form, (loaded, total) => {
-            const fraction = total > 0 ? Math.min(1, loaded / total) : 0;
-            onProgress(offset + Math.floor(fraction * chunk.size));
-        }));
-        onProgress(offset + chunk.size);
+    const chunk = file.slice(index * CHUNK_BYTES, (index + 1) * CHUNK_BYTES);
+    const form = new FormData();
+    form.append('index', String(index));
+    form.append('chunk', chunk, 'chunk.bin');
+    await retryPart(() => api.upload(`${path}/chunk`, form, (loaded, total) => {
+        onProgress(Math.floor((total > 0 ? Math.min(1, loaded / total) : 0) * chunk.size));
+    }));
+    onProgress(chunk.size);
+};
+
+const sendParts = async (
+    api: UploadTransport, parts: UploadPart[], onProgress: (loaded: number) => void, onComplete: (path: string) => void
+): Promise<void> => {
+    const loadedChunks = new Map<string, number>();
+    const waiting = parts.flatMap(part => Array.from({length: part.chunks}, (_, index) => ({part, index})));
+    const unsent = new Map(parts.map(part => [part, part.chunks]));
+    const sendWaiting = async (): Promise<void> => {
+        for (let next = waiting.shift(); next; next = waiting.shift()) {
+            const {part, index} = next;
+            await sendChunk(api, part, index, loaded => {
+                loadedChunks.set(`${part.path} ${String(index)}`, loaded);
+                onProgress(Array.from(loadedChunks.values()).reduce((sum, bytes) => sum + bytes, 0));
+            });
+            const left = (unsent.get(part) ?? 1) - 1;
+            unsent.set(part, left);
+            if (left) continue;
+            await retryPart(() => api.request(`${part.path}/complete`, {method: 'POST', timeoutMs: 120_000}));
+            onComplete(part.path);
+        }
+    };
+    const workers = parts.every(part => part.parallel) ? PARALLEL_CHUNKS : 1;
+    try {
+        await Promise.all(Array.from({length: workers}, sendWaiting));
+    } finally {
+        waiting.length = 0;
     }
-    await retryPart(() => api.request(`${partPath}/complete`, {method: 'POST', timeoutMs: 120_000}));
 };
 
 const sendProjectUpload = async <T>(
@@ -85,7 +116,6 @@ export const uploadProjectForm = async <T>(
     const totalStagedBytes = stages.reduce((sum, {file}) => sum + file.size, 0);
     const finalBytes = Math.max(1, bytes - totalStagedBytes);
     const totalBytes = totalStagedBytes + finalBytes;
-    let stagedBytes = 0;
     let reportedBytes = 0;
     const finalForm = new FormData();
     const reportProgress = (loaded: number): void => {
@@ -103,33 +133,30 @@ export const uploadProjectForm = async <T>(
         }
     }, KEEPALIVE_MS);
     try {
+        const parts: UploadPart[] = [];
         for (const {field, file} of stages) {
             const chunks = Math.ceil(file.size / CHUNK_BYTES);
-            let token;
+            let started;
             try {
-                ({token} = await api.request<{token: string}>(partsPath, {
+                started = await api.request<{token: string; parallelChunks?: boolean}>(partsPath, {
                     method: 'POST', body: {kind: field, size: file.size, chunks}, timeoutMs: 30_000
-                }));
+                });
             } catch (error) {
                 if (field === 'project' && acceptsInlineOnly(error)) {
                     return await sendProjectUpload<T>(api, uploadPath, form, onProgress);
                 }
                 throw error;
             }
-            const offset = stagedBytes;
-            const partPath = `${partsPath}/${encodeURIComponent(token)}`;
-            startedPaths.push(partPath);
-            await stagePart(api, partPath, file, chunks, loaded => {
-                reportProgress(offset + loaded);
-            });
-            completedPaths.push(partPath);
-            stagedBytes += file.size;
+            const path = `${partsPath}/${encodeURIComponent(started.token)}`;
+            startedPaths.push(path);
+            parts.push({path, file, chunks, parallel: started.parallelChunks === true});
             finalForm.delete(field);
-            finalForm.append(`${field}Token`, token);
+            finalForm.append(`${field}Token`, started.token);
         }
+        await sendParts(api, parts, reportProgress, path => completedPaths.push(path));
         return await sendProjectUpload<T>(api, uploadPath, finalForm, (loaded, total) => {
             const fraction = total > 0 ? Math.min(1, loaded / total) : 0;
-            reportProgress(stagedBytes + Math.floor(fraction * finalBytes));
+            reportProgress(totalStagedBytes + Math.floor(fraction * finalBytes));
         });
     } catch (cause) {
         const error = cause as ApiError;
