@@ -14,6 +14,31 @@ jest.mock('../../../src/lib/libraries/tw-async-libraries.js', () => ({
     getSoundLibrary: jest.fn()
 }));
 
+describe('asset ordering commands', () => {
+    afterEach(() => {
+        localStorage.removeItem('mw:move-to-top-bottom');
+        localStorage.removeItem('tw:addons');
+    });
+
+    test.each([
+        ['costume', CostumeTab],
+        ['sound', SoundTab]
+    ])('keeps %s actions available when the old preference was off', (_name, Component) => {
+        const legacy = JSON.stringify({'_': 5, 'move-to-top-bottom': {enabled: false}});
+        localStorage.setItem('tw:addons', legacy);
+        localStorage.setItem('mw:move-to-top-bottom', 'false');
+        const tab = new Component({
+            intl: {formatMessage: message => message.defaultMessage},
+            vm: {editingTarget: {sprite: {}}, runtime: {}}
+        });
+        const panel = tab.render();
+        expect(panel.props.onMoveToTopClick).toEqual(expect.any(Function));
+        expect(panel.props.onMoveToBottomClick).toEqual(expect.any(Function));
+        expect(localStorage.getItem('mw:move-to-top-bottom')).toBe('false');
+        expect(localStorage.getItem('tw:addons')).toBe(legacy);
+    });
+});
+
 describe('asset tab target changes', () => {
     test.each([
         ['costume', CostumeTab, 'handleDuplicateCostume', 'duplicateCostume'],

@@ -38,7 +38,6 @@ import searchIcon from '../components/action-menu/icon--search.svg';
 
 import {getCostumeLibrary, getBackdropLibrary} from '../lib/libraries/tw-async-libraries';
 import CollaborationService from '../lib/collaboration/index.js';
-import {moveToTopBottomToggle} from '../modules/retired-addons';
 
 let messages = defineMessages({
     addLibraryBackdropMsg: {
@@ -85,7 +84,6 @@ class CostumeTab extends React.Component {
             'handleExportCostume',
             'handleMoveCostumeToTop',
             'handleMoveCostumeToBottom',
-            'handleMoveToTopBottomChange',
             'handleNewCostume',
             'handleNewBlankCostume',
             'handleSurpriseCostume',
@@ -102,13 +100,11 @@ class CostumeTab extends React.Component {
         } = props;
         const target = editingTarget && sprites[editingTarget] ? sprites[editingTarget] : stage;
         this.state = {
-            selectedCostumeIndex: target && target.currentCostume ? target.currentCostume : 0,
-            moveToTopBottom: moveToTopBottomToggle.get()
+            selectedCostumeIndex: target && target.currentCostume ? target.currentCostume : 0
         };
         this.deletingCostumes = new Set();
     }
     componentDidMount () {
-        this.unsubscribeMoveToTopBottom = moveToTopBottomToggle.subscribe(this.handleMoveToTopBottomChange);
         this.applyRequestedCostume();
     }
     UNSAFE_componentWillReceiveProps (nextProps) {
@@ -146,12 +142,6 @@ class CostumeTab extends React.Component {
     }
     componentDidUpdate (prevProps) {
         if (prevProps.requestedCostume !== this.props.requestedCostume) this.applyRequestedCostume();
-    }
-    componentWillUnmount () {
-        this.unsubscribeMoveToTopBottom();
-    }
-    handleMoveToTopBottomChange (enabled) {
-        this.setState({moveToTopBottom: enabled});
     }
     applyRequestedCostume () {
         const {requestedCostume} = this.props;
@@ -400,8 +390,8 @@ class CostumeTab extends React.Component {
                 onDuplicateClick={this.handleDuplicateCostume}
                 onExportClick={this.handleExportCostume}
                 onItemClick={this.handleSelectCostume}
-                onMoveToBottomClick={this.state.moveToTopBottom ? this.handleMoveCostumeToBottom : null}
-                onMoveToTopClick={this.state.moveToTopBottom ? this.handleMoveCostumeToTop : null}
+                onMoveToBottomClick={this.handleMoveCostumeToBottom}
+                onMoveToTopClick={this.handleMoveCostumeToTop}
             >
                 {target.costumes ?
                     <PaintEditorWrapper

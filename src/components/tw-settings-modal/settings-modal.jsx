@@ -368,18 +368,6 @@ const settingDefinitions = {
             id: 'mw.settingsModal.vanillaPaletteHelp'
         }
     },
-    moveToTopBottom: {
-        label: {
-            defaultMessage: 'Move to top or bottom in costume and sound menus',
-            description: 'Label of the setting for the move to top and bottom costume and sound menu items',
-            id: 'mw.settingsModal.moveToTopBottom'
-        },
-        help: {
-            defaultMessage: 'Right click a costume or sound to move it to the start or end of its list.',
-            description: 'Help text for the move to top or bottom setting',
-            id: 'mw.settingsModal.moveToTopBottomHelp'
-        }
-    },
     jumpToDefinition: {
         alias: 'Jump to custom block definition',
         label: {
@@ -554,7 +542,6 @@ const HideOperatorArrows = createBooleanSetting('HideOperatorArrows', settingDef
 const DisableCompiler = createBooleanSetting('DisableCompiler', settingDefinitions.disableCompiler);
 const DisableCloudVariables = createBooleanSetting('DisableCloudVariables', settingDefinitions.disableCloudVariables);
 const UnclipPalette = createBooleanSetting('UnclipPalette', settingDefinitions.unclipPalette);
-const MoveToTopBottom = createBooleanSetting('MoveToTopBottom', settingDefinitions.moveToTopBottom);
 const JumpToDefinition = createBooleanSetting('JumpToDefinition', settingDefinitions.jumpToDefinition);
 const TwoColumnCategories = createBooleanSetting('TwoColumnCategories', settingDefinitions.twoColumnCategories);
 const VanillaPalette = createBooleanSetting('VanillaPalette', settingDefinitions.vanillaPalette);
@@ -1123,13 +1110,6 @@ const pageConfigurations = {
                         props: props => ({
                             value: props.hideBackpack,
                             onChange: props.onHideBackpackChange
-                        })
-                    },
-                    {
-                        component: MoveToTopBottom,
-                        props: props => ({
-                            value: props.moveToTopBottom,
-                            onChange: props.onMoveToTopBottomChange
                         })
                     }
                 ]
@@ -1746,8 +1726,6 @@ SettingsModalComponent.propTypes = {
     unclipPalette: PropTypes.bool,
     onUnclipPaletteChange: PropTypes.func,
     jumpToDefinition: PropTypes.bool,
-    moveToTopBottom: PropTypes.bool,
-    onMoveToTopBottomChange: PropTypes.func,
     onJumpToDefinitionChange: PropTypes.func,
     twoColumnCategories: PropTypes.bool,
     onTwoColumnCategoriesChange: PropTypes.func,

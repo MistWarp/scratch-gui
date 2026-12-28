@@ -45,7 +45,6 @@ import {
 import {setRestore} from '../reducers/restore-deletion';
 import {showStandardAlert, closeAlertWithId} from '../reducers/alerts';
 import CollaborationService from '../lib/collaboration/index.js';
-import {moveToTopBottomToggle} from '../modules/retired-addons';
 
 const messages = defineMessages({
     fileUploadSound: {
@@ -80,7 +79,6 @@ class SoundTab extends React.Component {
             'handleExportSound',
             'handleMoveSoundToTop',
             'handleMoveSoundToBottom',
-            'handleMoveToTopBottomChange',
             'handleNewSound',
             'handleSoundRecorded',
             'handleSurpriseSound',
@@ -90,15 +88,13 @@ class SoundTab extends React.Component {
             'setFileInput'
         ]);
         this.state = {
-            selectedSoundIndex: 0,
-            moveToTopBottom: moveToTopBottomToggle.get()
+            selectedSoundIndex: 0
         };
         this.unmounted = false;
     }
 
     componentDidMount () {
         window.addEventListener(SOUND_RECORDED_EVENT, this.handleSoundRecorded);
-        this.unsubscribeMoveToTopBottom = moveToTopBottomToggle.subscribe(this.handleMoveToTopBottomChange);
         this.applyRequestedSound();
     }
 
@@ -129,11 +125,6 @@ class SoundTab extends React.Component {
     componentWillUnmount () {
         this.unmounted = true;
         window.removeEventListener(SOUND_RECORDED_EVENT, this.handleSoundRecorded);
-        this.unsubscribeMoveToTopBottom();
-    }
-
-    handleMoveToTopBottomChange (enabled) {
-        this.setState({moveToTopBottom: enabled});
     }
 
     moveSound (soundIndex, newIndex) {
@@ -369,8 +360,8 @@ class SoundTab extends React.Component {
                 onDuplicateClick={this.handleDuplicateSound}
                 onExportClick={this.handleExportSound}
                 onItemClick={this.handleSelectSound}
-                onMoveToBottomClick={this.state.moveToTopBottom ? this.handleMoveSoundToBottom : null}
-                onMoveToTopClick={this.state.moveToTopBottom ? this.handleMoveSoundToTop : null}
+                onMoveToBottomClick={this.handleMoveSoundToBottom}
+                onMoveToTopClick={this.handleMoveSoundToTop}
             >
                 {sprite.sounds && sprite.sounds[this.state.selectedSoundIndex] ? (
                     isSupported ? (
