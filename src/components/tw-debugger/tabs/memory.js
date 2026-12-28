@@ -1,64 +1,21 @@
 import debuggerStyles from '../debugger.module.css';
-import Chart from '../../../addons/libraries/thirdparty/cs/chart.min.js';
-import {getSetting} from '../../../lib/debugger/settings.js';
+import createChartCard from '../chart-card.js';
 import memoryIcon from '../icons/memory.svg';
 import clearIcon from '../icons/clear.svg';
 
 const MAX_VARIABLE_ROWS = 300;
 
+const pushValue = (chart, value) => {
+    chart.push(value);
+    chart.max = Math.max(1000, Math.max(...chart.values) * 1.2);
+};
+
 const createMemoryTab = controller => {
     const vm = controller.vm;
     const engine = controller.engine;
 
-    const fancyGraphs = getSetting('fancy_graphs');
-    const lineWidth = 2;
-    const themeColor = (name, fallback) =>
-        getComputedStyle(document.documentElement).getPropertyValue(name)
-            .trim() || fallback;
-    const accentColor = themeColor('--looks-secondary', '#4c97ff');
-    const gridColor = 'rgba(128, 128, 128, 0.15)';
-    const tickColor = 'rgba(128, 128, 128, 0.8)';
-    const lineColor = accentColor;
-
     const content = document.createElement('div');
     content.className = debuggerStyles['sa-memory-tab-content'];
-
-    const createChart = ({title}) => {
-        const card = document.createElement('div');
-        card.className = debuggerStyles['sa-debugger-chart-card'];
-        const header = document.createElement('div');
-        header.className = debuggerStyles['sa-debugger-chart-header'];
-        const titleElement = document.createElement('h2');
-        titleElement.textContent = title;
-        const valueElement = document.createElement('span');
-        valueElement.className = debuggerStyles['sa-debugger-chart-value'];
-        header.append(titleElement, valueElement);
-        const body = document.createElement('div');
-        body.className = debuggerStyles['sa-debugger-chart-body'];
-        const canvas = document.createElement('canvas');
-        canvas.className = debuggerStyles['sa-debugger-chart'];
-        body.appendChild(canvas);
-        card.append(header, body);
-        return {
-            card,
-            canvas,
-            setValue: text => {
-                valueElement.textContent = text;
-            }
-        };
-    };
-
-    const commonScales = () => ({
-        y: {
-            min: 0,
-            grid: {color: gridColor},
-            ticks: {color: tickColor, font: {size: 10}}
-        },
-        x: {
-            grid: {display: false},
-            ticks: {display: false}
-        }
-    });
 
     const createInfoCard = ({title, className = ''}) => {
         const card = document.createElement('div');
@@ -80,17 +37,6 @@ const createMemoryTab = controller => {
     };
 
     const now = () => performance.now();
-    const NUMBER_OF_POINTS = 20;
-    const labels = Array.from(Array(NUMBER_OF_POINTS).keys()).reverse();
-    const datasetOptions = () => ([{
-        data: Array(NUMBER_OF_POINTS).fill(-1),
-        borderWidth: lineWidth,
-        fill: fancyGraphs,
-        backgroundColor: 'rgba(128, 128, 128, 0.08)',
-        borderColor: lineColor,
-        pointRadius: 0,
-        tension: 0.3
-    }]);
 
     const infoSection = document.createElement('div');
     infoSection.className = debuggerStyles['sa-memory-info-section'];
@@ -109,39 +55,8 @@ const createMemoryTab = controller => {
         listItemsCard.element
     );
 
-    const variableDataElements = createChart({title: 'Variable data size'});
-    const variableDataScales = commonScales();
-    variableDataScales.y.suggestedMax = 1000;
-    const variableDataChart = new Chart(variableDataElements.canvas.getContext('2d'), {
-        type: 'line',
-        data: {labels, datasets: datasetOptions()},
-        options: {
-            animation: fancyGraphs,
-            maintainAspectRatio: false,
-            scales: variableDataScales,
-            plugins: {
-                legend: {display: false},
-                tooltip: {callbacks: {label: context => `${context.parsed.y} chars`}}
-            }
-        }
-    });
-
-    const listItemsElements = createChart({title: 'List items'});
-    const listItemsScales = commonScales();
-    listItemsScales.y.suggestedMax = 1000;
-    const listItemsChart = new Chart(listItemsElements.canvas.getContext('2d'), {
-        type: 'line',
-        data: {labels, datasets: datasetOptions()},
-        options: {
-            animation: fancyGraphs,
-            maintainAspectRatio: false,
-            scales: listItemsScales,
-            plugins: {
-                legend: {display: false},
-                tooltip: {callbacks: {label: context => `${context.parsed.y} items`}}
-            }
-        }
-    });
+    const variableDataGraph = createChartCard({title: 'Variable data size', max: 1000, unit: 'chars'});
+    const listItemsGraph = createChartCard({title: 'List items', max: 1000, unit: 'items'});
 
     const variablesHeader = document.createElement('h2');
     variablesHeader.className = debuggerStyles['sa-memory-section-title'];
@@ -151,8 +66,8 @@ const createMemoryTab = controller => {
 
     content.append(
         infoSection,
-        variableDataElements.card,
-        listItemsElements.card,
+        variableDataGraph.card,
+        listItemsGraph.card,
         variablesHeader,
         variablesList
     );
@@ -263,23 +178,10 @@ const createMemoryTab = controller => {
             const stats = updateInfo();
             renderVariables();
 
-            const variableDataData = variableDataChart.data.datasets[0].data;
-            variableDataData.shift();
-            variableDataData.push(stats.variableChars);
-            variableDataElements.setValue(`${stats.variableChars}`);
-
-            const listItemsData = listItemsChart.data.datasets[0].data;
-            listItemsData.shift();
-            listItemsData.push(stats.listItems);
-            listItemsElements.setValue(`${stats.listItems}`);
-
-            const maxVariableData = Math.max(...variableDataData.filter(x => x >= 0));
-            variableDataChart.options.scales.y.suggestedMax = Math.max(1000, maxVariableData * 1.2);
-            const maxListItems = Math.max(...listItemsData.filter(x => x >= 0));
-            listItemsChart.options.scales.y.suggestedMax = Math.max(1000, maxListItems * 1.2);
-
-            variableDataChart.update();
-            listItemsChart.update();
+            variableDataGraph.setValue(`${stats.variableChars}`);
+            listItemsGraph.setValue(`${stats.listItems}`);
+            pushValue(variableDataGraph.chart, stats.variableChars);
+            pushValue(listItemsGraph.chart, stats.listItems);
         } else {
             updateInfo();
         }
@@ -298,12 +200,8 @@ const createMemoryTab = controller => {
         label: 'Clear charts',
         icon: clearIcon,
         onClick: () => {
-            variableDataChart.data.datasets[0].data.fill(-1);
-            listItemsChart.data.datasets[0].data.fill(-1);
-            if (isVisible) {
-                variableDataChart.update();
-                listItemsChart.update();
-            }
+            variableDataGraph.chart.clear();
+            listItemsGraph.chart.clear();
         }
     };
 
@@ -324,8 +222,8 @@ const createMemoryTab = controller => {
         destroy: () => {
             removeAfterStep();
             removePauseListener();
-            variableDataChart.destroy();
-            listItemsChart.destroy();
+            variableDataGraph.chart.destroy();
+            listItemsGraph.chart.destroy();
         }
     };
 };
