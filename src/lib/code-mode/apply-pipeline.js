@@ -8,7 +8,7 @@ import {
     withProjectOperation
 } from '../project-operation.js';
 import {prepareProjectReplacement} from '../project-replacement.js';
-import {getChangeKey} from 'scratch-vm/src/serialization/fractch-context';
+import {getChangeKey} from 'scratch-vm/fractch-context';
 import {
     canRedoExactly,
     canUndoExactly,

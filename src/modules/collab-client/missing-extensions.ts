@@ -1,4 +1,4 @@
-import {CORE_OPCODE_PREFIXES} from 'scratch-vm/src/extension-support/core-extensions';
+import {CORE_OPCODE_PREFIXES} from 'scratch-vm/core-extensions';
 import {textOf, type JsonRecord} from '../collab-document';
 import type {EditorVm} from './vm-types';
 

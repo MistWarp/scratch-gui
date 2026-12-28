@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import {EditorState} from '@codemirror/state';
 import {ensureSyntaxTree, getIndentation} from '@codemirror/language';
-import adapter from 'scratch-vm/src/engine/adapter';
+import adapter from 'scratch-vm/adapter';
 import {loadVm} from '../../helpers/code-mode-fixture.js';
 import {createFractchClient} from '../../../src/lib/code-mode/fractch-client.js';
 import {prepareApply} from '../../../src/lib/code-mode/apply-pipeline.js';

@@ -2,7 +2,7 @@ import {createAccountHost, accountExtensionsUsed} from '../../src/packager/scaff
 import {createMemoryStorage, installBrowserStorage} from '../../src/packager/scaffolding/browser-storage';
 
 jest.mock('rotur-sdk', () => ({Rotur: jest.fn()}));
-jest.mock('scratch-vm/src/extensions/rotur/core', () => ({scopesUsedByProject: () => ['storage:view']}));
+jest.mock('scratch-vm/rotur', () => ({scopesUsedByProject: () => ['storage:view']}));
 
 const runtimeFor = opcode => ({
     targets: [{blocks: {_blocks: {a: {opcode}}}}],

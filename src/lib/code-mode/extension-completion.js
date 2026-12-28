@@ -1,6 +1,6 @@
 import {snippetCompletion} from '@codemirror/autocomplete';
 import {normalizeSignatures} from 'fractch/browser';
-import {getExtensionSignatures} from 'scratch-vm/src/serialization/fractch-context';
+import {getExtensionSignatures} from 'scratch-vm/fractch-context';
 
 const STATEMENTS = new Set(['command', 'conditional', 'loop']);
 const VALUES = new Set(['reporter', 'Boolean', 'boolean']);

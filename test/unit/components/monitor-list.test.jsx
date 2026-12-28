@@ -1,6 +1,6 @@
 import React from 'react';
 import {OrderedMap} from 'immutable';
-import MonitorState from 'scratch-vm/src/engine/tw-monitor-state';
+import MonitorState from 'scratch-vm/monitor-state';
 import configureStore from 'redux-mock-store';
 import {Provider} from 'react-redux';
 import {mountWithIntl} from '../../helpers/intl-helpers.jsx';

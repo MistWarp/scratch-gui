@@ -1,5 +1,5 @@
 import {buildTarget, emitTarget, findInSourceMap, parseFractch, toReplaceChange} from 'fractch/browser';
-import opcodeTable from 'scratch-vm/src/engine/opcodes.generated.json';
+import opcodeTable from 'scratch-vm/opcodes.json';
 
 const UNIT_KINDS = [['script', 'scripts'], ['decl', 'declarations'], ['comment', 'comments']];
 

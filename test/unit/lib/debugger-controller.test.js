@@ -1,5 +1,5 @@
 import {loadVm} from '../../helpers/code-mode-fixture.js';
-import RenderedTarget from 'scratch-vm/src/sprites/rendered-target';
+import RenderedTarget from 'scratch-vm/rendered-target';
 import initDebugger from '../../../src/lib/debugger/controller.js';
 
 jest.mock('../../../src/lib/debugger/blocks.js', () => jest.fn());

@@ -79,8 +79,8 @@ const signatures = {
     }
 };
 
-jest.mock('scratch-vm/src/serialization/fractch-context', () => {
-    const actual = jest.requireActual('scratch-vm/src/serialization/fractch-context');
+jest.mock('scratch-vm/fractch-context', () => {
+    const actual = jest.requireActual('scratch-vm/fractch-context');
     return {...actual, getExtensionSignatures: runtime => runtime.mockSignatures || {}};
 });
 

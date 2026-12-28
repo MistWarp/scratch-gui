@@ -1,7 +1,7 @@
 import VM from 'scratch-vm';
 const Storage = require('@turbowarp/scratch-storage');
-const Sprite = require('scratch-vm/src/sprites/sprite');
-const RenderedTarget = require('scratch-vm/src/sprites/rendered-target');
+const Sprite = require('scratch-vm/sprite');
+const RenderedTarget = require('scratch-vm/rendered-target');
 const Renderer = require('./fake-renderer');
 
 export const makeVM = () => {
