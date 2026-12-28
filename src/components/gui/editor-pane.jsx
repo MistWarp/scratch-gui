@@ -10,6 +10,7 @@ import {BLOCKS_TAB_INDEX, COSTUMES_TAB_INDEX} from '../../reducers/editor-tab';
 import EditorTabs from './editor-tabs.jsx';
 import MobileEditorNav from './mobile-editor-nav.jsx';
 import MobileStagePane from './mobile-stage-pane.jsx';
+import MobileStageSample from '../../containers/mobile-stage-sample.jsx';
 import CodeWorkbenchSlot from './code-workbench-slot.jsx';
 import {MOBILE_EDITOR_VIEWS} from './use-mobile-editor-view.js';
 import styles from './gui.css';
@@ -102,6 +103,9 @@ const EditorPane = ({
                     isRtl={isRtl}
                     vm={vm}
                 />
+            ) : null}
+            {isMobileEditor && !mobileContentHidden && activeTabIndex === COSTUMES_TAB_INDEX ? (
+                <MobileStageSample renderer={vm.renderer} />
             ) : null}
             {showBackpack ? <Backpack host={backpackHost} /> : null}
         </Box>

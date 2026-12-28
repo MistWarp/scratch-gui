@@ -867,3 +867,26 @@ $fade-out-distance: 15px;
         align-self: flex-start;
     }
 }
+
+.stage-sample {
+    position: fixed;
+    inset-inline-start: .5rem;
+    bottom: .5rem;
+    z-index: 500;
+    padding: .375rem;
+    background: $ui-primary;
+    color: $text-primary;
+    font-size: .75rem;
+    font-weight: bold;
+    border-radius: .5rem;
+    box-shadow: 0 2px 10px $ui-black-transparent;
+}
+
+.stage-sample canvas {
+    display: block;
+    margin-top: .25rem;
+    max-width: min(42vw, 12rem);
+    max-height: 23vh;
+    cursor: crosshair;
+    touch-action: none;
+}
