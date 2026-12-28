@@ -120,7 +120,7 @@ const migrateRetiredAddons = () => {
                 return;
             }
             if (typeof entry.sound_url === 'string' && entry.sound_url &&
-                !local.readString(SOUND_URL_KEY) &&
+                local.readString(SOUND_URL_KEY) === null &&
                 !local.writeString(SOUND_URL_KEY, entry.sound_url)) {
                 return;
             }

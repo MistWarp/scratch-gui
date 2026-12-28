@@ -11,7 +11,6 @@ import Input from '../forms/input.jsx';
 import BufferedInputHOC from '../forms/buffered-input-hoc.jsx';
 import {
     ModalSidebar,
-    ModalSidebarCollapsibleGroup,
     ModalSidebarContent,
     ModalSidebarItem,
     ModalSidebarLayout
@@ -31,7 +30,7 @@ import PrivacyPage from './privacy-page.jsx';
 import ShortcutManager from '../shortcut-manager/shortcut-manager.jsx';
 import {takeSettingsModalInitialView} from '../../lib/settings/modal-view.js';
 
-import {ChevronLeft, Search} from 'lucide-react';
+import {ChevronDown, ChevronLeft, Search} from 'lucide-react';
 import BuildVersionFooter from './build-version-footer.jsx';
 import {DEFINITIONS as DEBUGGER_SETTINGS} from '../../lib/debugger/settings.js';
 import {DEFINITIONS as VARIABLE_MANAGER_SETTINGS} from '../../lib/variable-manager/settings.js';
@@ -39,12 +38,13 @@ import {BooleanSetting, LearnMore, Setting} from './setting.jsx';
 import DebuggerBooleanSetting from './debugger-boolean-setting.jsx';
 import StageControlBooleanSetting from './stage-control-boolean-setting.jsx';
 import ScreenshotSoundUrlSetting from './screenshot-sound-url-setting.jsx';
+import SettingsTabs from './settings-tabs.jsx';
 import Header from './settings-header.jsx';
 import VersionControlPage from './pages/version-control-page.jsx';
 import AutosavePage from './pages/autosave-page.jsx';
 import VariableManagerPage from './pages/variable-manager-page.jsx';
 import DesktopPage from './pages/desktop-page.jsx';
-import {getAddonsSearchEntry, getSettingsSidebarGroups} from './settings-navigation.js';
+import {getSearchEntries, getSettingsPages} from './settings-navigation.js';
 import {searchSettingsPages} from './settings-search.js';
 
 const BufferedInput = BufferedInputHOC(Input);
@@ -55,6 +55,8 @@ const messages = defineMessages({
         description: 'Title of settings modal',
         id: 'tw.settingsModal.title'
     },
+    stageSizeSearch: {id: 'mw.search.size', defaultMessage: 'Custom stage size width height'},
+    storeSearch: {id: 'mw.search.store', defaultMessage: 'Store settings in project save theme'},
     sections: {
         defaultMessage: 'Settings sections',
         description: 'Accessible label for the list of pages in the settings window',
@@ -98,23 +100,23 @@ const messages = defineMessages({
         id: 'mw.settings.interface'
     },
     headerEditorDefaults: {
-        defaultMessage: 'Editor defaults',
-        id: 'mw.settings.editorDefaultsHeader'
+        defaultMessage: 'Defaults on this device',
+        id: 'mw.settings.deviceDefaults'
     },
     headerStage: {
         defaultMessage: 'Stage',
         id: 'mw.settings.stageHeader'
     },
     headerStageOverlays: {
-        defaultMessage: 'Stage Overlays',
+        defaultMessage: 'Stage overlays',
         id: 'mw.settings.stageOverlaysHeader'
     },
     headerStageSound: {
-        defaultMessage: 'Stage Sound',
+        defaultMessage: 'Stage sound',
         id: 'mw.settings.stageSoundHeader'
     },
     headerStageScreenshot: {
-        defaultMessage: 'Stage Screenshot',
+        defaultMessage: 'Stage screenshots',
         id: 'mw.settings.stageScreenshotHeader'
     },
     headerCodeArea: {
@@ -123,7 +125,7 @@ const messages = defineMessages({
         id: 'mw.settings.codeAreaHeader'
     },
     headerBlockPalette: {
-        defaultMessage: 'Block Palette',
+        defaultMessage: 'Block palette',
         id: 'mw.settings.blockPaletteHeader'
     },
     headerStyles: {
@@ -139,8 +141,8 @@ const messages = defineMessages({
         id: 'mw.settings.menuBarLayoutHeader'
     },
     headerMenuBarItems: {
-        defaultMessage: 'Menu Items',
-        id: 'mw.settings.menuBarItemsHeader'
+        defaultMessage: 'Project analysis metrics',
+        id: 'mw.settings.analysisMetrics'
     },
     headerDebugger: {
         defaultMessage: 'Debugger',
@@ -535,6 +537,7 @@ const StyleOption = ({groupId, option, selected, onSelect}) => {
         <button
             type="button"
             className={classNames(styles.styleOption, {[styles.styleOptionSelected]: selected})}
+            aria-pressed={selected}
             onClick={handleClick}
         >
             <div className={styles.stylePreview}>
@@ -585,7 +588,7 @@ const TabStyleSelect = props => (
     <StyleSelect
         groupId="tab-style"
         label={<FormattedMessage
-            defaultMessage="Tab Style"
+            defaultMessage="Tab style"
             id="mw.settingsModal.tabStyle"
         />}
         value={props.value}
@@ -598,8 +601,8 @@ const TabLooksSelect = props => (
     <StyleSelect
         groupId="tab-looks"
         label={<FormattedMessage
-            defaultMessage="Tab Looks"
-            id="mw.settingsModal.tabLooks"
+            defaultMessage="Tab icons and labels"
+            id="mw.settingsModal.tabContent"
         />}
         value={props.value}
         onChange={props.onChange}
@@ -622,7 +625,7 @@ const WindowStyleSelect = props => {
         <StyleSelect
             groupId="window-style"
             label={<FormattedMessage
-                defaultMessage="Window Style"
+                defaultMessage="Window style"
                 id="mw.settingsModal.windowStyle"
             />}
             value={props.value}
@@ -750,6 +753,8 @@ CustomStageSize.propTypes = {
     onStageHeightChange: PropTypes.func
 };
 
+CustomStageSize.searchMessages = [messages.stageSizeSearch];
+
 const StoreProjectOptions = ({
     onStoreProjectOptions,
     storeThemeInProject,
@@ -770,9 +775,9 @@ const StoreProjectOptions = ({
             <p>
                 <FormattedMessage
                     // eslint-disable-next-line max-len
-                    defaultMessage="Saves the runtime options and custom stage size above inside this project. {APP_NAME} applies them whenever the project opens. Warp timer and compiler settings stay local to this device."
+                    defaultMessage="Changing stage size also stores the current runtime options in this project. Otherwise, use this button to store them. {APP_NAME} does not store the warp timer or compiler preference in the project."
                     description="Help text for the store settings in project button"
-                    id="tw.settingsModal.storeProjectOptionsHelp"
+                    id="mw.settingsModal.runtimeStorageHelp"
                     values={{
                         APP_NAME
                     }}
@@ -794,19 +799,37 @@ const StoreProjectOptions = ({
             <p>
                 <FormattedMessage
                     // eslint-disable-next-line max-len
-                    defaultMessage='Also save the current theme when you click "Store settings in project." Anyone who opens the project in MistWarp will see that theme.'
+                    defaultMessage='Also save the current theme when you click "Store settings in project." Viewers can choose whether to apply it. Turning this off leaves any stored theme in place.'
                     description="Help text for the store theme in project checkbox"
-                    id="mw.settingsModal.storeThemeInProjectHelp"
+                    id="mw.settingsModal.includeThemeHelp"
                 />
             </p>
         </div>
     </div>
 );
+StoreProjectOptions.searchMessages = [messages.storeSearch];
+
 StoreProjectOptions.propTypes = {
     onStoreProjectOptions: PropTypes.func,
     storeThemeInProject: PropTypes.bool,
     onStoreThemeInProjectChange: PropTypes.func
 };
+
+const ArrangeMenuItems = () => (
+    <details className={styles.arrange}>
+        <summary>
+            <ChevronDown
+                size={16}
+                aria-hidden="true"
+            />
+            <FormattedMessage
+                id="mw.settings.arrange"
+                defaultMessage="Arrange and show menu items"
+            />
+        </summary>
+        <MenuBarLayoutSetting />
+    </details>
+);
 
 const pageConfigurations = {
     general: {
@@ -888,7 +911,7 @@ const pageConfigurations = {
             }
         ]
     },
-    editor: {
+    stage: {
         sections: [
             {
                 headerMessage: 'headerStage',
@@ -984,7 +1007,11 @@ const pageConfigurations = {
                         props: () => ({})
                     }
                 ]
-            },
+            }
+        ]
+    },
+    palette: {
+        sections: [
             {
                 headerMessage: 'headerCodeArea',
                 settings: [
@@ -1036,7 +1063,11 @@ const pageConfigurations = {
                         })
                     }
                 ]
-            },
+            }
+        ]
+    },
+    editor: {
+        sections: [
             {
                 headerMessage: 'headerInterface',
                 settings: [
@@ -1114,7 +1145,11 @@ const pageConfigurations = {
                 headerMessage: 'headerMenuBarLayout',
                 settings: [
                     {
-                        component: MenuBarLayoutSetting,
+                        component: MenuBarFeatureSettings,
+                        props: () => ({ids: ['menu_labels']})
+                    },
+                    {
+                        component: ArrangeMenuItems,
                         props: () => ({})
                     }
                 ]
@@ -1126,7 +1161,6 @@ const pageConfigurations = {
                         component: MenuBarFeatureSettings,
                         props: () => ({
                             ids: [
-                                'menu_labels',
                                 'show_block_count',
                                 'show_costume_count',
                                 'show_sound_count',
@@ -1167,23 +1201,32 @@ const pageConfigurations = {
 const CONFIGURED_PAGE_VIEWS = {
     general: 'general',
     editor: 'editor',
+    stage: 'stage',
+    palette: 'palette',
     styles: 'appearance',
     menuBar: 'menuBar',
     experimental: 'experimental'
 };
 
-/**
- * Collect the section headers and setting labels of each page, so the sidebar search can match them.
- * @param {intlShape} intl The intl object used to translate the labels.
- * @returns {object} Searchable text for each sidebar page id.
- */
-const getSettingsPageText = intl => {
+const DEBUGGER_ROWS = DEBUGGER_SETTINGS.filter(setting =>
+    !['stage_pause_button', 'stage_step_button'].includes(setting.id));
+
+const visibleSections = (config, props) => config.sections.map(section => ({
+    ...section,
+    settings: section.settings.filter(setting => !setting.condition || setting.condition(props))
+})).filter(section => section.settings.length);
+
+const getSettingsPageText = (intl, props) => {
     const pageText = {};
     for (const [configId, view] of Object.entries(CONFIGURED_PAGE_VIEWS)) {
         const text = [];
-        for (const section of pageConfigurations[configId].sections) {
+        for (const section of visibleSections(pageConfigurations[configId], props)) {
             text.push(intl.formatMessage(messages[section.headerMessage]));
             for (const setting of section.settings) {
+                if (setting.component === DebuggerBooleanSetting || setting.component === StageControlBooleanSetting) {
+                    const {label, help} = setting.props(props);
+                    text.push(intl.formatMessage(label.props), intl.formatMessage(help.props));
+                }
                 for (const message of setting.component.searchMessages || []) {
                     text.push(intl.formatMessage(message));
                 }
@@ -1191,23 +1234,19 @@ const getSettingsPageText = intl => {
         }
         pageText[view] = text;
     }
-    pageText.debugger = DEBUGGER_SETTINGS.map(setting => `${setting.label} ${setting.help}`);
+    pageText.debugger = DEBUGGER_ROWS.map(setting => `${setting.label} ${setting.help}`);
     pageText.variableManager = VARIABLE_MANAGER_SETTINGS.map(setting => `${setting.label} ${setting.help}`);
     return pageText;
 };
 
 const UnwrappedPageRenderer = ({config, intl, ...props}) => (
     <Box className={styles.body}>
-        {config.sections.map((section, sectionIdx) => (
+        {visibleSections(config, props).map((section, sectionIdx) => (
             <React.Fragment key={sectionIdx}>
                 <Header>
                     {intl.formatMessage(messages[section.headerMessage])}
                 </Header>
                 {section.settings.map((setting, settingIdx) => {
-                    if (setting.condition && !setting.condition(props)) {
-                        return null;
-                    }
-
                     const SettingComponent = setting.component;
                     const settingProps = setting.props(props);
 
@@ -1249,12 +1288,10 @@ const MenuBarPage = props => (<PageRenderer
     {...props}
 />);
 
-const STAGE_CONTROL_SETTINGS = ['stage_pause_button', 'stage_step_button'];
-
 const UnwrappedDebuggerPage = ({intl}) => (
     <Box className={styles.body}>
         <Header>{intl.formatMessage(messages.headerDebugger)}</Header>
-        {DEBUGGER_SETTINGS.filter(setting => !STAGE_CONTROL_SETTINGS.includes(setting.id)).map(setting => (
+        {DEBUGGER_ROWS.map(setting => (
             <DebuggerBooleanSetting
                 key={setting.id}
                 settingId={setting.id}
@@ -1282,7 +1319,12 @@ const SettingsRouter = ({view, ...handlers}) => {
     case 'privacy':
         return <PrivacyPage />;
     case 'theme':
-        return <ColorThemePage />;
+        return (
+            <React.Fragment>
+                <ColorThemePage />
+                <MenuBarPage {...handlers} />
+            </React.Fragment>
+        );
     case 'customThemes':
         return <CustomThemesSettingsPage />;
     case 'appearance':
@@ -1295,8 +1337,14 @@ const SettingsRouter = ({view, ...handlers}) => {
         return <FontsPage />;
     case 'editor':
         return <EditorPage {...handlers} />;
-    case 'menuBar':
-        return <MenuBarPage {...handlers} />;
+    case 'stage':
+    case 'palette':
+        return (
+            <PageRenderer
+                config={pageConfigurations[view]}
+                {...handlers}
+            />
+        );
     case 'loadingScreen':
         return <LoadingScreenPage />;
     case 'debugger':
@@ -1333,34 +1381,78 @@ class SettingsModalComponent extends React.Component {
             'handleMobileBack'
         ]);
 
+        this.panel = React.createRef();
+        this.search = React.createRef();
         this.navigateHandlers = new Map();
         this.searchResultHandlers = new Map();
 
         const requestedView = takeSettingsModalInitialView();
+        const id = requestedView === 'menuBar' ? 'theme' : requestedView;
+        const valid = this.getPages().some(page => page.tabs.some(tab => tab.id === id));
+        this.openMenuBar = requestedView === 'menuBar';
         this.state = {
-            currentView: requestedView || 'general',
+            currentView: valid && id !== 'addons' ? id : 'general',
             mobileView: requestedView ? 'content' : 'list',
             searchQuery: ''
         };
     }
 
-    getSearchResults (sidebarGroups) {
-        const {intl} = this.props;
-        const pages = sidebarGroups.reduce((all, group) => all.concat(group.items), []);
-        if (this.props.onClickAddonSettings) {
-            pages.push(getAddonsSearchEntry(intl));
-        }
-        return searchSettingsPages(pages, this.state.searchQuery, getSettingsPageText(intl));
+    componentDidMount () {
+        if (this.openMenuBar) this.handleNavigate('menuBar', true);
     }
 
-    handleNavigate (category) {
-        this.setState({currentView: category, mobileView: 'content'});
+    getPages () {
+        return getSettingsPages(this.props.intl, typeof window.EditorPreload !== 'undefined',
+            Boolean(this.props.onClickAddonSettings));
+    }
+
+    getSearchResults (pages) {
+        const {intl} = this.props;
+        return searchSettingsPages(getSearchEntries(pages, intl), this.state.searchQuery,
+            getSettingsPageText(intl, this.props));
+    }
+
+    handleNavigate (id, focus = false) {
+        if (id === 'addons' || id.startsWith('addon:')) {
+            this.props.onClose();
+            if (id === 'addons') this.props.onClickAddonSettings();
+            else this.props.onClickAddonSettings(id.slice(6));
+            return;
+        }
+        const currentView = id === 'menuBar' ? 'theme' : id;
+        this.setState({currentView, mobileView: 'content'}, () => {
+            const panel = this.panel.current;
+            if (!panel) return;
+            panel.scrollTop = 0;
+            if (focus) panel.focus({preventScroll: true});
+            if (this.state.searchQuery && focus && id !== 'menuBar') {
+                const rows = panel.querySelectorAll(`.${styles.setting}, .${styles.menuBarSettingRow}, summary`);
+                const candidates = Array.from(rows).map(row => ({row, label: row.textContent}));
+                const [match] = searchSettingsPages(candidates, this.state.searchQuery);
+                if (match) {
+                    const control = match.row.querySelector('input:enabled, button:enabled') || match.row;
+                    if (control.tabIndex >= 0) control.focus({preventScroll: true});
+                    match.row.scrollIntoView({block: 'center'});
+                    return;
+                }
+            }
+            if (id === 'menuBar') {
+                const menu = panel.querySelector('[data-menu-appearance]');
+                if (menu) {
+                    menu.focus({preventScroll: true});
+                    menu.scrollIntoView({block: 'start'});
+                }
+            }
+        });
     }
 
     // Sidebar items get one cached click handler per page id, so their onClick stays the same between renders.
     getNavigateHandler (id) {
         if (!this.navigateHandlers.has(id)) {
-            this.navigateHandlers.set(id, () => this.handleNavigate(id));
+            this.navigateHandlers.set(id, event => {
+                this.lastItem = event?.currentTarget;
+                this.handleNavigate(id, true);
+            });
         }
         return this.navigateHandlers.get(id);
     }
@@ -1378,8 +1470,8 @@ class SettingsModalComponent extends React.Component {
 
     handleSearchKeyDown (e) {
         if (e.key !== 'Enter') return;
-        const sidebarGroups = getSettingsSidebarGroups(this.props.intl, typeof window.EditorPreload !== 'undefined');
-        const [firstResult] = this.getSearchResults(sidebarGroups);
+        const pages = this.getPages();
+        const [firstResult] = this.getSearchResults(pages);
         if (firstResult) {
             e.preventDefault();
             this.handleSelectSearchResult(firstResult.id);
@@ -1387,17 +1479,15 @@ class SettingsModalComponent extends React.Component {
     }
 
     handleSelectSearchResult (id) {
-        if (id === 'addons') {
-            // Addon settings open in their own window, the same way as Edit > Addons.
-            this.props.onClose();
-            this.props.onClickAddonSettings();
-            return;
-        }
-        this.handleNavigate(id);
+        this.lastItem = this.search.current;
+        this.handleNavigate(id, true);
     }
 
     handleMobileBack () {
-        this.setState({mobileView: 'list'});
+        this.setState({mobileView: 'list'}, () => {
+            const target = this.lastItem || this.search.current;
+            if (target) target.focus();
+        });
     }
 
     handleStoreProjectOptions () {
@@ -1408,8 +1498,10 @@ class SettingsModalComponent extends React.Component {
         const {intl} = this.props;
         const {currentView, searchQuery} = this.state;
 
-        const sidebarGroups = getSettingsSidebarGroups(intl, typeof window.EditorPreload !== 'undefined');
-        const searchResults = searchQuery.trim() ? this.getSearchResults(sidebarGroups) : null;
+        const pages = this.getPages();
+        const activePage = pages.find(page => page.tabs.some(tab => tab.id === currentView));
+        const tabbed = activePage.tabs.length > 1;
+        const searchResults = searchQuery.trim() ? this.getSearchResults(pages) : null;
 
         return (
             <Modal
@@ -1432,6 +1524,7 @@ class SettingsModalComponent extends React.Component {
                                     size={15}
                                 />
                                 <input
+                                    ref={this.search}
                                     aria-label={intl.formatMessage(messages.search)}
                                     className={styles.sidebarSearchInput}
                                     placeholder={intl.formatMessage(messages.search)}
@@ -1449,7 +1542,7 @@ class SettingsModalComponent extends React.Component {
                                     key={result.id}
                                     icon={result.icon}
                                     label={result.label}
-                                    selected={currentView === result.id}
+                                    selected={currentView === (result.id === 'menuBar' ? 'theme' : result.id)}
                                     onClick={this.getSearchResultHandler(result.id)}
                                 />
                             )) : (
@@ -1460,21 +1553,14 @@ class SettingsModalComponent extends React.Component {
                                     {intl.formatMessage(messages.noResults)}
                                 </p>
                             )
-                        ) : sidebarGroups.map(group => (
-                            <ModalSidebarCollapsibleGroup
-                                key={group.id}
-                                label={group.label}
-                            >
-                                {group.items.map(cat => (
-                                    <ModalSidebarItem
-                                        key={cat.id}
-                                        icon={cat.icon}
-                                        label={cat.label}
-                                        selected={currentView === cat.id}
-                                        onClick={this.getNavigateHandler(cat.id)}
-                                    />
-                                ))}
-                            </ModalSidebarCollapsibleGroup>
+                        ) : pages.map(page => (
+                            <ModalSidebarItem
+                                key={page.id}
+                                icon={page.icon}
+                                label={page.label}
+                                selected={page === activePage}
+                                onClick={this.getNavigateHandler(page.tabs[0].id)}
+                            />
                         ))}
                     </ModalSidebar>
                     <ModalSidebarContent className={styles.contentArea}>
@@ -1490,12 +1576,30 @@ class SettingsModalComponent extends React.Component {
                                 id="tw.settingsModal.back"
                             />
                         </button>
-                        <SettingsRouter
-                            view={currentView}
-                            {...this.props}
-                            onStoreProjectOptions={this.handleStoreProjectOptions}
-                        />
-                        <BuildVersionFooter />
+                        {tabbed && (
+                            <SettingsTabs
+                                page={activePage}
+                                currentView={currentView}
+                                onNavigate={this.handleNavigate}
+                            />
+                        )}
+                        <div
+                            ref={this.panel}
+                            className={styles.panel}
+                            role={tabbed ? 'tabpanel' : 'region'}
+                            aria-label={tabbed ? null : activePage.label}
+                            aria-labelledby={tabbed ? `mw-settings-tab-${currentView}` : null}
+                            id="mw-settings-panel"
+                            tabIndex={0}
+                        >
+                            <SettingsRouter
+                                key={currentView}
+                                view={currentView}
+                                {...this.props}
+                                onStoreProjectOptions={this.handleStoreProjectOptions}
+                            />
+                            <BuildVersionFooter />
+                        </div>
                     </ModalSidebarContent>
                 </ModalSidebarLayout>
             </Modal>

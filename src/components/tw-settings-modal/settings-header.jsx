@@ -4,9 +4,9 @@ import React from 'react';
 import styles from './settings-modal.css';
 
 const Header = ({children}) => (
-    <div className={styles.header}>
+    <h2 className={styles.header}>
         {children}
-    </div>
+    </h2>
 );
 Header.propTypes = {
     children: PropTypes.node

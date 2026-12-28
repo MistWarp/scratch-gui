@@ -2,7 +2,7 @@ import classNames from 'classnames';
 import {isStudentSession} from '../../lib/rotur/student-flag.js';
 import PropTypes from 'prop-types';
 import React from 'react';
-import {FormattedMessage} from 'react-intl';
+import {FormattedMessage, injectIntl, intlShape} from 'react-intl';
 import {connect} from 'react-redux';
 import Button from '../button/button.jsx';
 import locales from '@turbowarp/scratch-l10n/src/supported-locales.js';
@@ -27,7 +27,7 @@ import darkIcon from '../menu-bar/tw-blocks-dark.svg';
 import {ExternalLink} from 'lucide-react';
 import SelectMenu from '../dropdown/select-menu.jsx';
 
-const UnconnectedLanguagePage = ({currentLocale, onChangeLanguage}) => (
+const UnconnectedLanguagePage = ({currentLocale, onChangeLanguage, intl}) => (
     <Box className={styles.body}>
         <PageHeader>
             <FormattedMessage
@@ -38,6 +38,7 @@ const UnconnectedLanguagePage = ({currentLocale, onChangeLanguage}) => (
         </PageHeader>
         <div className={styles.setting}>
             <SelectMenu
+                ariaLabel={intl.formatMessage({id: 'gui.menuBar.language', defaultMessage: 'Language'})}
                 className={styles.languageSelect}
                 options={Object.keys(locales).map(locale => ({value: locale, label: locales[locale].name}))}
                 value={currentLocale}
@@ -53,13 +54,14 @@ const UnconnectedLanguagePage = ({currentLocale, onChangeLanguage}) => (
     </Box>
 );
 UnconnectedLanguagePage.propTypes = {
+    intl: intlShape,
     currentLocale: PropTypes.string,
     onChangeLanguage: PropTypes.func
 };
 export const LanguagePage = connect(
     state => ({currentLocale: state.locales.locale}),
     dispatch => ({onChangeLanguage: locale => dispatch(selectLocale(locale))})
-)(UnconnectedLanguagePage);
+)(injectIntl(UnconnectedLanguagePage));
 
 const BLOCKS_OPTIONS = [
     {
@@ -164,11 +166,20 @@ const UnconnectedThemePage = ({theme, onChangeTheme}) => {
                     id="tw.menuBar.blockColors"
                 />
             </PageHeader>
+            {theme.blocks === BLOCKS_CUSTOM && (
+                <p className={styles.detail}>
+                    <FormattedMessage
+                        id="mw.settings.customBlockColors"
+                        defaultMessage="Turn off the block colors addon to choose a preset."
+                    />
+                </p>
+            )}
             <div className={styles.stylePicker}>
                 {BLOCKS_OPTIONS.map(option => (
                     <button
                         key={option.id}
                         type="button"
+                        aria-pressed={theme.blocks === option.id}
                         disabled={theme.blocks === BLOCKS_CUSTOM}
                         className={classNames(styles.styleOption, {
                             [styles.styleOptionSelected]: theme.blocks === option.id

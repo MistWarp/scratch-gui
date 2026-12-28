@@ -20,13 +20,17 @@ class ScreenshotSoundUrlSetting extends React.Component {
     render () {
         return (
             <div className={styles.setting}>
-                <div className={styles.textSettingLabel}>
+                <div
+                    className={styles.textSettingLabel}
+                    id="mw-screenshot-sound"
+                >
                     <FormattedMessage
                         defaultMessage="Screenshot Sound Effect URL"
                         id="mw.settingsModal.screenshotSoundUrl"
                     />
                 </div>
                 <BufferedInput
+                    aria-labelledby="mw-screenshot-sound"
                     className={styles.textInput}
                     type="text"
                     value={this.state.value}

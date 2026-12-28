@@ -17,9 +17,9 @@ for (const key of Object.keys(ACCENT_MAP)) {
 }
 
 const PageHeader = ({children}) => (
-    <div className={styles.header}>
+    <h2 className={styles.header}>
         {children}
-    </div>
+    </h2>
 );
 PageHeader.propTypes = {
     children: PropTypes.node
@@ -45,6 +45,7 @@ const ThemeAccentPanel = ({theme, onChangeTheme}) => (
             {Object.entries(Theme.defaults).map(([themeId, t]) => (
                 <button
                     key={themeId}
+                    aria-pressed={theme.gui === themeId}
                     type="button"
                     className={classNames(styles.styleOption, {
                         [styles.styleOptionSelected]: theme.gui === themeId
@@ -76,6 +77,7 @@ const ThemeAccentPanel = ({theme, onChangeTheme}) => (
                     {group.accents.filter(accentId => ACCENT_MAP[accentId]).map(accentId => (
                         <button
                             key={accentId}
+                            aria-pressed={theme.accent === accentId}
                             type="button"
                             className={classNames(styles.accentOption, {
                                 [styles.accentOptionSelected]: theme.accent === accentId

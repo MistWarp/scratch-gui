@@ -11,10 +11,82 @@
 }
 
 .contentArea {
-    overflow-y: auto;
+    overflow: hidden;
+}
 
-    & > div {
-        flex: 1 0 auto;
+.panel {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    outline-offset: -3px;
+}
+
+.panel .body {
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+}
+
+.panel .body + .body {
+    padding-top: 0;
+}
+
+.tabs {
+    display: flex;
+    flex: none;
+    align-items: stretch;
+    gap: 1.25rem;
+    overflow-x: auto;
+    border-bottom: 1px solid $ui-black-transparent;
+    padding: 0 2.25rem;
+}
+
+.tabs button {
+    flex: none;
+    min-height: 46px;
+    padding: 0;
+    background: transparent;
+    color: $text-primary;
+    font: inherit;
+    font-weight: 600;
+    font-size: $text-body;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    outline-offset: -3px;
+}
+
+.tabs button[aria-selected="true"],
+.tabs button:hover {
+    color: $accent-text;
+    border-bottom-color: $looks-secondary;
+}
+
+.arrange[open] summary svg {
+    transform: rotate(180deg);
+}
+
+.arrange summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: $accent-text;
+    cursor: pointer;
+    padding: 0.75rem 0;
+    font-weight: 600;
+}
+
+@media only screen and (max-width: 720px) {
+    .tabs {
+        padding: 0 1rem;
+        gap: 1rem;
+        flex-wrap: wrap;
+        row-gap: 0;
+    }
+
+    .panel .label {
+        height: auto;
+        min-height: 36px;
     }
 }
 

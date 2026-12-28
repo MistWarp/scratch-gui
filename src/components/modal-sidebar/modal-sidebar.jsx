@@ -72,6 +72,7 @@ const ModalSidebarItem = ({
 }) => (
     <button
         className={classNames(styles.item, {[styles.itemSelected]: selected})}
+        aria-current={selected ? 'page' : null}
         onClick={onClick}
         title={title || label}
         type="button"

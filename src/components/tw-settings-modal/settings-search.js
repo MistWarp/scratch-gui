@@ -5,7 +5,7 @@ const normalizeSearchText = text => String(text || '')
     .toLocaleLowerCase();
 
 const getSearchTerms = query => normalizeSearchText(query)
-    .split(/\s+/)
+    .split(/[\s/›-]+/)
     .filter(Boolean);
 
 /**
@@ -29,7 +29,8 @@ const searchSettingsPages = (pages, query, pageText = {}) => {
             page.keywords,
             ...(pageText[page.id] || [])
         ].join(' '));
-        if (!terms.every(term => haystack.includes(term))) continue;
+        const words = haystack.split(/[\s/›-]+/);
+        if (!terms.every(term => words.some(word => word.startsWith(term)))) continue;
         if (terms.every(term => label.includes(term))) {
             labelMatches.push(page);
         } else {

@@ -24,8 +24,14 @@ const messages = defineMessages({
 
 const TextSetting = ({label, help, value, onSubmit, placeholder}) => (
     <div className={styles.setting}>
-        <div className={styles.textSettingLabel}>{label}</div>
+        <div
+            className={styles.textSettingLabel}
+            id={label.props.id}
+        >
+            {label}
+        </div>
         <BufferedInput
+            aria-labelledby={label.props.id}
             className={styles.textInput}
             type="text"
             value={value}

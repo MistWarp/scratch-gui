@@ -92,13 +92,17 @@ class UnwrappedAutosavePage extends React.Component {
                     disabled={!this.state.enabled}
                 >
                     <div className={styles.setting}>
-                        <div className={styles.textSettingLabel}>
+                        <div
+                            className={styles.textSettingLabel}
+                            id="mw-autosave-interval"
+                        >
                             <FormattedMessage
                                 defaultMessage="Autosave interval (minutes)"
                                 id="mw.settings.autosave.interval"
                             />
                         </div>
                         <BufferedInput
+                            aria-labelledby="mw-autosave-interval"
                             className={styles.textInput}
                             type="number"
                             min="1"
