@@ -263,5 +263,11 @@
     "no-script-bumping/@description": "スクリプトを重ねて配置できるようにする。",
     "no-script-bumping/@name": "スクリプト重ね配置",
     "hide-new-variables/@description": "新しく作成した変数やリストのモニターを自動で隠す。",
-    "hide-new-variables/@name": "変数を自動で隠す"
+    "hide-new-variables/@name": "変数を自動で隠す",
+    "script-snap/@description": "スクリプトをドラッグして、コードエリアのドットに整列させる。",
+    "script-snap/@name": "スクリプトを整列",
+    "script-snap/@preset-name-default": "デフォルト",
+    "script-snap/@preset-name-half-block": "0.5ブロック",
+    "script-snap/@preset-name-whole-block": "1ブロック",
+    "script-snap/@settings-name-grid": "グリッドのサイズ (px)"
 }

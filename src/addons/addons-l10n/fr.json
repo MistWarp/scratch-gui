@@ -251,5 +251,11 @@
     "no-script-bumping/@description": "Permet aux scripts d'être déplacés et modifiés sans provoquer le déplacement des scripts qui se chevauchent.",
     "no-script-bumping/@name": "Ne pas espacer automatiquement les scripts qui se chevauchent",
     "hide-new-variables/@description": "Ne pas afficher automatiquement les moniteurs pour les variables ou les listes nouvellement créées.",
-    "hide-new-variables/@name": "Masquer les nouvelles variables"
+    "hide-new-variables/@name": "Masquer les nouvelles variables",
+    "script-snap/@description": "Les script vont automatiquement s'aligner sur les points de l'arrière-plan.",
+    "script-snap/@name": "Aligner les scripts sur la grille",
+    "script-snap/@preset-name-default": "Par défaut",
+    "script-snap/@preset-name-half-block": "Demi-bloc",
+    "script-snap/@preset-name-whole-block": "Bloc entier",
+    "script-snap/@settings-name-grid": "Taille de la grille (pixels)"
 }

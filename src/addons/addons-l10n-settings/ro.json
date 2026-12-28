@@ -124,8 +124,5 @@
   "editor-comment-previews/@settings-select-delay-long": "Lungă",
   "editor-comment-previews/@settings-select-delay-none": "Niciuna",
   "editor-comment-previews/@settings-select-delay-short": "Scurtă",
-  "script-snap/@preset-name-default": "Prestabilit",
-  "script-snap/@preset-name-half-block": "Jumătate de bloc",
-  "script-snap/@preset-name-whole-block": "Întregul-bloc",
   "editor-stepping/@name": "Scoate în evidență blocurile care rulează"
 }

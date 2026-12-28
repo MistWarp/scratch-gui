@@ -1,3 +1,4 @@
+import {attachScriptGrid} from '../modules/retired-addons';
 import bindAll from 'lodash.bindall';
 import loadWorkspace from '../lib/mw-load-workspace';
 import debounce from 'lodash.debounce';
@@ -265,6 +266,7 @@ class Blocks extends React.Component {
         
         limitBlockKeys(this.ScratchBlocks, () => this.props.editorMode !== CODE_MODE);
         this.workspace = this.ScratchBlocks.inject(this.blocks, workspaceConfig);
+        this.detachScriptGrid = attachScriptGrid(this.workspace);
         this.uninstallCategoryDrag = installCategoryDrag(this.workspace, {
             vm: this.props.vm,
             useProjectOrder: () => this.hasCurrentProject(),
@@ -479,6 +481,7 @@ class Blocks extends React.Component {
         this.applyEditorModeChange(prevProps);
     }
     componentWillUnmount () {
+        this.detachScriptGrid?.();
         this.props.setScriptLoadProgress(null);
         clearTimeout(this.scriptLoadProgressTimer);
         clearTimeout(this.collabRefreshTimer);

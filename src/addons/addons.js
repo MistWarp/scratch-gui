@@ -54,7 +54,6 @@ const addons = [
     'editor-comment-previews',
     'number-pad',
     'editor-number-arrow-keys',
-    'script-snap',
     'fullscreen',
     'tw-remove-backpack',
     'no-category-text',

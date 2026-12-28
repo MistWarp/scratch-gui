@@ -132,5 +132,8 @@
     "move-to-top-bottom/bottom": "mută în partea de jos",
     "move-to-top-bottom/top": "mută în vârf",
     "swap-local-global/edit-list-header": "Editează lista",
-    "swap-local-global/edit-variable-header": "Editează Variabila"
+    "swap-local-global/edit-variable-header": "Editează Variabila",
+    "script-snap/@preset-name-default": "Prestabilit",
+    "script-snap/@preset-name-half-block": "Jumătate de bloc",
+    "script-snap/@preset-name-whole-block": "Întregul-bloc"
 }

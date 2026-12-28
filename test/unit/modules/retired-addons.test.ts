@@ -1,6 +1,10 @@
 import {beforeEach, describe, expect, jest, test} from '@jest/globals';
 import {
     createRetiredAddonToggle,
+    attachScriptGrid,
+    getGridSpacing,
+    setGridSpacing,
+    scriptSnap,
     installCommentAlignment,
     straightenComments,
     installVariableVisibility,
@@ -163,4 +167,48 @@ test('new variable visibility retains the list type, forwards cancellation and r
     hideNewVariables.set(false);
     variables.createVariable(workspace, callback, '');
     expect(create).toHaveBeenLastCalledWith(workspace, callback, '');
+});
+
+describe('script grid', () => {
+    test('migrates custom spacing independently of the switch and prioritizes native choices', () => {
+        storeLegacy({'script-snap': {enabled: true, grid: 37}});
+        expect(getGridSpacing()).toBe(37);
+        expect(localStorage.getItem('mw:script-snap:grid')).toBe('37');
+        setGridSpacing(24);
+        scriptSnap.set(false);
+        expect(getGridSpacing()).toBe(24);
+        expect(scriptSnap.get()).toBe(false);
+    });
+
+    test('ignores invalid values', () => {
+        storeLegacy({'script-snap': {grid: -1}});
+        expect(scriptSnap.get()).toBe(false);
+        expect(getGridSpacing()).toBe(40);
+        setGridSpacing(48);
+        for (const spacing of [0, -2, 1.25, Infinity, NaN]) setGridSpacing(spacing);
+        expect(getGridSpacing()).toBe(48);
+    });
+
+    test('updates a mounted grid, follows locked settings and disconnects on unmount', () => {
+        const grid = {spacing_: 40, snapToGrid_: false, update: jest.fn()};
+        const workspace = {grid_: grid, scale: 0.675};
+        storeLegacy({'script-snap': {enabled: true, grid: 24}});
+        const stop = attachScriptGrid(workspace);
+        expect(grid.snapToGrid_).toBe(true);
+        expect(grid.spacing_).toBe(24);
+        expect(grid.update).toHaveBeenCalledWith(0.675);
+        workspace.scale = 1;
+        localStorage.setItem('mw:script-snap:grid', '51');
+        window.dispatchEvent(new Event('mw:script-snap:grid-changed'));
+        expect(grid.spacing_).toBe(51);
+        expect(grid.update).toHaveBeenLastCalledWith(1);
+        scriptSnap.set(false);
+        expect(grid.snapToGrid_).toBe(false);
+        expect(grid.spacing_).toBe(40);
+        stop();
+        scriptSnap.set(true);
+        setGridSpacing(12);
+        expect(grid.spacing_).toBe(40);
+        expect(grid.snapToGrid_).toBe(false);
+    });
 });

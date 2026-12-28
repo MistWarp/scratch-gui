@@ -255,5 +255,11 @@
     "swap-local-global/to-local": "\"이 스프라이트에서만 사용\"으로 바꾸기",
     "no-script-bumping/@description": "스크립트를 움직이고 변경해도 스크립트끼리 겹칠 때 스크립트가 돌아다니지 않게 합니다.",
     "no-script-bumping/@name": "스크립트끼리 겹칠 때 자동 여백 만들지 않기",
-    "hide-new-variables/@name": "새 변수 숨기기"
+    "hide-new-variables/@name": "새 변수 숨기기",
+    "script-snap/@description": "스크립트를 드래그해 코드 영역 점에 자동으로 정렬합니다.",
+    "script-snap/@name": "스크립트를 격자에 맟추기",
+    "script-snap/@preset-name-default": "기본",
+    "script-snap/@preset-name-half-block": "반 블록 크기",
+    "script-snap/@preset-name-whole-block": "한 블록 크기",
+    "script-snap/@settings-name-grid": "격자 크기 (px)"
 }

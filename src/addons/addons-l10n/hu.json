@@ -255,5 +255,11 @@
     "swap-local-global/to-local": "Konvertálás \"A kiválasztott szereplőé\"-vé",
     "no-script-bumping/@description": "Megengedi a kódok mozgatását anélkül, hogy odébb mozdulnának az egymást fedő kódoszlopok.",
     "no-script-bumping/@name": "Ne mozgasd automatikusan a kódokat",
-    "hide-new-variables/@name": "Új változók elrejtése"
+    "hide-new-variables/@name": "Új változók elrejtése",
+    "script-snap/@description": "Mozgass egy kódot és automatikusan a kód mező pontjaihoz fog igazodni.",
+    "script-snap/@name": "Kódok rácspontokhoz való igazítása",
+    "script-snap/@preset-name-default": "Alap",
+    "script-snap/@preset-name-half-block": "Fél-blokk",
+    "script-snap/@preset-name-whole-block": "Egész-blokk",
+    "script-snap/@settings-name-grid": "Rács méret (px)"
 }

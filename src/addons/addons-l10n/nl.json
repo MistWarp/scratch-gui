@@ -247,5 +247,11 @@
     "no-script-bumping/@description": "Laat je je scripts bewegen en veranderen zonder overlappende scripts te laten bewegen.",
     "no-script-bumping/@name": "Overlappende scripts niet automatisch verplaatsen",
     "hide-new-variables/@description": "Monitors voor nieuwe variabelen of lijsten niet automatisch tonen.",
-    "hide-new-variables/@name": "Nieuwe variabelen verbergen"
+    "hide-new-variables/@name": "Nieuwe variabelen verbergen",
+    "script-snap/@description": "Sleep een script om zijn positie automatisch uit te lijnen op de codegebied-stippen.",
+    "script-snap/@name": "Scripts uitlijnen op raster",
+    "script-snap/@preset-name-default": "Standaard",
+    "script-snap/@preset-name-half-block": "Half blok",
+    "script-snap/@preset-name-whole-block": "Heel blok",
+    "script-snap/@settings-name-grid": "Rastergrootte (px)"
 }

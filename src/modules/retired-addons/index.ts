@@ -146,3 +146,64 @@ export const installVariableVisibility = (variables: Variables): void => {
         create.call(this, workspace, hideNewVariables.get() ? hide : callback, type);
     };
 };
+
+export const scriptSnap = createRetiredAddonToggle({
+    key: 'mw:script-snap',
+    addonId: 'script-snap',
+    enabledByDefault: false
+});
+
+const gridKey = 'mw:script-snap:grid';
+const gridEvent = `${gridKey}-changed`;
+const validSpacing = (value: unknown): value is number =>
+    typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
+
+export const getGridSpacing = (): number => {
+    const stored = Number(local.readString(gridKey));
+    if (validSpacing(stored)) return stored;
+    const legacy = readLegacyAddonSettings()[scriptSnap.addonId]?.grid;
+    if (!validSpacing(legacy)) return 40;
+    local.writeString(gridKey, String(legacy));
+    return legacy;
+};
+
+export const setGridSpacing = (value: number): void => {
+    if (validSpacing(value)) local.writeString(gridKey, String(value));
+    window.dispatchEvent(new Event(gridEvent));
+};
+
+export const subscribeGridSpacing = (listener: () => void): (() => void) => {
+    window.addEventListener(gridEvent, listener);
+    return () => {
+        window.removeEventListener(gridEvent, listener);
+    };
+};
+
+interface GridWorkspace {
+    scale: number;
+    grid_?: {
+        spacing_: number;
+        snapToGrid_: boolean;
+        update: (scale: number) => void;
+    } | null;
+}
+
+export const attachScriptGrid = (workspace: GridWorkspace): (() => void) => {
+    const grid = workspace.grid_;
+    if (!grid) return () => undefined;
+    const {spacing_, snapToGrid_} = grid;
+    const apply = (enabled: boolean): void => {
+        grid.snapToGrid_ = enabled || snapToGrid_;
+        grid.spacing_ = enabled ? getGridSpacing() : spacing_;
+        grid.update(workspace.scale);
+    };
+    if (scriptSnap.get()) apply(true);
+    const stopToggle = scriptSnap.subscribe(apply);
+    const stopSpacing = subscribeGridSpacing(() => {
+        if (scriptSnap.get()) apply(true);
+    });
+    return () => {
+        stopToggle();
+        stopSpacing();
+    };
+};

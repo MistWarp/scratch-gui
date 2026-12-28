@@ -1,5 +1,13 @@
 import ProjectPresets from './project-presets.jsx';
-import {hideNewVariables, straightenComments, noScriptBumping} from '../../modules/retired-addons';
+import {
+    scriptSnap,
+    getGridSpacing,
+    setGridSpacing,
+    subscribeGridSpacing,
+    hideNewVariables,
+    straightenComments,
+    noScriptBumping
+} from '../../modules/retired-addons';
 import {defineMessages, FormattedMessage, intlShape, injectIntl} from 'react-intl';
 import PropTypes from 'prop-types';
 import React from 'react';
@@ -402,6 +410,20 @@ const settingDefinitions = {
             defaultMessage: 'You can still show a variable or list by checking its box in the blocks palette.'
         }
     },
+    scriptSnap: {
+        size: {
+            id: 'script-snap/@settings-name-grid',
+            defaultMessage: 'Grid size (px)'
+        },
+        label: {
+            id: 'script-snap/@name',
+            defaultMessage: 'Snap scripts to grid'
+        },
+        help: {
+            id: 'script-snap/@description',
+            defaultMessage: 'Line up scripts with the dots when you drag them.'
+        }
+    },
     noScriptBumping: {
         label: {
             id: 'no-script-bumping/@name',
@@ -719,6 +741,57 @@ const WindowStyleSelect = props => {
     );
 };
 WindowStyleSelect.propTypes = {value: PropTypes.string, onChange: PropTypes.func};
+
+const ScriptGrid = injectIntl(({intl}) => {
+    const [spacing, setSpacing] = React.useState(getGridSpacing);
+    React.useEffect(() => subscribeGridSpacing(() => setSpacing(getGridSpacing())), []);
+    const title = intl.formatMessage(settingDefinitions.scriptSnap.size);
+    return (
+        <ProjectPresets
+            name="mw-script-grid"
+            title={title}
+            options={[
+                {
+                    value: 24,
+                    label: <FormattedMessage
+                        id="script-snap/@preset-name-half-block"
+                        defaultMessage="Half-block"
+                    />
+                },
+                {
+                    value: 40,
+                    label: <FormattedMessage
+                        id="script-snap/@preset-name-default"
+                        defaultMessage="Default"
+                    />
+                },
+                {
+                    value: 48,
+                    label: <FormattedMessage
+                        id="script-snap/@preset-name-whole-block"
+                        defaultMessage="Whole-block"
+                    />
+                }
+            ]}
+            value={spacing}
+            onSelect={setGridSpacing}
+            hint={intl.formatMessage({
+                id: 'mw.settingsModal.gridSpacing',
+                defaultMessage: 'Space between dots: {spacing} px'
+            }, {spacing})}
+        >
+            <BufferedInput
+                className={styles.numberInput}
+                type="number"
+                value={spacing}
+                min="1"
+                step="1"
+                aria-label={title}
+                onSubmit={setGridSpacing}
+            />
+        </ProjectPresets>
+    );
+});
 
 const CustomFPS = ({framerate, onCustomizeFramerate}) => (
     <Setting
@@ -1093,6 +1166,13 @@ const pageConfigurations = {
                             value: props.jumpToDefinition,
                             onChange: props.onJumpToDefinitionChange
                         })
+                    },
+                    {
+                        component: EditorToggle,
+                        alias: 'snap scripts to grid grid size dots whole-block half-block',
+                        searchMessages: [settingDefinitions.scriptSnap.label, settingDefinitions.scriptSnap.size,
+                            settingDefinitions.scriptSnap.help],
+                        props: () => ({toggle: scriptSnap, ...settingDefinitions.scriptSnap, children: <ScriptGrid />})
                     },
                     {
                         component: EditorToggle,

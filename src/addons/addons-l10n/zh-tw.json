@@ -224,5 +224,11 @@
     "swap-local-global/to-local": "轉換成「僅適用當前角色」",
     "no-script-bumping/@description": "讓你在移動或修改程式時，不會因為一時的程式重疊導致程式原來的位置被亂改變。",
     "no-script-bumping/@name": "停止自動分開重疊的程式",
-    "hide-new-variables/@name": "隱藏新的變數面板"
+    "hide-new-variables/@name": "隱藏新的變數面板",
+    "script-snap/@description": "在程式編輯區上拖曳程式時，會自動與畫面的網格貼齊。",
+    "script-snap/@name": "程式積木貼齊網格",
+    "script-snap/@preset-name-default": "預設",
+    "script-snap/@preset-name-half-block": "半個積木",
+    "script-snap/@preset-name-whole-block": "整個積木",
+    "script-snap/@settings-name-grid": "格點間距（像素）"
 }

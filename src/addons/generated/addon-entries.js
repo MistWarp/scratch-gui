@@ -47,7 +47,6 @@ import * as bundledModule48 from "../addons/swap-local-global/_runtime_entry.js"
 import * as bundledModule49 from "../addons/editor-comment-previews/_runtime_entry.js";
 import * as bundledModule51 from "../addons/number-pad/_runtime_entry.js";
 import * as bundledModule52 from "../addons/editor-number-arrow-keys/_runtime_entry.js";
-import * as bundledModule53 from "../addons/script-snap/_runtime_entry.js";
 import * as bundledModule54 from "../addons/fullscreen/_runtime_entry.js";
 import * as bundledModule59 from "../addons/no-category-text/_runtime_entry.js";
 import * as bundledModule60 from "../addons/green-flag-order/_runtime_entry.js";
@@ -105,7 +104,6 @@ export default {
   "editor-comment-previews": () => Promise.resolve(bundledModule49),
   "number-pad": () => Promise.resolve(bundledModule51),
   "editor-number-arrow-keys": () => Promise.resolve(bundledModule52),
-  "script-snap": () => Promise.resolve(bundledModule53),
   "fullscreen": () => Promise.resolve(bundledModule54),
   "no-category-text": () => Promise.resolve(bundledModule59),
   "green-flag-order": () => Promise.resolve(bundledModule60),
