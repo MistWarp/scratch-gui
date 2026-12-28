@@ -15,7 +15,7 @@ test('shows untrusted results as text and copies only on request', () => {
     const text = '<img src=x onerror=alert(1)>';
     const {box, copy} = renderValue(text);
     expect(box.querySelector('img')).toBeNull();
-    expect(box.lastChild?.textContent).toBe(text);
+    expect(box.firstChild?.textContent).toBe(text);
     expect(copy).not.toHaveBeenCalled();
     box.querySelector('button')?.click();
     expect(copy).toHaveBeenCalledWith(text);
@@ -24,9 +24,10 @@ test('shows untrusted results as text and copies only on request', () => {
 test('limits the displayed result but copies all of it', () => {
     const text = 'x'.repeat(5001);
     const {box, copy} = renderValue(text);
-    expect(box.lastChild?.textContent).toBe(`${'x'.repeat(5000)}…`);
+    expect(box.firstChild?.textContent).toBe(`${'x'.repeat(5000)}…`);
     const button = box.querySelector('button');
-    expect(button?.textContent).toBe('Copy full value');
+    expect(button?.getAttribute('aria-label')).toBe('Copy full value');
+    expect(button?.textContent).toBe('');
     button?.click();
     expect(copy).toHaveBeenCalledWith(text);
 });
@@ -40,7 +41,7 @@ test('announces a clipboard error without replacing the result', async () => {
     box.querySelector('button')?.click();
     await Promise.resolve();
     expect(box.querySelector('[role="alert"]')?.textContent).toBe('Copy failed');
-    expect(box.lastChild?.textContent).toBe('0');
+    expect(box.querySelector('button')?.previousSibling?.textContent).toBe('0');
 });
 
 test('a retry replaces the previous alert and success clears it', async () => {
@@ -58,4 +59,12 @@ test('a retry replaces the previous alert and success clears it', async () => {
     button?.click();
     await Promise.resolve();
     expect(box.querySelector('[role="alert"]')).toBeNull();
+});
+
+test('only the icon activates copying and the result stays plain text', () => {
+    const {box, copy} = renderValue('false');
+    expect(box.textContent).toBe('false');
+    expect(box.querySelector('button')?.getAttribute('aria-label')).toBe('Copy');
+    box.click();
+    expect(copy).not.toHaveBeenCalled();
 });

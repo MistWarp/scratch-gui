@@ -275,16 +275,25 @@
     white-space: nowrap;
 }
 
+:global(.valueReportBox) {
+    user-select: text;
+}
+
 .copyValue {
-    float: inline-end;
-    margin-inline-start: 0.5rem;
-    min-height: 2rem;
-    padding: 0.25rem 0.5rem;
-    background: transparent;
-    border: 1px solid currentColor;
-    border-radius: 0.375rem;
-    color: inherit;
-    font: inherit;
+    display: block;
+    float: right;
+    width: 14px;
+    height: 14px;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: transparent url("./copy-value.svg") center / contain no-repeat;
+    filter: var(--editorDarkMode-accent-filter, none);
     cursor: pointer;
     user-select: none;
+}
+
+.copyValue:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -1px;
 }

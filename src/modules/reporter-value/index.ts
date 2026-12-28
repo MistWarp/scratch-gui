@@ -20,11 +20,13 @@ export const createReporterValue = ({
     });
 
     const truncated = value.length > displayLimit;
+    box.append(truncated ? `${value.slice(0, displayLimit)}…` : value);
     if (value) {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = buttonClass;
-        button.textContent = truncated ? fullLabel : label;
+        button.title = truncated ? fullLabel : label;
+        button.setAttribute('aria-label', button.title);
         button.addEventListener('keydown', event => {
             if (event.key === 'Enter' || event.key === ' ') event.stopPropagation();
         });
@@ -42,6 +44,5 @@ export const createReporterValue = ({
         });
         box.append(button);
     }
-    box.append(truncated ? `${value.slice(0, displayLimit)}…` : value);
     return box;
 };
