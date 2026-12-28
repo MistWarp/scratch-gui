@@ -6,13 +6,6 @@ import classNames from 'classnames';
 import {resolveContextMenuIcon, ICON_SIZE, ICON_STROKE} from '../../lib/context-menu-icons';
 import styles from './context-menu.css';
 
-const StyledContextMenu = props => (
-    <ContextMenu
-        {...props}
-        className={styles.contextMenu}
-    />
-);
-
 const MenuItemIcon = ({icon}) => {
     const Icon = resolveContextMenuIcon(icon);
     return (
@@ -32,7 +25,7 @@ MenuItemIcon.propTypes = {
 };
 
 const createMenuItem = className => {
-    const Component = ({icon, children, ...props}) => (
+    const renderItem = ({icon, children, ...props}) => (
         <MenuItem
             {...props}
             attributes={{className}}
@@ -41,6 +34,8 @@ const createMenuItem = className => {
             {children}
         </MenuItem>
     );
+    const Component = props => renderItem(props);
+    Component.renderMenuItem = renderItem;
     Component.propTypes = {
         children: PropTypes.node,
         icon: iconPropType
@@ -55,6 +50,22 @@ const BorderedMenuItem = createMenuItem(classNames(styles.menuItem, styles.menuI
 const DangerousMenuItem = createMenuItem(
     classNames(styles.menuItem, styles.menuItemBordered, styles.menuItemDanger)
 );
+
+const StyledContextMenu = ({children, ...props}) => (
+    <ContextMenu
+        {...props}
+        className={styles.contextMenu}
+    >
+        {React.Children.map(children, child => {
+            if (!React.isValidElement(child) || !child.type.renderMenuItem) return child;
+            return child.type.renderMenuItem(child.props);
+        })}
+    </ContextMenu>
+);
+
+StyledContextMenu.propTypes = {
+    children: PropTypes.node
+};
 
 export {
     BorderedMenuItem,
