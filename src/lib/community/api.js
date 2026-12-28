@@ -64,16 +64,29 @@ const request = (path, {raw = false, ...options} = {}) => (raw ?
 
 const logout = () => platformApi.logout();
 
-const uploadXhr = (path, form, onUploadProgress) => platformApi.upload(path, form, onUploadProgress);
+const uploadXhr = (path, form, onUploadProgress, signal) => platformApi.upload(path, form, onUploadProgress, signal);
 
-const uploadWithSessionRefresh = async (path, form, onUploadProgress) => {
-    try {
-        return await uploadXhr(path, form, onUploadProgress);
-    } catch (e) {
-        if (e.status !== 401) throw e;
+let sessionReplacement = null;
+
+const replaceSession = rejected => {
+    const current = loadSession();
+    if (rejected && current && current !== rejected) return Promise.resolve(current);
+    if (!sessionReplacement) {
         storeSession(null);
-        if (!(await refreshSession())) throw e;
-        return uploadXhr(path, form, onUploadProgress);
+        sessionReplacement = refreshSession().finally(() => {
+            sessionReplacement = null;
+        });
+    }
+    return sessionReplacement;
+};
+
+const uploadWithSessionRefresh = async (path, form, onUploadProgress, signal) => {
+    const token = loadSession();
+    try {
+        return await uploadXhr(path, form, onUploadProgress, signal);
+    } catch (e) {
+        if (e.status !== 401 || !(await replaceSession(token))) throw e;
+        return uploadXhr(path, form, onUploadProgress, signal);
     }
 };
 

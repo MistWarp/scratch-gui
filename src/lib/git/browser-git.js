@@ -1478,12 +1478,14 @@ const zipCompressionFor = relPath => (
     relPath.startsWith('.git/objects/') || STORED_EXTENSIONS.test(relPath) ? 'STORE' : 'DEFLATE'
 );
 
+const objectPath = oid => `.git/objects/${oid.slice(0, 2)}/${oid.slice(2)}`;
+
 const addCloudObjects = async (zip, fs, dir, oids) => {
     const cache = {};
     const pause = createPause();
     for (const oid of oids) {
         await pause();
-        const path = `.git/objects/${oid.slice(0, 2)}/${oid.slice(2)}`;
+        const path = objectPath(oid);
         if (zip.file(path)) continue;
         const {type, object, format} = await git.readObject({fs, dir, oid, format: 'deflated', cache});
         let data = object;
@@ -1501,7 +1503,7 @@ const REPLACEABLE = /^\.git\/(?:config$|index$|objects\/|refs\/(?!heads\/))/;
 
 const findUnsaved = async (zip, oids, omitted) => {
     const loose = Array.from(oids).filter(oid => (
-        !omitted?.has(oid) && !zip.file(`.git/objects/${oid.slice(0, 2)}/${oid.slice(2)}`)
+        !omitted?.has(oid) && !zip.file(objectPath(oid))
     ));
     if (!loose.length) return loose;
     const packed = await Promise.all(zip.file(/^\.git\/objects\/pack\/[^/]+\.idx$/)
@@ -1526,7 +1528,7 @@ const completeHistory = async (zip, {fs, dir, heads, requiredObjects, omitted}) 
 const buildRepoZip = async ({
     dir = REPO_DIR, cloud = false, includeGitDir = true, includeWorktree = true, includeObjectOids = null,
     worktreeAssetRefs = null, referencedAssets = null, omitWorktreeBlobs = false, report = null, heads = null,
-    requiredObjects = null
+    requiredObjects = null, leftOut = new Map()
 } = {}) => {
     const fs = getFs();
     const pfs = fs.promises;
@@ -1537,6 +1539,12 @@ const buildRepoZip = async ({
 
     const zip = new JSZip();
     const root = dir;
+    const leftOutObjects = new Set();
+    const leftOutPaths = new Set();
+    for (const {oid, object, paths} of leftOut.values()) {
+        if (object) leftOutObjects.add(oid);
+        for (const path of paths) leftOutPaths.add(path);
+    }
 
     const noObjects = cloud && includeObjectOids?.size === 0;
     const files = await listFilesRecursive(pfs, root, noObjects ? `${root}/.git/objects` : null);
@@ -1566,6 +1574,7 @@ const buildRepoZip = async ({
         if (relPath.startsWith('.git/logs/')) return false;
         if (cloud && relPath.startsWith('.git/refs/') && !relPath.startsWith('.git/refs/heads/')) return false;
         if (cloud && relPath === '.git/packed-refs') return false;
+        if (leftOutPaths.has(relPath)) return false;
         if (worktreeAssetRefs && referencedAssets && worktreeAssetRefs.has(relPath)) {
             referencedAssets[relPath] = worktreeAssetRefs.get(relPath);
             return false;
@@ -1573,7 +1582,8 @@ const buildRepoZip = async ({
         if (includeObjectOids && relPath.startsWith('.git/objects/')) {
             const parts = relPath.split('/');
             if (parts.length !== 4) return false;
-            return includeObjectOids.has(`${parts[2]}${parts[3]}`);
+            const oid = `${parts[2]}${parts[3]}`;
+            return includeObjectOids.has(oid) && !leftOutObjects.has(oid);
         }
         if (omitted && relPath.startsWith('.git/objects/')) {
             const parts = relPath.split('/');
@@ -1611,7 +1621,9 @@ const buildRepoZip = async ({
     }
 
     if (cloud) {
-        if (includeObjectOids) await addCloudObjects(zip, fs, dir, includeObjectOids);
+        if (includeObjectOids) {
+            await addCloudObjects(zip, fs, dir, Array.from(includeObjectOids).filter(oid => !leftOutObjects.has(oid)));
+        }
         for (const branch of heads?.keys() ?? await git.listBranches({fs, dir})) {
             if (!validBranchName(branch)) throw new Error(`Invalid branch name: ${branch}`);
             const ref = `refs/heads/${branch}`;
@@ -1620,7 +1632,7 @@ const buildRepoZip = async ({
         }
     }
     if (heads) {
-        await completeHistory(zip, {fs, dir, heads, requiredObjects, omitted});
+        await completeHistory(zip, {fs, dir, heads, requiredObjects, omitted: omitted ?? leftOutObjects});
         if (omitted && report) {
             const rebuilt = await findUnsaved(zip, Array.from(requiredObjects).filter(oid => omitted.has(oid)));
             report.omittedBlobs = Math.max(report.omittedBlobs, rebuilt.length);
@@ -2393,6 +2405,7 @@ export {
     cloneRepoFromArchive,
     cloneRepoFromHistory,
     corsProxyForUrl,
+    objectPath,
     repoHasFractch,
     startEditorMerge,
     completeEditorMerge,
