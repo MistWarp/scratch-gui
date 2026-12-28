@@ -39,7 +39,7 @@ const ProjectThumbnail = ({
             update();
         };
         const observer = window.IntersectionObserver && new IntersectionObserver(entries => {
-            visible = entries[0].intersectionRatio >= 0.75;
+            visible = entries[entries.length - 1].intersectionRatio >= 0.75;
             update();
         }, {threshold: 0.75});
         if (observer) observer.observe(node);
