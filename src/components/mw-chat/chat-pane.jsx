@@ -127,6 +127,7 @@ const ChatWindow = ({accountId, intl, invite, username, composer, dragging, onAd
             }
         };
         const onLoad = () => {
+            setChatUnread(0);
             clearInterval(retry);
             composer.current = null;
             revision++;
