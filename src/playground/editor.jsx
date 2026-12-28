@@ -34,7 +34,10 @@ framedDevices();
 
 const prepare = async () => {
     if (guest) {
-        await Promise.all([installDatabases(), prepareLocale()]);
+        await Promise.all([installDatabases(), prepareLocale()]).catch(error => {
+            guest.crashed(error);
+            throw error;
+        });
         return;
     }
     if (await moveEditorData()) await new Promise(() => {});

@@ -24,6 +24,16 @@
     z-index: $z-index-loader;
 }
 
+.container {
+    box-sizing: border-box;
+    margin: 0 auto;
+    width: min(100%, 34rem);
+}
+
+.container [hidden] {
+    display: none;
+}
+
 .block-animation {
     width: 125px;
     height: 150px;
@@ -162,22 +172,23 @@
 }
 
 .title {
-    font-size: 2rem;
+    font-size: min(2rem, 7vw, 9vh);
     font-weight: bold;
     margin: 0.75rem 0;
 }
 
 .status {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
     gap: 0.5rem;
-    height: 22px;
-    margin: 5px 0;
+    min-height: 44px;
+    margin: 0.75rem 0.5rem 0;
 }
 
 .stage-icon {
     flex: none;
+    margin-top: 2px;
     animation: icon-pop 0.35s ease-out;
 }
 
@@ -195,10 +206,11 @@
 
 .message {
     line-height: 22px;
+    font-weight: 600;
 }
 
 .bar-outer {
-    width: 250px;
+    width: min(250px, 85%);
     height: 8px;
     border-radius: 8px;
     background-color: $ui-white-transparent-default;
@@ -217,18 +229,17 @@
     overflow: hidden;
 }
 
-.bar-inner.indeterminate {
-    width: 30% !important;
-    animation: bar-indeterminate 1.2s ease-in-out infinite;
+.bar-outer.indeterminate {
+    animation: bar-indeterminate 1.2s ease-in-out infinite alternate;
 }
 
 @keyframes bar-indeterminate {
     from {
-        transform: translateX(-100%);
+        opacity: 0.5;
     }
 
     to {
-        transform: translateX(333%);
+        opacity: 1;
     }
 }
 
@@ -259,18 +270,19 @@
 
 .detail {
     height: 16px;
-    margin-top: 8px;
     font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
-    color: $ui-white-transparent-default;
+    color: inherit;
 }
 
 .random-message {
-    margin-top: 20px;
+    margin: 12px auto 0;
+    min-height: 2.5em;
+    overflow-wrap: anywhere;
     font-size: 0.9rem;
     opacity: 0.95;
     font-style: italic;
-    color: $ui-white-transparent-default;
+    color: inherit;
     animation: fade-in 0.8s ease-in-out;
     transition: opacity 0.4s ease, transform 0.4s ease;
     max-width: 32rem;
@@ -311,4 +323,34 @@
 
 .github-cta:hover {
     opacity: 1;
+}
+
+@media (max-height: 490px) {
+    .container .random-message,
+    .container .github-cta {
+        display: none;
+    }
+
+    .container .title {
+        margin: 0 0 0.5rem;
+    }
+}
+
+@media (max-height: 275px) {
+    .container .title,
+    .container .detail {
+        display: none;
+    }
+
+    .container .status {
+        font-size: 0.875rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .container *,
+    .container *::after {
+        animation: none;
+        transition: none;
+    }
 }

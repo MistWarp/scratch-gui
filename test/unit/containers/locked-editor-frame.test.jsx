@@ -111,7 +111,7 @@ describe('LockedEditorFrame', () => {
         expect(frame.prop('referrerPolicy')).toBe('no-referrer');
         expect(frame.prop('allow')).not.toMatch(/camera|microphone|geolocation|clipboard-read/);
         expect(lockedEditor(vm).isLocked()).toBe(true);
-        expect(wrapper.text()).toContain('Opening the project');
+        expect(wrapper.text()).toBe('');
         wrapper.unmount();
     });
 

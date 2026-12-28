@@ -2,7 +2,6 @@ import PropTypes from 'prop-types';
 import React from 'react';
 import VM from 'scratch-vm';
 
-import Loader from '../loader/loader.jsx';
 import Alerts from '../../containers/alerts.jsx';
 import UpdateToast from '../update-toast/update-toast.jsx';
 import {isBrowserSupported} from '../../lib/utils/tw-environment-support-prober.js';
@@ -15,10 +14,8 @@ import {getGuiComponents} from './gui-components';
 const EditorOverlays = ({
     alertsVisible,
     connectionModalVisible,
-    isCreating,
     isRtl,
     isTelemetryEnabled,
-    loading,
     telemetryModalVisible,
     vm,
     onClickDesktopSettings,
@@ -57,15 +54,6 @@ const EditorOverlays = ({
                     onShowPrivacyPolicy={onShowPrivacyPolicy}
                 />
             ) : null}
-            {loading ? (
-                <Loader isFullScreen />
-            ) : null}
-            {isCreating ? (
-                <Loader
-                    isFullScreen
-                    messageId="gui.loader.creating"
-                />
-            ) : null}
             <CollabLoader />
             {isBrowserSupported() ? null : (
                 <BrowserModal
@@ -102,10 +90,8 @@ const EditorOverlays = ({
 EditorOverlays.propTypes = {
     alertsVisible: PropTypes.bool,
     connectionModalVisible: PropTypes.bool,
-    isCreating: PropTypes.bool,
     isRtl: PropTypes.bool,
     isTelemetryEnabled: PropTypes.bool,
-    loading: PropTypes.bool,
     telemetryModalVisible: PropTypes.bool,
     vm: PropTypes.instanceOf(VM).isRequired,
     onClickDesktopSettings: PropTypes.func,

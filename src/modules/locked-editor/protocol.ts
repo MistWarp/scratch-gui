@@ -88,8 +88,24 @@ export const GAME_METHODS: readonly string[] = [
     'marketplace.purchase'
 ];
 
+const STAGES = ['unzipping', 'parsing', 'checking', 'building', 'download', 'prepare', 'installing'] as const;
+
+export interface ProjectProgress {
+    stage: typeof STAGES[number];
+    loaded: number;
+    total: number;
+}
+
+export const advances = (next: ProjectProgress, previous: ProjectProgress | null): boolean => {
+    if (!previous) return true;
+    if (next.stage !== previous.stage) return STAGES.indexOf(next.stage) > STAGES.indexOf(previous.stage);
+    if (next.stage === 'download' && next.total > previous.total) return next.loaded >= previous.loaded;
+    return next.loaded > previous.loaded && (previous.total === 0 || next.total === previous.total);
+};
+
 export type GuestMessage = {type: 'opened'} |
     {type: 'failed'; message: string} |
+    {type: 'progress'; progress: ProjectProgress} |
     {type: 'changed'} |
     {type: 'pressed'} |
     {type: 'state'; state: GuestState} |
@@ -176,6 +192,17 @@ const readPicture = (value: unknown): string | null => (
         /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(value) ? value : null
 );
 
+const readProgress = (value: unknown): ProjectProgress | null => {
+    if (!isLoose(value)) return null;
+    const {stage, loaded, total} = value;
+    const known = STAGES.find(name => name === stage);
+    if (!known || typeof loaded !== 'number' || typeof total !== 'number' ||
+        !Number.isSafeInteger(loaded) || !Number.isSafeInteger(total) || loaded < 0 || loaded > total) return null;
+    const assets = known === 'download' || known === 'prepare';
+    if (assets ? total === 0 || total > 10000000 : total > 128 * 1024 * 1024 * 1024) return null;
+    return {stage: known, loaded, total};
+};
+
 export const readGuestMessage = (data: unknown): GuestMessage | null => {
     if (!isLoose(data)) return null;
     switch (data.type) {
@@ -183,6 +210,10 @@ export const readGuestMessage = (data: unknown): GuestMessage | null => {
     case 'changed':
     case 'pressed':
         return {type: data.type};
+    case 'progress': {
+        const progress = readProgress(data.progress);
+        return progress && {type: 'progress', progress};
+    }
     case 'failed':
         return {type: 'failed', message: text(data.message)};
     case 'state':

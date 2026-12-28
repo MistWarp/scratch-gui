@@ -3,7 +3,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
-import {defineConfig, loadEnv, build, esmExternalRequirePlugin, transformWithOxc} from 'vite';
+import {defineConfig, loadEnv, build, esmExternalRequirePlugin, runnerImport, transformWithOxc} from 'vite';
 import react from '@vitejs/plugin-react';
 import {viteCommonjs} from '@originjs/vite-plugin-commonjs';
 import {nodePolyfills} from 'vite-plugin-node-polyfills';
@@ -56,13 +56,13 @@ const sharedResolve = {
 
 const buildChecks = {eval: false, toleratedTransform: false};
 
-const buildScript = async filename => {
+const buildScript = async (filename, define = {}) => {
     const result = await build({
         configFile: false,
         publicDir: false,
         logLevel: 'warn',
         resolve: sharedResolve,
-        define: {'process.env.NODE_ENV': JSON.stringify('production')},
+        define: {'process.env.NODE_ENV': JSON.stringify('production'), ...define},
         plugins: [nodePolyfills()],
         build: {write: false,
             minify: false,
@@ -205,7 +205,21 @@ const pageDefinitions = {
     'account-frame': ['account-frame.html', 'simple', 'account-frame.jsx']
 };
 
+const buildSplash = async () => {
+    const {module: {ACCENT_MAP}} = await runnerImport(absolute('src/lib/themes/accents.js'), {configFile: false});
+    const colors = Object.fromEntries(
+        Object.entries(ACCENT_MAP).map(([id, accent]) => [id, accent.guiColors['looks-secondary']])
+    );
+    return {
+        script: await buildScript(absolute('src/playground/project-splash.ts'), {
+            SPLASH_ACCENTS: JSON.stringify(colors)
+        }),
+        block: fs.readFileSync(absolute('src/components/loader/top-block.svg'), 'base64')
+    };
+};
+
 const pagesAndAssets = (env, root, library, generatedInputs) => {
+    let loadingScreen;
     const routeRoot = root || '/';
     const selected = Object.entries(pageDefinitions).filter(([name]) =>
         (!env.ONLY_ENTRY || name === env.ONLY_ENTRY) &&
@@ -215,13 +229,16 @@ const pagesAndAssets = (env, root, library, generatedInputs) => {
     if (pages.has('editor.html') && !pages.has('index.html') && env.MW_COMMUNITY !== 'true') {
         pages.set('index.html', pages.get('editor.html'));
     }
-    const render = filename => {
+    const render = async filename => {
         const page = pages.get(filename);
         const title = page.name === 'embed' ? `Embedded Project - ${APP_NAME}` :
             page.name === 'credits' ? `${APP_NAME} Credits` :
                 page.name === 'addon-settings' ? `Addon Settings - ${APP_NAME}` : APP_NAME;
-        const html = ejs.render(fs.readFileSync(absolute(`src/playground/${page.template}.ejs`), 'utf8'),
-            {page: {root, APP_NAME, title, name: page.name}});
+        const template = absolute(`src/playground/${page.template}.ejs`);
+        if (page.template !== 'simple') loadingScreen ??= buildSplash();
+        const splash = await loadingScreen;
+        const html = ejs.render(fs.readFileSync(template, 'utf8'),
+            {page: {root, APP_NAME, title, name: page.name, splash}}, {filename: template});
         const escape = value => String(value).replace(/&/g, '&amp;')
             .replace(/"/g, '&quot;')
             .replace(/</g, '&lt;');
@@ -275,7 +292,7 @@ const pagesAndAssets = (env, root, library, generatedInputs) => {
             if (!pages.has(filename)) return next();
             try {
                 res.setHeader('Content-Type', 'text/html');
-                res.end(await server.transformIndexHtml(`/${filename}`, render(filename)));
+                res.end(await server.transformIndexHtml(`/${filename}`, await render(filename)));
             } catch (error) {
                 next(error);
             }
