@@ -14,6 +14,10 @@ export const minifyScript = async (filename, source) => {
 export const packagerRuntime = ({buildId, absolute, sharedResolve, scratchCompatibility, workerOptions,
     nodePolyfills, postcssImport, postcssVars, autoprefixer}) => {
     const runtimeCache = new Map();
+    const packagedFonts = {
+        find: /^scratch-render-fonts$/,
+        replacement: absolute('src/lib/tw-scratch-render-fonts/packaged.js')
+    };
     let development = false;
     const bundlePackagerRuntime = requestedName => {
         // Both variants currently include music support and share one compilation.
@@ -25,7 +29,7 @@ export const packagerRuntime = ({buildId, absolute, sharedResolve, scratchCompat
                     configFile: false,
                     publicDir: false,
                     logLevel: 'warn',
-                    resolve: sharedResolve,
+                    resolve: {...sharedResolve, alias: [packagedFonts, ...sharedResolve.alias]},
                     define: {'process.env.NODE_ENV': JSON.stringify('production')},
                     plugins: [scratchCompatibility({workers: 'inline'}), nodePolyfills()],
                     css: {modules: {localsConvention: 'camelCase'},

@@ -25,9 +25,12 @@ import {
 } from '../../lib/originchats/chat-ui.js';
 import {openRoturLoginModal} from '../../reducers/modals.js';
 import {ChatActions} from './chat-actions.js';
-import ChatPane from './chat-pane.jsx';
+import IsolatedPanel from '../gui/isolated-panel.jsx';
+import {laterComponent} from '../../lib/lazy-with-retry.js';
 import styles from './chat-pane.css';
 import {local} from '../../modules/storage';
+
+const ChatPane = laterComponent(() => import('./chat-pane.jsx'));
 
 const WINDOW_ID = 'mw-chat-window';
 const DOCK_MIN_VIEWPORT = 1000;
@@ -412,26 +415,31 @@ const ChatDock = ({intl, isRtl, onOpenLogin, username, vm, workspaceMetrics}) =>
     const floating = ui.mode === 'floating' || viewport < DOCK_MIN_VIEWPORT;
     const pane = (
         <ChatActions.Provider value={actions}>
-            <ChatPane
-                blockDrag={blockDrag}
-                canDock={viewport >= DOCK_MIN_VIEWPORT}
-                direct={{connection: direct, state: directState}}
-                floating={floating}
-                info={info}
-                inviteCode={inviteCode}
-                paneRef={paneRef}
-                server={{connection, state: serverState}}
-                space={space}
-                username={username}
+            <IsolatedPanel
+                name="Chat"
                 onClose={closeChat}
-                onDirect={openDirect}
-                onJoinServer={joinServer}
-                onLeave={leave}
-                onRetryServer={retryServer}
-                onSignIn={onOpenLogin}
-                onSpace={setChatSpace}
-                onToggleMode={() => setChatMode(floating ? 'docked' : 'floating')}
-            />
+            >
+                <ChatPane
+                    blockDrag={blockDrag}
+                    canDock={viewport >= DOCK_MIN_VIEWPORT}
+                    direct={{connection: direct, state: directState}}
+                    floating={floating}
+                    info={info}
+                    inviteCode={inviteCode}
+                    paneRef={paneRef}
+                    server={{connection, state: serverState}}
+                    space={space}
+                    username={username}
+                    onClose={closeChat}
+                    onDirect={openDirect}
+                    onJoinServer={joinServer}
+                    onLeave={leave}
+                    onRetryServer={retryServer}
+                    onSignIn={onOpenLogin}
+                    onSpace={setChatSpace}
+                    onToggleMode={() => setChatMode(floating ? 'docked' : 'floating')}
+                />
+            </IsolatedPanel>
         </ChatActions.Provider>
     );
 

@@ -1,7 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom';
 import {act} from 'react-dom/test-utils';
-import {lazyWithReload, retryableLazy} from '../../../src/lib/lazy-with-retry';
+import {laterComponent, laterImport, lazyWithReload, preloadLater, retryableLazy} from '../../../src/lib/lazy-with-retry';
 
 class Boundary extends React.Component {
     static getDerivedStateFromError (error) {
@@ -100,4 +100,21 @@ test('a stale page that reloads does not reach the error boundary', async () => 
         ReactDOM.unmountComponentAtNode(container);
         window.sessionStorage.clear();
     }
+});
+
+test('a tool fetched after startup shows at once when it is opened', async () => {
+    const load = jest.fn(() => Promise.resolve({default: () => <p>{'tool'}</p>}));
+    const missing = jest.fn(() => Promise.reject(new Error('offline')));
+    const Tool = laterComponent(load);
+    const read = laterImport(missing);
+    await preloadLater();
+    expect(missing).toHaveBeenCalledTimes(1);
+    await expect(read()).rejects.toThrow('offline');
+    const container = document.createElement('div');
+    act(() => {
+        ReactDOM.render(<React.Suspense fallback={<p>{'loading'}</p>}><Tool /></React.Suspense>, container);
+    });
+    expect(container.textContent).toBe('tool');
+    expect(load).toHaveBeenCalledTimes(1);
+    ReactDOM.unmountComponentAtNode(container);
 });

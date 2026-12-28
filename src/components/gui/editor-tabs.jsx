@@ -12,12 +12,30 @@ import {
 
 import LoadingSpinner from '../tw-loading-spinner/spinner.jsx';
 import CollaborationTabIndicator from '../../containers/collaboration-tab-indicator.jsx';
+import PanelErrorBoundary from '../panel-error-boundary/panel-error-boundary.jsx';
 import FindBar from '../../containers/find-bar.jsx';
 import ScriptLoadIndicator from '../script-load-indicator/script-load-indicator.jsx';
 import {BLOCKS_TAB_INDEX, COSTUMES_TAB_INDEX, SOUNDS_TAB_INDEX} from '../../reducers/editor-tab';
 import {editorTabMessages, getEditorTabLabels} from './editor-tab-labels.js';
 import styles from './gui.css';
 import {getGuiComponents} from './gui-components';
+
+const TabContent = ({children, name}) => (
+    <PanelErrorBoundary
+        closable={false}
+        name={name}
+        variant="inline"
+    >
+        <React.Suspense fallback={<LoadingSpinner />}>
+            {children}
+        </React.Suspense>
+    </PanelErrorBoundary>
+);
+
+TabContent.propTypes = {
+    children: PropTypes.node,
+    name: PropTypes.string.isRequired
+};
 
 const EditorTabs = ({
     activeTabIndex,
@@ -89,16 +107,16 @@ const EditorTabs = ({
                 {children}
             </TabPanel>
             <TabPanel className={styles.tabPanel}>
-                <React.Suspense fallback={<LoadingSpinner />}>
+                <TabContent name="Costumes">
                     {costumesTabVisible ? <CostumeTab
                         vm={vm}
                     /> : null}
-                </React.Suspense>
+                </TabContent>
             </TabPanel>
             <TabPanel className={styles.tabPanel}>
-                <React.Suspense fallback={<LoadingSpinner />}>
+                <TabContent name="Sounds">
                     {soundsTabVisible ? <SoundTab vm={vm} /> : null}
-                </React.Suspense>
+                </TabContent>
             </TabPanel>
         </Tabs>
     );

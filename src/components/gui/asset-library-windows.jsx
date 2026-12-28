@@ -2,6 +2,8 @@ import PropTypes from 'prop-types';
 import React from 'react';
 import VM from 'scratch-vm';
 
+import {closeSoundRecorder} from '../../reducers/modals.js';
+import IsolatedPanel from './isolated-panel.jsx';
 import {getGuiComponents} from './gui-components';
 
 const AssetLibraryWindows = ({
@@ -12,6 +14,7 @@ const AssetLibraryWindows = ({
     spriteLibraryVisible,
     vm,
     onActivateBlocksTab,
+    onClosePanel,
     onRequestCloseBackdropLibrary,
     onRequestCloseCostumeLibrary,
     onRequestCloseSoundLibrary,
@@ -45,7 +48,15 @@ const AssetLibraryWindows = ({
                     onRequestClose={onRequestCloseSpriteLibrary}
                 />
             ) : null}
-            {soundRecorderVisible ? <RecordModal /> : null}
+            {soundRecorderVisible ? (
+                <IsolatedPanel
+                    name="Record sound"
+                    closeAction={closeSoundRecorder}
+                    onClosePanel={onClosePanel}
+                >
+                    <RecordModal />
+                </IsolatedPanel>
+            ) : null}
         </React.Fragment>
     );
 };
@@ -58,6 +69,7 @@ AssetLibraryWindows.propTypes = {
     spriteLibraryVisible: PropTypes.bool,
     vm: PropTypes.instanceOf(VM).isRequired,
     onActivateBlocksTab: PropTypes.func.isRequired,
+    onClosePanel: PropTypes.func,
     onRequestCloseBackdropLibrary: PropTypes.func,
     onRequestCloseCostumeLibrary: PropTypes.func,
     onRequestCloseSoundLibrary: PropTypes.func,

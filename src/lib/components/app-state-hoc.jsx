@@ -5,7 +5,7 @@ import {createStore, combineReducers, compose, applyMiddleware} from 'redux';
 import ConnectedIntlProvider from '../connected-intl-provider.jsx';
 import AddonHooks from '../../addons/hooks.js';
 import * as guiRedux from '../../reducers/gui.js';
-import {ScratchPaintReducer} from '../tw-scratch-paint.js';
+import {addedReducers, onReducerAdded} from '../added-reducers.js';
 
 import localesReducer, {initLocale, localesInitialState, localeMiddleware} from '../../reducers/locales.js';
 
@@ -74,8 +74,7 @@ const AppStateHOC = function (WrappedComponent, localesOnly) {
                 }
                 reducers = {
                     locales: localesReducer,
-                    scratchGui: guiReducer,
-                    scratchPaint: ScratchPaintReducer
+                    scratchGui: guiReducer
                 };
                 initialState = {
                     locales: initializedLocales,
@@ -83,17 +82,22 @@ const AppStateHOC = function (WrappedComponent, localesOnly) {
                 };
                 enhancer = composeEnhancers(guiMiddleware);
             }
-            const reducer = combineReducers(reducers);
-            const reducer2 = (previousState, action) => {
-                const nextState = reducer(previousState, action);
-                AddonHooks.appStateReducer(action, previousState, nextState);
-                return nextState;
+            const createReducer = () => {
+                const reducer = combineReducers(localesOnly ? reducers : {...reducers, ...addedReducers()});
+                return (previousState, action) => {
+                    const nextState = reducer(previousState, action);
+                    AddonHooks.appStateReducer(action, previousState, nextState);
+                    return nextState;
+                };
             };
             this.store = createStore(
-                reducer2,
+                createReducer(),
                 initialState,
                 enhancer
             );
+            if (!localesOnly) {
+                this.stopAddingReducers = onReducerAdded(() => this.store.replaceReducer(createReducer()));
+            }
             if (!localesOnly) syncProjectNameToVm(this.store);
             window.ReduxStore = this.store;
             AddonHooks.appStateStore = this.store;
@@ -109,6 +113,9 @@ const AppStateHOC = function (WrappedComponent, localesOnly) {
             if (prevProps.isFullScreen !== this.props.isFullScreen) {
                 this.store.dispatch(setFullScreen(this.props.isFullScreen));
             }
+        }
+        componentWillUnmount () {
+            if (this.stopAddingReducers) this.stopAddingReducers();
         }
         render () {
             const {
