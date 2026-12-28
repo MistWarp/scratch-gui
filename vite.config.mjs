@@ -18,6 +18,7 @@ import {minifyScript, packagerRuntime} from './scripts/vite-packager.mjs';
 import {APP_NAME} from './src/lib/constants/brand.js';
 import {writeEditorLocales} from './scripts/vite-locales.mjs';
 import {asciiScripts} from './scripts/vite-ascii-scripts.mjs';
+import {shareWorkerCode} from './scripts/vite-shared-workers.mjs';
 import {writeCommunityLocales} from './scripts/community-translations.mjs';
 import {writeScratchBlocks} from './scripts/vite-blocks.mjs';
 import {ensureMicrobitHex} from './scripts/microbit-hex.mjs';
@@ -492,6 +493,7 @@ export default defineConfig(async ({mode, command}) => {
             }),
             scratchCompatibility(),
             !library && loadEnginePartsLater(),
+            !library && env.ONLY_ENTRY !== 'editor' && shareWorkerCode(),
             react({jsxRuntime: 'classic'}),
             // The packager is ESM. Its require() calls are text inside generated Electron scripts.
             viteCommonjs({exclude: ['/node_modules/.vite/', '/generated/scratch-blocks',
