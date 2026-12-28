@@ -18,6 +18,7 @@ const stateOf = ({newest, status}) => {
     if (status === 'removed') return 'removed';
     if (newest && ['queued', 'reviewing'].includes(newest.status)) return 'checking';
     if (newest && ['denied', 'withdrawn'].includes(newest.status)) return newest.status;
+    if (status === 'pending') return 'pending';
     return status === 'unlisted' ? 'hidden' : 'published';
 };
 
@@ -45,6 +46,7 @@ const MyExtensions = ({bannerFailed, justSent}) => {
         const {newest, version} = extension;
         const sent = newest ? newest.version : version;
         switch (stateOf(extension)) {
+        case 'pending': return communityText('No version has been published yet.');
         case 'removed': return communityText('MistWarp removed this extension.');
         case 'checking': return communityText('Version {version} is being checked.', {version: sent});
         case 'denied': return communityText('Version {version} was not published. {reason}', {version: sent, reason: newest.reason});

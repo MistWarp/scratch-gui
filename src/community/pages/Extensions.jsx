@@ -113,7 +113,13 @@ const Publish = ({onSent, update, revision}) => {
                     return;
                 }
                 const attempt = revision ? await api.submissionDraft(update, revision) : null;
-                if (active) setExtension({...answer.extension, draft: attempt && attempt.draft});
+                if (!active) return;
+                const latest = answer.versions
+                    .filter(entry => ['published', 'retired'].includes(entry.status))
+                    .reduce((highest, {version}) => (
+                        version.localeCompare(highest, 'en', {numeric: true}) > 0 ? version : highest
+                    ), answer.extension.version);
+                setExtension({...answer.extension, version: latest, draft: attempt && attempt.draft});
             })
             .catch(loadError => active && setError(loadError.message));
         return () => {

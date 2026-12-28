@@ -77,3 +77,15 @@ test.each([
     await Promise.all(respondWith.mock.calls.map(([response]) => response));
     expect(respondWith).toHaveBeenCalledTimes(answered);
 });
+
+test.each([
+    ['/v1/me/extensions/clock/submissions/private', false],
+    ['/v1/extensions/clock', true]
+])('never reads or writes private extension data in the worker: %s', (pathname, authenticated) => {
+    const {handlers, context} = setup();
+    const respondWith = jest.fn();
+    const headers = new Headers(authenticated ? {Authorization: 'Bearer synthetic'} : {});
+    handlers.fetch({request: {url: `https://api.mistwarp.org${pathname}`, method: 'GET', headers}, respondWith});
+    expect(respondWith).not.toHaveBeenCalled();
+    expect(context.caches.open).not.toHaveBeenCalled();
+});

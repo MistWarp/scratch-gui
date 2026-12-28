@@ -5463,13 +5463,13 @@
   ],
   "{count, plural, one {# vote} other {# votes}}": [
     "src/community/components/extensions/ExtensionCard.jsx:38",
-    "src/community/components/extensions/MyExtensions.jsx:99",
+    "src/community/components/extensions/MyExtensions.jsx:101",
     "src/community/pages/Extension.jsx:122"
   ],
   "{count, plural, one {Used by # project} other {Used by # projects}}": [
     "src/community/components/extensions/ExtensionCard.jsx:44",
     "src/community/components/extensions/ExtensionVersions.jsx:97",
-    "src/community/components/extensions/MyExtensions.jsx:101",
+    "src/community/components/extensions/MyExtensions.jsx:103",
     "src/community/pages/Extension.jsx:126"
   ],
   "Edit {name}": [
@@ -5515,7 +5515,7 @@
   ],
   "Publish an extension": [
     "src/community/components/extensions/ExtensionForm.jsx:132",
-    "src/community/components/extensions/MyExtensions.jsx:67"
+    "src/community/components/extensions/MyExtensions.jsx:69"
   ],
   "Every submission is checked before publication. Follow progress and see feedback in Your extensions.": [
     "src/community/components/extensions/ExtensionForm.jsx:134"
@@ -5591,7 +5591,7 @@
   "Loading extension…": [
     "src/community/components/extensions/ExtensionReviews.jsx:102",
     "src/community/pages/Extension.jsx:79",
-    "src/community/pages/Extensions.jsx:134"
+    "src/community/pages/Extensions.jsx:140"
   ],
   "Only the owner can manage this extension.": [
     "src/community/components/extensions/ExtensionReviews.jsx:104",
@@ -5621,7 +5621,7 @@
   ],
   "Your extensions": [
     "src/community/components/extensions/ExtensionReviews.jsx:131",
-    "src/community/pages/Extensions.jsx:157"
+    "src/community/pages/Extensions.jsx:163"
   ],
   "The banner did not upload.": [
     "src/community/components/extensions/ExtensionReviews.jsx:133"
@@ -5637,7 +5637,7 @@
   ],
   "New version": [
     "src/community/components/extensions/ExtensionReviews.jsx:149",
-    "src/community/components/extensions/MyExtensions.jsx:118",
+    "src/community/components/extensions/MyExtensions.jsx:120",
     "src/community/pages/Extension.jsx:172"
   ],
   "Review history": [
@@ -5714,44 +5714,47 @@
   "Show all versions": [
     "src/community/components/extensions/ExtensionVersions.jsx:200"
   ],
-  "MistWarp removed this extension.": [
-    "src/community/components/extensions/MyExtensions.jsx:48"
-  ],
-  "Version {version} is being checked.": [
+  "No version has been published yet.": [
     "src/community/components/extensions/MyExtensions.jsx:49"
   ],
-  "Version {version} was not published. {reason}": [
+  "MistWarp removed this extension.": [
     "src/community/components/extensions/MyExtensions.jsx:50"
   ],
-  "Version {version} was withdrawn.": [
+  "Version {version} is being checked.": [
     "src/community/components/extensions/MyExtensions.jsx:51"
   ],
+  "Version {version} was not published. {reason}": [
+    "src/community/components/extensions/MyExtensions.jsx:52"
+  ],
+  "Version {version} was withdrawn.": [
+    "src/community/components/extensions/MyExtensions.jsx:53"
+  ],
   "Hidden from the store. Projects that use it keep working.": [
-    "src/community/components/extensions/MyExtensions.jsx:52",
+    "src/community/components/extensions/MyExtensions.jsx:54",
     "src/community/pages/Extension.jsx:202"
   ],
   "Version {version} is published.": [
-    "src/community/components/extensions/MyExtensions.jsx:53"
+    "src/community/components/extensions/MyExtensions.jsx:55"
   ],
   "Loading your extensions…": [
-    "src/community/components/extensions/MyExtensions.jsx:58"
+    "src/community/components/extensions/MyExtensions.jsx:60"
   ],
   "You haven't published an extension yet": [
-    "src/community/components/extensions/MyExtensions.jsx:63"
+    "src/community/components/extensions/MyExtensions.jsx:65"
   ],
   "Turn a JavaScript file into blocks anyone can add.": [
-    "src/community/components/extensions/MyExtensions.jsx:71"
+    "src/community/components/extensions/MyExtensions.jsx:73"
   ],
   "Sent for review. Open Reviews to follow its progress.": [
-    "src/community/components/extensions/MyExtensions.jsx:79"
+    "src/community/components/extensions/MyExtensions.jsx:81"
   ],
   "The banner did not upload. You can add it on the extension's page.": [
-    "src/community/components/extensions/MyExtensions.jsx:84"
+    "src/community/components/extensions/MyExtensions.jsx:86"
   ],
   "Reviews": [
-    "src/community/components/extensions/MyExtensions.jsx:109",
+    "src/community/components/extensions/MyExtensions.jsx:111",
     "src/community/pages/Extension.jsx:167",
-    "src/community/pages/Extensions.jsx:129",
+    "src/community/pages/Extensions.jsx:135",
     "src/community/pages/project/ProjectActivity.jsx:38"
   ],
   "Withdraw": [
@@ -8019,32 +8022,32 @@
     "src/community/pages/Themes.jsx:211"
   ],
   "Publish": [
-    "src/community/pages/Extensions.jsx:160",
+    "src/community/pages/Extensions.jsx:166",
     "src/community/pages/Themes.jsx:179"
   ],
   "Browse extensions": [
-    "src/community/pages/Extensions.jsx:166"
+    "src/community/pages/Extensions.jsx:172"
   ],
   "Sign in to publish": [
-    "src/community/pages/Extensions.jsx:171",
+    "src/community/pages/Extensions.jsx:177",
     "src/community/pages/Themes.jsx:227"
   ],
   "Extensions are published under your Rotur account.": [
-    "src/community/pages/Extensions.jsx:172"
+    "src/community/pages/Extensions.jsx:178"
   ],
   "New blocks made by the community. Every version is checked before it is published.": [
-    "src/community/pages/Extensions.jsx:217"
+    "src/community/pages/Extensions.jsx:223"
   ],
   "Search extensions": [
-    "src/community/pages/Extensions.jsx:223",
+    "src/community/pages/Extensions.jsx:229",
     "src/community/pages/admin/ExtensionManager.jsx:194",
     "src/community/pages/admin/ExtensionManager.jsx:195"
   ],
   "Search by name, creator or tag": [
-    "src/community/pages/Extensions.jsx:224"
+    "src/community/pages/Extensions.jsx:230"
   ],
   "Sort extensions": [
-    "src/community/pages/Extensions.jsx:231"
+    "src/community/pages/Extensions.jsx:237"
   ],
   "Users {name} follows": [
     "src/community/pages/Following.jsx:27"

@@ -104,12 +104,12 @@ const ExtensionForm = ({extension, onSent}) => {
         const body = {...fields, tags: splitTags(fields.tags)};
         delete body.reason;
         try {
+            const session = api.loadSession();
             const sent = await (extension ?
                 api.submitExtensionVersion(extension.id, body) :
                 api.submitExtension(body));
-            if (!mounted.current) return;
-            const bannerFailed = Boolean(banner) &&
-                await api.setExtensionBanner(sent.extension.id, banner).then(() => false, () => true);
+            const bannerFailed = Boolean(banner) && (session !== api.loadSession() ||
+                await api.setExtensionBanner(sent.extension.id, banner).then(() => false, () => true));
             if (!mounted.current) return;
             onSent(sent.version?.submission ?
                 {bannerFailed, id: sent.extension.id, submission: sent.version.submission} : {bannerFailed});

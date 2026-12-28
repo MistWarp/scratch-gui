@@ -4514,5 +4514,6 @@
   "Edit release notes": "Edit release notes",
   "Version {version} was withdrawn.": "Version {version} was withdrawn.",
   "Sent for review. Open Reviews to follow its progress.": "Sent for review. Open Reviews to follow its progress.",
-  "Hidden from the store": "Hidden from the store"
+  "Hidden from the store": "Hidden from the store",
+  "No version has been published yet.": "No version has been published yet."
 }

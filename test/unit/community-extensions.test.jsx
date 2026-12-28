@@ -34,6 +34,7 @@ jest.mock('../../src/community/api', () => ({
         deleteExtension: jest.fn(),
         extension: jest.fn(),
         extensionProjects: jest.fn(),
+        loadSession: jest.fn(() => 'session'),
         myExtensions: jest.fn(),
         removeExtensionVersion: jest.fn(),
         setExtensionBanner: jest.fn(),
@@ -201,6 +202,7 @@ describe('store moderation', () => {
 
 describe('own extensions', () => {
     test('says where each one stands', () => {
+        expect(stateOf({status: 'pending', version: ''})).toBe('pending');
         expect(stateOf({status: 'pending', newest: {status: 'reviewing'}})).toBe('checking');
         expect(stateOf({status: 'published', newest: {status: 'denied'}})).toBe('denied');
         expect(stateOf({status: 'removed', newest: {status: 'withdrawn'}})).toBe('removed');
@@ -372,6 +374,30 @@ describe('sending an extension', () => {
         expect(onSent).toHaveBeenCalledWith({bannerFailed: true});
     });
 
+    test.each(['session', 'other', null])('finishes a banner only for the original session after navigation (%s)', async session => {
+        global.URL.createObjectURL = () => 'blob:banner';
+        global.URL.revokeObjectURL = () => {};
+        const onSent = jest.fn();
+        const wrapper = mount(router(
+            <ExtensionForm
+                extension={{...CLOCK, draft: {source: 'code()'}}}
+                onSent={onSent}
+            />
+        ));
+        await settle(wrapper);
+        wrapper.find('input[type="file"]').at(1)
+            .simulate('change', {target: {files: [{name: 'banner.png'}]}});
+        await settle(wrapper);
+        api.submitExtensionVersion.mockResolvedValue({extension: CLOCK});
+        api.setExtensionBanner.mockResolvedValue({});
+        api.loadSession.mockReturnValueOnce('session').mockReturnValueOnce(session);
+        wrapper.find('form').simulate('submit');
+        wrapper.unmount();
+        await act(() => new Promise(resolve => setTimeout(resolve, 0)));
+        expect(api.setExtensionBanner).toHaveBeenCalledTimes(session === 'session' ? 1 : 0);
+        expect(onSent).not.toHaveBeenCalled();
+    });
+
     test('nothing can be sent once the day is used up', async () => {
         api.myExtensions.mockResolvedValue({extensions: [], submissions: {limit: 5, left: 0, resets: Date.now() + 1000}});
         const wrapper = mount(router(<ExtensionForm onSent={jest.fn()} />));
@@ -415,6 +441,22 @@ describe('owner review history', () => {
         await act(async () => [...document.querySelectorAll('[role="dialog"] button')].pop().click());
         await settle(wrapper);
         expect(api.removeExtensionVersion).toHaveBeenCalledWith('clock', '1.1', 'third', true);
+        wrapper.unmount();
+    });
+    test.each(['', '&revision=old'])('suggests a version above retired releases after a rollback (%s)', async revision => {
+        api.submissionDraft.mockResolvedValue({draft: {source: 'old()', reason: 'Outdated'}});
+        api.extension.mockResolvedValue({
+            extension: {...CLOCK, version: '1.9'},
+            own: true,
+            versions: [
+                {version: '1.9', status: 'published'},
+                {version: '1.10', status: 'retired'},
+                {version: '2.0', status: 'denied'}
+            ]
+        });
+        const wrapper = mount(router(<Extensions />, `/extensions?tab=publish&update=clock${revision}`));
+        await settle(wrapper);
+        expect(wrapper.find('input[inputMode="decimal"]').prop('value')).toBe('1.11');
         wrapper.unmount();
     });
     test('only the author can manage reviews, even when the API shows admin history', async () => {
