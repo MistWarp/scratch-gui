@@ -23,6 +23,22 @@ describe('VMListenerHOC', () => {
         });
     });
 
+    test.each(['input', 'button', 'summary'])('Space activates a focused %s and releases the VM key', tag => {
+        const Wrapped = vmListenerHOC(() => <div />);
+        const wrapper = mount(<Wrapped
+            store={store}
+            vm={vm}
+        />);
+        const send = jest.spyOn(vm, 'postIOData');
+        const target = document.createElement(tag);
+        const preventDefault = jest.fn();
+        wrapper.find('VMListener').instance()
+            .handleKeyUp({key: ' ', keyCode: 32, target, preventDefault});
+        expect(send).toHaveBeenCalledWith('keyboard', {key: ' ', keyCode: 32, isDown: false});
+        expect(preventDefault).not.toHaveBeenCalled();
+        wrapper.unmount();
+    });
+
     test('vm green flag event is bound to the passed in prop callback', () => {
         const Component = () => (<div />);
         const WrappedComponent = vmListenerHOC(Component);
