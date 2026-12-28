@@ -1119,10 +1119,10 @@ describe('locked editor', () => {
 describe('what the locked editor is given', () => {
     test('only editor settings are shared', () => {
         const values: Record<string, string> = {
-            'tw:theme': '1', 'mw:menu-bar:x': '2', 'mw:session': 'token', 'mw:code-mode:layouts': '{}', 'rotur': 'secret', 'tw:username': 'mist'
+            'mw:move-to-top-bottom': 'false', 'tw:theme': '1', 'mw:menu-bar:x': '2', 'mw:session': 'token', 'mw:code-mode:layouts': '{}', 'rotur': 'secret', 'tw:username': 'mist'
         };
         const store = {keys: () => Object.keys(values), readString: (key: string) => values[key] ?? null};
-        expect(readSharedSettings(store)).toEqual({'tw:theme': '1', 'mw:menu-bar:x': '2'});
+        expect(readSharedSettings(store)).toEqual({'mw:move-to-top-bottom': 'false', 'tw:theme': '1', 'mw:menu-bar:x': '2'});
     });
 
     test('settings are read only inside a locked frame', () => {

@@ -138,9 +138,13 @@ class SoundTab extends React.Component {
 
     moveSound (soundIndex, newIndex) {
         const target = this.props.vm.editingTarget;
-        if (target && this.props.vm.reorderSound(target.id, soundIndex, newIndex)) {
-            this.handleSelectSound(newIndex);
-        }
+        if (!target) return;
+        const index = Math.min(newIndex, target.getSounds().length - 1);
+        const previous = target.getSounds()[index];
+        if (!this.props.vm.reorderSound(target.id, soundIndex, newIndex)) return;
+        if (target.getSounds()[index] === previous) return;
+        this.props.vm.emitTargetsUpdate();
+        this.handleSelectSound(index);
     }
 
     handleMoveSoundToTop (soundIndex) {
@@ -148,8 +152,7 @@ class SoundTab extends React.Component {
     }
 
     handleMoveSoundToBottom (soundIndex) {
-        const target = this.props.vm.editingTarget;
-        if (target) this.moveSound(soundIndex, target.getSounds().length - 1);
+        this.moveSound(soundIndex, Number.MAX_SAFE_INTEGER);
     }
 
     handleSoundRecorded (event) {

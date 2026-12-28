@@ -89,3 +89,14 @@ describe('listMovesFor', () => {
         expect(listMovesFor(0, 1)).toEqual({canMoveToTop: false, canMoveToBottom: false});
     });
 });
+
+test('an open locked editor follows changes from its host until unsubscribed', () => {
+    const listener = jest.fn();
+    const stop = moveToTopBottomToggle.subscribe(listener);
+    localStorage.setItem(moveToTopBottomToggle.key, 'false');
+    window.dispatchEvent(new Event('mw:move-to-top-bottom-changed'));
+    stop();
+    window.dispatchEvent(new Event('mw:move-to-top-bottom-changed'));
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith(false);
+});
