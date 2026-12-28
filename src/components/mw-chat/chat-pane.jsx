@@ -2,13 +2,18 @@
 import PropTypes from 'prop-types';
 import React, {useEffect, useRef, useState} from 'react';
 import {defineMessages, intlShape} from 'react-intl';
-import {ExternalLink, X, PanelRight, PictureInPicture2, Blocks} from 'lucide-react';
+import {ExternalLink, LogOut, X, PanelRight, PictureInPicture2, Blocks} from 'lucide-react';
 import {closeChat, getChatUi, setChatSpace, setChatUnread, subscribeChatUi} from '../../lib/originchats/chat-ui.js';
 import {readScriptFile, receiveScript, SCRIPT_MIME} from '../../lib/originchats/script-image.js';
 import {ORIGINCHATS_WEB, DISCORD_INVITE} from '../../lib/originchats/links.js';
 import styles from './chat-pane.css';
 
 const messages = defineMessages({
+    leave: {
+        defaultMessage: 'Leave chat',
+        description: 'Disconnect the chat window until opened again',
+        id: 'mw.chat.window.leave'
+    },
     dock: {
         defaultMessage: 'Dock to the side',
         description: 'Attach chat to the editor',
@@ -212,7 +217,7 @@ const ChatWindow = ({accountId, intl, invite, username, composer, dragging, onAd
     );
 };
 
-const ChatPane = ({blockDrag, canDock, floating, paneRef, onSignIn, onToggleMode, ...props}) => {
+const ChatPane = ({blockDrag, canDock, floating, paneRef, onLeave, onSignIn, onToggleMode, ...props}) => {
     const {intl, username} = props;
     return (
         <section
@@ -235,6 +240,14 @@ const ChatPane = ({blockDrag, canDock, floating, paneRef, onSignIn, onToggleMode
                     target="_blank"
                 >{'Discord'}</a>
                 <div className={styles.headerActions}>
+                    {username ? (
+                        <button
+                            aria-label={intl.formatMessage(messages.leave)}
+                            className={styles.headerButton}
+                            title={intl.formatMessage(messages.leave)}
+                            onClick={onLeave}
+                        ><LogOut size={16} /></button>
+                    ) : null}
                     {canDock ? (
                         <button
                             aria-label={intl.formatMessage(floating ? messages.dock : messages.float)}
@@ -274,6 +287,7 @@ ChatPane.propTypes = {
     blockDrag: PropTypes.bool,
     canDock: PropTypes.bool,
     floating: PropTypes.bool,
+    onLeave: PropTypes.func.isRequired,
     onSignIn: PropTypes.func.isRequired,
     onToggleMode: PropTypes.func.isRequired,
     paneRef: PropTypes.object.isRequired

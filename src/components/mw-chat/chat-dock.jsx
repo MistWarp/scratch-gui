@@ -313,6 +313,10 @@ const ChatDock = ({intl, isRtl, onOpenLogin, username, vm, workspaceMetrics}) =>
         if (ui.open || !owner) setOpened(owner || null);
         notifyLayout();
     }, [ui.open, owner]);
+    const leave = useCallback(() => {
+        setOpened(null);
+        closeChat();
+    }, []);
     if ((!ui.open && (!owner || opened !== owner)) || !username) return null;
     const floating = ui.mode === 'floating' || viewport < DOCK_MIN_VIEWPORT;
     const pane = (
@@ -333,6 +337,7 @@ const ChatDock = ({intl, isRtl, onOpenLogin, username, vm, workspaceMetrics}) =>
                 paneRef={paneRef}
                 username={currentUser?.username || ''}
                 onAdd={addScript}
+                onLeave={leave}
                 onSignIn={onOpenLogin}
                 onToggleMode={() => setChatMode(floating ? 'docked' : 'floating')}
             />

@@ -909,6 +909,7 @@
   "mw.assets.none": "Drop files here, paste them, or click Add files. Assets cost nothing until a block loads them.",
   "mw.chat.windowTitle": "Chat",
   "mw.chat.resize": "Resize chat",
+  "mw.chat.window.leave": "Leave chat",
   "mw.chat.window.dock": "Dock to the side",
   "mw.chat.window.float": "Float chat",
   "mw.chat.window.close": "Close",
