@@ -103,3 +103,11 @@
         grid-template-columns: 1fr;
     }
 }
+
+.form textarea.source {
+    font-family: monospace;
+    white-space: pre;
+    overflow: auto;
+    line-height: 1.5;
+    tab-size: 4;
+}

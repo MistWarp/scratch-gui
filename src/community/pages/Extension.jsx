@@ -163,10 +163,15 @@ const ExtensionPage = () => {
                                     onDeleted={() => navigate('/extensions?tab=mine')}
                                     onError={setActionError}
                                 />
-                                <Button as={Link} to={`/extensions?tab=publish&update=${encodeURIComponent(id)}`}>
-                                    <Upload aria-hidden="true" size={16} />
-                                    {communityText('New version')}
+                                <Button as={Link} to={`/extensions?tab=mine&review=${encodeURIComponent(id)}`}>
+                                    {communityText('Reviews')}
                                 </Button>
+                                {details.versions.some(entry => ['queued', 'reviewing'].includes(entry.status)) ? null : (
+                                    <Button as={Link} to={`/extensions?tab=publish&update=${encodeURIComponent(id)}`}>
+                                        <Upload aria-hidden="true" size={16} />
+                                        {communityText('New version')}
+                                    </Button>
+                                )}
                             </>
                         ) : (
                             <Button

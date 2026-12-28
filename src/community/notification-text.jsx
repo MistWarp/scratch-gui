@@ -57,6 +57,11 @@ export const targetFor = (n, viewerName) => {
         return {to: `/users/${n.profile || viewerName}${commentAnchor(n)}`};
     }
     if (n.type === 'extension_review') {
+        if (n.submission && n.extensionId) {
+            return {to: `/extensions?${new URLSearchParams({
+                tab: 'mine', review: n.extensionId, submission: n.submission
+            })}`};
+        }
         const published = n.outcome === 'published';
         return {to: published ? `/extensions/${encodeURIComponent(n.extensionId)}` : '/extensions?tab=mine'};
     }

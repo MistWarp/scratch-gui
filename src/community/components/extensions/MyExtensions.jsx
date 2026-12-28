@@ -1,7 +1,7 @@
 /* eslint-disable max-len */
 import PropTypes from 'prop-types';
 import React, {useCallback, useEffect, useState} from 'react';
-import {Plus, Puzzle, Upload} from 'lucide-react';
+import {History, Plus, Puzzle, Upload} from 'lucide-react';
 import {Link} from 'react-router-dom';
 import api from '../../api';
 import {useCommunityIntl} from '../../i18n.jsx';
@@ -17,7 +17,7 @@ import styles from './MyExtensions.module.css';
 const stateOf = ({newest, status}) => {
     if (status === 'removed') return 'removed';
     if (newest && ['queued', 'reviewing'].includes(newest.status)) return 'checking';
-    if (newest && newest.status === 'denied') return 'denied';
+    if (newest && ['denied', 'withdrawn'].includes(newest.status)) return newest.status;
     return status === 'unlisted' ? 'hidden' : 'published';
 };
 
@@ -48,6 +48,7 @@ const MyExtensions = ({bannerFailed, justSent}) => {
         case 'removed': return communityText('MistWarp removed this extension.');
         case 'checking': return communityText('Version {version} is being checked.', {version: sent});
         case 'denied': return communityText('Version {version} was not published. {reason}', {version: sent, reason: newest.reason});
+        case 'withdrawn': return communityText('Version {version} was withdrawn.', {version: sent});
         case 'hidden': return communityText('Hidden from the store. Projects that use it keep working.');
         default: return communityText('Version {version} is published.', {version});
         }
@@ -75,7 +76,7 @@ const MyExtensions = ({bannerFailed, justSent}) => {
         <>
             {justSent ? (
                 <Notice variant="success">
-                    {communityText('Sent. You get a notification when the check is finished.')}
+                    {communityText('Sent for review. Open Reviews to follow its progress.')}
                 </Notice>
             ) : null}
             {bannerFailed ? (
@@ -103,6 +104,10 @@ const MyExtensions = ({bannerFailed, justSent}) => {
                             </div>
                             {state === 'removed' ? null : (
                                 <div className={styles.actions}>
+                                    <Button as={Link} size="small" to={`/extensions?tab=mine&review=${encodeURIComponent(extension.id)}`}>
+                                        <History aria-hidden="true" size={14} />
+                                        {communityText('Reviews')}
+                                    </Button>
                                     {state === 'checking' ? null : (
                                         <Button
                                             as={Link}

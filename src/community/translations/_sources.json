@@ -415,6 +415,7 @@
     "src/community/components/classroom/ClassStudents.jsx:122",
     "src/community/components/classroom/PresentControls.jsx:72",
     "src/community/components/extensions/ExtensionDetailsModal.jsx:50",
+    "src/community/components/extensions/ExtensionReviews.jsx:46",
     "src/community/components/ui/ConfirmModal.jsx:22",
     "src/community/pages/Classroom.jsx:93",
     "src/community/pages/Classroom.jsx:348",
@@ -889,7 +890,8 @@
   ],
   "What changed": [
     "src/community/components/ChangesView.jsx:399",
-    "src/community/components/extensions/ExtensionForm.jsx:159"
+    "src/community/components/extensions/ExtensionForm.jsx:186",
+    "src/community/components/extensions/ExtensionReviews.jsx:56"
   ],
   "This sprite has no changes to its blocks, costumes or sounds.": [
     "src/community/components/ChangesView.jsx:413"
@@ -902,7 +904,7 @@
   "Show more": [
     "src/community/components/ClampedText.jsx:35",
     "src/community/components/ProfileCard.jsx:124",
-    "src/community/pages/Extensions.jsx:86"
+    "src/community/pages/Extensions.jsx:87"
   ],
   "Pounces": [
     "src/community/components/ClawSidebar.jsx:16",
@@ -1000,6 +1002,7 @@
     "src/community/components/SocialPost.jsx:582",
     "src/community/components/classroom/ClassSettings.jsx:208",
     "src/community/components/extensions/ExtensionDetailsModal.jsx:57",
+    "src/community/components/extensions/ExtensionReviews.jsx:49",
     "src/community/pages/Challenge.jsx:465",
     "src/community/pages/ClassroomAssignment.jsx:65",
     "src/community/pages/ManageSpace.jsx:739"
@@ -1212,7 +1215,7 @@
   ],
   "Newest": [
     "src/community/components/CommentThread.jsx:983",
-    "src/community/pages/Extensions.jsx:24",
+    "src/community/pages/Extensions.jsx:25",
     "src/community/pages/Themes.jsx:23",
     "src/community/pages/admin/UserManager.jsx:108"
   ],
@@ -1620,7 +1623,7 @@
   ],
   "Version": [
     "src/community/components/Footer.jsx:129",
-    "src/community/components/extensions/ExtensionForm.jsx:139"
+    "src/community/components/extensions/ExtensionForm.jsx:164"
   ],
   "This remix and {value1} changed the same files. Edit the text conflicts and choose which version of each asset to keep.": [
     "src/community/components/ForkStatus.jsx:20"
@@ -1687,7 +1690,7 @@
   "Sending…": [
     "src/community/components/FriendButton.jsx:128",
     "src/community/components/ReportModal.jsx:124",
-    "src/community/components/extensions/ExtensionForm.jsx:176",
+    "src/community/components/extensions/ExtensionForm.jsx:222",
     "src/community/pages/Support.jsx:160",
     "src/community/pages/project/ContributionPanel.jsx:219"
   ],
@@ -1960,7 +1963,7 @@
   ],
   "{actor} loved {project}": [
     "src/community/components/HomeSections.jsx:293",
-    "src/community/notification-text.jsx:212"
+    "src/community/notification-text.jsx:217"
   ],
   "{actor} favorited {project}": [
     "src/community/components/HomeSections.jsx:294"
@@ -1970,11 +1973,11 @@
   ],
   "{actor} remixed {project}": [
     "src/community/components/HomeSections.jsx:296",
-    "src/community/notification-text.jsx:249"
+    "src/community/notification-text.jsx:254"
   ],
   "{actor} rated {project} {rating} out of 5": [
     "src/community/components/HomeSections.jsx:297",
-    "src/community/notification-text.jsx:331"
+    "src/community/notification-text.jsx:336"
   ],
   "{actor} posted an update": [
     "src/community/components/HomeSections.jsx:298"
@@ -2331,7 +2334,7 @@
   "Name": [
     "src/community/components/MyStuffProjects.jsx:36",
     "src/community/components/classroom/ClassStudents.jsx:222",
-    "src/community/components/extensions/ExtensionForm.jsx:135",
+    "src/community/components/extensions/ExtensionForm.jsx:160",
     "src/community/pages/ManageSpace.jsx:647",
     "src/community/pages/ManageSpace.jsx:728",
     "src/community/pages/Spaces.jsx:276",
@@ -3784,7 +3787,7 @@
   ],
   "Source": [
     "src/community/components/ProjectFiles.jsx:327",
-    "src/community/pages/Extension.jsx:237"
+    "src/community/pages/Extension.jsx:242"
   ],
   "Loading file…": [
     "src/community/components/ProjectFiles.jsx:333"
@@ -5377,8 +5380,8 @@
   ],
   "Take back": [
     "src/community/components/classroom/StudentHome.jsx:121",
-    "src/community/components/extensions/RemoveVersionButton.jsx:32",
-    "src/community/components/extensions/RemoveVersionButton.jsx:38"
+    "src/community/components/extensions/RemoveVersionButton.jsx:34",
+    "src/community/components/extensions/RemoveVersionButton.jsx:40"
   ],
   "Hi, {value1}!": [
     "src/community/components/classroom/StudentHome.jsx:165",
@@ -5460,13 +5463,13 @@
   ],
   "{count, plural, one {# vote} other {# votes}}": [
     "src/community/components/extensions/ExtensionCard.jsx:38",
-    "src/community/components/extensions/MyExtensions.jsx:98",
+    "src/community/components/extensions/MyExtensions.jsx:99",
     "src/community/pages/Extension.jsx:122"
   ],
   "{count, plural, one {Used by # project} other {Used by # projects}}": [
     "src/community/components/extensions/ExtensionCard.jsx:44",
     "src/community/components/extensions/ExtensionVersions.jsx:97",
-    "src/community/components/extensions/MyExtensions.jsx:100",
+    "src/community/components/extensions/MyExtensions.jsx:101",
     "src/community/pages/Extension.jsx:126"
   ],
   "Edit {name}": [
@@ -5474,7 +5477,7 @@
   ],
   "Description": [
     "src/community/components/extensions/ExtensionDetailsModal.jsx:63",
-    "src/community/components/extensions/ExtensionForm.jsx:144",
+    "src/community/components/extensions/ExtensionForm.jsx:169",
     "src/community/pages/ManageSpace.jsx:648",
     "src/community/pages/ManageSpace.jsx:728",
     "src/community/pages/Roadmap.jsx:516",
@@ -5484,61 +5487,82 @@
   ],
   "Tags (optional)": [
     "src/community/components/extensions/ExtensionDetailsModal.jsx:67",
-    "src/community/components/extensions/ExtensionForm.jsx:164"
+    "src/community/components/extensions/ExtensionForm.jsx:191"
   ],
   "sound, tools": [
     "src/community/components/extensions/ExtensionDetailsModal.jsx:68",
-    "src/community/components/extensions/ExtensionForm.jsx:165"
+    "src/community/components/extensions/ExtensionForm.jsx:192"
   ],
   "Link to the source (optional)": [
     "src/community/components/extensions/ExtensionDetailsModal.jsx:71",
-    "src/community/components/extensions/ExtensionForm.jsx:168"
+    "src/community/components/extensions/ExtensionForm.jsx:195"
   ],
   "The name and the code change when you publish a new version.": [
     "src/community/components/extensions/ExtensionDetailsModal.jsx:74"
   ],
   "The file is larger than 1 MB.": [
-    "src/community/components/extensions/ExtensionForm.jsx:61"
+    "src/community/components/extensions/ExtensionForm.jsx:65",
+    "src/community/components/extensions/ExtensionForm.jsx:100"
   ],
-  "Choose the extension's JavaScript file.": [
-    "src/community/components/extensions/ExtensionForm.jsx:80"
+  "The file could not be read.": [
+    "src/community/components/extensions/ExtensionForm.jsx:73"
+  ],
+  "Paste JavaScript or choose a file.": [
+    "src/community/components/extensions/ExtensionForm.jsx:94"
   ],
   "Update {name}": [
-    "src/community/components/extensions/ExtensionForm.jsx:107"
+    "src/community/components/extensions/ExtensionForm.jsx:131"
   ],
   "Publish an extension": [
-    "src/community/components/extensions/ExtensionForm.jsx:108",
-    "src/community/components/extensions/MyExtensions.jsx:66"
+    "src/community/components/extensions/ExtensionForm.jsx:132",
+    "src/community/components/extensions/MyExtensions.jsx:67"
   ],
-  "Claude reads the code before anyone can use it. That usually takes a few minutes, and you get a notification with the answer.": [
-    "src/community/components/extensions/ExtensionForm.jsx:110"
+  "Every submission is checked before publication. Follow progress and see feedback in Your extensions.": [
+    "src/community/components/extensions/ExtensionForm.jsx:134"
+  ],
+  "Review feedback": [
+    "src/community/components/extensions/ExtensionForm.jsx:137",
+    "src/community/components/extensions/ExtensionReviews.jsx:203"
   ],
   "You have used all {limit} submissions for today. You can send the next one on {date}.": [
-    "src/community/components/extensions/ExtensionForm.jsx:115"
+    "src/community/components/extensions/ExtensionForm.jsx:140"
   ],
   "Choose a JavaScript file": [
-    "src/community/components/extensions/ExtensionForm.jsx:123"
+    "src/community/components/extensions/ExtensionForm.jsx:148"
   ],
   "One file, up to 1 MB. Don't minify it, or it can't be checked.": [
-    "src/community/components/extensions/ExtensionForm.jsx:124"
+    "src/community/components/extensions/ExtensionForm.jsx:149"
   ],
   "JavaScript file": [
-    "src/community/components/extensions/ExtensionForm.jsx:128"
-  ],
-  "Extension ID": [
     "src/community/components/extensions/ExtensionForm.jsx:153"
   ],
+  "Extension ID: {id}": [
+    "src/community/components/extensions/ExtensionForm.jsx:177",
+    "src/community/components/extensions/ExtensionReviews.jsx:141"
+  ],
+  "Extension ID": [
+    "src/community/components/extensions/ExtensionForm.jsx:180"
+  ],
   "The id your getInfo() returns. It can't change later, because projects are saved with it.": [
-    "src/community/components/extensions/ExtensionForm.jsx:155"
-  ],
-  "Release notes (optional)": [
-    "src/community/components/extensions/ExtensionForm.jsx:159"
-  ],
-  "Send for review": [
     "src/community/components/extensions/ExtensionForm.jsx:182"
   ],
+  "Release notes (optional)": [
+    "src/community/components/extensions/ExtensionForm.jsx:186"
+  ],
+  "JavaScript source": [
+    "src/community/components/extensions/ExtensionForm.jsx:200"
+  ],
+  "Paste code or choose a file above": [
+    "src/community/components/extensions/ExtensionForm.jsx:207"
+  ],
+  "Publishing a new version keeps existing projects on their original code.": [
+    "src/community/components/extensions/ExtensionForm.jsx:216"
+  ],
+  "Send for review": [
+    "src/community/components/extensions/ExtensionForm.jsx:228"
+  ],
   "{left} of {limit} submissions left today": [
-    "src/community/components/extensions/ExtensionForm.jsx:185"
+    "src/community/components/extensions/ExtensionForm.jsx:231"
   ],
   "Manage {name}": [
     "src/community/components/extensions/ExtensionOwnerMenu.jsx:53"
@@ -5560,6 +5584,102 @@
   ],
   "Projects that use it": [
     "src/community/components/extensions/ExtensionProjects.jsx:27"
+  ],
+  "Release notes for {version}": [
+    "src/community/components/extensions/ExtensionReviews.jsx:41"
+  ],
+  "Loading extension…": [
+    "src/community/components/extensions/ExtensionReviews.jsx:102",
+    "src/community/pages/Extension.jsx:79",
+    "src/community/pages/Extensions.jsx:134"
+  ],
+  "Only the owner can manage this extension.": [
+    "src/community/components/extensions/ExtensionReviews.jsx:104",
+    "src/community/pages/Extensions.jsx:108"
+  ],
+  "Queued": [
+    "src/community/components/extensions/ExtensionReviews.jsx:120"
+  ],
+  "In review": [
+    "src/community/components/extensions/ExtensionReviews.jsx:121",
+    "src/community/development.js:6"
+  ],
+  "Not published": [
+    "src/community/components/extensions/ExtensionReviews.jsx:122"
+  ],
+  "Published": [
+    "src/community/components/extensions/ExtensionReviews.jsx:123",
+    "src/community/pages/News.jsx:342",
+    "src/community/pages/admin/StoreExtensions.jsx:26"
+  ],
+  "Taken back": [
+    "src/community/components/extensions/ExtensionReviews.jsx:124"
+  ],
+  "Withdrawn": [
+    "src/community/components/extensions/ExtensionReviews.jsx:125",
+    "src/community/pages/admin/StoreExtensions.jsx:29"
+  ],
+  "Your extensions": [
+    "src/community/components/extensions/ExtensionReviews.jsx:131",
+    "src/community/pages/Extensions.jsx:157"
+  ],
+  "The banner did not upload.": [
+    "src/community/components/extensions/ExtensionReviews.jsx:133"
+  ],
+  "Sent for review.": [
+    "src/community/components/extensions/ExtensionReviews.jsx:134"
+  ],
+  "Hidden from the store": [
+    "src/community/components/extensions/ExtensionReviews.jsx:142"
+  ],
+  "View extension": [
+    "src/community/components/extensions/ExtensionReviews.jsx:145"
+  ],
+  "New version": [
+    "src/community/components/extensions/ExtensionReviews.jsx:149",
+    "src/community/components/extensions/MyExtensions.jsx:118",
+    "src/community/pages/Extension.jsx:172"
+  ],
+  "Review history": [
+    "src/community/components/extensions/ExtensionReviews.jsx:166"
+  ],
+  "Refresh": [
+    "src/community/components/extensions/ExtensionReviews.jsx:171"
+  ],
+  "This submission is no longer available.": [
+    "src/community/components/extensions/ExtensionReviews.jsx:176"
+  ],
+  "Withdraw the pending submission before sending another version.": [
+    "src/community/components/extensions/ExtensionReviews.jsx:178",
+    "src/community/pages/Extensions.jsx:112"
+  ],
+  "Submitted {date}": [
+    "src/community/components/extensions/ExtensionReviews.jsx:184"
+  ],
+  "Started {date}": [
+    "src/community/components/extensions/ExtensionReviews.jsx:185"
+  ],
+  "Retry scheduled for {date}": [
+    "src/community/components/extensions/ExtensionReviews.jsx:186"
+  ],
+  "Finished {date}": [
+    "src/community/components/extensions/ExtensionReviews.jsx:187"
+  ],
+  "Version {version}": [
+    "src/community/components/extensions/ExtensionReviews.jsx:196",
+    "src/community/components/extensions/TryExtension.jsx:92"
+  ],
+  "Release notes": [
+    "src/community/components/extensions/ExtensionReviews.jsx:205"
+  ],
+  "Edit as new version": [
+    "src/community/components/extensions/ExtensionReviews.jsx:215"
+  ],
+  "Revise and resubmit": [
+    "src/community/components/extensions/ExtensionReviews.jsx:215"
+  ],
+  "Edit release notes": [
+    "src/community/components/extensions/ExtensionReviews.jsx:221"
   ],
   "The code did not load.": [
     "src/community/components/extensions/ExtensionVersions.jsx:52"
@@ -5603,47 +5723,52 @@
   "Version {version} was not published. {reason}": [
     "src/community/components/extensions/MyExtensions.jsx:50"
   ],
+  "Version {version} was withdrawn.": [
+    "src/community/components/extensions/MyExtensions.jsx:51"
+  ],
   "Hidden from the store. Projects that use it keep working.": [
-    "src/community/components/extensions/MyExtensions.jsx:51",
-    "src/community/pages/Extension.jsx:197"
+    "src/community/components/extensions/MyExtensions.jsx:52",
+    "src/community/pages/Extension.jsx:202"
   ],
   "Version {version} is published.": [
-    "src/community/components/extensions/MyExtensions.jsx:52"
+    "src/community/components/extensions/MyExtensions.jsx:53"
   ],
   "Loading your extensions…": [
-    "src/community/components/extensions/MyExtensions.jsx:57"
+    "src/community/components/extensions/MyExtensions.jsx:58"
   ],
   "You haven't published an extension yet": [
-    "src/community/components/extensions/MyExtensions.jsx:62"
+    "src/community/components/extensions/MyExtensions.jsx:63"
   ],
   "Turn a JavaScript file into blocks anyone can add.": [
-    "src/community/components/extensions/MyExtensions.jsx:70"
+    "src/community/components/extensions/MyExtensions.jsx:71"
   ],
-  "Sent. You get a notification when the check is finished.": [
-    "src/community/components/extensions/MyExtensions.jsx:78"
+  "Sent for review. Open Reviews to follow its progress.": [
+    "src/community/components/extensions/MyExtensions.jsx:79"
   ],
   "The banner did not upload. You can add it on the extension's page.": [
-    "src/community/components/extensions/MyExtensions.jsx:83"
+    "src/community/components/extensions/MyExtensions.jsx:84"
   ],
-  "New version": [
-    "src/community/components/extensions/MyExtensions.jsx:113",
-    "src/community/pages/Extension.jsx:168"
+  "Reviews": [
+    "src/community/components/extensions/MyExtensions.jsx:109",
+    "src/community/pages/Extension.jsx:167",
+    "src/community/pages/Extensions.jsx:129",
+    "src/community/pages/project/ProjectActivity.jsx:38"
   ],
   "Withdraw": [
-    "src/community/components/extensions/RemoveVersionButton.jsx:32",
-    "src/community/components/extensions/RemoveVersionButton.jsx:38"
+    "src/community/components/extensions/RemoveVersionButton.jsx:34",
+    "src/community/components/extensions/RemoveVersionButton.jsx:40"
   ],
   "Take back version {version}?": [
-    "src/community/components/extensions/RemoveVersionButton.jsx:41"
+    "src/community/components/extensions/RemoveVersionButton.jsx:43"
   ],
   "Withdraw version {version}?": [
-    "src/community/components/extensions/RemoveVersionButton.jsx:42"
+    "src/community/components/extensions/RemoveVersionButton.jsx:44"
   ],
   "People get the version before it instead. Projects that already use it keep working. The next version needs a higher number.": [
-    "src/community/components/extensions/RemoveVersionButton.jsx:47"
+    "src/community/components/extensions/RemoveVersionButton.jsx:49"
   ],
   "It won't be checked or published. It still counts towards today's submissions.": [
-    "src/community/components/extensions/RemoveVersionButton.jsx:48"
+    "src/community/components/extensions/RemoveVersionButton.jsx:50"
   ],
   "The blocks did not load.": [
     "src/community/components/extensions/TryExtension.jsx:44"
@@ -5662,9 +5787,6 @@
   ],
   "Version to try": [
     "src/community/components/extensions/TryExtension.jsx:90"
-  ],
-  "Version {version}": [
-    "src/community/components/extensions/TryExtension.jsx:92"
   ],
   "Start again": [
     "src/community/components/extensions/TryExtension.jsx:101"
@@ -5796,9 +5918,6 @@
   "Back": [
     "src/community/components/ui/PageHeader.jsx:19"
   ],
-  "In review": [
-    "src/community/development.js:6"
-  ],
   "Recently merged": [
     "src/community/development.js:7"
   ],
@@ -5875,452 +5994,452 @@
     "src/community/milestone-notifications.js:24"
   ],
   "Your report was reviewed; no action was taken.": [
-    "src/community/notification-text.jsx:146"
-  ],
-  "Your report was actioned with a warning.": [
-    "src/community/notification-text.jsx:147"
-  ],
-  "Your report was actioned with a ban.": [
-    "src/community/notification-text.jsx:148"
-  ],
-  "Your report was actioned; the project was unshared.": [
-    "src/community/notification-text.jsx:149"
-  ],
-  "Your report was actioned; the project got an AI label.": [
-    "src/community/notification-text.jsx:150"
-  ],
-  "Your report was actioned; the project was hidden.": [
     "src/community/notification-text.jsx:151"
   ],
-  "Your report was reviewed.": [
+  "Your report was actioned with a warning.": [
     "src/community/notification-text.jsx:152"
   ],
+  "Your report was actioned with a ban.": [
+    "src/community/notification-text.jsx:153"
+  ],
+  "Your report was actioned; the project was unshared.": [
+    "src/community/notification-text.jsx:154"
+  ],
+  "Your report was actioned; the project got an AI label.": [
+    "src/community/notification-text.jsx:155"
+  ],
+  "Your report was actioned; the project was hidden.": [
+    "src/community/notification-text.jsx:156"
+  ],
+  "Your report was reviewed.": [
+    "src/community/notification-text.jsx:157"
+  ],
   "Your reply is back": [
-    "src/community/notification-text.jsx:168"
+    "src/community/notification-text.jsx:173"
   ],
   "Your reply was removed: {reason}": [
-    "src/community/notification-text.jsx:169"
+    "src/community/notification-text.jsx:174"
   ],
   "Your reply was removed": [
-    "src/community/notification-text.jsx:169"
+    "src/community/notification-text.jsx:174"
   ],
   "Your post is back": [
-    "src/community/notification-text.jsx:172"
+    "src/community/notification-text.jsx:177"
   ],
   "Your post was removed: {reason}": [
-    "src/community/notification-text.jsx:173"
+    "src/community/notification-text.jsx:178"
   ],
   "Your post was removed": [
-    "src/community/notification-text.jsx:173"
+    "src/community/notification-text.jsx:178"
   ],
   "Something you posted was removed": [
-    "src/community/notification-text.jsx:177"
+    "src/community/notification-text.jsx:182"
   ],
   "Something you posted is back": [
-    "src/community/notification-text.jsx:177"
+    "src/community/notification-text.jsx:182"
   ],
   "Your post passed {count, plural, one {# view} other {# views}}": [
-    "src/community/notification-text.jsx:184"
+    "src/community/notification-text.jsx:189"
   ],
   "Your post is reaching more people": [
-    "src/community/notification-text.jsx:185"
-  ],
-  "{count, plural, one {# view} other {# views}}": [
     "src/community/notification-text.jsx:190"
   ],
+  "{count, plural, one {# view} other {# views}}": [
+    "src/community/notification-text.jsx:195"
+  ],
   "{count, plural, one {# pounce} other {# pounces}}": [
-    "src/community/notification-text.jsx:191"
-  ],
-  "{count, plural, one {# new follower} other {# new followers}}": [
-    "src/community/notification-text.jsx:192"
-  ],
-  "Your week on claw: {summary}": [
     "src/community/notification-text.jsx:196"
   ],
+  "{count, plural, one {# new follower} other {# new followers}}": [
+    "src/community/notification-text.jsx:197"
+  ],
+  "Your week on claw: {summary}": [
+    "src/community/notification-text.jsx:201"
+  ],
   "Your claw settings changed": [
-    "src/community/notification-text.jsx:199"
+    "src/community/notification-text.jsx:204"
   ],
   "{actor} shared {project} with you": [
-    "src/community/notification-text.jsx:209"
+    "src/community/notification-text.jsx:214"
   ],
   "{actor} shared a project with you": [
-    "src/community/notification-text.jsx:210"
+    "src/community/notification-text.jsx:215"
   ],
   "{actor} loved your project": [
-    "src/community/notification-text.jsx:213"
-  ],
-  "{actor} commented on PR #{pull} in {project}": [
-    "src/community/notification-text.jsx:217"
-  ],
-  "{actor} commented on PR #{pull}": [
     "src/community/notification-text.jsx:218"
   ],
-  "{actor} commented on {project}": [
-    "src/community/notification-text.jsx:221"
-  ],
-  "{actor} commented on your project": [
+  "{actor} commented on PR #{pull} in {project}": [
     "src/community/notification-text.jsx:222"
   ],
-  "{actor} commented on your profile": [
+  "{actor} commented on PR #{pull}": [
     "src/community/notification-text.jsx:223"
   ],
-  "{actor} replied to your post": [
-    "src/community/notification-text.jsx:225"
+  "{actor} commented on {project}": [
+    "src/community/notification-text.jsx:226"
   ],
-  "{actor} replied to your comment on PR #{pull} in {project}": [
+  "{actor} commented on your project": [
+    "src/community/notification-text.jsx:227"
+  ],
+  "{actor} commented on your profile": [
     "src/community/notification-text.jsx:228"
   ],
-  "{actor} replied to your comment on PR #{pull}": [
-    "src/community/notification-text.jsx:229"
+  "{actor} replied to your post": [
+    "src/community/notification-text.jsx:230"
   ],
-  "{actor} replied to your comment on {project}": [
-    "src/community/notification-text.jsx:232"
-  ],
-  "{actor} replied to your comment": [
+  "{actor} replied to your comment on PR #{pull} in {project}": [
     "src/community/notification-text.jsx:233"
   ],
-  "{actor} bought {project} for {amount, plural, one {# credit} other {# credits}}": [
+  "{actor} replied to your comment on PR #{pull}": [
+    "src/community/notification-text.jsx:234"
+  ],
+  "{actor} replied to your comment on {project}": [
     "src/community/notification-text.jsx:237"
   ],
+  "{actor} replied to your comment": [
+    "src/community/notification-text.jsx:238"
+  ],
+  "{actor} bought {project} for {amount, plural, one {# credit} other {# credits}}": [
+    "src/community/notification-text.jsx:242"
+  ],
   "{actor} bought your project for {amount, plural, one {# credit} other {# credits}}": [
-    "src/community/notification-text.jsx:239"
-  ],
-  "{actor} bought {project}": [
-    "src/community/notification-text.jsx:243"
-  ],
-  "{actor} bought your project": [
     "src/community/notification-text.jsx:244"
   ],
+  "{actor} bought {project}": [
+    "src/community/notification-text.jsx:248"
+  ],
+  "{actor} bought your project": [
+    "src/community/notification-text.jsx:249"
+  ],
   "{actor} donated {amount, plural, one {# credit} other {# credits}} to you": [
-    "src/community/notification-text.jsx:246"
-  ],
-  "{actor} donated credits to you": [
-    "src/community/notification-text.jsx:247"
-  ],
-  "{actor} remixed your project": [
-    "src/community/notification-text.jsx:250"
-  ],
-  "{actor} followed you": [
     "src/community/notification-text.jsx:251"
   ],
-  "{actor} mentioned you in a post": [
-    "src/community/notification-text.jsx:253"
+  "{actor} donated credits to you": [
+    "src/community/notification-text.jsx:252"
   ],
-  "{actor} mentioned you on PR #{pull} in {project}": [
+  "{actor} remixed your project": [
+    "src/community/notification-text.jsx:255"
+  ],
+  "{actor} followed you": [
     "src/community/notification-text.jsx:256"
   ],
-  "{actor} mentioned you on PR #{pull}": [
-    "src/community/notification-text.jsx:257"
+  "{actor} mentioned you in a post": [
+    "src/community/notification-text.jsx:258"
   ],
-  "{actor} mentioned you on {project}": [
-    "src/community/notification-text.jsx:260"
-  ],
-  "{actor} mentioned you in a comment": [
+  "{actor} mentioned you on PR #{pull} in {project}": [
     "src/community/notification-text.jsx:261"
   ],
-  "{actor} liked your post": [
+  "{actor} mentioned you on PR #{pull}": [
     "src/community/notification-text.jsx:262"
   ],
-  "{actor} reposted your post": [
-    "src/community/notification-text.jsx:263"
+  "{actor} mentioned you on {project}": [
+    "src/community/notification-text.jsx:265"
   ],
-  "{actor} pounced your post": [
-    "src/community/notification-text.jsx:264"
-  ],
-  "{actor} sent you {item}": [
-    "src/community/notification-text.jsx:265",
+  "{actor} mentioned you in a comment": [
     "src/community/notification-text.jsx:266"
   ],
-  "{actor} bought {item} from you": [
+  "{actor} liked your post": [
     "src/community/notification-text.jsx:267"
   ],
-  "You bought {item} from {actor}": [
+  "{actor} reposted your post": [
     "src/community/notification-text.jsx:268"
   ],
-  "Your account standing is now {level}: {reason}": [
-    "src/community/notification-text.jsx:270"
+  "{actor} pounced your post": [
+    "src/community/notification-text.jsx:269"
   ],
-  "Your account standing is now {level}.": [
+  "{actor} sent you {item}": [
+    "src/community/notification-text.jsx:270",
     "src/community/notification-text.jsx:271"
   ],
-  "A moderator hid {project}: {reason}": [
+  "{actor} bought {item} from you": [
+    "src/community/notification-text.jsx:272"
+  ],
+  "You bought {item} from {actor}": [
+    "src/community/notification-text.jsx:273"
+  ],
+  "Your account standing is now {level}: {reason}": [
     "src/community/notification-text.jsx:275"
   ],
-  "A moderator hid {project}.": [
+  "Your account standing is now {level}.": [
     "src/community/notification-text.jsx:276"
   ],
-  "A moderator hid your project: {reason}": [
-    "src/community/notification-text.jsx:279"
-  ],
-  "A moderator hid your project.": [
+  "A moderator hid {project}: {reason}": [
     "src/community/notification-text.jsx:280"
   ],
-  "People think {project} uses AI. Add a label, or say it doesn't.": [
-    "src/community/notification-text.jsx:282"
+  "A moderator hid {project}.": [
+    "src/community/notification-text.jsx:281"
   ],
-  "People think your project uses AI. Add a label, or say it doesn't.": [
-    "src/community/notification-text.jsx:283"
+  "A moderator hid your project: {reason}": [
+    "src/community/notification-text.jsx:284"
   ],
-  "A moderator added an AI label to {project}.": [
+  "A moderator hid your project.": [
     "src/community/notification-text.jsx:285"
   ],
-  "A moderator added an AI label to your project.": [
-    "src/community/notification-text.jsx:286"
+  "People think {project} uses AI. Add a label, or say it doesn't.": [
+    "src/community/notification-text.jsx:287"
   ],
-  "A moderator restored {project}.": [
+  "People think your project uses AI. Add a label, or say it doesn't.": [
     "src/community/notification-text.jsx:288"
   ],
-  "A moderator restored your project.": [
-    "src/community/notification-text.jsx:289"
+  "A moderator added an AI label to {project}.": [
+    "src/community/notification-text.jsx:290"
   ],
-  "A moderator sent you a message.": [
-    "src/community/notification-text.jsx:292"
+  "A moderator added an AI label to your project.": [
+    "src/community/notification-text.jsx:291"
   ],
-  "New announcement: {title}": [
+  "A moderator restored {project}.": [
     "src/community/notification-text.jsx:293"
   ],
+  "A moderator restored your project.": [
+    "src/community/notification-text.jsx:294"
+  ],
+  "A moderator sent you a message.": [
+    "src/community/notification-text.jsx:297"
+  ],
+  "New announcement: {title}": [
+    "src/community/notification-text.jsx:298"
+  ],
   "{actor} posted": [
-    "src/community/notification-text.jsx:295"
+    "src/community/notification-text.jsx:300"
   ],
   "New post from MistWarp": [
-    "src/community/notification-text.jsx:296"
-  ],
-  "{actor} sent changes for {project} in PR #{pull}": [
     "src/community/notification-text.jsx:301"
   ],
-  "{actor} sent changes in PR #{pull}": [
-    "src/community/notification-text.jsx:302"
-  ],
-  "{actor} sent changes for {project}": [
-    "src/community/notification-text.jsx:305"
-  ],
-  "{actor} sent changes": [
+  "{actor} sent changes for {project} in PR #{pull}": [
     "src/community/notification-text.jsx:306"
   ],
-  "{actor} merged changes for {project} in PR #{pull}": [
+  "{actor} sent changes in PR #{pull}": [
+    "src/community/notification-text.jsx:307"
+  ],
+  "{actor} sent changes for {project}": [
     "src/community/notification-text.jsx:310"
   ],
-  "{actor} merged changes in PR #{pull}": [
+  "{actor} sent changes": [
     "src/community/notification-text.jsx:311"
   ],
-  "{actor} merged changes for {project}": [
-    "src/community/notification-text.jsx:314"
-  ],
-  "{actor} merged changes": [
+  "{actor} merged changes for {project} in PR #{pull}": [
     "src/community/notification-text.jsx:315"
   ],
-  "{actor} added {project} to {space}": [
-    "src/community/notification-text.jsx:317"
+  "{actor} merged changes in PR #{pull}": [
+    "src/community/notification-text.jsx:316"
   ],
-  "{actor} added a project to {space}": [
-    "src/community/notification-text.jsx:318"
-  ],
-  "{actor} commented on {space}": [
+  "{actor} merged changes for {project}": [
     "src/community/notification-text.jsx:319"
   ],
-  "{actor} invited you to curate {space}": [
+  "{actor} merged changes": [
     "src/community/notification-text.jsx:320"
   ],
-  "{actor} accepted your invitation to curate {space}": [
-    "src/community/notification-text.jsx:321"
-  ],
-  "{actor} declined your invitation to curate {space}": [
+  "{actor} added {project} to {space}": [
     "src/community/notification-text.jsx:322"
   ],
-  "{actor} removed you as a curator of {space}": [
+  "{actor} added a project to {space}": [
     "src/community/notification-text.jsx:323"
   ],
-  "{actor} invited you to judge {space}": [
+  "{actor} commented on {space}": [
     "src/community/notification-text.jsx:324"
   ],
-  "{actor} accepted your invitation to judge {space}": [
+  "{actor} invited you to curate {space}": [
     "src/community/notification-text.jsx:325"
   ],
-  "{actor} joined {space}": [
+  "{actor} accepted your invitation to curate {space}": [
     "src/community/notification-text.jsx:326"
   ],
-  "{actor} sent feedback for {project}": [
+  "{actor} declined your invitation to curate {space}": [
+    "src/community/notification-text.jsx:327"
+  ],
+  "{actor} removed you as a curator of {space}": [
     "src/community/notification-text.jsx:328"
   ],
-  "{actor} sent feedback for your project": [
+  "{actor} invited you to judge {space}": [
     "src/community/notification-text.jsx:329"
   ],
-  "{actor} rated your project {rating} out of 5": [
-    "src/community/notification-text.jsx:332"
+  "{actor} accepted your invitation to judge {space}": [
+    "src/community/notification-text.jsx:330"
   ],
-  "{actor} commented on {suggestion}": [
+  "{actor} joined {space}": [
+    "src/community/notification-text.jsx:331"
+  ],
+  "{actor} sent feedback for {project}": [
+    "src/community/notification-text.jsx:333"
+  ],
+  "{actor} sent feedback for your project": [
     "src/community/notification-text.jsx:334"
   ],
-  "{actor} commented on your suggestion": [
-    "src/community/notification-text.jsx:335"
-  ],
-  "{extension} {version} is published": [
+  "{actor} rated your project {rating} out of 5": [
     "src/community/notification-text.jsx:337"
   ],
-  "{extension} {version} was not published. {reason}": [
-    "src/community/notification-text.jsx:338"
+  "{actor} commented on {suggestion}": [
+    "src/community/notification-text.jsx:339"
   ],
-  "{className} will be deleted on {date} because no teacher has opened it for 11 months. Open the class to keep it.": [
+  "{actor} commented on your suggestion": [
+    "src/community/notification-text.jsx:340"
+  ],
+  "{extension} {version} is published": [
+    "src/community/notification-text.jsx:342"
+  ],
+  "{extension} {version} was not published. {reason}": [
     "src/community/notification-text.jsx:343"
   ],
+  "{className} will be deleted on {date} because no teacher has opened it for 11 months. Open the class to keep it.": [
+    "src/community/notification-text.jsx:348"
+  ],
   "{student} turned in {assignment}": [
-    "src/community/notification-text.jsx:347"
-  ],
-  "{student} turned in an assignment": [
-    "src/community/notification-text.jsx:351"
-  ],
-  "{student} moved to their own account from {className}": [
     "src/community/notification-text.jsx:352"
   ],
-  "You were added as a co-teacher of {className}": [
+  "{student} turned in an assignment": [
     "src/community/notification-text.jsx:356"
   ],
+  "{student} moved to their own account from {className}": [
+    "src/community/notification-text.jsx:357"
+  ],
+  "You were added as a co-teacher of {className}": [
+    "src/community/notification-text.jsx:361"
+  ],
   "You are now the owner of {className}": [
-    "src/community/notification-text.jsx:359"
-  ],
-  "Your teacher returned {assignment}": [
-    "src/community/notification-text.jsx:363"
-  ],
-  "Your teacher returned your work": [
     "src/community/notification-text.jsx:364"
   ],
-  "{actor} {message}": [
+  "Your teacher returned {assignment}": [
     "src/community/notification-text.jsx:368"
   ],
-  "{actor} sent you a notification": [
+  "Your teacher returned your work": [
     "src/community/notification-text.jsx:369"
   ],
+  "{actor} {message}": [
+    "src/community/notification-text.jsx:373"
+  ],
+  "{actor} sent you a notification": [
+    "src/community/notification-text.jsx:374"
+  ],
   "{actor} {actions} your posts and projects": [
-    "src/community/notification-text.jsx:399"
-  ],
-  "{actor} {actions} {project}": [
-    "src/community/notification-text.jsx:401"
-  ],
-  "{actor} {actions} your project": [
-    "src/community/notification-text.jsx:403"
-  ],
-  "{actor} {actions} your projects": [
     "src/community/notification-text.jsx:404"
   ],
-  "{actor} {actions} your post": [
-    "src/community/notification-text.jsx:407"
+  "{actor} {actions} {project}": [
+    "src/community/notification-text.jsx:406"
   ],
-  "{actor} {actions} your posts": [
+  "{actor} {actions} your project": [
     "src/community/notification-text.jsx:408"
   ],
+  "{actor} {actions} your projects": [
+    "src/community/notification-text.jsx:409"
+  ],
+  "{actor} {actions} your post": [
+    "src/community/notification-text.jsx:412"
+  ],
+  "{actor} {actions} your posts": [
+    "src/community/notification-text.jsx:413"
+  ],
   "{actor} liked {count} of your posts": [
-    "src/community/notification-text.jsx:420"
+    "src/community/notification-text.jsx:425"
   ],
   "{actor} and {other} liked your posts": [
-    "src/community/notification-text.jsx:423"
-  ],
-  "{actor} and {count, plural, one {# other} other {# others}} liked your posts": [
-    "src/community/notification-text.jsx:424"
-  ],
-  "{actor} and {other} liked your post": [
     "src/community/notification-text.jsx:428"
   ],
-  "{actor} and {count, plural, one {# other} other {# others}} liked your post": [
+  "{actor} and {count, plural, one {# other} other {# others}} liked your posts": [
     "src/community/notification-text.jsx:429"
   ],
-  "{actor} reposted {count} of your posts": [
-    "src/community/notification-text.jsx:431"
+  "{actor} and {other} liked your post": [
+    "src/community/notification-text.jsx:433"
   ],
-  "{actor} and {other} reposted your posts": [
+  "{actor} and {count, plural, one {# other} other {# others}} liked your post": [
     "src/community/notification-text.jsx:434"
   ],
-  "{actor} and {count, plural, one {# other} other {# others}} reposted your posts": [
-    "src/community/notification-text.jsx:435"
+  "{actor} reposted {count} of your posts": [
+    "src/community/notification-text.jsx:436"
   ],
-  "{actor} and {other} reposted your post": [
+  "{actor} and {other} reposted your posts": [
     "src/community/notification-text.jsx:439"
   ],
-  "{actor} and {count, plural, one {# other} other {# others}} reposted your post": [
+  "{actor} and {count, plural, one {# other} other {# others}} reposted your posts": [
     "src/community/notification-text.jsx:440"
   ],
-  "{actor} pounced {count} of your posts": [
-    "src/community/notification-text.jsx:442"
+  "{actor} and {other} reposted your post": [
+    "src/community/notification-text.jsx:444"
   ],
-  "{actor} and {other} pounced your posts": [
+  "{actor} and {count, plural, one {# other} other {# others}} reposted your post": [
     "src/community/notification-text.jsx:445"
   ],
-  "{actor} and {count, plural, one {# other} other {# others}} pounced your posts": [
-    "src/community/notification-text.jsx:446"
+  "{actor} pounced {count} of your posts": [
+    "src/community/notification-text.jsx:447"
   ],
-  "{actor} and {other} pounced your post": [
+  "{actor} and {other} pounced your posts": [
     "src/community/notification-text.jsx:450"
   ],
-  "{actor} and {count, plural, one {# other} other {# others}} pounced your post": [
+  "{actor} and {count, plural, one {# other} other {# others}} pounced your posts": [
     "src/community/notification-text.jsx:451"
   ],
-  "{actor} and {other} followed you": [
-    "src/community/notification-text.jsx:453"
+  "{actor} and {other} pounced your post": [
+    "src/community/notification-text.jsx:455"
   ],
-  "{actor} and {count, plural, one {# other} other {# others}} followed you": [
-    "src/community/notification-text.jsx:454"
-  ],
-  "{actor} and {other} joined {space}": [
+  "{actor} and {count, plural, one {# other} other {# others}} pounced your post": [
     "src/community/notification-text.jsx:456"
   ],
-  "{actor} and {count, plural, one {# other} other {# others}} joined {space}": [
-    "src/community/notification-text.jsx:457"
+  "{actor} and {other} followed you": [
+    "src/community/notification-text.jsx:458"
   ],
-  "{actor} loved {count} of your projects": [
+  "{actor} and {count, plural, one {# other} other {# others}} followed you": [
     "src/community/notification-text.jsx:459"
   ],
-  "{actor} and {other} loved your projects": [
+  "{actor} and {other} joined {space}": [
+    "src/community/notification-text.jsx:461"
+  ],
+  "{actor} and {count, plural, one {# other} other {# others}} joined {space}": [
     "src/community/notification-text.jsx:462"
   ],
-  "{actor} and {count, plural, one {# other} other {# others}} loved your projects": [
-    "src/community/notification-text.jsx:463"
+  "{actor} loved {count} of your projects": [
+    "src/community/notification-text.jsx:464"
   ],
-  "{actor} and {other} loved {project}": [
+  "{actor} and {other} loved your projects": [
+    "src/community/notification-text.jsx:467"
+  ],
+  "{actor} and {count, plural, one {# other} other {# others}} loved your projects": [
     "src/community/notification-text.jsx:468"
   ],
-  "{actor} and {count, plural, one {# other} other {# others}} loved {project}": [
-    "src/community/notification-text.jsx:469"
-  ],
-  "{actor} and {other} loved your project": [
+  "{actor} and {other} loved {project}": [
     "src/community/notification-text.jsx:473"
   ],
-  "{actor} and {count, plural, one {# other} other {# others}} loved your project": [
+  "{actor} and {count, plural, one {# other} other {# others}} loved {project}": [
     "src/community/notification-text.jsx:474"
   ],
-  "{count} of your posts passed new view counts": [
-    "src/community/notification-text.jsx:480"
+  "{actor} and {other} loved your project": [
+    "src/community/notification-text.jsx:478"
   ],
-  "Liked your post": [
+  "{actor} and {count, plural, one {# other} other {# others}} loved your project": [
+    "src/community/notification-text.jsx:479"
+  ],
+  "{count} of your posts passed new view counts": [
     "src/community/notification-text.jsx:485"
   ],
+  "Liked your post": [
+    "src/community/notification-text.jsx:490"
+  ],
   "Pounced your post": [
-    "src/community/notification-text.jsx:486"
+    "src/community/notification-text.jsx:491"
   ],
   "Reposted your post": [
-    "src/community/notification-text.jsx:487"
+    "src/community/notification-text.jsx:492"
   ],
   "Replied to your post": [
-    "src/community/notification-text.jsx:488"
+    "src/community/notification-text.jsx:493"
   ],
   "Loved {project}": [
-    "src/community/notification-text.jsx:489"
+    "src/community/notification-text.jsx:494"
   ],
   "Loved your project": [
-    "src/community/notification-text.jsx:489"
+    "src/community/notification-text.jsx:494"
   ],
   "Commented on {project}": [
-    "src/community/notification-text.jsx:490"
+    "src/community/notification-text.jsx:495"
   ],
   "Commented on your project": [
-    "src/community/notification-text.jsx:490"
+    "src/community/notification-text.jsx:495"
   ],
   "Remixed {project}": [
-    "src/community/notification-text.jsx:491"
+    "src/community/notification-text.jsx:496"
   ],
   "Remixed your project": [
-    "src/community/notification-text.jsx:491"
+    "src/community/notification-text.jsx:496"
   ],
   "Passed {count, plural, one {# view} other {# views}}": [
-    "src/community/notification-text.jsx:492"
+    "src/community/notification-text.jsx:497"
   ],
   "Could not load this profile.": [
     "src/community/pages/Account.jsx:44",
@@ -7849,10 +7968,6 @@
     "src/community/pages/Search.jsx:222",
     "src/community/pages/Spaces.jsx:401"
   ],
-  "Loading extension…": [
-    "src/community/pages/Extension.jsx:79",
-    "src/community/pages/Extensions.jsx:110"
-  ],
   "{name} was deleted by its author. Projects that use it keep working.": [
     "src/community/pages/Extension.jsx:89"
   ],
@@ -7864,75 +7979,72 @@
     "src/community/pages/Status.jsx:93"
   ],
   "Voted": [
-    "src/community/pages/Extension.jsx:179"
+    "src/community/pages/Extension.jsx:184"
   ],
   "Vote": [
-    "src/community/pages/Extension.jsx:179"
+    "src/community/pages/Extension.jsx:184"
   ],
   "Use in a new project": [
-    "src/community/pages/Extension.jsx:185"
+    "src/community/pages/Extension.jsx:190"
   ],
   "This extension was removed from MistWarp. Its code is unavailable.": [
-    "src/community/pages/Extension.jsx:193"
+    "src/community/pages/Extension.jsx:198"
   ],
   "What it does": [
-    "src/community/pages/Extension.jsx:214"
+    "src/community/pages/Extension.jsx:219"
   ],
   "Extension ID {id}": [
-    "src/community/pages/Extension.jsx:231"
+    "src/community/pages/Extension.jsx:236"
   ],
   "What it can use": [
-    "src/community/pages/Extension.jsx:244"
+    "src/community/pages/Extension.jsx:249"
   ],
   "Most voted": [
-    "src/community/pages/Extensions.jsx:21"
-  ],
-  "Most used": [
     "src/community/pages/Extensions.jsx:22"
   ],
-  "Recently updated": [
+  "Most used": [
     "src/community/pages/Extensions.jsx:23"
   ],
+  "Recently updated": [
+    "src/community/pages/Extensions.jsx:24"
+  ],
   "Loading extensions…": [
-    "src/community/pages/Extensions.jsx:67"
+    "src/community/pages/Extensions.jsx:68"
   ],
   "No extensions found": [
-    "src/community/pages/Extensions.jsx:74"
+    "src/community/pages/Extensions.jsx:75"
   ],
   "Try a broader search.": [
-    "src/community/pages/Extensions.jsx:75",
+    "src/community/pages/Extensions.jsx:76",
     "src/community/pages/Themes.jsx:211"
   ],
-  "Your extensions": [
-    "src/community/pages/Extensions.jsx:133"
-  ],
   "Publish": [
-    "src/community/pages/Extensions.jsx:136",
+    "src/community/pages/Extensions.jsx:160",
     "src/community/pages/Themes.jsx:179"
   ],
   "Browse extensions": [
-    "src/community/pages/Extensions.jsx:142"
+    "src/community/pages/Extensions.jsx:166"
   ],
   "Sign in to publish": [
-    "src/community/pages/Extensions.jsx:147",
+    "src/community/pages/Extensions.jsx:171",
     "src/community/pages/Themes.jsx:227"
   ],
   "Extensions are published under your Rotur account.": [
-    "src/community/pages/Extensions.jsx:148"
+    "src/community/pages/Extensions.jsx:172"
   ],
   "New blocks made by the community. Every version is checked before it is published.": [
-    "src/community/pages/Extensions.jsx:174"
+    "src/community/pages/Extensions.jsx:217"
   ],
   "Search extensions": [
-    "src/community/pages/Extensions.jsx:180",
+    "src/community/pages/Extensions.jsx:223",
     "src/community/pages/admin/ExtensionManager.jsx:194",
     "src/community/pages/admin/ExtensionManager.jsx:195"
   ],
   "Search by name, creator or tag": [
-    "src/community/pages/Extensions.jsx:181"
+    "src/community/pages/Extensions.jsx:224"
   ],
   "Sort extensions": [
-    "src/community/pages/Extensions.jsx:188"
+    "src/community/pages/Extensions.jsx:231"
   ],
   "Users {name} follows": [
     "src/community/pages/Following.jsx:27"
@@ -8581,10 +8693,6 @@
   ],
   "News posts": [
     "src/community/pages/News.jsx:339"
-  ],
-  "Published": [
-    "src/community/pages/News.jsx:342",
-    "src/community/pages/admin/StoreExtensions.jsx:26"
   ],
   "Performance": [
     "src/community/pages/News.jsx:343"
@@ -11707,9 +11815,6 @@
   "Pending": [
     "src/community/pages/admin/StoreExtensions.jsx:28"
   ],
-  "Withdrawn": [
-    "src/community/pages/admin/StoreExtensions.jsx:29"
-  ],
   "{value1} report by @{value2} about @{value3}": [
     "src/community/pages/admin/UserDetailCard.jsx:75"
   ],
@@ -12762,9 +12867,6 @@
   ],
   "Files": [
     "src/community/pages/project/ProjectActivity.jsx:37"
-  ],
-  "Reviews": [
-    "src/community/pages/project/ProjectActivity.jsx:38"
   ],
   "Version control": [
     "src/community/pages/project/ProjectActivity.jsx:39"

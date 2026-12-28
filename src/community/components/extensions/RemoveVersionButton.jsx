@@ -17,12 +17,14 @@ const RemoveVersionButton = ({extensionId, onRemoved, version}) => {
         setBusy(true);
         setError('');
         try {
-            await api.removeExtensionVersion(extensionId, version.version);
+            await api.removeExtensionVersion(extensionId, version.version, version.submission, !isPublished);
         } catch (removeError) {
             setError(removeError.message);
             setBusy(false);
             return;
         }
+        setIsAsking(false);
+        setBusy(false);
         onRemoved();
     };
     return (
@@ -55,7 +57,7 @@ const RemoveVersionButton = ({extensionId, onRemoved, version}) => {
 RemoveVersionButton.propTypes = {
     extensionId: PropTypes.string.isRequired,
     onRemoved: PropTypes.func.isRequired,
-    version: PropTypes.shape({status: PropTypes.string, version: PropTypes.string}).isRequired
+    version: PropTypes.shape({submission: PropTypes.string, status: PropTypes.string, version: PropTypes.string}).isRequired
 };
 
 export default RemoveVersionButton;

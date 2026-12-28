@@ -5,6 +5,7 @@ import {mount} from 'enzyme';
 import {MemoryRouter, Route, Routes} from 'react-router-dom';
 import api from '../../src/community/api';
 import ExtensionForm from '../../src/community/components/extensions/ExtensionForm.jsx';
+import Extensions from '../../src/community/pages/Extensions.jsx';
 import MyExtensions, {stateOf} from '../../src/community/components/extensions/MyExtensions.jsx';
 import ExtensionManager from '../../src/community/pages/admin/ExtensionManager.jsx';
 import Extension from '../../src/community/pages/Extension.jsx';
@@ -38,6 +39,8 @@ jest.mock('../../src/community/api', () => ({
         setExtensionBanner: jest.fn(),
         setExtensionListed: jest.fn(),
         submitExtension: jest.fn(),
+        submissionDraft: jest.fn(),
+        updateVersionNotes: jest.fn(),
         submitExtensionVersion: jest.fn(),
         updateExtension: jest.fn(),
         voteExtension: jest.fn()
@@ -374,5 +377,89 @@ describe('sending an extension', () => {
         const wrapper = mount(router(<ExtensionForm onSent={jest.fn()} />));
         await settle(wrapper);
         expect(wrapper.find('button[type="submit"]').prop('disabled')).toBe(true);
+    });
+});
+
+describe('owner review history', () => {
+    const attempts = [
+        {version: '1.1', status: 'withdrawn', created: 3, submission: 'third'},
+        {version: '1.1', status: 'denied', reason: 'Explain the request.', created: 2, submission: 'second'},
+        {...VERSIONS[0], submission: 'first'}
+    ];
+    const view = async (path = '/extensions?tab=mine&review=clock&submission=second') => {
+        api.extension.mockResolvedValue({extension: CLOCK, own: true, versions: attempts});
+        const wrapper = mount(router(<Extensions />, path), {attachTo: document.body.appendChild(document.createElement('div'))});
+        await settle(wrapper);
+        return wrapper;
+    };
+    beforeEach(() => {
+        mockUser = {username: 'Ada'};
+    });
+    test('links feedback to the matching attempt and refreshes pending actions', async () => {
+        const wrapper = await view();
+        expect(wrapper.find('li[aria-current=true]').text()).toContain('Explain the request.');
+        expect(wrapper.find('a[href*="revision="]')).toHaveLength(3);
+        api.extension.mockResolvedValue({extension: CLOCK,
+            own: true,
+            versions: [
+                {...attempts[0], status: 'queued', retryAt: 10000}, attempts[1]
+            ]});
+        wrapper.find('button').filterWhere(button => button.text() === 'Refresh')
+            .simulate('click');
+        await settle(wrapper);
+        expect(wrapper.text()).toContain('Retry scheduled');
+        expect(wrapper.find('a[href*="revision="]')).toHaveLength(0);
+        wrapper.find('button').filterWhere(button => button.text() === 'Withdraw')
+            .simulate('click');
+        api.removeExtensionVersion.mockResolvedValue({});
+        await act(async () => [...document.querySelectorAll('[role="dialog"] button')].pop().click());
+        await settle(wrapper);
+        expect(api.removeExtensionVersion).toHaveBeenCalledWith('clock', '1.1', 'third', true);
+        wrapper.unmount();
+    });
+    test('only the author can manage reviews, even when the API shows admin history', async () => {
+        mockUser = {username: 'mist', isAdmin: true};
+        const wrapper = await view();
+        expect(wrapper.text()).toContain('Only the owner');
+        expect(wrapper.text()).not.toContain('Explain the request.');
+        expect(wrapper.find('a[href*="revision="]')).toHaveLength(0);
+        expect(wrapper.text()).not.toContain('Edit release notes');
+        wrapper.unmount();
+    });
+    test('edits notes by submission without changing published code', async () => {
+        const wrapper = await view();
+        api.updateVersionNotes.mockResolvedValue({notes: 'Corrected'});
+        wrapper.find('button').filterWhere(button => button.text() === 'Edit release notes')
+            .simulate('click');
+        wrapper.find('textarea').simulate('change', {target: {value: 'Corrected'}});
+        await act(async () => [...document.querySelectorAll('[role="dialog"] button')].pop().click());
+        await settle(wrapper);
+        expect(api.updateVersionNotes).toHaveBeenCalledWith('clock', 'first', 'Corrected');
+        expect(wrapper.text()).toContain('Corrected');
+        expect(api.submitExtensionVersion).not.toHaveBeenCalled();
+        wrapper.unmount();
+    });
+    test('resubmits a private draft with a fixed block ID and clears it on account change', async () => {
+        api.submissionDraft.mockResolvedValue({draft: {source: 'private()', reason: 'Fix this', version: '1.2', name: 'Clock 2'}});
+        const wrapper = await view('/extensions?tab=publish&update=clock&revision=second');
+        expect(api.submissionDraft).toHaveBeenCalledWith('clock', 'second');
+        expect(wrapper.text()).toContain('Fix this');
+        expect(wrapper.find('textarea').last()
+            .prop('value')).toBe('private()');
+        wrapper.find('textarea').last()
+            .simulate('change', {target: {value: 'revised()'}});
+        api.submitExtensionVersion.mockRejectedValue(new Error('Try again'));
+        wrapper.find('form').simulate('submit');
+        await settle(wrapper);
+        expect(api.submitExtensionVersion).toHaveBeenCalledWith('clock', expect.objectContaining({
+            name: 'Clock 2', blockId: 'clock', source: 'revised()', version: '1.2'
+        }));
+        expect(api.submitExtensionVersion.mock.calls[0][1]).not.toHaveProperty('reason');
+        mockUser = {username: 'bob'};
+        wrapper.setProps({children: <Extensions />});
+        expect(wrapper.find('textarea')).toHaveLength(0);
+        await settle(wrapper);
+        expect(wrapper.text()).not.toContain('Fix this');
+        wrapper.unmount();
     });
 });
