@@ -2,6 +2,7 @@ import {ACCOUNT_ORIGIN, EDITOR_ORIGIN, isEditorOrigin} from '../lib/account/orig
 import {subscribeSharedCredentials} from '../lib/account/shared-credentials.js';
 import {accountKey, ensureScopes, getAccessToken, loadRotur, onSessionChange} from '../lib/rotur/client.js';
 import {readSession} from '../lib/rotur/oauth.js';
+import {ROTUR_APP_ID} from '../modules/rotur-profile';
 import {CHAT_URL} from '../lib/originchats/links.js';
 
 const root = document.getElementById('app');
@@ -92,6 +93,7 @@ const listen = () => {
             space: request.space,
             invite: request.invite,
             server: new URL(CHAT_URL).host,
+            app: ROTUR_APP_ID,
             client: 'MistWarp',
             metadata: 'mistwarp-script',
             previewProxy: '/chat-meta?url=',
