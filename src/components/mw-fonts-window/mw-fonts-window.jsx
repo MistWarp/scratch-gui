@@ -15,7 +15,7 @@ import {
     getPopularGoogleFonts,
     isGoogleFont
 } from '../../lib/themes/google-fonts.js';
-import {RotateCcw, Globe, Monitor, Check, History} from 'lucide-react';
+import {RotateCcw, Globe, Monitor, Check, History, X} from 'lucide-react';
 
 import windowStyles from '../../css/window.css';
 import styles from '../menu-bar/settings-menu.css';
@@ -104,7 +104,10 @@ const SelectedFontDisplay = ({selectedFont, onReset, onRemove}) => (
                         onClick={onRemove}
                         title="Remove font"
                     >
-                        {'×'}
+                        <X
+                            size={16}
+                            aria-hidden="true"
+                        />
                     </button>
                 </div>
             ) : (

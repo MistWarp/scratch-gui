@@ -1,6 +1,7 @@
 /* eslint-disable react/jsx-no-bind */
 import classNames from 'classnames';
 import PropTypes from 'prop-types';
+import {KeyIcon} from '../shortcut-manager/key-icon.jsx';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import ReactDOM from 'react-dom';
 import {intlShape} from 'react-intl';
@@ -29,7 +30,7 @@ const KeyHint = ({children, keys}) => (
 
 KeyHint.propTypes = {
     children: PropTypes.node,
-    keys: PropTypes.string.isRequired
+    keys: PropTypes.node.isRequired
 };
 
 const SearchPalette = ({codeMode, dispatch, intl, isBlocksVisible, isRtl, locale, pointerRef, theme, vm, onClose}) => {
@@ -172,8 +173,10 @@ const SearchPalette = ({codeMode, dispatch, intl, isBlocksVisible, isRtl, locale
                     </p>
                 )}
                 <footer className={styles.footer}>
-                    <KeyHint keys={'\u2191\u2193'}>{intl.formatMessage(paletteMessages.navigateHint)}</KeyHint>
-                    <KeyHint keys={'\u21b5'}>
+                    <KeyHint keys={<><KeyIcon name="ArrowUp" /><KeyIcon name="ArrowDown" /></>}>
+                        {intl.formatMessage(paletteMessages.navigateHint)}
+                    </KeyHint>
+                    <KeyHint keys={<KeyIcon name="Enter" />}>
                         {intl.formatMessage(activeRow && activeRow.kind === 'add' ?
                             paletteMessages.addHint : paletteMessages.openHint)}
                     </KeyHint>

@@ -964,12 +964,15 @@
     padding: 0.4rem 0;
     font-size: $text-body;
 }
-.more summary::before {
-    content: '▸';
+.more summary > svg {
+    vertical-align: middle;
     margin-inline-end: 0.5rem;
 }
-.more[open] summary::before {
-    content: '▾';
+[dir="rtl"] .more:not([open]) summary > svg {
+    transform: rotate(180deg);
+}
+.more[open] summary > svg {
+    transform: rotate(90deg);
 }
 .more summary {
     list-style: none;

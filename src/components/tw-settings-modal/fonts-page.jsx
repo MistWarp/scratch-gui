@@ -1,4 +1,5 @@
 import PropTypes from 'prop-types';
+import {X} from 'lucide-react';
 import React from 'react';
 import {FormattedMessage} from 'react-intl';
 import {connect} from 'react-redux';
@@ -96,7 +97,10 @@ class UnconnectedFontsPage extends React.Component {
                                 onClick={this.handleReset}
                                 title="Remove font"
                             >
-                                {'×'}
+                                <X
+                                    size={16}
+                                    aria-hidden="true"
+                                />
                             </button>
                         </div>
                     ) : (

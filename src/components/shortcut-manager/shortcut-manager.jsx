@@ -1,4 +1,5 @@
 import PropTypes from 'prop-types';
+import {KeyIcon} from './key-icon.jsx';
 import React from 'react';
 import bindAll from 'lodash.bindall';
 import {connect} from 'react-redux';
@@ -205,9 +206,9 @@ class ShortcutManager extends React.Component {
                                 description="Explains what the macOS modifier key symbols mean"
                                 id="shortcut-manager.macHint"
                                 values={{
-                                    cmd: <kbd className={styles.hintKey}>{'⌘'}</kbd>,
-                                    opt: <kbd className={styles.hintKey}>{'⌥'}</kbd>,
-                                    shift: <kbd className={styles.hintKey}>{'⇧'}</kbd>
+                                    cmd: <kbd className={styles.hintKey}><KeyIcon name="Command" /></kbd>,
+                                    opt: <kbd className={styles.hintKey}><KeyIcon name="Option" /></kbd>,
+                                    shift: <kbd className={styles.hintKey}><KeyIcon name="Shift" /></kbd>
                                 }}
                             />
                         </div>

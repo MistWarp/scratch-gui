@@ -1,6 +1,7 @@
 /* eslint-disable react/jsx-no-bind */
 import classNames from 'classnames';
 import PropTypes from 'prop-types';
+import {KeyIcon} from '../shortcut-manager/key-icon.jsx';
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {ArrowLeft, FileInput, LayoutGrid, List, Search, Upload, X} from 'lucide-react';
 import {injectIntl, intlShape} from 'react-intl';
@@ -316,7 +317,11 @@ const ExtensionWindow = ({
                 <footer className={styles.footer}>
                     {canHover ? (
                         <p className={styles.hints}>
-                            <span><kbd>{'↑'}</kbd><kbd>{'↓'}</kbd>{intl.formatMessage(messages.look)}</span>
+                            <span>
+                                <kbd><KeyIcon name="ArrowUp" /></kbd>
+                                <kbd><KeyIcon name="ArrowDown" /></kbd>
+                                {intl.formatMessage(messages.look)}
+                            </span>
                             {enterDoes ? (
                                 <span><kbd>{'Enter'}</kbd>{intl.formatMessage(enterDoes)}</span>
                             ) : null}

@@ -2,6 +2,7 @@
 import bindAll from 'lodash.bindall';
 import classNames from 'classnames';
 import PropTypes from 'prop-types';
+import {ShortcutHint} from '../components/shortcut-manager/key-icon.jsx';
 import React from 'react';
 import {injectIntl, intlShape} from 'react-intl';
 import {connect} from 'react-redux';
@@ -3614,7 +3615,7 @@ class CodeWorkbench extends React.Component {
                         >
                             <Search size={14} />
                             <span>{intl.formatMessage(messages.quickOpen)}</span>
-                            {hint ? <kbd className={styles.kbd}>{hint}</kbd> : null}
+                            {hint ? <kbd className={styles.kbd}><ShortcutHint shortcut={hint} /></kbd> : null}
                         </button>
                         <button
                             className={styles.secondaryButton}
