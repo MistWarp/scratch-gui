@@ -103,12 +103,14 @@ const accountKey = () => {
     return (session && session.subject) || loadLegacyToken() || '';
 };
 
+const storedToken = () => oauth.readSession()?.accessToken || loadLegacyToken();
+
 const loadClient = () => {
     if (client) return Promise.resolve(client);
     if (!clientLoading) {
         clientLoading = importWithRetry(() => import('rotur-sdk')).then(({Rotur}) => {
             const instance = new Rotur();
-            if (activeToken && activeToken !== (oauth.readSession()?.accessToken || loadLegacyToken())) {
+            if (activeToken && activeToken !== storedToken()) {
                 activeToken = null;
             }
             if (activeToken) {
@@ -313,6 +315,12 @@ const restoreSession = async () => {
         return cached;
     }
     const user = await fetchCurrentUser();
+    if (token !== storedToken()) {
+        if (!storedToken()) return null;
+        const error = new Error('The signed-in account changed');
+        error.transient = true;
+        throw error;
+    }
     if (!user) {
         activeToken = null;
         if (client) client.logout();

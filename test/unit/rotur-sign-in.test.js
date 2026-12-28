@@ -292,3 +292,15 @@ test('a later SDK load connects pending subscriptions but skips cancelled ones',
     expect(tier).toHaveBeenCalledWith('Plus');
     expect(cancelled).not.toHaveBeenCalled();
 });
+
+test('a refreshed credential survives a delayed session broadcast while restoring', async () => {
+    const sdk = delayedSdk();
+    mockOauth.session = {accessToken: 'old', subject: 'id-1'};
+    const restoring = sdk.api.restoreSession();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    mockOauth.session = {accessToken: 'refreshed', subject: 'id-1'};
+    sdk.finish();
+    await expect(restoring).rejects.toMatchObject({transient: true});
+    expect(mockOauth.session.accessToken).toBe('refreshed');
+    expect(sdk.instance.setToken).not.toHaveBeenCalled();
+});
