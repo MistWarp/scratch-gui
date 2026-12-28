@@ -76,7 +76,9 @@ const sendParts = async (
             loadedChunks.set(next, loaded);
             onProgress(Array.from(loadedChunks.values()).reduce((sum, bytes) => sum + bytes, 0));
         });
-        const isFast = parallel && performance.now() - startedAt < FAST_CHUNK_MS;
+        const sentBytes = Math.min(CHUNK_BYTES, part.file.size - (index * CHUNK_BYTES));
+        const fullChunkMs = (performance.now() - startedAt) * CHUNK_BYTES / sentBytes;
+        const isFast = parallel && fullChunkMs < FAST_CHUNK_MS;
         const left = (unsent.get(part) ?? 1) - 1;
         unsent.set(part, left);
         if (!left) {
@@ -89,8 +91,9 @@ const sendParts = async (
         while (waiting.length && !stop.signal.aborted) await sendNext();
     };
     try {
-        const workers = await sendNext() ? PARALLEL_CHUNKS : 1;
-        await Promise.all(Array.from({length: workers}, sendWaiting));
+        let isFast = false;
+        while (waiting.length && !isFast) isFast = await sendNext();
+        await Promise.all(Array.from({length: PARALLEL_CHUNKS}, sendWaiting));
     } catch (error) {
         stop.abort();
         throw error;

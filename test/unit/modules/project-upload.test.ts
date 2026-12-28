@@ -195,6 +195,23 @@ describe('uploadProjectForm', () => {
         await expect(saved).resolves.toEqual({ok: true});
     });
 
+    it('does not take a quick small archive for a fast connection', async () => {
+        jest.useFakeTimers();
+        const {api, chunks, onChunk, parallelChunks} = transport();
+        parallelChunks.current = true;
+        onChunk.mockImplementation(path => new Promise(resolve => {
+            setTimeout(resolve, path.includes('/token1/') ? 10_000 : 100_000);
+        }));
+        const form = new FormData();
+        form.append('project', archive(800_000));
+        form.append('workspace', archive(chunkBytes * 12));
+        const saved = uploadProjectForm(api, '123', form);
+        await jest.advanceTimersByTimeAsync(60_000);
+        expect(chunks).toHaveLength(2);
+        await jest.advanceTimersByTimeAsync(1_200_000);
+        await expect(saved).resolves.toEqual({ok: true});
+    });
+
     it('cancels the other chunks and reports no more progress after a failure', async () => {
         const {api, onChunk, parallelChunks} = transport();
         parallelChunks.current = true;
