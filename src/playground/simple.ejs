@@ -30,6 +30,15 @@
         margin: 0;
         padding: 0;
       }
+      <% if (page.name === 'account-frame') { %>
+      body {
+        font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      }
+
+      body[data-splash-theme="dark"] {
+        color: #fff;
+      }
+      <% } %>
       <% if (page.name === 'addon-settings') { %>
       /* The addon settings page fills the window and scrolls its own list. */
       html, body, #app {

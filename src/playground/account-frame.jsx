@@ -85,7 +85,6 @@ const presenceSlot = {
 };
 
 const startFrame = () => {
-    syncChangedSettings(() => importWithRetry(() => import('../lib/rotur/cloud-sync.js')));
     document.documentElement.style.background = 'transparent';
     document.body.style.background = 'transparent';
     const activity = createFrameActivity({syncActivity, clearActivity, lastSent: presenceSlot});
@@ -254,6 +253,9 @@ const startReview = id => {
 
 const params = new URLSearchParams(location.search);
 const topLevel = window.top === window;
+if (location.origin === ACCOUNT_ORIGIN) {
+    syncChangedSettings(() => importWithRetry(() => import('../lib/rotur/cloud-sync.js')));
+}
 if (location.origin !== ACCOUNT_ORIGIN) {
     root.textContent = 'This page only works on the MistWarp site.';
 } else if (params.has('signin') && topLevel && window.opener) {
