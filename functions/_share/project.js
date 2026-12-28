@@ -1,5 +1,5 @@
 export const API_BASE = 'https://api.mistwarp.org/v1';
-export const DEFAULT_IMAGE = 'https://mistwarp.org/images/apple-touch-icon.png';
+export const DEFAULT_IMAGE = 'https://mistwarp.org/og/home.png';
 export const FETCH_TIMEOUT_MS = 3000;
 export const MISTWARP_PURPLE = '#855cd6';
 export const CARD_WIDTH = 1200;

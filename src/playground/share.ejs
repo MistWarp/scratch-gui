@@ -1,0 +1,19 @@
+<% const image = `https://mistwarp.org/og/${page.card}.png`; %>
+<% const title = page.share ? `${page.share[0]} - ${page.APP_NAME}` : page.title; %>
+<% const description = page.share ? page.share[1] : 'Create, share and explore projects on MistWarp.'; %>
+<meta property="og:title" content="<%= title %>" />
+<meta property="og:description" content="<%= description %>" />
+<meta property="og:type" content="website" />
+<meta property="og:image" content="<%= image %>" />
+<meta property="og:url" content="https://<%= page.share && page.card !== 'embed' ? 'editor.' : '' %>mistwarp.org/<%= page.share && page.card !== 'editor' ? page.card : '' %>" />
+<meta property="og:site_name" content="<%= page.APP_NAME %>" />
+<meta name="twitter:card" content="summary_large_image" />
+<% if (page.name !== 'community') { %>
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="<%= title %>" />
+<meta name="twitter:image" content="<%= image %>" />
+<meta name="twitter:image:alt" content="<%= title %>" />
+<meta name="twitter:title" content="<%= title %>" />
+<meta name="twitter:description" content="<%= description %>" />
+<% } %>
