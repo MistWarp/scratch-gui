@@ -31,7 +31,6 @@ import * as bundledModule29 from "../addons/folders/_runtime_entry.js";
 import * as bundledModule30 from "../addons/block-switching/_runtime_entry.js";
 import * as bundledModule31 from "../addons/load-extensions/_runtime_entry.js";
 import * as bundledModule32 from "../addons/custom-zoom/_runtime_entry.js";
-import * as bundledModule33 from "../addons/copy-reporter/_runtime_entry.js";
 import * as bundledModule34 from "../addons/initialise-sprite-position/_runtime_entry.js";
 import * as bundledModule35 from "../addons/blocks2image/_runtime_entry.js";
 import * as bundledModule36 from "../addons/transparent-orphans/_runtime_entry.js";
@@ -92,7 +91,6 @@ export default {
   "block-switching": () => Promise.resolve(bundledModule30),
   "load-extensions": () => Promise.resolve(bundledModule31),
   "custom-zoom": () => Promise.resolve(bundledModule32),
-  "copy-reporter": () => Promise.resolve(bundledModule33),
   "initialise-sprite-position": () => Promise.resolve(bundledModule34),
   "blocks2image": () => Promise.resolve(bundledModule35),
   "transparent-orphans": () => Promise.resolve(bundledModule36),

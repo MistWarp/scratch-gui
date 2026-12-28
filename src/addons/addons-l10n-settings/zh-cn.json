@@ -258,8 +258,6 @@
   "custom-zoom/@settings-select-speed-long": "缓慢",
   "custom-zoom/@settings-select-speed-none": "立即",
   "custom-zoom/@settings-select-speed-short": "快速",
-  "copy-reporter/@description": "在变量显示器 (右键菜单)，以及在积木返回值气泡上增加一个复制值的选项。",
-  "copy-reporter/@name": "复制返回值积木的值",
   "initialise-sprite-position/@description": "改变新创建的角色被放置在舞台的位置。",
   "initialise-sprite-position/@name": "自定义新角色位置",
   "initialise-sprite-position/@settings-name-duplicate": "复制角色的位置",

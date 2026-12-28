@@ -258,8 +258,6 @@
   "custom-zoom/@settings-select-speed-long": "Hidas",
   "custom-zoom/@settings-select-speed-none": "Välitön",
   "custom-zoom/@settings-select-speed-short": "Nopea",
-  "copy-reporter/@description": "Mahdollistaa muuttujien näytinten (hiiren kakkospainikkeen pudotusvalikosta) ja lohkojen ilmoituskuplien kertomien arvojen kopioimisen.",
-  "copy-reporter/@name": "Ilmoitettujen arvojen kopioiminen",
   "initialise-sprite-position/@description": "Määritä, minne vasta luodut hahmot sijoitetaan esiintymislavalla.",
   "initialise-sprite-position/@name": "Mukautettava uuden hahmon sijainti",
   "initialise-sprite-position/@settings-name-duplicate": "Kopioitujen hahmojen sijainti",

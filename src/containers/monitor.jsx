@@ -3,6 +3,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import {injectIntl, intlShape, defineMessages} from 'react-intl';
 
+import copyText from '../lib/utils/copy-text';
 import monitorAdapter from '../lib/utils/monitor-adapter.js';
 import MonitorComponent, {monitorModes} from '../components/monitor/monitor.jsx';
 import {addMonitorRect, getInitialPosition, resizeMonitorRect, removeMonitorRect} from '../reducers/monitor-layout';
@@ -31,6 +32,11 @@ const availableModes = opcode => (
 );
 
 const messages = defineMessages({
+    copyFailed: {
+        id: 'mw.monitor.copyFailed',
+        defaultMessage: 'Could not copy the value. Check clipboard permissions.',
+        description: 'Clipboard error when copying a monitor value'
+    },
     columnPrompt: {
         defaultMessage: 'Which column should be used (1-{numberOfColumns})?',
         description: 'Prompt for which column should be used',
@@ -44,6 +50,7 @@ export class Monitor extends React.Component {
         bindAll(this, [
             'handleDragEnd',
             'handleHide',
+            'handleCopy',
             'handleNextMode',
             'handleSetModeToDefault',
             'handleSetModeToLarge',
@@ -133,6 +140,18 @@ export class Monitor extends React.Component {
             x: newX,
             y: newY
         }));
+    }
+    async handleCopy () {
+        const {value} = monitorAdapter(this.props);
+        if (this.props.mode === 'list' || value === '') return;
+        try {
+            await copyText(String(value));
+        } catch {
+            this.props.openSimpleDialog({
+                type: 'alert',
+                message: this.props.intl.formatMessage(messages.copyFailed)
+            });
+        }
     }
     handleHide () {
         this.props.vm.runtime.requestUpdateMonitor(Map({
@@ -269,6 +288,7 @@ export class Monitor extends React.Component {
                     theme={this.props.theme}
                     width={this.props.width}
                     onDragEnd={this.handleDragEnd}
+                    onCopy={isList || monitorProps.value === '' ? null : this.handleCopy}
                     onExport={isList ? this.handleExport : null}
                     onImport={isList ? this.handleImport : null}
                     onHide={this.handleHide}
