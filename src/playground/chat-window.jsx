@@ -108,6 +108,10 @@ const listen = () => {
             onStatus: status => {
                 if (current()) send('status', status);
             },
+            onProfile: username => {
+                if (!current() || !validName(username) || username === '.' || username === '..') return;
+                window.open(`/users/${encodeURIComponent(username)}`, '_blank', 'noopener,noreferrer');
+            },
             onExport: (file, receipt) => {
                 if (current()) send('export', {file, token: receipt});
             },
