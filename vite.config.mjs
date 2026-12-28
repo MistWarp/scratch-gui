@@ -41,10 +41,18 @@ const sharedResolve = {
     ],
     alias: [
         // Linked workspace packages must share the renderer's hook dispatcher.
-        {find: /^react$/, replacement: path.join(reactDirectory, 'index.js')},
-        {find: /^react\/(.*)$/, replacement: `${reactDirectory}/$1`},
-        {find: /^react-dom$/, replacement: path.join(reactDOMDirectory, 'index.js')},
-        {find: /^react-dom\/(.*)$/, replacement: `${reactDOMDirectory}/$1`},
+        ...(process.env.FRAMEWORK === 'react' ? [
+            {find: /^react$/, replacement: path.join(reactDirectory, 'index.js')},
+            {find: /^react\/(.*)$/, replacement: `${reactDirectory}/$1`},
+            {find: /^react-dom$/, replacement: path.join(reactDOMDirectory, 'index.js')},
+            {find: /^react-dom\/(.*)$/, replacement: `${reactDOMDirectory}/$1`}
+        ] : [
+            {find: /^(?:react|react-dom)$/,
+                replacement: absolute('node_modules/preact/compat/dist/compat.module.js')},
+            {find: /^react-dom\/server$/, replacement: absolute('src/lib/static-markup.js')},
+            {find: /^react\/jsx(?:-dev)?-runtime$/,
+                replacement: absolute('node_modules/preact/jsx-runtime/dist/jsxRuntime.module.js')}
+        ]),
         {find: /^vite-plugin-node-polyfills\/shims\/(.*)$/,
             replacement: absolute('node_modules/vite-plugin-node-polyfills/shims/$1/dist/index.js')},
         {find: /^rotur-sdk$/, replacement: absolute('node_modules/rotur-sdk/dist/index.mjs')},

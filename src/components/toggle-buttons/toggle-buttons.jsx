@@ -27,7 +27,7 @@ const ToggleButtons = ({buttons, className, disabled}) => (
                     onClick={button.handleClick}
                     disabled={disabled || button.disabled}
                 >
-                    {typeof Icon === 'function' ? (
+                    {typeof Icon === 'function' && !Icon.$$typeof ? (
                         <img
                             src={Icon()}
                             className={button.iconClassName}

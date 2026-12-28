@@ -1,3 +1,4 @@
+import '../lib/preact-tree.js';
 import ReactDOM from 'react-dom';
 import {setAppElement} from 'react-modal';
 

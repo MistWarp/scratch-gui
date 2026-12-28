@@ -222,7 +222,10 @@ const vmListenerHOC = function (WrappedComponent) {
             });
         }
         handleProjectChanged () {
-            if (this.props.shouldUpdateProjectChanged && !this.props.projectChanged) {
+            const changed = this.context.store ?
+                this.context.store.getState().scratchGui.projectChanged :
+                this.props.projectChanged;
+            if (this.props.shouldUpdateProjectChanged && !changed) {
                 this.props.onProjectChanged();
             }
         }
@@ -318,6 +321,7 @@ const vmListenerHOC = function (WrappedComponent) {
             return <WrappedComponent {...props} />;
         }
     }
+    VMListener.contextTypes = {store: PropTypes.shape({getState: PropTypes.func})};
     VMListener.propTypes = {
         attachKeyboardEvents: PropTypes.bool,
         isEditorObscured: PropTypes.bool.isRequired,
