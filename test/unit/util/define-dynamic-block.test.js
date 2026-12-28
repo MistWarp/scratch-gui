@@ -1,7 +1,7 @@
 import defineDynamicBlock from '../../../src/lib/utils/define-dynamic-block';
 import {Theme} from '../../../src/lib/themes';
 
-import BlockType from 'scratch-vm/src/extension-support/block-type';
+import BlockType from 'scratch-vm/block-type';
 
 const MockScratchBlocks = {
     OUTPUT_SHAPE_HEXAGONAL: 1,

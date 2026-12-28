@@ -2,7 +2,7 @@ import React from 'react';
 import {TextDecoder as NodeTextDecoder, TextEncoder as NodeTextEncoder} from 'util';
 import {CompletionContext} from '@codemirror/autocomplete';
 import {EditorState} from '@codemirror/state';
-import AssetManager from 'scratch-vm/src/engine/mw-asset-manager';
+import AssetManager from 'scratch-vm/asset-manager';
 import {mountWithIntl} from '../../helpers/intl-helpers.jsx';
 import {CodeWorkbench} from '../../../src/containers/code-workbench.jsx';
 import {extensionDevInitialState} from '../../../src/reducers/extension-dev.js';

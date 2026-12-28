@@ -1,4 +1,4 @@
-import {hashString} from 'scratch-vm/src/serialization/fractch-context';
+import {hashString} from 'scratch-vm/fractch-context';
 
 const DATABASE = 'mw-code-drafts';
 const STORE = 'drafts';

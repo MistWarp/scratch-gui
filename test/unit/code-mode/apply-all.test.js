@@ -12,7 +12,7 @@ import {clearCodeHistory, latestRedo, latestUndo} from '../../../src/lib/code-mo
 import {clearTexts, getText, isDirty} from '../../../src/lib/code-mode/text-store.js';
 import {textFacts} from '../../../src/lib/code-mode/text-facts.js';
 import {refusalText} from '../../../src/lib/code-mode/code-dialogs.js';
-import MonitorRecord from 'scratch-vm/src/engine/monitor-record';
+import MonitorRecord from 'scratch-vm/monitor-record';
 
 jest.mock('../../../src/lib/tw-lazy-scratch-blocks.js', () => ({
     isLoaded: () => false,

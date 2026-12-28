@@ -56,6 +56,7 @@ const pinned = process.env.MW_PINNED_FORKS || (branch && branch !== 'develop');
 if (!pinned) await run(process.execPath, ['scripts/sync-forks.mjs']);
 await run('pnpm', ['install', pinned ? '--frozen-lockfile' : '--no-frozen-lockfile',
     '--ignore-scripts']);
+await run(process.execPath, ['node_modules/scratch-vm/scripts/install.cjs']);
 const docsBuild = await docs;
 const packagerError = await packager;
 if (packagerError) throw packagerError;

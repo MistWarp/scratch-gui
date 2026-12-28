@@ -1,5 +1,5 @@
 import {Rotur} from 'rotur-sdk';
-import {scopesUsedByProject} from 'scratch-vm/src/extensions/rotur/core';
+import {scopesUsedByProject} from 'scratch-vm/rotur';
 import {APP_NAME} from '../../lib/constants/brand';
 import {
   authorizeProjectCall, invokeProjectMethod, validateProjectScopes

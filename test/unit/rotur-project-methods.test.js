@@ -10,7 +10,7 @@ import {
 } from '../../src/lib/rotur/project-methods.js';
 import {grantedScopesFor, hasFullGrant} from '../../src/lib/rotur/extension-bridge.js';
 
-const roturExtensions = require('scratch-vm/src/extensions/rotur/index.js');
+const roturExtensions = require('scratch-vm/rotur-extension');
 
 // Run every block of every built-in Rotur extension against a recording host,
 // so the allowlist is checked against what the extensions really send.

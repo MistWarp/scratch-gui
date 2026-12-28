@@ -2,7 +2,7 @@ import {
     getChangeKey,
     getExtensionSignatureHash,
     getExtensionSignatures
-} from 'scratch-vm/src/serialization/fractch-context';
+} from 'scratch-vm/fractch-context';
 import {isLockedPage} from '../../modules/extension-trust';
 import {createEngine} from './fractch-engine.js';
 

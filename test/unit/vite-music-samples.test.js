@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 
 const root = path.resolve(__dirname, '../..');
-const samples = path.join(root, 'node_modules/scratch-vm/src/extensions/scratch3_music/assets');
+const samples = path.join(path.dirname(require.resolve('scratch-vm/music-manifest')), 'assets');
 
 const buildManifest = assetsInlineLimit => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', `
     import {build} from 'vite';
@@ -16,7 +16,7 @@ const buildManifest = assetsInlineLimit => JSON.parse(execFileSync(process.execP
             name: 'test-entry',
             resolveId: id => (id === 'test-entry' ? id : null),
             load: id => (id === 'test-entry' ? \`
-                import manifest from 'scratch-vm/src/extensions/scratch3_music/manifest.js';
+                import manifest from 'scratch-vm/music-manifest';
                 export {manifest};
             \` : null)
         }],

@@ -56,6 +56,15 @@ for (const [name, [repo, branch]] of Object.entries(forks)) {
         continue;
     }
     const latest = head(repo, branch);
+    if (name === 'scratch-vm' && latest !== commit) {
+        const response = await fetch(`https://raw.githubusercontent.com/${repo}/${latest}/package.json`);
+        if (!response.ok) throw new Error(`Could not verify VM exports at ${latest}: ${response.status}`);
+        const candidate = await response.json();
+        if (!candidate.exports?.['./rotur']) {
+            console.log('Keeping the pinned VM until develop provides public package exports');
+            continue;
+        }
+    }
     if (latest !== commit) stale.push([name, repo, commit, latest]);
 }
 

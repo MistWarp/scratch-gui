@@ -1,7 +1,7 @@
 import {snippetCompletion} from '@codemirror/autocomplete';
 import {hoverTooltip} from '@codemirror/view';
 import {languageReference} from 'fractch/browser';
-import opcodeTable from 'scratch-vm/src/engine/opcodes.generated.json';
+import opcodeTable from 'scratch-vm/opcodes.json';
 
 import {extensionBlocks, extensionCompletionSource} from './extension-completion.js';
 import {symbolAt} from './definition.js';

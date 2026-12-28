@@ -49,11 +49,12 @@ const names = steps => steps.map(({step}) => step);
 const BUILD_PACKAGER = 'scripts/build-packager.mjs /tmp/mistwarp-packager/dist';
 const sequence = steps => names(steps).filter(step => ![EXTRACT_DOCS, BUILD_PACKAGER].includes(step));
 
-test('updates the forks, then installs once without their build scripts', async () => {
+test('installs without lifecycle scripts and explicitly prepares only the VM', async () => {
     const {steps} = await runCloudflareBuild();
     expect(sequence(steps)).toEqual([
         'scripts/sync-forks.mjs',
         'pnpm install --no-frozen-lockfile --ignore-scripts',
+        'node_modules/scratch-vm/scripts/install.cjs',
         'scripts/build.mjs --site-only'
     ]);
 });

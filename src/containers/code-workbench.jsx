@@ -98,7 +98,7 @@ import {
     uploadSounds,
     uploadSprites
 } from '../lib/asset-upload.js';
-import {hashString} from 'scratch-vm/src/serialization/fractch-context';
+import {hashString} from 'scratch-vm/fractch-context';
 import {LOCKED_PROJECT} from '../lib/code-mode/code-drafts.js';
 import {lockedGuest} from '../lib/locked-editor.js';
 import {getRememberedPlatformProjectState} from '../lib/community/publish.js';
