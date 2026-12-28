@@ -107,6 +107,23 @@ stage doesn't "spill" out from under its rounded corners. instead, shift these o
     align-self: flex-end;
 }
 
+.costume-wait {
+    position: absolute;
+    top: 0.5rem;
+    left: 50%;
+    width: max-content;
+    max-width: calc(100% - 1rem);
+    padding: 0.375rem 0.75rem;
+    transform: translateX(-50%);
+    border-radius: 0.5rem;
+    background: $ui-white;
+    color: $text-primary;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-align: center;
+    z-index: $z-index-stage-indicator;
+}
+
 .question-wrapper {
     z-index: $z-index-stage-question;
     pointer-events: auto;
