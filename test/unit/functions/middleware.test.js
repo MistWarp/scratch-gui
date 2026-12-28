@@ -1469,24 +1469,12 @@ describe('chat metadata', () => {
         expect(url).toBe('https://originchats.com/proxy?api=1&url=https%3A%2F%2Fexample.org');
         expect(init.headers).toBeUndefined();
         expect(init.credentials).toBe('omit');
-        expect(init.redirect).toBe('manual');
+        expect(init.redirect).toBe('error');
         expect(response.headers.get('Set-Cookie')).toBeNull();
         expect(response.headers.get('Access-Control-Allow-Origin')).toBeNull();
         expect(response.headers.get('Content-Disposition')).toBe('attachment');
         expect(response.headers.get('Content-Security-Policy')).toContain('sandbox');
         expect(await response.text()).toBe('card');
-    });
-
-    test('reject proxy redirects without following them or returning the response body', async () => {
-        global.fetch = jest.fn(() => Promise.resolve(new Response('redirect', {
-            status: 302,
-            headers: {Location: 'https://example.org/elsewhere'}
-        })));
-        const response = await read();
-        expect(global.fetch).toHaveBeenCalledTimes(1);
-        expect(response.status).toBe(502);
-        expect(response.headers.get('Location')).toBeNull();
-        expect(await response.text()).toBe('');
     });
 
     test('refuse navigation, cross-origin requests, writes and non-web addresses', async () => {

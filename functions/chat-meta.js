@@ -16,13 +16,9 @@ export const onRequest = async ({request}) => {
     const response = await fetch(proxy.href, {
         method: request.method,
         credentials: 'omit',
-        redirect: 'manual',
+        redirect: 'error',
         signal: request.signal
     });
-    if (response.status >= 300 && response.status < 400) {
-        await response.body?.cancel();
-        return new Response(null, {status: 502});
-    }
     return new Response(response.body, {
         status: response.status,
         headers: {
