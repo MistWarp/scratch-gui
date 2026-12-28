@@ -113,6 +113,30 @@ const SpriteSelectorItem = props => {
                             />
                         </MenuItem>
                     ) : null }
+                    {props.onMoveToTopButtonClick ? (
+                        <MenuItem
+                            icon="moveToTop"
+                            onClick={props.onMoveToTopButtonClick}
+                        >
+                            <FormattedMessage
+                                defaultMessage="move to top"
+                                description="Menu item to move a costume or sound to the start of its list"
+                                id="move-to-top-bottom/top"
+                            />
+                        </MenuItem>
+                    ) : null}
+                    {props.onMoveToBottomButtonClick ? (
+                        <MenuItem
+                            icon="moveToBottom"
+                            onClick={props.onMoveToBottomButtonClick}
+                        >
+                            <FormattedMessage
+                                defaultMessage="move to bottom"
+                                description="Menu item to move a costume or sound to the end of its list"
+                                id="move-to-top-bottom/bottom"
+                            />
+                        </MenuItem>
+                    ) : null}
                     {props.onAddToBackpackButtonClick ? (
                         <MenuItem
                             icon="backpack"
@@ -174,6 +198,8 @@ SpriteSelectorItem.propTypes = {
     onAddToBackpackButtonClick: PropTypes.func,
     onDuplicateButtonClick: PropTypes.func,
     onExportButtonClick: PropTypes.func,
+    onMoveToBottomButtonClick: PropTypes.func,
+    onMoveToTopButtonClick: PropTypes.func,
     onRenameButtonClick: PropTypes.func,
     onMouseDown: PropTypes.func,
     onMouseEnter: PropTypes.func,

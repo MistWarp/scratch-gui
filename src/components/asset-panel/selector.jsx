@@ -7,6 +7,7 @@ import ActionMenu from '../action-menu/action-menu.jsx';
 import SortableAsset from './sortable-asset.jsx';
 import SortableHOC from '../../lib/components/sortable-hoc.jsx';
 import DragConstants from '../../lib/constants/drag-constants';
+import {listMovesFor} from '../../modules/retired-addons';
 
 import styles from './selector.css';
 
@@ -27,7 +28,9 @@ const Selector = props => {
         onDeleteClick,
         onDuplicateClick,
         onExportClick,
-        onItemClick
+        onItemClick,
+        onMoveToBottomClick,
+        onMoveToTopClick
     } = props;
 
     const isRelevantDrag = draggingType === dragType;
@@ -61,8 +64,9 @@ const Selector = props => {
             componentRef={containerRef}
         >
             <Box className={styles.listArea}>
-                {items.map((item, index) => (
-                    <SortableAsset
+                {items.map((item, index) => {
+                    const moves = listMovesFor(index, items.length);
+                    return (<SortableAsset
                         className={styles.sortable}
                         index={isRelevantDrag ? ordering.indexOf(index) : index}
                         key={index}
@@ -89,9 +93,11 @@ const Selector = props => {
                             onDeleteButtonClick={onDeleteClick}
                             onDuplicateButtonClick={onDuplicateClick}
                             onExportButtonClick={onExportClick}
+                            onMoveToBottomButtonClick={moves.canMoveToBottom ? onMoveToBottomClick : null}
+                            onMoveToTopButtonClick={moves.canMoveToTop ? onMoveToTopClick : null}
                         />
-                    </SortableAsset>
-                ))}
+                    </SortableAsset>);
+                })}
             </Box>
             {newButtonSection}
         </Box>
@@ -119,6 +125,8 @@ Selector.propTypes = {
     onDuplicateClick: PropTypes.func,
     onExportClick: PropTypes.func,
     onItemClick: PropTypes.func.isRequired,
+    onMoveToBottomClick: PropTypes.func,
+    onMoveToTopClick: PropTypes.func,
     onRemoveSortable: PropTypes.func,
     ordering: PropTypes.arrayOf(PropTypes.number),
     selectedItemIndex: PropTypes.number.isRequired

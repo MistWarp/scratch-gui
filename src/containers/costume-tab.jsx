@@ -38,6 +38,7 @@ import searchIcon from '../components/action-menu/icon--search.svg';
 
 import {getCostumeLibrary, getBackdropLibrary} from '../lib/libraries/tw-async-libraries';
 import CollaborationService from '../lib/collaboration/index.js';
+import {moveToTopBottomToggle} from '../modules/retired-addons';
 
 let messages = defineMessages({
     addLibraryBackdropMsg: {
@@ -82,6 +83,9 @@ class CostumeTab extends React.Component {
             'handleDeleteCostume',
             'handleDuplicateCostume',
             'handleExportCostume',
+            'handleMoveCostumeToTop',
+            'handleMoveCostumeToBottom',
+            'handleMoveToTopBottomChange',
             'handleNewCostume',
             'handleNewBlankCostume',
             'handleSurpriseCostume',
@@ -97,14 +101,14 @@ class CostumeTab extends React.Component {
             stage
         } = props;
         const target = editingTarget && sprites[editingTarget] ? sprites[editingTarget] : stage;
-        if (target && target.currentCostume) {
-            this.state = {selectedCostumeIndex: target.currentCostume};
-        } else {
-            this.state = {selectedCostumeIndex: 0};
-        }
+        this.state = {
+            selectedCostumeIndex: target && target.currentCostume ? target.currentCostume : 0,
+            moveToTopBottom: moveToTopBottomToggle.get()
+        };
         this.deletingCostumes = new Set();
     }
     componentDidMount () {
+        this.unsubscribeMoveToTopBottom = moveToTopBottomToggle.subscribe(this.handleMoveToTopBottomChange);
         this.applyRequestedCostume();
     }
     UNSAFE_componentWillReceiveProps (nextProps) {
@@ -142,6 +146,12 @@ class CostumeTab extends React.Component {
     }
     componentDidUpdate (prevProps) {
         if (prevProps.requestedCostume !== this.props.requestedCostume) this.applyRequestedCostume();
+    }
+    componentWillUnmount () {
+        this.unsubscribeMoveToTopBottom();
+    }
+    handleMoveToTopBottomChange (enabled) {
+        this.setState({moveToTopBottom: enabled});
     }
     applyRequestedCostume () {
         const {requestedCostume} = this.props;
@@ -195,6 +205,22 @@ class CostumeTab extends React.Component {
         } catch (error) {
             this.props.onShowExportError(error);
         }
+    }
+    moveCostume (costumeIndex, newIndex) {
+        const target = this.props.vm.editingTarget;
+        if (!target) return;
+        const index = Math.min(newIndex, target.getCostumes().length - 1);
+        const previous = target.getCostumes()[index];
+        if (!this.props.vm.reorderCostume(target.id, costumeIndex, newIndex)) return;
+        if (target.getCostumes()[index] === previous) return;
+        this.props.vm.emitTargetsUpdate();
+        this.handleSelectCostume(index);
+    }
+    handleMoveCostumeToTop (costumeIndex) {
+        this.moveCostume(costumeIndex, 0);
+    }
+    handleMoveCostumeToBottom (costumeIndex) {
+        this.moveCostume(costumeIndex, Number.MAX_SAFE_INTEGER);
     }
     handleNewCostume (costume, fromCostumeLibrary, targetId) {
         const costumes = Array.isArray(costume) ? costume : [costume];
@@ -374,6 +400,8 @@ class CostumeTab extends React.Component {
                 onDuplicateClick={this.handleDuplicateCostume}
                 onExportClick={this.handleExportCostume}
                 onItemClick={this.handleSelectCostume}
+                onMoveToBottomClick={this.state.moveToTopBottom ? this.handleMoveCostumeToBottom : null}
+                onMoveToTopClick={this.state.moveToTopBottom ? this.handleMoveCostumeToTop : null}
             >
                 {target.costumes ?
                     <PaintEditorWrapper
