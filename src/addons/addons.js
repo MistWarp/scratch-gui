@@ -34,7 +34,6 @@ const addons = [
     'load-extensions',
     'custom-zoom',
     'initialise-sprite-position',
-    'blocks2image',
     'remove-curved-stage-border',
     'transparent-orphans',
     'paint-by-default',

@@ -31,7 +31,6 @@ import _block_switching from "../addons/block-switching/_manifest_entry.js";
 import _load_extensions from "../addons/load-extensions/_manifest_entry.js";
 import _custom_zoom from "../addons/custom-zoom/_manifest_entry.js";
 import _initialise_sprite_position from "../addons/initialise-sprite-position/_manifest_entry.js";
-import _blocks2image from "../addons/blocks2image/_manifest_entry.js";
 import _transparent_orphans from "../addons/transparent-orphans/_manifest_entry.js";
 import _paint_by_default from "../addons/paint-by-default/_manifest_entry.js";
 import _block_cherry_picking from "../addons/block-cherry-picking/_manifest_entry.js";
@@ -85,7 +84,6 @@ export default {
   "load-extensions": _load_extensions,
   "custom-zoom": _custom_zoom,
   "initialise-sprite-position": _initialise_sprite_position,
-  "blocks2image": _blocks2image,
   "transparent-orphans": _transparent_orphans,
   "paint-by-default": _paint_by_default,
   "block-cherry-picking": _block_cherry_picking,

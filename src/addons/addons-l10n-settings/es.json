@@ -255,8 +255,6 @@
   "initialise-sprite-position/@settings-select-duplicate-custom": "Posición x/y específica",
   "initialise-sprite-position/@settings-select-duplicate-keep": "Igual al objeto original",
   "initialise-sprite-position/@settings-select-duplicate-randomize": "Aleatoria",
-  "blocks2image/@description": "Haga click derecho en el área de código para exportar bloques como imágenes SVG/PNG.",
-  "blocks2image/@name": "Guardar bloques como imagen",
   "remove-curved-stage-border/@description": "Quita los bordes curvos alrededor del escenario, permitiéndole ver las esquinas.",
   "remove-curved-stage-border/@name": "Quitar curva del borde del escenario",
   "transparent-orphans/@description": "Ajuste la transparencia de los bloques del editor, con opciones separadas para bloques huérfanos (aquellos sin un bloque de evento en su parte superior) y bloques que están siendo arrastrados.",

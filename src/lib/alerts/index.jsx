@@ -626,6 +626,42 @@ const alerts = [
         level: AlertLevels.WARN
     },
     {
+        alertId: 'blockImagePreparing',
+        clearList: ['blockImagePreparing', 'blockImageReady', 'blockImageError'],
+        content: (
+            <FormattedMessage
+                defaultMessage="Preparing block image…"
+                id="mw.alerts.blockImagePreparing"
+            />
+        ),
+        level: AlertLevels.INFO,
+        maxDisplaySecs: 3
+    },
+    {
+        alertId: 'blockImageReady',
+        clearList: ['blockImagePreparing', 'blockImageReady', 'blockImageError'],
+        content: (
+            <FormattedMessage
+                defaultMessage="Block image ready. Check your downloads."
+                id="mw.alerts.blockImageReady"
+            />
+        ),
+        level: AlertLevels.SUCCESS,
+        maxDisplaySecs: 3
+    },
+    {
+        alertId: 'blockImageError',
+        clearList: ['blockImagePreparing', 'blockImageReady', 'blockImageError'],
+        content: (
+            <FormattedMessage
+                defaultMessage="Could not export the image. Try a smaller stack or choose SVG."
+                id="mw.alerts.blockImageError"
+            />
+        ),
+        level: AlertLevels.WARN,
+        maxDisplaySecs: 6
+    },
+    {
         alertId: 'blockImportError',
         clearList: ['blockImportError'],
         closeButton: true,

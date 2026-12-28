@@ -259,8 +259,6 @@
   "initialise-sprite-position/@settings-select-duplicate-custom": "Določen položaj x/y",
   "initialise-sprite-position/@settings-select-duplicate-keep": "Isti kot pri izvirni figuri",
   "initialise-sprite-position/@settings-select-duplicate-randomize": "Naključen",
-  "blocks2image/@description": "Kliknite prostor za kodo z desno miškino tipko, da izvozite bloke kot sliko SVG ali PNG.",
-  "blocks2image/@name": "Shrani bloke kot sliko",
   "remove-curved-stage-border/@description": "Odstrani zaobljen okvir odra in s tem naredi robove vidne.",
   "remove-curved-stage-border/@name": "Odstrani zaobljen okvir odra",
   "transparent-orphans/@description": "Prilagodi prosojnost blokov v urejevalniku, z ločenima možnostma za neuporabljene bloke (tiste, ki niso povezani z dogodkom) in bloke, ki jih vlečete z miško.",

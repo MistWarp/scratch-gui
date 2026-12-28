@@ -259,8 +259,6 @@
   "initialise-sprite-position/@settings-select-duplicate-custom": "Bestimmte Position",
   "initialise-sprite-position/@settings-select-duplicate-keep": "Gleich wie Originalfigur",
   "initialise-sprite-position/@settings-select-duplicate-randomize": "Zufällig",
-  "blocks2image/@description": "Klicke mit der rechten Maustaste auf den Codebereich, um Blöcke als SVG/PNG-Bilder zu exportieren",
-  "blocks2image/@name": "Blöcke als Bild speichern",
   "remove-curved-stage-border/@description": "Entfernt den runden Rand der Bühne, um die Ecken sichtbar zu machen.",
   "remove-curved-stage-border/@name": "Runden Bühnenrand entfernen",
   "transparent-orphans/@description": "Stelle die Transparenz für Blöcke im Editor ein, mit separaten Optionen für alleinstehende Blöcke (solche ohne Startblock) und Blöcke, die gerade gezogen werden.",

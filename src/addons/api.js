@@ -20,7 +20,6 @@ import SettingsStore from './settings-store-singleton';
 import dataURLToBlob from '../lib/utils/data-uri-to-blob';
 import EventTargetShim from './event-target';
 import AddonHooks from './hooks';
-import {withWholeScripts} from '../modules/block-drawing';
 import {getActiveWorkspace, whenScratchBlocks} from '../modules/blocks-registry';
 import addons from './generated/addon-manifests';
 import addonMessages from './addons-l10n/en.json';
@@ -149,8 +148,7 @@ const compareArrays = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 let _firstAddBlockRan = false;
 
 const contextMenuCallbacks = [];
-const ADDONS_COPYING_BLOCK_DRAWINGS = new Set(['blocks2image']);
-const CONTEXT_MENU_ORDER = ['editor-devtools', 'block-switching', 'blocks2image', 'swap-local-global'];
+const CONTEXT_MENU_ORDER = ['editor-devtools', 'block-switching', 'swap-local-global'];
 let createdAnyBlockContextMenus = false;
 
 const updateClasses = () => {
@@ -535,7 +533,7 @@ class Tab extends EventTargetShim {
                 const block = gesture.targetBlock_;
 
                 // eslint-disable-next-line no-shadow
-                for (const {addonId, callback, workspace, blocks, flyout, comments} of contextMenuCallbacks) {
+                for (const {callback, workspace, blocks, flyout, comments} of contextMenuCallbacks) {
                     const injectMenu =
                         // Workspace
                         (workspace && !block && !gesture.flyout_ && !gesture.startBubble_) ||
@@ -547,13 +545,7 @@ class Tab extends EventTargetShim {
                         (comments && gesture.startBubble_);
                     if (injectMenu) {
                         try {
-                            const alreadyThere = [...items];
                             items = callback(items, block);
-                            if (ADDONS_COPYING_BLOCK_DRAWINGS.has(addonId)) {
-                                items = withWholeScripts(items, alreadyThere, () => (
-                                    block ? [block] : ScratchBlocks.mainWorkspace.getTopBlocks(false)
-                                ));
-                            }
                         } catch (e) {
                             console.error('Error while calling context menu callback: ', e);
                         }

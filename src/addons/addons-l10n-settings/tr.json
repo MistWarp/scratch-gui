@@ -256,8 +256,6 @@
   "initialise-sprite-position/@settings-select-duplicate-custom": "Özel x/y konumu",
   "initialise-sprite-position/@settings-select-duplicate-keep": "Orijinal kuklayla aynı",
   "initialise-sprite-position/@settings-select-duplicate-randomize": "Rastgele",
-  "blocks2image/@description": "Blokları SVG/PNG olarak dışa aktarmak için kod alanına sağ tıklayın.",
-  "blocks2image/@name": "Blokları resim olarak kaydedin",
   "remove-curved-stage-border/@description": "Sahnenin etrafındaki kavisli çerçeveyi kaldırır. Bu sayede sahnenin köşelerinin görünmesine izin verir.",
   "remove-curved-stage-border/@name": "Kavisli sahne kenarlığını kaldır",
   "transparent-orphans/@description": "Artık bloklar (üstte şapka bloğu olanlar dışında) ve sürüklenen bloklar için ayrı seçeneklerle düzenleyicide blokların şeffaflığını ayarlayın.",

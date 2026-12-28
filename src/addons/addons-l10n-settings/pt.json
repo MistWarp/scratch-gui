@@ -196,8 +196,6 @@
   "initialise-sprite-position/@settings-select-duplicate-custom": "Posição x/y especificada",
   "initialise-sprite-position/@settings-select-duplicate-keep": "Igual ao sprite original",
   "initialise-sprite-position/@settings-select-duplicate-randomize": "Aleatório",
-  "blocks2image/@description": "Clique com o botão direito na área de scripts para exportar blocos como imagens SVG/PNG.",
-  "blocks2image/@name": "Salvar blocos como imagem",
   "remove-curved-stage-border/@description": "Remove a borda arredondada do palco, e assim te deixa ver os cantos.",
   "remove-curved-stage-border/@name": "Remover borda arredondada do palco",
   "transparent-orphans/@description": "Mude a transparência dos blocos no editor, com opções separadas para blocos órfãos (blocos que não estão conectados a um bloco de chapéu) e blocos sendo arrastados.",

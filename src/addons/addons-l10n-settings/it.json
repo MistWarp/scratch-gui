@@ -259,8 +259,6 @@
   "initialise-sprite-position/@settings-select-duplicate-custom": "Coordinate x/y specifiche",
   "initialise-sprite-position/@settings-select-duplicate-keep": "Le stesse dello sprite originale",
   "initialise-sprite-position/@settings-select-duplicate-randomize": "Scelte a caso",
-  "blocks2image/@description": "Clicca con il tasto destro l'area degli script per esportare i blocchi come immagini SVG/PNG.",
-  "blocks2image/@name": "Salva i blocchi come immagine",
   "remove-curved-stage-border/@description": "Rimuove i bordi curvi intorno allo stage, permettendoti di vedere gli angoli.",
   "remove-curved-stage-border/@name": "Rimuove i bordi curvi dello stage",
   "transparent-orphans/@description": "Decidi tu la trasparenza dei blocchi nell'editor, con opzioni separate per i blocchi \"orfani\" (blocchi che non sono attaccati ad un cappello) e i blocchi trascinati.",

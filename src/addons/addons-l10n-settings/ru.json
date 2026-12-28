@@ -244,8 +244,6 @@
   "initialise-sprite-position/@settings-name-library": "Размещать спрайты из библиотеки на случайное положение",
   "initialise-sprite-position/@settings-name-x": "Позиция X",
   "initialise-sprite-position/@settings-name-y": "Позиция Y",
-  "blocks2image/@description": "Кликните правой кнопкой мыши в область кода, чтобы экспортировать блоки как изображения SVG или PNG.",
-  "blocks2image/@name": "Сохранить блоки как изображение",
   "remove-curved-stage-border/@description": "Убирает фигурную обводку вокруг сцены, позволяя увидеть углы.",
   "remove-curved-stage-border/@name": "Убирает фигурную обводку сцены",
   "transparent-orphans/@description": "Добавляет прозрачность блокам в редакторе,с отдельными опциями для отдельных блоков(которые без блока действий),и блоков которые перетаскиваются",

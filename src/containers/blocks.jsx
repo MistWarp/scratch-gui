@@ -56,7 +56,9 @@ import {setConnectionModalExtensionId} from '../reducers/connection-modal';
 import {updateMetrics} from '../reducers/workspace-metrics';
 import {setScriptLoadProgress} from '../reducers/script-load-progress';
 import {isTimeTravel2020} from '../reducers/time-travel';
-import {showStandardAlert} from '../reducers/alerts';
+import downloadBlob from '../lib/utils/download-blob';
+import {installImageMenu, loadBlockImages} from '../modules/block-images';
+import {showAlertWithTimeout, showStandardAlert} from '../reducers/alerts';
 
 import installSystemClipboardForBlocks from '../lib/mw/system-clipboard.js';
 import {initDevInspector} from '../lib/dev-inspector/block-menu.js';
@@ -96,6 +98,22 @@ const messages = defineMessages({
     hexColor: {
         id: 'color-picker/hex',
         defaultMessage: 'Hex color'
+    },
+    allSVG: {
+        id: 'blocks2image/export_all_to_SVG',
+        defaultMessage: 'Export all as SVG'
+    },
+    allPNG: {
+        id: 'blocks2image/export_all_to_PNG',
+        defaultMessage: 'Export all as PNG'
+    },
+    selectedSVG: {
+        id: 'blocks2image/export_selected_to_SVG',
+        defaultMessage: 'Export block as SVG'
+    },
+    selectedPNG: {
+        id: 'blocks2image/export_selected_to_PNG',
+        defaultMessage: 'Export block as PNG'
     },
     renameBroadcast: {
         id: 'rename-broadcasts/RENAME_BROADCAST',
@@ -308,6 +326,23 @@ class Blocks extends React.Component {
         
         limitBlockKeys(this.ScratchBlocks, () => this.props.editorMode !== CODE_MODE);
         this.workspace = this.ScratchBlocks.inject(this.blocks, workspaceConfig);
+        installImageMenu(this.ScratchBlocks, this.workspace, {
+            label: (selected, format) => this.props.intl.formatMessage(
+                messages[`${selected ? 'selected' : 'all'}${format.toUpperCase()}`]
+            ),
+            save: async (root, format) => {
+                this.props.onImageStatus('blockImagePreparing');
+                try {
+                    const {blockImage} = await loadBlockImages();
+                    const image = await blockImage(root(), format);
+                    downloadBlob(`blocks.${format}`, image);
+                    this.props.onImageStatus('blockImageReady');
+                } catch (error) {
+                    log.error(error);
+                    this.props.onImageStatus('blockImageError');
+                }
+            }
+        });
         installBroadcastNames(this.ScratchBlocks, this.workspace, {
             runtime: this.props.vm.runtime,
             label: () => this.props.intl.formatMessage(messages.renameBroadcast),
@@ -1692,6 +1727,7 @@ class Blocks extends React.Component {
             onOpenConnectionModal,
             onOpenSoundRecorder,
             onOpenCustomExtensionModal,
+            onImageStatus,
             onShowImportError,
             reduxOnOpenCustomExtensionModal,
             updateToolboxState,
@@ -1785,6 +1821,7 @@ Blocks.propTypes = {
     onOpenConnectionModal: PropTypes.func,
     onOpenSoundRecorder: PropTypes.func,
     onOpenCustomExtensionModal: PropTypes.func,
+    onImageStatus: PropTypes.func,
     onShowImportError: PropTypes.func,
     reduxOnOpenCustomExtensionModal: PropTypes.func,
     onRequestCloseCustomProcedures: PropTypes.func,
@@ -1891,6 +1928,7 @@ const mapDispatchToProps = dispatch => ({
     setScriptLoadProgress: progress => {
         dispatch(setScriptLoadProgress(progress));
     },
+    onImageStatus: status => showAlertWithTimeout(dispatch, status),
     onShowImportError: () => dispatch(showStandardAlert('blockImportError'))
 });
 

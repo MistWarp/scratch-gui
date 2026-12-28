@@ -185,8 +185,6 @@
   "initialise-sprite-position/@name": "自訂新建角色位置",
   "initialise-sprite-position/@settings-name-x": "X 座標",
   "initialise-sprite-position/@settings-name-y": "Y 座標",
-  "blocks2image/@description": "在程式編輯區上點擊滑鼠右鍵，可以把指定的積木匯出成 SVG/PNG 圖像。",
-  "blocks2image/@name": "保存積木為圖像",
   "remove-curved-stage-border/@description": "拿掉舞台四周的圓角修飾，讓你能看見舞台的四個角。",
   "remove-curved-stage-border/@name": "移除舞台邊緣圓角",
   "transparent-orphans/@description": "調整編輯器中積木的透明度，可以為單一塊積木或是正在拖曳的積木個別設定透明值。",
