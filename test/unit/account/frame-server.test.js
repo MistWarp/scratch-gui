@@ -93,11 +93,6 @@ const setup = (user = {username: 'mist', id: 'u1', bio: 'hi', avatarUrl: 'x'}, {
             status: jest.fn(() => ({moved: false})),
             asset: jest.fn(async () => new Uint8Array([1, 2, 3]))
         },
-        chat: {
-            validator: jest.fn(async () => 'validator'),
-            signingStatus: jest.fn(async () => true),
-            sign: jest.fn(async () => ({signature: 'sig'}))
-        },
         themes: {
             liked: jest.fn(async () => ['one']),
             like: jest.fn(async () => ({liked: true, likes: 1})),
@@ -550,12 +545,10 @@ test('editor data keeps binary data and only runs known actions', async () => {
     expect(deps.editorData.status).not.toHaveBeenCalled();
 });
 
-test('chat requests reach only the chat actions', async () => {
-    const {send, deps} = setup();
-    expect((await send('chat', {action: 'validator', key: 'k'})).result).toBe('validator');
-    expect(deps.chat.validator).toHaveBeenCalledWith({action: 'validator', key: 'k'});
-    for (const action of ['toString', '__proto__', 'constructor', 'generate', undefined]) {
-        expect((await send('chat', {action})).error.message).toBe('Unknown chat request');
+test('the editor cannot ask the account frame for originChats credentials or signatures', async () => {
+    const {send} = setup();
+    for (const action of ['validator', 'signingStatus', 'sign']) {
+        expect((await send('chat', {action})).error.message).toBe('Unknown MistWarp account request');
     }
 });
 
