@@ -162,7 +162,7 @@ export const staticPath = path => {
     return null;
 };
 
-const livePages = new Set(['/', '/explore', '/stats', '/leaderboard', '/roadmap', '/themes']);
+const livePages = new Set(['/explore', '/stats', '/leaderboard', '/roadmap', '/themes']);
 
 export const cardPath = path => {
     if (livePages.has(path)) return `/card.png?path=${encodeURIComponent(path)}`;

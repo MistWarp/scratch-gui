@@ -52,7 +52,7 @@ const covers = async (projects, limit) => {
             const response = await read(project.thumbUrl);
             if (Number(response.headers.get('content-length')) < 2000) return null;
             const image = await imageData(response);
-            return image ? {image, title: project.title, owner: project.owner} : null;
+            return image ? {image, title: project.title} : null;
         } catch {
             return null;
         }
@@ -61,8 +61,8 @@ const covers = async (projects, limit) => {
 };
 
 export const content = async (path, meta) => {
-    if (path === '/' || path === '/explore') {
-        const data = await apiJson(path === '/' ? '/projects/featured' : '/explore?sort=trending&limit=6');
+    if (path === '/explore') {
+        const data = await apiJson('/explore?sort=trending&limit=6');
         return {covers: await covers(data?.projects, 6)};
     }
     if (path === '/stats') return {stats: await apiJson('/stats?days=30')};

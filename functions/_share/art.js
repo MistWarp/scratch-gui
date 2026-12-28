@@ -89,13 +89,11 @@ const compose = (kit, key, meta) => {
                 count === 3 && i === 2 ? 1200 : width, height))
             .join('');
     }
-    if (key === 'home' && covers.length) {
-        const width = 1200 / Math.min(covers.length, 3);
-        return picture(`data:image/png;base64,${kit.logo}`, 53, 56, 114, 114) +
-            text(190, 151, 102, 'MistWarp', pink, true) +
-            text(62, 263, 40, 'Featured projects', white) +
-            covers.slice(0, 3).map(({image}, i) => picture(image, i * width, 322, width, 308))
-                .join('');
+    if (key === 'home') {
+        const size = 148;
+        const x = Math.round((1200 - 226 - measure(kit.bold, 'MistWarp', size)) / 2);
+        return picture(`data:image/png;base64,${kit.logo}`, x, 205, 220, 220) +
+            text(x + 226, 365, size, 'MistWarp', '#ffffff', true);
     }
     if (key === 'stats' && Number.isInteger(meta.stats?.totalLoads)) {
         const {loadsByDay, totalLoads} = meta.stats;

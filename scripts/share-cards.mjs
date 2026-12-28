@@ -34,7 +34,6 @@ const kit = {
 };
 await initWasm(fs.readFileSync(createRequire(import.meta.url).resolve('@resvg/resvg-wasm/index_bg.wasm')));
 const illustrations = {
-    'home': 'Orbit',
     'explore': 'Compass',
     'bounties': 'Coins',
     'themes': 'Palette',

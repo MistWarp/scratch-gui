@@ -73,3 +73,11 @@ test('Explore still shows the other thumbnails when one fails', () => {
     const covers = Array.from({length: 3}, () => ({image: 'data:image/png;base64,'}));
     expect(artwork(kit, 'explore', {title: 'Explore', covers}).match(/<image /g)).toHaveLength(3);
 });
+
+test('the homepage always uses the MistWarp logo', () => {
+    expect(cardPath('/')).toBe('/og/home.png');
+    const svg = artwork(kit, 'home', {title: 'MistWarp'});
+    expect(svg).toContain(kit.logo);
+    expect(svg).toContain('>MistWarp</text>');
+    expect(svg).toContain('fill="#ffffff"');
+});
