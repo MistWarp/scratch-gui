@@ -410,7 +410,12 @@ const MyStuff = () => {
     const username = user ? user.username : '';
     const featuredFromUser = user ? user.featuredProject : '';
     const accountContextRef = useRef(username);
-    accountContextRef.current = username;
+    React.useLayoutEffect(() => {
+        accountContextRef.current = username;
+        return () => {
+            accountContextRef.current = null;
+        };
+    }, [username]);
     const tabRef = useRef(tab);
     tabRef.current = tab;
     const actionLocks = useRef(new Set());
@@ -666,6 +671,7 @@ const MyStuff = () => {
         if (!username || allProjectsRequest.current) return;
         const fresh = beginProjectLoad();
         allProjectsRequest.current = true;
+        setProjectsMoreBusy(false);
         setProjectsMoreFailed(false);
         setAllProjectsLoading(true);
         api.myProjects(username)
@@ -795,11 +801,10 @@ const MyStuff = () => {
                 projectsRef.current !== null &&
                 projectOffsetRef.current >= projectTotalRef.current &&
                 !missingRecord;
-            if (allProjectsRequest.current) {
-                beginProjectLoad();
-                allProjectsRequest.current = false;
-                setAllProjectsLoading(false);
-            }
+            beginProjectLoad();
+            setProjectsMoreBusy(false);
+            allProjectsRequest.current = false;
+            setAllProjectsLoading(false);
             batchUpdates(() => {
                 setTrashedProjects(current => (current ? current.filter(project => !ids.has(project.id)) : current));
                 if (canMergeInline) {
@@ -890,13 +895,13 @@ const MyStuff = () => {
     };
 
     const loadMoreProjects = async () => {
-        if (!username || projectsMoreBusy || projectOffset >= projectTotal) return;
-        const context = accountContextRef.current;
+        if (!username || allProjectsLoading || projectsMoreBusy || projectOffset >= projectTotal) return;
+        const isCurrent = beginProjectLoad()(() => true);
         setProjectsMoreBusy(true);
         setProjectsMoreFailed(false);
         try {
             const data = await api.myProjectPage(username, {offset: projectOffset, limit: 24});
-            if (accountContextRef.current !== context) return;
+            if (!isCurrent()) return;
             batchUpdates(() => {
                 setProjects(current => {
                     const byId = new Map((current || []).map(project => [project.id, project]));
@@ -908,7 +913,7 @@ const MyStuff = () => {
                 setProjectsMoreBusy(false);
             });
         } catch (e) {
-            if (accountContextRef.current === context) {
+            if (isCurrent()) {
                 batchUpdates(() => {
                     setProjectsMoreFailed(true);
                     setProjectsMoreBusy(false);
@@ -1152,8 +1157,9 @@ const MyStuff = () => {
                 }
             }
             const movedIds = new Set(moved.map(project => project.id));
-            if (moved.length && allProjectsRequest.current) {
+            if (moved.length) {
                 beginProjectLoad();
+                setProjectsMoreBusy(false);
                 allProjectsRequest.current = false;
                 setAllProjectsLoading(false);
             }
@@ -1311,6 +1317,7 @@ const MyStuff = () => {
         const record = created && created.project;
         const canInsertInline = projectsLoadedRef.current && projectsRef.current !== null && Boolean(record);
         beginProjectLoad();
+        setProjectsMoreBusy(false);
         allProjectsRequest.current = false;
         batchUpdates(() => {
             setAllProjectsLoading(false);

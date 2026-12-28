@@ -134,7 +134,7 @@ describe('MyStuff regression coverage', () => {
         wrapper.unmount();
     });
 
-    test('bulk trash stops mutating remaining projects after account switch and shows immediate moving feedback', async () => {
+    test.each([false, true])('bulk trash stops after account switch (unmounted: %s)', async unmounted => {
         const sixProjects = Array.from({length: 6}, (_, i) => ({
             id: `p_${i}`,
             title: `Project ${i}`,
@@ -187,7 +187,8 @@ describe('MyStuff regression coverage', () => {
 
         mockCurrentUser = {username: 'bob', featuredProject: ''};
         await act(async () => {
-            wrapper.setProps({children: <MyStuff />});
+            if (unmounted) wrapper.unmount();
+            else wrapper.setProps({children: <MyStuff />});
             await flush();
         });
 
@@ -199,7 +200,7 @@ describe('MyStuff regression coverage', () => {
         });
 
         expect(mockApi.deleteProject).toHaveBeenCalledTimes(4);
-        wrapper.unmount();
+        if (!unmounted) wrapper.unmount();
     });
 
     test('bulk restore via Undo toast stops mutating remaining projects after account switch', async () => {
@@ -347,6 +348,23 @@ describe('MyStuff regression coverage', () => {
             </MemoryRouter>
         );
         expect(wrapper.text()).toContain('Could not load all projects.');
+        expect(onNeedAll).not.toHaveBeenCalled();
+        const props = wrapper.find(MyStuffProjects).props();
+        const renderList = allLoading => (
+            <MyStuffProjects
+                {...props}
+                moreFailed={false}
+                allLoading={allLoading}
+            />
+        );
+        act(() => {
+            wrapper.setProps({children: renderList(true)});
+        });
+        expect(onNeedAll).not.toHaveBeenCalled();
+        act(() => {
+            wrapper.setProps({children: renderList(false)});
+        });
+        expect(onNeedAll).toHaveBeenCalledTimes(1);
         wrapper.unmount();
     });
 });

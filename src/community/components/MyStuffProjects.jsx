@@ -257,8 +257,8 @@ const MyStuffProjects = ({
     const narrowed = needsEveryProject({show, sort, query});
 
     useEffect(() => {
-        if (narrowed && hasMore) onNeedAll();
-    }, [hasMore, narrowed, onNeedAll]);
+        if (narrowed && hasMore && !allLoading && !moreFailed) onNeedAll();
+    }, [allLoading, hasMore, moreFailed, narrowed, onNeedAll]);
 
     useEffect(() => {
         setRenderLimit(VISIBLE_STEP);
