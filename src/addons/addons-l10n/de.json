@@ -1,4 +1,6 @@
 {
+    "editor-colored-context-menus/@description": "Macht die Kontextmenüs beim Rechtsklicken auf Blöcken farbig.",
+    "editor-colored-context-menus/@name": "Farbige Kontextmenüs",
     "_general/blocks/anticlockwise": "im Gegenuhrzeigersinn",
     "_general/blocks/clockwise": "im Uhrzeigersinn",
     "_general/blocks/green-flag": "Flagge",

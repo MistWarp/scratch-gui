@@ -1,4 +1,6 @@
 {
+    "editor-colored-context-menus/@description": "Rende colorato il menu contestuale degli script.",
+    "editor-colored-context-menus/@name": "Menu contestuali colorati",
     "_general/blocks/anticlockwise": "antiorario",
     "_general/blocks/clockwise": "orario",
     "_general/blocks/green-flag": "bandiera",

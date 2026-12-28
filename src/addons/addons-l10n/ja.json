@@ -1,4 +1,6 @@
 {
+    "editor-colored-context-menus/@description": "コンテキストメニューに色を付ける。",
+    "editor-colored-context-menus/@name": "右クリックメニューを色付け",
     "_general/blocks/anticlockwise": "左回り",
     "_general/blocks/clockwise": "右回り",
     "_general/blocks/green-flag": "緑の旗",

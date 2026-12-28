@@ -1,4 +1,6 @@
 {
+    "editor-colored-context-menus/@description": "Naredi menije, ki se odprejo, ko kliknete blok z desno miškino tipko, barvne.",
+    "editor-colored-context-menus/@name": "Barvni meniji",
     "_general/blocks/anticlockwise": "v nasprotni smeri urnega kazalca",
     "_general/blocks/clockwise": "v smeri urnega kazalca",
     "_general/blocks/green-flag": "zastavico",

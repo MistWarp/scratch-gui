@@ -189,8 +189,6 @@
   "custom-block-text/@settings-name-bold": "太字",
   "custom-block-text/@settings-name-shadow": "影",
   "custom-block-text/@settings-name-size": "文字の大きさ (%)",
-  "editor-colored-context-menus/@description": "コンテキストメニューに色を付ける。",
-  "editor-colored-context-menus/@name": "右クリックメニューを色付け",
   "editor-stage-left/@description": "Scratch 2.0のように、ステージを左側に表示する。",
   "editor-stage-left/@info-reverseOrder": "ステージ上のボタンの位置を変更するには、「プロジェクト操作ボタン反転」アドオンを使用してください。",
   "editor-stage-left/@name": "ステージを左側に表示",

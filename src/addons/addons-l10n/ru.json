@@ -1,4 +1,6 @@
 {
+    "editor-colored-context-menus/@description": "Делает контекстные меню, щёлкнутые правой кнопкой мыши по блоку более красочными.",
+    "editor-colored-context-menus/@name": "Цветные контекстные меню",
     "editor-devtools/clean-plus": "Очистить блоки +",
     "editor-devtools/copy-all": "Копировать все",
     "editor-devtools/copy-block": "Копировать блок",

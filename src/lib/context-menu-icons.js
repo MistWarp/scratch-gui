@@ -1,3 +1,4 @@
+import {installBlockMenuColor} from '../modules/block-menu-color';
 import React from 'react';
 import ReactDOM from 'react-dom';
 import {
@@ -197,6 +198,7 @@ const installBlocklyContextMenuIcons = ScratchBlocks => {
     const ContextMenu = ScratchBlocks && ScratchBlocks.ContextMenu;
     if (!ContextMenu || typeof ContextMenu.populate_ !== 'function' || ContextMenu.mwIconsInstalled) return;
     ContextMenu.mwIconsInstalled = true;
+    installBlockMenuColor(ScratchBlocks, styles.categoryMenu);
     const originalPopulate = ContextMenu.populate_;
     ContextMenu.populate_ = function (options, rtl) {
         const menu = originalPopulate.call(this, options, rtl);

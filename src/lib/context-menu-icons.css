@@ -19,3 +19,27 @@
     height: 16px;
     color: inherit;
 }
+
+:global(.blocklyWidgetDiv) .category-menu:global(.blocklyContextMenu) {
+    background-color: var(--block-menu-fill);
+    border-color: color-mix(in srgb, var(--block-menu-text) 28%, var(--block-menu-fill));
+}
+
+:global(.blocklyWidgetDiv) .category-menu :global(.goog-menuitem .goog-menuitem-content) {
+    color: var(--block-menu-text) !important;
+}
+
+:global(.blocklyWidgetDiv) .category-menu :global(.goog-menuitem-disabled .goog-menuitem-content) {
+    opacity: 0.6;
+}
+
+:global(.blocklyWidgetDiv) .category-menu :global(.goog-menuitem-highlight),
+:global(.blocklyWidgetDiv) .category-menu :global(.goog-menuitem-hover) {
+    background-color: var(--block-menu-text);
+    border-color: var(--block-menu-text);
+}
+
+:global(.blocklyWidgetDiv) .category-menu :global(.goog-menuitem-highlight .goog-menuitem-content),
+:global(.blocklyWidgetDiv) .category-menu :global(.goog-menuitem-hover .goog-menuitem-content) {
+    color: var(--block-menu-fill) !important;
+}

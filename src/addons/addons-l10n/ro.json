@@ -1,4 +1,6 @@
 {
+    "editor-colored-context-menus/@description": "Face meniurile de context colorate când se dă clic-dreapta pe un bloc.",
+    "editor-colored-context-menus/@name": "Meniuri de context colorate",
     "editor-devtools/copy-all": "Copiază Toate",
     "editor-devtools/copy-block": "Copiază Blocul",
     "editor-devtools/cut-block": "Decupează Blocul",

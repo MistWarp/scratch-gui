@@ -190,8 +190,6 @@
   "custom-block-text/@settings-name-bold": "Krepko besedilo",
   "custom-block-text/@settings-name-shadow": "Senca pod besedilom",
   "custom-block-text/@settings-name-size": "Velikost besedila (%)",
-  "editor-colored-context-menus/@description": "Naredi menije, ki se odprejo, ko kliknete blok z desno miškino tipko, barvne.",
-  "editor-colored-context-menus/@name": "Barvni meniji",
   "editor-stage-left/@description": "Premakne oder na levo stran urejevalnika, kot v Scratchu 2.0.",
   "editor-stage-left/@info-reverseOrder": "Če bi radi spremenili položaj gumbov nad odrom, uporabite dodatek \"obratno zaporedje gumbov za nadzor projekta\".",
   "editor-stage-left/@name": "Pokaži oder na levi strani",

@@ -1,4 +1,6 @@
 {
+    "editor-colored-context-menus/@description": "Átszínezi a blokkok jobb kattintásra megjelenő helyi menüjét.",
+    "editor-colored-context-menus/@name": "Színezett helyi menük",
     "editor-devtools/clean-plus": "Rendrakás +",
     "editor-devtools/copy-all": "Összes Másolása",
     "editor-devtools/copy-block": "Blokk Másolása",

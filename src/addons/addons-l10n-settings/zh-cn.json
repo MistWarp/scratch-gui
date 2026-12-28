@@ -191,8 +191,6 @@
   "custom-block-text/@settings-name-bold": "粗体",
   "custom-block-text/@settings-name-shadow": "文字加阴影",
   "custom-block-text/@settings-name-size": "文本大小（%）",
-  "editor-colored-context-menus/@description": "使积木的右键菜单背景颜色与积木的颜色对应。",
-  "editor-colored-context-menus/@name": "彩色右键菜单",
   "editor-stage-left/@description": "像 Scratch 2.0 中一样在编辑器中将舞台移动到左侧。",
   "editor-stage-left/@info-reverseOrder": "为了更改舞台上方按钮的位置，使用“项目控件反向顺序”插件",
   "editor-stage-left/@name": "将舞台移到左侧",

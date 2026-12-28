@@ -139,8 +139,6 @@
   "custom-block-text/@name": "Mudar estilo de texto dos blocos",
   "custom-block-text/@settings-name-bold": "Texto em negrito",
   "custom-block-text/@settings-name-shadow": "Sombra no texto",
-  "editor-colored-context-menus/@description": "Põe cor no menu que aparece ao clicar em um bloco com o botão direito.",
-  "editor-colored-context-menus/@name": "Menus de contexto coloridos",
   "editor-stage-left/@description": "Move o palco para o lado esquerdo do editor, como no Scratch 2.0.",
   "editor-stage-left/@info-reverseOrder": "Para mudar a posição dos botões acima do palco, use o addon \"inverter ordem dos controles do projeto\".",
   "editor-stage-left/@name": "Mostrar palco no lado esquerdo",

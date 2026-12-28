@@ -10,6 +10,7 @@ const SHARED_KEYS = new Set([
     'mw:editor-mode', 'mw:editor-welcome', 'mw:extension-view',
     'mw:hide-backpack', 'mw:hide-delete-button', 'mw:hide-extension-button', 'mw:hide-operator-arrows',
     'mw:jump-to-definition', 'mw:loader-settings', 'mw:menu-bar-text',
+    'mw:editor-colored-context-menus',
     'mw:reorder-custom-inputs:InsertInputsAfter',
     'mw:square-stage-corners', 'mw:stage-size',
     'mw:two-column-categories', 'mw:unclip-palette', 'mw:vanilla-palette', 'tw:addons', 'tw:custom-themes',

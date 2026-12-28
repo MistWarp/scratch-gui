@@ -190,8 +190,6 @@
   "custom-block-text/@settings-name-bold": "Fetter Text",
   "custom-block-text/@settings-name-shadow": "Schatten unter Text",
   "custom-block-text/@settings-name-size": "Textgröße (%)",
-  "editor-colored-context-menus/@description": "Macht die Kontextmenüs beim Rechtsklicken auf Blöcken farbig.",
-  "editor-colored-context-menus/@name": "Farbige Kontextmenüs",
   "editor-stage-left/@description": "Verschiebt die Bühne auf die linke Seite des Editors, wie in Scratch 2.0.",
   "editor-stage-left/@info-reverseOrder": "Um die Position der Schaltflächen über der Bühne zu verändern, verwende das \"Verkehrte Anordnung von Playersteuerelementen\"-Addon.",
   "editor-stage-left/@name": "Bühne links anzeigen",

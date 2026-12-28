@@ -190,8 +190,6 @@
   "custom-block-text/@settings-name-bold": "Dikgedrukte tekst",
   "custom-block-text/@settings-name-shadow": "Tekstschaduw",
   "custom-block-text/@settings-name-size": "Tekstgrootte (%)",
-  "editor-colored-context-menus/@description": "Geeft rechterklikmenu's van blokken een kleur.",
-  "editor-colored-context-menus/@name": "Gekleurde rechterklikmenu's",
   "editor-stage-left/@description": "Zet het speelveld aan de linkerkant van de editor, zoals in Scratch 2.0.",
   "editor-stage-left/@info-reverseOrder": "Om de positie van de knoppen boven het speelveld aan te passen, gebruik de \"volgorde van projectbesturingen omkeren\"-addon.",
   "editor-stage-left/@name": "Zet speelveld aan linkerkant",

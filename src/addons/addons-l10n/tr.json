@@ -1,4 +1,6 @@
 {
+    "editor-colored-context-menus/@description": "Blok sağ tıklandığında çıkan bağlam menülerini renkli hale getirir.",
+    "editor-colored-context-menus/@name": "Renkli bağlam menüleri",
     "_general/blocks/anticlockwise": "saat yönünün tersine",
     "_general/blocks/clockwise": "saat yönünde",
     "_general/blocks/green-flag": "bayrak",

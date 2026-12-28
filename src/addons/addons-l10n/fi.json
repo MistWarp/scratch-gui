@@ -1,4 +1,6 @@
 {
+    "editor-colored-context-menus/@description": "Tekee lohkojen hiiren kakkospainikkeen pikavalikoista värikkäitä.",
+    "editor-colored-context-menus/@name": "Värilliset pikavalikot",
     "_general/blocks/anticlockwise": "vastapäivään",
     "_general/blocks/clockwise": "myötäpäivään",
     "_general/blocks/green-flag": "lippu",

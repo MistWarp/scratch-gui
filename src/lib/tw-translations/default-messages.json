@@ -1676,6 +1676,8 @@
   "tw.blockColors.dark": "Dark (Beta)",
   "mw.settingsModal.scratchHatBlocks": "Cat Hat Blocks",
   "mw.settingsModal.scratchHatBlocksWatch": "Cat eyes follow mouse cursor",
+  "mw.blocks.menuColor": "Match right-click menus to block colors",
+  "mw.blocks.menuColorHint": "Right-click or hold a block to open its menu. Turn this off for neutral menus.",
   "tw.menuBar.blockColors": "Block Colors",
   "mw.settings.customBlockColors": "Turn off the block colors addon to choose a preset.",
   "mw.blocks.customizeColors": "Customize block colors",

@@ -1,4 +1,6 @@
 {
+    "editor-colored-context-menus/@description": "Kiedy klikniesz prawym klawiszem na blok, wyświetlone menu ma kolorowe tło.",
+    "editor-colored-context-menus/@name": "Kolorowe menu zawartości",
     "editor-devtools/clean-plus": "Wyczyść bloki +",
     "editor-devtools/copy-all": "Kopiuj wszystko",
     "editor-devtools/copy-block": "Kopiuj Blok",

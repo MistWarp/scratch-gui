@@ -1,4 +1,6 @@
 {
+    "editor-colored-context-menus/@description": "Menus contextuels colorés quand on fait un clic droit sur un bloc.",
+    "editor-colored-context-menus/@name": "Menus déroulants colorés",
     "_general/blocks/anticlockwise": "sens inverse des aiguilles d'une montre",
     "_general/blocks/clockwise": "sens des aiguilles d'une montre",
     "_general/blocks/green-flag": "drapeau",

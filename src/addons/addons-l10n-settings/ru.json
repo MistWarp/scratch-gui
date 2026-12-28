@@ -182,8 +182,6 @@
   "custom-block-text/@settings-name-bold": "Жирный текст",
   "custom-block-text/@settings-name-shadow": "Тень под текстом",
   "custom-block-text/@settings-name-size": "Размер текста (%)",
-  "editor-colored-context-menus/@description": "Делает контекстные меню, щёлкнутые правой кнопкой мыши по блоку более красочными.",
-  "editor-colored-context-menus/@name": "Цветные контекстные меню",
   "editor-stage-left/@description": "Перемещает сцену в левую часть редактора, как в Scratch 2.0.",
   "editor-stage-left/@info-reverseOrder": "Чтобы изменить положение кнопок над сценой, используйте аддон «поменять местами флажок и кнопку стоп».",
   "editor-stage-left/@name": "Отображать сцену на левой стороне",

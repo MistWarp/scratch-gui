@@ -753,3 +753,15 @@ test('disabled legacy input insertion stays off', () => {
     const backup = new SettingStore().export({theme: lightTheme});
     expect(backup.addons['reorder-custom-inputs'].settings.InsertInputsAfter).toBe(false);
 });
+
+test('block menu color round-trips through old backups and ignores invalid choices', () => {
+    const store = new SettingStore();
+    const id = 'editor-colored-context-menus';
+    const read = () => store.export({theme: lightTheme}).addons[id];
+    store.import({addons: {[id]: {enabled: true, settings: {}}}});
+    expect(read()).toEqual({enabled: true, settings: {}});
+    store.import({addons: {[id]: {enabled: 'false'}}});
+    expect(read().enabled).toBe(true);
+    store.import({addons: {[id]: {enabled: false, settings: {}}}});
+    expect(read().enabled).toBe(false);
+});

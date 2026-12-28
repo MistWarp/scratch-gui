@@ -1,4 +1,6 @@
 {
+    "editor-colored-context-menus/@description": "Põe cor no menu que aparece ao clicar em um bloco com o botão direito.",
+    "editor-colored-context-menus/@name": "Menus de contexto coloridos",
     "editor-devtools/clean-plus": "Limpar Blocos +",
     "editor-devtools/copy-all": "Copiar Pilha",
     "editor-devtools/copy-block": "Copiar Bloco",

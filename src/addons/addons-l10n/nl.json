@@ -1,4 +1,6 @@
 {
+    "editor-colored-context-menus/@description": "Geeft rechterklikmenu's van blokken een kleur.",
+    "editor-colored-context-menus/@name": "Gekleurde rechterklikmenu's",
     "_general/blocks/anticlockwise": "tegen de klok in",
     "_general/blocks/clockwise": "met de klok mee",
     "_general/blocks/green-flag": "vlag",

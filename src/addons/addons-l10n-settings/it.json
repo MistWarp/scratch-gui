@@ -190,8 +190,6 @@
   "custom-block-text/@settings-name-bold": "Testo grassetto",
   "custom-block-text/@settings-name-shadow": "Ombreggiatura sotto al testo",
   "custom-block-text/@settings-name-size": "Dimensione del testo (%)",
-  "editor-colored-context-menus/@description": "Rende colorato il menu contestuale degli script.",
-  "editor-colored-context-menus/@name": "Menu contestuali colorati",
   "editor-stage-left/@description": "Sposta lo stage nella parte sinistra dell'editor, come in Scratch 2.0.",
   "editor-stage-left/@info-reverseOrder": "Per cambiare la posizione dei pulsanti sopra lo Stage usa l'addon \"inverti ordine dei controlli del progetto\".",
   "editor-stage-left/@name": "Sposta stage a sinistra",

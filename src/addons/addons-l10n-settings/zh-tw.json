@@ -133,8 +133,6 @@
   "custom-block-text/@name": "自訂積木文字樣式",
   "custom-block-text/@settings-name-bold": "粗體字",
   "custom-block-text/@settings-name-shadow": "文字加陰影",
-  "editor-colored-context-menus/@description": "在程式積木上點擊右鍵會開啟選單，讓開啟的選單有和積木相同的背景顏色。",
-  "editor-colored-context-menus/@name": "讓右鍵選單有顏色",
   "editor-stage-left/@description": "將舞台區移動到編輯器畫面的左側，就像 Scratch 2.0 那樣。",
   "editor-stage-left/@info-reverseOrder": "如果要修改專案預覽視窗上的按鈕位置，可以使用另一個擴充功能 - 「對調專案控制項工具的順序」。",
   "editor-stage-left/@name": "將舞台顯示在編輯器左側",

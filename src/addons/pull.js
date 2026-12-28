@@ -340,6 +340,8 @@ const SKIP_MESSAGES = [
     'custom-menu-bar/@settings-name-my-stuff'
 ];
 
+const nativeMenuMessages = new Set(['editor-colored-context-menus']);
+
 const parseMessageDirectory = localeRoot => {
     const unstructure = string => {
         if (typeof string === 'object') {
@@ -352,7 +354,7 @@ const parseMessageDirectory = localeRoot => {
     const runtime = {};
     const upstreamMessageIds = new Set();
 
-    for (const addon of ['_general', ...addons]) {
+    for (const addon of ['_general', ...addons, ...nativeMenuMessages]) {
         const path = pathUtil.join(localeRoot, `${addon}.json`);
         try {
             const contents = fs.readFileSync(path, 'utf-8');
@@ -370,7 +372,9 @@ const parseMessageDirectory = localeRoot => {
                 }
 
                 const value = unstructure(parsed[id]);
-                if (id.includes('/@')) {
+                if (nativeMenuMessages.has(addon)) {
+                    if (id.endsWith('/@name') || id.endsWith('/@description')) runtime[id] = value;
+                } else if (id.includes('/@')) {
                     settings[id] = value;
                 } else {
                     runtime[id] = value;

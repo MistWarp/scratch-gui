@@ -150,8 +150,6 @@
   "custom-block-text/@name": "Konfigurowalny styl tekstu bloków",
   "custom-block-text/@settings-name-bold": "Pogrubiony tekst",
   "custom-block-text/@settings-name-shadow": "Cień pod tekstem",
-  "editor-colored-context-menus/@description": "Kiedy klikniesz prawym klawiszem na blok, wyświetlone menu ma kolorowe tło.",
-  "editor-colored-context-menus/@name": "Kolorowe menu zawartości",
   "editor-stage-left/@description": "Przesuwa scenę i listę duszków na lewą stronę edytora, jak w Scratch 2.0.",
   "editor-stage-left/@info-reverseOrder": "Aby zmienić kolejność przycisków powyżej sceny, użyj dodatku \"Odwrócona kolejność kontrolek projektu\".",
   "editor-stage-left/@name": "Przenieś scenę na lewą stronę",

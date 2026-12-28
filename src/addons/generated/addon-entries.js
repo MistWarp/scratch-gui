@@ -17,7 +17,6 @@ import * as bundledModule17 from "../addons/editor-square-inputs/_runtime_entry.
 import * as bundledModule18 from "../addons/zebra-striping/_runtime_entry.js";
 import * as bundledModule19 from "../addons/editor-theme3/_runtime_entry.js";
 import * as bundledModule20 from "../addons/custom-block-text/_runtime_entry.js";
-import * as bundledModule21 from "../addons/editor-colored-context-menus/_runtime_entry.js";
 import * as bundledModule22 from "../addons/editor-stage-left/_runtime_entry.js";
 import * as bundledModule23 from "../addons/editor-buttons-reverse-order/_runtime_entry.js";
 import * as bundledModule24 from "../addons/search-sprites/_runtime_entry.js";
@@ -74,7 +73,6 @@ export default {
   "zebra-striping": () => Promise.resolve(bundledModule18),
   "editor-theme3": () => Promise.resolve(bundledModule19),
   "custom-block-text": () => Promise.resolve(bundledModule20),
-  "editor-colored-context-menus": () => Promise.resolve(bundledModule21),
   "editor-stage-left": () => Promise.resolve(bundledModule22),
   "editor-buttons-reverse-order": () => Promise.resolve(bundledModule23),
   "search-sprites": () => Promise.resolve(bundledModule24),

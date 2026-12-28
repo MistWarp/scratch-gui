@@ -6,6 +6,7 @@ import {FormattedMessage, injectIntl, intlShape} from 'react-intl';
 import {connect} from 'react-redux';
 import locales from '@turbowarp/scratch-l10n/src/supported-locales.js';
 
+import {blockMenuColor} from '../../modules/block-menu-color';
 import Box from '../box/box.jsx';
 import {BooleanSetting} from './setting.jsx';
 import {Theme, BLOCKS_CUSTOM, BLOCKS_DARK, BLOCKS_HIGH_CONTRAST, BLOCKS_THREE}
@@ -165,6 +166,28 @@ class CatBlocksSettings extends React.Component {
     }
 }
 
+export const menuColorLabel = {
+    id: 'mw.blocks.menuColor',
+    defaultMessage: 'Match right-click menus to block colors'
+};
+
+const BlockMenuColor = () => {
+    const [enabled, setEnabled] = React.useState(blockMenuColor.get);
+    React.useEffect(() => blockMenuColor.subscribe(setEnabled), []);
+    const changeColor = React.useCallback(event => blockMenuColor.set(event.target.checked), []);
+    return (
+        <BooleanSetting
+            label={<FormattedMessage {...menuColorLabel} />}
+            value={enabled}
+            onChange={changeColor}
+            help={<FormattedMessage
+                id="mw.blocks.menuColorHint"
+                defaultMessage="Right-click or hold a block to open its menu. Turn this off for neutral menus."
+            />}
+        />
+    );
+};
+
 const UnconnectedThemePage = ({theme, onChangeTheme, onClickAddonSettings}) => {
     const handleSelectBlocks = React.useCallback(e => {
         onChangeTheme(theme.set('blocks', e.currentTarget.value));
@@ -212,6 +235,7 @@ const UnconnectedThemePage = ({theme, onChangeTheme, onClickAddonSettings}) => {
                     </button>
                 ))}
             </div>
+            <BlockMenuColor />
             {onClickAddonSettings && (
                 <React.Fragment>
                     <div className={styles.addonLinks}>

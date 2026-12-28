@@ -187,8 +187,6 @@
   "custom-block-text/@settings-name-bold": "Kalın metin",
   "custom-block-text/@settings-name-shadow": "Metin altında gölge",
   "custom-block-text/@settings-name-size": "Metin boyutu (%)",
-  "editor-colored-context-menus/@description": "Blok sağ tıklandığında çıkan bağlam menülerini renkli hale getirir.",
-  "editor-colored-context-menus/@name": "Renkli bağlam menüleri",
   "editor-stage-left/@description": "Sahneyi Scratch 2.0'daki gibi editörün sol tarafına taşır.",
   "editor-stage-left/@info-reverseOrder": "Sahne üzerindeki düğmelerin konumunu değiştirmek için \"ters çevrilmiş proje kontrolleri\" eklentisini kullanın.",
   "editor-stage-left/@name": "Sahneyi sol tarafta göster",

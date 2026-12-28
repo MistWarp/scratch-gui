@@ -14,6 +14,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import {blockMenuColor} from '../modules/block-menu-color';
 import {getInsertAfter, setInsertAfter} from '../modules/input-order';
 import addons from './generated/addon-manifests';
 import upstreamMeta from './generated/upstream-meta.json';
@@ -442,6 +443,7 @@ class SettingsStore extends EventTargetShim {
                 settings
             };
         }
+        result.addons[blockMenuColor.addonId] = {enabled: blockMenuColor.get(), settings: {}};
         result.addons['reorder-custom-inputs'] = {
             enabled: true,
             settings: {InsertInputsAfter: getInsertAfter()}
@@ -450,6 +452,8 @@ class SettingsStore extends EventTargetShim {
     }
 
     import (data) {
+        const colored = data.addons[blockMenuColor.addonId]?.enabled;
+        if (typeof colored === 'boolean') blockMenuColor.set(colored);
         const legacy = data.addons['reorder-custom-inputs'];
         const insertion = legacy?.settings?.InsertInputsAfter;
         if (typeof insertion === 'boolean') setInsertAfter(legacy.enabled !== false && insertion);
