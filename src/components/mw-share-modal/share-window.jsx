@@ -3,7 +3,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import {defineMessages, injectIntl} from 'react-intl';
 import {
-    CloudUpload, Download, ExternalLink, GitBranch, GitCommitHorizontal, GitPullRequest, Share2
+    CloudUpload, Download, ExternalLink, GitBranch, GitCommitHorizontal, Share2
 } from 'lucide-react';
 import {historyProblem, withHistoryWorkspace} from '../../modules/project-history';
 import {embedRepoIntoSb3Blob} from '../../lib/git/browser-git.js';
@@ -98,14 +98,19 @@ const messages = defineMessages({
         id: 'mw.shareWindow.diverged'
     },
     unavailable: {
-        defaultMessage: 'The local history could not be read',
+        defaultMessage: 'Couldn’t load version history',
         description: 'History is incomplete',
         id: 'mw.shareWindow.unavailable'
     },
     reconnectHint: {
-        defaultMessage: 'Reconnecting downloads your local history and saves your edits here without a new commit.',
+        defaultMessage: 'We’ll download a backup, then save your edits to MistWarp without creating a new version.',
         description: 'How reconnecting affects commits',
         id: 'mw.shareWindow.reconnectHint'
+    },
+    divergedHint: {
+        defaultMessage: 'Keep the backup. We’ll save your edits, but versions only on this device stay in the backup.',
+        description: 'Local versions are not added to the saved branch',
+        id: 'mw.shareWindow.divergedHint'
     },
     downloadHint: {
         defaultMessage: 'Your edits are still here. Download them before reopening the saved project.',
@@ -113,9 +118,14 @@ const messages = defineMessages({
         id: 'mw.shareWindow.downloadHint'
     },
     backupAndSave: {
-        defaultMessage: 'Back up and reconnect',
-        description: 'Download local history and save edits to the original branch',
+        defaultMessage: 'Back up and save',
+        description: 'Download a project backup and save edits to the original branch',
         id: 'mw.shareWindow.backupAndSave'
+    },
+    downloadOnly: {
+        defaultMessage: 'Download only',
+        description: 'Download edits without saving them online',
+        id: 'mw.shareWindow.downloadOnly'
     },
     downloadEdits: {
         defaultMessage: 'Download my edits',
@@ -1130,25 +1140,8 @@ class ShareWindow extends React.Component {
                             >
                                 <strong>{intl.formatMessage(messages[problem])}</strong>
                                 <span>{intl.formatMessage(problem === 'changed' ? messages.changedHint :
-                                    canReconnect ? messages.reconnectHint : messages.downloadHint)}</span>
-                                <div className={styles.recoveryActions}>
-                                    <Button
-                                        type="button"
-                                        variant={canReconnect ? 'secondary' : 'primary'}
-                                        iconElem={Download}
-                                        disabled={busy}
-                                        onClick={this.handleDownloadEdits}
-                                    >{intl.formatMessage(messages.downloadEdits)}</Button>
-                                    {saved?.id && (
-                                        <Button
-                                            variant="secondary"
-                                            iconElem={ExternalLink}
-                                            href={editorUrl({platformProject: saved.id})}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                        >{intl.formatMessage(messages.openSaved)}</Button>
-                                    )}
-                                </div>
+                                    !canReconnect ? messages.downloadHint :
+                                        problem === 'diverged' ? messages.divergedHint : messages.reconnectHint)}</span>
                             </div>
                         ) : (
                             <React.Fragment>
@@ -1182,11 +1175,31 @@ class ShareWindow extends React.Component {
                             onClick={this.props.onClose}
                             disabled={busy}
                         >{intl.formatMessage(messages.cancel)}</Button>
+                        {problem && (
+                            <Button
+                                type="button"
+                                variant={canReconnect ? 'secondary' : 'primary'}
+                                iconElem={Download}
+                                disabled={busy}
+                                onClick={this.handleDownloadEdits}
+                            >
+                                {intl.formatMessage(canReconnect ? messages.downloadOnly : messages.downloadEdits)}
+                            </Button>
+                        )}
+                        {problem && !canReconnect && saved?.id && (
+                            <Button
+                                variant="secondary"
+                                iconElem={ExternalLink}
+                                href={editorUrl({platformProject: saved.id})}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >{intl.formatMessage(messages.openSaved)}</Button>
+                        )}
                         {canReconnect && (
                             <Button
                                 type="button"
                                 variant="primary"
-                                iconElem={GitPullRequest}
+                                iconElem={CloudUpload}
                                 onClick={this.handleReconnect}
                                 disabled={busy}
                             >{intl.formatMessage(messages.backupAndSave)}</Button>
