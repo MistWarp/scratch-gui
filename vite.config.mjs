@@ -227,6 +227,7 @@ const pageDefinitions = {
     'addon-settings': ['addons.html', 'simple', 'addon-settings.jsx'],
     'credits': ['credits.html', 'simple', 'credits/credits.jsx'],
     'extension-preview': ['extension-preview.html', 'index', 'extension-preview.jsx'],
+    'chat-window': ['chat-window.html', 'simple', 'chat-window.jsx'],
     'account-frame': ['account-frame.html', 'simple', 'account-frame.jsx']
 };
 

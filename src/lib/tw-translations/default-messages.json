@@ -920,6 +920,7 @@
   "mw.chat.window.failed": "Could not add script",
   "mw.chat.inbox": "originChats",
   "mw.chat.inboxUnavailable": "If messages don’t load, open originChats in a new tab.",
+  "mw.chat.retryWindow": "Chat unavailable. Try again",
   "mw.chat.openInbox": "Open originChats",
   "tw.fonts.selectedFont": "Selected font",
   "tw.fonts.reset": "Reset",
