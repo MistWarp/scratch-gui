@@ -458,7 +458,7 @@
     "src/community/pages/manage/SaveBar.jsx:35",
     "src/community/pages/project/IssueThread.jsx:257",
     "src/community/pages/project/IssueThread.jsx:266",
-    "src/community/pages/project/ProjectStage.jsx:82",
+    "src/community/pages/project/ProjectStage.jsx:83",
     "src/community/pages/project/ReviewPanel.jsx:172"
   ],
   "Share project": [
@@ -1259,7 +1259,7 @@
     "src/community/pages/Following.jsx:67",
     "src/community/pages/Profile.jsx:459",
     "src/community/pages/Profile.jsx:686",
-    "src/community/pages/Project.jsx:645",
+    "src/community/pages/Project.jsx:643",
     "src/community/pages/RemixTree.jsx:248",
     "src/community/pages/Search.jsx:221",
     "src/community/pages/Spaces.jsx:399",
@@ -1481,7 +1481,7 @@
     "src/community/components/FeaturedProject.jsx:83",
     "src/community/pages/Bounties.jsx:116",
     "src/community/pages/ProjectCode.jsx:272",
-    "src/community/pages/project/ProjectStage.jsx:54"
+    "src/community/pages/project/ProjectStage.jsx:55"
   ],
   "Play project": [
     "src/community/components/FeaturedProject.jsx:83"
@@ -1589,7 +1589,7 @@
   "Credits": [
     "src/community/components/Footer.jsx:99",
     "src/community/components/ProjectInfoPanel.jsx:237",
-    "src/community/pages/manage/DetailsTab.jsx:149"
+    "src/community/pages/manage/DetailsTab.jsx:140"
   ],
   "Support": [
     "src/community/components/Footer.jsx:103",
@@ -2149,7 +2149,7 @@
   ],
   "Not played yet": [
     "src/community/components/MyStuffLibrary.jsx:22",
-    "src/community/pages/project/ProjectStage.jsx:107"
+    "src/community/pages/project/ProjectStage.jsx:108"
   ],
   "{duration} played": [
     "src/community/components/MyStuffLibrary.jsx:23",
@@ -2361,7 +2361,7 @@
     "src/community/pages/MyStuff.jsx:1008",
     "src/community/pages/manage/ManageHeader.jsx:47",
     "src/community/pages/project/HistoryList.jsx:139",
-    "src/community/pages/project/ProjectStage.jsx:39"
+    "src/community/pages/project/ProjectStage.jsx:40"
   ],
   "Manage project": [
     "src/community/components/MyStuffProjects.jsx:105",
@@ -2996,7 +2996,7 @@
   "Updated {value1}": [
     "src/community/components/NewsItem.jsx:206",
     "src/community/pages/NewsPost.jsx:136",
-    "src/community/pages/Project.jsx:862",
+    "src/community/pages/Project.jsx:860",
     "src/community/pages/ProjectCode.jsx:118"
   ],
   "Post analytics": [
@@ -3685,7 +3685,7 @@
     "src/community/components/ProjectCard.jsx:23",
     "src/community/pages/Challenge.jsx:430",
     "src/community/pages/Profile.jsx:731",
-    "src/community/pages/manage/DetailsTab.jsx:60"
+    "src/community/pages/manage/DetailsTab.jsx:61"
   ],
   "Views in the last seven days": [
     "src/community/components/ProjectCard.jsx:27"
@@ -3866,7 +3866,7 @@
     "src/community/components/ProjectInfoPanel.jsx:154",
     "src/community/components/ProjectInfoPanel.jsx:157",
     "src/community/pages/Explore.jsx:39",
-    "src/community/pages/manage/DetailsTab.jsx:119"
+    "src/community/pages/manage/DetailsTab.jsx:110"
   ],
   "Shared projects with this option appear in Looking for feedback. Add a specific question to Creator notes, such as \"Is the first level too difficult?\"": [
     "src/community/components/ProjectInfoPanel.jsx:155"
@@ -3878,11 +3878,11 @@
     "src/community/components/ProjectInfoPanel.jsx:161",
     "src/community/components/classroom/AssignmentModal.jsx:95",
     "src/community/pages/ProjectCode.jsx:78",
-    "src/community/pages/manage/DetailsTab.jsx:96"
+    "src/community/pages/manage/DetailsTab.jsx:87"
   ],
   "How do you play or use this project?": [
     "src/community/components/ProjectInfoPanel.jsx:168",
-    "src/community/pages/manage/DetailsTab.jsx:101"
+    "src/community/pages/manage/DetailsTab.jsx:92"
   ],
   "No instructions yet": [
     "src/community/components/ProjectInfoPanel.jsx:174"
@@ -3893,11 +3893,11 @@
   "Creator notes": [
     "src/community/components/ProjectInfoPanel.jsx:181",
     "src/community/pages/ProjectCode.jsx:84",
-    "src/community/pages/manage/DetailsTab.jsx:106"
+    "src/community/pages/manage/DetailsTab.jsx:97"
   ],
   "Development notes, known issues, or anything else worth sharing": [
     "src/community/components/ProjectInfoPanel.jsx:188",
-    "src/community/pages/manage/DetailsTab.jsx:111"
+    "src/community/pages/manage/DetailsTab.jsx:102"
   ],
   "Project": [
     "src/community/components/ProjectInfoPanel.jsx:201",
@@ -3934,20 +3934,20 @@
   ],
   "Tags": [
     "src/community/components/ProjectInfoPanel.jsx:283",
-    "src/community/pages/manage/DetailsTab.jsx:127",
-    "src/community/pages/manage/DetailsTab.jsx:132"
+    "src/community/pages/manage/DetailsTab.jsx:118",
+    "src/community/pages/manage/DetailsTab.jsx:123"
   ],
   "platformer game pixel-art": [
     "src/community/components/ProjectInfoPanel.jsx:290",
-    "src/community/pages/manage/DetailsTab.jsx:133"
+    "src/community/pages/manage/DetailsTab.jsx:124"
   ],
   "Up to 10 tags.": [
     "src/community/components/ProjectInfoPanel.jsx:298",
-    "src/community/pages/manage/DetailsTab.jsx:127"
+    "src/community/pages/manage/DetailsTab.jsx:118"
   ],
   "Controls": [
     "src/community/components/ProjectInfoPanel.jsx:312",
-    "src/community/pages/manage/DetailsTab.jsx:142"
+    "src/community/pages/manage/DetailsTab.jsx:133"
   ],
   "No controls listed": [
     "src/community/components/ProjectInfoPanel.jsx:318"
@@ -4596,6 +4596,24 @@
   "{value1} downloads": [
     "src/community/components/ThemeCard.jsx:36"
   ],
+  "Preview thumbnail": [
+    "src/community/components/ThumbnailPicker.jsx:38"
+  ],
+  "Choose another GIF": [
+    "src/community/components/ThumbnailPicker.jsx:39"
+  ],
+  "Use thumbnail": [
+    "src/community/components/ThumbnailPicker.jsx:39"
+  ],
+  "Choose a valid GIF up to 1 MB and 960 pixels per side.": [
+    "src/community/components/ThumbnailPicker.jsx:47"
+  ],
+  "Thumbnail preview": [
+    "src/community/components/ThumbnailPicker.jsx:51"
+  ],
+  "GIFs can run up to 5 seconds with Plus or 15 seconds with Pro.": [
+    "src/community/components/ThumbnailPicker.jsx:59"
+  ],
   "Date unknown": [
     "src/community/components/TransactionHistory.jsx:76"
   ],
@@ -4757,7 +4775,7 @@
   "Title": [
     "src/community/components/classroom/AssignmentModal.jsx:91",
     "src/community/pages/Roadmap.jsx:515",
-    "src/community/pages/manage/DetailsTab.jsx:38"
+    "src/community/pages/manage/DetailsTab.jsx:39"
   ],
   "Due date (optional)": [
     "src/community/components/classroom/AssignmentModal.jsx:99"
@@ -5484,7 +5502,7 @@
     "src/community/pages/Roadmap.jsx:516",
     "src/community/pages/Theme.jsx:244",
     "src/community/pages/Themes.jsx:222",
-    "src/community/pages/manage/DetailsTab.jsx:94"
+    "src/community/pages/manage/DetailsTab.jsx:85"
   ],
   "Tags (optional)": [
     "src/community/components/extensions/ExtensionDetailsModal.jsx:78",
@@ -5866,7 +5884,7 @@
   ],
   "Brand colour": [
     "src/community/components/perks/PerkToys.jsx:71",
-    "src/community/pages/manage/DetailsTab.jsx:161"
+    "src/community/pages/manage/DetailsTab.jsx:152"
   ],
   "Colour {number}": [
     "src/community/components/perks/PerkToys.jsx:76"
@@ -5877,7 +5895,7 @@
   ],
   "Tagline": [
     "src/community/components/perks/PerkToys.jsx:88",
-    "src/community/pages/manage/DetailsTab.jsx:170"
+    "src/community/pages/manage/DetailsTab.jsx:161"
   ],
   "Take up more room": [
     "src/community/components/perks/PerkToys.jsx:103"
@@ -6649,7 +6667,7 @@
   ],
   "Project unavailable": [
     "src/community/pages/Bounties.jsx:116",
-    "src/community/pages/project/ProjectStage.jsx:49"
+    "src/community/pages/project/ProjectStage.jsx:50"
   ],
   "View bounty": [
     "src/community/pages/Bounties.jsx:119"
@@ -7869,7 +7887,7 @@
   ],
   "Finding project…": [
     "src/community/pages/Commit.jsx:377",
-    "src/community/pages/Project.jsx:645",
+    "src/community/pages/Project.jsx:643",
     "src/community/pages/ProjectCode.jsx:479",
     "src/community/pages/PullRequest.jsx:702",
     "src/community/pages/PullRequests.jsx:58",
@@ -8109,7 +8127,7 @@
   ],
   "Could not load this project.": [
     "src/community/pages/ManageProject.jsx:103",
-    "src/community/pages/Project.jsx:637"
+    "src/community/pages/Project.jsx:635"
   ],
   "This is not your project": [
     "src/community/pages/ManageProject.jsx:131"
@@ -8261,7 +8279,7 @@
   "Uploading…": [
     "src/community/pages/ManageSpace.jsx:646",
     "src/community/pages/MyStuff.jsx:1302",
-    "src/community/pages/manage/DetailsTab.jsx:83"
+    "src/community/pages/manage/DetailsTab.jsx:74"
   ],
   "Choose image": [
     "src/community/pages/ManageSpace.jsx:646"
@@ -9098,8 +9116,8 @@
   ],
   "Browse projects": [
     "src/community/pages/Profile.jsx:480",
-    "src/community/pages/Project.jsx:622",
-    "src/community/pages/Project.jsx:634"
+    "src/community/pages/Project.jsx:620",
+    "src/community/pages/Project.jsx:632"
   ],
   "This user does not exist on Rotur.": [
     "src/community/pages/Profile.jsx:481"
@@ -9252,26 +9270,26 @@
     "src/community/pages/manage/OwnershipTab.jsx:65"
   ],
   "Project not found": [
-    "src/community/pages/Project.jsx:621",
-    "src/community/pages/Project.jsx:633"
+    "src/community/pages/Project.jsx:619",
+    "src/community/pages/Project.jsx:631"
   ],
   "This project link does not exist.": [
-    "src/community/pages/Project.jsx:623"
+    "src/community/pages/Project.jsx:621"
   ],
   "This project may have been deleted or unshared.": [
-    "src/community/pages/Project.jsx:635"
+    "src/community/pages/Project.jsx:633"
   ],
   "Shared {value1}": [
-    "src/community/pages/Project.jsx:854",
+    "src/community/pages/Project.jsx:852",
     "src/community/pages/admin/UserDetailCard.jsx:326",
     "src/community/pages/project/ProjectHeader.jsx:64"
   ],
   "Uploaded {value1}": [
-    "src/community/pages/Project.jsx:855",
+    "src/community/pages/Project.jsx:853",
     "src/community/pages/project/ProjectHeader.jsx:65"
   ],
   "{value1} blocks": [
-    "src/community/pages/Project.jsx:868"
+    "src/community/pages/Project.jsx:866"
   ],
   "About this project": [
     "src/community/pages/ProjectCode.jsx:75"
@@ -12206,62 +12224,62 @@
     "src/community/pages/admin/reason-templates.js:89"
   ],
   "Vanity project URLs are included with Rotur Pro.": [
-    "src/community/pages/manage/DetailsTab.jsx:27"
-  ],
-  "This vanity URL is paused because your plan no longer includes one. It stays yours for 30 days. Clear it to give it up now.": [
     "src/community/pages/manage/DetailsTab.jsx:28"
   ],
-  "Your {value1} membership includes a vanity URL.": [
+  "This vanity URL is paused because your plan no longer includes one. It stays yours for 30 days. Clear it to give it up now.": [
     "src/community/pages/manage/DetailsTab.jsx:29"
   ],
+  "Your {value1} membership includes a vanity URL.": [
+    "src/community/pages/manage/DetailsTab.jsx:30"
+  ],
   "Name and address": [
-    "src/community/pages/manage/DetailsTab.jsx:36"
+    "src/community/pages/manage/DetailsTab.jsx:37"
   ],
   "Vanity URL": [
-    "src/community/pages/manage/DetailsTab.jsx:47"
+    "src/community/pages/manage/DetailsTab.jsx:48"
   ],
   "my-project": [
-    "src/community/pages/manage/DetailsTab.jsx:54"
+    "src/community/pages/manage/DetailsTab.jsx:55"
   ],
   "Thumbnail": [
-    "src/community/pages/manage/DetailsTab.jsx:64"
+    "src/community/pages/manage/DetailsTab.jsx:65"
   ],
   "The picture people see before they open your project.": [
-    "src/community/pages/manage/DetailsTab.jsx:64"
+    "src/community/pages/manage/DetailsTab.jsx:65"
   ],
   "Upload thumbnail": [
-    "src/community/pages/manage/DetailsTab.jsx:86",
+    "src/community/pages/manage/DetailsTab.jsx:77",
     "src/community/pages/project/ProjectActions.jsx:89"
   ],
-  "A new thumbnail is used straight away.": [
-    "src/community/pages/manage/DetailsTab.jsx:89"
+  "Choose a still image or an animated GIF up to 1 MB.": [
+    "src/community/pages/manage/DetailsTab.jsx:80"
   ],
   "Shown beside the project under About.": [
-    "src/community/pages/manage/DetailsTab.jsx:94"
+    "src/community/pages/manage/DetailsTab.jsx:85"
   ],
   "Remove a tag to make room for the feedback tag.": [
-    "src/community/pages/manage/DetailsTab.jsx:121"
+    "src/community/pages/manage/DetailsTab.jsx:112"
   ],
   "Lists the project under Looking for feedback. Ask a specific question in Creator notes.": [
-    "src/community/pages/manage/DetailsTab.jsx:122"
+    "src/community/pages/manage/DetailsTab.jsx:113"
   ],
   "Tell people what they can play with.": [
-    "src/community/pages/manage/DetailsTab.jsx:142"
+    "src/community/pages/manage/DetailsTab.jsx:133"
   ],
   "Thank the people whose work is in this project.": [
-    "src/community/pages/manage/DetailsTab.jsx:149"
+    "src/community/pages/manage/DetailsTab.jsx:140"
   ],
   "Branding": [
-    "src/community/pages/manage/DetailsTab.jsx:154"
+    "src/community/pages/manage/DetailsTab.jsx:145"
   ],
   "Included with your Rotur {value1} membership.": [
-    "src/community/pages/manage/DetailsTab.jsx:156"
+    "src/community/pages/manage/DetailsTab.jsx:147"
   ],
   "Custom branding is included with Rotur Plus and Pro.": [
-    "src/community/pages/manage/DetailsTab.jsx:157"
+    "src/community/pages/manage/DetailsTab.jsx:148"
   ],
   "A short line above your project": [
-    "src/community/pages/manage/DetailsTab.jsx:175"
+    "src/community/pages/manage/DetailsTab.jsx:166"
   ],
   "In-project products": [
     "src/community/pages/manage/EarningsTab.jsx:26"
@@ -12983,40 +13001,40 @@
     "src/community/pages/project/ProjectNotices.jsx:110"
   ],
   "Nothing here yet": [
-    "src/community/pages/project/ProjectStage.jsx:36"
+    "src/community/pages/project/ProjectStage.jsx:37"
   ],
   "No content yet. Open it in the editor and save to upload.": [
-    "src/community/pages/project/ProjectStage.jsx:43"
-  ],
-  "This project has not been uploaded yet.": [
     "src/community/pages/project/ProjectStage.jsx:44"
   ],
+  "This project has not been uploaded yet.": [
+    "src/community/pages/project/ProjectStage.jsx:45"
+  ],
   "The project file could not be loaded. The creator may need to save it again.": [
-    "src/community/pages/project/ProjectStage.jsx:50"
+    "src/community/pages/project/ProjectStage.jsx:51"
   ],
   "Some of this project's extensions couldn't load, so parts of it may not work.": [
-    "src/community/pages/project/ProjectStage.jsx:72"
+    "src/community/pages/project/ProjectStage.jsx:73"
   ],
   "Remove from your library": [
-    "src/community/pages/project/ProjectStage.jsx:88"
-  ],
-  "Save to your library": [
-    "src/community/pages/project/ProjectStage.jsx:88"
-  ],
-  "Sign in to save to your library": [
     "src/community/pages/project/ProjectStage.jsx:89"
   ],
-  "Remove from library, {value1} saves": [
-    "src/community/pages/project/ProjectStage.jsx:91"
+  "Save to your library": [
+    "src/community/pages/project/ProjectStage.jsx:89"
   ],
-  "Save to library, {value1} saves": [
+  "Sign in to save to your library": [
+    "src/community/pages/project/ProjectStage.jsx:90"
+  ],
+  "Remove from library, {value1} saves": [
     "src/community/pages/project/ProjectStage.jsx:92"
   ],
+  "Save to library, {value1} saves": [
+    "src/community/pages/project/ProjectStage.jsx:93"
+  ],
   "Your playtime on this project": [
-    "src/community/pages/project/ProjectStage.jsx:104"
+    "src/community/pages/project/ProjectStage.jsx:105"
   ],
   "{value1} played": [
-    "src/community/pages/project/ProjectStage.jsx:107"
+    "src/community/pages/project/ProjectStage.jsx:108"
   ],
   "{value1} closed": [
     "src/community/pages/project/PullList.jsx:59"

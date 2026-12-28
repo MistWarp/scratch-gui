@@ -4518,5 +4518,13 @@
   "No version has been published yet.": "No version has been published yet.",
   "Reason for the edit": "Reason for the edit",
   "Extension details updated.": "Extension details updated.",
-  "Your account, reason and changes will be recorded.": "Your account, reason and changes will be recorded."
+  "Your account, reason and changes will be recorded.": "Your account, reason and changes will be recorded.",
+  "Preview thumbnail": "Preview thumbnail",
+  "Choose another GIF": "Choose another GIF",
+  "Use thumbnail": "Use thumbnail",
+  "Choose a valid GIF up to 1 MB and 960 pixels per side.": "Choose a valid GIF up to 1 MB and 960 pixels per side.",
+  "Thumbnail preview": "Thumbnail preview",
+  "Animated GIFs can run for up to 5 seconds with Plus or 15 seconds with Pro. The first frame is your still thumbnail.": "Animated GIFs can run for up to 5 seconds with Plus or 15 seconds with Pro. The first frame is your still thumbnail.",
+  "Choose a still image or an animated GIF up to 1 MB.": "Choose a still image or an animated GIF up to 1 MB.",
+  "GIFs can run up to 5 seconds with Plus or 15 seconds with Pro.": "GIFs can run up to 5 seconds with Plus or 15 seconds with Pro."
 }

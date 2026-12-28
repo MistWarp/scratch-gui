@@ -1,4 +1,5 @@
 /* eslint-disable max-len */
+import ThumbnailPicker from '../../components/ThumbnailPicker.jsx';
 import React from 'react';
 import {useCommunityIntl as useCommunityText} from '../../i18n.jsx';
 import {
@@ -107,13 +108,7 @@ const ProjectStage = ({
                             communityText('{value1} played', {value1: formatPlaytime(project.myPlaytimeMs, false)}) : communityText('Not played yet')}
                     </span>
                 ) : null}
-                <input
-                    ref={thumbInput}
-                    className={styles.hiddenInput}
-                    type="file"
-                    accept="image/png,image/jpeg"
-                    onChange={pickThumbnail}
-                />
+                <ThumbnailPicker key={project.id} inputRef={thumbInput} onPick={pickThumbnail} />
             </div>
             {actions}
         </div>

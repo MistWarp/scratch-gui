@@ -24,3 +24,33 @@ describe('ProjectThumbnail', () => {
         expect(wrapper.find('img').prop('src')).toBe('/new.png');
     });
 });
+
+test('plays on hover and falls back to the poster if motion fails', () => {
+    const media = window.matchMedia;
+    window.matchMedia = () => ({matches: false, addEventListener: jest.fn(), removeEventListener: jest.fn()});
+    const thumbUrl = 'https://api.mistwarp.org/thumbnails/p.png?v=1&animated=1&k=abc';
+    const wrapper = mount(<article><ProjectThumbnail project={{thumbUrl}} /></article>);
+    const card = wrapper.getDOMNode();
+    const source = () => wrapper.update().find('img')
+        .prop('src');
+    try {
+        expect(source()).toBe(`${thumbUrl}&w=480`);
+        act(() => {
+            card.dispatchEvent(new Event('mouseenter'));
+        });
+        expect(source()).toBe(`${thumbUrl}&play=1`);
+        act(() => {
+            card.dispatchEvent(new Event('mouseleave'));
+        });
+        expect(source()).toBe(`${thumbUrl}&w=480`);
+        act(() => {
+            card.dispatchEvent(new Event('mouseenter'));
+        });
+        wrapper.update();
+        act(() => wrapper.find('img').prop('onError')({}));
+        expect(source()).toBe(`${thumbUrl}&w=480`);
+    } finally {
+        wrapper.unmount();
+        window.matchMedia = media;
+    }
+});
