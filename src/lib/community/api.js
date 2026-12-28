@@ -64,16 +64,16 @@ const request = (path, {raw = false, ...options} = {}) => (raw ?
 
 const logout = () => platformApi.logout();
 
-const uploadXhr = (path, form, onUploadProgress) => platformApi.upload(path, form, onUploadProgress);
+const uploadXhr = (path, form, onUploadProgress, signal) => platformApi.upload(path, form, onUploadProgress, signal);
 
-const uploadWithSessionRefresh = async (path, form, onUploadProgress) => {
+const uploadWithSessionRefresh = async (path, form, onUploadProgress, signal) => {
     try {
-        return await uploadXhr(path, form, onUploadProgress);
+        return await uploadXhr(path, form, onUploadProgress, signal);
     } catch (e) {
         if (e.status !== 401) throw e;
         storeSession(null);
         if (!(await refreshSession())) throw e;
-        return uploadXhr(path, form, onUploadProgress);
+        return uploadXhr(path, form, onUploadProgress, signal);
     }
 };
 

@@ -66,4 +66,16 @@ describe('community upload timeout', () => {
         expect(onProgress).not.toHaveBeenCalled();
         expect(request.abort).not.toHaveBeenCalled();
     });
+
+    test('an upload that is no longer needed is cancelled', async () => {
+        const onProgress = jest.fn();
+        const stop = new AbortController();
+        const upload = uploadXhr('/projects/project-1/upload', new FormData(), onProgress, stop.signal);
+        stop.abort();
+
+        await expect(upload).rejects.toThrow('Upload cancelled');
+        request.upload.onprogress({lengthComputable: true, loaded: 5, total: 10});
+        expect(request.abort).toHaveBeenCalledTimes(1);
+        expect(onProgress).not.toHaveBeenCalled();
+    });
 });
