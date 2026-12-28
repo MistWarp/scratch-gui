@@ -1,3 +1,4 @@
+import {imageUrl} from '../../functions/_share/media.js';
 import {cardPath} from '../../functions/_share/catalog.js';
 
 const SITE_NAME = 'MistWarp';
@@ -23,8 +24,8 @@ const applyPageMeta = ({title, description, image} = {}) => {
         .slice(0, 200);
     const url = `${window.location.origin}${window.location.pathname}`;
     const path = window.location.pathname.replace(/\/+$/, '') || '/';
-    const media = /^\/(posts|spaces|project|p)\//.test(path) && image;
-    const img = new URL(media || cardPath(path), window.location.origin).href;
+    const media = /^\/(posts|spaces|project|p|extensions)\//.test(path) && imageUrl(image);
+    const img = media || new URL(cardPath(path), window.location.origin).href;
     document.title = fullTitle;
     setMeta('name', 'description', desc);
     setMeta('property', 'og:site_name', SITE_NAME);

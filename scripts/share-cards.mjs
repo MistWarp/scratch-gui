@@ -1,3 +1,6 @@
+import React from 'react';
+import ReactDOMServer from 'react-dom/server.js';
+import * as icons from 'lucide-react';
 import {createHash} from 'node:crypto';
 import {load} from 'cheerio';
 import fs from 'node:fs';
@@ -25,35 +28,74 @@ const widths = (font, tracking) => {
 const kit = {
     bold: widths(fonts[0], -0.025),
     body: widths(fonts[1], 0),
-    addresses: {users: 'mistwarp.org/users', p: 'mistwarp.org', project: 'mistwarp.org'},
+    symbols: {},
     labels: {users: 'Creators', project: 'Projects', p: 'Projects'},
     logo: fs.readFileSync('src/community/assets/mistwarp-logo.png', 'base64')
 };
 await initWasm(fs.readFileSync(createRequire(import.meta.url).resolve('@resvg/resvg-wasm/index_bg.wasm')));
+const illustrations = {
+    'home': 'Orbit',
+    'explore': 'Compass',
+    'bounties': 'Coins',
+    'themes': 'Palette',
+    'themes-import': 'PaintBucket',
+    'extensions': 'Puzzle',
+    'posts': 'MessagesSquare',
+    'news': 'Newspaper',
+    'stats': 'ChartColumn',
+    'leaderboard': 'Trophy',
+    'spaces': 'PanelsTopLeft',
+    'compare': 'GitCompareArrows',
+    'roadmap': 'Milestone',
+    'trust': 'ShieldCheck',
+    'support': 'LifeBuoy',
+    'status': 'Activity',
+    'perks': 'Sparkles',
+    'shop': 'ShoppingBag',
+    'search': 'Search',
+    'random': 'Shuffle',
+    'mystuff': 'FolderOpen',
+    'settings': 'Settings',
+    'wallet': 'Wallet',
+    'purchases': 'Receipt',
+    'notifications': 'Bell',
+    'admin': 'Shield',
+    'classroom': 'GraduationCap',
+    'classroom-about': 'Presentation',
+    'classroom-join': 'DoorOpen',
+    'classroom-claim': 'UserRoundCheck',
+    'classroom-school': 'School',
+    'classroom-privacy': 'LockKeyhole',
+    'classroom-terms': 'ScrollText',
+    'classroom-dpa': 'FileCheck',
+    'classroom-subprocessors': 'Network',
+    'roadmap-changes': 'History',
+    'editor': 'MousePointer2',
+    'player': 'Play',
+    'fullscreen': 'Maximize',
+    'embed': 'Code',
+    'addons': 'SlidersHorizontal',
+    'credits': 'Users',
+    'privacy': 'Fingerprint',
+    'package': 'Package',
+    'unpackage': 'PackageOpen',
+    'project': 'GitPullRequest',
+    'users': 'UserRound'
+};
+for (const [key, name] of Object.entries(illustrations)) {
+    kit.symbols[key] = ReactDOMServer.renderToStaticMarkup(React.createElement(icons[name], {
+        size: 210, strokeWidth: 1.5, color: '#d399e5', x: 893, y: 210
+    }));
+}
+kit.symbols.p = kit.symbols.project;
 const write = (key, meta) => {
     kit.labels[key] = meta.title.replace(/ - MistWarp$/, '');
     fs.writeFileSync(path.join(folder, `${key}.png`), draw({...kit, fonts}, key, meta));
 };
 for (const [route, meta] of Object.entries(STATIC_META)) {
-    const headline = {
-        '/': 'MistWarp',
-        '/compare': 'Compare editors',
-        '/stats': 'Community stats'
-    }[route];
-    const description = {
-        '/': 'Create games and animations with Scratch, share your projects and explore what others have made.',
-        '/compare': 'See how MistWarp compares with Scratch and TurboWarp.',
-        '/shop': 'Find backgrounds and overlays for your Rotur profile.'
-    }[route] || meta.description;
-    kit.addresses[fileName(route)] = `mistwarp.org${route === '/' ? '' : route}`;
-    write(fileName(route), {...meta, headline, description});
+    write(fileName(route), {...meta, headline: route === '/compare' ? 'Compare editors' : null});
 }
-for (const [key, [title, description]] of Object.entries(standalone)) {
-    if (['editor', 'player', 'fullscreen', 'credits', 'addons'].includes(key)) {
-        kit.addresses[key] = key === 'editor' ? 'editor.mistwarp.org' : `editor.mistwarp.org/${key}`;
-    }
-    write(key, {title, description});
-}
+for (const [key, [title, description]] of Object.entries(standalone)) write(key, {title, description});
 fs.writeFileSync(path.join(folder, 'art.json'), JSON.stringify(kit));
 
 const addImage = (file, key) => {

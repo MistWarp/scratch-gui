@@ -1,3 +1,4 @@
+import {imageUrl, postImage} from './_share/media.js';
 import {STATIC_META, cardPath, staticPath} from './_share/catalog.js';
 import {
     API_BASE, CARD_HEIGHT, CARD_WIDTH, DEFAULT_IMAGE, FETCH_TIMEOUT_MS, apiJson, cardUrl, escapeAttribute,
@@ -9,7 +10,6 @@ import {needsShell, shellResponse} from './_share/player-shell.js';
 const SCRATCH_THEME_API_BASE = 'https://theme.mistwarp.org/api';
 const ROTUR_API = 'https://api.rotur.dev';
 const POST_ID = /^[A-Za-z0-9_-]{1,64}$/;
-const VIDEO_URL = /\.(?:mp4|webm|mov|m4v|ogv)(?:[?#]|$)/i;
 const STATIC_FILE_PATH = /^\/(?:assets|js|static\/assets)\//;
 const DOCS_PATH = /^\/docs(?:\/|$)/;
 const STATIC_SITE_PATH = /^\/(?:docs|package|unpackage)(?:\/|$)/;
@@ -188,19 +188,25 @@ const vanityPullMeta = async (slug, index) => {
     return pullMeta(data.id, index);
 };
 
+const projectCount = data => (Number.isInteger(data.projectTotal) ? data.projectTotal : (data.projects || []).length);
+
+const profileSummary = (name, count) =>
+    `${name} has shared ${count} project${count === 1 ? '' : 's'} on MistWarp.`;
+
 const orgMeta = async name => {
     const data = await apiJson(`/orgs/${encodeURIComponent(name)}`);
     const org = data && data.org;
     if (!org) return null;
     const username = org.username || name;
     const title = org.displayName || username;
+    const count = !Number.isInteger(data.projectTotal) && data.projects?.length >= 100 ? null : projectCount(data);
     return {
         title: `${title} - MistWarp`,
-        description: flatten(org.bio) ||
-            `${title} has shared ${(data.projects || []).length} projects on MistWarp.`,
+        description: flatten(org.bio) || (count === null ? `Projects from ${title}.` : profileSummary(title, count)),
         avatar: username,
         byline: 'Organization',
-        count: (data.projects || []).length
+        projects: data.projects,
+        count
     };
 };
 
@@ -225,23 +231,13 @@ const userMeta = async (name, suffix) => {
     const base = suffix ? `${username} · ${suffix}` : username;
     return {
         title: `${base} - MistWarp`,
-        description: flatten(profile && profile.bio) ||
-            `${username} has shared ${(data.projects || []).length} projects on MistWarp.`,
+        description: flatten(profile?.bio) || profileSummary(username, projectCount(data)),
         avatar: username,
         byline: profile?.display_name ? `@${username}` : '',
         headline: suffix ? base : profile?.display_name || username,
-        count: (data.projects || []).length
+        projects: data.projects,
+        count: projectCount(data)
     };
-};
-
-const imageUrl = value => {
-    if (typeof value !== 'string' || VIDEO_URL.test(value)) return null;
-    try {
-        const url = new URL(value);
-        return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
-    } catch (e) {
-        return null;
-    }
 };
 
 const spaceMeta = async id => {
@@ -297,14 +293,11 @@ const postMeta = async id => {
         return fallback;
     }
     const author = post.user.slice(0, 40);
-    const attachments = Array.isArray(post.attachments) ? post.attachments : [post.attachment];
-    const madeWith = post.made_with && typeof post.made_with === 'object' ? post.made_with : null;
-    const image = attachments.map(imageUrl).find(Boolean) || (madeWith && imageUrl(madeWith.image));
     return {
         title: `Post by ${author} - MistWarp`,
         description: flatten(typeof post.content === 'string' ? post.content : '') ||
             `A post by ${author} on claw.`,
-        image,
+        image: postImage(post),
         avatar: author
     };
 };
@@ -315,15 +308,16 @@ const themeMeta = async id => {
     if (!theme) {
         return {
             title: 'Theme - MistWarp',
+            image: '/og/themes.png',
+            imageWidth: CARD_WIDTH,
             description: 'View this MistWarp editor theme.'
         };
     }
     const owner = theme.authorName || theme.owner || theme.author || 'Unknown';
     return {
-        palette: theme.palette,
-        colors: theme.colors,
-        headline: theme.name || 'Theme',
-        byline: `by ${owner}`,
+        image: cardPath(`/themes/${encodeURIComponent(id)}`),
+        imageAlt: `MistWarp editor with the ${theme.name || 'community'} theme`,
+        imageWidth: CARD_WIDTH,
         title: `${theme.name || 'Theme'} by ${owner} - MistWarp`,
         description: flatten(theme.description) || `A community-made editor theme for MistWarp.`
     };
@@ -341,6 +335,7 @@ const extensionMeta = async id => {
     return {
         title: `${extension.name} by ${extension.author} - MistWarp`,
         description: flatten(extension.description),
+        image: imageUrl(extension.image),
         headline: extension.name,
         byline: `by ${extension.author}`
     };
@@ -776,7 +771,7 @@ export const onRequest = async context => {
     const completeMeta = {
         ...meta,
         ogTitle: meta.ogTitle || meta.title,
-        image: absoluteImage(meta.image || cardPath(url.pathname), url.origin),
+        image: absoluteImage(meta.image || cardPath(url.pathname.replace(/\/+$/, '') || '/'), url.origin),
         imageAlt: meta.imageAlt || meta.title,
         imageWidth: custom ? null : CARD_WIDTH,
         imageHeight: custom ? null : CARD_HEIGHT,

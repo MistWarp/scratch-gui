@@ -119,7 +119,11 @@ export const STATIC_META = {
     },
     '/classroom/about': {title: 'MistWarp Classroom', description: 'Teach creative coding with blocks.'},
     '/classroom/join': {title: 'Join a class - MistWarp', description: 'Join your MistWarp classroom.', noindex: true},
-    '/classroom/claim': {title: 'Student sign-in - MistWarp', description: 'Access your classroom.', noindex: true},
+    '/classroom/claim': {
+        title: 'Move classroom projects - MistWarp',
+        description: 'Transfer classroom projects to a personal Rotur account.',
+        noindex: true
+    },
     '/classroom/school': {title: 'School - MistWarp', description: 'Manage your school and classes.', noindex: true},
     '/classroom/privacy': {title: 'Classroom privacy - MistWarp', description: 'How MistWarp protects student data.'},
     '/classroom/terms': {title: 'Classroom terms - MistWarp', description: 'Terms for schools and teachers.'},
@@ -143,7 +147,7 @@ export const standalone = {
     docs: ['Documentation', 'Guides and reference for MistWarp.']
 };
 
-export const fileName = path => path.slice(1).replaceAll('/', '-') || 'home';
+export const fileName = path => path.slice(1).replace(/\//g, '-') || 'home';
 
 export const staticPath = path => {
     if (STATIC_META[path]) return path;
@@ -158,11 +162,17 @@ export const staticPath = path => {
     return null;
 };
 
+const livePages = new Set(['/', '/explore', '/stats', '/leaderboard', '/roadmap', '/themes']);
+
 export const cardPath = path => {
+    if (livePages.has(path)) return `/card.png?path=${encodeURIComponent(path)}`;
+    if (/^\/themes\/[^/]+$/.test(path) && path !== '/themes/import') {
+        return `https://theme.mistwarp.org/pictures/${path.slice(8)}/editor.png`;
+    }
     if (/^\/users\/[^/]*(?:~|%7e)/i.test(path)) return '/og/classroom.png';
     const fixed = staticPath(path);
     if (fixed) return `/og/${fileName(fixed)}.png`;
-    if (/^\/(themes|extensions|news|posts|spaces|users|roadmap|bounties|project|p)\//.test(path)) {
+    if (/^\/(extensions|news|posts|spaces|users|roadmap|bounties|project|p)\//.test(path)) {
         return `/card.png?path=${encodeURIComponent(path)}`;
     }
     return '/og/home.png';

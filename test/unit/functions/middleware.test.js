@@ -291,7 +291,7 @@ describe('rewritten pages', () => {
         expect(meta.ogTitle).toBe('Explore - MistWarp');
         expect(meta.description).toBe('Explore community projects shared on MistWarp.');
         expect(meta.ogDescription).toBe(meta.description);
-        expect(meta.ogImage).toBe('https://mistwarp.org/og/explore.png');
+        expect(meta.ogImage).toBe(card('/explore'));
         expect(meta.ogUrl).toBe('https://mistwarp.org/explore');
         expect(meta.twitterCard).toBe('summary_large_image');
         expect(global.fetch).not.toHaveBeenCalled();
@@ -364,7 +364,7 @@ describe('rewritten pages', () => {
         expect(meta.head[0].content).toBe(
             '<meta name="twitter:title" content="MistWarp stats - MistWarp">' +
             '<meta name="twitter:description" content="Public statistics about the MistWarp community.">' +
-            '<meta name="twitter:image" content="https://mistwarp.org/og/stats.png">' +
+            '<meta name="twitter:image" content="https://mistwarp.org/card.png?path=%2Fstats">' +
             '<meta name="twitter:image:alt" content="MistWarp stats - MistWarp">' +
             '<meta property="og:image:alt" content="MistWarp stats - MistWarp">' +
             '<meta property="og:image:width" content="1200">' +
@@ -852,6 +852,11 @@ describe('user pages', () => {
         expect(meta.title).toBe(`Alice · ${suffix} - MistWarp`);
     });
 
+    test('profile totals include projects beyond the first page', async () => {
+        stubApi({[`${API}/users/alice`]: {...alice, projectTotal: 63}});
+        expect((await renderPath('/users/alice')).description).toBe('Alice has shared 63 projects on MistWarp.');
+    });
+
     test('missing user', async () => {
         stubApi({[`${API}/users/ghost`]: {exists: false}});
         const meta = await renderPath('/users/ghost');
@@ -911,7 +916,7 @@ describe('space, org, news and theme pages', () => {
         });
         const meta = await renderPath('/users/studio');
         expect(meta.title).toBe('The Studio - MistWarp');
-        expect(meta.description).toBe('The Studio has shared 1 projects on MistWarp.');
+        expect(meta.description).toBe('The Studio has shared 1 project on MistWarp.');
         expect(meta.ogImage).toBe(card('/users/studio'));
         expect(meta.twitterCard).toBe('summary_large_image');
     });
@@ -998,7 +1003,7 @@ describe('space, org, news and theme pages', () => {
         const meta = await renderPath('/themes/t%201');
         expect(fetchedUrls()).toEqual([`${SCRATCH_THEME}/theme?uuid=t%201`]);
         expect(meta.title).toBe('Dusk by carol - MistWarp');
-        expect(meta.ogImage).toBe(card('/themes/t%201'));
+        expect(meta.ogImage).toBe('https://theme.mistwarp.org/pictures/t%201/editor.png');
         expect(meta.head[0].content).toContain('property="og:image:width" content="1200"');
         expect(meta.description).toBe('A community-made editor theme for MistWarp.');
     });
@@ -1010,7 +1015,7 @@ describe('space, org, news and theme pages', () => {
         const meta = await renderPath('/extensions/clock');
         expect(meta.title).toBe('Clock by ada - MistWarp');
         expect(meta.description).toBe('Tells the time.');
-        expect(meta.ogImage).toBe(card('/extensions/clock'));
+        expect(meta.ogImage).toBe('https://example.com/clock.png');
         expect((await renderPath('/extensions')).title).toBe('Extensions - MistWarp');
     });
 
@@ -1085,7 +1090,7 @@ describe('space, org, news and theme pages', () => {
 
     test.each([
         ['/classroom/join/secret', 'Join a class - MistWarp'],
-        ['/classroom/claim/secret', 'Student sign-in - MistWarp'],
+        ['/classroom/claim/secret', 'Move classroom projects - MistWarp'],
         ['/classroom/secret/students/me', 'Classroom - MistWarp'],
         ['/spaces/1/manage', 'Manage space - MistWarp'],
         ['/mystuff/project/1', 'Manage project - MistWarp']

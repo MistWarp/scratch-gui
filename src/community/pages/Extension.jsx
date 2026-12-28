@@ -51,7 +51,12 @@ const ExtensionPage = () => {
 
     const extension = details && details.extension;
     useEffect(() => {
-        if (extension) setPageMeta({title: extension.name, description: extension.description});
+        if (!extension) return;
+        setPageMeta({
+            title: extension.name,
+            description: extension.description,
+            image: extension.image
+        });
     }, [extension]);
 
     const vote = async () => {
