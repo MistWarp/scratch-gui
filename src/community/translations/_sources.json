@@ -1859,7 +1859,7 @@
     "src/community/pages/ManageSpace.jsx:791",
     "src/community/pages/Notifications.jsx:121",
     "src/community/pages/Org.jsx:200",
-    "src/community/pages/PaidPerks.jsx:239",
+    "src/community/pages/PaidPerks.jsx:276",
     "src/community/pages/Search.jsx:232",
     "src/community/pages/Settings.jsx:78",
     "src/community/pages/Settings.jsx:83",
@@ -1891,7 +1891,7 @@
   ],
   "Start creating": [
     "src/community/components/HomeHero.jsx:135",
-    "src/community/pages/PaidPerks.jsx:131"
+    "src/community/pages/PaidPerks.jsx:153"
   ],
   "Sign in": [
     "src/community/components/HomeHero.jsx:137",
@@ -2102,7 +2102,7 @@
   ],
   "Recommended": [
     "src/community/components/JoinCommunityModal.jsx:55",
-    "src/community/pages/PaidPerks.jsx:214"
+    "src/community/pages/PaidPerks.jsx:237"
   ],
   "settings.language": [
     "src/community/components/LanguagePicker.jsx:10"
@@ -2268,7 +2268,7 @@
     "src/community/pages/ClassroomSchool.jsx:258",
     "src/community/pages/ClassroomStudent.jsx:100",
     "src/community/pages/MyStuff.jsx:230",
-    "src/community/pages/PaidPerks.jsx:239",
+    "src/community/pages/PaidPerks.jsx:276",
     "src/community/pages/admin/QuotaTile.jsx:15",
     "src/community/pages/admin/UserDetailCard.jsx:423"
   ],
@@ -4264,7 +4264,7 @@
   ],
   "Claim daily credits": [
     "src/community/components/ShopBalance.jsx:133",
-    "src/community/pages/PaidPerks.jsx:194",
+    "src/community/pages/PaidPerks.jsx:217",
     "src/community/pages/Wallet.jsx:219"
   ],
   "Pause preview": [
@@ -5917,7 +5917,7 @@
   ],
   "{count} days to undo a deletion": [
     "src/community/components/perks/PerkToys.jsx:160",
-    "src/community/pages/PaidPerks.jsx:222"
+    "src/community/pages/PaidPerks.jsx:256"
   ],
   "See further back": [
     "src/community/components/perks/PerkToys.jsx:172"
@@ -5930,15 +5930,15 @@
   ],
   "All-time analytics history": [
     "src/community/components/perks/PerkToys.jsx:189",
-    "src/community/pages/PaidPerks.jsx:223"
+    "src/community/pages/PaidPerks.jsx:257"
   ],
   "{count} days of analytics history": [
     "src/community/components/perks/PerkToys.jsx:190",
-    "src/community/pages/PaidPerks.jsx:223"
+    "src/community/pages/PaidPerks.jsx:257"
   ],
   "Pick a power level": [
     "src/community/components/perks/PowerPicker.jsx:17",
-    "src/community/pages/PaidPerks.jsx:169"
+    "src/community/pages/PaidPerks.jsx:192"
   ],
   "Confirm": [
     "src/community/components/ui/ConfirmModal.jsx:30"
@@ -8902,129 +8902,138 @@
     "src/community/pages/Org.jsx:334"
   ],
   "{count} people": [
-    "src/community/pages/PaidPerks.jsx:35"
+    "src/community/pages/PaidPerks.jsx:36"
   ],
   "{count} days": [
-    "src/community/pages/PaidPerks.jsx:36",
-    "src/community/pages/PaidPerks.jsx:37"
+    "src/community/pages/PaidPerks.jsx:37",
+    "src/community/pages/PaidPerks.jsx:38"
   ],
   "All time": [
-    "src/community/pages/PaidPerks.jsx:37",
+    "src/community/pages/PaidPerks.jsx:38",
     "src/community/pages/admin/StatsOverview.jsx:442"
   ],
+  "Animated GIF thumbnails": [
+    "src/community/pages/PaidPerks.jsx:40"
+  ],
+  "{count} seconds": [
+    "src/community/pages/PaidPerks.jsx:40"
+  ],
   "Included": [
-    "src/community/pages/PaidPerks.jsx:53"
+    "src/community/pages/PaidPerks.jsx:66"
   ],
   "Not included": [
-    "src/community/pages/PaidPerks.jsx:54"
+    "src/community/pages/PaidPerks.jsx:67"
   ],
   "Benefit": [
-    "src/community/pages/PaidPerks.jsx:64"
+    "src/community/pages/PaidPerks.jsx:77"
   ],
   "Loading membership benefits…": [
-    "src/community/pages/PaidPerks.jsx:108"
+    "src/community/pages/PaidPerks.jsx:124"
   ],
   "Membership benefits are not available right now.": [
-    "src/community/pages/PaidPerks.jsx:123"
+    "src/community/pages/PaidPerks.jsx:145"
   ],
   "Always free": [
-    "src/community/pages/PaidPerks.jsx:126"
+    "src/community/pages/PaidPerks.jsx:148"
   ],
   "{count, plural, one {# credit/month} other {# credits/month}}": [
-    "src/community/pages/PaidPerks.jsx:127"
+    "src/community/pages/PaidPerks.jsx:149"
   ],
   "View {tier} on Rotur": [
-    "src/community/pages/PaidPerks.jsx:134"
+    "src/community/pages/PaidPerks.jsx:156"
   ],
   "Start creating and find your community.": [
-    "src/community/pages/PaidPerks.jsx:139"
+    "src/community/pages/PaidPerks.jsx:162"
   ],
   "{free}, or pay with credits you already have.": [
-    "src/community/pages/PaidPerks.jsx:141"
+    "src/community/pages/PaidPerks.jsx:164"
   ],
   "Free with daily credits": [
-    "src/community/pages/PaidPerks.jsx:141"
+    "src/community/pages/PaidPerks.jsx:164"
   ],
   "Support MistWarp with Rotur credits.": [
-    "src/community/pages/PaidPerks.jsx:142"
+    "src/community/pages/PaidPerks.jsx:165"
   ],
   "Get more insight and make your projects your own.": [
-    "src/community/pages/PaidPerks.jsx:143"
+    "src/community/pages/PaidPerks.jsx:166"
   ],
   "More flexibility for an established creator.": [
-    "src/community/pages/PaidPerks.jsx:144"
+    "src/community/pages/PaidPerks.jsx:167"
   ],
   "Power up your projects": [
-    "src/community/pages/PaidPerks.jsx:153"
+    "src/community/pages/PaidPerks.jsx:176"
   ],
   "Creating on MistWarp is free. A Rotur membership gives you more room and more tools, and helps keep the servers on.": [
-    "src/community/pages/PaidPerks.jsx:154"
+    "src/community/pages/PaidPerks.jsx:177"
   ],
   "Play with the perks": [
-    "src/community/pages/PaidPerks.jsx:168"
-  ],
-  "Get Lite free by showing up": [
-    "src/community/pages/PaidPerks.jsx:181"
-  ],
-  "Claim your free Rotur credit once a day from your wallet. At {daily, plural, one {# credit} other {# credits}} a day, {days, plural, one {# day} other {# days}} of claims pays for a month of Lite, which raises your Rotur storage from {free} to {lite}.": [
-    "src/community/pages/PaidPerks.jsx:183"
-  ],
-  "Lite renews from your credits each month until you cancel. If you have fewer than {count, plural, one {# credit} other {# credits}} when it renews, you go back to Free and can get Lite again once you have enough.": [
     "src/community/pages/PaidPerks.jsx:191"
   ],
-  "Get Lite with credits": [
-    "src/community/pages/PaidPerks.jsx:195"
-  ],
-  "Choose how you support MistWarp": [
+  "Get Lite free by showing up": [
     "src/community/pages/PaidPerks.jsx:204"
   ],
-  "Sign in to view your membership": [
-    "src/community/pages/PaidPerks.jsx:205"
+  "Claim your free Rotur credit once a day from your wallet. At {daily, plural, one {# credit} other {# credits}} a day, {days, plural, one {# day} other {# days}} of claims pays for a month of Lite, which raises your Rotur storage from {free} to {lite}.": [
+    "src/community/pages/PaidPerks.jsx:206"
   ],
-  "Your membership": [
+  "Lite renews from your credits each month until you cancel. If you have fewer than {count, plural, one {# credit} other {# credits}} when it renews, you go back to Free and can get Lite again once you have enough.": [
     "src/community/pages/PaidPerks.jsx:214"
   ],
-  "Create, share, and join the community": [
-    "src/community/pages/PaidPerks.jsx:219"
+  "Get Lite with credits": [
+    "src/community/pages/PaidPerks.jsx:218"
   ],
-  "Up to {count} people in a live collaboration room": [
-    "src/community/pages/PaidPerks.jsx:220"
+  "Choose how you support MistWarp": [
+    "src/community/pages/PaidPerks.jsx:227"
   ],
-  "{size} of Rotur storage": [
-    "src/community/pages/PaidPerks.jsx:221"
+  "Sign in to view your membership": [
+    "src/community/pages/PaidPerks.jsx:228"
   ],
-  "Advanced analytics and CSV exports": [
-    "src/community/pages/PaidPerks.jsx:224"
-  ],
-  "Custom project branding": [
-    "src/community/pages/PaidPerks.jsx:225"
-  ],
-  "Custom project URLs": [
-    "src/community/pages/PaidPerks.jsx:226"
-  ],
-  "Prices are monthly. Rotur shows the billing options and payment terms before you join.": [
-    "src/community/pages/PaidPerks.jsx:233"
-  ],
-  "Compare the details": [
+  "Your membership": [
     "src/community/pages/PaidPerks.jsx:237"
   ],
-  "Creator tools": [
-    "src/community/pages/PaidPerks.jsx:239"
-  ],
-  "Membership comparison": [
+  "Create, share, and join the community": [
     "src/community/pages/PaidPerks.jsx:242"
   ],
-  "Storage covers every project you own, including its assets, version history and anything in the trash. Deleting a project and emptying it from the trash frees its space.": [
-    "src/community/pages/PaidPerks.jsx:247"
-  ],
-  "Help keep MistWarp running": [
-    "src/community/pages/PaidPerks.jsx:252"
-  ],
-  "Keeping projects available has an ongoing cost, including storing older work. Memberships help cover storage, hosting, and the work of maintaining MistWarp. Projects do not expire just because they are old or their creator is inactive.": [
+  "Up to {count} people in a live collaboration room": [
     "src/community/pages/PaidPerks.jsx:254"
   ],
-  "Rotur runs MistWarp, so support goes through your Rotur membership. Use the same Rotur account here to receive your benefits. You do not need a separate MistWarp subscription.": [
+  "{size} of Rotur storage": [
     "src/community/pages/PaidPerks.jsx:255"
+  ],
+  "Advanced analytics and CSV exports": [
+    "src/community/pages/PaidPerks.jsx:258"
+  ],
+  "Animated GIF thumbnails up to {count} seconds": [
+    "src/community/pages/PaidPerks.jsx:259"
+  ],
+  "Custom project branding": [
+    "src/community/pages/PaidPerks.jsx:260"
+  ],
+  "Custom project URLs": [
+    "src/community/pages/PaidPerks.jsx:261"
+  ],
+  "Prices are monthly. Rotur shows the billing options and payment terms before you join.": [
+    "src/community/pages/PaidPerks.jsx:270"
+  ],
+  "Compare the details": [
+    "src/community/pages/PaidPerks.jsx:274"
+  ],
+  "Creator tools": [
+    "src/community/pages/PaidPerks.jsx:276"
+  ],
+  "Membership comparison": [
+    "src/community/pages/PaidPerks.jsx:279"
+  ],
+  "Storage covers every project you own, including its assets, version history and anything in the trash. Deleting a project and emptying it from the trash frees its space.": [
+    "src/community/pages/PaidPerks.jsx:284"
+  ],
+  "Help keep MistWarp running": [
+    "src/community/pages/PaidPerks.jsx:289"
+  ],
+  "Keeping projects available has an ongoing cost, including storing older work. Memberships help cover storage, hosting, and the work of maintaining MistWarp. Projects do not expire just because they are old or their creator is inactive.": [
+    "src/community/pages/PaidPerks.jsx:291"
+  ],
+  "Rotur runs MistWarp, so support goes through your Rotur membership. Use the same Rotur account here to receive your benefits. You do not need a separate MistWarp subscription.": [
+    "src/community/pages/PaidPerks.jsx:292"
   ],
   "Post not found.": [
     "src/community/pages/Post.jsx:47"

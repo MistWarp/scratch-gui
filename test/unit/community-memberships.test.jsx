@@ -58,6 +58,7 @@ const renderPage = async () => {
 };
 
 beforeEach(() => {
+    global.fetch = jest.fn().mockRejectedValue(new Error('Catalog offline'));
     useUser.mockReturnValue({user: null, login: jest.fn()});
     api.perks.mockResolvedValue({plans, current: plans[0], roturMembershipUrl: 'https://rotur.dev/premium'});
 });
@@ -176,5 +177,24 @@ test('the branding toy turns a project name into a custom URL', async () => {
     wrapper.find('BrandingToy input').at(0)
         .simulate('change', {target: {value: 'Cat vs. Moon!'}});
     expect(wrapper.find('BrandingToy code').text()).toBe('mistwarp.org/p/cat-vs-moon');
+    wrapper.unmount();
+});
+
+test('renders shared benefit values and icons on cards and in a new comparison group', async () => {
+    const perk = {
+        id: 'motion',
+        label: 'Motion',
+        values: [false, false, '5 seconds', '15 seconds'],
+        card: 'Motion up to {value}',
+        icon: 'https://rotur.dev/motion.svg'
+    };
+    const groups = [{id: 'new', title: 'Animation', perks: [perk]}];
+    const catalog = {tiers: plans.map(plan => plan.tier), apps: [{id: 'mistwarp', groups}]};
+    global.fetch.mockResolvedValueOnce({ok: true, json: async () => catalog});
+    const wrapper = await renderPage();
+    expect(wrapper.find('table').text()).toContain('Motion5 seconds15 seconds');
+    const cards = wrapper.find('article').filterWhere(node => node.find('h3').length > 0);
+    expect(cards.at(2).text()).toContain('Motion up to 5 seconds');
+    expect(wrapper.find('img[src="https://rotur.dev/motion.svg"]')).toHaveLength(3);
     wrapper.unmount();
 });
