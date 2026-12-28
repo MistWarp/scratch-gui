@@ -753,7 +753,7 @@
     background: #000;
 }
 
-.extension-search {
+.extension-search[type="search"] {
     box-sizing: border-box;
     width: 100%;
     margin-bottom: 12px;
@@ -915,6 +915,10 @@
 .userRow:last-child,
 .flatRow:last-child {
     border-bottom: 0;
+}
+
+.userRow .row-info {
+    overflow-wrap: anywhere;
 }
 
 .userRow:hover .row-title,
