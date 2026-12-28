@@ -1,6 +1,6 @@
 import React from 'react';
 
-jest.mock('editor-msgs', () => ({'es-419': {}}));
+jest.mock('editor-msgs', () => ({'en': {}, 'es-419': {}}));
 
 import {shallowWithIntl} from '../../helpers/intl-helpers.jsx';
 import {SettingsModalComponent} from '../../../src/components/tw-settings-modal/settings-modal.jsx';

@@ -4,8 +4,27 @@ import {loadIntlLocaleData} from './intl-locale-data';
 import {loadPackagerLocale} from '../packager/locales';
 import {laterImport} from './lazy-with-retry.js';
 
-const completeEnglish = laterImport(() => loadEnglishInCode().then(({default: strings}) => {
-    messages.en = Object.assign(messages.en, {...strings, ...messages.en});
+const startupIds = Object.keys(messages.en);
+const blockIds = Object.keys(blockMessages.en);
+
+const incomplete = new Map();
+let ids = startupIds;
+
+const unpackTranslations = (names, texts, english) => {
+    const dictionary = {...english};
+    names.forEach((id, index) => {
+        if (typeof texts[index] === 'string') dictionary[id] = texts[index];
+    });
+    return dictionary;
+};
+
+const completeEnglish = laterImport(() => loadEnglishInCode().then(({default: english}) => {
+    messages.en = Object.assign(messages.en, {...english.messages, ...messages.en});
+    ids = [...startupIds, ...Object.keys(english.messages), ...english.otherIds];
+    for (const [locale, texts] of incomplete) {
+        Object.assign(messages[locale], unpackTranslations(ids, texts, messages.en));
+    }
+    incomplete.clear();
 }));
 
 const loaded = new Set(['en']);
@@ -20,11 +39,10 @@ const loadLocale = locale => {
             loadIntlLocaleData(locale),
             loadPackagerLocale(locale),
             completeEnglish().catch(() => null)
-        ]).then(([module]) => {
-            // Keep untranslated MistWarp strings available without duplicating
-            // the English catalog in every language chunk.
-            messages[locale] = {...messages.en, ...module.default.messages};
-            Object.assign(blockMessages[locale], module.default.blocks);
+        ]).then(([{default: [texts, blocks]}]) => {
+            messages[locale] = unpackTranslations(ids, texts, messages.en);
+            if (ids === startupIds) incomplete.set(locale, texts);
+            Object.assign(blockMessages[locale], unpackTranslations(blockIds, blocks, blockMessages.en));
             loaded.add(locale);
             pending.delete(locale);
         })
