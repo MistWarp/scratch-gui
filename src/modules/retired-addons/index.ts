@@ -22,7 +22,9 @@ export const createRetiredAddonToggle = ({
     enabledByDefault
 }: RetiredAddonToggleOptions): RetiredAddonToggle => {
     const listeners = new Set<ToggleListener>();
+    let sessionValue: boolean | undefined;
     const get = (): boolean => {
+        if (sessionValue !== undefined) return sessionValue;
         const stored = local.readString(key);
         if (stored === 'true' || stored === 'false') return stored === 'true';
         const legacyEnabled = readLegacyAddonSettings()[addonId]?.enabled;
@@ -31,10 +33,11 @@ export const createRetiredAddonToggle = ({
         return legacyEnabled;
     };
     const set = (enabled: boolean): void => {
-        local.writeBoolean(key, enabled);
+        sessionValue = local.writeBoolean(key, enabled) ? undefined : enabled;
         for (const listener of [...listeners]) listener(enabled);
     };
     const followSetting = (): void => {
+        sessionValue = undefined;
         const enabled = get();
         for (const listener of [...listeners]) listener(enabled);
     };
@@ -57,4 +60,10 @@ export interface ListMoves {
 export const listMovesFor = (index: number, length: number): ListMoves => ({
     canMoveToTop: index > 0 && index < length,
     canMoveToBottom: index >= 0 && index < length - 1
+});
+
+export const squarePaintPicker = createRetiredAddonToggle({
+    key: 'mw:2d-color-picker',
+    addonId: '2d-color-picker',
+    enabledByDefault: false
 });

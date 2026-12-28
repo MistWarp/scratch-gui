@@ -108,8 +108,6 @@
   "bitmap-copy/@description": "Le permite copiar una imagen bitmap en el editor de disfraces al portapapeles de su sistema, para que la puedas pegar en otros sitios web o programas.",
   "bitmap-copy/@info-norightclick": "\"Click derecho → copiar\" no está soportado. Debe presionar Ctrl+C cuando la imagen bitmap este seleccionada.",
   "bitmap-copy/@name": "Copiar imágenes bitmap",
-  "2d-color-picker/@description": "Remplaza los deslizadores de saturación y brillo con un selector de color 2D. Presione Shift mientras arrastra el cursor para cambiar los valores en un solo eje.",
-  "2d-color-picker/@name": "Selector de color 2D",
   "paint-skew/@description": "Para doblar un objeto, mantenga presionado Ctrl mientras lo escala desde uno de sus lados. Mantenga Alt mientras dobla un objeto para doblarlo desde su centro.",
   "paint-skew/@info-useCmdOnMac": "En macOS, use la tecla Command en vez de la tecla Ctrl y la tecla Option en vez de la tecla Alt.",
   "paint-skew/@name": "Doblar en editor de disfraces",

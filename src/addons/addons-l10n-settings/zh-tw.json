@@ -79,8 +79,6 @@
   "bitmap-copy/@description": "允許你直接複製繪圖編輯器上的點陣圖，然後貼到其它的網站或是軟體上。",
   "bitmap-copy/@info-norightclick": "不支援「滑鼠右鍵 → 複製」的方式，請使用 Ctrl + C 的快速鍵。",
   "bitmap-copy/@name": "點陣圖像複製功能",
-  "2d-color-picker/@description": "用二維選色器取代編輯器中的彩度與亮度控制桿。在拖曳游標的同時按住 Shift 鍵可以只調整直向或橫向的值。",
-  "2d-color-picker/@name": "二維選色器",
   "better-img-uploads/@description": "在「上傳造型」按鈕的上方添加一個按鈕，可以將上傳的點陣圖自動轉換成向量圖（SVG），以避免丟失質量。",
   "better-img-uploads/@info-notSuitableEdit": "如果你在上傳圖片還需要編輯，請不要使用高清圖片上傳功能。",
   "better-img-uploads/@name": "高清圖片上傳",

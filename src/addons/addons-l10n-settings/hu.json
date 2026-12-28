@@ -100,8 +100,6 @@
   "bitmap-copy/@description": "Engedélyezi, hogy kimásolj a rendszer vágólapjára egy bitmap képet a Scratch szerkesztőjében, amit aztán be tudsz illeszteni más weboldalaknál, vagy alkalmazásoknál.",
   "bitmap-copy/@info-norightclick": "A \"Jobb kattintás → másolás\" nem támogatott. Ctrl+C-t kell nyomjál, miközben ki van jelölve egy bitmap kép.",
   "bitmap-copy/@name": "Bitmap képek másolása",
-  "2d-color-picker/@description": "Kicseréli egy 2D-s színválasztóra a telítettség és fényerő csúszkákat a szereplők szerkesztőjében. Tartsd lenyomva a Shiftet miközben húzod az egérmutatót, hogy csak egy tengely mentén változtassad a színértéket.",
-  "2d-color-picker/@name": "2D-s színválasztó",
   "better-img-uploads/@description": "Hozzáad egy új gombot a \"Jelmez feltöltése\" gomb fölé, ami automatikusan átalakítja a feltöltött bitmap képeket SVG (vektorgrafikus formátum) képekké, így azok nem vesztenek a minőségükből.",
   "better-img-uploads/@info-notSuitableEdit": "Kerüld el a HD feltöltés opciót, ha még módosítani szeretnéd utána a képet.",
   "better-img-uploads/@name": "HD minőségű képek feltöltése",

@@ -107,8 +107,6 @@
   "bitmap-copy/@description": "Ti permette di copiare negli appunti un'immagine bitmap dall'editor di immagini per poterla poi incollare in altri siti o in altre app.",
   "bitmap-copy/@info-norightclick": "\"Clic destro → Copia\" non è supportato. Devi premere Ctrl+C quando l'immagine bitmap è selezionata.",
   "bitmap-copy/@name": "Copia immagini bitmap",
-  "2d-color-picker/@description": "Sostituisce i cursori della saturazione e della luminosità con un selettore colori 2D. Tieni premuto Shift mentre trascini il cursore per cambiare i valori su un solo asse.",
-  "2d-color-picker/@name": "Selettore colori 2D",
   "paint-skew/@description": "Per distorcere un oggetto, tieni premuto il tasto Ctrl mentre lo ridimensioni trasciandone le maniglie sui lati. Per distorcerlo rispetto al centro, tieni premuto Alt mentre lo distorci. ",
   "paint-skew/@info-useCmdOnMac": "Su macOS, usa il tasto Command key invece del tasto Control e il tasto Option invece del tasto Alt.",
   "paint-skew/@name": "Distorsione nell'editor dei costumi",

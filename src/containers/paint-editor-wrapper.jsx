@@ -1,3 +1,4 @@
+import {squarePaintPicker} from '../modules/retired-addons';
 import PropTypes from 'prop-types';
 import React from 'react';
 import bindAll from 'lodash.bindall';
@@ -91,6 +92,7 @@ class PaintEditorWrapper extends React.Component {
         return (
             <PaintEditor
                 {...componentProps}
+                colorPickerPreference={squarePaintPicker}
                 image={this.props.imageFormat === 'svg' ? sanitizeSvgOnce(this.props.imageId, costume) : costume}
                 onUpdateImage={this.handleUpdateImage}
                 onUpdateName={this.handleUpdateName}

@@ -8,7 +8,6 @@ import * as bundledModule8 from "../addons/onion-skinning/_runtime_entry.js";
 import * as bundledModule9 from "../addons/paint-snap/_runtime_entry.js";
 import * as bundledModule10 from "../addons/default-costume-editor-color/_runtime_entry.js";
 import * as bundledModule11 from "../addons/bitmap-copy/_runtime_entry.js";
-import * as bundledModule12 from "../addons/2d-color-picker/_runtime_entry.js";
 import * as bundledModule13 from "../addons/paint-skew/_runtime_entry.js";
 import * as bundledModule14 from "../addons/better-img-uploads/_runtime_entry.js";
 import * as bundledModule16 from "../addons/custom-block-shape/_runtime_entry.js";
@@ -63,7 +62,6 @@ export default {
   "paint-snap": () => Promise.resolve(bundledModule9),
   "default-costume-editor-color": () => Promise.resolve(bundledModule10),
   "bitmap-copy": () => Promise.resolve(bundledModule11),
-  "2d-color-picker": () => Promise.resolve(bundledModule12),
   "paint-skew": () => Promise.resolve(bundledModule13),
   "better-img-uploads": () => Promise.resolve(bundledModule14),
   "custom-block-shape": () => Promise.resolve(bundledModule16),

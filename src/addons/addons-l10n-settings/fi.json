@@ -108,8 +108,6 @@
   "bitmap-copy/@description": "Mahdollistaa asuste-editorin bittikarttakuvien kopioimisen järjestelmän leikepöydälle, jotta ne voidaan liittää muihin sivustoihin tai ohjelmiin.",
   "bitmap-copy/@info-norightclick": "\"Hiiren kakkospainike → kopioi\" -valintaa ei tueta. Sinun tulee käyttää Ctrl+C-näppäinyhdistelmää, kun bittikarttakuva on valittu.",
   "bitmap-copy/@name": "Bittikarttakuvien kopioiminen",
-  "2d-color-picker/@description": "Korvaa asuste-editorin värikylläisyys- ja kirkkaussäätimet 2D-värinvalitsimella. Pidä vaihtonäppäintä painettuna, kun siirrät hiiren kohdistinta muuttaaksesi yhden akselin arvoja.",
-  "2d-color-picker/@name": "2D-värinvalitsin",
   "paint-skew/@description": "Pidä Ctrl-näppäintä painettuna muuttaessasi objektin kokoa sen sivuista, jotta voit vinottaa objektia. Painamalla Alt-näppäintä samalla, kun vinotat objektia, se vinottuu keskeltä.",
   "paint-skew/@info-useCmdOnMac": "Käytä macOS:ssä komentonäppäintä Control-näppäimen sijaan ja optionäppäintä Alt-näppäimen sijaan.",
   "paint-skew/@name": "Vinottaminen asuste-editorissa",

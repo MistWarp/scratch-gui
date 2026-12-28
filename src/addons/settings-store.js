@@ -14,6 +14,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import {squarePaintPicker} from '../modules/retired-addons';
 import {getInsertAfter, setInsertAfter} from '../modules/input-order';
 import addons from './generated/addon-manifests';
 import upstreamMeta from './generated/upstream-meta.json';
@@ -442,6 +443,7 @@ class SettingsStore extends EventTargetShim {
                 settings
             };
         }
+        result.addons[squarePaintPicker.addonId] = {enabled: squarePaintPicker.get(), settings: {}};
         result.addons['reorder-custom-inputs'] = {
             enabled: true,
             settings: {InsertInputsAfter: getInsertAfter()}
@@ -450,6 +452,8 @@ class SettingsStore extends EventTargetShim {
     }
 
     import (data) {
+        const square = data.addons[squarePaintPicker.addonId]?.enabled;
+        if (typeof square === 'boolean') squarePaintPicker.set(square);
         const legacy = data.addons['reorder-custom-inputs'];
         const insertion = legacy?.settings?.InsertInputsAfter;
         if (typeof insertion === 'boolean') setInsertAfter(legacy.enabled !== false && insertion);
