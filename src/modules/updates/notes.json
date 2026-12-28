@@ -1,8 +1,8 @@
 [
+    {"version": "3.91.2", "changes": ["MistWarp is smaller to download. Packaging a project for macOS works the same with much less code."]},
     {"version": "3.91.1", "changes": ["Translations take up half as much space, so MistWarp downloads less."]},
     {"version": "3.91.0", "changes": ["In Costumes, use the layers button beside zoom to see earlier and later costumes while you draw. Adjust colors and opacity with the sliders next to it."]},
     {"version": "3.90.1", "changes": ["My Stuff skips unnecessary requests and shows progress when uploading an SB3 or moving projects to Trash."]},
     {"version": "3.89.0", "changes": ["In Costumes, open Fill or Outline to switch between sliders and a color square. MistWarp remembers your choice."]},
-    {"version": "3.88.1", "changes": ["The editor opens with less to download. Parts of the engine that aren’t needed yet now load in the background."]},
-    {"version": "3.88.0", "changes": ["Right-click a block or the code area to save one stack or all your scripts as a PNG or SVG image."]}
+    {"version": "3.88.1", "changes": ["The editor opens with less to download. Parts of the engine that aren’t needed yet now load in the background."]}
 ]
