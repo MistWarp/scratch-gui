@@ -108,7 +108,13 @@ const ProjectStage = ({
                             communityText('{value1} played', {value1: formatPlaytime(project.myPlaytimeMs, false)}) : communityText('Not played yet')}
                     </span>
                 ) : null}
-                <ThumbnailPicker key={project.id} inputRef={thumbInput} onPick={pickThumbnail} />
+                <ThumbnailPicker
+                    tier={user?.subscription}
+                    ownProject={project.owner?.toLowerCase() === user?.username?.toLowerCase() && Boolean(user?.username)}
+                    key={project.id}
+                    inputRef={thumbInput}
+                    onPick={pickThumbnail}
+                />
             </div>
             {actions}
         </div>

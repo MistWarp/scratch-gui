@@ -18,7 +18,7 @@ import styles from './Manage.module.css';
 
 const FEEDBACK_TAG = 'feedback';
 
-const DetailsTab = ({disabled, form, onChange, onThumbnail, perks, project, thumbnailBusy, thumbnailError}) => {
+const DetailsTab = ({disabled, form, onChange, onThumbnail, perks, project, thumbnailBusy, thumbnailError, viewerName, tier}) => {
     const {text: communityText} = useCommunityText();
     const fileInput = useRef(null);
     const tags = parseTags(form.tagsText);
@@ -68,7 +68,7 @@ const DetailsTab = ({disabled, form, onChange, onThumbnail, perks, project, thum
                         <ProjectThumbnail project={project} fallbackClassName={styles.thumbFallback} />
                     </span>
                     <div className={styles.thumbnailActions}>
-                        <ThumbnailPicker key={project.id} inputRef={fileInput} onPick={onThumbnail} />
+                        <ThumbnailPicker ownProject={project.owner?.toLowerCase() === viewerName?.toLowerCase() && Boolean(viewerName)} tier={tier || perks?.tier} key={project.id} inputRef={fileInput} onPick={onThumbnail} />
                         <Button
                             busy={thumbnailBusy}
                             busyLabel={communityText('Uploading…')}
@@ -181,6 +181,8 @@ DetailsTab.propTypes = {
     perks: PropTypes.object,
     project: PropTypes.object.isRequired,
     thumbnailBusy: PropTypes.bool,
+    viewerName: PropTypes.string,
+    tier: PropTypes.string,
     thumbnailError: PropTypes.string
 };
 

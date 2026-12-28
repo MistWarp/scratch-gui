@@ -409,6 +409,7 @@
     "src/community/components/RoturConsentModal.jsx:70",
     "src/community/components/SocialPost.jsx:360",
     "src/community/components/SocialPost.jsx:580",
+    "src/community/components/ThumbnailPicker.jsx:89",
     "src/community/components/classroom/AssignmentModal.jsx:128",
     "src/community/components/classroom/ClassGroups.jsx:95",
     "src/community/components/classroom/ClassStudents.jsx:78",
@@ -4600,22 +4601,31 @@
     "src/community/components/ThemeCard.jsx:36"
   ],
   "Preview thumbnail": [
-    "src/community/components/ThumbnailPicker.jsx:38"
+    "src/community/components/ThumbnailPicker.jsx:85"
   ],
   "Choose another GIF": [
-    "src/community/components/ThumbnailPicker.jsx:39"
+    "src/community/components/ThumbnailPicker.jsx:98"
   ],
-  "Use thumbnail": [
-    "src/community/components/ThumbnailPicker.jsx:39"
+  "Use first frame": [
+    "src/community/components/ThumbnailPicker.jsx:109"
   ],
   "Choose a valid GIF up to 1 MB and 960 pixels per side.": [
-    "src/community/components/ThumbnailPicker.jsx:47"
+    "src/community/components/ThumbnailPicker.jsx:115"
   ],
   "Thumbnail preview": [
-    "src/community/components/ThumbnailPicker.jsx:51"
+    "src/community/components/ThumbnailPicker.jsx:119"
   ],
   "GIFs can run up to 5 seconds with Plus or 15 seconds with Pro.": [
-    "src/community/components/ThumbnailPicker.jsx:59"
+    "src/community/components/ThumbnailPicker.jsx:127"
+  ],
+  "You can use the first frame for free.": [
+    "src/community/components/ThumbnailPicker.jsx:128"
+  ],
+  "Animate with Plus": [
+    "src/community/components/ThumbnailPicker.jsx:131"
+  ],
+  "Use GIF": [
+    "src/community/components/ThumbnailPicker.jsx:142"
   ],
   "Date unknown": [
     "src/community/components/TransactionHistory.jsx:76"
@@ -8154,7 +8164,7 @@
     "src/community/pages/ManageProject.jsx:235"
   ],
   "Sign in to manage your projects.": [
-    "src/community/pages/ManageProject.jsx:287"
+    "src/community/pages/ManageProject.jsx:289"
   ],
   "Curators": [
     "src/community/pages/ManageSpace.jsx:38",

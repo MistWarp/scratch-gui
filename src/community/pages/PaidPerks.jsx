@@ -152,7 +152,7 @@ const PaidPerks = () => {
     const joinButton = tier => (tier === 'Free' ? (
         <Button as="a" href={editorUrl()} className={styles.join}><Plus size={16} />{communityText('Start creating')}</Button>
     ) : (
-        <Button as="a" href={data.roturMembershipUrl} target="_blank" rel="noopener noreferrer" className={styles.join}>
+        <Button as="a" href="https://rotur.dev/membership?source=mistwarp" target="_blank" rel="noopener noreferrer" className={styles.join}>
             <ExternalLink size={16} />{communityText('View {tier} on Rotur', {tier})}
         </Button>
     ));
@@ -215,7 +215,7 @@ const PaidPerks = () => {
                             </p>
                             <div className={styles.liteActions}>
                                 <Button as={Link} to="/wallet" className={styles.join}><CalendarCheck size={16} />{communityText('Claim daily credits')}</Button>
-                                <Button as="a" href={data.roturMembershipUrl} target="_blank" rel="noopener noreferrer" className={styles.quiet}><ExternalLink size={16} />{communityText('Get Lite with credits')}</Button>
+                                <Button as="a" href="https://rotur.dev/membership?source=mistwarp" target="_blank" rel="noopener noreferrer" className={styles.quiet}><ExternalLink size={16} />{communityText('Get Lite with credits')}</Button>
                             </div>
                         </div>
                         <StampCard days={claimDays} />
