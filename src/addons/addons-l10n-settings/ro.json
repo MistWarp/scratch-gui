@@ -17,8 +17,6 @@
   "mute-project/@description": "Ctrl+Apasă pe steag pentru a activa/dezactiva sunetul proiectului.",
   "clones/@name": "Contor de clone",
   "mouse-pos/@name": "Poziția cursorului",
-  "color-picker/@description": "Adaugă introducerea de culori hex în selectoarele de culoare.",
-  "color-picker/@name": "Selector de culoare hex",
   "remove-sprite-confirm/@description": "Te întreabă dacă ești sigur când ștergi un personaj în interiorul unui proiect.",
   "block-count/@name": "Număr de blocuri",
   "onion-skinning/@name": "Modul Costume suprapuse - Onion skinning",

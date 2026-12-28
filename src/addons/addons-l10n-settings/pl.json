@@ -47,8 +47,6 @@
   "clones/@settings-name-showicononly": "Pokaż tylko ikonę",
   "mouse-pos/@description": "Wyświetla pozycję x/y twojej myszy nad sceną w edytorze.",
   "mouse-pos/@name": "Wyświetlanie pozycji myszy",
-  "color-picker/@description": "Dodaje opcję koloru hex do menu wyboru kolorów.",
-  "color-picker/@name": "Wybieracz koloru hex",
   "remove-sprite-confirm/@description": "Upewnia się, czy na pewno chcesz usunąć duszka w projekcie.",
   "remove-sprite-confirm/@name": "Potwierdzenie usunięcia duszka",
   "block-count/@description": "Pokazuje ilość bloków użytych w edytorze. Wcześniej część dodatku \"Sprite and script count\".",

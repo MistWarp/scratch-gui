@@ -63,8 +63,6 @@
   "clones/@settings-name-showicononly": "Mostrar ícono solamente",
   "mouse-pos/@description": "Muestra la posición x/y del ratón arriba del escenario en el editor.",
   "mouse-pos/@name": "Mostrar posición del ratón",
-  "color-picker/@description": "Agrega una entrada de colores hex a los selectores de color.",
-  "color-picker/@name": "Selector de color hex",
   "remove-sprite-confirm/@description": "Le pregunta si está seguro cuando borre un objecto en un proyecto",
   "remove-sprite-confirm/@info-restoretip": "Consejo: si elimina accidentalmente un objeto, disfraz o sonido, puede deshacerhaciendo click en Editar en la barra de menú y luego en Restaurar.",
   "remove-sprite-confirm/@name": "Confirmación de eliminación de objeto",

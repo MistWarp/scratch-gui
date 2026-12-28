@@ -57,8 +57,6 @@
   "clones/@settings-name-showicononly": "Csak az ikon megjelenítése",
   "mouse-pos/@description": "Megjeleníti az egered x és y helyét a színpad fölött a szerkesztőben.",
   "mouse-pos/@name": "Egér helyének megjelenítése",
-  "color-picker/@description": "Hozzáad egy hexadecimális kódbemenetet a színválasztókhoz.",
-  "color-picker/@name": "Hex szín választó",
   "remove-sprite-confirm/@description": "Megkérdezi egy projekten belüli szereplő törölésénél, hogy biztos vagy-e benne.",
   "remove-sprite-confirm/@name": "Szereplő törlésének megerősítése",
   "block-count/@description": "Megmutatja hány blokk van összesen egy projektben a szerkesztő menü bárjában. Korábban a \"szereplők és kódok száma\" részét képezte.",

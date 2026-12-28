@@ -8,7 +8,6 @@ const addons = [
     'hide-flyout',
     'drag-drop',
     'debugger',
-    'color-picker',
     'remove-sprite-confirm',
     'onion-skinning',
     'paint-snap',

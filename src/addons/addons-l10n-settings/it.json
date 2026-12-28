@@ -62,8 +62,6 @@
   "clones/@settings-name-showicononly": "Mostra solo icona",
   "mouse-pos/@description": "Mostra la posizione x/y del mouse sopra lo stage dell'editor.",
   "mouse-pos/@name": "Visualizzazione posizione del mouse",
-  "color-picker/@description": "Aggiunge la selezione del colore esadecimale alla selezione dei colori.",
-  "color-picker/@name": "Selettore colore esadecimale",
   "remove-sprite-confirm/@description": "Chiede conferma quando cancelli uno sprite di un progetto.",
   "remove-sprite-confirm/@info-restoretip": "Suggerimento: se cancelli accidentalmente uno sprite, un costume o un suono, puoi annullare la cancellazione cliccando il menu Modifica nella barra dei menu e scegliendo Ripristina.",
   "remove-sprite-confirm/@name": "Conferma cancellazione sprite",

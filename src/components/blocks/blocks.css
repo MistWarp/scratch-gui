@@ -310,3 +310,35 @@
     overflow: hidden;
     user-select: none;
 }
+
+.block-color {
+    display: flex;
+    gap: 6px;
+    margin: 8px;
+    width: 150px;
+}
+
+.block-color input {
+    box-sizing: border-box;
+    min-width: 0;
+    height: 32px;
+    border-radius: 6px;
+    border: 1px solid $ui-black-transparent;
+    background: $ui-primary;
+    color: $text-primary;
+}
+
+.block-color input[type="color"] {
+    width: 40px;
+    cursor: pointer;
+}
+
+.block-color input[type="text"] {
+    flex: 1;
+    padding-inline: 8px;
+    font: 14px monospace;
+}
+
+.block-color input[aria-invalid="true"] {
+    outline: 2px solid $status-danger;
+}

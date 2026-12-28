@@ -2096,6 +2096,7 @@
   "mw.backpack.scriptAutoName": "{block} · {count, plural, one {# block} other {# blocks}}",
   "mw.backpack.scriptAutoNameNoBlock": "Script · {count, plural, one {# block} other {# blocks}}",
   "mw.backpack.addToBackpack": "Add to backpack",
+  "color-picker/hex": "Hex color",
   "rename-broadcasts/RENAME_BROADCAST": "Rename message",
   "rename-broadcasts/RENAME_BROADCAST_MODAL_TITLE": "Rename Message",
   "rename-broadcasts/RENAME_BROADCAST_TITLE": "Rename all \"{name}\" messages to:",
