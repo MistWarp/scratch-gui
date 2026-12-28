@@ -264,8 +264,6 @@
   "no-script-bumping/@name": "Wyłącz automatyczne przesuwanie nakładających się skryptów",
   "disable-stage-drag-select/@description": "Blokuje możliwość przesuwania duszków na scenie w edytorze projektu, z wyjątkiem tych, które są ustawione na \"przesuwalne\". Przytrzymać Shift, aby normalnie przesuwać duszki.",
   "disable-stage-drag-select/@name": "Blokada przesuwania duszków w edytorze",
-  "move-to-top-bottom/@info-developer-tools": "Ten dodatek był wcześniej częścią dodatku „narzędzia developerskie”, ale został przeniesiony tutaj.",
-  "move-to-top-bottom/@name": "Przenieś kostium do góry albo do dołu",
   "disable-paste-offset/@description": "Wklej skopiowane kostiumy w jej oryginalnej pozycji, zamiast delikatnie je przesuwać.",
   "disable-paste-offset/@name": "Nie przesuwaj wklejonych obiektów",
   "block-duplicate/@description": "Szybko zduplikuj skrypt, przeciągając go, trzymając klawisz Alt. Możesz także przytrzymać również klawisz Ctrl, aby zduplikować tylko pojedynczy blok zamiast całego stosu dołączonego pod nim.",

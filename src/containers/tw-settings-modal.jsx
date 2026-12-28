@@ -13,6 +13,7 @@ import {getHideOperatorArrows, setHideOperatorArrows} from '../lib/mw-operator-a
 import {getVanillaPalette, setVanillaPalette} from '../lib/mw-vanilla-palette';
 import {getTwoColumnCategories, setTwoColumnCategories} from '../lib/mw-two-column-categories';
 import {getJumpToDefinition, setJumpToDefinition} from '../modules/jump-to-definition';
+import {moveToTopBottomToggle} from '../modules/retired-addons';
 import {
     getDisableCompiler, setDisableCompiler,
     getDisableCloudVariables, setDisableCloudVariables
@@ -39,6 +40,7 @@ class UsernameModal extends React.Component {
             unclipPalette: getAppearanceSetting('unclip-palette'),
             twoColumnCategories: getTwoColumnCategories(),
             jumpToDefinition: getJumpToDefinition(),
+            moveToTopBottom: moveToTopBottomToggle.get(),
             hideBackpack: getAppearanceSetting('hide-backpack')
         };
 
@@ -67,6 +69,7 @@ class UsernameModal extends React.Component {
             'handleUnclipPaletteChange',
             'handleTwoColumnCategoriesChange',
             'handleJumpToDefinitionChange',
+            'handleMoveToTopBottomChange',
             'handleHideBackpackChange',
             'handleTabStyleChange',
             'handleTabLooksChange',
@@ -241,6 +244,11 @@ class UsernameModal extends React.Component {
         setTwoColumnCategories(e.target.checked);
     }
 
+    handleMoveToTopBottomChange (e) {
+        this.setState({moveToTopBottom: e.target.checked});
+        moveToTopBottomToggle.set(e.target.checked);
+    }
+
     handleJumpToDefinitionChange (e) {
         this.setState({jumpToDefinition: e.target.checked});
         setJumpToDefinition(e.target.checked);
@@ -311,6 +319,8 @@ class UsernameModal extends React.Component {
                 twoColumnCategories={this.state.twoColumnCategories}
                 onJumpToDefinitionChange={this.handleJumpToDefinitionChange}
                 jumpToDefinition={this.state.jumpToDefinition}
+                onMoveToTopBottomChange={this.handleMoveToTopBottomChange}
+                moveToTopBottom={this.state.moveToTopBottom}
                 onHideBackpackChange={this.handleHideBackpackChange}
                 hideBackpack={this.state.hideBackpack}
                 onTabStyleChange={this.handleTabStyleChange}

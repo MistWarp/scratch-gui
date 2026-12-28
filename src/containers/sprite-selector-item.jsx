@@ -27,6 +27,8 @@ class SpriteSelectorItem extends React.PureComponent {
             'handleDelete',
             'handleDuplicate',
             'handleExport',
+            'handleMoveToTop',
+            'handleMoveToBottom',
             'handleAddToBackpack',
             'handleRename',
             'handleMouseEnter',
@@ -109,6 +111,14 @@ class SpriteSelectorItem extends React.PureComponent {
         e.stopPropagation();
         this.props.onExportButtonClick(this.props.id);
     }
+    handleMoveToTop (e) {
+        e.stopPropagation();
+        this.props.onMoveToTopButtonClick(this.props.id);
+    }
+    handleMoveToBottom (e) {
+        e.stopPropagation();
+        this.props.onMoveToBottomButtonClick(this.props.id);
+    }
     handleAddToBackpack (e) {
         e.stopPropagation();
         saveToBackpack({dragType: this.props.dragType, payload: this.props.dragPayload});
@@ -144,6 +154,8 @@ class SpriteSelectorItem extends React.PureComponent {
             onDeleteButtonClick,
             onDuplicateButtonClick,
             onExportButtonClick,
+            onMoveToBottomButtonClick,
+            onMoveToTopButtonClick,
             onRenameButtonClick,
             dragPayload,
             receivedBlocks,
@@ -162,6 +174,8 @@ class SpriteSelectorItem extends React.PureComponent {
                 onDuplicateButtonClick={onDuplicateButtonClick ? this.handleDuplicate : null}
                 onAddToBackpackButtonClick={this.canAddToBackpack() ? this.handleAddToBackpack : null}
                 onExportButtonClick={onExportButtonClick ? this.handleExport : null}
+                onMoveToBottomButtonClick={onMoveToBottomButtonClick ? this.handleMoveToBottom : null}
+                onMoveToTopButtonClick={onMoveToTopButtonClick ? this.handleMoveToTop : null}
                 onRenameButtonClick={onRenameButtonClick ? this.handleRename : null}
                 onMouseDown={this.handleMouseDown}
                 onMouseEnter={this.handleMouseEnter}
@@ -197,6 +211,8 @@ SpriteSelectorItem.propTypes = {
     onDrag: PropTypes.func.isRequired,
     onDuplicateButtonClick: PropTypes.func,
     onExportButtonClick: PropTypes.func,
+    onMoveToBottomButtonClick: PropTypes.func,
+    onMoveToTopButtonClick: PropTypes.func,
     receivedBlocks: PropTypes.bool.isRequired,
     selected: PropTypes.bool,
     vm: PropTypes.instanceOf(VM)
