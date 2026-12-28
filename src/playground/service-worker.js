@@ -1,6 +1,7 @@
 // Enhanced service worker for improved caching and performance
 const CACHE_NAME = 'mistwarp-cache-v2';
-const RUNTIME_CACHE = 'mistwarp-runtime-v2';
+const RUNTIME_CACHE = 'mistwarp-runtime-v3';
+const LEGACY_CACHE = 'mistwarp-runtime-v2';
 
 // Assets to cache immediately
 const PRECACHE_URLS = [
@@ -32,18 +33,24 @@ const isExtensionData = url =>
     (/\/extensions(?:\/[^/]+)?\/?$/.test(url.pathname) &&
         (url.origin !== self.location.origin || /\/(?:api|v1)\//.test(url.pathname)));
 
-const clearExtensionData = async () => {
-    const cache = await caches.open(RUNTIME_CACHE);
-    const requests = await cache.keys();
-    await Promise.all(requests.filter(request => isExtensionData(new URL(request.url)))
-        .map(request => cache.delete(request)));
+const migratePages = async () => {
+    const old = await caches.open(LEGACY_CACHE);
+    const current = await caches.open(RUNTIME_CACHE);
+    for (const request of await old.keys()) {
+        if (new URL(request.url).origin !== self.location.origin || request.headers.has('Authorization')) continue;
+        const response = await old.match(request);
+        if (response?.headers.get('Content-Type')?.startsWith('text/html')) {
+            await current.put(request, response);
+        }
+    }
 };
 
 // Activate event - clean old caches
 self.addEventListener('activate', event => {
     event.waitUntil(
         caches.keys().then(cacheNames => Promise.all(
-            cacheNames.map(cacheName => {
+            cacheNames.map(async cacheName => {
+                if (cacheName === LEGACY_CACHE) await migratePages().catch(() => {});
                 if (cacheName.startsWith('mistwarp-') && ![CACHE_NAME, RUNTIME_CACHE].includes(cacheName)) {
                     console.log('Deleting old cache:', cacheName);
                     return caches.delete(cacheName);
@@ -51,7 +58,6 @@ self.addEventListener('activate', event => {
                 return null;
             })
         ))
-            .then(clearExtensionData)
             .then(() => self.clients.claim())
     );
 });
@@ -78,22 +84,29 @@ const cacheFirst = async request => {
 };
 
 // Network first strategy - good for dynamic content
-const networkFirst = async request => {
+const networkFirst = async (request, key = request) => {
     const cache = await caches.open(RUNTIME_CACHE);
-    
+    let response;
     try {
-        const response = await fetch(request);
-        if (response.status === 200) {
-            cache.put(request, response.clone());
-        }
-        return response;
+        response = await fetch(request);
     } catch (error) {
-        const cached = await cache.match(request);
-        if (cached) {
-            return cached;
-        }
+        const cached = await cache.match(key);
+        if (cached) return cached;
         throw error;
     }
+    if (response.status === 200 && !response.headers?.get('Cache-Control')?.includes('no-store')) {
+        await cache.put(key, response.clone()).catch(() => {});
+    } else if (response.status < 500) {
+        await cache.delete(key).catch(() => {});
+    }
+    return response;
+};
+
+const sessionProject = async request => {
+    const input = new TextEncoder().encode(JSON.stringify([request.url, request.headers.get('Authorization')]));
+    const digest = await crypto.subtle.digest('SHA-256', input);
+    const key = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+    return networkFirst(request, `${self.location.origin}/.offline-project/${key}`);
 };
 
 // Stale while revalidate - good for frequently updated content
@@ -122,7 +135,13 @@ self.addEventListener('fetch', event => {
 
     // Skip non-GET requests
     if (request.method !== 'GET') return;
-    if (isExtensionData(url)) return;
+    if (isExtensionData(url) || url.pathname.startsWith('/.offline-project/')) return;
+    if (request.headers?.has('Authorization')) {
+        if (/\/(?:v1|api)\/projects\/[^/]+\/editor$/.test(url.pathname)) {
+            event.respondWith(sessionProject(request));
+        }
+        return;
+    }
 
     // Skip Chrome extension requests
     if (url.protocol === 'chrome-extension:') return;
