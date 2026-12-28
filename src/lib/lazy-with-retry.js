@@ -43,7 +43,7 @@ export const laterImport = load => {
 
 const ASK_AGAIN_AFTER_MS = 5000;
 
-export const laterPart = (load, pick = module => module.default) => {
+export const onDemandPart = (load, pick = module => module.default) => {
     let part = null;
     let reading = null;
     const read = () => {
@@ -61,6 +61,11 @@ export const laterPart = (load, pick = module => module.default) => {
         }
         return reading;
     };
+    return read;
+};
+
+export const laterPart = (load, pick) => {
+    const read = onDemandPart(load, pick);
     later.push(async () => {
         try {
             return await read();

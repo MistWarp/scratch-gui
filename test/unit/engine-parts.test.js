@@ -1,6 +1,6 @@
 import {afterEach, expect, jest, test} from '@jest/globals';
 import {markOpened} from '../../src/lib/after-opening.js';
-import {laterPart} from '../../src/lib/lazy-with-retry.js';
+import {laterPart, preloadLater} from '../../src/lib/lazy-with-retry.js';
 import {compile, internals} from '../../src/lib/engine-parts/compiler.js';
 import {extensions, sb1, sb2, validateProject} from '../../src/lib/engine-parts/index.js';
 import {prepareToOpenProject} from '../../src/lib/engine-parts/prepare.js';
@@ -40,10 +40,16 @@ test('everyone who asks while a part loads shares one download', async () => {
     expect(load).toHaveBeenCalledTimes(1);
 });
 
-test('the editor offers every built in extension of the engine', async () => {
+test('idle preloading leaves every built-in extension until its first request', async () => {
     expect(Object.keys(extensions).sort()).toEqual(Object.keys(engineParts.extensions).sort());
+    await preloadLater();
+    expect(validateProject()).toBe(engineParts.validateProject());
     for (const [id, load] of Object.entries(extensions)) {
-        expect([id, await load() === engineParts.extensions[id]()]).toEqual([id, true]);
+        const first = load();
+        expect(first).toBeInstanceOf(Promise);
+        expect(load()).toBe(first);
+        expect(await first).toBe(engineParts.extensions[id]());
+        expect(load()).toBe(engineParts.extensions[id]());
     }
 });
 

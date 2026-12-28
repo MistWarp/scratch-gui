@@ -1,23 +1,23 @@
-import {laterPart} from '../lazy-with-retry.js';
+import {laterPart, onDemandPart} from '../lazy-with-retry.js';
 
 const rotur = () => import('scratch-vm/src/extensions/rotur/index');
 const games = () => import('scratch-vm/src/extensions/mistwarp_games/index');
-const from = (load, name) => laterPart(load, module => module.default[name]);
+const from = (load, name) => onDemandPart(load, module => module.default[name]);
 
 const extensions = {
-    coreExample: laterPart(() => import('scratch-vm/src/blocks/scratch3_core_example')),
-    pen: laterPart(() => import('scratch-vm/src/extensions/scratch3_pen/index')),
-    wedo2: laterPart(() => import('scratch-vm/src/extensions/scratch3_wedo2/index')),
-    music: laterPart(() => import('scratch-vm/src/extensions/scratch3_music/index')),
-    microbit: laterPart(() => import('scratch-vm/src/extensions/scratch3_microbit/index')),
-    text2speech: laterPart(() => import('scratch-vm/src/extensions/scratch3_text2speech/index')),
-    translate: laterPart(() => import('scratch-vm/src/extensions/scratch3_translate/index')),
-    videoSensing: laterPart(() => import('scratch-vm/src/extensions/scratch3_video_sensing/index')),
-    ev3: laterPart(() => import('scratch-vm/src/extensions/scratch3_ev3/index')),
-    makeymakey: laterPart(() => import('scratch-vm/src/extensions/scratch3_makeymakey/index')),
-    boost: laterPart(() => import('scratch-vm/src/extensions/scratch3_boost/index')),
-    gdxfor: laterPart(() => import('scratch-vm/src/extensions/scratch3_gdx_for/index')),
-    patching: laterPart(() => import('scratch-vm/src/extensions/mistwarp_patching/index')),
+    coreExample: onDemandPart(() => import('scratch-vm/src/blocks/scratch3_core_example')),
+    pen: onDemandPart(() => import('scratch-vm/src/extensions/scratch3_pen/index')),
+    wedo2: onDemandPart(() => import('scratch-vm/src/extensions/scratch3_wedo2/index')),
+    music: onDemandPart(() => import('scratch-vm/src/extensions/scratch3_music/index')),
+    microbit: onDemandPart(() => import('scratch-vm/src/extensions/scratch3_microbit/index')),
+    text2speech: onDemandPart(() => import('scratch-vm/src/extensions/scratch3_text2speech/index')),
+    translate: onDemandPart(() => import('scratch-vm/src/extensions/scratch3_translate/index')),
+    videoSensing: onDemandPart(() => import('scratch-vm/src/extensions/scratch3_video_sensing/index')),
+    ev3: onDemandPart(() => import('scratch-vm/src/extensions/scratch3_ev3/index')),
+    makeymakey: onDemandPart(() => import('scratch-vm/src/extensions/scratch3_makeymakey/index')),
+    boost: onDemandPart(() => import('scratch-vm/src/extensions/scratch3_boost/index')),
+    gdxfor: onDemandPart(() => import('scratch-vm/src/extensions/scratch3_gdx_for/index')),
+    patching: onDemandPart(() => import('scratch-vm/src/extensions/mistwarp_patching/index')),
     rotur: from(rotur, 'RoturAccount'),
     roturEconomy: from(rotur, 'RoturEconomy'),
     roturKeys: from(rotur, 'RoturKeys'),
@@ -31,7 +31,7 @@ const extensions = {
     mistwarpData: from(games, 'MistWarpData'),
     mistwarpMarketplace: from(games, 'MistWarpMarketplace'),
     mistwarpInventory: from(games, 'MistWarpInventory'),
-    tw: laterPart(() => import('scratch-vm/src/extensions/tw/index'))
+    tw: onDemandPart(() => import('scratch-vm/src/extensions/tw/index'))
 };
 
 const validateProject = laterPart(() => import('scratch-vm/src/serialization/validate-project'));
