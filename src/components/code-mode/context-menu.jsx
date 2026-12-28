@@ -102,7 +102,7 @@ const ContextMenu = ({items, onClose, x, y}) => {
 ContextMenu.propTypes = {
     items: PropTypes.arrayOf(PropTypes.shape({
         disabled: PropTypes.bool,
-        hint: PropTypes.string,
+        hint: PropTypes.node,
         icon: PropTypes.elementType,
         image: PropTypes.string,
         label: PropTypes.string,

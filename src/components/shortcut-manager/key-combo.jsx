@@ -4,33 +4,34 @@ import classNames from 'classnames';
 
 import {parseKeyCombo} from '../../lib/shortcuts/registry.js';
 
+import {KeyIcon} from './key-icon.jsx';
 import styles from './shortcut-manager.css';
 
 const isMac = typeof navigator !== 'undefined' &&
     navigator.platform.toUpperCase().includes('MAC');
 
 const SPECIAL_KEY_LABELS = {
-    enter: isMac ? '↩' : 'Enter',
+    enter: 'Enter',
     space: 'Space',
     escape: 'Esc',
     esc: 'Esc',
-    backspace: isMac ? '⌫' : 'Backspace',
-    delete: isMac ? '⌦' : 'Delete',
-    del: isMac ? '⌦' : 'Delete',
+    backspace: 'Backspace',
+    delete: 'Delete',
+    del: 'Delete',
     insert: 'Ins',
-    tab: isMac ? '⇥' : 'Tab',
+    tab: 'Tab',
     home: 'Home',
     end: 'End',
     pageup: 'Page Up',
     pagedown: 'Page Down',
-    arrowup: '↑',
-    arrowdown: '↓',
-    arrowleft: '←',
-    arrowright: '→',
-    up: '↑',
-    down: '↓',
-    left: '←',
-    right: '→'
+    arrowup: 'ArrowUp',
+    arrowdown: 'ArrowDown',
+    arrowleft: 'ArrowLeft',
+    arrowright: 'ArrowRight',
+    up: 'ArrowUp',
+    down: 'ArrowDown',
+    left: 'ArrowLeft',
+    right: 'ArrowRight'
 };
 
 const formatBaseKey = key => {
@@ -113,9 +114,9 @@ const getKeyParts = keyCombo => {
     const parts = [];
 
     if (isMac) {
-        if (alt) parts.push({label: '⌥', modifier: true});
-        if (shift) parts.push({label: '⇧', modifier: true});
-        if (ctrl) parts.push({label: '⌘', modifier: true});
+        if (alt) parts.push({label: 'Option', modifier: true});
+        if (shift) parts.push({label: 'Shift', modifier: true});
+        if (ctrl) parts.push({label: 'Command', modifier: true});
     } else {
         if (ctrl) parts.push({label: 'Ctrl', modifier: true});
         if (alt) parts.push({label: 'Alt', modifier: true});
@@ -145,7 +146,8 @@ const KeyCombo = ({keyCombo}) => {
                         [styles.modifier]: part.modifier
                     })}
                 >
-                    {part.label}
+                    {(isMac && part.label !== 'Space') || part.label.startsWith('Arrow') ?
+                        <KeyIcon name={part.label} /> : part.label}
                 </kbd>
             ))}
         </span>

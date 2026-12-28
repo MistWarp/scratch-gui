@@ -143,6 +143,15 @@
     flex-shrink: 0;
 }
 
+.breadcrumb {
+    vertical-align: middle;
+    margin-inline: 0.125rem;
+}
+
+[dir="rtl"] .breadcrumb {
+    transform: scaleX(-1);
+}
+
 .label {
     flex: 1;
     min-width: 0;

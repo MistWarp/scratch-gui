@@ -1631,6 +1631,7 @@ class SettingsModalComponent extends React.Component {
                                     key={result.id}
                                     icon={result.icon}
                                     label={result.label}
+                                    breadcrumb={!result.id.startsWith('addon:')}
                                     description={result.match}
                                     selected={currentView === (result.id === 'menuBar' ? 'theme' : result.id)}
                                     onClick={this.getSearchResultHandler(result.id)}

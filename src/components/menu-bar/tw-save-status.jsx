@@ -238,7 +238,7 @@ const formatSavedTime = (intl, status, savedAt, now) => {
     return intl.formatMessage(at, {time: intl.formatTime(savedAt, {hour: 'numeric', minute: '2-digit'})});
 };
 
-const formatShortcut = key => (isMac ? key.replace(/Ctrl/g, '⌘') : key);
+const formatShortcut = key => (isMac ? key.replace(/Ctrl/g, 'Command') : key);
 
 const TWSaveStatus = ({
     alertsList,

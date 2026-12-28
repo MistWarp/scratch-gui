@@ -2,6 +2,8 @@ import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Gamepad2, Keyboard} from 'lucide-react';
+import {injectIntl, intlShape} from 'react-intl';
+import {arrows, KeyIcon} from '../shortcut-manager/key-icon.jsx';
 import VM from 'scratch-vm';
 
 import Box from '../box/box.jsx';
@@ -10,22 +12,25 @@ import {dispatchMobileKeyboardEvent, getMobileGamepadKeys} from '../../lib/mobil
 import styles from './mobile-stage-controls.css';
 
 const KEY_LABELS = {
-    'ArrowLeft': '←',
-    'ArrowUp': '↑',
-    'ArrowDown': '↓',
-    'ArrowRight': '→',
     'Enter': 'Enter',
     ' ': 'Space'
 };
 
-const friendlyKey = key => KEY_LABELS[key] || key.toUpperCase();
 const normalizeNativeKey = key => {
     if (key === 'Spacebar') return ' ';
     if (!key || key === 'Dead' || key === 'Process' || key === 'Unidentified') return '';
     return key.length === 1 ? key.toLowerCase() : key;
 };
 
-const MobileStageControls = ({vm}) => {
+const MobileStageControls = ({intl, vm}) => {
+    const friendlyKey = useCallback(key => (arrows[key] ? intl.formatMessage(arrows[key]) :
+        KEY_LABELS[key] || key.toUpperCase()), [intl]);
+    const keyFace = useCallback(key => (arrows[key] ? (
+        <KeyIcon
+            name={key}
+            size={20}
+        />
+    ) : friendlyKey(key)), [friendlyKey]);
     const [mode, setMode] = useState('gamepad');
     const heldKeys = useRef(new Set());
     const nativeInput = useRef(null);
@@ -132,9 +137,9 @@ const MobileStageControls = ({vm}) => {
             onPointerCancel={handleKeyUp}
             onLostPointerCapture={handleKeyUp}
         >
-            {friendlyKey(key)}
+            {keyFace(key)}
         </button>
-    ), [handleKeyDown, handleKeyUp, preventContextMenu]);
+    ), [friendlyKey, handleKeyDown, handleKeyUp, keyFace, preventContextMenu]);
 
     return (
         <Box className={styles.wrapper}>
@@ -191,7 +196,7 @@ const MobileStageControls = ({vm}) => {
                                 onLostPointerCapture={handleKeyUp}
                             >
                                 <strong>{String.fromCharCode(65 + index)}</strong>
-                                <small>{friendlyKey(key)}</small>
+                                <small>{keyFace(key)}</small>
                             </button>
                         ))}
                     </Box>
@@ -238,7 +243,8 @@ const MobileStageControls = ({vm}) => {
 };
 
 MobileStageControls.propTypes = {
+    intl: intlShape.isRequired,
     vm: PropTypes.instanceOf(VM).isRequired
 };
 
-export default MobileStageControls;
+export default injectIntl(MobileStageControls);

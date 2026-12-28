@@ -26,7 +26,7 @@ const bookmarkMessages = defineMessages({
 });
 
 // Ctrl+Alt is Control+Option on macOS, not Command+Option.
-const bookmarkShortcutHint = key => (isMac ? `⌃⌥${key}` : `Ctrl+Alt+${key}`);
+const bookmarkShortcutHint = key => (isMac ? `Control+Option+${key}` : `Ctrl+Alt+${key}`);
 
 class WorkspaceBookmarkItem extends React.Component {
     constructor (props) {

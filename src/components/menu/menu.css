@@ -86,6 +86,12 @@
     letter-spacing: -0.5px;
 }
 
+.menu-item .shortcut :global(svg.lucide) {
+    width: 14px;
+    margin: 0;
+    color: inherit;
+}
+
 .menu-item:hover .shortcut {
     opacity: 0.8;
 }

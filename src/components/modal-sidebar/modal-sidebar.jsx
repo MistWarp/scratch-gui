@@ -1,7 +1,7 @@
 import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React from 'react';
-import {ChevronDown} from 'lucide-react';
+import {ChevronDown, ChevronRight} from 'lucide-react';
 
 import styles from './modal-sidebar.css';
 
@@ -59,8 +59,26 @@ ModalSidebar.propTypes = {
     width: PropTypes.oneOf(['default', 'wide', 'narrow'])
 };
 
+const sidebarLabel = (label, breadcrumb) => {
+    if (!breadcrumb || typeof label !== 'string') return label;
+    const parts = label.split(/\s*[›»→]\s*/u);
+    if (parts.length !== 2) return label;
+    return (
+        <span>
+            {parts[0]}
+            <ChevronRight
+                aria-hidden="true"
+                className={styles.breadcrumb}
+                size={14}
+            />
+            {parts[1]}
+        </span>
+    );
+};
+
 const ModalSidebarItem = ({
     badge,
+    breadcrumb,
     count,
     description,
     icon: Icon,
@@ -74,6 +92,7 @@ const ModalSidebarItem = ({
     <button
         className={classNames(styles.item, {[styles.itemSelected]: selected})}
         aria-current={selected ? 'page' : null}
+        aria-label={breadcrumb ? (description ? `${description} ${label}` : label) : null}
         onClick={onClick}
         title={title || (description ? `${description} · ${label}` : label)}
         type="button"
@@ -88,9 +107,9 @@ const ModalSidebarItem = ({
         {description ? (
             <span className={styles.result}>
                 {description}
-                <small>{label}</small>
+                <small>{sidebarLabel(label, breadcrumb)}</small>
             </span>
-        ) : <span className={styles.label}>{label}</span>}
+        ) : <span className={styles.label}>{sidebarLabel(label, breadcrumb)}</span>}
         {typeof count === 'number' && (
             <span className={styles.count}>{count}</span>
         )}
@@ -101,6 +120,7 @@ const ModalSidebarItem = ({
 );
 
 ModalSidebarItem.propTypes = {
+    breadcrumb: PropTypes.bool,
     badge: PropTypes.number,
     description: PropTypes.string,
     count: PropTypes.number,

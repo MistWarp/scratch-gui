@@ -1,5 +1,6 @@
 import classNames from 'classnames';
 import PropTypes from 'prop-types';
+import {ChevronRight} from 'lucide-react';
 import React from 'react';
 import {FormattedMessage} from 'react-intl';
 
@@ -107,6 +108,10 @@ const ThemeAccentPanel = ({theme, onChangeTheme}) => {
                 open={ACCENT_GROUPS.slice(1).some(group => group.accents.includes(theme.accent))}
             >
                 <summary>
+                    <ChevronRight
+                        size={16}
+                        aria-hidden="true"
+                    />
                     <FormattedMessage
                         id="mw.theme.moreColors"
                         defaultMessage="More colors and gradients"

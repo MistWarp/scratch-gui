@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types';
 import React from 'react';
-import {defineMessages, injectIntl, intlShape} from 'react-intl';
+import {ArrowUpLeft, ArrowUpRight} from 'lucide-react';
+import {defineMessages, FormattedMessage, injectIntl, intlShape} from 'react-intl';
 import Box from '../box/box.jsx';
 import Meter from '../meter/meter.jsx';
 import Waveform from '../waveform/waveform.jsx';
@@ -31,6 +32,21 @@ const messages = defineMessages({
     }
 });
 
+const PermissionArrow = ({isRtl}) => {
+    const Icon = isRtl ? ArrowUpRight : ArrowUpLeft;
+    return (
+        <Icon
+            size="1em"
+            aria-hidden="true"
+            style={{marginInlineEnd: '0.25em', verticalAlign: 'middle'}}
+        />
+    );
+};
+
+PermissionArrow.propTypes = {
+    isRtl: PropTypes.bool
+};
+
 const RecordingStep = props => (
     <Box>
         <Box className={styles.visualizationContainer}>
@@ -51,11 +67,12 @@ const RecordingStep = props => (
                     />
                 ) : (
                     <span className={styles.helpText}>
-                        {props.listening ? props.intl.formatMessage(messages.beginRecord) :
-                            props.intl.formatMessage(messages.permission,
-                                {arrow: props.isRtl ? '↗️ \u00A0' : '↖️ \u00A0'}
-                            )
-                        }
+                        {props.listening ? props.intl.formatMessage(messages.beginRecord) : (
+                            <FormattedMessage
+                                {...messages.permission}
+                                values={{arrow: <PermissionArrow isRtl={props.isRtl} />}}
+                            />
+                        )}
                     </span>
                 )}
             </Box>

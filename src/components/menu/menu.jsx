@@ -1,5 +1,6 @@
 import classNames from 'classnames';
 import PropTypes from 'prop-types';
+import {ShortcutHint} from '../shortcut-manager/key-icon.jsx';
 import React from 'react';
 import {ArrowLeft} from 'lucide-react';
 
@@ -136,7 +137,7 @@ const MenuItem = ({
             title={title}
         >
             {children}
-            {shortcut && <span className={styles.shortcut}>{shortcut}</span>}
+            {shortcut && <span className={styles.shortcut}><ShortcutHint shortcut={shortcut} /></span>}
             {subtitle && <span className={styles.subtitle}>{subtitle}</span>}
         </li>
     );
