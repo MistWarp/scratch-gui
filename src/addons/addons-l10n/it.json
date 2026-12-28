@@ -251,5 +251,8 @@
     "swap-local-global/edit-variable-option": "Rinomina o modifica una variabile",
     "swap-local-global/to-global": "Converti in \"Per tutti gli sprite\"",
     "swap-local-global/to-local": "Converti in \"Solo per questo sprite\"",
-    "mw.inputOrder.insertAfter": "Inserisci i nuovi argomenti dopo l'argomento selezionato"
+    "mw.inputOrder.insertAfter": "Inserisci i nuovi argomenti dopo l'argomento selezionato",
+    "onion-skinning/afterTint": "Tinta del costume seguente",
+    "onion-skinning/beforeTint": "Tinta del costume precedente",
+    "onion-skinning/default": "Attiva per impostazione predefinita"
 }

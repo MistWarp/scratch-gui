@@ -6,7 +6,6 @@ import _block_palette_icons from "../addons/block-palette-icons/_manifest_entry.
 import _hide_flyout from "../addons/hide-flyout/_manifest_entry.js";
 import _drag_drop from "../addons/drag-drop/_manifest_entry.js";
 import _remove_sprite_confirm from "../addons/remove-sprite-confirm/_manifest_entry.js";
-import _onion_skinning from "../addons/onion-skinning/_manifest_entry.js";
 import _paint_snap from "../addons/paint-snap/_manifest_entry.js";
 import _default_costume_editor_color from "../addons/default-costume-editor-color/_manifest_entry.js";
 import _bitmap_copy from "../addons/bitmap-copy/_manifest_entry.js";
@@ -58,7 +57,6 @@ export default {
   "hide-flyout": _hide_flyout,
   "drag-drop": _drag_drop,
   "remove-sprite-confirm": _remove_sprite_confirm,
-  "onion-skinning": _onion_skinning,
   "paint-snap": _paint_snap,
   "default-costume-editor-color": _default_costume_editor_color,
   "bitmap-copy": _bitmap_copy,

@@ -14,7 +14,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import {isPaintEditorActive} from '../lib/editor-visibility.js';
+import {getPaper} from '../modules/paint-host';
 import IntlMessageFormat from 'intl-messageformat';
 import SettingsStore from './settings-store-singleton';
 import dataURLToBlob from '../lib/utils/data-uri-to-blob';
@@ -183,31 +183,7 @@ class Tab extends EventTargetShim {
             },
             getBlockly: () => whenScratchBlocks(),
             getWorkspace: () => getActiveWorkspace(),
-            getPaper: async () => {
-                const modeSelector = await this.waitForElement("[class*='paint-editor_mode-selector']", {
-                    reduxCondition: state => isPaintEditorActive(state) && !state.scratchGui.mode.isPlayerOnly
-                });
-                const reactInternalKey = Object.keys(modeSelector)
-                    .find(key => key.startsWith('__reactInternalInstance$'));
-                const pending = [modeSelector[reactInternalKey].child];
-                let tool;
-                while (pending.length && !tool) {
-                    const fiber = pending.pop();
-                    if (!fiber) continue;
-                    const instance = fiber.stateNode;
-                    if (instance && instance.tool) {
-                        tool = instance.tool;
-                    } else if (instance && instance.blob && instance.blob.tool) {
-                        tool = instance.blob.tool;
-                    }
-                    pending.push(fiber.sibling, fiber.child);
-                }
-                if (tool) {
-                    const paperScope = tool._scope;
-                    return paperScope;
-                }
-                throw new Error('cannot find paper :(');
-            },
+            getPaper,
             getInternalKey
         };
     }

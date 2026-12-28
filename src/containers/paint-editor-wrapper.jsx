@@ -1,3 +1,4 @@
+import {attachPaper, getOnion, setOnion, subscribeOnion} from '../modules/paint-host';
 import {squarePaintPicker} from '../modules/retired-addons';
 import PropTypes from 'prop-types';
 import React from 'react';
@@ -32,15 +33,37 @@ class PaintEditorWrapper extends React.Component {
             'handleUpdateFonts',
             'fontInlineFn'
         ]);
+        this.signature = '';
+        this.frameSignature = () => {
+            const {vm, selectedCostumeIndex: index} = this.props;
+            const target = vm.editingTarget;
+            if (!target) return;
+            const {previous, next} = getOnion();
+            const costumes = target.getCostumes();
+            return JSON.stringify([target.id, index, costumes.length,
+                costumes.slice(Math.max(0, index - previous), index + next + 1)
+                    .map((c, offset) => (offset + Math.max(0, index - previous) === index ? null :
+                        [c.assetId, c.skinId, !!c.asset, c.rotationCenterX, c.rotationCenterY]))]);
+        };
+        this.handleFrames = () => {
+            if (!this.mounted || !getOnion().enabled) return;
+            const signature = this.frameSignature();
+            if (signature === this.signature) return;
+            this.signature = signature;
+            this.forceUpdate();
+        };
         this.state = {
             fonts: this.props.vm.runtime.fontManager.getFonts()
         };
     }
     componentDidMount () {
+        this.mounted = true;
+        this.props.vm.on('targetsUpdate', this.handleFrames);
         this.props.vm.runtime.fontManager.on('change', this.handleUpdateFonts);
     }
     shouldComponentUpdate (nextProps, nextState) {
-        return this.props.imageId !== nextProps.imageId ||
+        return this.props.selectedCostumeIndex !== nextProps.selectedCostumeIndex ||
+            this.props.imageId !== nextProps.imageId ||
             this.props.rtl !== nextProps.rtl ||
             this.props.name !== nextProps.name ||
             this.props.theme !== nextProps.theme ||
@@ -48,9 +71,12 @@ class PaintEditorWrapper extends React.Component {
             this.state.fonts !== nextState.fonts;
     }
     componentWillUnmount () {
+        this.mounted = false;
+        this.props.vm.removeListener('targetsUpdate', this.handleFrames);
         this.props.vm.runtime.fontManager.off('change', this.handleUpdateFonts);
     }
     handleUpdateFonts () {
+        if (!this.mounted) return;
         this.setState({
             fonts: this.props.vm.runtime.fontManager.getFonts()
         });
@@ -87,11 +113,46 @@ class PaintEditorWrapper extends React.Component {
         } = this.props;
         const target = vm.editingTarget;
         if (!target || !target.getCostumes()[selectedCostumeIndex]) return null;
+        this.signature = this.frameSignature();
+        const onion = {
+            index: selectedCostumeIndex,
+            get count () {
+                return target.getCostumes().length;
+            },
+            get: getOnion,
+            set: setOnion,
+            subscribe: subscribeOnion,
+            read: index => {
+                if (target !== vm.editingTarget) return null;
+                const frame = target.getCostumes()[index];
+                if (!frame || !frame.asset) return null;
+                const image = vm.getCostume(index);
+                if (!image) return null;
+                const vector = frame.dataFormat === 'svg';
+                const pivot = {x: frame.rotationCenterX, y: frame.rotationCenterY};
+                if (!vector) return {...pivot, src: image};
+                const svg = this.fontInlineFn(sanitizeSvg.sanitizeSvgText(image));
+                const root = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
+                const [left, top, width, height] = (root.getAttribute('viewBox') || '').trim().split(/[\s,]+/)
+                    .map(Number);
+                const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+                return {
+                    ...pivot,
+                    vector,
+                    src,
+                    left,
+                    top,
+                    width: width > 0 ? width : null,
+                    height: height > 0 ? height : null
+                };
+            }
+        };
         const costume = vm.getCostume(selectedCostumeIndex);
         if (costume === null) return null;
         return (
             <PaintEditor
                 {...componentProps}
+                paintHost={{attachPaper, onion}}
                 colorPickerPreference={squarePaintPicker}
                 image={this.props.imageFormat === 'svg' ? sanitizeSvgOnce(this.props.imageId, costume) : costume}
                 onUpdateImage={this.handleUpdateImage}

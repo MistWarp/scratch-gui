@@ -220,5 +220,8 @@
     "swap-local-global/edit-variable-header": "編輯變數",
     "swap-local-global/edit-variable-option": "編輯變數",
     "swap-local-global/to-global": "轉換成「適用於所有角色」",
-    "swap-local-global/to-local": "轉換成「僅適用當前角色」"
+    "swap-local-global/to-local": "轉換成「僅適用當前角色」",
+    "onion-skinning/afterTint": "下個造型要染的顏色",
+    "onion-skinning/beforeTint": "上個造型要染的顏色",
+    "onion-skinning/default": "預設啟用"
 }

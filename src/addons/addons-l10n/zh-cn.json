@@ -261,5 +261,8 @@
     "swap-local-global/edit-variable-option": "重命名或改变变量类型",
     "swap-local-global/to-global": "转换为“适用于所有角色”",
     "swap-local-global/to-local": "转换为“仅适用于当前角色”",
-    "mw.inputOrder.insertAfter": "在选中的输入框后插入新的输入框"
+    "mw.inputOrder.insertAfter": "在选中的输入框后插入新的输入框",
+    "onion-skinning/afterTint": "后面造型染色",
+    "onion-skinning/beforeTint": "前面造型染色",
+    "onion-skinning/default": "默认开启"
 }
