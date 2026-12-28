@@ -149,7 +149,7 @@ ProjectMenu.propTypes = {
 const VISIBLE_STEP = 48;
 
 const ProjectRowView = ({
-    busy, checked, featured, onCollection, onFeature, onShare, onToggle, onTrash, project, selecting
+    busy, busyLabel, checked, featured, onCollection, onFeature, onShare, onToggle, onTrash, project, selecting
 }) => {
     const {text: communityText} = useCommunityText();
     const visibility = projectVisibility(project);
@@ -189,7 +189,9 @@ const ProjectRowView = ({
                     project.sizeBytes ? formatBytes(project.sizeBytes) : null
                 ]}
             />}
-            trailing={selecting ? null : (
+            trailing={selecting ? null : busyLabel ? (
+                <span role="status" aria-live="polite">{busyLabel}</span>
+            ) : (
                 <React.Fragment>
                     {visibility === 'draft' ? null : (
                         <span className={styles.stats}>
@@ -230,6 +232,7 @@ const ProjectRow = React.memo(ProjectRowView);
 
 ProjectRow.propTypes = {
     busy: PropTypes.bool,
+    busyLabel: PropTypes.node,
     checked: PropTypes.bool,
     featured: PropTypes.bool,
     onCollection: PropTypes.func.isRequired,
@@ -243,7 +246,8 @@ ProjectRow.propTypes = {
 
 const MyStuffProjects = ({
     allLoading, busyIds, failed, featuredProject, hasMore, moreBusy, moreFailed, onCollection, onFeature,
-    onLoadMore, onNeedAll, onRetry, onShare, onShowChange, onSortChange, onTrash, onUpload, projects, show, sort
+    onLoadMore, onNeedAll, onRetry, onShare, onShowChange, onSortChange, onTrash, onUpload, projects, show, sort,
+    trashingIds
 }) => {
     const {text: communityText} = useCommunityText();
     const [query, setQuery] = useState('');
@@ -413,6 +417,7 @@ const MyStuffProjects = ({
                             key={project.id}
                             project={project}
                             busy={busyIds.has(project.id)}
+                            busyLabel={trashingIds.has(project.id) ? communityText('Moving to Trash…') : null}
                             featured={featuredProject === project.id}
                             selecting={selecting}
                             checked={selected.has(project.id)}
@@ -453,7 +458,17 @@ const MyStuffProjects = ({
                         busyLabel={communityText('Loading…')}
                         onClick={handleLoadMore}
                     >{communityText('Load more projects')}</Button>
-                    {!hasMoreRendered && moreFailed ? <span role="alert">{communityText('Could not load more projects.')}</span> : null}
+                    {!hasMoreRendered && moreFailed ? (
+                        <StatusMessage compact error onRetry={handleLoadMore}>
+                            {communityText('Could not load more projects.')}
+                        </StatusMessage>
+                    ) : null}
+                </div>
+            ) : narrowed && moreFailed ? (
+                <div className={styles.more}>
+                    <StatusMessage compact error onRetry={onNeedAll}>
+                        {communityText('Could not load all projects.')}
+                    </StatusMessage>
                 </div>
             ) : null}
         </React.Fragment>
@@ -480,7 +495,8 @@ MyStuffProjects.propTypes = {
     onUpload: PropTypes.func.isRequired,
     projects: PropTypes.arrayOf(PropTypes.object),
     show: PropTypes.string,
-    sort: PropTypes.string
+    sort: PropTypes.string,
+    trashingIds: PropTypes.instanceOf(Set)
 };
 
 MyStuffProjects.defaultProps = {
@@ -493,7 +509,8 @@ MyStuffProjects.defaultProps = {
     moreFailed: false,
     projects: null,
     show: 'all',
-    sort: 'edited'
+    sort: 'edited',
+    trashingIds: new Set()
 };
 
 const getProjectShow = value => (SHOWS.some(option => option.value === value) ? value : 'all');

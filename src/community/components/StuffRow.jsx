@@ -58,6 +58,7 @@ const StuffRowView = ({
                         title={menuLabel}
                         aria-expanded={open}
                         aria-haspopup="menu"
+                        disabled={dimmed}
                         onClick={toggle}
                     ><MoreHorizontal size={18} aria-hidden="true" /></button>
                 )}

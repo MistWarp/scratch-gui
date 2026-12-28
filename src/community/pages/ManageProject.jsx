@@ -30,7 +30,7 @@ import styles from './manage/Manage.module.css';
 const SAVED_MESSAGE_TIME = 2500;
 const TABS_ID = 'manage-project';
 
-const usePerks = username => {
+const usePerks = (username, tier) => {
     const [perks, setPerks] = useState(null);
     useEffect(() => {
         let active = true;
@@ -43,7 +43,7 @@ const usePerks = username => {
         return () => {
             active = false;
         };
-    }, [username]);
+    }, [username, tier]);
     return perks;
 };
 
@@ -290,7 +290,7 @@ const ManageProject = () => {
     const {id} = useParams();
     const {user, loading, login} = useUser();
     const viewerName = (user && user.username) || '';
-    const perks = usePerks(viewerName);
+    const perks = usePerks(viewerName, user?.subscription || '');
     let content = <ManagedProject key={`${id}:${viewerName}`} id={id} perks={perks} tier={user?.subscription} viewerName={viewerName} />;
     if (loading) content = <StatusMessage />;
     else if (!user) {

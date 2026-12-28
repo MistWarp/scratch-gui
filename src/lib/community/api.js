@@ -195,34 +195,76 @@ const collectExtensionSources = async sb3Blob => {
 const PROJECT_ASSET_NAME = /^[0-9a-f]{32}\.[0-9a-zA-Z]{1,5}$/;
 const SPARSE_COMPRESSABLE = ['.json', '.svg', '.wav', '.ttf', '.otf'];
 
-const prepareSparseProjectUpload = async (id, sb3Blob, {withExtensions = false} = {}) => {
+const prepareSparseProjectUpload = async (id, sb3Blob, {withExtensions = false, onStage} = {}) => {
+    onStage?.('reading');
     const JSZip = await loadJSZip();
     const source = await JSZip.loadAsync(sb3Blob);
     const projectFile = source.file('project.json');
     if (!projectFile) throw new Error('Project has no project.json');
     const assetNames = Object.keys(source.files).filter(name => PROJECT_ASSET_NAME.test(name));
+    onStage?.('checking');
     const checkPromise = assetNames.length ?
         checkProjectAssets(id, assetNames) :
         Promise.resolve({missing: [], limits: null});
-    const rawProjectTextPromise = withExtensions ? projectFile.async('text') : Promise.resolve(null);
+    const rawProjectTextPromise = projectFile.async('text');
+    const safeExtensionsPromise = withExtensions ?
+        rawProjectTextPromise
+            .then(rawText => fetchCustomExtensionSources(getCustomExtensionUrls(JSON.parse(rawText))))
+            .then(value => ({ok: true, value}), error => ({ok: false, error})) :
+        Promise.resolve({ok: true});
     const [{missing, limits}, rawProjectText] = await Promise.all([checkPromise, rawProjectTextPromise]);
     const missingSet = new Set(missing);
     const wanted = assetNames.filter(name => missingSet.has(name));
-    const extensionsPromise = withExtensions ?
-        fetchCustomExtensionSources(getCustomExtensionUrls(JSON.parse(rawProjectText))) :
-        Promise.resolve();
+    const wavWanted = wanted.filter(name => name.endsWith('.wav'));
+    const storedSizes = Object.fromEntries(
+        assetNames.map(name => [name, Number(source.file(name)._data?.uncompressedSize) || 0])
+    );
+
+    if (wavWanted.length === 0) {
+        const cleanedText = withoutSavedCloudId(rawProjectText);
+        const projectJson = new TextEncoder().encode(cleanedText);
+        if (wanted.length === assetNames.length && cleanedText === rawProjectText) {
+            const tooLarge = uploadLimitError(cleanedText, storedSizes, wanted, limits);
+            if (tooLarge) throw tooLarge;
+            const extOutcome = await safeExtensionsPromise;
+            if (!extOutcome.ok) throw extOutcome.error;
+            const totalAssetBytes = Object.values(storedSizes).reduce((sum, size) => sum + size, 0);
+            const sizeBytes = totalAssetBytes + projectJson.byteLength;
+            return withExtensions ? {blob: sb3Blob, extensions: extOutcome.value, sizeBytes} : sb3Blob;
+        }
+        onStage?.('packing');
+        const others = await Promise.all(wanted.map(async name => [name, await source.file(name).async('uint8array')]));
+        const added = Object.fromEntries(others);
+        const sizes = {...storedSizes, ...fileSizes(added)};
+        const tooLarge = uploadLimitError(cleanedText, sizes, Object.keys(added), limits);
+        if (tooLarge) throw tooLarge;
+        const sparse = new JSZip();
+        Object.entries({'project.json': projectJson, ...added}).forEach(([name, data]) => {
+            sparse.file(name, data, {
+                compression: SPARSE_COMPRESSABLE.some(ext => name.endsWith(ext)) ? 'DEFLATE' : 'STORE'
+            });
+        });
+        const [blob, extOutcome] = await Promise.all([
+            sparse.generateAsync({type: 'blob', mimeType: 'application/x.scratch.sb3'}),
+            safeExtensionsPromise
+        ]);
+        if (!extOutcome.ok) throw extOutcome.error;
+        const totalAssetBytes = Object.values(sizes).reduce((sum, size) => sum + size, 0);
+        const sizeBytes = totalAssetBytes + projectJson.byteLength;
+        return withExtensions ? {blob, extensions: extOutcome.value, sizeBytes} : blob;
+    }
+
+    onStage?.('packing');
     const {compressSb3Sounds} = await importWithRetry(() => import('../saved-sounds.js'));
     const {'project.json': savedJson, ...sounds} =
-        await compressSb3Sounds(source, wanted.filter(name => name.endsWith('.wav')));
-    const projectJson = new TextEncoder()
-        .encode(withoutSavedCloudId(new TextDecoder().decode(savedJson)));
+        await compressSb3Sounds(source, wavWanted);
+    const cleanedText = withoutSavedCloudId(new TextDecoder().decode(savedJson));
+    const projectJson = new TextEncoder().encode(cleanedText);
     const others = await Promise.all(wanted.filter(name => !name.endsWith('.wav'))
         .map(async name => [name, await source.file(name).async('uint8array')]));
     const added = {...sounds, ...Object.fromEntries(others)};
-    const stored = assetNames.filter(name => !missingSet.has(name))
-        .map(name => [name, Number(source.file(name)._data?.uncompressedSize) || 0]);
-    const sizes = {...Object.fromEntries(stored), ...fileSizes(added)};
-    const tooLarge = uploadLimitError(projectJson, sizes, Object.keys(added), limits);
+    const sizes = {...storedSizes, ...fileSizes(added)};
+    const tooLarge = uploadLimitError(cleanedText, sizes, Object.keys(added), limits);
     if (tooLarge) throw tooLarge;
     const sparse = new JSZip();
     Object.entries({'project.json': projectJson, ...added}).forEach(([name, data]) => {
@@ -230,11 +272,14 @@ const prepareSparseProjectUpload = async (id, sb3Blob, {withExtensions = false} 
             compression: SPARSE_COMPRESSABLE.some(ext => name.endsWith(ext)) ? 'DEFLATE' : 'STORE'
         });
     });
-    const [blob, extensions] = await Promise.all([
+    const [blob, extOutcome] = await Promise.all([
         sparse.generateAsync({type: 'blob', mimeType: 'application/x.scratch.sb3'}),
-        extensionsPromise
+        safeExtensionsPromise
     ]);
-    return withExtensions ? {blob, extensions} : blob;
+    if (!extOutcome.ok) throw extOutcome.error;
+    const totalAssetBytes = Object.values(sizes).reduce((sum, size) => sum + size, 0);
+    const sizeBytes = totalAssetBytes + projectJson.byteLength;
+    return withExtensions ? {blob, extensions: extOutcome.value, sizeBytes} : blob;
 };
 
 const withSavedCloudServer = async (id, sb3Blob) => {

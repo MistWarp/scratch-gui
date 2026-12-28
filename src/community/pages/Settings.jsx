@@ -1,5 +1,5 @@
 /* eslint-disable max-len */
-import React, {useState, useEffect, useRef} from 'react';
+import React, {useCallback, useState, useEffect, useRef} from 'react';
 import {Link, useNavigate, useSearchParams} from 'react-router-dom';
 import {
     Palette, Radio, User, Bell, Eye, Shield, Database, Trash2, ExternalLink, SlidersHorizontal,
@@ -25,7 +25,8 @@ import {useDeveloperMode} from '../developer-mode.js';
 import {
     getUsernameOverride,
     setUsernameOverride,
-    notifyLocalChange
+    notifyLocalChange,
+    subscribeCloudSync
 } from '../../lib/rotur/cloud-sync.js';
 import {
     getAccentMenuBar,
@@ -223,7 +224,7 @@ const Settings = () => {
         setPortableItems([]);
         setGameDataError('');
         setSaveToDelete(null);
-    }, [user]);
+    }, [viewerName]);
 
     const setActiveSection = section => {
         setSearchParams(settingsParamsForSection(searchParams, section));
@@ -354,14 +355,21 @@ const Settings = () => {
         storeProjectThemeMode(value);
     };
 
-    useEffect(() => {
+    const syncLocalSettings = useCallback(() => {
         setTheme(detectTheme());
         setUsername(getUsernameOverride() || '');
         setAccentMenuBarState(getAccentMenuBar());
         setMenuBarTextState(getMenuBarText());
         setPresence(getRoturSettings());
+        setNotificationPreferencesState(getNotificationPreferences());
         setShareAnalytics(analyticsEnabled());
-    }, [user]);
+    }, []);
+
+    useEffect(() => {
+        syncLocalSettings();
+    }, [syncLocalSettings, viewerName]);
+
+    useEffect(() => subscribeCloudSync(syncLocalSettings), [syncLocalSettings]);
 
     useEffect(() => subscribeRoturSettings(next => setPresence(next)), []);
 

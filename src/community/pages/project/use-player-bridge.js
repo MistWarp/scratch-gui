@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useMemo, useState} from 'react';
 import {themeCustomFor} from '../../api';
-import {getUsernameOverride} from '../../../lib/rotur/cloud-sync.js';
+import {getUsernameOverride, subscribeCloudSync} from '../../../lib/rotur/cloud-sync.js';
 import {useEmbedFetchBridge, useEmbedStorageBridge} from './use-embed-bridges.js';
 import useDeviceBridge from './use-device-bridge.js';
 import useFullscreenBridge from './use-fullscreen-bridge.js';
@@ -14,6 +14,8 @@ import {local} from '../../../modules/storage';
 const usePlayerBridge = ({id, project, user, userLoading, stageFrame}) => {
     const [prompt, setPrompt] = useState(null);
     const [prompts] = useState(() => createPromptQueue(setPrompt));
+    const [syncRevision, setSyncRevision] = useState(0);
+    useEffect(() => subscribeCloudSync(() => setSyncRevision(value => value + 1)), []);
     useEffect(() => {
         prompts.clear();
     }, [id, prompts]);
@@ -31,7 +33,7 @@ const usePlayerBridge = ({id, project, user, userLoading, stageFrame}) => {
         projectId: (project && project.id) || id || '',
         projectName: (project && (project.title || project.name)) || '',
         projectImage: (project && project.thumbUrl) || ''
-    }), [user, project, id]);
+    }), [user, project, id, syncRevision]);
 
     const gamesUserMessage = useMemo(() => ({
         type: 'mw:games-user',

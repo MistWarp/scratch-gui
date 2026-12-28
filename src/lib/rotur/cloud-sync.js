@@ -30,6 +30,14 @@ let suppressPush = false;
 let pushTimer = null;
 let pushChain = Promise.resolve();
 let pushCount = 0;
+let syncGeneration = 0;
+
+const CLOUD_SYNC_EVENT = 'mw:cloud-sync-applied';
+
+const subscribeCloudSync = handler => {
+    window.addEventListener(CLOUD_SYNC_EVENT, handler);
+    return () => window.removeEventListener(CLOUD_SYNC_EVENT, handler);
+};
 
 const USERNAME_OVERRIDE_KEY = 'tw:username-override';
 const DIRTY_KEY = 'tw:settings-dirty';
@@ -240,6 +248,7 @@ const applySnapshotLocally = snapshot => {
                 window.dispatchEvent(new Event('mw:notification-preferences'));
             }
         }
+        window.dispatchEvent(new CustomEvent(CLOUD_SYNC_EVENT));
     } finally {
         setTimeout(() => {
             suppressPush = false;
@@ -283,15 +292,20 @@ const NOT_APPLIED = {ok: false, applied: false};
 
 const pushToCloud = () => {
     if (suppressPush || !signedInAs()) return Promise.resolve(NOT_APPLIED);
+    const requestedSession = signedInAs();
+    const generation = syncGeneration;
     pushChain = pushChain.catch(() => null).then(async () => {
         const session = signedInAs();
-        if (suppressPush || !session) return NOT_APPLIED;
+        if (suppressPush || !session || session !== requestedSession || syncGeneration !== generation) {
+            return NOT_APPLIED;
+        }
         let pushed = readDirty();
         let added = readNewThemes();
         try {
             let cloud = null;
             if (dirtySections(pushed) !== ALL) {
                 cloud = await cloudSnapshot();
+                if (signedInAs() !== session || syncGeneration !== generation) return NOT_APPLIED;
                 pushed = readDirty();
                 added = readNewThemes();
             }
@@ -302,10 +316,14 @@ const pushToCloud = () => {
             }
             const merged = mergeSnapshot(withNewThemes(cloud), collectLocalSnapshot(), sections);
             await request('/me/settings', {method: 'PUT', body: merged});
+            if (signedInAs() !== session || syncGeneration !== generation) {
+                return {ok: true, applied: false};
+            }
             pushCount += 1;
             const remaining = dirtySections(clearPushed(pushed));
             clearNewThemes(added);
-            if (sections === ALL || seeding || remaining === ALL || signedInAs() !== session) {
+            const sessionChanged = signedInAs() !== session || syncGeneration !== generation;
+            if (sections === ALL || seeding || remaining === ALL || sessionChanged) {
                 return {ok: true, applied: false};
             }
             applySnapshotLocally(mergeSnapshot(withNewThemes(merged), collectLocalSnapshot(), remaining));
@@ -320,7 +338,9 @@ const pushToCloud = () => {
 };
 
 const pullFromCloud = async () => {
-    if (!signedInAs()) {
+    const session = signedInAs();
+    const generation = syncGeneration;
+    if (!session) {
         return {applied: false};
     }
 
@@ -330,6 +350,9 @@ const pullFromCloud = async () => {
         do {
             pushesBefore = pushCount;
             snapshot = await cloudSnapshot();
+            if (signedInAs() !== session || syncGeneration !== generation) {
+                return {applied: false};
+            }
         } while (pushesBefore !== pushCount);
     } catch (e) {
         // eslint-disable-next-line no-console
@@ -337,15 +360,24 @@ const pullFromCloud = async () => {
         return {applied: false};
     }
 
+    if (signedInAs() !== session || syncGeneration !== generation) {
+        return {applied: false};
+    }
+
     if (!snapshot || typeof snapshot !== 'object' || Object.keys(snapshot).length === 0) {
-        // First login with empty cloud: seed from local
         await pushToCloud();
         return {applied: false};
     }
 
     if (isDirty() || readNewThemes().length) {
         const result = await pushToCloud();
-        if (result.ok || isDirty() || !signedInAs()) return {applied: result.applied};
+        if (result.ok || isDirty() || signedInAs() !== session || syncGeneration !== generation) {
+            return {applied: result.applied};
+        }
+    }
+
+    if (signedInAs() !== session || syncGeneration !== generation) {
+        return {applied: false};
     }
 
     applySnapshotLocally(withNewThemes(snapshot));
@@ -402,6 +434,7 @@ const onRoturLogin = async () => {
 };
 
 const onRoturLogout = () => {
+    syncGeneration += 1;
     if (pushTimer) {
         clearTimeout(pushTimer);
         pushTimer = null;
@@ -417,6 +450,7 @@ export {
     notifyThemeAdded,
     getUsernameOverride,
     setUsernameOverride,
+    subscribeCloudSync,
     onRoturLogin,
     onRoturLogout
 };

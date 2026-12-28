@@ -49,6 +49,16 @@ const uploadProgressLabel = (loaded, total) => {
     return percent >= 100 ? 'Processing on server…' : `Uploading ${percent}%`;
 };
 
+const uploadStageLabel = stage => {
+    if (stage === 'reading') return 'Preparing project…';
+    if (stage === 'checking') return 'Checking assets…';
+    if (stage === 'packing') return 'Packing project…';
+    return 'Uploading…';
+};
+
+const isAgreementRequiredError = error =>
+    Boolean(error && (error.code === 'agreement_required' || error.status === 428));
+
 const shouldRefreshProjectsAfterUploadError = error =>
     Boolean(error && error.code === 'upload_processing_timeout');
 
@@ -337,6 +347,7 @@ const MyStuff = () => {
     const [featuredProject, setFeaturedProject] = useState(user ? user.featuredProject : '');
     const [uploading, setUploading] = useState(false);
     const [uploadStatus, setUploadStatus] = useState('');
+    const [uploadFileName, setUploadFileName] = useState('');
     const [actionError, setActionError] = useState('');
     const [toast, setToast] = useState(null);
     const [failed, setFailed] = useState(false);
@@ -365,6 +376,7 @@ const MyStuff = () => {
     const [libraryFailed, setLibraryFailed] = useState(false);
     const [directoriesLoading, setDirectoriesLoading] = useState(false);
     const [busyProjects, setBusyProjects] = useState(() => new Set());
+    const [trashingProjects, setTrashingProjects] = useState(() => new Set());
     const [trashedProjects, setTrashedProjects] = useState(null);
     const [trashBusy, setTrashBusy] = useState('');
     const [trashFailed, setTrashFailed] = useState(false);
@@ -376,10 +388,20 @@ const MyStuff = () => {
     const allProjectsRequest = useRef(false);
     const projectsLoadedRef = useRef(false);
     const projectsDirtyRef = useRef(false);
+    const projectsRef = useRef(projects);
+    projectsRef.current = projects;
+    const projectTotalRef = useRef(projectTotal);
+    projectTotalRef.current = projectTotal;
+    const projectOffsetRef = useRef(projectOffset);
+    projectOffsetRef.current = projectOffset;
     const statsLoadedRef = useRef(false);
     const statsDirtyRef = useRef(false);
     const quotaLoadedRef = useRef(false);
+    const quotaInFlightRef = useRef(false);
+    const lastQuotaAttemptRef = useRef(0);
     const perksLoadedRef = useRef(false);
+    const perksInFlightRef = useRef(false);
+    const lastPerksAttemptRef = useRef(0);
     const agreementAcceptedRef = useRef('');
     const beginProjectLoad = useLatest();
     const beginDirectoryLoad = useLatest();
@@ -436,6 +458,14 @@ const MyStuff = () => {
         }
         return next;
     });
+    const markTrashing = (ids, on) => setTrashingProjects(current => {
+        const next = new Set(current);
+        for (const id of ids) {
+            if (on) next.add(id);
+            else next.delete(id);
+        }
+        return next;
+    });
 
     useEffect(() => {
         const normalized = normalizeMyStuffParams(searchParams);
@@ -455,7 +485,11 @@ const MyStuff = () => {
         statsLoadedRef.current = false;
         statsDirtyRef.current = false;
         quotaLoadedRef.current = false;
+        quotaInFlightRef.current = false;
+        lastQuotaAttemptRef.current = 0;
         perksLoadedRef.current = false;
+        perksInFlightRef.current = false;
+        lastPerksAttemptRef.current = 0;
         agreementAcceptedRef.current = '';
         setProjects(null);
         setProjectTotal(0);
@@ -466,6 +500,7 @@ const MyStuff = () => {
         setFailed(false);
         setQuota(null);
         setQuotaFailed(false);
+        setUsageAttempt(0);
         setPerks(null);
         setStats(null);
         setStatsFailed(false);
@@ -480,6 +515,7 @@ const MyStuff = () => {
         setLibraryFailed(false);
         setDirectoriesLoading(false);
         setBusyProjects(new Set());
+        setTrashingProjects(new Set());
         setTrashedProjects(null);
         setTrashBusy('');
         setTrashFailed(false);
@@ -488,6 +524,7 @@ const MyStuff = () => {
         setEmptyTrashConfirm(false);
         setUploading(false);
         setUploadStatus('');
+        setUploadFileName('');
         setPendingUploadFile(null);
         setShowAgreeModal(false);
         setAgreeData(null);
@@ -502,27 +539,35 @@ const MyStuff = () => {
 
     useEffect(() => {
         if (!username) return;
+        const context = accountContextRef.current;
         const needsQuota = tab === 'overview' || tab === 'projects' || tab === 'uploads';
         const needsPerks = tab === 'uploads';
-        const fetchQuota = needsQuota && (!quotaLoadedRef.current || usageAttempt > 0);
-        const fetchPerks = needsPerks && (!perksLoadedRef.current || usageAttempt > 0);
+        const quotaRetry = usageAttempt !== lastQuotaAttemptRef.current;
+        const perksRetry = usageAttempt !== lastPerksAttemptRef.current;
+        const fetchQuota = needsQuota && !quotaInFlightRef.current && (!quotaLoadedRef.current || quotaRetry);
+        const fetchPerks = needsPerks && !perksInFlightRef.current && (!perksLoadedRef.current || perksRetry);
         if (!fetchQuota && !fetchPerks) return;
-        let stale = false;
         if (fetchQuota) {
-            quotaLoadedRef.current = true;
+            quotaInFlightRef.current = true;
+            lastQuotaAttemptRef.current = usageAttempt;
             setQuotaFailed(false);
         }
-        if (fetchPerks) perksLoadedRef.current = true;
+        if (fetchPerks) {
+            perksInFlightRef.current = true;
+            lastPerksAttemptRef.current = usageAttempt;
+        }
         const quotaPromise = fetchQuota ? api.quota() : null;
         const perksPromise = fetchPerks ? api.perks() : null;
         Promise.allSettled([
             quotaPromise || Promise.resolve(null),
             perksPromise || Promise.resolve(null)
         ]).then(([quotaResult, perksResult]) => {
-            if (stale) return;
+            if (accountContextRef.current !== context) return;
             batchUpdates(() => {
                 if (quotaPromise) {
+                    quotaInFlightRef.current = false;
                     if (quotaResult.status === 'fulfilled') {
+                        quotaLoadedRef.current = true;
                         setQuota(quotaResult.value);
                         setQuotaFailed(false);
                     } else {
@@ -531,7 +576,9 @@ const MyStuff = () => {
                     }
                 }
                 if (perksPromise) {
+                    perksInFlightRef.current = false;
                     if (perksResult.status === 'fulfilled') {
+                        perksLoadedRef.current = true;
                         setPerks(perksResult.value.current || null);
                     } else {
                         perksLoadedRef.current = false;
@@ -539,9 +586,6 @@ const MyStuff = () => {
                 }
             });
         });
-        return () => {
-            stale = true;
-        };
     }, [tab, usageAttempt, username]);
 
     useEffect(() => {
@@ -620,12 +664,12 @@ const MyStuff = () => {
     // rest of the list once instead of page by page.
     const loadAllProjects = useCallback(() => {
         if (!username || allProjectsRequest.current) return;
-        const context = accountContextRef.current;
+        const fresh = beginProjectLoad();
         allProjectsRequest.current = true;
+        setProjectsMoreFailed(false);
         setAllProjectsLoading(true);
         api.myProjects(username)
-            .then(data => {
-                if (accountContextRef.current !== context || !allProjectsRequest.current) return;
+            .then(fresh(data => {
                 const all = data.projects || [];
                 batchUpdates(() => {
                     setProjects(all);
@@ -633,16 +677,15 @@ const MyStuff = () => {
                     setProjectOffset(all.length);
                     setAllProjectsLoading(false);
                 });
-            })
-            .catch(() => {
-                if (accountContextRef.current === context) {
-                    batchUpdates(() => {
-                        setProjectsMoreFailed(true);
-                        setAllProjectsLoading(false);
-                    });
-                }
-            });
-    }, [username]);
+            }))
+            .catch(fresh(() => {
+                allProjectsRequest.current = false;
+                batchUpdates(() => {
+                    setProjectsMoreFailed(true);
+                    setAllProjectsLoading(false);
+                });
+            }));
+    }, [beginProjectLoad, username]);
 
     const loadInventory = useCallback(() => {
         if (!username || tab !== 'inventory') return;
@@ -716,12 +759,13 @@ const MyStuff = () => {
 
     const restoreProjects = async (list, {fromTrash = false} = {}) => {
         const context = accountContextRef.current;
-        const actionKey = beginAccountAction('restore');
+        const actionKey = beginAccountAction('project-lifecycle');
         if (!actionKey) return;
         if (fromTrash) setTrashBusy(`restore:${list[0].id}`);
         setActionError('');
         try {
             const outcomes = await runWithConcurrency(list, BULK_CONCURRENCY, async project => {
+                if (accountContextRef.current !== context) return {skipped: true, project};
                 try {
                     const data = await api.restoreProject(project.id);
                     return {ok: true, project, restored: data && data.project ? data.project : null};
@@ -735,6 +779,7 @@ const MyStuff = () => {
             let missingRecord = false;
             let lastError = null;
             for (const outcome of outcomes) {
+                if (outcome.skipped) continue;
                 if (outcome.ok) {
                     restored.push(outcome.project);
                     if (outcome.restored) restoredRecords.push(outcome.restored);
@@ -746,9 +791,18 @@ const MyStuff = () => {
             if (lastError) setActionError(lastError.message || 'Could not restore this project.');
             if (!restored.length) return;
             const ids = new Set(restored.map(project => project.id));
+            const canMergeInline = projectsLoadedRef.current &&
+                projectsRef.current !== null &&
+                projectOffsetRef.current >= projectTotalRef.current &&
+                !missingRecord;
+            if (allProjectsRequest.current) {
+                beginProjectLoad();
+                allProjectsRequest.current = false;
+                setAllProjectsLoading(false);
+            }
             batchUpdates(() => {
                 setTrashedProjects(current => (current ? current.filter(project => !ids.has(project.id)) : current));
-                if (projectsLoadedRef.current && !missingRecord) {
+                if (canMergeInline) {
                     setProjects(current => (current ? mergeProjectsByEditedDesc(current, restoredRecords) : current));
                     setProjectTotal(total => total + restoredRecords.length);
                     setProjectOffset(offset => offset + restoredRecords.length);
@@ -759,7 +813,7 @@ const MyStuff = () => {
                     communityText('Restored “{value1}”.', {value1: restored[0].title}) :
                     communityText('Restored {value1} projects.', {value1: restored.length}));
             });
-            if (tabRef.current === 'projects' && missingRecord) load();
+            if (tabRef.current === 'projects' && !canMergeInline) load();
             refreshUsage();
         } finally {
             releaseAccountAction(actionKey);
@@ -769,7 +823,7 @@ const MyStuff = () => {
 
     const purgeTrashedProject = async project => {
         const context = accountContextRef.current;
-        const actionKey = beginAccountAction(`trash:purge:${project.id}`);
+        const actionKey = beginAccountAction('project-lifecycle');
         if (!actionKey) return;
         setTrashBusy(`purge:${project.id}`);
         setPurgeError('');
@@ -795,7 +849,7 @@ const MyStuff = () => {
 
     const emptyTrash = async () => {
         const context = accountContextRef.current;
-        const actionKey = beginAccountAction('trash:empty');
+        const actionKey = beginAccountAction('project-lifecycle');
         if (!actionKey) return;
         const list = trashedProjects || [];
         setTrashBusy('empty');
@@ -1059,33 +1113,58 @@ const MyStuff = () => {
     // Trash is recoverable, so this acts at once and offers the way back
     // rather than asking first.
     const trashProjects = async list => {
-        const actionKey = beginAccountAction('trash');
+        const actionKey = beginAccountAction('project-lifecycle');
         if (!actionKey) return;
         const context = accountContextRef.current;
-        markBusy(list.map(project => project.id), true);
+        const targetIds = list.map(project => project.id);
+        markBusy(targetIds, true);
+        markTrashing(targetIds, true);
         setActionError('');
         try {
             const outcomes = await runWithConcurrency(list, BULK_CONCURRENCY, async project => {
+                if (accountContextRef.current !== context) return {skipped: true, project};
                 try {
-                    await api.deleteProject(project.id);
-                    return {ok: true, project};
+                    const data = await api.deleteProject(project.id);
+                    return {ok: true, project, response: data || {}};
                 } catch (e) {
                     return {ok: false, project, error: e};
                 }
             });
             if (accountContextRef.current !== context) return;
             const moved = [];
+            const trashedEntries = [];
             let lastError = null;
+            const now = Date.now();
             for (const outcome of outcomes) {
-                if (outcome.ok) moved.push(outcome.project);
-                else lastError = outcome.error;
+                if (outcome.skipped) continue;
+                if (outcome.ok) {
+                    moved.push(outcome.project);
+                    trashedEntries.push({
+                        id: outcome.project.id,
+                        title: outcome.project.title,
+                        deletedAt: now,
+                        purgeAt: outcome.response.recoverableUntil || 0,
+                        recoveryDays: outcome.response.recoveryDays || 0,
+                        thumbUrl: outcome.project.thumbUrl || ''
+                    });
+                } else {
+                    lastError = outcome.error;
+                }
             }
             const movedIds = new Set(moved.map(project => project.id));
+            if (moved.length && allProjectsRequest.current) {
+                beginProjectLoad();
+                allProjectsRequest.current = false;
+                setAllProjectsLoading(false);
+            }
             batchUpdates(() => {
                 if (moved.length) {
                     setProjects(current => removeProjectsByIds(current, movedIds));
                     setProjectTotal(total => Math.max(0, total - moved.length));
                     setProjectOffset(offset => Math.max(0, offset - moved.length));
+                    setTrashedProjects(current => (
+                        current ? [...trashedEntries, ...current.filter(item => !movedIds.has(item.id))] : current
+                    ));
                     if (movedIds.has(featuredProject)) setFeaturedProject('');
                 }
                 if (lastError) {
@@ -1111,7 +1190,10 @@ const MyStuff = () => {
             if (moved.length) refreshUsage();
         } finally {
             releaseAccountAction(actionKey);
-            if (accountContextRef.current === context) markBusy(list.map(project => project.id), false);
+            if (accountContextRef.current === context) {
+                markBusy(targetIds, false);
+                markTrashing(targetIds, false);
+            }
         }
     };
 
@@ -1154,20 +1236,27 @@ const MyStuff = () => {
         }
     };
 
-    const createFromSb3 = useCallback(async (file, onUploadProgress) => {
+    const createFromSb3 = useCallback(async (file, onUploadProgress, onStage) => {
         let created;
         try {
             const title = file.name.replace(/\.sb3$/i, '') || 'Untitled';
+            onStage?.('reading');
             created = await api.createProject({title});
             let uploadFile = file;
             let extensions;
+            let preparedSizeBytes = 0;
             try {
-                const prepared = await api.prepareSparseProjectUpload(created.id, file, {withExtensions: true});
+                const prepared = await api.prepareSparseProjectUpload(created.id, file, {
+                    withExtensions: true,
+                    onStage
+                });
                 uploadFile = prepared.blob;
                 extensions = prepared.extensions;
+                preparedSizeBytes = Number(prepared.sizeBytes) || 0;
             } catch (e) {
                 if (e.code === 'project_too_large' || e.code === 'extension_source_unavailable') throw e;
             }
+            onStage?.('uploading');
             const uploaded = await api.uploadProject(created.id, uploadFile, null, onUploadProgress, {extensions});
             const uploadedProject = (uploaded && uploaded.project) || {};
             const now = Date.now();
@@ -1181,7 +1270,7 @@ const MyStuff = () => {
                 edited: uploadedProject.edited || now,
                 views: 0,
                 loveCount: 0,
-                sizeBytes: (uploaded && uploaded.sizeBytes) || file.size || 0,
+                sizeBytes: (uploaded && uploaded.sizeBytes) || preparedSizeBytes || file.size || 0,
                 thumbUrl: (uploaded && uploaded.thumbUrl) || '',
                 ...uploadedProject,
                 title: resolvedTitle
@@ -1195,6 +1284,20 @@ const MyStuff = () => {
         }
     }, []);
 
+    const reconcileUploadedProject = useCallback((projectId, context) => {
+        if (!projectId) return;
+        api.getProject(projectId)
+            .then(data => {
+                if (accountContextRef.current !== context || !data || !data.project) return;
+                const fresh = data.project;
+                setProjects(current => {
+                    if (!current || !current.some(item => item.id === fresh.id)) return current;
+                    return replaceProjectById(current, fresh);
+                });
+            })
+            .catch(() => {});
+    }, []);
+
     const sayUploaded = useCallback((file, created) => {
         const title = (created && created.title) || file.name.replace(/\.sb3$/i, '');
         say(communityText('Uploaded “{value1}”. It stays a draft until you share it.', {value1: title}), created && created.id ? {
@@ -1204,9 +1307,14 @@ const MyStuff = () => {
     }, [communityText, say]);
 
     const finishUpload = useCallback((file, created) => {
+        const context = accountContextRef.current;
         const record = created && created.project;
+        const canInsertInline = projectsLoadedRef.current && projectsRef.current !== null && Boolean(record);
+        beginProjectLoad();
+        allProjectsRequest.current = false;
         batchUpdates(() => {
-            if (projectsLoadedRef.current && record) {
+            setAllProjectsLoading(false);
+            if (canInsertInline) {
                 setProjects(current => (current ? mergeProjectsByEditedDesc(current, [record]) : [record]));
                 setProjectTotal(total => total + 1);
                 setProjectOffset(offset => offset + 1);
@@ -1216,9 +1324,31 @@ const MyStuff = () => {
             setTab('projects');
             sayUploaded(file, created);
         });
-        if (tabRef.current === 'projects' && !record) load();
+        if (tabRef.current === 'projects' && !canInsertInline) load();
+        if (canInsertInline && record) reconcileUploadedProject(record.id, context);
         refreshUsage();
-    }, [load, refreshUsage, sayUploaded]);
+    }, [beginProjectLoad, load, reconcileUploadedProject, refreshUsage, sayUploaded]);
+
+    const openAgreementForUpload = useCallback(async (file, context, agreementFromError) => {
+        agreementAcceptedRef.current = '';
+        let ag = agreementFromError;
+        if (!ag || !ag.version) {
+            try {
+                const agreementData = await api.agreement();
+                if (accountContextRef.current !== context) return false;
+                ag = agreementData && agreementData.agreement;
+            } catch (err) {
+                return false;
+            }
+        }
+        if (ag && ag.version > 0 && !ag.accepted) {
+            setAgreeData(ag);
+            setPendingUploadFile(file);
+            setShowAgreeModal(true);
+            return true;
+        }
+        return false;
+    }, []);
 
     const uploadSb3 = async event => {
         const file = event.target.files[0];
@@ -1240,7 +1370,8 @@ const MyStuff = () => {
 
         setActionError('');
         setUploading(true);
-        setUploadStatus('Uploading…');
+        setUploadFileName(file.name);
+        setUploadStatus('Preparing project…');
 
         if (agreementAcceptedRef.current !== context) {
             try {
@@ -1256,6 +1387,7 @@ const MyStuff = () => {
                     setShowAgreeModal(true);
                     setUploading(false);
                     setUploadStatus('');
+                    setUploadFileName('');
                     releaseAccountAction(actionKey);
                     return;
                 }
@@ -1265,6 +1397,7 @@ const MyStuff = () => {
                     setActionError('Could not check the community agreement. Try the upload again.');
                     setUploading(false);
                     setUploadStatus('');
+                    setUploadFileName('');
                 }
                 releaseAccountAction(actionKey);
                 return;
@@ -1276,11 +1409,19 @@ const MyStuff = () => {
                 if (accountContextRef.current === context) {
                     setUploadStatus(uploadProgressLabel(loaded, total));
                 }
+            }, stage => {
+                if (accountContextRef.current === context) {
+                    setUploadStatus(uploadStageLabel(stage));
+                }
             });
             if (accountContextRef.current !== context) return;
             finishUpload(file, created);
         } catch (e) {
             if (accountContextRef.current === context) {
+                if (isAgreementRequiredError(e)) {
+                    const opened = await openAgreementForUpload(file, context, e.data && e.data.agreement);
+                    if (opened) return;
+                }
                 setActionError(e.message || 'Could not upload that project.');
                 if (shouldRefreshProjectsAfterUploadError(e)) {
                     projectsDirtyRef.current = true;
@@ -1293,6 +1434,7 @@ const MyStuff = () => {
             if (accountContextRef.current === context) {
                 setUploading(false);
                 setUploadStatus('');
+                setUploadFileName('');
             }
         }
     };
@@ -1315,11 +1457,16 @@ const MyStuff = () => {
             setAgreeData(null);
             setActionError('');
             setUploading(true);
-            setUploadStatus('Uploading…');
+            setUploadFileName(file ? file.name : '');
+            setUploadStatus('Preparing project…');
             if (!file) throw new Error('Choose the project file again.');
             const created = await createFromSb3(file, (loaded, total) => {
                 if (accountContextRef.current === context) {
                     setUploadStatus(uploadProgressLabel(loaded, total));
+                }
+            }, stage => {
+                if (accountContextRef.current === context) {
+                    setUploadStatus(uploadStageLabel(stage));
                 }
             });
             if (accountContextRef.current !== context) return;
@@ -1341,9 +1488,10 @@ const MyStuff = () => {
                 setAgreeBusy(false);
                 setUploading(false);
                 setUploadStatus('');
+                setUploadFileName('');
             }
         }
-    }, [pendingUploadFile, load, createFromSb3, finishUpload]);
+    }, [pendingUploadFile, load, createFromSb3, finishUpload, recordAgreementAccepted]);
 
     const cancelAgreeModal = useCallback(() => {
         setPendingUploadFile(null);
@@ -1472,6 +1620,7 @@ const MyStuff = () => {
                     moreFailed={projectsMoreFailed}
                     allLoading={allProjectsLoading}
                     busyIds={busyProjects}
+                    trashingIds={trashingProjects}
                     featuredProject={featuredProject}
                     show={projectShow}
                     sort={projectSort}
@@ -1598,6 +1747,16 @@ const MyStuff = () => {
                     {actionError ? (
                         <Notice variant="error" className={styles.pageNotice} onDismiss={() => setActionError('')}>{actionError}</Notice>
                     ) : null}
+                    {uploading ? (
+                        <Notice variant="info" className={styles.pageNotice}>
+                            {uploadFileName ?
+                                communityText('Uploading “{value1}”: {value2}', {
+                                    value1: uploadFileName,
+                                    value2: uploadStatus || communityText('Uploading…')
+                                }) :
+                                (uploadStatus || communityText('Uploading…'))}
+                        </Notice>
+                    ) : null}
                     {tab === 'overview' || tab === 'projects' ? (
                         <StorageWarning quota={quota} className={styles.pageNotice} />
                     ) : null}
@@ -1633,6 +1792,7 @@ export {
     shouldRefreshProjectsAfterUploadError,
     trashPurgeConfirmation,
     uploadErrorTarget,
-    uploadProgressLabel
+    uploadProgressLabel,
+    uploadStageLabel
 };
 export default MyStuff;

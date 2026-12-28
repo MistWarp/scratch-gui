@@ -1,8 +1,8 @@
 [
+    {"version": "3.89.1", "changes": ["My Stuff loads faster, uploads large .sb3 files with less delay, and shows immediate progress when uploading or moving projects to Trash."]},
     {"version": "3.89.0", "changes": ["In Costumes, open Fill or Outline to switch between sliders and a color square. MistWarp remembers your choice."]},
     {"version": "3.88.1", "changes": ["The editor opens with less to download. Parts of the engine that aren’t needed yet now load in the background."]},
     {"version": "3.88.0", "changes": ["Right-click a block or the code area to save one stack or all your scripts as a PNG or SVG image."]},
     {"version": "3.87.0", "changes": ["Projects with many costumes open sooner. The costumes in use load first and the rest follow in the background."]},
-    {"version": "3.86.0", "changes": ["Type a hex color or choose a swatch directly in a block’s color picker."]},
-    {"version": "3.85.3", "changes": ["If a file is briefly missing just after an update, MistWarp now tries again by itself instead of staying on the loading screen."]}
+    {"version": "3.86.0", "changes": ["Type a hex color or choose a swatch directly in a block’s color picker."]}
 ]

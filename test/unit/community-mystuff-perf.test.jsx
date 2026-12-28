@@ -184,4 +184,28 @@ describe('UserProvider non-blocking cloud sync and stable subscription', () => {
         });
         wrapper.unmount();
     });
+
+    test('still applies theme visuals when loadCustomThemes throws after cloud sync', async () => {
+        const {applyThemeVisuals} = require('../../src/lib/themes/themePersistance.js');
+        const {customThemeManager} = require('../../src/lib/themes/custom-themes.js');
+        onRoturLogin.mockResolvedValue({applied: true});
+        customThemeManager.loadCustomThemes.mockImplementationOnce(() => {
+            throw new Error('corrupt theme');
+        });
+        api.me.mockResolvedValue({username: 'tester', subscription: 'Pro'});
+
+        const Probe = () => {
+            const {user} = useUser();
+            return <span>{user?.username || ''}</span>;
+        };
+        const wrapper = mount(<UserProvider><Probe /></UserProvider>);
+        const handleIdentity = identity.subscribe.mock.calls[0][0];
+
+        await act(async () => {
+            handleIdentity({user: {username: 'tester'}, status: 'ready'});
+            for (let i = 0; i < 6; i++) await Promise.resolve();
+        });
+        expect(applyThemeVisuals).toHaveBeenCalled();
+        wrapper.unmount();
+    });
 });

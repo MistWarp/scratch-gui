@@ -108,6 +108,7 @@ const UserProvider = ({children}) => {
                     try {
                         customThemeManager.loadCustomThemes(true);
                     } catch (e) {
+                        applyThemeVisuals(detectTheme());
                         return;
                     }
                 }
