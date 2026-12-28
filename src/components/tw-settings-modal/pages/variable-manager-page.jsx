@@ -1,4 +1,4 @@
-import {defineMessages, intlShape, injectIntl} from 'react-intl';
+import {defineMessages, FormattedMessage, intlShape, injectIntl} from 'react-intl';
 import PropTypes from 'prop-types';
 import React from 'react';
 import bindAll from 'lodash.bindall';
@@ -106,12 +106,26 @@ VmSetting.propTypes = {
 const UnwrappedVariableManagerPage = ({intl}) => (
     <Box className={styles.body}>
         <Header>{intl.formatMessage(messages.header)}</Header>
-        {VARIABLE_MANAGER_SETTINGS.map(definition => (
+        {VARIABLE_MANAGER_SETTINGS.filter(item => item.type !== 'number').map(definition => (
             <VmSetting
                 key={definition.id}
                 definition={definition}
             />
         ))}
+        <details className={styles.more}>
+            <summary>
+                <FormattedMessage
+                    id="mw.variables.limits"
+                    defaultMessage="Update interval and display limits"
+                />
+            </summary>
+            {VARIABLE_MANAGER_SETTINGS.filter(item => item.type === 'number').map(definition => (
+                <VmSetting
+                    key={definition.id}
+                    definition={definition}
+                />
+            ))}
+        </details>
     </Box>
 );
 UnwrappedVariableManagerPage.propTypes = {

@@ -36,36 +36,37 @@ class UnwrappedSetting extends React.Component {
             helpVisible: false
         };
     }
-    componentDidUpdate (prevProps) {
-        if (this.props.active && !prevProps.active) {
-            // eslint-disable-next-line react/no-did-update-set-state
-            this.setState({helpVisible: true});
-        }
-    }
     handleClickHelp () {
         this.setState(prevState => ({helpVisible: !prevState.helpVisible}));
     }
     render () {
         const {help, intl, primary, secondary, slug} = this.props;
+        const title = this.props.helpLabel || primary?.props?.title;
+        const name = typeof title === 'string' ? title :
+            title?.props?.id ? intl.formatMessage(title.props) : null;
+        const helpButton = (
+            <button
+                className={styles.helpIcon}
+                type="button"
+                aria-expanded={this.state.helpVisible}
+                onClick={this.handleClickHelp}
+                aria-label={name ? `${intl.formatMessage(messages.help)} · ${name}` : intl.formatMessage(messages.help)}
+                title={intl.formatMessage(messages.help)}
+            >
+                <img
+                    src={helpIcon}
+                    draggable={false}
+                    alt=""
+                />
+            </button>
+        );
         return (
             <div
                 className={styles.setting}
             >
                 <div className={styles.label}>
-                    {primary}
-                    <button
-                        className={styles.helpIcon}
-                        type="button"
-                        aria-expanded={this.state.helpVisible}
-                        onClick={this.handleClickHelp}
-                        title={intl.formatMessage(messages.help)}
-                    >
-                        <img
-                            src={helpIcon}
-                            draggable={false}
-                            alt=""
-                        />
-                    </button>
+                    {this.props.inlineHelp ? React.cloneElement(primary, {helpButton}) : primary}
+                    {!this.props.inlineHelp && helpButton}
                 </div>
                 {this.state.helpVisible ? (
                     <div className={styles.detail}>
@@ -80,7 +81,8 @@ class UnwrappedSetting extends React.Component {
 }
 
 UnwrappedSetting.propTypes = {
-    active: PropTypes.bool,
+    helpLabel: PropTypes.node,
+    inlineHelp: PropTypes.bool,
     help: PropTypes.node,
     intl: intlShape,
     primary: PropTypes.node,
@@ -93,7 +95,7 @@ const Setting = injectIntl(UnwrappedSetting);
 const BooleanSetting = ({value, onChange, label, disabled, ...props}) => (
     <Setting
         {...props}
-        active={value}
+        helpLabel={label}
         primary={
             <label className={styles.label}>
                 <FancyCheckbox

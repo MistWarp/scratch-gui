@@ -4,11 +4,11 @@ import addons from '../../addons/generated/addon-manifests';
 
 const labels = defineMessages({
     project: {id: 'mw.settings.project', defaultMessage: 'Project'},
-    general: {id: 'mw.settings.runtime', defaultMessage: 'Runtime'},
-    experimental: {id: 'mw.settings.experimental', defaultMessage: 'Experimental'},
+    general: {id: 'mw.settings.runtime', defaultMessage: 'Stage and playback'},
+    experimental: {id: 'mw.settings.experimental', defaultMessage: 'Advanced'},
     editor: {id: 'mw.settings.editor', defaultMessage: 'Editor'},
     interface: {id: 'mw.settings.interface', defaultMessage: 'Interface'},
-    stage: {id: 'mw.settings.stageHeader', defaultMessage: 'Stage'},
+    stage: {id: 'mw.settings.stageHeader', defaultMessage: 'Stage controls'},
     loadingScreen: {id: 'mw.settings.loadingScreen', defaultMessage: 'Loading screen'},
     language: {id: 'gui.menuBar.language', defaultMessage: 'Language'},
     shortcuts: {id: 'mw.settings.shortcuts', defaultMessage: 'Keyboard shortcuts'},
@@ -23,7 +23,7 @@ const labels = defineMessages({
     fonts: {id: 'mw.settings.fonts', defaultMessage: 'Fonts'},
     saving: {id: 'mw.settings.saving', defaultMessage: 'Saving and history'},
     autosave: {id: 'mw.settings.autosave', defaultMessage: 'Autosave'},
-    versionControl: {id: 'mw.settings.versions', defaultMessage: 'Version control'},
+    versionControl: {id: 'mw.settings.versions', defaultMessage: 'Version history'},
     tools: {id: 'mw.settings.developerTools', defaultMessage: 'Developer tools'},
     debugger: {id: 'mw.settings.debugger', defaultMessage: 'Debugger'},
     variableManager: {id: 'mw.settings.variables', defaultMessage: 'Variable manager'},
@@ -35,10 +35,13 @@ const labels = defineMessages({
 const keywords = defineMessages({
     general: {
         id: 'mw.search.runtime',
-        defaultMessage: 'general framerate fps 60 smooth pen settings'
+        defaultMessage: 'general runtime framerate frame rate fps 60 smooth pen settings interpolation high quality pen'
     },
-    experimental: {id: 'mw.search.experimental', defaultMessage: 'advanced layer indexes case sensitive lists'},
-    editor: {id: 'mw.search.editor', defaultMessage: 'workspace advanced defaults'},
+    experimental: {
+        id: 'mw.search.experimental',
+        defaultMessage: 'experimental warp timer infinite clones remove fencing miscellaneous limits case sensitive'
+    },
+    editor: {id: 'mw.search.editor', defaultMessage: 'workspace advanced defaults hide backpack hide delete button'},
     stage: {
         id: 'mw.search.stage',
         defaultMessage: 'stage controls pause frame step mouse position clones volume mute screenshot sound url preview'
@@ -51,10 +54,13 @@ const keywords = defineMessages({
     shortcuts: {id: 'mw.search.shortcuts', defaultMessage: 'hotkeys keys bindings'},
     blocks: {
         id: 'mw.search.blocks',
-        defaultMessage: 'colors high contrast dark accessibility cat hat eyes follow mouse cursor'
+        defaultMessage: 'colors high contrast dark accessibility cat hat eyes follow mouse block size bigger smaller'
     },
-    palette: {id: 'mw.search.palette', defaultMessage: 'workspace categories toolbox operator arrows extensions'},
-    theme: {id: 'mw.search.theme', defaultMessage: 'dark light mode accent colors'},
+    palette: {
+        id: 'mw.search.palette',
+        defaultMessage: 'workspace categories toolbox operator arrows extensions hide unclip vanilla compatible'
+    },
+    theme: {id: 'mw.search.theme', defaultMessage: 'dark light mode accent colors pride rainbow gradients'},
     menuBar: {
         id: 'mw.search.menu',
         defaultMessage: 'menu bar text colors layout alignment order icons labels block costume sound count complexity'
@@ -69,10 +75,10 @@ const keywords = defineMessages({
     },
     versionControl: {
         id: 'mw.search.history',
-        defaultMessage: 'versions author name email default branch save automatic snapshot'
+        defaultMessage: 'version control versions author name email default branch save automatic snapshot'
     },
     debugger: {id: 'mw.search.debug', defaultMessage: 'logs logging running green flag breakpoints'},
-    variableManager: {id: 'mw.search.variables', defaultMessage: 'lists live updates'},
+    variableManager: {id: 'mw.search.variables', defaultMessage: 'variables lists live updates'},
     privacy: {
         id: 'mw.search.privacy',
         defaultMessage: 'account safety presence permissions blocked projects analytics usage data tracking'
@@ -90,7 +96,7 @@ const getSettingsPages = (intl, desktop, withAddons) => {
     const page = (id, icon, tabs = [tab(id)]) => ({id, icon, label: label(id), tabs});
     const pages = [
         page('project', Play, [tab('general'), tab('experimental')]),
-        page('editor', Pen, [tab('editor', 'interface'), tab('stage'), tab('loadingScreen')]),
+        page('editor', Pen, [tab('stage'), tab('editor', 'interface'), tab('loadingScreen')]),
         page('blocks', Blocks, [tab('blocks', 'colors'), tab('palette')]),
         page('theme', SunMoon, [
             tab('theme', 'colorsTheme'), tab('appearance'), tab('wallpaper'), tab('fonts'), tab('customThemes')
@@ -123,7 +129,12 @@ const getSearchEntries = (pages, intl) => {
     if (addon) {
         for (const [id, manifest] of Object.entries(addons)) {
             if (!manifest.unsupported) {
-                entries.push({id: `addon:${id}`, label: manifest.name, keywords: id.replace(/-/g, ' '), icon: Puzzle});
+                entries.push({
+                    id: `addon:${id}`,
+                    label: manifest.name,
+                    keywords: id.replace(/-/g, ' '),
+                    icon: Puzzle
+                });
             }
         }
     }

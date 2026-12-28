@@ -62,6 +62,7 @@ ModalSidebar.propTypes = {
 const ModalSidebarItem = ({
     badge,
     count,
+    description,
     icon: Icon,
     iconSize = 18,
     label,
@@ -74,7 +75,7 @@ const ModalSidebarItem = ({
         className={classNames(styles.item, {[styles.itemSelected]: selected})}
         aria-current={selected ? 'page' : null}
         onClick={onClick}
-        title={title || label}
+        title={title || (description ? `${description} · ${label}` : label)}
         type="button"
         value={value}
     >
@@ -84,7 +85,12 @@ const ModalSidebarItem = ({
                 size={iconSize}
             />
         )}
-        <span className={styles.label}>{label}</span>
+        {description ? (
+            <span className={styles.result}>
+                {description}
+                <small>{label}</small>
+            </span>
+        ) : <span className={styles.label}>{label}</span>}
         {typeof count === 'number' && (
             <span className={styles.count}>{count}</span>
         )}
@@ -96,6 +102,7 @@ const ModalSidebarItem = ({
 
 ModalSidebarItem.propTypes = {
     badge: PropTypes.number,
+    description: PropTypes.string,
     count: PropTypes.number,
     icon: PropTypes.elementType,
     iconSize: PropTypes.number,

@@ -821,3 +821,168 @@
 .setting > a {
     align-self: flex-start;
 }
+
+.presets {
+    padding: 0;
+    border: 0;
+    margin: 0;
+    min-width: 0;
+    flex: 1;
+}
+.presets legend {
+    font-weight: 600;
+    padding: 0;
+    margin-bottom: 0.5rem;
+}
+.panel .label:has(.presets) {
+    height: auto;
+    align-items: flex-start;
+    margin: 0.3rem 0;
+}
+.choices, .dimensions {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.dimensions {
+    margin-top: 0.5rem;
+}
+.choices label {
+    position: relative;
+    cursor: pointer;
+    font-size: $text-body;
+}
+.choices input {
+    position: absolute;
+    opacity: 0;
+}
+.choices label > span {
+    display: block;
+    padding: 0.5rem 0.75rem;
+    border-radius: $radius;
+    background: $ui-tertiary;
+}
+.choices input:checked + span {
+    background: $looks-secondary;
+    color: $ui-white;
+}
+.choices input:focus-visible + span {
+    outline: 2px solid $text-primary;
+    outline-offset: 2px;
+}
+.panel .label {
+    min-height: 34px;
+    height: auto;
+}
+.panel .help-icon {
+    flex-shrink: 0;
+    opacity: 0.46;
+}
+.panel .help-icon:hover, .panel .help-icon:focus-visible {
+    opacity: 1;
+}
+
+.panel {
+    scrollbar-color: color-mix(in srgb, $text-primary 48%, transparent) transparent;
+}
+.panel input.checkbox:not(:checked) {
+    border: 1.5px solid color-mix(in srgb, $text-primary 60%, transparent);
+}
+.panel .checkbox {
+    flex-shrink: 0;
+}
+.presets legend .help-icon {
+    vertical-align: middle;
+}
+.store-options {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+}
+.choices label > span {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 38px;
+    font-weight: 600;
+}
+@media only screen and (max-width: 720px) {
+    .choices {
+        gap: 0.35rem;
+    }
+    .choices label > span {
+        padding: 0.5rem;
+        min-height: 44px;
+        font-size: $text-small;
+    }
+}
+
+.panel .style-picker:has(.theme-card-preview) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+.panel .style-picker:has(.theme-card-preview) .style-option {
+    width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.panel .theme-card-preview {
+    background: transparent;
+    height: 2.5rem;
+}
+.panel .accent-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(3.8rem, 1fr));
+    gap: 0.25rem;
+}
+.panel .accent-option {
+    width: auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    border-color: transparent;
+}
+.panel .accent-option-selected {
+    border-color: $looks-secondary;
+}
+.panel .accent-swatch {
+    width: 1.65rem;
+    height: 1.65rem;
+}
+.more summary {
+    cursor: pointer;
+    color: $accent-text;
+    padding: 0.9rem 0;
+    font-weight: 600;
+    font-size: $text-body;
+}
+.addon-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+    margin: 0.75rem 0;
+}
+.addon-links button {
+    padding: 0.4rem 0;
+    font-size: $text-body;
+}
+.more summary::before {
+    content: '▸';
+    margin-inline-end: 0.5rem;
+}
+.more[open] summary::before {
+    content: '▾';
+}
+.more summary {
+    list-style: none;
+}
+.addon-links .inline-link-button {
+    color: $accent-text;
+}
+@media only screen and (max-width: 720px) {
+    .panel .accent-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}

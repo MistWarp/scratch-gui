@@ -78,7 +78,7 @@ class UnwrappedAutosavePage extends React.Component {
                     value={this.state.enabled}
                     onChange={this.handleEnabledChange}
                     label={<FormattedMessage
-                        defaultMessage="Enable autosave"
+                        defaultMessage="Save changes automatically"
                         id="mw.settings.autosave.enabled"
                     />}
                     help={<FormattedMessage
@@ -87,8 +87,15 @@ class UnwrappedAutosavePage extends React.Component {
                         id="mw.settings.autosave.enabledHelp"
                     />}
                 />
+                <p className={styles.detail}>
+                    <FormattedMessage
+                        id="mw.autosave.scope"
+                        defaultMessage="Only for MistWarp projects you own. Autosave doesn’t create a version."
+                    />
+                </p>
                 <fieldset
                     className={styles.dependentSettings}
+                    hidden={!this.state.enabled}
                     disabled={!this.state.enabled}
                 >
                     <div className={styles.setting}>

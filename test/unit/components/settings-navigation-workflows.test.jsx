@@ -76,3 +76,35 @@ test('only exposes addons when the editor can open them and passes the selected 
     modal.find(ModalSidebarItem).simulate('click');
     expect(onClickAddonSettings).toHaveBeenCalledWith('onion-skinning');
 });
+
+test.each([
+    ['variables', 'variableManager'],
+    ['extension', 'palette'],
+    ['operator', 'palette']
+])('Enter on %s prefers the built-in control to a similarly named addon', (searchQuery, currentView) => {
+    const onClickAddonSettings = jest.fn();
+    const modal = shallowWithIntl(
+        <SettingsModalComponent
+            onClose={jest.fn()}
+            onClickAddonSettings={onClickAddonSettings}
+        />
+    );
+    modal.setState({searchQuery});
+    modal.instance().handleSearchKeyDown({key: 'Enter', preventDefault: jest.fn()});
+    expect(modal.state('currentView')).toBe(currentView);
+    expect(onClickAddonSettings).not.toHaveBeenCalled();
+});
+
+test.each([
+    ['remove fencing', 'Let sprites move off the stage', 'experimental'],
+    ['hide backpack', 'Show backpack', 'editor'],
+    ['warp timer', 'Check for loops that could freeze the editor', 'experimental'],
+    ['interpolation', 'Smoother movement', 'general']
+])('searching the old label %s shows its new name and location', (searchQuery, label, view) => {
+    const modal = shallowWithIntl(<SettingsModalComponent onClose={jest.fn()} />);
+    modal.setState({searchQuery});
+    const result = modal.find(ModalSidebarItem).first();
+    expect(result.prop('description')).toBe(label);
+    result.simulate('click');
+    expect(modal.state('currentView')).toBe(view);
+});

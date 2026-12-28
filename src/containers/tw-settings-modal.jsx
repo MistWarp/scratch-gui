@@ -5,7 +5,6 @@ import {connect} from 'react-redux';
 import {closeSettingsModal} from '../reducers/modals';
 import {setTheme} from '../reducers/theme';
 import SettingsModalComponent from '../components/tw-settings-modal/settings-modal.jsx';
-import {defaultStageSize} from '../reducers/custom-stage-size';
 import {CustomTheme} from '../lib/themes/custom-themes.js';
 import {getAppearanceSetting, setAppearanceSetting} from '../lib/mw-appearance-settings';
 import {getStyleSetting, getStyleSettings, setStyleSetting} from '../lib/mw-style-settings';
@@ -44,7 +43,7 @@ class UsernameModal extends React.Component {
         };
 
         bindAll(this, [
-            'handleFramerateChange',
+            'handleStagePreset',
             'handleCustomizeFramerate',
             'handleHighQualityPenChange',
             'handleInterpolationChange',
@@ -75,8 +74,9 @@ class UsernameModal extends React.Component {
         ]);
     }
 
-    handleFramerateChange (e) {
-        this.props.vm.setFramerate(e.target.checked ? 60 : 30);
+    handleStagePreset (width) {
+        this.props.vm.setStageSize(width, 360);
+        this.storeStageSizeInProject();
     }
     handleCustomizeFramerate (value) {
         const parsed = normalizeCustomFramerate(value);
@@ -275,7 +275,7 @@ class UsernameModal extends React.Component {
         return (
             <SettingsModalComponent
                 onClose={this.props.onClose}
-                onFramerateChange={this.handleFramerateChange}
+                onStagePreset={this.handleStagePreset}
                 onCustomizeFramerate={this.handleCustomizeFramerate}
                 onHighQualityPenChange={this.handleHighQualityPenChange}
                 onInterpolationChange={this.handleInterpolationChange}
@@ -293,10 +293,6 @@ class UsernameModal extends React.Component {
                 onRealLayerIndexesChange={this.handleRealLayerIndexesChange}
                 stageWidth={this.props.customStageSize.width}
                 stageHeight={this.props.customStageSize.height}
-                customStageSizeEnabled={
-                    this.props.customStageSize.width !== defaultStageSize.width ||
-                    this.props.customStageSize.height !== defaultStageSize.height
-                }
                 onStoreProjectOptions={this.handleStoreProjectOptions}
                 onStoreThemeInProjectChange={this.handleStoreThemeInProjectChange}
                 onHideOperatorArrowsChange={this.handleHideOperatorArrowsChange}
