@@ -1,4 +1,4 @@
-import React, {lazy} from 'react';
+import React, {lazy, useState} from 'react';
 import {BUILD_ID} from './build-version';
 import {createStore} from '../modules/storage';
 
@@ -50,17 +50,41 @@ export const reloadStalePage = (error, browser = window) => {
 // page when reloadStale is set.
 export const retryableLazy = (load, {reloadStale = false} = {}) => {
     let Lazy = null;
-    const createLazy = () => lazy(() => importWithRetry(load).catch(error => {
+    let Loaded = null;
+    const read = () => importWithRetry(load).then(module => {
+        Loaded = module.default;
+        return module;
+    });
+    const createLazy = () => lazy(() => read().catch(error => {
         if (reloadStale && reloadStalePage(error)) return new Promise(() => {});
         Lazy = createLazy();
         throw error;
     }));
     Lazy = createLazy();
-    const RetryableLazy = props => React.createElement(Lazy, props);
-    RetryableLazy.preload = () => importWithRetry(load).catch(() => {
+    const RetryableLazy = props => {
+        const [Component] = useState(() => Loaded || Lazy);
+        return React.createElement(Component, props);
+    };
+    RetryableLazy.preload = () => read().catch(() => {
         // Rendering retries the import and reports the error.
     });
     return RetryableLazy;
 };
+
+const later = [];
+
+export const laterComponent = load => {
+    const component = retryableLazy(load);
+    later.push(component.preload);
+    return component;
+};
+
+export const laterImport = load => {
+    const read = () => importWithRetry(load);
+    later.push(() => read().catch(() => null));
+    return read;
+};
+
+export const preloadLater = () => Promise.all(later.map(preload => preload()));
 
 export const lazyWithReload = load => retryableLazy(load, {reloadStale: true});

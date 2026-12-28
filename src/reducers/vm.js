@@ -2,6 +2,7 @@ import VM from 'scratch-vm';
 import storage from '../lib/persistence/storage';
 import {MAXIMUM_CLOUD_VARIABLES} from '../lib/constants/tw-cloud-limits';
 import {installProjectMetadata} from '../modules/project-metadata';
+import {waitForProjectFonts} from '../lib/project-fonts.js';
 import {installCloudIdentity} from '../modules/cloud-server';
 
 const SET_VM = 'scratch-gui/vm/SET_VM';
@@ -12,6 +13,7 @@ defaultVM.attachStorage(storage);
 defaultVM.runtime.setMaxListeners(40);
 installProjectMetadata(defaultVM);
 installCloudIdentity(defaultVM);
+waitForProjectFonts(defaultVM);
 const initialState = defaultVM;
 
 const reducer = function (state, action) {

@@ -1,5 +1,3 @@
-import * as bundledModule0 from '../../components/mw-share-modal/share-window.jsx';
-
 /* eslint-disable react/jsx-filename-extension, react/jsx-no-literals */
 import React from 'react';
 import ReactDOM from 'react-dom';
@@ -10,6 +8,9 @@ import {windowsFillScreen} from '../../modules/editor-layout';
 import {openProjectMetadataModal} from '../../reducers/modals';
 import {isStudentSession} from '../rotur/student-flag.js';
 import {track} from '../../community/analytics.js';
+import {laterImport} from '../lazy-with-retry.js';
+
+const loadShareWindow = laterImport(() => import('../../components/mw-share-modal/share-window.jsx'));
 
 let shareWindow = null;
 let container = null;
@@ -63,9 +64,8 @@ const openMistWarpShareWindow = ({vm, initialTitle, initialError, initialMessage
 
     shareWindow.setContent(container);
 
-    // Keep the window opening lifecycle asynchronous with the bundled dialog.
     ReactDOM.render(<div style={{padding: 16}}>Loading…</div>, container);
-    Promise.resolve(bundledModule0)
+    loadShareWindow()
         .then(({default: ShareWindow}) => {
             // The window may have closed before the callback runs.
             if (!shareWindow || !container) return;

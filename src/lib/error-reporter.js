@@ -180,22 +180,20 @@ const isUnactionable = (message, stack) => {
         frames.every(frame => INJECTED_CHROMIUM_FRAME.test(frame));
 };
 
-// The URL this bundle was actually loaded from, taken from the first stack frame at module load.
-// It is empty outside a browser bundle (for example under jest), which disables the check.
-const bundleHost = (() => {
-    try {
+let bundleHost;
+const findBundleHost = () => {
+    if (typeof bundleHost === 'undefined') {
         const match = String(new Error().stack || '').match(/https?:\/\/([^/\s]+)\//);
-        return match ? match[1] : '';
-    } catch (e) {
-        return '';
+        bundleHost = match ? match[1] : '';
     }
-})();
+    return bundleHost;
+};
 
 // Rewriting proxies serve MistWarp's bundles from their own host while spoofing window.location.
 // Their copies are stale and outside our control, so their errors are noise.
 const isRehostedCopy = () => {
     try {
-        return Boolean(bundleHost) && bundleHost !== window.location.host;
+        return Boolean(findBundleHost()) && bundleHost !== window.location.host;
     } catch (e) {
         return false;
     }

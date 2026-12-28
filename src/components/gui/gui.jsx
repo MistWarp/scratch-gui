@@ -278,6 +278,7 @@ const GUIComponent = props => {
                         costumeLibraryVisible={costumeLibraryVisible}
                         soundLibraryVisible={soundLibraryVisible && !soundsTabVisible}
                         soundRecorderVisible={soundRecorderVisible}
+                        onClosePanel={onClosePanel}
                         spriteLibraryVisible={spriteLibraryVisible}
                         vm={vm}
                         onActivateBlocksTab={onActivateBlocksTab}

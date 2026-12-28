@@ -16,6 +16,7 @@ import {canUnpackage, unpackagePage} from './scripts/unpackage-page.mjs';
 import {minifyScript, packagerRuntime} from './scripts/vite-packager.mjs';
 import {APP_NAME} from './src/lib/constants/brand.js';
 import {writeEditorLocales} from './scripts/vite-locales.mjs';
+import {asciiScripts} from './scripts/vite-ascii-scripts.mjs';
 import {writeCommunityLocales} from './scripts/community-translations.mjs';
 import {writeScratchBlocks} from './scripts/vite-blocks.mjs';
 import {ensureMicrobitHex} from './scripts/microbit-hex.mjs';
@@ -460,6 +461,7 @@ export default defineConfig(async ({mode, command}) => {
                 '/src/packager/packager/packager.js']}),
             nodePolyfills(),
             pagesAndAssets(env, root, library, generatedInputs),
+            !library && asciiScripts(),
             library && esmExternalRequirePlugin({external: ['react', 'react-dom']})
         ],
         css: {

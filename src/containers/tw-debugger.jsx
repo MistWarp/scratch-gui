@@ -4,10 +4,13 @@ import bindAll from 'lodash.bindall';
 import {connect} from 'react-redux';
 import VM from 'scratch-vm';
 
-import Debugger from '../components/tw-debugger/debugger.jsx';
 import initDebugger from '../lib/debugger/controller.js';
 import setupThreadGlow from '../lib/debugger/thread-glow.js';
 import {openDebuggerModal, closeDebuggerModal} from '../reducers/modals';
+import IsolatedPanel from '../components/gui/isolated-panel.jsx';
+import {laterComponent} from '../lib/lazy-with-retry.js';
+
+const Debugger = laterComponent(() => import('../components/tw-debugger/debugger.jsx'));
 
 class TWDebugger extends React.Component {
     constructor (props) {
@@ -59,10 +62,15 @@ class TWDebugger extends React.Component {
             return null;
         }
         return (
-            <Debugger
-                controller={this.controller}
+            <IsolatedPanel
+                name="Debugger"
                 onClose={this.handleClose}
-            />
+            >
+                <Debugger
+                    controller={this.controller}
+                    onClose={this.handleClose}
+                />
+            </IsolatedPanel>
         );
     }
 }
