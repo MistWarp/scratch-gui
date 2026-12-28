@@ -1,5 +1,6 @@
 /* eslint-disable max-len */
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {unstable_batchedUpdates as batchUpdates} from 'react-dom';
 import {useParams, useSearchParams} from 'react-router-dom';
 import {Lock} from 'lucide-react';
 
@@ -29,12 +30,12 @@ import styles from './manage/Manage.module.css';
 const SAVED_MESSAGE_TIME = 2500;
 const TABS_ID = 'manage-project';
 
-const usePerks = user => {
+const usePerks = (username, tier) => {
     const [perks, setPerks] = useState(null);
     useEffect(() => {
         let active = true;
         setPerks(null);
-        if (user) {
+        if (username) {
             api.perks()
                 .then(data => active && setPerks(data.current || null))
                 .catch(() => active && setPerks(null));
@@ -42,7 +43,7 @@ const usePerks = user => {
         return () => {
             active = false;
         };
-    }, [user]);
+    }, [username, tier]);
     return perks;
 };
 
@@ -95,8 +96,10 @@ const ManagedProject = ({id, viewerName, perks, tier}) => {
                 return data.project;
             })
             .then(fresh(loadedProject => {
-                setProject(loadedProject);
-                setForm(formFromProject(loadedProject));
+                batchUpdates(() => {
+                    setProject(loadedProject);
+                    setForm(formFromProject(loadedProject));
+                });
             }))
             .catch(fresh(e => setLoadError(e && e.status === 404 ?
                 communityText('Project not found.') :
@@ -186,8 +189,13 @@ const ManagedProject = ({id, viewerName, perks, tier}) => {
                 updated = (await api.setVisibility(id, form.visibility)).project;
                 fresh(setProject)(updated);
             }
-            fresh(setForm)(formFromProject(updated));
-            fresh(setSaved)(true);
+            fresh(next => {
+                batchUpdates(() => {
+                    setProject(next);
+                    setForm(formFromProject(next));
+                    setSaved(true);
+                });
+            })(updated);
         } catch (e) {
             fresh(setSaveError)(e.message || communityText('Could not save changes.'));
         } finally {
@@ -281,8 +289,8 @@ const ManageProject = () => {
     const {text: communityText} = useCommunityText();
     const {id} = useParams();
     const {user, loading, login} = useUser();
-    const perks = usePerks(user);
     const viewerName = (user && user.username) || '';
+    const perks = usePerks(viewerName, user?.subscription || '');
     let content = <ManagedProject key={`${id}:${viewerName}`} id={id} perks={perks} tier={user?.subscription} viewerName={viewerName} />;
     if (loading) content = <StatusMessage />;
     else if (!user) {

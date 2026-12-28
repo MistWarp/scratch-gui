@@ -83,6 +83,7 @@ const PREFETCH_ROUTES = [
     [/^\/search$/, Search],
     [/^\/spaces\/[^/]+$/, Space],
     [/^\/posts\/[^/]+$/, Post],
+    [/^\/mystuff\/project\/[^/]+$/, ManageProject],
     [/^\/mystuff$/, MyStuff]
 ];
 

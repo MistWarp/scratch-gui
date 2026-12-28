@@ -10,7 +10,7 @@ import styles from './StuffRow.module.css';
 // One line of a My Stuff list: a small cover, the title over a line of plain
 // words about it, then anything quiet at the end and the row's menu. Lists
 // of projects, saved games and the trash all use it, like the groups list.
-const StuffRow = ({
+const StuffRowView = ({
     checked, dimmed, menu, menuLabel, meta, onCheck, project, selecting, title, to, trailing
 }) => (
     <li className={classNames(styles.row, {[styles.dimmed]: dimmed, [styles.checked]: selecting && checked})}>
@@ -58,6 +58,7 @@ const StuffRow = ({
                         title={menuLabel}
                         aria-expanded={open}
                         aria-haspopup="menu"
+                        disabled={dimmed}
                         onClick={toggle}
                     ><MoreHorizontal size={18} aria-hidden="true" /></button>
                 )}
@@ -67,6 +68,8 @@ const StuffRow = ({
         ) : null}
     </li>
 );
+
+const StuffRow = React.memo(StuffRowView);
 
 StuffRow.propTypes = {
     checked: PropTypes.bool,

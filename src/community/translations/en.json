@@ -4537,5 +4537,8 @@
   "Use first frame": "Use first frame",
   "You can use the first frame for free.": "You can use the first frame for free.",
   "Animate with Plus": "Animate with Plus",
-  "Use GIF": "Use GIF"
+  "Use GIF": "Use GIF",
+  "Moving to Trash…": "Moving to Trash…",
+  "Could not load all projects.": "Could not load all projects.",
+  "Uploading “{value1}”: {value2}": "Uploading “{value1}”: {value2}"
 }

@@ -70,12 +70,10 @@ const UserProvider = ({children}) => {
 
     const applyLoggedIn = useCallback(async (identityUser, version) => {
         const student = Boolean(identityUser && identityUser.isStudent);
-        let me = null;
-        let roturProfile = null;
-        [me, roturProfile] = await Promise.all([
-            optionalRequest(() => api.me()),
-            identityUser?.username && !student ? optionalRequest(() => rotur.profile(identityUser.username)) : null
-        ]);
+        const profilePromise = identityUser?.username && !student ?
+            optionalRequest(() => rotur.profile(identityUser.username)) :
+            null;
+        const me = await optionalRequest(() => api.me());
         if (version !== identityVersion.current) return;
         if (me) setMinorAccount(me.minor === true);
         if (signingIn.current && me) {
@@ -86,30 +84,39 @@ const UserProvider = ({children}) => {
             setUser(normalizeUser({...identityUser, ...(me || {})}));
             return;
         }
-        let applied = false;
-        try {
-            applied = (await onRoturLogin()).applied;
-        } catch (e) {
-            applied = false;
-        }
-        if (version !== identityVersion.current) return;
-        if (applied) {
-            try {
-                customThemeManager.loadCustomThemes(true);
-            } catch (e) {
-                // ignore
-            }
-        }
-        applyThemeVisuals(detectTheme());
-        // A transient /me failure while Rotur is logged in should not flip the
-        // UI to signed-out; fall back to a minimal user so it stays logged in.
         const baseUser = me || (identityUser ? {username: identityUser.username} : null);
         if (isNewAccount(me)) trackSignupOnce(me.username);
         setUser(normalizeUser(baseUser ? {
             ...baseUser,
             isNew: isNewAccount(me),
-            subscription: roturProfile?.subscription || baseUser.subscription || ''
+            subscription: baseUser.subscription || ''
         } : null));
+        if (profilePromise) {
+            profilePromise.then(roturProfile => {
+                const subscription = roturProfile?.subscription || '';
+                if (!subscription || version !== identityVersion.current) return;
+                setUser(current => (
+                    !current || current.subscription === subscription ? current : {...current, subscription}
+                ));
+            });
+        }
+        Promise.resolve()
+            .then(() => onRoturLogin())
+            .then(result => {
+                if (version !== identityVersion.current) return;
+                if (result && result.applied) {
+                    try {
+                        customThemeManager.loadCustomThemes(true);
+                    } catch (e) {
+                        applyThemeVisuals(detectTheme());
+                        return;
+                    }
+                }
+                applyThemeVisuals(detectTheme());
+            })
+            .catch(() => {
+                if (version === identityVersion.current) applyThemeVisuals(detectTheme());
+            });
     }, []);
 
     const refreshUser = useCallback(async () => {
@@ -212,7 +219,9 @@ const UserProvider = ({children}) => {
                 loginStudent,
                 logout,
                 refreshUser,
-                setSubscription: subscription => setUser(current => current && {...current, subscription}),
+                setSubscription: subscription => setUser(current => (
+                    !current || current.subscription === subscription ? current : {...current, subscription}
+                )),
                 banMessage,
                 dismissBan: () => setBanMessage(null),
                 reconnect,
