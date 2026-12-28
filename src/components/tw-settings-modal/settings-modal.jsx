@@ -1,3 +1,4 @@
+import CategoryDisplay from './category-display.jsx';
 import ProjectPresets from './project-presets.jsx';
 import {defineMessages, FormattedMessage, intlShape, injectIntl} from 'react-intl';
 import PropTypes from 'prop-types';
@@ -1067,6 +1068,10 @@ const pageConfigurations = {
                             value: props.hideOperatorArrows,
                             onChange: props.onHideOperatorArrowsChange
                         })
+                    },
+                    {
+                        component: CategoryDisplay,
+                        props: () => ({})
                     },
                     {
                         component: TwoColumnCategories,

@@ -5,6 +5,7 @@ const NAME_PREFIX = 'mw-locked-editor:';
 
 const SHARED_KEYS = new Set([
     'mw:accent-menu-bar', 'mw:blocks-only', 'mw:cat-blocks', 'mw:cat-blocks-watch', 'mw:category-order',
+    'mw:category-display',
     'mw:code-mode:explorer-open', 'mw:code-mode:explorer-width', 'mw:code-mode:palette-open',
     'mw:code-mode:panel-open', 'mw:compact-save', 'mw:disable-cloud-variables', 'mw:disable-compiler',
     'mw:editor-mode', 'mw:editor-welcome', 'mw:extension-view',

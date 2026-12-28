@@ -19,8 +19,6 @@
   "data-category-tweaks-v2/@settings-name-moveReportersDown": "Adat blokkok mozgatása a váltózó lista fölé",
   "data-category-tweaks-v2/@settings-name-separateListCategory": "Különálló Lista Kategória",
   "data-category-tweaks-v2/@settings-name-separateLocalVariables": "Adott szereplő változóinak elkülönítése",
-  "block-palette-icons/@description": "Ikonokat helyez el a színes körökben, amelyekkel könnyebben azonosíthatod a kategóriákat.",
-  "block-palette-icons/@name": "Blokkválasztó kategória ikonok",
   "hide-flyout/@info-hoverExplanation": "A \"kurzor a választó felület felett\" mód csak a látóteredet növeli meg. Ha oda is szeretnél húzni blokkokat a törlődésük nélkül, akkor használj egy másik módot.",
   "hide-flyout/@name": "Blokkválasztó automatikus elrejtése",
   "hide-flyout/@settings-name-speed": "Animáció sebessége",

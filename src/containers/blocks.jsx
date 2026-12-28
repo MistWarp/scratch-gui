@@ -1,3 +1,4 @@
+import {attachCategoryDisplay} from '../modules/category-display';
 import bindAll from 'lodash.bindall';
 import loadWorkspace from '../lib/mw-load-workspace';
 import debounce from 'lodash.debounce';
@@ -300,6 +301,7 @@ class Blocks extends React.Component {
         );
         
         limitBlockKeys(this.ScratchBlocks, () => this.props.editorMode !== CODE_MODE);
+        this.detachCategoryDisplay = attachCategoryDisplay(this.blocks);
         this.workspace = this.ScratchBlocks.inject(this.blocks, workspaceConfig);
         installBroadcastNames(this.ScratchBlocks, this.workspace, {
             runtime: this.props.vm.runtime,
@@ -521,6 +523,7 @@ class Blocks extends React.Component {
         this.applyEditorModeChange(prevProps);
     }
     componentWillUnmount () {
+        this.detachCategoryDisplay?.();
         this.props.setScriptLoadProgress(null);
         clearTimeout(this.scriptLoadProgressTimer);
         clearTimeout(this.collabRefreshTimer);

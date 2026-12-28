@@ -1,3 +1,4 @@
+import {installCategoryButtons} from '../modules/category-display';
 import {blockMessages} from '../generated/editor-locales/index.js';
 import {getVanillaPalette} from './mw-vanilla-palette';
 import {applyCatBlocksToLoadedBlockly} from './mw-cat-blocks';
@@ -66,6 +67,7 @@ const set = ScratchBlocks => {
     }
 
     installTwoColumnCategories(_ScratchBlocks);
+    installCategoryButtons(_ScratchBlocks.Toolbox);
 
     const ToolboxProto = _ScratchBlocks.Toolbox && _ScratchBlocks.Toolbox.prototype;
 

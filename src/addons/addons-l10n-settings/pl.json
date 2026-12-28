@@ -13,8 +13,6 @@
   "data-category-tweaks-v2/@settings-name-moveReportersDown": "Przesuwa bloki danych nad listę zmiennych",
   "data-category-tweaks-v2/@settings-name-separateListCategory": "Oddziel kategorię Listy",
   "data-category-tweaks-v2/@settings-name-separateLocalVariables": "Rozdziel zmienne \"Tylko dla tego duszka\"",
-  "block-palette-icons/@description": "Dodaje ikony wewnątrz kolorowych okręgów, które identyfikują kategorie bloków.",
-  "block-palette-icons/@name": "Ikony kategorii w edytorze",
   "hide-flyout/@info-hoverExplanation": "Tryb „Wyświetl, gdy najedziesz na listę bloków” tylko rozszerza obszar wyświetlania. Jeśli chcesz mieć możliwość przeciągania bloków do tego obszaru bez ich usuwania w koszu, użyj jednego z pozostałych trybów.",
   "hide-flyout/@name": "Automatycznie chowana lista bloków",
   "hide-flyout/@settings-name-speed": "Prędkość animacji",

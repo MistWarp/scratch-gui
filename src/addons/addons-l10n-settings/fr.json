@@ -19,8 +19,6 @@
   "data-category-tweaks-v2/@settings-name-moveReportersDown": "Déplacer les blocs au dessus de la liste des variables",
   "data-category-tweaks-v2/@settings-name-separateListCategory": "Catégorie séparée pour les listes",
   "data-category-tweaks-v2/@settings-name-separateLocalVariables": "Séparer les variables uniques aux sprites",
-  "block-palette-icons/@description": "Ajoute des icônes dans les cercles colorés qui identifient les catégories de blocs",
-  "block-palette-icons/@name": "Icônes des catégories de la palette des blocs",
   "hide-flyout/@description": "Masque la palette de blocs sauf si vous la survolez. Cliquez sur l'icône de verrouillage pour le verrouiller temporairement. Ou utilisez le mode \"clic sur une catégorie\" pour l'afficher/masquer lorsque vous cliquez sur une catégorie de bloc.",
   "hide-flyout/@info-hoverExplanation": "Le mode \"Survol de la palette\" n'étend seulement la zone affichée. Si vous voulez pouvoir glisser les blocs dans cette zone sans qu'ils soient supprimés, utilisez un des autres modes.",
   "hide-flyout/@name": "Masquer automatiquement la palette de blocs",

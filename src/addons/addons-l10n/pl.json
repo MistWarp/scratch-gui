@@ -1,4 +1,6 @@
 {
+    "mw.categories.legacyName": "Ikony kategorii w edytorze",
+    "mw.categories.legacyDescription": "Dodaje ikony wewnątrz kolorowych okręgów, które identyfikują kategorie bloków.",
     "editor-devtools/clean-plus": "Wyczyść bloki +",
     "editor-devtools/copy-all": "Kopiuj wszystko",
     "editor-devtools/copy-block": "Kopiuj Blok",

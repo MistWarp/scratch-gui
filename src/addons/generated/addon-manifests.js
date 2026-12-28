@@ -2,7 +2,6 @@
 import _editor_devtools from "../addons/editor-devtools/_manifest_entry.js";
 import _editor_searchable_dropdowns from "../addons/editor-searchable-dropdowns/_manifest_entry.js";
 import _data_category_tweaks_v2 from "../addons/data-category-tweaks-v2/_manifest_entry.js";
-import _block_palette_icons from "../addons/block-palette-icons/_manifest_entry.js";
 import _hide_flyout from "../addons/hide-flyout/_manifest_entry.js";
 import _drag_drop from "../addons/drag-drop/_manifest_entry.js";
 import _color_picker from "../addons/color-picker/_manifest_entry.js";
@@ -50,14 +49,12 @@ import _editor_number_arrow_keys from "../addons/editor-number-arrow-keys/_manif
 import _script_snap from "../addons/script-snap/_manifest_entry.js";
 import _fullscreen from "../addons/fullscreen/_manifest_entry.js";
 import _tw_straighten_comments from "../addons/tw-straighten-comments/_manifest_entry.js";
-import _no_category_text from "../addons/no-category-text/_manifest_entry.js";
 import _green_flag_order from "../addons/green-flag-order/_manifest_entry.js";
 import _merge_operators from "../addons/merge-operators/_manifest_entry.js";
 export default {
   "editor-devtools": _editor_devtools,
   "editor-searchable-dropdowns": _editor_searchable_dropdowns,
   "data-category-tweaks-v2": _data_category_tweaks_v2,
-  "block-palette-icons": _block_palette_icons,
   "hide-flyout": _hide_flyout,
   "drag-drop": _drag_drop,
   "color-picker": _color_picker,
@@ -105,7 +102,6 @@ export default {
   "script-snap": _script_snap,
   "fullscreen": _fullscreen,
   "tw-straighten-comments": _tw_straighten_comments,
-  "no-category-text": _no_category_text,
   "green-flag-order": _green_flag_order,
   "merge-operators": _merge_operators
 };

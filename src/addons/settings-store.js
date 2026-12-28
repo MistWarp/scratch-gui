@@ -14,6 +14,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import {exportCategoryDisplay, importCategoryDisplay} from '../modules/category-display';
 import {getInsertAfter, setInsertAfter} from '../modules/input-order';
 import addons from './generated/addon-manifests';
 import upstreamMeta from './generated/upstream-meta.json';
@@ -442,6 +443,7 @@ class SettingsStore extends EventTargetShim {
                 settings
             };
         }
+        Object.assign(result.addons, exportCategoryDisplay());
         result.addons['reorder-custom-inputs'] = {
             enabled: true,
             settings: {InsertInputsAfter: getInsertAfter()}
@@ -450,6 +452,7 @@ class SettingsStore extends EventTargetShim {
     }
 
     import (data) {
+        importCategoryDisplay(data.addons);
         const legacy = data.addons['reorder-custom-inputs'];
         const insertion = legacy?.settings?.InsertInputsAfter;
         if (typeof insertion === 'boolean') setInsertAfter(legacy.enabled !== false && insertion);

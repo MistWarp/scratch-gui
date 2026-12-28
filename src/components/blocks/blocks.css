@@ -310,3 +310,100 @@
     overflow: hidden;
     user-select: none;
 }
+
+.blocks[data-category-icons] :global(.scratchCategoryItemBubble) {
+  position: relative;
+}
+
+.blocks[data-category-icons] :global(.scratchCategoryItemBubble::after) {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  right: 0;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+.blocks[data-category-icons] :global(.scratchCategoryId-motion .scratchCategoryItemBubble::after) {
+  background-image: url(category-icons/motion_icon.svg);
+}
+
+.blocks[data-category-icons] :global(.scratchCategoryId-looks .scratchCategoryItemBubble::after) {
+  background-image: url(category-icons/looks_icon.svg);
+}
+
+.blocks[data-category-icons] :global(.scratchCategoryId-sound .scratchCategoryItemBubble::after) {
+  background-image: url(category-icons/sound_icon.svg);
+}
+
+.blocks[data-category-icons] :global(.scratchCategoryId-events .scratchCategoryItemBubble::after) {
+  background-image: url(category-icons/events_icon.svg);
+}
+
+.blocks[data-category-icons] :global(.scratchCategoryId-control .scratchCategoryItemBubble::after) {
+  background-image: url(category-icons/control_icon.svg);
+}
+
+.blocks[data-category-icons] :global(.scratchCategoryId-sensing .scratchCategoryItemBubble::after) {
+  background-image: url(category-icons/sensing_icon.svg);
+}
+
+.blocks[data-category-icons] :global(.scratchCategoryId-operators .scratchCategoryItemBubble::after) {
+  background-image: url(category-icons/operators_icon.svg);
+}
+
+.blocks[data-category-icons] :global(.scratchCategoryId-variables .scratchCategoryItemBubble::after) {
+  background-image: url(category-icons/variables_icon.svg);
+}
+
+.blocks[data-category-icons] :global(.scratchCategoryId-lists .scratchCategoryItemBubble::after) {
+  background-image: url(category-icons/list_icon.svg);
+}
+
+.blocks[data-category-icons] :global(.scratchCategoryId-myBlocks .scratchCategoryItemBubble::after) {
+  background-image: url(category-icons/block_icon.svg);
+}
+
+.blocks[data-category-compact] :global(.scratchCategoryMenuItemLabel) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.blocks[data-category-compact] :global(.scratchCategoryMenuItem) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--category-gap) 0;
+}
+
+.blocks[data-category-compact] :global(.scratchCategoryItemBubble),
+.blocks[data-category-compact] :global(.scratchCategoryItemIcon) {
+    width: var(--category-size);
+    height: auto;
+    max-width: 95%;
+    aspect-ratio: 1;
+    margin: var(--category-gap) auto;
+}
+
+.blocks[data-category-compact] :global(.scratchCategoryItemBubble::after) {
+    background-size: 60%;
+}
+
+.blocks :global(.scratchCategoryMenuItem:focus-visible) {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+}
+
+.blocks[data-category-icons] :global(.scratchCategoryId-assets .scratchCategoryItemBubble::after) {
+    background-image: url(category-icons/assets.svg);
+}
+
+.blocks[data-category-icons] :global(.scratchCategoryId-mwStrings .scratchCategoryItemBubble::after) {
+    background-image: url(category-icons/strings.svg);
+}

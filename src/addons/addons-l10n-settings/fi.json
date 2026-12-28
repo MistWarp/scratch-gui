@@ -19,8 +19,6 @@
   "data-category-tweaks-v2/@settings-name-moveReportersDown": "Siirrä tietolohkot muuttujalohkojen yläpuolelle",
   "data-category-tweaks-v2/@settings-name-separateListCategory": "Erillinen listakategoria",
   "data-category-tweaks-v2/@settings-name-separateLocalVariables": "Erilliset Vain tälle hahmolle -muuttujat",
-  "block-palette-icons/@description": "Lisää värillisten ympyröiden sisään kuvakkeita, jotka identifoivat lohkoluokkia.",
-  "block-palette-icons/@name": "Lohkopaletin kategorioiden kuvakkeet",
   "hide-flyout/@description": "Piilottaa lohkopaletin, jollet pidä hiiren osoitintasi sen päällä. Lukitse se väliaikaisesti paikalleen napauttamalla lukkokuvaketta. Voit myös käyttää \"lohkokategoriaa napautetaan\" -tilaa näyttääksesi/piilottaaksesi sen, kun napautat lohkokategoriaa.",
   "hide-flyout/@info-hoverExplanation": "\"Hiirtä pidetään palettialueella\" -tila laajentaa ainoastaan katselualuetta. Jos haluat raahata lohkoja tälle alueelle ilman, että ne heitetään pois, käytä jotakin toista tilaa.",
   "hide-flyout/@name": "Lohkopaletin automaattinen piilottaminen",

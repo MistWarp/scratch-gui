@@ -1,4 +1,6 @@
 {
+    "mw.categories.legacyName": "ブロックパレットアイコン",
+    "mw.categories.legacyDescription": "ブロックパレットのカテゴリーにアイコンを追加する。",
     "_general/blocks/anticlockwise": "左回り",
     "_general/blocks/clockwise": "右回り",
     "_general/blocks/green-flag": "緑の旗",

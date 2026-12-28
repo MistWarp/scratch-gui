@@ -17,8 +17,6 @@
   "data-category-tweaks-v2/@settings-name-moveReportersDown": "Переместить блоки данных выше списка переменных.",
   "data-category-tweaks-v2/@settings-name-separateListCategory": "Отдельная категория списков.",
   "data-category-tweaks-v2/@settings-name-separateLocalVariables": "Отделить переменные только для одного спрайта",
-  "block-palette-icons/@description": "Добавляет значки внутри цветных кружков, обозначающих категории блоков.",
-  "block-palette-icons/@name": "Значки категорий на палитре блоков",
   "hide-flyout/@info-hoverExplanation": "Режим \"Наведение на область палитры\" только расширяет область просмотра. Если вы хотите иметь возможность перетаскивать блоки в эту область без их уничтожения, используйте один из других режимов.",
   "hide-flyout/@name": "Автоскрытие палитры блоков",
   "hide-flyout/@settings-name-speed": "Скорость анимации:",

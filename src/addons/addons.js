@@ -4,7 +4,6 @@ const addons = [
     'editor-devtools',
     'editor-searchable-dropdowns',
     'data-category-tweaks-v2',
-    'block-palette-icons',
     'hide-flyout',
     'drag-drop',
     'debugger',
@@ -56,14 +55,12 @@ const addons = [
     'fullscreen',
     'tw-straighten-comments',
     'tw-remove-backpack',
-    'no-category-text',
     'green-flag-order',
     'remove-extension-button',
     'merge-operators'
 ];
 
 const newAddons = [
-    'no-category-text',
     'green-flag-order',
     'remove-extension-button',
     'tab-styles',

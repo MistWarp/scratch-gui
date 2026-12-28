@@ -19,8 +19,6 @@
   "data-category-tweaks-v2/@settings-name-moveReportersDown": "Veri bloklarını bölümünü değişkenler listesinin üstüne taşır",
   "data-category-tweaks-v2/@settings-name-separateListCategory": "Ayrı Liste Kategorisi",
   "data-category-tweaks-v2/@settings-name-separateLocalVariables": "Ayrı Yalnızca Kukla Değişkenleri",
-  "block-palette-icons/@description": "Blok kategorilerini açıklayan renkli dairelerin içine simgeler ekler.",
-  "block-palette-icons/@name": "Blok paleti kategori simgeleri",
   "hide-flyout/@description": "İmlecinizle üstüne gelmediğiniz sürece blok paletini gizler. Paneli geçici olarak kilitlemek için kilit simgesine tıklayın. Veya bir blok kategorisine tıkladığınızda onu göstermek/gizlemek için \"kategori tıklaması\" modunu kullanın.",
   "hide-flyout/@info-hoverExplanation": "\"Palet alanı üzerine gelin\" modu yalnızca görüntüleme alanını genişletir. Blokları çöpe atılmadan o alana sürükleyebilmek istiyorsanız, diğer modlardan birini kullanın.",
   "hide-flyout/@name": "Otomatik gizlenen blok paleti",

@@ -1,4 +1,6 @@
 {
+    "mw.categories.legacyName": "Kategorienicons in Blockpalette",
+    "mw.categories.legacyDescription": "Fügt Icons innerhalb der Farbigen Kreise, die die Blockkategorien unterscheiden, hinzu.",
     "_general/blocks/anticlockwise": "im Gegenuhrzeigersinn",
     "_general/blocks/clockwise": "im Uhrzeigersinn",
     "_general/blocks/green-flag": "Flagge",

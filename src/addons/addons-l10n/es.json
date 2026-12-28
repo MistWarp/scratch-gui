@@ -1,4 +1,6 @@
 {
+    "mw.categories.legacyName": "Íconos de categoría en paleta de bloques",
+    "mw.categories.legacyDescription": "Agrega íconos dentro de los círculos de colores que identifican las categorías de bloques.",
     "_general/blocks/anticlockwise": "contrario a las agujas del reloj",
     "_general/blocks/clockwise": "según las agujas del reloj",
     "_general/blocks/green-flag": "bandera",

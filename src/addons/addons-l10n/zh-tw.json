@@ -1,4 +1,6 @@
 {
+    "mw.categories.legacyName": "積木分類圖示",
+    "mw.categories.legacyDescription": "除了以顏色分類積木，在裡面加上類別圖示。",
     "editor-devtools/clean-plus": "整理積木 +",
     "editor-devtools/copy-all": "複製全部",
     "editor-devtools/copy-block": "複製積木",

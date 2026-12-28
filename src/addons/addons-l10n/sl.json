@@ -1,4 +1,6 @@
 {
+    "mw.categories.legacyName": "Ikone kategorij blokov",
+    "mw.categories.legacyDescription": "V barvne kroge, ki označujejo kategorije blokov, doda ikone.",
     "_general/blocks/anticlockwise": "v nasprotni smeri urnega kazalca",
     "_general/blocks/clockwise": "v smeri urnega kazalca",
     "_general/blocks/green-flag": "zastavico",

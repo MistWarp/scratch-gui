@@ -1,4 +1,6 @@
 {
+    "mw.categories.legacyName": "Значки категорий на палитре блоков",
+    "mw.categories.legacyDescription": "Добавляет значки внутри цветных кружков, обозначающих категории блоков.",
     "editor-devtools/clean-plus": "Очистить блоки +",
     "editor-devtools/copy-all": "Копировать все",
     "editor-devtools/copy-block": "Копировать блок",

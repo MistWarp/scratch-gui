@@ -17,8 +17,6 @@
   "data-category-tweaks-v2/@settings-name-moveReportersDown": "데이터 블럭을 변수 리스트 앞으로 보내기",
   "data-category-tweaks-v2/@settings-name-separateListCategory": "리스트 카테고리 분리",
   "data-category-tweaks-v2/@settings-name-separateLocalVariables": "지역변수 분리",
-  "block-palette-icons/@description": "색칠된 원형 내부에 블록 카데고리를 식별하는 아이콘을 추가합니다.",
-  "block-palette-icons/@name": "블럭 팔레트 카테고리 아이콘",
   "hide-flyout/@info-hoverExplanation": "\"팔레트 영역 미사용\" 모드는 보이는 영역만 확장합니다. 블록을 삭제하지 않고 해당 영역으로 드래그하려면 다른 모드 중 하나를 사용하세요.",
   "hide-flyout/@name": "블록 팔레트 자동으로 숨기기",
   "hide-flyout/@settings-name-speed": "동작 속도",

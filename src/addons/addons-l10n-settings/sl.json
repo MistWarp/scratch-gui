@@ -19,8 +19,6 @@
   "data-category-tweaks-v2/@settings-name-moveReportersDown": "Premakni bloke za podatke nad seznam spremenljivk",
   "data-category-tweaks-v2/@settings-name-separateListCategory": "Ločena kategorija za sezname",
   "data-category-tweaks-v2/@settings-name-separateLocalVariables": "Ločene spremenljivke samo za to figuro",
-  "block-palette-icons/@description": "V barvne kroge, ki označujejo kategorije blokov, doda ikone.",
-  "block-palette-icons/@name": "Ikone kategorij blokov",
   "hide-flyout/@description": "Skrije paleto blokov, dokler nanjo ne premaknete miške. Kliknite ikono ključavnice, da jo začasno zaklenite. Lahko pa uporabite način \"pokaži, ko kliknem kategorijo\", ki paleto pokaže ali skrije, ko kliknete na kategorijo blokov.",
   "hide-flyout/@info-hoverExplanation": "Način \"ko premaknem miško na območje palete\" poveča samo območje, v katerem so bloki vidni. Če želite tja vleči bloke, ne da bi bili ti izbrisani, uporabite enega od drugih načinov.",
   "hide-flyout/@name": "Samodejno skrivanje palete blokov",

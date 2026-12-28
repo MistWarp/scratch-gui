@@ -1,7 +1,6 @@
 import * as bundledModule0 from "../addons/editor-devtools/_runtime_entry.js";
 import * as bundledModule2 from "../addons/editor-searchable-dropdowns/_runtime_entry.js";
 import * as bundledModule3 from "../addons/data-category-tweaks-v2/_runtime_entry.js";
-import * as bundledModule4 from "../addons/block-palette-icons/_runtime_entry.js";
 import * as bundledModule5 from "../addons/hide-flyout/_runtime_entry.js";
 import * as bundledModule6 from "../addons/color-picker/_runtime_entry.js";
 import * as bundledModule7 from "../addons/remove-sprite-confirm/_runtime_entry.js";
@@ -48,7 +47,6 @@ import * as bundledModule52 from "../addons/editor-number-arrow-keys/_runtime_en
 import * as bundledModule53 from "../addons/script-snap/_runtime_entry.js";
 import * as bundledModule54 from "../addons/fullscreen/_runtime_entry.js";
 import * as bundledModule56 from "../addons/tw-straighten-comments/_runtime_entry.js";
-import * as bundledModule59 from "../addons/no-category-text/_runtime_entry.js";
 import * as bundledModule60 from "../addons/green-flag-order/_runtime_entry.js";
 import * as bundledModule61 from "../addons/merge-operators/_runtime_entry.js";
 
@@ -57,7 +55,6 @@ export default {
   "editor-devtools": () => Promise.resolve(bundledModule0),
   "editor-searchable-dropdowns": () => Promise.resolve(bundledModule2),
   "data-category-tweaks-v2": () => Promise.resolve(bundledModule3),
-  "block-palette-icons": () => Promise.resolve(bundledModule4),
   "hide-flyout": () => Promise.resolve(bundledModule5),
   "drag-drop": () => require("../addons/drag-drop/_runtime_entry.js"),
   "color-picker": () => Promise.resolve(bundledModule6),
@@ -105,7 +102,6 @@ export default {
   "script-snap": () => Promise.resolve(bundledModule53),
   "fullscreen": () => Promise.resolve(bundledModule54),
   "tw-straighten-comments": () => Promise.resolve(bundledModule56),
-  "no-category-text": () => Promise.resolve(bundledModule59),
   "green-flag-order": () => Promise.resolve(bundledModule60),
   "merge-operators": () => Promise.resolve(bundledModule61),
 };

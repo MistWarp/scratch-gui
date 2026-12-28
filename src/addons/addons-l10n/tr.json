@@ -1,4 +1,6 @@
 {
+    "mw.categories.legacyName": "Blok paleti kategori simgeleri",
+    "mw.categories.legacyDescription": "Blok kategorilerini açıklayan renkli dairelerin içine simgeler ekler.",
     "_general/blocks/anticlockwise": "saat yönünün tersine",
     "_general/blocks/clockwise": "saat yönünde",
     "_general/blocks/green-flag": "bayrak",

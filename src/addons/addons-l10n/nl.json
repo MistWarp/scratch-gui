@@ -1,4 +1,6 @@
 {
+    "mw.categories.legacyName": "Pictogrammen voor categorieën in blokpalet",
+    "mw.categories.legacyDescription": "Voegt pictogrammen toe binnen de gekleurde cirkels van blokcategorieën.",
     "_general/blocks/anticlockwise": "tegen de klok in",
     "_general/blocks/clockwise": "met de klok mee",
     "_general/blocks/green-flag": "vlag",

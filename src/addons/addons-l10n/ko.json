@@ -1,4 +1,6 @@
 {
+    "mw.categories.legacyName": "블럭 팔레트 카테고리 아이콘",
+    "mw.categories.legacyDescription": "색칠된 원형 내부에 블록 카데고리를 식별하는 아이콘을 추가합니다.",
     "editor-devtools/clean-plus": "블럭 정리하기 +",
     "editor-devtools/copy-all": "모두 복사하기",
     "editor-devtools/copy-block": "블럭 복사하기",

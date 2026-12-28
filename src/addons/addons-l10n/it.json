@@ -1,4 +1,6 @@
 {
+    "mw.categories.legacyName": "Icone per le categorie del pannello dei blocchi",
+    "mw.categories.legacyDescription": "Aggiunge delle icone all'interno dei cerchi colorati che identificano le categorie dei blocchi.",
     "_general/blocks/anticlockwise": "antiorario",
     "_general/blocks/clockwise": "orario",
     "_general/blocks/green-flag": "bandiera",

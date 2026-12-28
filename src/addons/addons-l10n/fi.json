@@ -1,4 +1,6 @@
 {
+    "mw.categories.legacyName": "Lohkopaletin kategorioiden kuvakkeet",
+    "mw.categories.legacyDescription": "Lisää värillisten ympyröiden sisään kuvakkeita, jotka identifoivat lohkoluokkia.",
     "_general/blocks/anticlockwise": "vastapäivään",
     "_general/blocks/clockwise": "myötäpäivään",
     "_general/blocks/green-flag": "lippu",

@@ -1,4 +1,6 @@
 {
+    "mw.categories.legacyName": "Icônes des catégories de la palette des blocs",
+    "mw.categories.legacyDescription": "Ajoute des icônes dans les cercles colorés qui identifient les catégories de blocs",
     "_general/blocks/anticlockwise": "sens inverse des aiguilles d'une montre",
     "_general/blocks/clockwise": "sens des aiguilles d'une montre",
     "_general/blocks/green-flag": "drapeau",

@@ -19,8 +19,6 @@
   "data-category-tweaks-v2/@settings-name-moveReportersDown": "変数ブロックを変数リストの上に移動",
   "data-category-tweaks-v2/@settings-name-separateListCategory": "リストを分離",
   "data-category-tweaks-v2/@settings-name-separateLocalVariables": "スプライトのみの変数を分離",
-  "block-palette-icons/@description": "ブロックパレットのカテゴリーにアイコンを追加する。",
-  "block-palette-icons/@name": "ブロックパレットアイコン",
   "hide-flyout/@description": "ブロックパレットをホバーしていないときに隠す。ロックアイコンをクリックして表示し続けたり、「カテゴリー・クリック」モードを使って、ブロックカテゴリーをクリックしたときに表示を切り替えることもできる。",
   "hide-flyout/@info-hoverExplanation": "「パレット部分のホバー」は、閲覧部分のみ拡大します。誤ってブロックを削除しないようにするには、他のモードを使ってください。",
   "hide-flyout/@name": "ブロックパレット隠し",

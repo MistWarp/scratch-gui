@@ -985,3 +985,16 @@
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 }
+
+.category-choice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding-block: 0.375rem;
+}
+
+.category-choice input {
+    min-width: 5rem;
+    flex: 1;
+}
