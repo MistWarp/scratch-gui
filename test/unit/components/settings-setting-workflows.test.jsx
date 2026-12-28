@@ -1,7 +1,7 @@
 import React from 'react';
 import {shallow} from 'enzyme';
 
-jest.mock('editor-msgs', () => ({'es-419': {}}));
+jest.mock('editor-msgs', () => ({'en': {}, 'es-419': {}}));
 
 import {BooleanSetting, UnwrappedSetting} from '../../../src/components/tw-settings-modal/setting';
 import {CustomFPS} from '../../../src/components/tw-settings-modal/settings-modal.jsx';

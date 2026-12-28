@@ -4,9 +4,21 @@ import {loadIntlLocaleData} from './intl-locale-data';
 import {loadPackagerLocale} from '../packager/locales';
 import {laterImport} from './lazy-with-retry.js';
 
-const completeEnglish = laterImport(() => loadEnglishInCode().then(({default: strings}) => {
-    messages.en = Object.assign(messages.en, {...strings, ...messages.en});
+const startupIds = Object.keys(messages.en);
+const blockIds = Object.keys(blockMessages.en);
+
+const completeEnglish = laterImport(() => loadEnglishInCode().then(({default: english}) => {
+    messages.en = Object.assign(messages.en, {...english.messages, ...messages.en});
+    return [...startupIds, ...Object.keys(english.messages), ...english.otherIds];
 }));
+
+const unpackTranslations = (ids, texts, english) => {
+    const dictionary = {...english};
+    texts.forEach((text, index) => {
+        if (text !== 0) dictionary[ids[index]] = text;
+    });
+    return dictionary;
+};
 
 const loaded = new Set(['en']);
 const pending = new Map();
@@ -19,12 +31,10 @@ const loadLocale = locale => {
             loaders[locale](),
             loadIntlLocaleData(locale),
             loadPackagerLocale(locale),
-            completeEnglish().catch(() => null)
-        ]).then(([module]) => {
-            // Keep untranslated MistWarp strings available without duplicating
-            // the English catalog in every language chunk.
-            messages[locale] = {...messages.en, ...module.default.messages};
-            Object.assign(blockMessages[locale], module.default.blocks);
+            completeEnglish()
+        ]).then(([{default: [texts, blocks]}, , , ids]) => {
+            messages[locale] = unpackTranslations(ids, texts, messages.en);
+            Object.assign(blockMessages[locale], unpackTranslations(blockIds, blocks, blockMessages.en));
             loaded.add(locale);
             pending.delete(locale);
         })

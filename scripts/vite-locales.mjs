@@ -8,6 +8,9 @@ import {readBlockMessages} from './vite-blocks.mjs';
 const require = createRequire(import.meta.url);
 const traverse = traverseModule.default || traverseModule;
 
+const NOT_CODE = new Set(['node_modules', 'generated', 'addons-l10n', 'tw-translations']);
+const TRANSLATED_PACKAGES = ['scratch-paint/src', 'scratch-vm/src'];
+
 const literalString = node => {
     if (node.type === 'StringLiteral') return node.value;
     if (node.type === 'TemplateLiteral' && node.expressions.length === 0) return node.quasis[0].value.cooked;
@@ -94,6 +97,27 @@ export const splitEnglish = (dictionary, defaults, lookupSource) => {
     return {startup, inCode};
 };
 
+const readWords = (root, words = new Set()) => {
+    for (const entry of fs.readdirSync(root, {withFileTypes: true})) {
+        const filename = path.join(root, entry.name);
+        if (entry.isDirectory()) {
+            if (!NOT_CODE.has(entry.name)) readWords(filename, words);
+        } else if (/\.(?:[jt]sx?|json|html)$/.test(entry.name)) {
+            for (const [word] of fs.readFileSync(filename, 'utf8').matchAll(/[\w.-]*\w\.[\w.-]*\w/g)) words.add(word);
+        }
+    }
+    return words;
+};
+
+export const packTranslations = (ids, dictionary, english) => {
+    const texts = ids.map(id => {
+        const text = dictionary[id];
+        return typeof text === 'string' && text !== english[id] ? text : 0;
+    });
+    while (texts.at(-1) === 0) texts.pop();
+    return texts;
+};
+
 // Split the upstream generated dictionary without executing third-party code.
 export const writeEditorLocales = directory => {
     const source = fs.readFileSync(require.resolve('@turbowarp/scratch-l10n/locales/editor-msgs.js'), 'utf8');
@@ -108,7 +132,6 @@ export const writeEditorLocales = directory => {
         const target = path.join(output, filename);
         if (!fs.existsSync(target) || fs.readFileSync(target, 'utf8') !== content) fs.writeFileSync(target, content);
     };
-    const loaders = [];
     for (const [locale, dictionary] of Object.entries(messages)) {
         if (!/^[a-zA-Z0-9-]+$/.test(locale)) throw new Error(`Invalid locale: ${locale}`);
         if (locale === 'en') Object.assign(dictionary, defaults);
@@ -116,12 +139,26 @@ export const writeEditorLocales = directory => {
         if (fs.existsSync(addonPath)) Object.assign(dictionary, JSON.parse(fs.readFileSync(addonPath)));
         Object.assign(dictionary, additions[locale.toLowerCase()] || {});
         if (locale === 'es-419') Object.assign(dictionary, additions.es || {});
-        const split = locale === 'en' ?
-            splitEnglish(dictionary, defaults, readSources(path.join(directory, 'src/addons'))) :
-            {startup: dictionary};
-        if (split.inCode) write('en-in-code.json', JSON.stringify(split.inCode));
-        write(`${locale}.json`, JSON.stringify({messages: split.startup, blocks: readBlockMessages(locale)}));
-        if (locale !== 'en') loaders.push(`${JSON.stringify(locale)}: () => import('./${locale}.json')`);
+    }
+    const words = readWords(path.join(directory, 'src'));
+    for (const name of TRANSLATED_PACKAGES) readWords(path.join(directory, 'node_modules', name), words);
+    const isUsed = id => id.includes('/') || words.has(id);
+    const english = Object.fromEntries(Object.entries(messages.en).filter(([id]) => isUsed(id)));
+    const {startup, inCode} = splitEnglish(english, defaults, readSources(path.join(directory, 'src/addons')));
+    const blocks = readBlockMessages('en');
+    const otherIds = [...new Set(Object.values(messages).flatMap(Object.keys))]
+        .filter(id => !Object.hasOwn(english, id) && isUsed(id));
+    write('en.json', JSON.stringify({messages: startup, blocks}));
+    write('en-in-code.json', JSON.stringify({messages: inCode, otherIds}));
+    const ids = [...Object.keys(startup), ...Object.keys(inCode), ...otherIds];
+    const loaders = [];
+    for (const [locale, dictionary] of Object.entries(messages)) {
+        if (locale === 'en') continue;
+        write(`${locale}.json`, JSON.stringify([
+            packTranslations(ids, dictionary, english),
+            packTranslations(Object.keys(blocks), readBlockMessages(locale), blocks)
+        ]));
+        loaders.push(`${JSON.stringify(locale)}: () => import('./${locale}.json')`);
     }
     const placeholders = Object.fromEntries(Object.keys(messages).map(locale => [locale, {}]));
     write('index.js', `import english from './en.json';\n` +
