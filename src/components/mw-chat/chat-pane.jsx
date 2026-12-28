@@ -6,7 +6,6 @@ import {defineMessages, injectIntl, intlShape} from 'react-intl';
 import Button from '../button/button.jsx';
 import Dropdown, {DropdownOption} from '../dropdown/dropdown.jsx';
 import {
-    ArrowLeft,
     Blocks,
     ChevronDown,
     Hash,
@@ -23,9 +22,7 @@ import {
 
 import {
     channelName,
-    groupMembers,
     isChatChannel,
-    isGroupChannel,
     isRoturUser,
     onlineUsers,
     userAvatar,
@@ -36,7 +33,7 @@ import {offerFiles} from '../../lib/originchats/chat-ui.js';
 import {CHAT_DRAG_MIME} from './chat-actions.js';
 import {CheckingCard, DeniedCard, InviteCard} from './chat-access.jsx';
 import Composer from './chat-composer.jsx';
-import {DirectAvatar, DirectList, GroupPanel} from './chat-direct.jsx';
+import DirectInbox from './direct-inbox.jsx';
 import {ServerIcon} from './chat-embeds.jsx';
 import {DeleteDialog} from './chat-message-menu.jsx';
 import {MessageList, MessagePreview} from './chat-messages.jsx';
@@ -58,11 +55,6 @@ const messages = defineMessages({
         defaultMessage: 'Direct messages',
         description: 'Title of the direct messages view in the chat pane',
         id: 'mw.chat.directTitle'
-    },
-    back: {
-        defaultMessage: 'Back to conversations',
-        description: 'Button that returns from a direct message conversation to the list of conversations',
-        id: 'mw.chat.back'
     },
     channel: {
         defaultMessage: 'Channel',
@@ -139,11 +131,6 @@ const messages = defineMessages({
         description: 'Shown while the editor connects to the chat server',
         id: 'mw.chat.joining'
     },
-    directJoining: {
-        defaultMessage: 'Loading your direct messages…',
-        description: 'Shown while the editor connects to the direct message server',
-        id: 'mw.chat.directJoining'
-    },
     reconnecting: {
         defaultMessage: 'Reconnecting…',
         description: 'Shown while the editor reconnects to the chat server',
@@ -168,11 +155,6 @@ const messages = defineMessages({
         defaultMessage: 'Drop to attach files',
         description: 'Overlay shown while dragging files over the chat pane',
         id: 'mw.chat.dropFiles'
-    },
-    members: {
-        defaultMessage: '{count, plural, one {# member} other {# members}}',
-        description: 'Button in a group conversation header that opens the member list',
-        id: 'mw.chat.members'
     },
     unreadIn: {
         defaultMessage: '{name}, {count} unread',
@@ -527,9 +509,10 @@ const acceptsFiles = event => {
 };
 
 const ChatPane = ({
+    accountId,
     blockDrag,
     canDock,
-    direct,
+    peer,
     floating,
     info,
     intl,
@@ -548,26 +531,30 @@ const ChatPane = ({
     username
 }) => {
     const [fileDrag, setFileDrag] = useState(false);
-    const [groupPanel, setGroupPanel] = useState(false);
     const [onlinePanel, setOnlinePanel] = useState(false);
     const dragDepth = useRef(0);
     const showingDirect = space === 'dms';
-    const {connection, state} = showingDirect ? direct : server;
+    const {connection, state} = server;
     const ready = state.status === 'ready';
-    const chatting = ready && Boolean(state.active);
+    const chatting = !showingDirect && ready && Boolean(state.active);
     const serverInfo = (info && info.server) || state.server || server.state.server || {};
     const serverName = serverInfo.name || intl.formatMessage(messages.title);
-    const current = state.channels.find(channel => channel.name === state.active);
-    const group = showingDirect && chatting && isGroupChannel(current);
-    const me = state.me && state.me.username;
-
     useEffect(() => {
-        setGroupPanel(false);
         setOnlinePanel(false);
     }, [state.active, space]);
 
     let body;
-    if (state.status === 'signed_out') {
+    if (showingDirect && username) {
+        body = (
+            <DirectInbox
+                key={JSON.stringify([accountId, username, peer])}
+                accountId={accountId}
+                intl={intl}
+                peer={peer}
+                username={username}
+            />
+        );
+    } else if (showingDirect || state.status === 'signed_out') {
         body = (
             <SignedOut
                 intl={intl}
@@ -588,7 +575,7 @@ const ChatPane = ({
             <Failed
                 error={state.error}
                 intl={intl}
-                onRetry={showingDirect ? () => connection.reconnect() : onRetryServer}
+                onRetry={onRetryServer}
             />
         );
     } else if (!showingDirect && state.status === 'idle' && state.membership === 'guest') {
@@ -603,7 +590,7 @@ const ChatPane = ({
         );
     } else if (!showingDirect && state.status === 'idle') {
         body = <CheckingCard intl={intl} />;
-    } else if (chatting && !showingDirect && onlinePanel) {
+    } else if (chatting && onlinePanel) {
         body = (
             <OnlinePanel
                 connection={connection}
@@ -613,75 +600,25 @@ const ChatPane = ({
                 state={state}
             />
         );
-    } else if (group && groupPanel) {
-        body = (
-            <GroupPanel
-                channel={current}
-                connection={connection}
-                intl={intl}
-                state={state}
-                onClose={() => setGroupPanel(false)}
-            />
-        );
     } else if (chatting) {
         body = (
             <Conversation
                 key={`${space}:${state.active}`}
-                canDirect={!showingDirect}
+                canDirect
                 connection={connection}
                 intl={intl}
                 onDirect={onDirect}
                 state={state}
             />
         );
-    } else if (ready && showingDirect) {
-        body = (
-            <DirectList
-                connection={connection}
-                intl={intl}
-                state={state}
-            />
-        );
     } else {
         let text = messages.joining;
         if (state.status === 'reconnecting') text = messages.reconnecting;
-        else if (showingDirect) text = messages.directJoining;
         body = <p className={classNames(styles.status, styles.fill)}>{intl.formatMessage(text)}</p>;
     }
 
     let heading;
-    if (showingDirect && chatting) {
-        heading = (
-            <div className={styles.directHeading}>
-                <HeaderButton
-                    icon={ArrowLeft}
-                    label={intl.formatMessage(messages.back)}
-                    onClick={() => connection.selectChannel(null)}
-                />
-                {current ? (
-                    <DirectAvatar
-                        channel={current}
-                        me={me}
-                        size={22}
-                    />
-                ) : null}
-                <h2 className={styles.title}>{channelName(current)}</h2>
-                {group ? (
-                    <button
-                        type="button"
-                        className={classNames(styles.membersButton, {[styles.membersOpen]: groupPanel})}
-                        aria-pressed={groupPanel}
-                        aria-label={intl.formatMessage(messages.members, {count: groupMembers(current).length})}
-                        title={intl.formatMessage(messages.members, {count: groupMembers(current).length})}
-                        onClick={() => setGroupPanel(value => !value)}
-                    >
-                        <Users size={13} />
-                        {groupMembers(current).length}
-                    </button>
-                ) : null}
-            </div>
-        );
-    } else if (showingDirect) {
+    if (showingDirect) {
         heading = <h2 className={styles.title}>{intl.formatMessage(messages.directTitle)}</h2>;
     } else if (chatting) {
         heading = (
@@ -755,14 +692,14 @@ const ChatPane = ({
                         active={showingDirect}
                         intl={intl}
                         label={intl.formatMessage(messages.directTitle)}
-                        unread={unreadTotal(direct.state)}
+                        unread={0}
                         onClick={() => onSpace('dms')}
                     >
                         <MessageCircle size={16} />
                     </SpaceButton>
                 </div>
                 {heading}
-                {chatting && !showingDirect ? (
+                {chatting ? (
                     <OnlineButton
                         intl={intl}
                         open={onlinePanel}
@@ -813,9 +750,10 @@ const connectionShape = PropTypes.shape({
 });
 
 ChatPane.propTypes = {
+    accountId: PropTypes.string.isRequired,
     blockDrag: PropTypes.bool,
     canDock: PropTypes.bool,
-    direct: connectionShape.isRequired,
+    peer: PropTypes.string.isRequired,
     floating: PropTypes.bool,
     info: PropTypes.object,
     intl: intlShape.isRequired,

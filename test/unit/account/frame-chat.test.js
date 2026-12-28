@@ -17,16 +17,12 @@ const setup = ({loggedIn = true, scopes = true} = {}) => {
     return {chat: createFrameChat(deps), deps, rotur};
 };
 
-test('validators are only made for MistWarp and OriginChats chat servers', () => {
+test('the editor can only request public MistWarp chat validators', () => {
+    expect(chatValidatorKey(`originChats-https://chats.mistwarp.org-${NONCE}`)).toBe(true);
     for (const key of [
-        `originChats-https://chats.mistwarp.org-${NONCE}`,
         `originChats-wss://dms.mistium.com-${NONCE}`,
         `originChats-wss://dms.originchats.com-${NONCE}`,
-        `originChats-https://dms.originchats.com-${NONCE}`
-    ]) {
-        expect(chatValidatorKey(key)).toBe(true);
-    }
-    for (const key of [
+        `originChats-https://dms.originchats.com-${NONCE}`,
         'originChats-https://chats.mistwarp.org-',
         'originChats-https://chats.mistwarp.org-abc',
         `originChats-https://chats.mistwarp.org.evil.example-${NONCE}`,
@@ -79,6 +75,7 @@ test('only current chat messages for known servers are signed', async () => {
     await expect(chat.sign(message)).resolves.toMatchObject({signature: 'sig', timestamp: NOW + 2});
     expect(deps.signMessage).toHaveBeenCalledWith(message);
     await expect(chat.sign({...message, signingUrl: 'https://evil.example'})).rejects.toThrow('that service');
+    await expect(chat.sign({...message, signingUrl: 'wss://dms.originchats.com'})).rejects.toThrow('that service');
     await expect(chat.sign({...message, timestamp: NOW - 3600})).rejects.toMatchObject({code: 'signing_unavailable'});
     await expect(chat.sign({...message, timestamp: NOW + 3600})).rejects.toMatchObject({code: 'signing_unavailable'});
     await expect(chat.sign({...message, timestamp: NaN})).rejects.toThrow('not from now');
