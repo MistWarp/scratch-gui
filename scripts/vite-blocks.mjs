@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';
+import {splitUnreachableMembers} from './split-closure.mjs';
 
 const require = createRequire(import.meta.url);
 const blocksDirectory = fs.realpathSync(path.dirname(require.resolve('scratch-blocks/package.json')));
@@ -22,17 +23,24 @@ export const readBlockMessages = locale => {
     return dictionaries[locale] || {};
 };
 
+const writeIfChanged = (filename, content) => {
+    if (!fs.existsSync(filename) || fs.readFileSync(filename, 'utf8') !== content) fs.writeFileSync(filename, content);
+};
+
+let split;
+
 // Use the generated Closure sources directly. The package's development dist
 // wraps them in eval strings, which prevents Vite from minifying their contents.
 export const writeScratchBlocks = directory => {
     const files = ['blockly_compressed_vertical.js', 'blocks_compressed.js',
         'blocks_compressed_vertical.js', 'msg/messages.js'];
     const source = files.map(file => fs.readFileSync(path.join(blocksDirectory, file), 'utf8')).join('\n');
-    const output = path.join(directory, 'src/generated/scratch-blocks.js');
-    const content = `export default (function () {\n${source}\n` +
+    if (split?.source !== source) split = {source, ...splitUnreachableMembers(source)};
+    const generated = path.join(directory, 'src/generated');
+    fs.mkdirSync(generated, {recursive: true});
+    writeIfChanged(path.join(generated, 'scratch-blocks.js'), `export default (function () {\n${split.main}\n` +
         `Blockly.ScratchMsgs.locales.en = ${JSON.stringify(readBlockMessages('en'))};\n` +
-        `return Blockly;\n}).call(globalThis);\n`;
-    fs.mkdirSync(path.dirname(output), {recursive: true});
-    if (!fs.existsSync(output) || fs.readFileSync(output, 'utf8') !== content) fs.writeFileSync(output, content);
+        `return Blockly;\n}).call(globalThis);\n`);
+    writeIfChanged(path.join(generated, 'scratch-blocks-rest.js'), `export default goog => {\n${split.rest}\n};\n`);
     return [...files.map(file => path.join(blocksDirectory, file)), translationsPath];
 };

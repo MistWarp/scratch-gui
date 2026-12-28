@@ -22,6 +22,8 @@ import MWProductsModal from '../../containers/mw-products-modal.jsx';
 import MWGameItemsModal from '../../containers/mw-game-items-modal.jsx';
 import {loadFonts} from 'scratch-render-fonts';
 import {laterComponent, preloadLater, retryableLazy} from '../../lib/lazy-with-retry.js';
+import {completeScratchBlocks} from '../../lib/scratch-blocks-rest.js';
+import {whenScratchBlocks} from '../../modules/blocks-registry';
 
 const CostumeTab = laterComponent(() => Promise.all([
     import('../../containers/costume-tab.jsx'),
@@ -102,6 +104,7 @@ const getGuiComponents = () => components;
 // Fetches the on-demand windows in the background so the first open does not wait for the network.
 const preloadLazyGuiComponents = () => Promise.all([
     preloadLater(),
+    whenScratchBlocks().then(completeScratchBlocks),
     ...lazyComponents.map(component => component.preload())
 ]);
 
