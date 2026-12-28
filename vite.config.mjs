@@ -49,6 +49,7 @@ const sharedResolve = {
         {find: /^vite-plugin-node-polyfills\/shims\/(.*)$/,
             replacement: absolute('node_modules/vite-plugin-node-polyfills/shims/$1/dist/index.js')},
         {find: /^rotur-sdk$/, replacement: absolute('node_modules/rotur-sdk/dist/index.mjs')},
+        {find: /^jszip$/, replacement: absolute('node_modules/@turbowarp/jszip/dist/jszip.min.js')},
         {find: /^entities\/maps\/(?:entities|legacy)\.json$/, replacement: absolute('src/lib/block-xml-symbols.json')},
         {find: /^dom-serializer$/, replacement: absolute('src/lib/no-dom-serializer.js')},
         {find: /^scratch-blocks$/, replacement: absolute('src/generated/scratch-blocks.js')},
