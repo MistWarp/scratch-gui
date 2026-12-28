@@ -274,3 +274,17 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+
+.copyValue {
+    float: inline-end;
+    margin-inline-start: 0.5rem;
+    min-height: 2rem;
+    padding: 0.25rem 0.5rem;
+    background: transparent;
+    border: 1px solid currentColor;
+    border-radius: 0.375rem;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    user-select: none;
+}

@@ -257,8 +257,6 @@
   "custom-zoom/@settings-select-speed-long": "Lenta",
   "custom-zoom/@settings-select-speed-none": "Istantanea",
   "custom-zoom/@settings-select-speed-short": "Veloce",
-  "copy-reporter/@description": "Aggiungi l'opzione per copiare i valori dei monitor delle variabili sullo Stage (usando il menu che compare cliccando con il tasto destro) e dai fumetti dei blocchi monitor.",
-  "copy-reporter/@name": "Copia i valori dei monitor",
   "initialise-sprite-position/@description": "Cambia il modo in cui gli sprite sono piazzati sullo Stage quando vengono creati.",
   "initialise-sprite-position/@name": "Posizione iniziale dei nuovi sprite personalizzata",
   "initialise-sprite-position/@settings-name-duplicate": "Posizione degli sprite duplicati",

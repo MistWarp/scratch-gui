@@ -9,6 +9,9 @@ import {intlShape, injectIntl, defineMessages} from 'react-intl';
 import VMScratchBlocks from '../lib/blocks';
 import VM from 'scratch-vm';
 
+import {createReporterValue} from '../modules/reporter-value';
+import copyText from '../lib/utils/copy-text';
+import styles from '../components/blocks/blocks.css';
 import log from '../lib/utils/log.js';
 import Prompt from './prompt.jsx';
 import BlocksComponent from '../components/blocks/blocks.jsx';
@@ -88,6 +91,21 @@ import {isPaletteBesideCode} from '../lib/editor-visibility.js';
 
 // TW: Strings we add to scratch-blocks are localized here
 const messages = defineMessages({
+    copy: {
+        id: 'copy-reporter/copy-to-clipboard',
+        defaultMessage: 'Copy',
+        description: 'Copy a block result to the clipboard'
+    },
+    copyFull: {
+        id: 'mw.blocks.copyFull',
+        defaultMessage: 'Copy full value',
+        description: 'Copy the entire result when only the first part is visible'
+    },
+    copyFailed: {
+        id: 'mw.blocks.copyFailed',
+        defaultMessage: 'Could not copy the value. Check clipboard permissions.',
+        description: 'Clipboard error in a block result'
+    },
     PROCEDURES_RETURN: {
         defaultMessage: 'return {v}',
         // eslint-disable-next-line max-len
@@ -1207,8 +1225,22 @@ class Blocks extends React.Component {
         this.workspace.glowBlock(data.id, false);
     }
     onVisualReport (data) {
-        if (!this.workspace.getBlockById(data.id)) return;
-        this.workspace.reportValue(data.id, data.value, data.fullValue);
+        const block = this.workspace.getBlockById(data.id);
+        if (!block) return;
+        const {DropDownDiv, Colours} = this.ScratchBlocks;
+        const {formatMessage} = this.props.intl;
+        DropDownDiv.hideWithoutAnimation();
+        DropDownDiv.clearContent();
+        DropDownDiv.getContentDiv().appendChild(createReporterValue({
+            value: String(data.fullValue ?? data.value),
+            label: formatMessage(messages.copy),
+            fullLabel: formatMessage(messages.copyFull),
+            failure: formatMessage(messages.copyFailed),
+            buttonClass: styles.copyValue,
+            copy: copyText
+        }));
+        DropDownDiv.setColour(Colours.valueReportBackground, Colours.valueReportBorder);
+        DropDownDiv.showPositionedByBlock(this.workspace, block);
     }
     getToolboxXML () {
         // Use try/catch because this requires digging pretty deep into the VM

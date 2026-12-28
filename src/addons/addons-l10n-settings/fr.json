@@ -242,8 +242,6 @@
   "custom-zoom/@settings-select-speed-long": "Lent",
   "custom-zoom/@settings-select-speed-none": "Instantané",
   "custom-zoom/@settings-select-speed-short": "Rapide",
-  "copy-reporter/@description": "Ajoute une option pour copier les valeurs affichées par les moniteurs de variables (à partir du menu contextuel du clic droit) et les bulles des blocs rapporteurs.",
-  "copy-reporter/@name": "Copier la valeur du bloc rapporteur",
   "initialise-sprite-position/@description": "Modifie l'emplacement des sprites nouvellement créés sur la scène.",
   "initialise-sprite-position/@name": "Position d'un nouveau sprite personnalisable",
   "initialise-sprite-position/@settings-name-duplicate": "Position de duplication des sprites",

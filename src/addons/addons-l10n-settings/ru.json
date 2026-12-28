@@ -245,8 +245,6 @@
   "custom-zoom/@settings-select-speed-long": "Медленная",
   "custom-zoom/@settings-select-speed-none": "Моментальная",
   "custom-zoom/@settings-select-speed-short": "Быстрая",
-  "copy-reporter/@description": "Добавляет возможность копировать значение переменной (через контекстное меню) и вывод значений блоков.",
-  "copy-reporter/@name": "Копировать значения вывода",
   "initialise-sprite-position/@description": "Изменить местонахождение новых спрайтов на сцене.",
   "initialise-sprite-position/@name": "Настраиваемая позиция нового спрайта",
   "initialise-sprite-position/@settings-name-duplicate": "Положение для дублированных спрайтов",

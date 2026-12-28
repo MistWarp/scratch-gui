@@ -253,8 +253,6 @@
   "custom-zoom/@settings-select-speed-long": "Yavaş",
   "custom-zoom/@settings-select-speed-none": "Anında",
   "custom-zoom/@settings-select-speed-short": "Hızlı",
-  "copy-reporter/@description": "Değişken ekranları tarafından görüntülenen değerleri kopyalama (sağ tıklama bağlam menüsünden) ve haberci balonlarını engelleme seçeneği ekler.",
-  "copy-reporter/@name": "Haberci değerlerini kopyala",
   "initialise-sprite-position/@description": "Yeni oluşan kuklaların sahnede olacağı yeri değiştirin.",
   "initialise-sprite-position/@name": "Özelleştirilebilir yeni eklenen kukla konumu",
   "initialise-sprite-position/@settings-name-duplicate": "Çoğaltılan kukla konumu",

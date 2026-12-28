@@ -256,8 +256,6 @@
   "custom-zoom/@settings-select-speed-long": "遅く",
   "custom-zoom/@settings-select-speed-none": "即時",
   "custom-zoom/@settings-select-speed-short": "速く",
-  "copy-reporter/@description": "変数モニターの値を右クリックメニューからコピーしたり、値ブロックのバルーンからコピーしたりする。",
-  "copy-reporter/@name": "ステージモニターの値をコピー",
   "initialise-sprite-position/@description": "新しいスプライトのデフォルトの座標を変更する。",
   "initialise-sprite-position/@name": "新しいスプライトの位置を変更",
   "initialise-sprite-position/@settings-name-duplicate": "スプライト複製時の位置",

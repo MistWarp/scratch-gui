@@ -57,6 +57,17 @@ const ContextMenuPortal = props => ReactDOM.createPortal((
     // the context menus `position: fixed`. For more details, see
     // http://meyerweb.com/eric/thoughts/2011/09/12/un-fixing-fixed-elements-with-css-transforms/
     <ContextMenu id={`monitor-${props.id}`}>
+        {props.draggable && props.onCopy &&
+            <MenuItem
+                icon="copy"
+                onClick={props.onCopy}
+            >
+                <FormattedMessage
+                    defaultMessage="copy value"
+                    description="Copy the displayed monitor value to the clipboard"
+                    id="copy-reporter/copy-value"
+                />
+            </MenuItem>}
         {props.draggable && props.onSetModeToDefault &&
             <MenuItem
                 icon="normalReadout"
@@ -141,6 +152,7 @@ ContextMenuPortal.propTypes = {
     draggable: PropTypes.bool.isRequired,
     id: PropTypes.string.isRequired,
     mode: PropTypes.string,
+    onCopy: PropTypes.func,
     onExport: PropTypes.func,
     onHide: PropTypes.func,
     onImport: PropTypes.func,
@@ -188,6 +200,7 @@ const MonitorComponent = props => (
             draggable={props.draggable}
             id={props.id}
             mode={props.mode}
+            onCopy={props.onCopy}
             onExport={props.onExport}
             onHide={props.onHide}
             onImport={props.onImport}
@@ -211,6 +224,7 @@ MonitorComponent.propTypes = {
     mode: PropTypes.oneOf(monitorModes),
     opcode: PropTypes.string.isRequired,
     onDragEnd: PropTypes.func.isRequired,
+    onCopy: PropTypes.func,
     onExport: PropTypes.func,
     onImport: PropTypes.func,
     onHide: PropTypes.func,
