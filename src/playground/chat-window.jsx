@@ -133,6 +133,12 @@ const listen = () => {
         if (request && (data.id !== request.id || data.username !== request.username ||
             data.invite !== request.invite)) return;
         const first = !request;
+        for (const name of ['background', 'surface', 'text']) {
+            const value = data[name];
+            if (typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)) {
+                document.documentElement.style.setProperty(`--mw-${name}`, value);
+            }
+        }
         request = data;
         send('ready');
         if (first) {

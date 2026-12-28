@@ -88,14 +88,25 @@ const ChatWindow = ({accountId, intl, invite, username, composer, dragging, onAd
     const [slow, setSlow] = useState(false);
     useEffect(() => {
         const element = frame.current;
+        const paint = document.createElement('canvas').getContext('2d');
         const send = () => {
-            const color = getComputedStyle(element).color.match(/\d+/g);
-            const dark = Boolean(color && Number(color[1]) > 145);
+            const palette = getComputedStyle(element);
+            const color = (name, fallback) => {
+                if (!paint) return fallback;
+                paint.fillStyle = fallback;
+                paint.fillStyle = palette.getPropertyValue(name).trim();
+                return /^#[0-9a-f]{6}$/i.test(paint.fillStyle) ? paint.fillStyle : fallback;
+            };
+            const background = color('--chat-bg', '#e5f0ff');
+            const dark = parseInt(background.slice(3, 5), 16) < 135;
             element.contentWindow.postMessage({
                 type: 'originchats:chat:init',
                 version: 1,
                 metadata: 'mistwarp-script',
-                accent: dark ? '#ff926c' : '#6942bd',
+                accent: color('--chat-accent', '#855cd6'),
+                background,
+                surface: color('--chat-surface', dark ? '#222222' : '#ffffff'),
+                text: color('--chat-text', dark ? '#eeeeee' : '#575e75'),
                 id: accountId,
                 retry: intl.formatMessage(messages.retry),
                 username,
