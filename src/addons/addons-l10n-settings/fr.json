@@ -107,8 +107,6 @@
   "bitmap-copy/@description": "Vous permet de copier une image bitmap de l'éditeur d'images, pour pouvoir la coller ensuite dans d'autres sites ou logiciels.",
   "bitmap-copy/@info-norightclick": "\"Clic droit → copier\" n'est pas pris en charge. Vous devez appuyer sur Ctrl + C lorsqu'une image est sélectionnée.",
   "bitmap-copy/@name": "Copie des images bitmap",
-  "2d-color-picker/@description": "Remplace les curseurs de saturation et de luminosité par un sélecteur de couleurs 2D. Maintenez Maj. enfoncé tout en déplaçant le curseur pour changer les valeurs sur un seul axe.",
-  "2d-color-picker/@name": "Sélecteur de couleurs 2D",
   "paint-skew/@description": "Maintenez la touche Ctrl enfoncée lorsque vous mettez un objet à l'échelle sur ses côtés pour l'incliner. Maintenez la touche Alt enfoncée lorsque vous inclinez un objet pour l'incliner à partir de son centre.",
   "paint-skew/@info-useCmdOnMac": "Sur macOS, utilisez la touche Commande au lieu de la touche Contrôle et la touche Option au lieu de la touche Alt.",
   "paint-skew/@name": "Inclinaison dans l'éditeur de costumes ",

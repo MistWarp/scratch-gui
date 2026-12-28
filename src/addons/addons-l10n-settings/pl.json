@@ -85,8 +85,6 @@
   "bitmap-copy/@description": "Pozwala ci kopiować zdjęcie z edytora kostiumu do schowka w systemie, abyś mógł wkleić do innych programów.",
   "bitmap-copy/@info-norightclick": "„Kliknięcie prawym przyciskiem myszy → kopiowanie” nie jest obsługiwane. Musisz nacisnąć Ctrl + C, gdy wybrany jest obraz bitmapowy.",
   "bitmap-copy/@name": "Kopiowanie obrazów bitmapowych",
-  "2d-color-picker/@description": "Zamienia paski wyboru jasności i saturacji, na paletę kolorów 2D w edytorze kostiumów. Przytrzymaj Shift, aby zmieniać wartość na tylko jednej płaszczyźnie.",
-  "2d-color-picker/@name": "Wybieranie kolorów w 2D",
   "better-img-uploads/@description": "Dodaje nowy przycisk, który automatycznie zamienia przesłane obrazy bitmapowe na obrazy SVG (wektorowe), aby uniknąć utraty jakości.",
   "better-img-uploads/@info-notSuitableEdit": "Unikaj używania przycisku przesyłania HD, jeśli planujesz edytować obraz po przesłaniu.",
   "better-img-uploads/@name": "Przesyłanie obrazów HD ",

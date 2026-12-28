@@ -107,8 +107,6 @@
   "bitmap-copy/@description": "Ermöglicht es dir, Raster-Bilder aus dem Maleditor in die Zwischenablage des Systems zu kopieren, sodass sie auf anderen Seiten oder Programmen eingefügt werden können.",
   "bitmap-copy/@info-norightclick": "\"Rechtsklick → kopieren\" ist nicht unterstützt. Du musst Strg+C drücken, während ein Bitmap Bild ausgewählt ist.",
   "bitmap-copy/@name": "Kopieren von Raster-Bildern",
-  "2d-color-picker/@description": "Ersetzt die Schattierungs- und Helligkeitsschieberegler im Kostümeditor durch einen 2D-Farbenwähler. Halte die Umschalttaste während dem Ziehen des Mauszeigers gedrückt, um die Werte auf einer einzigen Achse zu ändern.",
-  "2d-color-picker/@name": "2D-Farbenwähler",
   "paint-skew/@description": "Halte Strg gedrückt, während du die Seite eines Objekts verschiebst, um dieses zu verbiegen. Halte Alt während dem Verbiegen gedrückt, um es von seiner Mitte aus zu verbiegen.",
   "paint-skew/@info-useCmdOnMac": "Auf macOS, benutze die Cmd-Taste statt der Strg-Taste und die Option-Taste statt der Alt-Taste.",
   "paint-skew/@name": "Biegen im Kostümeditor",

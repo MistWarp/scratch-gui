@@ -77,8 +77,6 @@
   "bitmap-copy/@description": "Te deixa copiar uma imagem bitmap do editor de fantasia e colar em outros sites ou programas.",
   "bitmap-copy/@info-norightclick": "\"Botão direito → copiar\" não funciona. Você precisa apertar Ctrl+C enquanto tiver uma imagem bitmap selecionada.",
   "bitmap-copy/@name": "Copiar imagens bitmap",
-  "2d-color-picker/@description": "Troca os sliders de saturação e brilho por um seletor de cor 2D. Segure Shift enquanto arrasta o cursor para mudar valores em apenas uma direção.",
-  "2d-color-picker/@name": "Paleta de cores 2D",
   "better-img-uploads/@description": "Adiciona um novo botão em cima do botão \"Carregar Fantasia\" que automaticamente converte um arquivo de imagem bitmap para imagens SVG (vetoriais) para não perder qualidade.",
   "better-img-uploads/@info-notSuitableEdit": "Não use o botão de upload HD se você quer poder editar a imagem depois de carregá-la.",
   "better-img-uploads/@name": "Upload de imagens HD",

@@ -18,6 +18,21 @@ describe('createRetiredAddonToggle', () => {
     const onByDefault = () => createRetiredAddonToggle({key: 'mw:test-on', addonId: 'test-on', enabledByDefault: true});
     const offByDefault = () => createRetiredAddonToggle({key: 'mw:test-off', addonId: 'test-off', enabledByDefault: false});
 
+    test('keeps the choice for the session if storage is full', () => {
+        const toggle = offByDefault();
+        const write = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+            throw new Error('Quota exceeded');
+        });
+        try {
+            toggle.set(true);
+            expect(toggle.get()).toBe(true);
+        } finally {
+            write.mockRestore();
+        }
+        toggle.set(false);
+        expect(toggle.get()).toBe(false);
+    });
+
     test('uses the addon default when nothing was stored, without writing', () => {
         expect(onByDefault().get()).toBe(true);
         expect(offByDefault().get()).toBe(false);

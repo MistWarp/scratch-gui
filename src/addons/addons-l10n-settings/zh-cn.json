@@ -108,8 +108,6 @@
   "bitmap-copy/@description": "允许你将位图图片从造型编辑器复制到系统剪贴板中，以便将其粘贴到其他网站或软件中。",
   "bitmap-copy/@info-norightclick": "不支持“右键点击→复制”。你必须在选择位图图像时按Ctrl+C来复制。",
   "bitmap-copy/@name": "位图复制",
-  "2d-color-picker/@description": "用 2D 颜色选择器替换角色编辑器中的饱和度和亮度滑块。在拖动光标的同时按住 Shift 以更改单个轴上的值。",
-  "2d-color-picker/@name": "2D 颜色选择器",
   "paint-skew/@description": "在侧边缩放对象时，按住 Ctrl 键以倾斜它。在倾斜对象时按住 Alt 键以从中心倾斜它。",
   "paint-skew/@info-useCmdOnMac": "在 macOS 上，使用 Command 键代替 Control 键，使用 Option 键代替 Alt 键。",
   "paint-skew/@name": "在造型编辑器中倾斜",

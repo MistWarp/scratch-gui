@@ -107,8 +107,6 @@
   "bitmap-copy/@description": "Omogoči, da kopirate bitno sliko iz urejevalnika videzov v sistemsko odložišče in jo prilepite v druge spletne strani ali programe.",
   "bitmap-copy/@info-norightclick": "\"Desni miškin gumb → kopiraj\" ne deluje. Pritisnite morati Ctrl+C, ko je izbrana bitna slika.",
   "bitmap-copy/@name": "Kopiranje bitnih slik",
-  "2d-color-picker/@description": "Zamenja drsnika za svetlost in nasičenost barv v urejevalniku videzov z 2D drsnikom. Držite tipko Shift med vlečenjem, da spremenite samo vrednost ene osi.",
-  "2d-color-picker/@name": "2D izbira barv",
   "paint-skew/@description": "Držite Ctrl in premaknite stranico predmeta, da spremenite nagib. Držite Ctrl in Alt, da ohranite položaj središča.",
   "paint-skew/@info-useCmdOnMac": "Če uporabljate macOS, uporabite tipko Command namesto Control in Option namesto Alt.",
   "paint-skew/@name": "Nagib v urejevalniku videzov",

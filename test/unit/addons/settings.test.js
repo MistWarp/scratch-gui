@@ -753,3 +753,16 @@ test('disabled legacy input insertion stays off', () => {
     const backup = new SettingStore().export({theme: lightTheme});
     expect(backup.addons['reorder-custom-inputs'].settings.InsertInputsAfter).toBe(false);
 });
+
+test('costume color layout imports and exports the previous picker setting', () => {
+    const store = new SettingStore();
+    const id = '2d-color-picker';
+    const read = () => store.export({theme: lightTheme}).addons[id];
+    expect(read().enabled).toBe(false);
+    store.import({addons: {[id]: {enabled: true, settings: {}}}});
+    expect(read()).toEqual({enabled: true, settings: {}});
+    store.import({addons: {[id]: {enabled: 'false'}}});
+    expect(read().enabled).toBe(true);
+    store.import({addons: {[id]: {enabled: false, settings: {}}}});
+    expect(read().enabled).toBe(false);
+});

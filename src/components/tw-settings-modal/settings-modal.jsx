@@ -55,6 +55,11 @@ const messages = defineMessages({
         description: 'Title of settings modal',
         id: 'tw.settingsModal.title'
     },
+    paintPicker: {id: 'mw.search.paintPicker', defaultMessage: 'Costume color picker'},
+    paintPickerHint: {
+        id: 'mw.search.paintPickerHint',
+        defaultMessage: 'In Costumes, open Fill or Outline and choose Sliders or Square.'
+    },
     headerSession: {id: 'mw.settings.session', defaultMessage: 'This editor session only'},
     stageSize: {id: 'mw.presets.stage', defaultMessage: 'Stage size'},
     frameRate: {id: 'mw.presets.fps', defaultMessage: 'Frame rate'},
@@ -1306,6 +1311,10 @@ const getSettingsPageText = (intl, props) => {
         }
         pageText[view] = text;
     }
+    pageText.editor.push({
+        label: intl.formatMessage(messages.paintPicker),
+        keywords: `2D color picker paint ${intl.formatMessage(messages.paintPickerHint)}`
+    });
     pageText.debugger = DEBUGGER_ROWS.map(({label, help}) => ({label, keywords: help}));
     pageText.variableManager = VARIABLE_MANAGER_SETTINGS.map(({label, help}) => ({
         label, keywords: help
@@ -1680,6 +1689,16 @@ class SettingsModalComponent extends React.Component {
                             id="mw-settings-panel"
                             tabIndex={0}
                         >
+                            {currentView === 'editor' && searchResults?.some(result =>
+                                result.id === 'editor' && result.match === intl.formatMessage(messages.paintPicker)
+                            ) && (
+                                <div className={styles.body}>
+                                    <div className={styles.setting}>
+                                        <strong><FormattedMessage {...messages.paintPicker} /></strong>
+                                        <FormattedMessage {...messages.paintPickerHint} />
+                                    </div>
+                                </div>
+                            )}
                             <SettingsRouter
                                 key={currentView}
                                 view={currentView}

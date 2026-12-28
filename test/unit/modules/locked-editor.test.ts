@@ -3,7 +3,7 @@ import {afterEach, beforeEach, describe, expect, jest, test} from '@jest/globals
 import JSZip from '@turbowarp/jszip';
 import {
     connectPreview, createLockedEditorHost, createLockedGuest, guestSettings, lockedEditorAddress, nameWithSettings,
-    previewSettings, readSharedSettings, STAYED_IN_PROJECT,
+    isKeptOutside, previewSettings, readSharedSettings, STAYED_IN_PROJECT,
     type HostVm, type LockedEditorHost, type LockedGuest, type ProjectFiles
 } from '../../../src/modules/locked-editor';
 import {readGuestMessage} from '../../../src/modules/locked-editor/protocol';
@@ -190,6 +190,13 @@ describe('locked editor', () => {
         await flush();
         expect(onPhase).toHaveBeenCalledWith('failed', '');
         stop();
+    });
+
+    test('locked projects inherit the picker layout without changing host preferences', () => {
+        const key = 'mw:2d-color-picker';
+        expect(readSharedSettings({keys: () => [key], readString: () => 'true'})).toEqual({[key]: 'true'});
+        expect(isKeptOutside(key)).toBe(false);
+        expect(isKeptOutside('tw:addons')).toBe(false);
     });
 
     test('a preview gets the look and language of the site and nothing else', () => {

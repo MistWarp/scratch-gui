@@ -96,6 +96,7 @@ test.each([
 });
 
 test.each([
+    ['2d color picker', 'Costume color picker', 'editor'],
     ['remove fencing', 'Let sprites move off the stage', 'experimental'],
     ['hide backpack', 'Show backpack', 'editor'],
     ['width', 'Stage size', 'general'],
