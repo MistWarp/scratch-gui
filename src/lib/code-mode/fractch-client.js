@@ -24,6 +24,7 @@ const createFractchClient = ({spawn = null} = {}) => {
     let nextId = 1;
     let worker = null;
     let workerReady = null;
+    let workerAnswered = false;
     let direct = null;
     let disposed = false;
 
@@ -45,6 +46,10 @@ const createFractchClient = ({spawn = null} = {}) => {
         if (worker) worker.terminate();
         worker = null;
         workerReady = Promise.resolve(null);
+        if (!workerAnswered) {
+            for (const [id, {message}] of pending) runDirect(id, message);
+            return;
+        }
         posted.clear();
         generation = null;
         for (const [id, request] of Array.from(pending)) {
@@ -65,6 +70,7 @@ const createFractchClient = ({spawn = null} = {}) => {
                 if (disposed) return null;
                 worker = module.default();
                 worker.onmessage = event => {
+                    workerAnswered = true;
                     const {id, result, error} = event.data || {};
                     const request = pending.get(id);
                     if (!request) return;
@@ -88,7 +94,7 @@ const createFractchClient = ({spawn = null} = {}) => {
             return;
         }
         const id = nextId++;
-        pending.set(id, {resolve, reject});
+        pending.set(id, {message, resolve, reject});
         startWorker().then(active => {
             if (!pending.has(id)) return;
             if (!active) {
