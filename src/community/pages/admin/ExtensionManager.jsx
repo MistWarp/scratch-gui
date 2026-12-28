@@ -10,6 +10,7 @@ import Notice from '../../components/ui/Notice.jsx';
 import SectionHeading from '../../components/ui/SectionHeading.jsx';
 import StatusMessage from '../../components/ui/StatusMessage.jsx';
 import styles from '../Admin.module.css';
+import StoreExtensions from './StoreExtensions.jsx';
 import AdminActionDialog from './AdminActionDialog.jsx';
 
 const ExtensionManager = () => {
@@ -151,16 +152,7 @@ const ExtensionManager = () => {
         }
     };
 
-    if (!data) {
-        return (
-            <div>
-                <SectionHeading icon={Puzzle} title={communityText('Extensions')} />
-                {error ? <StatusMessage error onRetry={load}>{error}</StatusMessage> : <StatusMessage />}
-            </div>
-        );
-    }
-
-    const allExtensions = data.extensions || [];
+    const allExtensions = data?.extensions || [];
     const search = query.trim().toLowerCase();
     const extensions = allExtensions.filter(extension => {
         if (extension.status !== tab) return false;
@@ -191,18 +183,10 @@ const ExtensionManager = () => {
         )
     }));
 
-    return (
-        <div>
-            <AdminActionDialog
-                dialog={dialog}
-                busy={dialogBusy}
-                error={dialogError}
-                onChange={() => {}}
-                onCancel={() => {
-                    if (!policyInFlight.current) setDialog(null);
-                }}
-                onConfirm={confirmPolicy}
-            />
+    tabs.unshift({key: 'store', label: communityText('Store')});
+
+    const header = (
+        <>
             <SectionHeading icon={Puzzle} title={communityText('Extensions')} />
             <input
                 type="search"
@@ -217,9 +201,34 @@ const ExtensionManager = () => {
                 items={tabs}
                 value={tab}
                 onChange={setTab}
-                ariaLabel="Extension status"
+                ariaLabel={communityText('Extension status')}
                 variant="buttons"
             />
+        </>
+    );
+    if (tab === 'store') return <div>{header}<StoreExtensions query={query} /></div>;
+    if (!data) {
+        return (
+            <div>
+                {header}
+                {error ? <StatusMessage error onRetry={load}>{error}</StatusMessage> : <StatusMessage />}
+            </div>
+        );
+    }
+
+    return (
+        <div>
+            <AdminActionDialog
+                dialog={dialog}
+                busy={dialogBusy}
+                error={dialogError}
+                onChange={() => {}}
+                onCancel={() => {
+                    if (!policyInFlight.current) setDialog(null);
+                }}
+                onConfirm={confirmPolicy}
+            />
+            {header}
             <div className={styles.addAdmin}>
                 <input
                     className={styles.input}

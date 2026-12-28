@@ -6,6 +6,7 @@ import {MemoryRouter, Route, Routes} from 'react-router-dom';
 import api from '../../src/community/api';
 import ExtensionForm from '../../src/community/components/extensions/ExtensionForm.jsx';
 import MyExtensions, {stateOf} from '../../src/community/components/extensions/MyExtensions.jsx';
+import ExtensionManager from '../../src/community/pages/admin/ExtensionManager.jsx';
 import Extension from '../../src/community/pages/Extension.jsx';
 
 jest.mock('../../src/community/components/extensions/TryExtension.jsx', () => {
@@ -22,6 +23,13 @@ jest.mock('../../src/community/UserContext.jsx', () => ({useUser: () => ({user: 
 jest.mock('../../src/community/api', () => ({
     __esModule: true,
     default: {
+        admin: {
+            extensions: jest.fn(),
+            storeExtensions: jest.fn(),
+            transferStoreExtension: jest.fn(),
+            removeStoreExtension: jest.fn(),
+            restoreStoreExtension: jest.fn()
+        },
         deleteExtension: jest.fn(),
         extension: jest.fn(),
         extensionProjects: jest.fn(),
@@ -111,6 +119,80 @@ describe('extension page', () => {
         const own = await openPage();
         expect(own.find('button[aria-pressed]').exists()).toBe(false);
         expect(own.find('a[href="/extensions?tab=publish&update=clock"]').exists()).toBe(true);
+    });
+});
+
+describe('store moderation', () => {
+    const choose = async (wrapper, label) => {
+        wrapper.find('button[aria-haspopup="menu"]').simulate('click');
+        await settle(wrapper);
+        const item = [...document.querySelectorAll('[role="menuitem"]')].find(el => el.textContent === label);
+        await act(async () => item.click());
+        await settle(wrapper);
+    };
+    const confirm = async wrapper => {
+        const button = [...document.querySelectorAll('[role="dialog"] button')].pop();
+        await act(async () => button.click());
+        await settle(wrapper);
+    };
+
+    test('only admins can open moderation, even on their own extension', async () => {
+        mockUser = {username: 'ada'};
+        const wrapper = await openPage();
+        expect(wrapper.text()).not.toContain('Moderate');
+        wrapper.unmount();
+    });
+
+    test('confirms both accounts before transferring and reloads the listing', async () => {
+        mockUser = {username: 'mist', isAdmin: true};
+        const wrapper = await openPage();
+        await choose(wrapper, 'Change owner');
+        wrapper.find('input').simulate('change', {target: {value: ' @bob '}});
+        await confirm(wrapper);
+        expect(api.admin.transferStoreExtension).not.toHaveBeenCalled();
+        expect(document.querySelector('[role="dialog"]').textContent).toContain('Transfer Clock to @bob?');
+        const extension = {...CLOCK, author: 'bob'};
+        api.admin.transferStoreExtension.mockResolvedValue({extension});
+        api.extension.mockResolvedValue({extension, versions: VERSIONS});
+        await confirm(wrapper);
+        expect(api.admin.transferStoreExtension).toHaveBeenCalledWith('clock', 'ada', 'bob');
+        expect(wrapper.find('a[href="/users/bob"]').exists()).toBe(true);
+        wrapper.unmount();
+    });
+
+    test('requires a reason, hides unavailable actions and restores removed listings', async () => {
+        mockUser = {username: 'mist', isAdmin: true};
+        const wrapper = await openPage();
+        await choose(wrapper, 'Remove extension');
+        await confirm(wrapper);
+        expect(api.admin.removeStoreExtension).not.toHaveBeenCalled();
+        wrapper.find('textarea').simulate('change', {target: {value: 'Unsafe code'}});
+        api.admin.removeStoreExtension.mockResolvedValue({affected: 1});
+        api.extension.mockResolvedValue({extension: {...CLOCK, status: 'removed'}, versions: VERSIONS});
+        await confirm(wrapper);
+        expect(api.admin.removeStoreExtension).toHaveBeenCalledWith('clock', 'Unsafe code');
+        expect(wrapper.text()).not.toContain('Use in a new project');
+        expect(wrapper.find('#try').exists()).toBe(false);
+        await choose(wrapper, 'Restore extension');
+        api.admin.restoreStoreExtension.mockResolvedValue({status: 'published'});
+        api.extension.mockResolvedValue({extension: CLOCK, versions: VERSIONS});
+        await confirm(wrapper);
+        expect(api.admin.restoreStoreExtension).toHaveBeenCalledWith('clock');
+        expect(wrapper.text()).toContain('Use in a new project');
+        wrapper.unmount();
+    });
+
+    test('admins can find removed store listings by owner', async () => {
+        api.admin.extensions.mockResolvedValue({extensions: []});
+        api.admin.storeExtensions.mockResolvedValue({extensions: [{...CLOCK, status: 'removed'}]});
+        const wrapper = mount(router(<ExtensionManager />));
+        await settle(wrapper);
+        wrapper.find('button').filterWhere(item => item.text() === 'Store')
+            .simulate('click');
+        await settle(wrapper);
+        wrapper.find('input[type="search"]').simulate('change', {target: {value: '@Ada'}});
+        expect(wrapper.find('a[href="/extensions/clock"]').text()).toContain('Removed');
+        wrapper.unmount();
     });
 });
 

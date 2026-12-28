@@ -20,9 +20,16 @@ import Notice from '../components/ui/Notice.jsx';
 import PageHeader from '../components/ui/PageHeader.jsx';
 import SectionHeading from '../components/ui/SectionHeading.jsx';
 import StatusMessage from '../components/ui/StatusMessage.jsx';
+import ExtensionModeration from './admin/ExtensionModeration.jsx';
 import styles from './Extension.module.css';
 
 const Extension = () => {
+    const {id} = useParams();
+    const {user} = useUser();
+    return <ExtensionPage key={JSON.stringify([id, user?.username, user?.isAdmin])} />;
+};
+
+const ExtensionPage = () => {
     const {rich: communityRich, text: communityText} = useCommunityIntl();
     const {id} = useParams();
     const navigate = useNavigate();
@@ -32,18 +39,15 @@ const Extension = () => {
     const [voting, setVoting] = useState(false);
     const [actionError, setActionError] = useState('');
     const [trying, setTrying] = useState('');
+    const [notice, setNotice] = useState('');
 
     const load = useCallback(() => {
         setError('');
         return api.extension(id).then(setDetails, loadError => setError(loadError.message));
     }, [id]);
     useEffect(() => {
-        setDetails(null);
-        setTrying('');
-    }, [id]);
-    useEffect(() => {
         load();
-    }, [load, user && user.username]);
+    }, [load]);
 
     const extension = details && details.extension;
     useEffect(() => {
@@ -88,7 +92,8 @@ const Extension = () => {
         );
     }
 
-    const isAuthor = Boolean(user && user.username.toLowerCase() === extension.author.toLowerCase());
+    const removed = extension.status === 'removed';
+    const isAuthor = Boolean(!removed && user && user.username.toLowerCase() === extension.author.toLowerCase());
     const permissions = knownPermissions(extension.permissions);
     const published = details.versions.filter(({status}) => status === 'published');
     const version = published.some(entry => entry.version === trying) ? trying : published[0] && published[0].version;
@@ -140,7 +145,17 @@ const Extension = () => {
                 title={extension.name}
                 actions={(
                     <>
-                        {isAuthor ? (
+                        {user?.isAdmin ? (
+                            <ExtensionModeration
+                                extension={extension}
+                                onDone={message => {
+                                    setNotice(message);
+                                    setActionError('');
+                                    load();
+                                }}
+                            />
+                        ) : null}
+                        {removed ? null : isAuthor ? (
                             <>
                                 <ExtensionOwnerMenu
                                     extension={extension}
@@ -164,7 +179,7 @@ const Extension = () => {
                                 {extension.voted ? communityText('Voted') : communityText('Vote')}
                             </Button>
                         )}
-                        {extension.url ? (
+                        {!removed && extension.url ? (
                             <Button as="a" href={editorUrl({extension: extension.url})} variant="primary">
                                 <Plus aria-hidden="true" size={16} />
                                 {communityText('Use in a new project')}
@@ -173,13 +188,17 @@ const Extension = () => {
                     </>
                 )}
             />
+            {notice ? <Notice variant="success" onDismiss={() => setNotice('')}>{notice}</Notice> : null}
+            {removed ? (
+                <Notice variant="warning">{communityText('This extension was removed from MistWarp. Its code is unavailable.')}</Notice>
+            ) : null}
             {isAuthor && extension.status === 'unlisted' ? (
                 <Notice variant="info">
                     {communityText('Hidden from the store. Projects that use it keep working.')}
                 </Notice>
             ) : null}
             {actionError ? <Notice variant="error">{actionError}</Notice> : null}
-            <div className={styles.sections}>
+            {!removed ? <div className={styles.sections}>
                 {version ? (
                     <TryExtension
                         name={extension.name}
@@ -246,7 +265,7 @@ const Extension = () => {
                     </aside>
                 </div>
                 <ExtensionProjects id={id} />
-            </div>
+            </div> : null}
         </main>
     );
 };

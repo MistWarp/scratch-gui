@@ -457,7 +457,7 @@
     "src/community/pages/manage/SaveBar.jsx:35",
     "src/community/pages/project/IssueThread.jsx:257",
     "src/community/pages/project/IssueThread.jsx:266",
-    "src/community/pages/project/ProjectStage.jsx:81",
+    "src/community/pages/project/ProjectStage.jsx:82",
     "src/community/pages/project/ReviewPanel.jsx:172"
   ],
   "Share project": [
@@ -719,7 +719,8 @@
     "src/community/components/SpaceProjectPicker.jsx:245"
   ],
   "Removed": [
-    "src/community/components/ChangesView.jsx:64"
+    "src/community/components/ChangesView.jsx:64",
+    "src/community/pages/admin/StoreExtensions.jsx:30"
   ],
   "Changed": [
     "src/community/components/ChangesView.jsx:65"
@@ -1260,7 +1261,7 @@
     "src/community/pages/Search.jsx:221",
     "src/community/pages/Spaces.jsx:399",
     "src/community/pages/Themes.jsx:185",
-    "src/community/pages/admin/ExtensionManager.jsx:146"
+    "src/community/pages/admin/ExtensionManager.jsx:147"
   ],
   "Could not load more comments. Try again.": [
     "src/community/components/CommentThread.jsx:1149"
@@ -1393,8 +1394,7 @@
     "src/community/components/DiffView.jsx:240",
     "src/community/pages/Admin.jsx:40",
     "src/community/pages/Roadmap.jsx:524",
-    "src/community/pages/admin/ExtensionManager.jsx:157",
-    "src/community/pages/admin/ExtensionManager.jsx:206",
+    "src/community/pages/admin/ExtensionManager.jsx:190",
     "src/community/site-sections.js:102"
   ],
   "New in this commit.": [
@@ -1472,7 +1472,7 @@
   ],
   "Play {value1}": [
     "src/community/components/FeaturedProject.jsx:69",
-    "src/community/pages/project/ProjectPreview.jsx:71"
+    "src/community/pages/project/ProjectPreview.jsx:26"
   ],
   "Loading project…": [
     "src/community/components/FeaturedProject.jsx:83",
@@ -2146,7 +2146,7 @@
   ],
   "Not played yet": [
     "src/community/components/MyStuffLibrary.jsx:22",
-    "src/community/pages/project/ProjectStage.jsx:106"
+    "src/community/pages/project/ProjectStage.jsx:107"
   ],
   "{duration} played": [
     "src/community/components/MyStuffLibrary.jsx:23",
@@ -3780,11 +3780,11 @@
   "Preview": [
     "src/community/components/ProjectFiles.jsx:322",
     "src/community/pages/News.jsx:214",
-    "src/community/pages/project/ProjectPreview.jsx:52"
+    "src/community/pages/project/ProjectPreview.jsx:15"
   ],
   "Source": [
     "src/community/components/ProjectFiles.jsx:327",
-    "src/community/pages/Extension.jsx:218"
+    "src/community/pages/Extension.jsx:237"
   ],
   "Loading file…": [
     "src/community/components/ProjectFiles.jsx:333"
@@ -4978,7 +4978,8 @@
     "src/community/components/classroom/ClassSettings.jsx:281"
   ],
   "Transfer ownership": [
-    "src/community/components/classroom/ClassSettings.jsx:288"
+    "src/community/components/classroom/ClassSettings.jsx:288",
+    "src/community/pages/admin/ExtensionModeration.jsx:42"
   ],
   "The new owner must have seats for these students on their plan.": [
     "src/community/components/classroom/ClassSettings.jsx:288"
@@ -5460,13 +5461,13 @@
   "{count, plural, one {# vote} other {# votes}}": [
     "src/community/components/extensions/ExtensionCard.jsx:38",
     "src/community/components/extensions/MyExtensions.jsx:98",
-    "src/community/pages/Extension.jsx:117"
+    "src/community/pages/Extension.jsx:122"
   ],
   "{count, plural, one {Used by # project} other {Used by # projects}}": [
     "src/community/components/extensions/ExtensionCard.jsx:44",
     "src/community/components/extensions/ExtensionVersions.jsx:97",
     "src/community/components/extensions/MyExtensions.jsx:100",
-    "src/community/pages/Extension.jsx:121"
+    "src/community/pages/Extension.jsx:126"
   ],
   "Edit {name}": [
     "src/community/components/extensions/ExtensionDetailsModal.jsx:46"
@@ -5604,7 +5605,7 @@
   ],
   "Hidden from the store. Projects that use it keep working.": [
     "src/community/components/extensions/MyExtensions.jsx:51",
-    "src/community/pages/Extension.jsx:178"
+    "src/community/pages/Extension.jsx:197"
   ],
   "Version {version} is published.": [
     "src/community/components/extensions/MyExtensions.jsx:52"
@@ -5626,7 +5627,7 @@
   ],
   "New version": [
     "src/community/components/extensions/MyExtensions.jsx:113",
-    "src/community/pages/Extension.jsx:153"
+    "src/community/pages/Extension.jsx:168"
   ],
   "Withdraw": [
     "src/community/components/extensions/RemoveVersionButton.jsx:32",
@@ -7849,36 +7850,39 @@
     "src/community/pages/Spaces.jsx:401"
   ],
   "Loading extension…": [
-    "src/community/pages/Extension.jsx:75",
+    "src/community/pages/Extension.jsx:79",
     "src/community/pages/Extensions.jsx:110"
   ],
   "{name} was deleted by its author. Projects that use it keep working.": [
-    "src/community/pages/Extension.jsx:85"
+    "src/community/pages/Extension.jsx:89"
   ],
   "All extensions": [
-    "src/community/pages/Extension.jsx:106"
+    "src/community/pages/Extension.jsx:111"
   ],
   "Updated {date}": [
-    "src/community/pages/Extension.jsx:126",
+    "src/community/pages/Extension.jsx:131",
     "src/community/pages/Status.jsx:93"
   ],
   "Voted": [
-    "src/community/pages/Extension.jsx:164"
+    "src/community/pages/Extension.jsx:179"
   ],
   "Vote": [
-    "src/community/pages/Extension.jsx:164"
+    "src/community/pages/Extension.jsx:179"
   ],
   "Use in a new project": [
-    "src/community/pages/Extension.jsx:170"
+    "src/community/pages/Extension.jsx:185"
+  ],
+  "This extension was removed from MistWarp. Its code is unavailable.": [
+    "src/community/pages/Extension.jsx:193"
   ],
   "What it does": [
-    "src/community/pages/Extension.jsx:195"
+    "src/community/pages/Extension.jsx:214"
   ],
   "Extension ID {id}": [
-    "src/community/pages/Extension.jsx:212"
+    "src/community/pages/Extension.jsx:231"
   ],
   "What it can use": [
-    "src/community/pages/Extension.jsx:225"
+    "src/community/pages/Extension.jsx:244"
   ],
   "Most voted": [
     "src/community/pages/Extensions.jsx:21"
@@ -7921,8 +7925,8 @@
   ],
   "Search extensions": [
     "src/community/pages/Extensions.jsx:180",
-    "src/community/pages/admin/ExtensionManager.jsx:210",
-    "src/community/pages/admin/ExtensionManager.jsx:211"
+    "src/community/pages/admin/ExtensionManager.jsx:194",
+    "src/community/pages/admin/ExtensionManager.jsx:195"
   ],
   "Search by name, creator or tag": [
     "src/community/pages/Extensions.jsx:181"
@@ -8314,7 +8318,7 @@
   "Publishing…": [
     "src/community/pages/ManageSpace.jsx:756",
     "src/community/pages/Themes.jsx:224",
-    "src/community/pages/project/ReleaseList.jsx:95"
+    "src/community/pages/project/ReleaseList.jsx:107"
   ],
   "You can publish results after submissions close.": [
     "src/community/pages/ManageSpace.jsx:756"
@@ -8579,7 +8583,8 @@
     "src/community/pages/News.jsx:339"
   ],
   "Published": [
-    "src/community/pages/News.jsx:342"
+    "src/community/pages/News.jsx:342",
+    "src/community/pages/admin/StoreExtensions.jsx:26"
   ],
   "Performance": [
     "src/community/pages/News.jsx:343"
@@ -9014,7 +9019,7 @@
   "Unblock": [
     "src/community/pages/Profile.jsx:608",
     "src/community/pages/Settings.jsx:784",
-    "src/community/pages/admin/ExtensionManager.jsx:299"
+    "src/community/pages/admin/ExtensionManager.jsx:308"
   ],
   "Block": [
     "src/community/pages/Profile.jsx:608"
@@ -10945,134 +10950,212 @@
     "src/community/pages/admin/ErrorManager.jsx:283"
   ],
   "Title:": [
-    "src/community/pages/admin/EvidencePanel.jsx:20"
-  ],
-  "Owner:": [
-    "src/community/pages/admin/EvidencePanel.jsx:21"
-  ],
-  "Price:": [
-    "src/community/pages/admin/EvidencePanel.jsx:22"
-  ],
-  " {value1} credits": [
-    "src/community/pages/admin/EvidencePanel.jsx:22",
-    "src/community/pages/admin/EvidencePanel.jsx:24"
-  ],
-  "Visibility:": [
-    "src/community/pages/admin/EvidencePanel.jsx:23"
-  ],
-  "Revenue:": [
-    "src/community/pages/admin/EvidencePanel.jsx:24"
-  ],
-  "Buyers:": [
-    "src/community/pages/admin/EvidencePanel.jsx:25"
-  ],
-  "Captured:": [
     "src/community/pages/admin/EvidencePanel.jsx:27"
   ],
+  "Owner:": [
+    "src/community/pages/admin/EvidencePanel.jsx:28"
+  ],
+  "Price:": [
+    "src/community/pages/admin/EvidencePanel.jsx:29"
+  ],
+  " {value1} credits": [
+    "src/community/pages/admin/EvidencePanel.jsx:29",
+    "src/community/pages/admin/EvidencePanel.jsx:31"
+  ],
+  "Visibility:": [
+    "src/community/pages/admin/EvidencePanel.jsx:30"
+  ],
+  "Revenue:": [
+    "src/community/pages/admin/EvidencePanel.jsx:31"
+  ],
+  "Buyers:": [
+    "src/community/pages/admin/EvidencePanel.jsx:32"
+  ],
+  "Captured:": [
+    "src/community/pages/admin/EvidencePanel.jsx:34"
+  ],
   "Reported project copy": [
-    "src/community/pages/admin/EvidencePanel.jsx:35"
+    "src/community/pages/admin/EvidencePanel.jsx:44"
   ],
   "Hide reported copy": [
-    "src/community/pages/admin/EvidencePanel.jsx:60"
+    "src/community/pages/admin/EvidencePanel.jsx:69"
   ],
   "View reported copy": [
-    "src/community/pages/admin/EvidencePanel.jsx:60"
+    "src/community/pages/admin/EvidencePanel.jsx:69"
   ],
   "No preserved copy": [
-    "src/community/pages/admin/EvidencePanel.jsx:66"
+    "src/community/pages/admin/EvidencePanel.jsx:75"
   ],
   "No copy of this project was kept for this report.": [
-    "src/community/pages/admin/EvidencePanel.jsx:67"
+    "src/community/pages/admin/EvidencePanel.jsx:76"
   ],
   "Made {value1} affected projects private and notified their owners.": [
-    "src/community/pages/admin/ExtensionManager.jsx:51",
-    "src/community/pages/admin/ExtensionManager.jsx:100"
-  ],
-  "Extension policy updated.": [
-    "src/community/pages/admin/ExtensionManager.jsx:52"
-  ],
-  "Block extension?": [
-    "src/community/pages/admin/ExtensionManager.jsx:78"
-  ],
-  "This makes every project using the extension private and notifies its owner.": [
-    "src/community/pages/admin/ExtensionManager.jsx:79"
-  ],
-  "Block extension": [
-    "src/community/pages/admin/ExtensionManager.jsx:80"
-  ],
-  "URL policy updated.": [
+    "src/community/pages/admin/ExtensionManager.jsx:52",
     "src/community/pages/admin/ExtensionManager.jsx:101"
   ],
-  "Block extension URL?": [
-    "src/community/pages/admin/ExtensionManager.jsx:126"
+  "Extension policy updated.": [
+    "src/community/pages/admin/ExtensionManager.jsx:53"
   ],
-  "This makes every project using the URL private and notifies its owner.": [
+  "Block extension?": [
+    "src/community/pages/admin/ExtensionManager.jsx:79"
+  ],
+  "This makes every project using the extension private and notifies its owner.": [
+    "src/community/pages/admin/ExtensionManager.jsx:80"
+  ],
+  "Block extension": [
+    "src/community/pages/admin/ExtensionManager.jsx:81"
+  ],
+  "URL policy updated.": [
+    "src/community/pages/admin/ExtensionManager.jsx:102"
+  ],
+  "Block extension URL?": [
     "src/community/pages/admin/ExtensionManager.jsx:127"
   ],
+  "This makes every project using the URL private and notifies its owner.": [
+    "src/community/pages/admin/ExtensionManager.jsx:128"
+  ],
   "Block URL": [
-    "src/community/pages/admin/ExtensionManager.jsx:128",
-    "src/community/pages/admin/ExtensionManager.jsx:233",
-    "src/community/pages/admin/ExtensionManager.jsx:277"
+    "src/community/pages/admin/ExtensionManager.jsx:129",
+    "src/community/pages/admin/ExtensionManager.jsx:242",
+    "src/community/pages/admin/ExtensionManager.jsx:286"
   ],
   "To be verified": [
-    "src/community/pages/admin/ExtensionManager.jsx:180"
+    "src/community/pages/admin/ExtensionManager.jsx:172"
   ],
   "Ignored": [
-    "src/community/pages/admin/ExtensionManager.jsx:181"
+    "src/community/pages/admin/ExtensionManager.jsx:173"
   ],
   "Trusted": [
-    "src/community/pages/admin/ExtensionManager.jsx:182"
+    "src/community/pages/admin/ExtensionManager.jsx:174"
   ],
   "Blocked": [
-    "src/community/pages/admin/ExtensionManager.jsx:183"
+    "src/community/pages/admin/ExtensionManager.jsx:175"
+  ],
+  "Store": [
+    "src/community/pages/admin/ExtensionManager.jsx:186"
+  ],
+  "Extension status": [
+    "src/community/pages/admin/ExtensionManager.jsx:204"
   ],
   "Block an extension URL": [
-    "src/community/pages/admin/ExtensionManager.jsx:226"
+    "src/community/pages/admin/ExtensionManager.jsx:235"
   ],
   "ID: {value1}": [
-    "src/community/pages/admin/ExtensionManager.jsx:250"
+    "src/community/pages/admin/ExtensionManager.jsx:259"
   ],
   "By: {value1}": [
-    "src/community/pages/admin/ExtensionManager.jsx:256"
-  ],
-  "License: {value1}": [
-    "src/community/pages/admin/ExtensionManager.jsx:260"
-  ],
-  "Used in {value1, plural, one {# project} other {# projects}}": [
     "src/community/pages/admin/ExtensionManager.jsx:265"
   ],
+  "License: {value1}": [
+    "src/community/pages/admin/ExtensionManager.jsx:269"
+  ],
+  "Used in {value1, plural, one {# project} other {# projects}}": [
+    "src/community/pages/admin/ExtensionManager.jsx:274"
+  ],
   "View source": [
-    "src/community/pages/admin/ExtensionManager.jsx:284"
+    "src/community/pages/admin/ExtensionManager.jsx:293"
   ],
   "Trust": [
-    "src/community/pages/admin/ExtensionManager.jsx:287"
+    "src/community/pages/admin/ExtensionManager.jsx:296"
   ],
   "Untrust": [
-    "src/community/pages/admin/ExtensionManager.jsx:289"
+    "src/community/pages/admin/ExtensionManager.jsx:298"
   ],
   "Ignore": [
-    "src/community/pages/admin/ExtensionManager.jsx:292"
+    "src/community/pages/admin/ExtensionManager.jsx:301"
   ],
   "Review again": [
-    "src/community/pages/admin/ExtensionManager.jsx:294"
+    "src/community/pages/admin/ExtensionManager.jsx:303"
   ],
   "Block hash": [
-    "src/community/pages/admin/ExtensionManager.jsx:297"
+    "src/community/pages/admin/ExtensionManager.jsx:306"
   ],
   "No extensions": [
-    "src/community/pages/admin/ExtensionManager.jsx:310"
+    "src/community/pages/admin/ExtensionManager.jsx:319"
   ],
   "No matching extensions.": [
-    "src/community/pages/admin/ExtensionManager.jsx:312"
+    "src/community/pages/admin/ExtensionManager.jsx:321",
+    "src/community/pages/admin/StoreExtensions.jsx:35"
   ],
   "No extensions to verify.": [
-    "src/community/pages/admin/ExtensionManager.jsx:313"
+    "src/community/pages/admin/ExtensionManager.jsx:322"
   ],
   "No {value1} extension hashes.": [
-    "src/community/pages/admin/ExtensionManager.jsx:313"
+    "src/community/pages/admin/ExtensionManager.jsx:322"
   ],
   "Unblock URL": [
-    "src/community/pages/admin/ExtensionManager.jsx:324"
+    "src/community/pages/admin/ExtensionManager.jsx:333"
+  ],
+  "Change owner of {name}": [
+    "src/community/pages/admin/ExtensionModeration.jsx:33"
+  ],
+  "The current owner is @{author}. The new owner will be able to edit the listing and submit new versions.": [
+    "src/community/pages/admin/ExtensionModeration.jsx:34"
+  ],
+  "New owner’s Rotur username": [
+    "src/community/pages/admin/ExtensionModeration.jsx:35"
+  ],
+  "Continue": [
+    "src/community/pages/admin/ExtensionModeration.jsx:36"
+  ],
+  "Transfer {name} to @{owner}?": [
+    "src/community/pages/admin/ExtensionModeration.jsx:40"
+  ],
+  "@{author} will lose access to manage this extension. Published versions and project links will keep working.": [
+    "src/community/pages/admin/ExtensionModeration.jsx:41"
+  ],
+  "Remove {name}?": [
+    "src/community/pages/admin/ExtensionModeration.jsx:46"
+  ],
+  "This takes the code offline, deletes the banner and makes projects using it private. The owner gets your reason.": [
+    "src/community/pages/admin/ExtensionModeration.jsx:47"
+  ],
+  "Reason for removal": [
+    "src/community/pages/admin/ExtensionModeration.jsx:48"
+  ],
+  "Remove extension": [
+    "src/community/pages/admin/ExtensionModeration.jsx:50",
+    "src/community/pages/admin/ExtensionModeration.jsx:120"
+  ],
+  "Restore {name}?": [
+    "src/community/pages/admin/ExtensionModeration.jsx:54"
+  ],
+  "This restores the previous listing status. Projects stay private and the banner is not restored.": [
+    "src/community/pages/admin/ExtensionModeration.jsx:55"
+  ],
+  "Restore extension": [
+    "src/community/pages/admin/ExtensionModeration.jsx:56",
+    "src/community/pages/admin/ExtensionModeration.jsx:120"
+  ],
+  "Enter a Rotur username.": [
+    "src/community/pages/admin/ExtensionModeration.jsx:63"
+  ],
+  "Choose a different owner.": [
+    "src/community/pages/admin/ExtensionModeration.jsx:64"
+  ],
+  "Give the owner a reason for removal.": [
+    "src/community/pages/admin/ExtensionModeration.jsx:68"
+  ],
+  "@{owner} now owns {name}.": [
+    "src/community/pages/admin/ExtensionModeration.jsx:78"
+  ],
+  "Extension removed. {count, plural, one {# project was made private.} other {# projects were made private.}}": [
+    "src/community/pages/admin/ExtensionModeration.jsx:81"
+  ],
+  "Extension restored.": [
+    "src/community/pages/admin/ExtensionModeration.jsx:84"
+  ],
+  "Could not update this extension.": [
+    "src/community/pages/admin/ExtensionModeration.jsx:88"
+  ],
+  "Moderate": [
+    "src/community/pages/admin/ExtensionModeration.jsx:103"
+  ],
+  "Change owner": [
+    "src/community/pages/admin/ExtensionModeration.jsx:111"
+  ],
+  "Moderate @{author}": [
+    "src/community/pages/admin/ExtensionModeration.jsx:115"
   ],
   "Project hidden. Its creator was told why.": [
     "src/community/pages/admin/ProjectManager.jsx:55",
@@ -11112,6 +11195,7 @@
   ],
   "Hidden": [
     "src/community/pages/admin/ProjectManager.jsx:142",
+    "src/community/pages/admin/StoreExtensions.jsx:27",
     "src/community/pages/admin/UserDetailCard.jsx:504"
   ],
   "Shadow banned": [
@@ -11616,6 +11700,15 @@
   ],
   "No data stored.": [
     "src/community/pages/admin/StorageBreakdown.jsx:49"
+  ],
+  "Could not load store extensions.": [
+    "src/community/pages/admin/StoreExtensions.jsx:19"
+  ],
+  "Pending": [
+    "src/community/pages/admin/StoreExtensions.jsx:28"
+  ],
+  "Withdrawn": [
+    "src/community/pages/admin/StoreExtensions.jsx:29"
   ],
   "{value1} report by @{value2} about @{value3}": [
     "src/community/pages/admin/UserDetailCard.jsx:75"
@@ -12787,28 +12880,28 @@
     "src/community/pages/project/ProjectStage.jsx:50"
   ],
   "Some of this project's extensions couldn't load, so parts of it may not work.": [
-    "src/community/pages/project/ProjectStage.jsx:71"
+    "src/community/pages/project/ProjectStage.jsx:72"
   ],
   "Remove from your library": [
-    "src/community/pages/project/ProjectStage.jsx:87"
-  ],
-  "Save to your library": [
-    "src/community/pages/project/ProjectStage.jsx:87"
-  ],
-  "Sign in to save to your library": [
     "src/community/pages/project/ProjectStage.jsx:88"
   ],
-  "Remove from library, {value1} saves": [
-    "src/community/pages/project/ProjectStage.jsx:90"
+  "Save to your library": [
+    "src/community/pages/project/ProjectStage.jsx:88"
   ],
-  "Save to library, {value1} saves": [
+  "Sign in to save to your library": [
+    "src/community/pages/project/ProjectStage.jsx:89"
+  ],
+  "Remove from library, {value1} saves": [
     "src/community/pages/project/ProjectStage.jsx:91"
   ],
+  "Save to library, {value1} saves": [
+    "src/community/pages/project/ProjectStage.jsx:92"
+  ],
   "Your playtime on this project": [
-    "src/community/pages/project/ProjectStage.jsx:103"
+    "src/community/pages/project/ProjectStage.jsx:104"
   ],
   "{value1} played": [
-    "src/community/pages/project/ProjectStage.jsx:106"
+    "src/community/pages/project/ProjectStage.jsx:107"
   ],
   "{value1} closed": [
     "src/community/pages/project/PullList.jsx:59"
@@ -12829,49 +12922,49 @@
     "src/community/pages/project/PullList.jsx:77"
   ],
   "Enter a version before publishing.": [
-    "src/community/pages/project/ReleaseList.jsx:54"
+    "src/community/pages/project/ReleaseList.jsx:66"
   ],
   "Could not create the release.": [
-    "src/community/pages/project/ReleaseList.jsx:67"
-  ],
-  "Publish a release": [
     "src/community/pages/project/ReleaseList.jsx:79"
   ],
-  "Version, such as 1.2.0": [
-    "src/community/pages/project/ReleaseList.jsx:81"
-  ],
-  "Stable": [
-    "src/community/pages/project/ReleaseList.jsx:84"
-  ],
-  "Beta": [
-    "src/community/pages/project/ReleaseList.jsx:85"
-  ],
-  "Development": [
-    "src/community/pages/project/ReleaseList.jsx:86"
-  ],
-  "Release channel": [
+  "Publish a release": [
     "src/community/pages/project/ReleaseList.jsx:91"
   ],
-  "What changed?": [
-    "src/community/pages/project/ReleaseList.jsx:94"
+  "Version, such as 1.2.0": [
+    "src/community/pages/project/ReleaseList.jsx:93"
   ],
-  "Publish release": [
+  "Stable": [
     "src/community/pages/project/ReleaseList.jsx:96"
   ],
-  "Loading releases…": [
-    "src/community/pages/project/ReleaseList.jsx:100"
+  "Beta": [
+    "src/community/pages/project/ReleaseList.jsx:97"
   ],
-  "Could not load releases.": [
-    "src/community/pages/project/ReleaseList.jsx:101"
+  "Development": [
+    "src/community/pages/project/ReleaseList.jsx:98"
   ],
-  "No releases yet": [
+  "Release channel": [
     "src/community/pages/project/ReleaseList.jsx:103"
   ],
+  "What changed?": [
+    "src/community/pages/project/ReleaseList.jsx:106"
+  ],
+  "Publish release": [
+    "src/community/pages/project/ReleaseList.jsx:108"
+  ],
+  "Loading releases…": [
+    "src/community/pages/project/ReleaseList.jsx:112"
+  ],
+  "Could not load releases.": [
+    "src/community/pages/project/ReleaseList.jsx:113"
+  ],
+  "No releases yet": [
+    "src/community/pages/project/ReleaseList.jsx:115"
+  ],
   "Published releases will appear here.": [
-    "src/community/pages/project/ReleaseList.jsx:104"
+    "src/community/pages/project/ReleaseList.jsx:116"
   ],
   "Play this release": [
-    "src/community/pages/project/ReleaseList.jsx:119"
+    "src/community/pages/project/ReleaseList.jsx:132"
   ],
   "Could not load remixes.": [
     "src/community/pages/project/RemixTree.jsx:30"
