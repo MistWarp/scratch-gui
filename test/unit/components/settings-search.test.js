@@ -41,3 +41,16 @@ describe('settings search', () => {
             .toEqual(['theme']);
     });
 });
+
+test('search matches inside Chinese phrases and after punctuation', () => {
+    const entry = {id: 'stage', label: '舞台设置（自定义帧率） (custom)'};
+    for (const query of ['设置', '帧率', 'custom']) {
+        expect(searchSettingsPages([entry], query)).toEqual([entry]);
+    }
+});
+
+test('a built-in control comes before addons that would leave settings', () => {
+    const addon = {id: 'addon:example', label: 'Automatically add extensions'};
+    const palette = {id: 'palette', label: 'Blocks', keywords: 'extensions'};
+    expect(searchSettingsPages([addon, palette], 'extension')).toEqual([palette, addon]);
+});

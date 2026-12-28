@@ -7,16 +7,16 @@ import {SettingsModalComponent} from '../../../src/components/tw-settings-modal/
 import {ModalSidebarItem} from '../../../src/components/modal-sidebar/modal-sidebar.jsx';
 
 describe('settings navigation', () => {
-    test('Appearance sections are sidebar destinations', () => {
+    test('groups pages into task destinations and preserves existing tab IDs', () => {
         const modal = shallowWithIntl(<SettingsModalComponent onClose={jest.fn()} />);
         const labels = modal.find(ModalSidebarItem).map(item => item.prop('label'));
-        for (const label of ['Privacy', 'Theme', 'Custom themes', 'Styles', 'Menu Bar', 'Blocks', 'Wallpaper', 'Fonts', 'Editor', 'Loading screen']) {
-            expect(labels).toContain(label);
-        }
-        expect(modal.find('button[role="tab"]')).toHaveLength(0);
-        modal.find(ModalSidebarItem).filterWhere(item => item.prop('label') === 'Fonts')
+        expect(labels).toEqual(['Project', 'Editor', 'Blocks', 'Theme', 'Saving and history',
+            'Developer tools', 'Keyboard shortcuts', 'Language', 'Privacy']);
+        modal.find(ModalSidebarItem).filterWhere(item => item.prop('label') === 'Theme')
             .simulate('click');
-        expect(modal.state('currentView')).toBe('fonts');
+        expect(modal.state('currentView')).toBe('theme');
+        expect(modal.find('SettingsTabs').prop('page').tabs.map(tab => tab.id))
+            .toEqual(['theme', 'appearance', 'wallpaper', 'fonts', 'customThemes']);
     });
 });
 
@@ -24,7 +24,7 @@ describe('settings search', () => {
     test('filters the sidebar by page titles and setting text', () => {
         const modal = shallowWithIntl(<SettingsModalComponent onClose={jest.fn()} />);
         modal.setState({searchQuery: 'backpack'});
-        expect(modal.find(ModalSidebarItem).map(item => item.prop('label'))).toEqual(['Editor']);
+        expect(modal.find(ModalSidebarItem).map(item => item.prop('label'))).toEqual(['Editor › Interface']);
         modal.find(ModalSidebarItem).simulate('click');
         expect(modal.state('currentView')).toBe('editor');
 
@@ -48,4 +48,66 @@ describe('settings search', () => {
         expect(onClose).toHaveBeenCalled();
         expect(onClickAddonSettings).toHaveBeenCalled();
     });
+});
+
+test.each([
+    ['pause', 'stage'],
+    ['frame step', 'stage'],
+    ['store theme', 'general'],
+    ['menu bar text', 'theme'],
+    ['cat eyes', 'blocks'],
+    ['default branch', 'versionControl'],
+    ['jump to definition', 'palette']
+])('Enter on %s opens the correct tab', (searchQuery, currentView) => {
+    const modal = shallowWithIntl(<SettingsModalComponent onClose={jest.fn()} />);
+    modal.setState({searchQuery});
+    expect(modal.find(ModalSidebarItem)).toHaveLength(1);
+    modal.instance().handleSearchKeyDown({key: 'Enter', preventDefault: jest.fn()});
+    expect(modal.state('currentView')).toBe(currentView);
+    expect(modal.state('mobileView')).toBe('content');
+});
+
+test('only exposes addons when the editor can open them and passes the selected ID', () => {
+    const onClickAddonSettings = jest.fn();
+    const modal = shallowWithIntl(<SettingsModalComponent onClose={jest.fn()} />);
+    modal.setState({searchQuery: 'onion skinning'});
+    expect(modal.find(ModalSidebarItem)).toHaveLength(0);
+    modal.setProps({onClickAddonSettings});
+    modal.find(ModalSidebarItem).simulate('click');
+    expect(onClickAddonSettings).toHaveBeenCalledWith('onion-skinning');
+});
+
+test.each([
+    ['variables', 'variableManager'],
+    ['extension', 'palette'],
+    ['operator', 'palette']
+])('Enter on %s prefers the built-in control to a similarly named addon', (searchQuery, currentView) => {
+    const onClickAddonSettings = jest.fn();
+    const modal = shallowWithIntl(
+        <SettingsModalComponent
+            onClose={jest.fn()}
+            onClickAddonSettings={onClickAddonSettings}
+        />
+    );
+    modal.setState({searchQuery});
+    modal.instance().handleSearchKeyDown({key: 'Enter', preventDefault: jest.fn()});
+    expect(modal.state('currentView')).toBe(currentView);
+    expect(onClickAddonSettings).not.toHaveBeenCalled();
+});
+
+test.each([
+    ['remove fencing', 'Let sprites move off the stage', 'experimental'],
+    ['hide backpack', 'Show backpack', 'editor'],
+    ['width', 'Stage size', 'general'],
+    ['fps', 'Frame rate', 'general'],
+    ['store theme', 'Store settings in project', 'general'],
+    ['warp timer', 'Check for loops that could freeze the editor', 'experimental'],
+    ['interpolation', 'Smoother movement', 'general']
+])('searching the old label %s shows its new name and location', (searchQuery, label, view) => {
+    const modal = shallowWithIntl(<SettingsModalComponent onClose={jest.fn()} />);
+    modal.setState({searchQuery});
+    const result = modal.find(ModalSidebarItem).first();
+    expect(result.prop('description')).toBe(label);
+    result.simulate('click');
+    expect(modal.state('currentView')).toBe(view);
 });

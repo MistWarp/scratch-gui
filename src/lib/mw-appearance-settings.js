@@ -1,4 +1,4 @@
-import {local} from '../modules/storage';
+import {local, readLegacyAddonSettings} from '../modules/storage';
 const APPEARANCE_SETTINGS = [
     {
         id: 'square-stage-corners',
@@ -35,9 +35,25 @@ const defaultValue = id => {
     return !!(setting && setting.default);
 };
 
+const retiredAddons = {
+    'square-stage-corners': 'remove-curved-stage-border',
+    'hide-delete-button': 'hide-delete-button',
+    'hide-extension-button': 'remove-extension-button',
+    'hide-backpack': 'tw-remove-backpack'
+};
+
 const getAppearanceSetting = id => {
     const stored = local.readString(storageKey(id));
-    return stored === null ? defaultValue(id) : stored === 'true';
+    if (stored !== null) return stored === 'true';
+    const addonId = retiredAddons[id];
+    if (addonId) {
+        const enabled = readLegacyAddonSettings()[addonId]?.enabled;
+        if (typeof enabled === 'boolean') {
+            local.writeBoolean(storageKey(id), enabled);
+            return enabled;
+        }
+    }
+    return defaultValue(id);
 };
 
 const elementId = id => `mw-appearance-${id}`;

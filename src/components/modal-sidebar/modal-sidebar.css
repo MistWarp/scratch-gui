@@ -324,3 +324,15 @@
     outline: 2px solid $looks-secondary;
     outline-offset: 2px;
 }
+
+.result {
+    padding: 0.5rem 0;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+.result small {
+    display: block;
+    font-weight: 400;
+    margin-top: 0.15rem;
+}

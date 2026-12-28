@@ -5,8 +5,13 @@ const normalizeSearchText = text => String(text || '')
     .toLocaleLowerCase();
 
 const getSearchTerms = query => normalizeSearchText(query)
-    .split(/\s+/)
+    .split(/[^\p{L}\p{M}\p{N}]+/u)
     .filter(Boolean);
+
+const continuousText = [
+    /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u,
+    /[\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u
+];
 
 /**
  * Find the settings pages that match a search query.
@@ -21,7 +26,9 @@ const searchSettingsPages = (pages, query, pageText = {}) => {
     const terms = getSearchTerms(query);
     if (terms.length === 0) return [];
     const labelMatches = [];
+    const keywordMatches = [];
     const otherMatches = [];
+    const addonMatches = [];
     for (const page of pages) {
         const label = normalizeSearchText(page.label);
         const haystack = normalizeSearchText([
@@ -29,14 +36,22 @@ const searchSettingsPages = (pages, query, pageText = {}) => {
             page.keywords,
             ...(pageText[page.id] || [])
         ].join(' '));
-        if (!terms.every(term => haystack.includes(term))) continue;
+        const words = getSearchTerms(haystack);
+        if (!terms.every(term => (continuousText.some(script => script.test(term)) ?
+            haystack.includes(term) : words.some(word => word.startsWith(term))))) continue;
+        if (page.id?.startsWith('addon:')) {
+            addonMatches.push(page);
+            continue;
+        }
         if (terms.every(term => label.includes(term))) {
             labelMatches.push(page);
+        } else if (terms.every(term => getSearchTerms(page.keywords).some(word => word.startsWith(term)))) {
+            keywordMatches.push(page);
         } else {
             otherMatches.push(page);
         }
     }
-    return labelMatches.concat(otherMatches);
+    return labelMatches.concat(keywordMatches, otherMatches, addonMatches);
 };
 
 export {

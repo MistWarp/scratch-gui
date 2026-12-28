@@ -1,3 +1,4 @@
+import ProjectPresets from './project-presets.jsx';
 import {defineMessages, FormattedMessage, intlShape, injectIntl} from 'react-intl';
 import PropTypes from 'prop-types';
 import React from 'react';
@@ -11,13 +12,11 @@ import Input from '../forms/input.jsx';
 import BufferedInputHOC from '../forms/buffered-input-hoc.jsx';
 import {
     ModalSidebar,
-    ModalSidebarCollapsibleGroup,
     ModalSidebarContent,
     ModalSidebarItem,
     ModalSidebarLayout
 } from '../modal-sidebar/modal-sidebar.jsx';
 import styles from './settings-modal.css';
-import {APP_NAME} from '../../lib/constants/brand.js';
 import {isScratchDesktop} from '../../lib/utils/isScratchDesktop';
 import {STYLE_GROUPS} from '../../lib/mw-style-settings';
 import StylePreview from './style-preview.jsx';
@@ -31,7 +30,7 @@ import PrivacyPage from './privacy-page.jsx';
 import ShortcutManager from '../shortcut-manager/shortcut-manager.jsx';
 import {takeSettingsModalInitialView} from '../../lib/settings/modal-view.js';
 
-import {ChevronLeft, Search} from 'lucide-react';
+import {ChevronDown, ChevronLeft, Search} from 'lucide-react';
 import BuildVersionFooter from './build-version-footer.jsx';
 import {DEFINITIONS as DEBUGGER_SETTINGS} from '../../lib/debugger/settings.js';
 import {DEFINITIONS as VARIABLE_MANAGER_SETTINGS} from '../../lib/variable-manager/settings.js';
@@ -39,12 +38,13 @@ import {BooleanSetting, LearnMore, Setting} from './setting.jsx';
 import DebuggerBooleanSetting from './debugger-boolean-setting.jsx';
 import StageControlBooleanSetting from './stage-control-boolean-setting.jsx';
 import ScreenshotSoundUrlSetting from './screenshot-sound-url-setting.jsx';
+import SettingsTabs from './settings-tabs.jsx';
 import Header from './settings-header.jsx';
 import VersionControlPage from './pages/version-control-page.jsx';
 import AutosavePage from './pages/autosave-page.jsx';
 import VariableManagerPage from './pages/variable-manager-page.jsx';
 import DesktopPage from './pages/desktop-page.jsx';
-import {getAddonsSearchEntry, getSettingsSidebarGroups} from './settings-navigation.js';
+import {getSearchEntries, getSettingsPages} from './settings-navigation.js';
 import {searchSettingsPages} from './settings-search.js';
 
 const BufferedInput = BufferedInputHOC(Input);
@@ -55,6 +55,14 @@ const messages = defineMessages({
         description: 'Title of settings modal',
         id: 'tw.settingsModal.title'
     },
+    headerSession: {id: 'mw.settings.session', defaultMessage: 'This editor session only'},
+    stageSize: {id: 'mw.presets.stage', defaultMessage: 'Stage size'},
+    frameRate: {id: 'mw.presets.fps', defaultMessage: 'Frame rate'},
+    rateSearch: {id: 'mw.search.fps', defaultMessage: 'custom framerate fps 30 60'},
+    storeOptions: {id: 'tw.settingsModal.storeProjectOptions', defaultMessage: 'Store settings in project'},
+    back: {id: 'mw.settings.backToList', defaultMessage: 'Back to settings'},
+    stageSizeSearch: {id: 'mw.search.size', defaultMessage: 'Custom stage size width height'},
+    storeSearch: {id: 'mw.search.store', defaultMessage: 'Store settings in project save theme'},
     sections: {
         defaultMessage: 'Settings sections',
         description: 'Accessible label for the list of pages in the settings window',
@@ -71,17 +79,17 @@ const messages = defineMessages({
         id: 'mw.settingsModal.noResults'
     },
     headerFeatured: {
-        defaultMessage: 'Playback',
+        defaultMessage: 'How this project runs',
         description: 'Settings modal section',
         id: 'mw.settingsModal.playback'
     },
     headerRemoveLimits: {
-        defaultMessage: 'Project compatibility',
+        defaultMessage: 'Scratch limits',
         description: 'Settings modal section',
         id: 'mw.settingsModal.projectCompatibility'
     },
     headerDangerZone: {
-        defaultMessage: 'Saved project settings',
+        defaultMessage: 'Keep these changes',
         description: 'Settings modal section',
         id: 'mw.settingsModal.savedProjectSettings'
     },
@@ -98,23 +106,23 @@ const messages = defineMessages({
         id: 'mw.settings.interface'
     },
     headerEditorDefaults: {
-        defaultMessage: 'Editor defaults',
-        id: 'mw.settings.editorDefaultsHeader'
+        defaultMessage: 'Defaults on this device',
+        id: 'mw.settings.deviceDefaults'
     },
     headerStage: {
-        defaultMessage: 'Stage',
-        id: 'mw.settings.stageHeader'
+        defaultMessage: 'Buttons above the stage',
+        id: 'mw.settings.stageButtonsHeader'
     },
     headerStageOverlays: {
-        defaultMessage: 'Stage Overlays',
+        defaultMessage: 'Stage overlays',
         id: 'mw.settings.stageOverlaysHeader'
     },
     headerStageSound: {
-        defaultMessage: 'Stage Sound',
+        defaultMessage: 'Stage sound',
         id: 'mw.settings.stageSoundHeader'
     },
     headerStageScreenshot: {
-        defaultMessage: 'Stage Screenshot',
+        defaultMessage: 'Stage screenshots',
         id: 'mw.settings.stageScreenshotHeader'
     },
     headerCodeArea: {
@@ -123,7 +131,7 @@ const messages = defineMessages({
         id: 'mw.settings.codeAreaHeader'
     },
     headerBlockPalette: {
-        defaultMessage: 'Block Palette',
+        defaultMessage: 'Block palette',
         id: 'mw.settings.blockPaletteHeader'
     },
     headerStyles: {
@@ -139,8 +147,8 @@ const messages = defineMessages({
         id: 'mw.settings.menuBarLayoutHeader'
     },
     headerMenuBarItems: {
-        defaultMessage: 'Menu Items',
-        id: 'mw.settings.menuBarItemsHeader'
+        defaultMessage: 'Project analysis metrics',
+        id: 'mw.settings.analysisMetrics'
     },
     headerDebugger: {
         defaultMessage: 'Debugger',
@@ -150,8 +158,9 @@ const messages = defineMessages({
 
 const settingDefinitions = {
     highQualityPen: {
+        alias: 'High Quality Pen',
         label: {
-            defaultMessage: 'High Quality Pen',
+            defaultMessage: 'Sharper pen lines',
             description: 'High quality pen setting',
             id: 'tw.settingsModal.highQualityPen'
         },
@@ -164,8 +173,9 @@ const settingDefinitions = {
         slug: 'high-quality-pen'
     },
     interpolation: {
+        alias: 'Interpolation',
         label: {
-            defaultMessage: 'Interpolation',
+            defaultMessage: 'Smoother movement',
             description: 'Interpolation setting',
             id: 'tw.settingsModal.interpolation'
         },
@@ -178,8 +188,9 @@ const settingDefinitions = {
         slug: 'interpolation'
     },
     infiniteClones: {
+        alias: 'Infinite Clones',
         label: {
-            defaultMessage: 'Infinite Clones',
+            defaultMessage: 'Allow more than 300 clones',
             description: 'Infinite Clones setting',
             id: 'tw.settingsModal.infiniteClones'
         },
@@ -191,8 +202,9 @@ const settingDefinitions = {
         slug: 'infinite-clones'
     },
     removeFencing: {
+        alias: 'Remove Fencing',
         label: {
-            defaultMessage: 'Remove Fencing',
+            defaultMessage: 'Let sprites move off the stage',
             description: 'Remove Fencing setting',
             id: 'tw.settingsModal.removeFencing'
         },
@@ -205,8 +217,9 @@ const settingDefinitions = {
         slug: 'remove-fencing'
     },
     removeMiscLimits: {
+        alias: 'Remove Miscellaneous Limits',
         label: {
-            defaultMessage: 'Remove Miscellaneous Limits',
+            defaultMessage: 'Remove sound effect and pen size limits',
             description: 'Remove Miscellaneous Limits setting',
             id: 'tw.settingsModal.removeMiscLimits'
         },
@@ -218,8 +231,9 @@ const settingDefinitions = {
         slug: 'remove-misc-limits'
     },
     warpTimer: {
+        alias: 'Warp Timer',
         label: {
-            defaultMessage: 'Warp Timer',
+            defaultMessage: 'Check for loops that could freeze the editor',
             description: 'Warp Timer setting',
             id: 'tw.settingsModal.warpTimer'
         },
@@ -232,8 +246,9 @@ const settingDefinitions = {
         slug: 'warp-timer'
     },
     caseSensitiveLists: {
+        alias: 'Case Sensitive Lists',
         label: {
-            defaultMessage: 'Case Sensitive Lists',
+            defaultMessage: 'Treat uppercase and lowercase as different in lists',
             description: 'Case Sensitive Lists setting',
             id: 'tw.settingsModal.caseSensitiveLists'
         },
@@ -245,8 +260,9 @@ const settingDefinitions = {
         }
     },
     realLayerIndexes: {
+        alias: 'Real Layer Indexes',
         label: {
-            defaultMessage: 'Real Layer Indexes',
+            defaultMessage: 'Use exact layer numbers',
             description: 'Real Layer Indexes label',
             id: 'tw.settingsModal.realLayerIndexes'
         },
@@ -258,8 +274,9 @@ const settingDefinitions = {
         }
     },
     squareStageCorners: {
+        alias: 'Square Stage Corners',
         label: {
-            defaultMessage: 'Square Stage Corners',
+            defaultMessage: 'Square stage corners',
             id: 'mw.settingsModal.squareStageCorners'
         },
         help: {
@@ -268,45 +285,51 @@ const settingDefinitions = {
         }
     },
     hideDeleteButton: {
+        alias: 'Hide Delete Button',
+        inverted: true,
         label: {
-            defaultMessage: 'Hide Delete Button',
-            id: 'mw.settingsModal.hideDeleteButton'
+            defaultMessage: 'Show delete buttons',
+            id: 'mw.visible.hideDeleteButton'
         },
         help: {
-            defaultMessage: 'Hides the delete button on sprites, costumes, and sounds.',
-            id: 'mw.settingsModal.hideDeleteButtonHelp'
+            defaultMessage: 'Show a delete button on sprites, costumes and sounds.',
+            id: 'mw.visible.hideDeleteButtonHelp'
         }
     },
     hideExtensionButton: {
+        alias: 'Hide Extension Button',
+        inverted: true,
         label: {
-            defaultMessage: 'Hide Extension Button',
-            id: 'mw.settingsModal.hideExtensionButton'
+            defaultMessage: 'Show the add extension button',
+            id: 'mw.visible.hideExtensionButton'
         },
         help: {
-            defaultMessage: 'Hides the add extension button in the bottom-left of the block palette.',
-            id: 'mw.settingsModal.hideExtensionButtonHelp'
+            defaultMessage: 'Show the button below the block categories.',
+            id: 'mw.visible.hideExtensionButtonHelp'
         }
     },
     hideBackpack: {
+        alias: 'Hide Backpack',
+        inverted: true,
         label: {
-            defaultMessage: 'Hide Backpack',
-            id: 'mw.settingsModal.hideBackpack'
+            defaultMessage: 'Show backpack',
+            id: 'mw.visible.hideBackpack'
         },
         help: {
-            defaultMessage: 'Hides the backpack bar at the bottom of the editor.',
-            id: 'mw.settingsModal.hideBackpackHelp'
+            defaultMessage: 'Keep the backpack at the bottom of the editor.',
+            id: 'mw.visible.hideBackpackHelp'
         }
     },
     hideOperatorArrows: {
+        alias: 'Hide Extendable Operator Arrows',
+        inverted: true,
         label: {
-            defaultMessage: 'Hide Extendable Operator Arrows',
-            id: 'mw.settingsModal.hideOperatorArrows'
+            defaultMessage: 'Show arrows for adding inputs',
+            id: 'mw.visible.hideOperatorArrows'
         },
         help: {
-            defaultMessage: 'Hides the arrows used to add or remove inputs on extendable ' +
-                'operator blocks like +, and, or and join. You can still add or remove inputs ' +
-                'by right-clicking the block.',
-            id: 'mw.settingsModal.hideOperatorArrowsHelp'
+            defaultMessage: 'Add and remove inputs on blocks such as join and plus.',
+            id: 'mw.visible.hideOperatorArrowsHelp'
         }
     },
     disableCompiler: {
@@ -332,8 +355,9 @@ const settingDefinitions = {
         }
     },
     vanillaPalette: {
+        alias: 'Vanilla Compatible Blocks Only',
         label: {
-            defaultMessage: 'Vanilla Compatible Blocks Only',
+            defaultMessage: 'Only show blocks that work in Scratch',
             id: 'mw.settingsModal.vanillaPalette'
         },
         help: {
@@ -345,8 +369,9 @@ const settingDefinitions = {
         }
     },
     jumpToDefinition: {
+        alias: 'Jump to custom block definition',
         label: {
-            defaultMessage: 'Jump to custom block definition',
+            defaultMessage: 'Jump to a custom block’s definition',
             description: 'Label of the setting that makes Shift+Click on a custom block scroll to its definition',
             id: 'mw.settingsModal.jumpToDefinition'
         },
@@ -357,8 +382,9 @@ const settingDefinitions = {
         }
     },
     twoColumnCategories: {
+        alias: 'Two-Column Category Menu',
         label: {
-            defaultMessage: 'Two-Column Category Menu',
+            defaultMessage: 'Show categories in two columns',
             id: 'mw.settingsModal.twoColumnCategories'
         },
         help: {
@@ -368,8 +394,9 @@ const settingDefinitions = {
         }
     },
     unclipPalette: {
+        alias: 'Unclip Block Palette',
         label: {
-            defaultMessage: 'Unclip Block Palette',
+            defaultMessage: 'Show full blocks when hovering over the palette',
             id: 'mw.settingsModal.unclipPalette'
         },
         help: {
@@ -379,8 +406,9 @@ const settingDefinitions = {
         }
     },
     showPauseButton: {
+        alias: 'Show Pause Button',
         label: {
-            defaultMessage: 'Show Pause Button',
+            defaultMessage: 'Show pause button',
             id: 'mw.settingsModal.showPauseButton'
         },
         help: {
@@ -390,8 +418,9 @@ const settingDefinitions = {
         }
     },
     showStepButton: {
+        alias: 'Show Frame Step Button',
         label: {
-            defaultMessage: 'Show Frame Step Button',
+            defaultMessage: 'Show frame step button when paused',
             id: 'mw.settingsModal.showStepButton'
         },
         help: {
@@ -401,8 +430,9 @@ const settingDefinitions = {
         }
     },
     showMousePosition: {
+        alias: 'Show Mouse Position',
         label: {
-            defaultMessage: 'Show Mouse Position',
+            defaultMessage: 'Show mouse coordinates',
             id: 'mw.settingsModal.showMousePosition'
         },
         help: {
@@ -411,8 +441,9 @@ const settingDefinitions = {
         }
     },
     showCloneCounter: {
+        alias: 'Show Clone Counter',
         label: {
-            defaultMessage: 'Show Clone Counter',
+            defaultMessage: 'Show clone count',
             id: 'mw.settingsModal.showCloneCounter'
         },
         help: {
@@ -421,8 +452,9 @@ const settingDefinitions = {
         }
     },
     showVolumeSlider: {
+        alias: 'Show Volume Slider',
         label: {
-            defaultMessage: 'Show Volume Slider',
+            defaultMessage: 'Show volume slider',
             id: 'mw.settingsModal.showVolumeSlider'
         },
         help: {
@@ -431,8 +463,9 @@ const settingDefinitions = {
         }
     },
     muteCtrlClick: {
+        alias: 'Ctrl+Click Green Flag to Mute',
         label: {
-            defaultMessage: 'Ctrl+Click Green Flag to Mute',
+            defaultMessage: 'Ctrl+click the green flag to mute',
             id: 'mw.settingsModal.muteCtrlClick'
         },
         help: {
@@ -441,8 +474,9 @@ const settingDefinitions = {
         }
     },
     stageScreenshot: {
+        alias: 'Show Screenshot Button',
         label: {
-            defaultMessage: 'Show Screenshot Button',
+            defaultMessage: 'Show screenshot button',
             id: 'mw.settingsModal.stageScreenshot'
         },
         help: {
@@ -451,8 +485,9 @@ const settingDefinitions = {
         }
     },
     screenshotNotifications: {
+        alias: 'Show Screenshot Preview',
         label: {
-            defaultMessage: 'Show Screenshot Preview',
+            defaultMessage: 'Preview screenshots',
             id: 'mw.settingsModal.screenshotNotifications'
         },
         help: {
@@ -463,21 +498,28 @@ const settingDefinitions = {
 };
 
 const createBooleanSetting = (key, definition) => {
-    const SettingComponent = props => (
-        <BooleanSetting
-            value={typeof props.value === 'undefined' ? false : props.value}
-            onChange={props.onChange}
-            label={<FormattedMessage {...definition.label} />}
-            help={<FormattedMessage {...definition.help} />}
-            slug={definition.slug}
-        />
-    );
+    const SettingComponent = props => {
+        const change = React.useCallback(event => {
+            if (definition.inverted) props.onChange({target: {checked: !event.target.checked}});
+            else props.onChange(event);
+        }, [props.onChange]);
+        return (
+            <BooleanSetting
+                value={definition.inverted ? !props.value : Boolean(props.value)}
+                onChange={change}
+                label={<FormattedMessage {...definition.label} />}
+                help={<FormattedMessage {...definition.help} />}
+                slug={definition.slug}
+            />
+        );
+    };
 
     SettingComponent.propTypes = {
         value: PropTypes.bool,
         onChange: PropTypes.func.isRequired
     };
     // Lets the settings search find the page this setting is on.
+    SettingComponent.alias = definition.alias;
     SettingComponent.searchMessages = [definition.label, definition.help];
 
     SettingComponent.displayName = key;
@@ -535,6 +577,7 @@ const StyleOption = ({groupId, option, selected, onSelect}) => {
         <button
             type="button"
             className={classNames(styles.styleOption, {[styles.styleOptionSelected]: selected})}
+            aria-pressed={selected}
             onClick={handleClick}
         >
             <div className={styles.stylePreview}>
@@ -585,7 +628,7 @@ const TabStyleSelect = props => (
     <StyleSelect
         groupId="tab-style"
         label={<FormattedMessage
-            defaultMessage="Tab Style"
+            defaultMessage="Tab style"
             id="mw.settingsModal.tabStyle"
         />}
         value={props.value}
@@ -598,8 +641,8 @@ const TabLooksSelect = props => (
     <StyleSelect
         groupId="tab-looks"
         label={<FormattedMessage
-            defaultMessage="Tab Looks"
-            id="mw.settingsModal.tabLooks"
+            defaultMessage="Tab icons and labels"
+            id="mw.settingsModal.tabContent"
         />}
         value={props.value}
         onChange={props.onChange}
@@ -622,7 +665,7 @@ const WindowStyleSelect = props => {
         <StyleSelect
             groupId="window-style"
             label={<FormattedMessage
-                defaultMessage="Window Style"
+                defaultMessage="Window style"
                 id="mw.settingsModal.windowStyle"
             />}
             value={props.value}
@@ -632,23 +675,24 @@ const WindowStyleSelect = props => {
 };
 WindowStyleSelect.propTypes = {value: PropTypes.string, onChange: PropTypes.func};
 
-const CustomFPS = ({framerate, onChange, onCustomizeFramerate}) => (
+const CustomFPS = ({framerate, onCustomizeFramerate}) => (
     <Setting
-        active={framerate !== 30}
+        inlineHelp
         primary={
-            <div className={styles.label}>
-                <label className={styles.label}>
-                    <FancyCheckbox
-                        className={styles.checkbox}
-                        checked={framerate !== 30}
-                        onChange={onChange}
-                    />
-                    <FormattedMessage
-                        defaultMessage="Custom framerate"
-                        description="Checkbox that switches between the default 30 FPS and a custom framerate"
-                        id="mw.settingsModal.customFramerate"
-                    />
-                </label>
+            <ProjectPresets
+                name="mw-frame-rate"
+                title={<FormattedMessage
+                    id="mw.presets.fps"
+                    defaultMessage="Frame rate"
+                />}
+                value={framerate}
+                options={[{value: 30, label: '30 FPS'}, {value: 60, label: '60 FPS'}]}
+                onSelect={onCustomizeFramerate}
+                hint={<FormattedMessage
+                    id="mw.presets.timing"
+                    defaultMessage="Scratch runs at 30 FPS. Higher values can speed up your game."
+                />}
+            >
                 <BufferedInput
                     className={styles.numberInput}
                     type="number"
@@ -659,12 +703,12 @@ const CustomFPS = ({framerate, onChange, onCustomizeFramerate}) => (
                     onSubmit={onCustomizeFramerate}
                 />
                 <span>{'FPS'}</span>
-            </div>
+            </ProjectPresets>
         }
         help={
             <FormattedMessage
                 // eslint-disable-next-line max-len
-                defaultMessage="Runs scripts at the selected framerate. Many projects expect 30 FPS and may run too quickly at higher values. Try Interpolation first if you only want smoother motion."
+                defaultMessage="Runs scripts at the selected framerate. Many projects expect 30 FPS and may run too quickly at higher values. Try Smoother movement first if you only want smoother motion."
                 description="FPS setting help"
                 id="tw.settingsModal.fpsHelp"
             />
@@ -673,28 +717,51 @@ const CustomFPS = ({framerate, onChange, onCustomizeFramerate}) => (
     />
 );
 
+CustomFPS.searchMessages = [messages.frameRate, messages.rateSearch];
 CustomFPS.propTypes = {
     framerate: PropTypes.number,
-    onChange: PropTypes.func,
     onCustomizeFramerate: PropTypes.func
 };
 
 const CustomStageSize = ({
-    customStageSizeEnabled,
+    onStagePreset,
     stageWidth,
     onStageWidthChange,
     stageHeight,
     onStageHeightChange
 }) => (
     <Setting
-        active={customStageSizeEnabled}
+        inlineHelp
         primary={
-            <div className={classNames(styles.label, styles.customStageSize)}>
-                <FormattedMessage
-                    defaultMessage="Custom Stage Size:"
-                    description="Custom Stage Size option"
-                    id="tw.settingsModal.customStageSize"
-                />
+            <ProjectPresets
+                name="mw-stage-size"
+                title={<FormattedMessage
+                    id="mw.presets.stage"
+                    defaultMessage="Stage size"
+                />}
+                value={stageHeight === 360 ? stageWidth : null}
+                options={[
+                    {
+                        value: 480,
+                        label: <FormattedMessage
+                            id="mw.presets.scratchSize"
+                            defaultMessage="Scratch (480 × 360)"
+                        />
+                    },
+                    {
+                        value: 640,
+                        label: <FormattedMessage
+                            id="mw.presets.wideSize"
+                            defaultMessage="Wide (640 × 360)"
+                        />
+                    }
+                ]}
+                onSelect={onStagePreset}
+                hint={<FormattedMessage
+                    id="mw.presets.resize"
+                    defaultMessage="Resizing also stores your current playback and limit settings in this project."
+                />}
+            >
                 <BufferedInput
                     aria-label="Stage width"
                     value={stageWidth}
@@ -716,7 +783,7 @@ const CustomStageSize = ({
                     max="1024"
                     step="1"
                 />
-            </div>
+            </ProjectPresets>
         }
         secondary={
             (stageWidth >= 1000 || stageHeight >= 1000) && (
@@ -743,12 +810,14 @@ const CustomStageSize = ({
     />
 );
 CustomStageSize.propTypes = {
-    customStageSizeEnabled: PropTypes.bool,
+    onStagePreset: PropTypes.func,
     stageWidth: PropTypes.number,
     onStageWidthChange: PropTypes.func,
     stageHeight: PropTypes.number,
     onStageHeightChange: PropTypes.func
 };
+
+CustomStageSize.searchMessages = [messages.stageSize, messages.stageSizeSearch];
 
 const StoreProjectOptions = ({
     onStoreProjectOptions,
@@ -756,7 +825,7 @@ const StoreProjectOptions = ({
     onStoreThemeInProjectChange
 }) => (
     <div className={styles.setting}>
-        <div>
+        <div className={styles.storeOptions}>
             <Button
                 onClick={onStoreProjectOptions}
                 variant="primary"
@@ -767,18 +836,6 @@ const StoreProjectOptions = ({
                     id="tw.settingsModal.storeProjectOptions"
                 />
             </Button>
-            <p>
-                <FormattedMessage
-                    // eslint-disable-next-line max-len
-                    defaultMessage="Saves the runtime options and custom stage size above inside this project. {APP_NAME} applies them whenever the project opens. Warp timer and compiler settings stay local to this device."
-                    description="Help text for the store settings in project button"
-                    id="tw.settingsModal.storeProjectOptionsHelp"
-                    values={{
-                        APP_NAME
-                    }}
-                />
-            </p>
-
             <label className={styles.label}>
                 <FancyCheckbox
                     className={styles.checkbox}
@@ -786,39 +843,70 @@ const StoreProjectOptions = ({
                     onChange={onStoreThemeInProjectChange}
                 />
                 <FormattedMessage
-                    defaultMessage="Store theme in project"
+                    defaultMessage="Include my theme"
                     description="Checkbox under the store settings in project button"
                     id="mw.settingsModal.storeThemeInProject"
                 />
             </label>
-            <p>
+        </div>
+        <div>
+            {storeThemeInProject && (
+                <p className={styles.detail}>
+                    <FormattedMessage
+                        id="mw.presets.themeNote"
+                        defaultMessage="Viewers can choose your theme. Unchecking keeps any stored theme."
+                    />
+                </p>
+            )}
+            <p className={styles.detail}>
                 <FormattedMessage
-                    // eslint-disable-next-line max-len
-                    defaultMessage='Also save the current theme when you click "Store settings in project." Anyone who opens the project in MistWarp will see that theme.'
-                    description="Help text for the store theme in project checkbox"
-                    id="mw.settingsModal.storeThemeInProjectHelp"
+                    id="mw.presets.store"
+                    defaultMessage="Store these options, then save your project to keep them."
                 />
             </p>
         </div>
     </div>
 );
+StoreProjectOptions.searchMessages = [messages.storeOptions, messages.storeSearch];
+
 StoreProjectOptions.propTypes = {
     onStoreProjectOptions: PropTypes.func,
     storeThemeInProject: PropTypes.bool,
     onStoreThemeInProjectChange: PropTypes.func
 };
 
+const ArrangeMenuItems = () => (
+    <details className={styles.arrange}>
+        <summary>
+            <ChevronDown
+                size={16}
+                aria-hidden="true"
+            />
+            <FormattedMessage
+                id="mw.settings.arrange"
+                defaultMessage="Arrange and show menu items"
+            />
+        </summary>
+        <MenuBarLayoutSetting />
+    </details>
+);
+
 const pageConfigurations = {
     general: {
         sections: [
             {
                 headerMessage: 'headerFeatured',
+                hideHeading: true,
                 settings: [
+                    {
+                        component: CustomStageSize,
+                        props: props => props,
+                        condition: props => !props.isEmbedded
+                    },
                     {
                         component: CustomFPS,
                         props: props => ({
                             framerate: props.framerate,
-                            onChange: props.onFramerateChange,
                             onCustomizeFramerate: props.onCustomizeFramerate
                         })
                     },
@@ -835,50 +923,12 @@ const pageConfigurations = {
                             value: props.highQualityPen,
                             onChange: props.onHighQualityPenChange
                         })
-                    },
-                    {
-                        component: WarpTimer,
-                        props: props => ({
-                            value: props.warpTimer,
-                            onChange: props.onWarpTimerChange
-                        })
-                    }
-                ]
-            },
-            {
-                headerMessage: 'headerRemoveLimits',
-                settings: [
-                    {
-                        component: InfiniteClones,
-                        props: props => ({
-                            value: props.infiniteClones,
-                            onChange: props.onInfiniteClonesChange
-                        })
-                    },
-                    {
-                        component: RemoveFencing,
-                        props: props => ({
-                            value: props.removeFencing,
-                            onChange: props.onRemoveFencingChange
-                        })
-                    },
-                    {
-                        component: RemoveMiscLimits,
-                        props: props => ({
-                            value: props.removeLimits,
-                            onChange: props.onRemoveLimitsChange
-                        })
                     }
                 ]
             },
             {
                 headerMessage: 'headerDangerZone',
                 settings: [
-                    {
-                        component: CustomStageSize,
-                        props: props => props,
-                        condition: props => !props.isEmbedded
-                    },
                     {
                         component: StoreProjectOptions,
                         props: props => props,
@@ -888,7 +938,7 @@ const pageConfigurations = {
             }
         ]
     },
-    editor: {
+    stage: {
         sections: [
             {
                 headerMessage: 'headerStage',
@@ -984,7 +1034,11 @@ const pageConfigurations = {
                         props: () => ({})
                     }
                 ]
-            },
+            }
+        ]
+    },
+    palette: {
+        sections: [
             {
                 headerMessage: 'headerCodeArea',
                 settings: [
@@ -1036,7 +1090,11 @@ const pageConfigurations = {
                         })
                     }
                 ]
-            },
+            }
+        ]
+    },
+    editor: {
+        sections: [
             {
                 headerMessage: 'headerInterface',
                 settings: [
@@ -1114,7 +1172,11 @@ const pageConfigurations = {
                 headerMessage: 'headerMenuBarLayout',
                 settings: [
                     {
-                        component: MenuBarLayoutSetting,
+                        component: MenuBarFeatureSettings,
+                        props: () => ({ids: ['menu_labels']})
+                    },
+                    {
+                        component: ArrangeMenuItems,
                         props: () => ({})
                     }
                 ]
@@ -1126,7 +1188,6 @@ const pageConfigurations = {
                         component: MenuBarFeatureSettings,
                         props: () => ({
                             ids: [
-                                'menu_labels',
                                 'show_block_count',
                                 'show_costume_count',
                                 'show_sound_count',
@@ -1140,6 +1201,44 @@ const pageConfigurations = {
     },
     experimental: {
         sections: [
+            {
+                headerMessage: 'headerRemoveLimits',
+                settings: [
+                    {
+                        component: InfiniteClones,
+                        props: props => ({
+                            value: props.infiniteClones,
+                            onChange: props.onInfiniteClonesChange
+                        })
+                    },
+                    {
+                        component: RemoveFencing,
+                        props: props => ({
+                            value: props.removeFencing,
+                            onChange: props.onRemoveFencingChange
+                        })
+                    },
+                    {
+                        component: RemoveMiscLimits,
+                        props: props => ({
+                            value: props.removeLimits,
+                            onChange: props.onRemoveLimitsChange
+                        })
+                    }
+                ]
+            },
+            {
+                headerMessage: 'headerSession',
+                settings: [
+                    {
+                        component: WarpTimer,
+                        props: props => ({
+                            value: props.warpTimer,
+                            onChange: props.onWarpTimerChange
+                        })
+                    }
+                ]
+            },
             {
                 headerMessage: 'headerExperimental',
                 settings: [
@@ -1167,47 +1266,61 @@ const pageConfigurations = {
 const CONFIGURED_PAGE_VIEWS = {
     general: 'general',
     editor: 'editor',
+    stage: 'stage',
+    palette: 'palette',
     styles: 'appearance',
     menuBar: 'menuBar',
     experimental: 'experimental'
 };
 
-/**
- * Collect the section headers and setting labels of each page, so the sidebar search can match them.
- * @param {intlShape} intl The intl object used to translate the labels.
- * @returns {object} Searchable text for each sidebar page id.
- */
-const getSettingsPageText = intl => {
+const DEBUGGER_ROWS = DEBUGGER_SETTINGS.filter(setting =>
+    !['stage_pause_button', 'stage_step_button'].includes(setting.id));
+
+const visibleSections = (config, props) => config.sections.map(section => ({
+    ...section,
+    settings: section.settings.filter(setting => !setting.condition || setting.condition(props))
+})).filter(section => section.settings.length);
+
+const getSettingsPageText = (intl, props) => {
     const pageText = {};
     for (const [configId, view] of Object.entries(CONFIGURED_PAGE_VIEWS)) {
         const text = [];
-        for (const section of pageConfigurations[configId].sections) {
-            text.push(intl.formatMessage(messages[section.headerMessage]));
+        for (const section of visibleSections(pageConfigurations[configId], props)) {
+            if (!section.hideHeading) {
+                text.push({label: '', keywords: intl.formatMessage(messages[section.headerMessage])});
+            }
             for (const setting of section.settings) {
-                for (const message of setting.component.searchMessages || []) {
-                    text.push(intl.formatMessage(message));
+                const {component} = setting;
+                if (component === DebuggerBooleanSetting || component === StageControlBooleanSetting) {
+                    const {label, help} = setting.props(props);
+                    const definition = Object.values(settingDefinitions).find(item => item.label.id === label.props.id);
+                    text.push({
+                        label: intl.formatMessage(label.props),
+                        keywords: [definition?.alias, intl.formatMessage(help.props)].join(' ')
+                    });
+                } else if (component.searchMessages) {
+                    const [label, ...help] = component.searchMessages.map(message => intl.formatMessage(message));
+                    text.push({label, keywords: [component.alias, ...help].join(' ')});
                 }
             }
         }
         pageText[view] = text;
     }
-    pageText.debugger = DEBUGGER_SETTINGS.map(setting => `${setting.label} ${setting.help}`);
-    pageText.variableManager = VARIABLE_MANAGER_SETTINGS.map(setting => `${setting.label} ${setting.help}`);
+    pageText.debugger = DEBUGGER_ROWS.map(({label, help}) => ({label, keywords: help}));
+    pageText.variableManager = VARIABLE_MANAGER_SETTINGS.map(({label, help}) => ({
+        label, keywords: help
+    }));
     return pageText;
 };
 
 const UnwrappedPageRenderer = ({config, intl, ...props}) => (
     <Box className={styles.body}>
-        {config.sections.map((section, sectionIdx) => (
+        {visibleSections(config, props).map((section, sectionIdx) => (
             <React.Fragment key={sectionIdx}>
-                <Header>
-                    {intl.formatMessage(messages[section.headerMessage])}
-                </Header>
+                {!section.hideHeading && (
+                    <Header>{intl.formatMessage(messages[section.headerMessage])}</Header>
+                )}
                 {section.settings.map((setting, settingIdx) => {
-                    if (setting.condition && !setting.condition(props)) {
-                        return null;
-                    }
-
                     const SettingComponent = setting.component;
                     const settingProps = setting.props(props);
 
@@ -1249,12 +1362,10 @@ const MenuBarPage = props => (<PageRenderer
     {...props}
 />);
 
-const STAGE_CONTROL_SETTINGS = ['stage_pause_button', 'stage_step_button'];
-
 const UnwrappedDebuggerPage = ({intl}) => (
     <Box className={styles.body}>
         <Header>{intl.formatMessage(messages.headerDebugger)}</Header>
-        {DEBUGGER_SETTINGS.filter(setting => !STAGE_CONTROL_SETTINGS.includes(setting.id)).map(setting => (
+        {DEBUGGER_ROWS.map(setting => (
             <DebuggerBooleanSetting
                 key={setting.id}
                 settingId={setting.id}
@@ -1282,21 +1393,32 @@ const SettingsRouter = ({view, ...handlers}) => {
     case 'privacy':
         return <PrivacyPage />;
     case 'theme':
-        return <ColorThemePage />;
+        return (
+            <React.Fragment>
+                <ColorThemePage />
+                <MenuBarPage {...handlers} />
+            </React.Fragment>
+        );
     case 'customThemes':
         return <CustomThemesSettingsPage />;
     case 'appearance':
         return <StylesPage {...handlers} />;
     case 'blocks':
-        return <ThemePage />;
+        return <ThemePage {...handlers} />;
     case 'wallpaper':
         return <WallpaperPage />;
     case 'fonts':
         return <FontsPage />;
     case 'editor':
         return <EditorPage {...handlers} />;
-    case 'menuBar':
-        return <MenuBarPage {...handlers} />;
+    case 'stage':
+    case 'palette':
+        return (
+            <PageRenderer
+                config={pageConfigurations[view]}
+                {...handlers}
+            />
+        );
     case 'loadingScreen':
         return <LoadingScreenPage />;
     case 'debugger':
@@ -1317,6 +1439,7 @@ const SettingsRouter = ({view, ...handlers}) => {
 };
 
 SettingsRouter.propTypes = {
+    onClickAddonSettings: PropTypes.func,
     view: PropTypes.string.isRequired,
     onStoreProjectOptions: PropTypes.func
 };
@@ -1333,34 +1456,92 @@ class SettingsModalComponent extends React.Component {
             'handleMobileBack'
         ]);
 
+        this.panel = React.createRef();
+        this.search = React.createRef();
         this.navigateHandlers = new Map();
         this.searchResultHandlers = new Map();
 
         const requestedView = takeSettingsModalInitialView();
+        const id = requestedView === 'menuBar' ? 'theme' : requestedView;
+        const valid = this.getPages().some(page => page.tabs.some(tab => tab.id === id));
+        this.openMenuBar = requestedView === 'menuBar';
         this.state = {
-            currentView: requestedView || 'general',
+            currentView: valid && id !== 'addons' ? id : 'general',
             mobileView: requestedView ? 'content' : 'list',
             searchQuery: ''
         };
     }
 
-    getSearchResults (sidebarGroups) {
-        const {intl} = this.props;
-        const pages = sidebarGroups.reduce((all, group) => all.concat(group.items), []);
-        if (this.props.onClickAddonSettings) {
-            pages.push(getAddonsSearchEntry(intl));
-        }
-        return searchSettingsPages(pages, this.state.searchQuery, getSettingsPageText(intl));
+    componentDidMount () {
+        if (this.openMenuBar) this.handleNavigate('menuBar', true);
     }
 
-    handleNavigate (category) {
-        this.setState({currentView: category, mobileView: 'content'});
+    getPages () {
+        return getSettingsPages(this.props.intl, typeof window.EditorPreload !== 'undefined',
+            Boolean(this.props.onClickAddonSettings));
+    }
+
+    getSearchResults (pages) {
+        const {intl} = this.props;
+        const rows = getSettingsPageText(intl, this.props);
+        const text = {};
+        for (const [id, entries] of Object.entries(rows)) {
+            text[id] = entries.map(entry => [entry.label, entry.keywords].join(' '));
+        }
+        return searchSettingsPages(getSearchEntries(pages, intl), this.state.searchQuery, text).map(entry => {
+            const [match] = searchSettingsPages(rows[entry.id] || [], this.state.searchQuery);
+            return {...entry, match: match?.label};
+        });
+    }
+
+    handleNavigate (id, focus = false) {
+        if (id === 'addons' || id.startsWith('addon:')) {
+            this.props.onClose();
+            if (id === 'addons') this.props.onClickAddonSettings();
+            else this.props.onClickAddonSettings(id.slice(6));
+            return;
+        }
+        const currentView = id === 'menuBar' ? 'theme' : id;
+        this.setState({currentView, mobileView: 'content'}, () => {
+            const panel = this.panel.current;
+            if (!panel) return;
+            panel.scrollTop = 0;
+            if (focus) panel.focus({preventScroll: true});
+            if (this.state.searchQuery && focus && id !== 'menuBar') {
+                const rows = panel.querySelectorAll(`.${styles.setting}, .${styles.menuBarSettingRow}, summary`);
+                const candidates = Array.from(rows).map(row => ({row, label: row.textContent}));
+                const matches = getSettingsPageText(this.props.intl, this.props)[id] || [];
+                const [result] = searchSettingsPages(matches, this.state.searchQuery);
+                const match = searchSettingsPages(candidates, result?.label)[0] ||
+                    searchSettingsPages(candidates, this.state.searchQuery)[0];
+                if (match) {
+                    const details = match.row.closest('details');
+                    if (details) details.open = true;
+                    const control = match.row.querySelector('input:enabled') ||
+                        match.row.querySelector('button[aria-pressed="true"]') ||
+                        match.row.querySelector('button:enabled') || match.row;
+                    if (control.tabIndex >= 0) control.focus({preventScroll: true});
+                    match.row.scrollIntoView({block: 'center'});
+                    return;
+                }
+            }
+            if (id === 'menuBar') {
+                const menu = panel.querySelector('[data-menu-appearance]');
+                if (menu) {
+                    menu.focus({preventScroll: true});
+                    menu.scrollIntoView({block: 'start'});
+                }
+            }
+        });
     }
 
     // Sidebar items get one cached click handler per page id, so their onClick stays the same between renders.
     getNavigateHandler (id) {
         if (!this.navigateHandlers.has(id)) {
-            this.navigateHandlers.set(id, () => this.handleNavigate(id));
+            this.navigateHandlers.set(id, event => {
+                this.lastItem = event?.currentTarget;
+                this.handleNavigate(id, true);
+            });
         }
         return this.navigateHandlers.get(id);
     }
@@ -1378,8 +1559,8 @@ class SettingsModalComponent extends React.Component {
 
     handleSearchKeyDown (e) {
         if (e.key !== 'Enter') return;
-        const sidebarGroups = getSettingsSidebarGroups(this.props.intl, typeof window.EditorPreload !== 'undefined');
-        const [firstResult] = this.getSearchResults(sidebarGroups);
+        const pages = this.getPages();
+        const [firstResult] = this.getSearchResults(pages);
         if (firstResult) {
             e.preventDefault();
             this.handleSelectSearchResult(firstResult.id);
@@ -1387,17 +1568,15 @@ class SettingsModalComponent extends React.Component {
     }
 
     handleSelectSearchResult (id) {
-        if (id === 'addons') {
-            // Addon settings open in their own window, the same way as Edit > Addons.
-            this.props.onClose();
-            this.props.onClickAddonSettings();
-            return;
-        }
-        this.handleNavigate(id);
+        this.lastItem = this.search.current;
+        this.handleNavigate(id, true);
     }
 
     handleMobileBack () {
-        this.setState({mobileView: 'list'});
+        this.setState({mobileView: 'list'}, () => {
+            const target = this.lastItem || this.search.current;
+            if (target) target.focus();
+        });
     }
 
     handleStoreProjectOptions () {
@@ -1408,8 +1587,10 @@ class SettingsModalComponent extends React.Component {
         const {intl} = this.props;
         const {currentView, searchQuery} = this.state;
 
-        const sidebarGroups = getSettingsSidebarGroups(intl, typeof window.EditorPreload !== 'undefined');
-        const searchResults = searchQuery.trim() ? this.getSearchResults(sidebarGroups) : null;
+        const pages = this.getPages();
+        const activePage = pages.find(page => page.tabs.some(tab => tab.id === currentView));
+        const tabbed = activePage.tabs.length > 1;
+        const searchResults = searchQuery.trim() ? this.getSearchResults(pages) : null;
 
         return (
             <Modal
@@ -1432,6 +1613,7 @@ class SettingsModalComponent extends React.Component {
                                     size={15}
                                 />
                                 <input
+                                    ref={this.search}
                                     aria-label={intl.formatMessage(messages.search)}
                                     className={styles.sidebarSearchInput}
                                     placeholder={intl.formatMessage(messages.search)}
@@ -1449,7 +1631,8 @@ class SettingsModalComponent extends React.Component {
                                     key={result.id}
                                     icon={result.icon}
                                     label={result.label}
-                                    selected={currentView === result.id}
+                                    description={result.match}
+                                    selected={currentView === (result.id === 'menuBar' ? 'theme' : result.id)}
                                     onClick={this.getSearchResultHandler(result.id)}
                                 />
                             )) : (
@@ -1460,42 +1643,50 @@ class SettingsModalComponent extends React.Component {
                                     {intl.formatMessage(messages.noResults)}
                                 </p>
                             )
-                        ) : sidebarGroups.map(group => (
-                            <ModalSidebarCollapsibleGroup
-                                key={group.id}
-                                label={group.label}
-                            >
-                                {group.items.map(cat => (
-                                    <ModalSidebarItem
-                                        key={cat.id}
-                                        icon={cat.icon}
-                                        label={cat.label}
-                                        selected={currentView === cat.id}
-                                        onClick={this.getNavigateHandler(cat.id)}
-                                    />
-                                ))}
-                            </ModalSidebarCollapsibleGroup>
+                        ) : pages.map(page => (
+                            <ModalSidebarItem
+                                key={page.id}
+                                icon={page.icon}
+                                label={page.label}
+                                selected={page === activePage}
+                                onClick={this.getNavigateHandler(page.tabs[0].id)}
+                            />
                         ))}
                     </ModalSidebar>
                     <ModalSidebarContent className={styles.contentArea}>
                         <button
                             type="button"
+                            aria-label={intl.formatMessage(messages.back)}
                             className={styles.mobileBackButton}
                             onClick={this.handleMobileBack}
                         >
                             <ChevronLeft size={18} />
-                            <FormattedMessage
-                                defaultMessage="Settings"
-                                description="Back button in the settings window on mobile"
-                                id="tw.settingsModal.back"
-                            />
+                            {activePage.label}
                         </button>
-                        <SettingsRouter
-                            view={currentView}
-                            {...this.props}
-                            onStoreProjectOptions={this.handleStoreProjectOptions}
-                        />
-                        <BuildVersionFooter />
+                        {tabbed && (
+                            <SettingsTabs
+                                page={activePage}
+                                currentView={currentView}
+                                onNavigate={this.handleNavigate}
+                            />
+                        )}
+                        <div
+                            ref={this.panel}
+                            className={styles.panel}
+                            role={tabbed ? 'tabpanel' : 'region'}
+                            aria-label={tabbed ? null : activePage.label}
+                            aria-labelledby={tabbed ? `mw-settings-tab-${currentView}` : null}
+                            id="mw-settings-panel"
+                            tabIndex={0}
+                        >
+                            <SettingsRouter
+                                key={currentView}
+                                view={currentView}
+                                {...this.props}
+                                onStoreProjectOptions={this.handleStoreProjectOptions}
+                            />
+                            <BuildVersionFooter />
+                        </div>
                     </ModalSidebarContent>
                 </ModalSidebarLayout>
             </Modal>
@@ -1509,7 +1700,6 @@ SettingsModalComponent.propTypes = {
     onClickAddonSettings: PropTypes.func,
     isEmbedded: PropTypes.bool,
     framerate: PropTypes.number,
-    onFramerateChange: PropTypes.func,
     onCustomizeFramerate: PropTypes.func,
     highQualityPen: PropTypes.bool,
     onHighQualityPenChange: PropTypes.func,
@@ -1555,7 +1745,7 @@ SettingsModalComponent.propTypes = {
     onTabLooksChange: PropTypes.func,
     windowStyle: PropTypes.string,
     onWindowStyleChange: PropTypes.func,
-    customStageSizeEnabled: PropTypes.bool,
+    onStagePreset: PropTypes.func,
     stageWidth: PropTypes.number,
     onStageWidthChange: PropTypes.func,
     stageHeight: PropTypes.number,
