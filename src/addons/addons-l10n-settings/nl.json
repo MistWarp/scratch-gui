@@ -303,8 +303,6 @@
   "block-cherry-picking/@info-macContextDisabled": "Gebruik de Cmd-toets in plaats van Ctrl op macOS.",
   "block-cherry-picking/@name": "Enkel blok slepen met Ctrl-toets",
   "block-cherry-picking/@settings-name-invertDrag": "Besturing omdraaien",
-  "hide-new-variables/@description": "Monitors voor nieuwe variabelen of lijsten niet automatisch tonen.",
-  "hide-new-variables/@name": "Nieuwe variabelen verbergen",
   "editor-extra-keys/@description": "Voegt meer toetsen toe aan de \"toets () ingedrukt?\" en \"wanneer () is ingedrukt\" blokdropdowns, zoals enter, punt, komma, en meer. Deze toetsen werken zelfs voor gebruikers zonder deze addon.",
   "editor-extra-keys/@info-experimentalKeysWarn": "De \"experimentele toetsen\" bevatten isteken, slash, puntkomma en meer. Dit werkt niet op alle systemen of toetsenborden.",
   "editor-extra-keys/@info-shiftKeysWarn": "De \"Shifttoetsen\" bevatten toetsen die normaal de Shifttoets en een getaltoets, zoals hashtag, uitroepteken en meer. Deze toetsen werken alleen met de \"wanneer () is ingedrukt\"-blok en werken niet op alle systemen of toetsenborden.",

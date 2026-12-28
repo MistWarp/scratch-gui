@@ -1971,6 +1971,8 @@
   "mw.settingsModal.moveToTopBottomHelp": "Right click a costume or sound to move it to the start or end of its list.",
   "tw-straighten-comments/@name": "Keep comments level with their blocks",
   "tw-straighten-comments/@description": "When you drag a comment, its connecting line stays horizontal.",
+  "hide-new-variables/@name": "Hide new variables and lists on the stage",
+  "hide-new-variables/@description": "You can still show a variable or list by checking its box in the blocks palette.",
   "no-script-bumping/@name": "Keep overlapping scripts in place",
   "no-script-bumping/@description": "Move and edit scripts without pushing overlapping stacks apart.",
   "mw.settingsModal.jumpToDefinition": "Jump to a custom block’s definition",

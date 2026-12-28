@@ -249,7 +249,6 @@
   "block-cherry-picking/@info-macContextDisabled": "W systemie macOS zamiast klawisza Ctrl, należy użyć klawisza Cmd.",
   "block-cherry-picking/@name": "Złap pojedynczy blok klawiszem Ctrl",
   "block-cherry-picking/@settings-name-invertDrag": "Odwróć działanie",
-  "hide-new-variables/@name": "Ukryj nowo stworzone zmienne",
   "editor-extra-keys/@info-experimentalKeysWarn": "Dodaje \"eksperymentalne klawisze\" wliczając \"znak równości\", \"slash\" i więcej! Może nie działać na wszystkich systemach operacyjnych lub na innych ułożeniach klawiatur!",
   "editor-extra-keys/@info-shiftKeysWarn": "„Klawisze Shift” obejmują klawisze, które zwykle wymagają klawisza Shift i klawisza numerycznego, takie jak \"hashtag\", \"wykrzyknik\" i inne. Te klawisze działają tylko z blokiem „kiedy naciśnięto klawisz ()” i nie działają we wszystkich systemach operacyjnych lub innych układach klawiatury. ",
   "editor-extra-keys/@name": "Dodatkowe opcje przycisków",

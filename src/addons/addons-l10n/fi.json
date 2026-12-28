@@ -262,5 +262,7 @@
     "swap-local-global/to-global": "Muunna \"Kaikille hahmoille\" -muotoon",
     "swap-local-global/to-local": "Muunna \"Vain tälle hahmolle\" -muotoon",
     "no-script-bumping/@description": "Mahdollistaa skriptien siirtämisen ja muokkaamisen aiheuttamatta päällekkäisten skriptien liikkumista.",
-    "no-script-bumping/@name": "Älä tee automaattisesti tilaa päällekkäisille skripteille"
+    "no-script-bumping/@name": "Älä tee automaattisesti tilaa päällekkäisille skripteille",
+    "hide-new-variables/@description": "Älä näytä automaattisesti näyttimiä vasta luoduille muuttujille.",
+    "hide-new-variables/@name": "Piilota uudet muuttujat"
 }

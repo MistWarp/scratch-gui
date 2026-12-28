@@ -1,4 +1,4 @@
-import {installCommentAlignment, installScriptSpacing} from '../modules/retired-addons';
+import {installCommentAlignment, installScriptSpacing, installVariableVisibility} from '../modules/retired-addons';
 import {blockMessages} from '../generated/editor-locales/index.js';
 import {getVanillaPalette} from './mw-vanilla-palette';
 import {applyCatBlocksToLoadedBlockly} from './mw-cat-blocks';
@@ -42,6 +42,7 @@ const set = ScratchBlocks => {
     }
 
     if (_ScratchBlocks.BlockSvg?.prototype.bumpNeighbours_) installScriptSpacing(_ScratchBlocks.BlockSvg.prototype);
+    if (_ScratchBlocks.Variables?.createVariable) installVariableVisibility(_ScratchBlocks.Variables);
     if (_ScratchBlocks.BubbleDragger?.prototype.endBubbleDrag && _ScratchBlocks.ScratchBubble) {
         installCommentAlignment(_ScratchBlocks.BubbleDragger.prototype, _ScratchBlocks.ScratchBubble.TOP_BAR_HEIGHT);
     }

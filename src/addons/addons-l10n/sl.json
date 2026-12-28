@@ -256,5 +256,7 @@
     "swap-local-global/to-global": "Spremeni v \"Za vse figure\"",
     "swap-local-global/to-local": "Spremeni v \"Samo za to figuro\"",
     "no-script-bumping/@description": "Omogoči premikanje in spreminjanje skript, ne da bi se pri tem premikale prekrivajoče se skripte.",
-    "no-script-bumping/@name": "Ne razmakni prekrivajočih se skript"
+    "no-script-bumping/@name": "Ne razmakni prekrivajočih se skript",
+    "hide-new-variables/@description": "Na novo ustvarjenih spremenljivk in seznamov ne pokaže na odru.",
+    "hide-new-variables/@name": "Skrij nove spremenljivke"
 }

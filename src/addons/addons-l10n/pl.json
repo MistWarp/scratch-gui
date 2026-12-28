@@ -242,5 +242,6 @@
     "swap-local-global/to-global": "Zamień na \"Dla wszystkich duszków\"",
     "swap-local-global/to-local": "Zamień na \"Tylko dla tego duszka\"",
     "no-script-bumping/@description": "Kiedy zasłonisz inny kod, to wtedy on się nie przesunie, tylko zostanie w tej samej pozycji.",
-    "no-script-bumping/@name": "Wyłącz automatyczne przesuwanie nakładających się skryptów"
+    "no-script-bumping/@name": "Wyłącz automatyczne przesuwanie nakładających się skryptów",
+    "hide-new-variables/@name": "Ukryj nowo stworzone zmienne"
 }

@@ -263,7 +263,6 @@
   "block-cherry-picking/@info-macContextDisabled": "A macOS-on, használd a Cmd gombot a Ctrl helyett.",
   "block-cherry-picking/@name": "Egy blokk megfogása Ctrl gombbal",
   "block-cherry-picking/@settings-name-invertDrag": "Fordított irányítás",
-  "hide-new-variables/@name": "Új változók elrejtése",
   "editor-extra-keys/@description": "Több billentyűvel bővíti a „() gomb lenyomva?” és a „() gomb lenyomásakor” blokk lenyíló listáját, mint például sz enterrel, a ponttal, a vesszővel, de még többel is. Ezek a gombok működni fognak azoknak a szereplőknek is, akiknek nincs meg ez a kiegészítő",
   "editor-extra-keys/@info-experimentalKeysWarn": "A \"kísérleti gombok\" tartalmaz egyenlőségjelet, perjelet, pontosvesszőt és még pár irásjelet. Ezek lehet nem működnek minden operációs rendszeren vagy billentyűzet nyelvezetben.",
   "editor-extra-keys/@info-shiftKeysWarn": "A \"Shift billentyűk\" olyan billentyűket tartalmaznak, amiket a Shift billentyű nyomvatartásakor lehet csak begépelni angol billentyűzeten, ilyen a hashtag, a felkiáltójel és még egy pár. Ezek a billentyűk csak a \"() gomb lenyomásakor\" blokkal működnek, és nem használhatóak minden operációs rendszeren illetve billentyűzeten.",

@@ -261,5 +261,7 @@
     "swap-local-global/to-global": "「すべてのスプライト用」にする",
     "swap-local-global/to-local": "「このスプライトのみ」にする",
     "no-script-bumping/@description": "スクリプトを重ねて配置できるようにする。",
-    "no-script-bumping/@name": "スクリプト重ね配置"
+    "no-script-bumping/@name": "スクリプト重ね配置",
+    "hide-new-variables/@description": "新しく作成した変数やリストのモニターを自動で隠す。",
+    "hide-new-variables/@name": "変数を自動で隠す"
 }

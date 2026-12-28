@@ -1,5 +1,5 @@
 import ProjectPresets from './project-presets.jsx';
-import {straightenComments, noScriptBumping} from '../../modules/retired-addons';
+import {hideNewVariables, straightenComments, noScriptBumping} from '../../modules/retired-addons';
 import {defineMessages, FormattedMessage, intlShape, injectIntl} from 'react-intl';
 import PropTypes from 'prop-types';
 import React from 'react';
@@ -390,6 +390,16 @@ const settingDefinitions = {
         help: {
             id: 'tw-straighten-comments/@description',
             defaultMessage: 'When you drag a comment, its connecting line stays horizontal.'
+        }
+    },
+    hideNewVariables: {
+        label: {
+            id: 'hide-new-variables/@name',
+            defaultMessage: 'Hide new variables and lists on the stage'
+        },
+        help: {
+            id: 'hide-new-variables/@description',
+            defaultMessage: 'You can still show a variable or list by checking its box in the blocks palette.'
         }
     },
     noScriptBumping: {
@@ -1083,6 +1093,12 @@ const pageConfigurations = {
                             value: props.jumpToDefinition,
                             onChange: props.onJumpToDefinitionChange
                         })
+                    },
+                    {
+                        component: EditorToggle,
+                        alias: 'Hide new variables monitors watchers',
+                        searchMessages: Object.values(settingDefinitions.hideNewVariables),
+                        props: () => ({toggle: hideNewVariables, ...settingDefinitions.hideNewVariables})
                     },
                     {
                         component: EditorToggle,

@@ -3,6 +3,8 @@ import {
     createRetiredAddonToggle,
     installCommentAlignment,
     straightenComments,
+    installVariableVisibility,
+    hideNewVariables,
     installScriptSpacing,
     noScriptBumping,
     listMovesFor,
@@ -139,4 +141,26 @@ test('comment alignment adjusts the final vertical drag only for attached commen
     expect(finish).toHaveBeenLastCalledWith(null, {x: 12, y: 49 * 0.675});
     drag.endBubbleDrag.call({...drag, draggingBubble_: {}}, null, {x: 12, y: 7});
     expect(finish).toHaveBeenLastCalledWith(null, {x: 12, y: 7});
+});
+
+test('new variable visibility retains the list type, forwards cancellation and respects a native override', () => {
+    storeLegacy({'hide-new-variables': {enabled: true}});
+    const create = jest.fn<(workspace: unknown, callback?: (id: string | null) => void, type?: string) => void>();
+    const variables = {createVariable: create};
+    const setCheckboxState = jest.fn();
+    const workspace = {getFlyout: () => ({setCheckboxState})};
+    const callback = jest.fn();
+    installVariableVisibility(variables);
+    variables.createVariable(workspace, callback, 'list');
+    expect(create).toHaveBeenCalledWith(workspace, expect.any(Function), 'list');
+    const onCreate = create.mock.calls[0]?.[1];
+    onCreate?.(null);
+    expect(callback).toHaveBeenCalledWith(null);
+    expect(setCheckboxState).not.toHaveBeenCalled();
+    onCreate?.('items');
+    expect(setCheckboxState).toHaveBeenCalledWith('items', false);
+    expect(callback).toHaveBeenLastCalledWith('items');
+    hideNewVariables.set(false);
+    variables.createVariable(workspace, callback, '');
+    expect(create).toHaveBeenLastCalledWith(workspace, callback, '');
 });

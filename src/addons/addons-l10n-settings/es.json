@@ -299,8 +299,6 @@
   "block-cherry-picking/@info-macContextDisabled": "En macOS, use la tecla Cmd en vez de Ctrl.",
   "block-cherry-picking/@name": "Agarrar un único bloque con tecla Ctrl",
   "block-cherry-picking/@settings-name-invertDrag": "Revertir controles",
-  "hide-new-variables/@description": "No mostrar monitores automáticamente para las nuevas variables o listas.",
-  "hide-new-variables/@name": "Esconder variables nuevas",
   "editor-extra-keys/@description": "Añade más teclas a los menús desplegables de los bloques \"¿tecla () presionada?\" y \"al presionar tecla ()\", como enter, coma, y más. Estas teclas incluso funcionarán para usuarios que no tengan este addon.",
   "editor-extra-keys/@info-experimentalKeysWarn": "Las \"teclas experimentales\" incluyen signo igual, barra, punto y coma y más. Pueden no funcionar en todos los sistemas operativos o diseños de teclado.",
   "editor-extra-keys/@info-shiftKeysWarn": "Las \"teclas Shift\" incluyen teclas que típicamente requieren la tecla Shift y una tecla de número, como hashtag, símbolo de exclamación y más. Estas teclas solo funcionan con el bloque \"al presionar  tecla ()\" y no funcionan en todos los sistemas operativos o diseños de teclado.",

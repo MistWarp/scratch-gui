@@ -43,7 +43,6 @@ const addons = [
     'transparent-orphans',
     'paint-by-default',
     'block-cherry-picking',
-    'hide-new-variables',
     'editor-extra-keys',
     'hide-delete-button',
     'disable-stage-drag-select',

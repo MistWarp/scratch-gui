@@ -111,3 +111,38 @@ export const installCommentAlignment = (prototype: CommentDrag, barHeight: numbe
         finish.call(this, event, delta);
     };
 };
+
+export const hideNewVariables = createRetiredAddonToggle({
+    key: 'mw:hide-new-variables',
+    addonId: 'hide-new-variables',
+    enabledByDefault: false
+});
+
+interface VariableFlyout {
+    setCheckboxState?: (id: string, checked: boolean) => void;
+}
+
+interface VariableWorkspace extends VariableFlyout {
+    isFlyout?: boolean;
+    getFlyout: () => VariableFlyout | null;
+}
+
+type VariableCallback = (id: string | null) => void;
+
+interface Variables {
+    createVariable: (workspace: VariableWorkspace, callback?: VariableCallback, type?: string) => void;
+}
+
+export const installVariableVisibility = (variables: Variables): void => {
+    const create = variables.createVariable;
+    variables.createVariable = function (this: Variables, workspace, callback, type) {
+        const hide = (id: string | null): void => {
+            if (id) {
+                const flyout = workspace.isFlyout ? workspace : workspace.getFlyout();
+                flyout?.setCheckboxState?.(id, false);
+            }
+            callback?.(id);
+        };
+        create.call(this, workspace, hideNewVariables.get() ? hide : callback, type);
+    };
+};

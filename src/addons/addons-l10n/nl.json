@@ -245,5 +245,7 @@
     "swap-local-global/to-global": "Veranderen naar \"Voor alle sprites\"",
     "swap-local-global/to-local": "Veranderen naar \"Alleen voor deze sprite\"",
     "no-script-bumping/@description": "Laat je je scripts bewegen en veranderen zonder overlappende scripts te laten bewegen.",
-    "no-script-bumping/@name": "Overlappende scripts niet automatisch verplaatsen"
+    "no-script-bumping/@name": "Overlappende scripts niet automatisch verplaatsen",
+    "hide-new-variables/@description": "Monitors voor nieuwe variabelen of lijsten niet automatisch tonen.",
+    "hide-new-variables/@name": "Nieuwe variabelen verbergen"
 }

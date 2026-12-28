@@ -239,7 +239,6 @@
   "block-cherry-picking/@info-macContextDisabled": "No macOS, use a tecla Cmd ao invés de Ctrl.",
   "block-cherry-picking/@name": "Arrastar um único bloco com a tecla Ctrl",
   "block-cherry-picking/@settings-name-invertDrag": "Trocar padrão",
-  "hide-new-variables/@name": "Esconder novas variáveis",
   "editor-extra-keys/@info-experimentalKeysWarn": "Entre as \"teclas experimentais\" estão o sinal de igual, barra, ponto e vírgula, entre outros. Elas podem não funcionar em todos os sistemas operacionais ou layouts de teclado.",
   "editor-extra-keys/@info-shiftKeysWarn": "Entre as \"teclas Shift\" estão teclas que normalmente requerem apertar a tecla Shift e uma tecla de número, como a hashtag, ponto de exclamação, entre outros. Essas teclas só funcionam no bloco \"quando a tecla () for apertada\" e não funcionam em todos os sistemas operacionais ou layouts de teclado.",
   "editor-extra-keys/@settings-name-experimentalKeys": "Mostrar teclas experimentais",

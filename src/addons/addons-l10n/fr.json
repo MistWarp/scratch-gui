@@ -249,5 +249,7 @@
     "swap-local-global/to-global": "Convertir en \"Pour tous les sprites\"",
     "swap-local-global/to-local": "Convertir en \"Pour ce sprite uniquement\"",
     "no-script-bumping/@description": "Permet aux scripts d'être déplacés et modifiés sans provoquer le déplacement des scripts qui se chevauchent.",
-    "no-script-bumping/@name": "Ne pas espacer automatiquement les scripts qui se chevauchent"
+    "no-script-bumping/@name": "Ne pas espacer automatiquement les scripts qui se chevauchent",
+    "hide-new-variables/@description": "Ne pas afficher automatiquement les moniteurs pour les variables ou les listes nouvellement créées.",
+    "hide-new-variables/@name": "Masquer les nouvelles variables"
 }

@@ -225,7 +225,6 @@
   "block-cherry-picking/@info-macContextDisabled": "在 macOS 上，用 Cmd 鍵代替 Ctrl 鍵。",
   "block-cherry-picking/@name": "按住 Ctrl 鍵拖曳單個程式積木",
   "block-cherry-picking/@settings-name-invertDrag": "功能反轉",
-  "hide-new-variables/@name": "隱藏新的變數面板",
   "editor-extra-keys/@description": "添加更多的鍵到“key () pressed?” 和“按下 () 鍵時”，例如'enter'、點、逗號等。 這些鍵甚至對沒有 Scratch Addons 的用戶也有效。",
   "editor-extra-keys/@info-experimentalKeysWarn": "「實驗中按鍵」包含等號、斜槓號、分號等。它們可能不適用於所有操作系統或是鍵盤佈局。",
   "editor-extra-keys/@info-shiftKeysWarn": "「Shift 按鍵」通常是結合鍵，像是 Shift+數字鍵，像是井字符號、感嘆號等。這些按鍵僅適用於「當（）鍵被按下」積木，而且也不一定能在所有操作系統或鍵盤佈局上使用。",
