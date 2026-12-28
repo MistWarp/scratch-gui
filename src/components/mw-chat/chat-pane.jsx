@@ -88,7 +88,8 @@ const ChatWindow = ({accountId, intl, invite, username, composer, dragging, onAd
             element.contentWindow.postMessage({
                 type: 'originchats:chat:init',
                 version: 1,
-                accent: dark ? '#bca6ff' : '#6942bd',
+                metadata: 'mistwarp-script',
+                accent: dark ? '#ff926c' : '#6942bd',
                 id: accountId,
                 username,
                 space: getChatUi().space,
@@ -177,6 +178,21 @@ const ChatWindow = ({accountId, intl, invite, username, composer, dragging, onAd
                     role="status"
                 >
                     {intl.formatMessage(slow ? messages.unavailable : messages.title)}
+                    {slow ? <>
+                        <a
+                            className={styles.inboxLink}
+                            href={ORIGINCHATS_WEB}
+                            rel="noopener noreferrer"
+                            target="_blank"
+                            title={intl.formatMessage(messages.open)}
+                        >{'originChats'} <ExternalLink size={13} /></a>
+                        <a
+                            className={styles.inboxLink}
+                            href={DISCORD_INVITE}
+                            rel="noopener noreferrer"
+                            target="_blank"
+                        >{'Discord'}</a>
+                    </> : null}
                 </p>
             )}
             <iframe
@@ -225,20 +241,7 @@ const ChatPane = ({blockDrag, canDock, floating, paneRef, onLeave, onSignIn, onT
             data-chat-pane
             className={styles.pane}
         >
-            <header className={styles.header}>
-                <a
-                    className={styles.inboxLink}
-                    href={ORIGINCHATS_WEB}
-                    rel="noopener noreferrer"
-                    target="_blank"
-                    title={intl.formatMessage(messages.open)}
-                >{'originChats'} <ExternalLink size={13} /></a>
-                <a
-                    className={styles.inboxLink}
-                    href={DISCORD_INVITE}
-                    rel="noopener noreferrer"
-                    target="_blank"
-                >{'Discord'}</a>
+            <header className={styles.controls}>
                 <div className={styles.headerActions}>
                     {username ? (
                         <button

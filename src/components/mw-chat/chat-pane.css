@@ -146,7 +146,7 @@
     width: 100%;
     min-height: 0;
     border: 0;
-    border-radius: 0.5rem;
+    border-radius: 0;
     color: var(--chat-text);
 }
 
@@ -167,4 +167,16 @@
     background: transparent;
     color: var(--chat-text);
     cursor: grab;
+}
+
+.controls {
+    position: absolute;
+    z-index: 2;
+    top: 7px;
+    right: 6px;
+}
+
+.controls .header-button {
+    width: 30px;
+    height: 30px;
 }
