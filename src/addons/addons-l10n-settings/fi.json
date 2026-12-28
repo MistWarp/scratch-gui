@@ -122,8 +122,6 @@
   "better-img-uploads/@settings-select-fitting-fill": "Venytä kuva täyttämään editorin keskineliö",
   "better-img-uploads/@settings-select-fitting-fit": "Kutista editorin keskineliöön sopivaksi",
   "better-img-uploads/@settings-select-fitting-full": "Alkuperäinen koko",
-  "pick-colors-from-stage/@description": "Mahdollistaa sen, että asuste-editorin pipetillä voi valita värejä myös esiintymislavalta.",
-  "pick-colors-from-stage/@name": "Valitse värejä esiintymislavalta pipetillä",
   "custom-block-shape/@description": "Säädä lohkojen täytettä, kulman sädettä ja loven korkeutta.",
   "custom-block-shape/@info-paddingWarning": "Säädä lohkojen täytettä, kulman sädettä ja loven korkeutta.",
   "custom-block-shape/@name": "Mukautettava lohkon muoto",

@@ -88,8 +88,6 @@
   "better-img-uploads/@name": "高清圖片上傳",
   "better-img-uploads/@settings-name-fitting": "圖像尺寸",
   "better-img-uploads/@settings-select-fitting-full": "原始尺寸",
-  "pick-colors-from-stage/@description": "允許造型或背景編輯器上的揀色工具能夠挑選舞台視窗裡的顏色。",
-  "pick-colors-from-stage/@name": "揀色工具能選到舞台裡的色彩",
   "custom-block-shape/@description": "調整積木內邊距、圓角、缺口高度。",
   "custom-block-shape/@info-paddingWarning": "這些設置的效果只有你才看得到，如果是其它使用者觀看你的程式時，可能會有程式重疊的問題。",
   "custom-block-shape/@name": "自訂程式積木外形",

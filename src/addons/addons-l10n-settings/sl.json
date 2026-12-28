@@ -121,8 +121,6 @@
   "better-img-uploads/@settings-select-fitting-fill": "Raztegni na velikost platna",
   "better-img-uploads/@settings-select-fitting-fit": "Pomanjšaj prevelike slike do velikosti platna",
   "better-img-uploads/@settings-select-fitting-full": "Izvirna velikost",
-  "pick-colors-from-stage/@description": "Omogoči, da s kapalko v urejevalniku videzov izberete tudi barve na odru.",
-  "pick-colors-from-stage/@name": "Izberi barve na odru s kapalko",
   "custom-block-shape/@description": "Spremenite velikost, zaobljenost robov in velikost zareze blokov.",
   "custom-block-shape/@info-paddingWarning": "Spremembo velikosti praznega prostora vidite samo vi, zato se za druge uporabnike skripte v vašem projektu lahko prekrivajo.",
   "custom-block-shape/@name": "Prilagoditev oblike blokov",

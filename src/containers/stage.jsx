@@ -16,6 +16,7 @@ import {
     deactivateColorPicker
 } from '../reducers/color-picker';
 
+import {COSTUMES_TAB_INDEX} from '../reducers/editor-tab';
 import {setHighQualityPenState} from '../reducers/tw';
 
 const colorPickerRadius = 20;
@@ -36,6 +37,7 @@ class Stage extends React.Component {
             'detachMouseEvents',
             'handleDoubleClick',
             'handleQuestionAnswered',
+            'onPaintSample',
             'onMouseUp',
             'onMouseMove',
             'onMouseDown',
@@ -72,6 +74,7 @@ class Stage extends React.Component {
     }
     shouldComponentUpdate (nextProps, nextState) {
         return this.props.stageSize !== nextProps.stageSize ||
+            this.props.paintSample !== nextProps.paintSample ||
             this.props.isColorPicking !== nextProps.isColorPicking ||
             this.state.colorInfo !== nextState.colorInfo ||
             this.props.isFullScreen !== nextProps.isFullScreen ||
@@ -88,6 +91,8 @@ class Stage extends React.Component {
             this.startColorPickingLoop();
         } else if (!this.props.isColorPicking && prevProps.isColorPicking) {
             this.stopColorPickingLoop();
+            this.pickX = null;
+            this.pickY = null;
         }
         afterLiveResize(this.resizeRenderer);
     }
@@ -124,6 +129,8 @@ class Stage extends React.Component {
         document.addEventListener('mouseup', this.onMouseUp);
         document.addEventListener('touchmove', this.onMouseMove);
         document.addEventListener('touchend', this.onMouseUp);
+        canvas.addEventListener('mouseup', this.onPaintSample);
+        canvas.addEventListener('touchend', this.onPaintSample);
         canvas.addEventListener('mousedown', this.onMouseDown);
         canvas.addEventListener('touchstart', this.onMouseDown);
         canvas.addEventListener('wheel', this.onWheel);
@@ -134,6 +141,8 @@ class Stage extends React.Component {
         document.removeEventListener('mouseup', this.onMouseUp);
         document.removeEventListener('touchmove', this.onMouseMove);
         document.removeEventListener('touchend', this.onMouseUp);
+        canvas.removeEventListener('mouseup', this.onPaintSample);
+        canvas.removeEventListener('touchend', this.onPaintSample);
         canvas.removeEventListener('mousedown', this.onMouseDown);
         canvas.removeEventListener('touchstart', this.onMouseDown);
         canvas.removeEventListener('wheel', this.onWheel);
@@ -188,8 +197,14 @@ class Stage extends React.Component {
 
         if (this.props.isColorPicking) {
             // Set the pickX/Y for the color picker loop to pick up
-            this.pickX = mousePosition[0];
-            this.pickY = mousePosition[1];
+            if (this.props.paintSample && e.target !== this.canvas) {
+                this.pickX = null;
+                this.pickY = null;
+                if (this.state.colorInfo) this.setState({colorInfo: null});
+            } else {
+                this.pickX = mousePosition[0];
+                this.pickY = mousePosition[1];
+            }
         }
 
         if (this.state.mouseDown && !this.state.isDragging) {
@@ -224,6 +239,17 @@ class Stage extends React.Component {
         };
         this.props.vm.postIOData('mouse', coordinates);
     }
+    onPaintSample (event) {
+        if (!this.props.paintSample || (typeof event.button === 'number' && event.button !== 0)) return;
+        if (event.touches?.length) return;
+        const {x, y} = getEventXY(event);
+        const left = x - this.rect.left;
+        const top = y - this.rect.top;
+        if (left < 0 || left >= this.rect.width || top < 0 || top >= this.rect.height) return;
+        const {r, g, b} = this.getColorInfo(left, top).color;
+        if (event.cancelable && event.changedTouches) event.preventDefault();
+        this.props.paintSample(`#${[r, g, b].map(c => c.toString(16).padStart(2, '0')).join('')}`);
+    }
     onMouseUp (e) {
         const {x, y} = getEventXY(e);
         const mousePosition = [x - this.rect.left, y - this.rect.top];
@@ -246,7 +272,7 @@ class Stage extends React.Component {
         }
         this.props.vm.postIOData('mouse', data);
 
-        if (this.props.isColorPicking &&
+        if (this.props.isColorPicking && !this.props.paintSample &&
             mousePosition[0] > 0 && mousePosition[0] < this.rect.width &&
             mousePosition[1] > 0 && mousePosition[1] < this.rect.height
         ) {
@@ -426,6 +452,7 @@ class Stage extends React.Component {
     }
     render () {
         const {
+            paintSample,
             vm, // eslint-disable-line no-unused-vars
             onActivateColorPicker, // eslint-disable-line no-unused-vars
             disableEditingTargetChange, // eslint-disable-line no-unused-vars
@@ -433,9 +460,10 @@ class Stage extends React.Component {
         } = this.props;
         return (
             <StageComponent
+                isPaintPicking={Boolean(paintSample)}
                 canvas={this.canvas}
                 overlay={this.props.vm.runtime.renderer.overlayContainer}
-                colorInfo={this.state.colorInfo}
+                colorInfo={typeof this.pickX === 'number' ? this.state.colorInfo : null}
                 dragRef={this.setDragCanvas}
                 question={this.state.question}
                 onDoubleClick={this.handleDoubleClick}
@@ -454,6 +482,7 @@ Stage.propTypes = {
         height: PropTypes.number
     }),
     disableEditingTargetChange: PropTypes.bool,
+    paintSample: PropTypes.func,
     isColorPicking: PropTypes.bool,
     isFullScreen: PropTypes.bool.isRequired,
     isPlayerOnly: PropTypes.bool,
@@ -474,25 +503,31 @@ Stage.defaultProps = {
     useEditorDragStyle: true
 };
 
-const mapStateToProps = (state, ownProps) => ({
-    highQualityPen: state.scratchGui.tw.highQualityPen,
-    customStageSize: state.scratchGui.customStageSize,
-    disableEditingTargetChange: (
-        state.scratchGui.mode.isFullScreen ||
-        state.scratchGui.mode.isEmbedded ||
-        state.scratchGui.mode.isPlayerOnly
-    ),
-    isColorPicking: state.scratchGui.colorPicker.active && !ownProps.isHidden,
-    isFullScreen: state.scratchGui.mode.isFullScreen || state.scratchGui.mode.isEmbedded,
-    isPlayerOnly: state.scratchGui.mode.isPlayerOnly,
-    isRtl: state.locales.isRtl,
-    isWindowFullScreen: state.scratchGui.tw.isWindowFullScreen,
-    dimensions: state.scratchGui.tw.dimensions,
-    isStarted: state.scratchGui.vmStatus.started,
-    micIndicator: state.scratchGui.micIndicator,
-    // Do not use editor drag style in fullscreen or player mode.
-    useEditorDragStyle: !(state.scratchGui.mode.isFullScreen || state.scratchGui.mode.isPlayerOnly)
-});
+const mapStateToProps = (state, ownProps) => {
+    const picker = state.scratchPaint?.color?.eyeDropper;
+    const paintSample = picker?.active && state.scratchGui.editorTab?.activeTabIndex === COSTUMES_TAB_INDEX &&
+        !state.scratchGui.colorPicker.active && !ownProps.isHidden && !state.scratchGui.mode.isPlayerOnly &&
+        !state.scratchGui.mode.isFullScreen && !state.scratchGui.mode.isEmbedded ? picker.callback : null;
+    return {
+        paintSample,
+        highQualityPen: state.scratchGui.tw.highQualityPen,
+        customStageSize: state.scratchGui.customStageSize,
+        disableEditingTargetChange: (
+            state.scratchGui.mode.isFullScreen ||
+            state.scratchGui.mode.isEmbedded ||
+            state.scratchGui.mode.isPlayerOnly
+        ),
+        isColorPicking: Boolean(paintSample) || (state.scratchGui.colorPicker.active && !ownProps.isHidden),
+        isFullScreen: state.scratchGui.mode.isFullScreen || state.scratchGui.mode.isEmbedded,
+        isPlayerOnly: state.scratchGui.mode.isPlayerOnly,
+        isRtl: state.locales.isRtl,
+        isWindowFullScreen: state.scratchGui.tw.isWindowFullScreen,
+        dimensions: state.scratchGui.tw.dimensions,
+        isStarted: state.scratchGui.vmStatus.started,
+        micIndicator: state.scratchGui.micIndicator,
+        useEditorDragStyle: !(state.scratchGui.mode.isFullScreen || state.scratchGui.mode.isPlayerOnly)
+    };
+};
 
 const mapDispatchToProps = dispatch => ({
     // tw: handler for syncing high quality pen option changes

@@ -20,6 +20,7 @@ const StageComponent = props => {
         customStageSize,
         dragRef,
         isColorPicking,
+        isPaintPicking,
         isFullScreen,
         isPlayerOnly,
         isStarted,
@@ -145,7 +146,7 @@ const StageComponent = props => {
                     />
                 )}
             </Box>
-            {isColorPicking ? (
+            {isColorPicking && !isPaintPicking ? (
                 <Box
                     className={styles.colorPickerBackground}
                     onClick={onDeactivateColorPicker}
@@ -164,6 +165,7 @@ StageComponent.propTypes = {
     colorInfo: Loupe.propTypes.colorInfo,
     dragRef: PropTypes.func,
     isColorPicking: PropTypes.bool,
+    isPaintPicking: PropTypes.bool,
     isFullScreen: PropTypes.bool.isRequired,
     isPlayerOnly: PropTypes.bool,
     isRtl: PropTypes.bool,

@@ -121,8 +121,6 @@
   "better-img-uploads/@settings-select-fitting-fill": "Stira per riempire l'area dell'editor di immagini",
   "better-img-uploads/@settings-select-fitting-fit": "Riduci per riempire l'area dell'editor di immagini",
   "better-img-uploads/@settings-select-fitting-full": "Dimensione originale",
-  "pick-colors-from-stage/@description": "Permette al contagocce dell'editor di costumi di selezionare i colori anche dallo Stage.",
-  "pick-colors-from-stage/@name": "Seleziona i colori dello Stage con il contagocce",
   "custom-block-shape/@description": "Modifica lo spazio interno, l'ampiezza degli angoli e l'altezza degli agganci dei blocchi di Scratch.",
   "custom-block-shape/@info-paddingWarning": "La diminuzione dello spazio interno è visibile soltanto a te, quindi se i tuoi progetti vengono visualizzati da altri utenti i tuoi script potrebbero essere sovrapposti.",
   "custom-block-shape/@name": "Forma dei blocchi personalizzata",

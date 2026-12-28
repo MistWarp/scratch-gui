@@ -121,8 +121,6 @@
   "better-img-uploads/@settings-select-fitting-fill": "Zum Ausfüllen der Bühne vergrößern",
   "better-img-uploads/@settings-select-fitting-fit": "Zum Ausfüllen der Bühne verkleinern",
   "better-img-uploads/@settings-select-fitting-full": "Originalgröße",
-  "pick-colors-from-stage/@description": "Ermöglicht es der Pipette im Kostümeditor, Farben von der Bühne auszuwählen.",
-  "pick-colors-from-stage/@name": "Farben mit Pipette von Bühne wählen",
   "custom-block-shape/@description": "Ändere die Blockhöhe, den Eckenradius und die Höhe der Laschen von Scratch-Blöcken.",
   "custom-block-shape/@info-paddingWarning": "Die Änderung der Blockhöhe ist nur für dich sichtbar, deshalb könnten sich deine Skripte, wenn andere Nutzer deine Projekte ansehen, überlappen.",
   "custom-block-shape/@name": "Benutzerdefinierte Blockform",

@@ -122,8 +122,6 @@
   "better-img-uploads/@settings-select-fitting-fill": "Estirar para llenar lienzo",
   "better-img-uploads/@settings-select-fitting-fit": "Achicar para encajar en lienzo",
   "better-img-uploads/@settings-select-fitting-full": "Tamaño original",
-  "pick-colors-from-stage/@description": "Permite que el cuentagotas también pueda elegir colores del escenario.",
-  "pick-colors-from-stage/@name": "Seleccionar colores del escenario con cuentagotas",
   "custom-block-shape/@description": "Ajuste el relleno, radio de esquinas y altura de la muesca de los bloques.",
   "custom-block-shape/@info-paddingWarning": "Si baja el valor de tamaño del relleno, cuando otros usuarios vean su proyecto, podría parecer que sus scripts se superponen.",
   "custom-block-shape/@name": "Forma de bloque personalizada",

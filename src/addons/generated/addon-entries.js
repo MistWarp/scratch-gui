@@ -12,7 +12,6 @@ import * as bundledModule11 from "../addons/bitmap-copy/_runtime_entry.js";
 import * as bundledModule12 from "../addons/2d-color-picker/_runtime_entry.js";
 import * as bundledModule13 from "../addons/paint-skew/_runtime_entry.js";
 import * as bundledModule14 from "../addons/better-img-uploads/_runtime_entry.js";
-import * as bundledModule15 from "../addons/pick-colors-from-stage/_runtime_entry.js";
 import * as bundledModule16 from "../addons/custom-block-shape/_runtime_entry.js";
 import * as bundledModule17 from "../addons/editor-square-inputs/_runtime_entry.js";
 import * as bundledModule18 from "../addons/zebra-striping/_runtime_entry.js";
@@ -70,7 +69,6 @@ export default {
   "2d-color-picker": () => Promise.resolve(bundledModule12),
   "paint-skew": () => Promise.resolve(bundledModule13),
   "better-img-uploads": () => Promise.resolve(bundledModule14),
-  "pick-colors-from-stage": () => Promise.resolve(bundledModule15),
   "custom-block-shape": () => Promise.resolve(bundledModule16),
   "editor-square-inputs": () => Promise.resolve(bundledModule17),
   "zebra-striping": () => Promise.resolve(bundledModule18),
