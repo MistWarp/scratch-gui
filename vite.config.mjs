@@ -29,6 +29,7 @@ const absolute = value => path.resolve(directory, value);
 const reactDirectory = fs.realpathSync(absolute('node_modules/react'));
 const reactDOMDirectory = fs.realpathSync(absolute('node_modules/react-dom'));
 
+const bufferPolyfill = absolute('node_modules/vite-plugin-node-polyfills/shims/buffer/dist/index.js');
 const globalCss = /\/(?:@fontsource|jsoneditor)\//;
 
 const sharedResolve = {
@@ -46,6 +47,9 @@ const sharedResolve = {
         {find: /^react-dom\/(.*)$/, replacement: `${reactDOMDirectory}/$1`},
         {find: /^vite-plugin-node-polyfills\/shims\/(.*)$/,
             replacement: absolute('node_modules/vite-plugin-node-polyfills/shims/$1/dist/index.js')},
+        {find: /^rotur-sdk$/, replacement: absolute('node_modules/rotur-sdk/dist/index.mjs')},
+        {find: /^entities\/maps\/(?:entities|legacy)\.json$/, replacement: absolute('src/lib/block-xml-symbols.json')},
+        {find: /^dom-serializer$/, replacement: absolute('src/lib/no-dom-serializer.js')},
         {find: /^scratch-blocks$/, replacement: absolute('src/generated/scratch-blocks.js')},
         {find: /^scratch-render-fonts$/, replacement: absolute('src/lib/tw-scratch-render-fonts/index.js')},
         {find: /^fractch\/browser$/, replacement: absolute('node_modules/fractch/src/browser.js')},
@@ -116,6 +120,7 @@ export const scratchCompatibility = ({workers = 'file'} = {}) => ({
     },
     async resolveId (source, importer) {
         if (source.startsWith('\0mw-')) return source;
+        if (source === 'vite-plugin-node-polyfills/shims/buffer') return bufferPolyfill;
         if (/\?(base64|arraybuffer|recolor)$/.test(source)) {
             const [request, type] = source.split('?');
             const resolved = await this.resolve(request, importer, {skipSelf: true});
@@ -457,7 +462,7 @@ export default defineConfig(async ({mode, command}) => {
             scratchCompatibility(),
             react({jsxRuntime: 'classic'}),
             // The packager is ESM. Its require() calls are text inside generated Electron scripts.
-            viteCommonjs({exclude: ['/node_modules/.vite/', '/generated/scratch-blocks.js',
+            viteCommonjs({exclude: ['/node_modules/.vite/', '/generated/scratch-blocks',
                 '/src/packager/packager/packager.js']}),
             nodePolyfills(),
             pagesAndAssets(env, root, library, generatedInputs),
