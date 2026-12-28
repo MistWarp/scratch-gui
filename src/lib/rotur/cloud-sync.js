@@ -22,15 +22,24 @@ import {
     applyRoturSettingsSnapshot,
     subscribeRoturSettings
 } from './settings.js';
+import {
+    ALL,
+    NEW_THEMES_KEY,
+    USERNAME_OVERRIDE_KEY,
+    markDirty,
+    pushAfter,
+    readDirty,
+    syncGeneration,
+    writeDirty,
+    writeNewThemes
+} from './cloud-sync-pending.js';
 import {customThemeManager} from '../themes/custom-themes.js';
 import {local as localStore} from '../../modules/storage';
 import {hasSameLook} from '../../modules/theme-import';
 
 let suppressPush = false;
-let pushTimer = null;
 let pushChain = Promise.resolve();
 let pushCount = 0;
-let syncGeneration = 0;
 
 const CLOUD_SYNC_EVENT = 'mw:cloud-sync-applied';
 
@@ -39,63 +48,13 @@ const subscribeCloudSync = handler => {
     return () => window.removeEventListener(CLOUD_SYNC_EVENT, handler);
 };
 
-const USERNAME_OVERRIDE_KEY = 'tw:username-override';
-const DIRTY_KEY = 'tw:settings-dirty';
-const NEW_THEMES_KEY = 'tw:custom-themes-new';
-
-const MENU_BAR_PARTS = ['order', 'hidden', 'accent', 'text', 'compactSave', 'features'];
-const SECTIONS = [
-    'theme',
-    'customThemes',
-    'rotur',
-    'menuBar',
-    'notificationPreferences',
-    'username',
-    ...MENU_BAR_PARTS.map(part => `menuBar.${part}`)
-];
-const ALL = 'all';
-
-let stampCount = 0;
-const newStamp = () => `${Date.now().toString(36)}.${Math.random().toString(36)
-    .slice(2)}.${stampCount++}`;
-
 const signedInAs = () => {
     if (!isSplitEditor()) return loadSession() || null;
     const user = getAccountIdentity().user;
     return user && user.username ? `account:${user.username}` : null;
 };
 
-const isObject = value => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-
-const readDirty = () => {
-    const raw = localStore.readString(DIRTY_KEY);
-    if (raw === null) return {};
-    let parsed = null;
-    try {
-        parsed = JSON.parse(raw);
-    } catch (_) {
-        parsed = null;
-    }
-    if (!isObject(parsed)) return {[ALL]: raw};
-    const dirty = {};
-    for (const key of Object.keys(parsed)) {
-        if (key === ALL || SECTIONS.includes(key)) dirty[key] = String(parsed[key]);
-    }
-    return dirty;
-};
-
-const writeDirty = dirty => {
-    if (Object.keys(dirty).length) localStore.writeJSON(DIRTY_KEY, dirty);
-    else localStore.remove(DIRTY_KEY);
-};
-
 const dirtySections = dirty => (Object.prototype.hasOwnProperty.call(dirty, ALL) ? ALL : Object.keys(dirty));
-
-const markDirty = section => {
-    const dirty = readDirty();
-    dirty[SECTIONS.includes(section) ? section : ALL] = newStamp();
-    writeDirty(dirty);
-};
 
 const clearPushed = pushed => {
     const dirty = readDirty();
@@ -106,14 +65,11 @@ const clearPushed = pushed => {
     return dirty;
 };
 
+const isObject = value => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+
 const readNewThemes = () => {
     const uuids = localStore.readJSON(NEW_THEMES_KEY, []);
     return Array.isArray(uuids) ? uuids.filter(uuid => typeof uuid === 'string') : [];
-};
-
-const writeNewThemes = uuids => {
-    if (uuids.length) localStore.writeJSON(NEW_THEMES_KEY, uuids);
-    else localStore.remove(NEW_THEMES_KEY);
 };
 
 const clearNewThemes = pushed => writeNewThemes(readNewThemes().filter(uuid => !pushed.includes(uuid)));
@@ -293,10 +249,10 @@ const NOT_APPLIED = {ok: false, applied: false};
 const pushToCloud = () => {
     if (suppressPush || !signedInAs()) return Promise.resolve(NOT_APPLIED);
     const requestedSession = signedInAs();
-    const generation = syncGeneration;
+    const generation = syncGeneration();
     pushChain = pushChain.catch(() => null).then(async () => {
         const session = signedInAs();
-        if (suppressPush || !session || session !== requestedSession || syncGeneration !== generation) {
+        if (suppressPush || !session || session !== requestedSession || syncGeneration() !== generation) {
             return NOT_APPLIED;
         }
         let pushed = readDirty();
@@ -305,7 +261,7 @@ const pushToCloud = () => {
             let cloud = null;
             if (dirtySections(pushed) !== ALL) {
                 cloud = await cloudSnapshot();
-                if (signedInAs() !== session || syncGeneration !== generation) return NOT_APPLIED;
+                if (signedInAs() !== session || syncGeneration() !== generation) return NOT_APPLIED;
                 pushed = readDirty();
                 added = readNewThemes();
             }
@@ -316,13 +272,13 @@ const pushToCloud = () => {
             }
             const merged = mergeSnapshot(withNewThemes(cloud), collectLocalSnapshot(), sections);
             await request('/me/settings', {method: 'PUT', body: merged});
-            if (signedInAs() !== session || syncGeneration !== generation) {
+            if (signedInAs() !== session || syncGeneration() !== generation) {
                 return {ok: true, applied: false};
             }
             pushCount += 1;
             const remaining = dirtySections(clearPushed(pushed));
             clearNewThemes(added);
-            const sessionChanged = signedInAs() !== session || syncGeneration !== generation;
+            const sessionChanged = signedInAs() !== session || syncGeneration() !== generation;
             if (sections === ALL || seeding || remaining === ALL || sessionChanged) {
                 return {ok: true, applied: false};
             }
@@ -339,7 +295,7 @@ const pushToCloud = () => {
 
 const pullFromCloud = async () => {
     const session = signedInAs();
-    const generation = syncGeneration;
+    const generation = syncGeneration();
     if (!session) {
         return {applied: false};
     }
@@ -350,7 +306,7 @@ const pullFromCloud = async () => {
         do {
             pushesBefore = pushCount;
             snapshot = await cloudSnapshot();
-            if (signedInAs() !== session || syncGeneration !== generation) {
+            if (signedInAs() !== session || syncGeneration() !== generation) {
                 return {applied: false};
             }
         } while (pushesBefore !== pushCount);
@@ -360,7 +316,7 @@ const pullFromCloud = async () => {
         return {applied: false};
     }
 
-    if (signedInAs() !== session || syncGeneration !== generation) {
+    if (signedInAs() !== session || syncGeneration() !== generation) {
         return {applied: false};
     }
 
@@ -371,12 +327,12 @@ const pullFromCloud = async () => {
 
     if (isDirty() || readNewThemes().length) {
         const result = await pushToCloud();
-        if (result.ok || isDirty() || signedInAs() !== session || syncGeneration !== generation) {
+        if (result.ok || isDirty() || signedInAs() !== session || syncGeneration() !== generation) {
             return {applied: result.applied};
         }
     }
 
-    if (signedInAs() !== session || syncGeneration !== generation) {
+    if (signedInAs() !== session || syncGeneration() !== generation) {
         return {applied: false};
     }
 
@@ -384,16 +340,12 @@ const pullFromCloud = async () => {
     return {applied: true};
 };
 
-const schedulePush = delay => {
-    if (pushTimer) clearTimeout(pushTimer);
-    pushTimer = setTimeout(() => {
-        pushTimer = null;
-        pushToCloud().catch(err => {
-            // eslint-disable-next-line no-console
-            console.warn('[cloud-sync] push failed', err);
-        });
-    }, delay);
-};
+const schedulePush = delay => pushAfter(delay, () => {
+    pushToCloud().catch(err => {
+        // eslint-disable-next-line no-console
+        console.warn('[cloud-sync] push failed', err);
+    });
+});
 
 /**
  * Debounced push after local preference writes.
@@ -433,17 +385,6 @@ const onRoturLogin = async () => {
     return {applied: result.applied};
 };
 
-const onRoturLogout = () => {
-    syncGeneration += 1;
-    if (pushTimer) {
-        clearTimeout(pushTimer);
-        pushTimer = null;
-    }
-    writeDirty({});
-    writeNewThemes([]);
-    localStore.remove(USERNAME_OVERRIDE_KEY);
-};
-
 export {
     mergeSnapshot,
     notifyLocalChange,
@@ -451,6 +392,6 @@ export {
     getUsernameOverride,
     setUsernameOverride,
     subscribeCloudSync,
-    onRoturLogin,
-    onRoturLogout
+    onRoturLogin
 };
+export {onRoturLogout} from './cloud-sync-pending.js';

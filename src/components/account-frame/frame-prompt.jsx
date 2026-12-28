@@ -14,10 +14,6 @@ const PROMPT_LABELS = {
     'replace-history': 'MistWarp'
 };
 
-const supportsVisibilityCheck = () => typeof IntersectionObserver !== 'undefined' &&
-    typeof IntersectionObserverEntry !== 'undefined' &&
-    'isVisible' in IntersectionObserverEntry.prototype;
-
 const watchVisibility = (element, onChange) => {
     if (typeof IntersectionObserver === 'undefined') return null;
     const observer = new IntersectionObserver(entries => {
@@ -255,5 +251,4 @@ FramePrompt.propTypes = {
     onReview: PropTypes.func
 };
 
-export {supportsVisibilityCheck};
 export default FramePrompt;

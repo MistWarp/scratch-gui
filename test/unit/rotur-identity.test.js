@@ -29,12 +29,12 @@ jest.mock('../../src/lib/community/api.js', () => {
     };
 });
 
-jest.mock('../../src/lib/rotur/cloud-sync.js', () => ({onRoturLogout: jest.fn()}));
+jest.mock('../../src/lib/rotur/cloud-sync-pending.js', () => ({onRoturLogout: jest.fn()}));
 jest.mock('../../src/lib/rotur/git-api.js', () => ({keepGitFor: jest.fn()}));
 
 import {getState, login, loginStudent, restore} from '../../src/lib/rotur/identity.js';
 import {exchangeValidator, logout as mistLogout} from '../../src/lib/community/api.js';
-import {onRoturLogout} from '../../src/lib/rotur/cloud-sync.js';
+import {onRoturLogout} from '../../src/lib/rotur/cloud-sync-pending.js';
 import {keepGitFor} from '../../src/lib/rotur/git-api.js';
 import {logout as roturLogout, restoreSession} from '../../src/lib/rotur/client.js';
 
