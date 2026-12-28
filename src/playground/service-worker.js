@@ -1,6 +1,6 @@
 // Enhanced service worker for improved caching and performance
 const CACHE_NAME = 'mistwarp-cache-v2';
-const RUNTIME_CACHE = 'mistwarp-runtime-v3';
+const RUNTIME_CACHE = 'mistwarp-runtime-v2';
 
 // Assets to cache immediately
 const PRECACHE_URLS = [
@@ -27,6 +27,18 @@ self.addEventListener('install', event => {
     );
 });
 
+const isExtensionData = url =>
+    /\/(?:me|admin(?:\/store)?)\/extensions(?:\/|$)/.test(url.pathname) ||
+    (/\/extensions(?:\/[^/]+)?\/?$/.test(url.pathname) &&
+        (url.origin !== self.location.origin || /\/(?:api|v1)\//.test(url.pathname)));
+
+const clearExtensionData = async () => {
+    const cache = await caches.open(RUNTIME_CACHE);
+    const requests = await cache.keys();
+    await Promise.all(requests.filter(request => isExtensionData(new URL(request.url)))
+        .map(request => cache.delete(request)));
+};
+
 // Activate event - clean old caches
 self.addEventListener('activate', event => {
     event.waitUntil(
@@ -39,6 +51,7 @@ self.addEventListener('activate', event => {
                 return null;
             })
         ))
+            .then(clearExtensionData)
             .then(() => self.clients.claim())
     );
 });
@@ -109,7 +122,7 @@ self.addEventListener('fetch', event => {
 
     // Skip non-GET requests
     if (request.method !== 'GET') return;
-    if (request.headers?.has('Authorization') || url.pathname.includes('/me/extensions')) return;
+    if (isExtensionData(url)) return;
 
     // Skip Chrome extension requests
     if (url.protocol === 'chrome-extension:') return;

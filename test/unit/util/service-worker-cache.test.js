@@ -5,7 +5,7 @@ const vm = require('vm');
 
 const setup = () => {
     const handlers = {};
-    const cache = {match: jest.fn(), put: jest.fn()};
+    const cache = {match: jest.fn(), put: jest.fn(), keys: jest.fn(async () => []), delete: jest.fn()};
     const context = {
         self: {addEventListener: (type, handler) => {
             handlers[type] = handler;
@@ -80,7 +80,9 @@ test.each([
 
 test.each([
     ['/v1/me/extensions/clock/submissions/private', false],
-    ['/v1/extensions/clock', true]
+    ['/v1/extensions/clock', true],
+    ['/v1/extensions/clock', false],
+    ['/v1/admin/store/extensions', true]
 ])('never reads or writes private extension data in the worker: %s', (pathname, authenticated) => {
     const {handlers, context} = setup();
     const respondWith = jest.fn();
@@ -88,4 +90,28 @@ test.each([
     handlers.fetch({request: {url: `https://api.mistwarp.org${pathname}`, method: 'GET', headers}, respondWith});
     expect(respondWith).not.toHaveBeenCalled();
     expect(context.caches.open).not.toHaveBeenCalled();
+});
+
+test('activation removes cached owner data without losing page HTML or project data', async () => {
+    const {handlers, cache, context} = setup();
+    const owner = {url: 'https://api.mistwarp.org/v1/extensions/clock'};
+    const draft = {url: 'https://api.mistwarp.org/v1/me/extensions/clock/submissions/private'};
+    context.caches.keys.mockResolvedValue(['mistwarp-runtime-v2']);
+    cache.keys.mockResolvedValue([owner, draft, {url: 'https://mistwarp.org/'},
+        {url: 'https://api.mistwarp.org/v1/projects/x/editor'}]);
+    const waitUntil = jest.fn();
+    handlers.activate({waitUntil});
+    await waitUntil.mock.calls[0][0];
+    expect(context.caches.delete).not.toHaveBeenCalled();
+    expect(cache.delete.mock.calls).toEqual([[owner], [draft]]);
+});
+
+test('a signed-in editor can still open cached projects offline', async () => {
+    const {handlers, cache, context} = setup();
+    context.fetch.mockRejectedValue(new Error('Offline'));
+    cache.match.mockResolvedValue('saved project');
+    const respondWith = jest.fn();
+    const headers = new Headers({Authorization: 'Bearer synthetic'});
+    handlers.fetch({request: {url: 'https://api.mistwarp.org/v1/projects/x/editor', method: 'GET', headers}, respondWith});
+    await expect(respondWith.mock.calls[0][0]).resolves.toBe('saved project');
 });
