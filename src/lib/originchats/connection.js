@@ -6,10 +6,7 @@ import {
     CHAT_INVITE,
     CHAT_SOCKET,
     CHAT_URL,
-    DISCORD_INVITE,
-    DMS_SIGNING_URLS,
-    DMS_SOCKET,
-    DMS_URL
+    DISCORD_INVITE
 } from './links.js';
 import {local} from '../../modules/storage';
 const CLIENT_NAME = 'mistwarp';
@@ -1196,20 +1193,6 @@ const getChatConnection = () => {
     return shared;
 };
 
-let sharedDirect = null;
-const getDirectConnection = () => {
-    if (!sharedDirect) {
-        sharedDirect = new ChatConnection({
-            id: 'dms',
-            socketUrl: DMS_SOCKET,
-            serverUrl: DMS_URL,
-            signingUrls: DMS_SIGNING_URLS,
-            direct: true
-        });
-    }
-    return sharedDirect;
-};
-
 export {
     CHAT_INVITE,
     CHAT_URL,
@@ -1230,7 +1213,6 @@ export {
     findUser,
     formatUsername,
     getChatConnection,
-    getDirectConnection,
     hasCapability,
     initialState,
     isBridgedAccount,

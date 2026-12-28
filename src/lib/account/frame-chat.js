@@ -1,6 +1,6 @@
-import {CHAT_URL, DMS_SIGNING_URLS} from '../originchats/links.js';
+import {CHAT_URL} from '../originchats/links.js';
 
-const CHAT_SERVERS = [CHAT_URL, ...DMS_SIGNING_URLS];
+const CHAT_SERVERS = [CHAT_URL];
 const KEY_NONCE = /^[A-Za-z0-9_-]{32}$/;
 const MAX_CONTENT = 20000;
 const MAX_ATTACHMENTS = 20;

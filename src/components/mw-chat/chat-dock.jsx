@@ -6,7 +6,8 @@ import {connect} from 'react-redux';
 import {defineMessages, injectIntl, intlShape} from 'react-intl';
 
 import WindowManager from '../../addons/window-system/window-manager';
-import {CHAT_URL, fetchServerInfo, getChatConnection, getDirectConnection} from '../../lib/originchats/connection.js';
+import {CHAT_URL, fetchServerInfo, getChatConnection} from '../../lib/originchats/connection.js';
+import * as identity from '../../lib/rotur/identity.js';
 import {cleanHost} from '../../lib/originchats/embeds.js';
 import {captureScript, renderScriptSvg} from '../../lib/originchats/script-image.js';
 import {chatDragActive, startLiveDrag} from '../../lib/originchats/script-drag.js';
@@ -28,7 +29,6 @@ import {ChatActions} from './chat-actions.js';
 import IsolatedPanel from '../gui/isolated-panel.jsx';
 import {laterComponent} from '../../lib/lazy-with-retry.js';
 import styles from './chat-pane.css';
-import {local} from '../../modules/storage';
 
 const ChatPane = laterComponent(() => import('./chat-pane.jsx'));
 
@@ -60,9 +60,6 @@ const useStore = (subscribe, read) => {
 const connection = getChatConnection();
 const subscribeConnection = listener => connection.subscribe(listener);
 const readConnection = () => connection.getState();
-const direct = getDirectConnection();
-const subscribeDirect = listener => direct.subscribe(listener);
-const readDirect = () => direct.getState();
 
 const useViewportWidth = () => {
     const [width, setWidth] = useState(() => window.innerWidth);
@@ -199,14 +196,7 @@ DockedChat.propTypes = {
     width: PropTypes.number.isRequired
 };
 
-const DMS_USED_KEY = 'mw:chat-dms';
 const HOME_SERVER = cleanHost(CHAT_URL);
-
-const readDmsUsed = () => local.readString(DMS_USED_KEY) === '1';
-
-const rememberDms = () => {
-    local.writeString(DMS_USED_KEY, '1');
-};
 
 const readInviteParam = () => {
     try {
@@ -225,30 +215,26 @@ const pointInside = (element, point) => {
 
 const ChatDock = ({intl, isRtl, onOpenLogin, username, vm, workspaceMetrics}) => {
     const ui = useStore(subscribeChatUi, getChatUi);
+    const account = useStore(identity.subscribe, identity.getState);
+    const currentUser = account.status === 'ready' && account.user && !account.user.isStudent ? account.user : null;
     const serverState = useStore(subscribeConnection, readConnection);
-    const directState = useStore(subscribeDirect, readDirect);
     const viewport = useViewportWidth();
     const [info, setInfo] = useState(null);
     const [inviteCode, setInviteCode] = useState(readInviteParam);
     const [blockDrag, setBlockDrag] = useState(false);
-    const [dmsUsed, setDmsUsed] = useState(readDmsUsed);
+    const [peer, setPeer] = useState('');
     const paneRef = useRef(null);
-    const pendingDirect = useRef(null);
     const metricsRef = useRef(workspaceMetrics);
     metricsRef.current = workspaceMetrics;
     const space = ui.space;
 
     useEffect(() => {
         connection.setViewing(ui.open && space === 'server');
-        direct.setViewing(ui.open && space === 'dms');
     }, [ui.open, space]);
 
     useEffect(() => {
-        if (space === 'dms' && !dmsUsed) {
-            rememberDms();
-            setDmsUsed(true);
-        }
-    }, [space, dmsUsed]);
+        setPeer('');
+    }, [username, ui.open]);
 
     useEffect(() => {
         if (!ui.open || !username || info) return;
@@ -266,7 +252,6 @@ const ChatDock = ({intl, isRtl, onOpenLogin, username, vm, workspaceMetrics}) =>
             if (connection.getState().status !== 'idle' || connection.getState().membership !== 'unknown') {
                 connection.disconnect({keepMembership: false});
             }
-            if (direct.getState().status !== 'idle') direct.disconnect({keepMembership: false});
             return;
         }
         if (!ui.open || serverState.status !== 'idle') return;
@@ -275,28 +260,16 @@ const ChatDock = ({intl, isRtl, onOpenLogin, username, vm, workspaceMetrics}) =>
     }, [ui.open, username, serverState.status, serverState.membership]);
 
     useEffect(() => {
-        if (!username || !ui.open || directState.status !== 'idle') return;
-        if (space === 'dms' || dmsUsed) direct.connect();
-    }, [ui.open, username, directState.status, space, dmsUsed]);
-
-    useEffect(() => {
-        [connection, direct].forEach(item => {
-            const me = item.getState().me;
-            if (me && username && me.username.toLowerCase() !== username.toLowerCase()) {
-                item.disconnect({keepMembership: false});
-            }
-        });
-    }, [serverState.me, directState.me, username]);
-
-    useEffect(() => {
-        if (directState.status !== 'ready' || !pendingDirect.current) return;
-        direct.openDirect(pendingDirect.current);
-        pendingDirect.current = null;
-    }, [directState.status]);
+        const me = serverState.me;
+        if (me && username && me.username.toLowerCase() !== username.toLowerCase()) {
+            connection.disconnect({keepMembership: false});
+        }
+    }, [serverState.me, username]);
 
     const chattingIn = useCallback(() => {
         const current = getChatUi();
-        const state = current.space === 'dms' ? direct.getState() : connection.getState();
+        if (current.space === 'dms') return false;
+        const state = connection.getState();
         return current.open && state.status === 'ready' && Boolean(state.active);
     }, []);
 
@@ -376,8 +349,7 @@ const ChatDock = ({intl, isRtl, onOpenLogin, username, vm, workspaceMetrics}) =>
 
     const openDirect = useCallback(name => {
         setChatSpace('dms');
-        if (direct.getState().status === 'ready') direct.openDirect(name);
-        else pendingDirect.current = name;
+        setPeer(name);
     }, []);
 
     const addScript = useCallback(async payload => {
@@ -422,21 +394,25 @@ const ChatDock = ({intl, isRtl, onOpenLogin, username, vm, workspaceMetrics}) =>
                 <ChatPane
                     blockDrag={blockDrag}
                     canDock={viewport >= DOCK_MIN_VIEWPORT}
-                    direct={{connection: direct, state: directState}}
+                    accountId={currentUser && currentUser.id ? String(currentUser.id) : ''}
+                    peer={peer}
                     floating={floating}
                     info={info}
                     inviteCode={inviteCode}
                     paneRef={paneRef}
                     server={{connection, state: serverState}}
                     space={space}
-                    username={username}
+                    username={space === 'dms' ? (currentUser?.username || '') : (username || '')}
                     onClose={closeChat}
                     onDirect={openDirect}
                     onJoinServer={joinServer}
                     onLeave={leave}
                     onRetryServer={retryServer}
                     onSignIn={onOpenLogin}
-                    onSpace={setChatSpace}
+                    onSpace={next => {
+                        setPeer('');
+                        setChatSpace(next);
+                    }}
                     onToggleMode={() => setChatMode(floating ? 'docked' : 'floating')}
                 />
             </IsolatedPanel>
