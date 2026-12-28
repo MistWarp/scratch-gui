@@ -1,26 +1,20 @@
 import StartAudioContext from '@turbowarp/startaudiocontext';
-import {isInternetExplorer} from '../utils/browser';
 import log from '../utils/log';
 
 let AUDIO_CONTEXT;
 
-if (!isInternetExplorer) {
-    /**
-     * AudioContext can be initialized only when user interaction event happens
-     */
-    const events = ['mousedown', 'touchstart'];
-    const initAudioContext = () => {
-        events.forEach(event => document.removeEventListener(event, initAudioContext));
+const events = ['mousedown', 'touchstart'];
+const initAudioContext = () => {
+    events.forEach(event => document.removeEventListener(event, initAudioContext));
 
-        try {
-            AUDIO_CONTEXT = new (window.AudioContext || window.webkitAudioContext)();
-            StartAudioContext(AUDIO_CONTEXT);
-        } catch (e) {
-            log.error('could not create shared audio context; sound-related features will not be available', e);
-        }
-    };
-    events.forEach(event => document.addEventListener(event, initAudioContext));
-}
+    try {
+        AUDIO_CONTEXT = new (window.AudioContext || window.webkitAudioContext)();
+        StartAudioContext(AUDIO_CONTEXT);
+    } catch (e) {
+        log.error('could not create shared audio context; sound-related features will not be available', e);
+    }
+};
+events.forEach(event => document.addEventListener(event, initAudioContext));
 
 /**
  * Wrap browser AudioContext because we shouldn't create more than one

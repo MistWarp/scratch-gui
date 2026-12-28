@@ -12,7 +12,8 @@ jest.mock('../../src/lib/rotur/client.js', () => {
     };
     return {
         ensureScopes: jest.fn(() => Promise.resolve(true)),
-        getRotur: () => ({loggedIn: true, friends}),
+        isLoggedIn: () => true,
+        loadRotur: () => Promise.resolve({loggedIn: true, friends}),
         friends
     };
 });

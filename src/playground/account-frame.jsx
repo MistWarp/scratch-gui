@@ -18,7 +18,7 @@ import {
 import {createProjectRotur} from '../lib/account/frame-project-rotur.js';
 import {createEditorData} from '../lib/account/frame-editor-data.js';
 import {analyticsChoice, setAnalyticsEnabled} from '../community/analytics.js';
-import {importWithRetry} from '../lib/lazy-with-retry.js';
+import {importWithRetry} from '../lib/import-with-retry.js';
 import {local} from '../modules/storage';
 
 const VIEW_FAILED = 'This request could not load. Close this window and try again.';

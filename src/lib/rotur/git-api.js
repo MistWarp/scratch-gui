@@ -1,6 +1,6 @@
-import Bowser from 'bowser';
 import {createDeviceSignIn} from '../../modules/device-sign-in';
 import {local} from '../../modules/storage';
+import {browserName, systemName} from '../utils/browser.js';
 
 const GIT_HOST = 'https://git.rotur.dev';
 
@@ -27,9 +27,8 @@ const NOT_CONNECTED = 'Connect Rotur Git first, under Connections in Project his
 const DISCONNECTED = 'Rotur Git ended this connection. Connect it again under Connections in Project history.';
 
 const signedInBrowser = () => {
-    const {browser, os} = Bowser.parse(navigator.userAgent);
-    const system = os.name || 'unknown system';
-    return `${browser.name || 'a browser'} (${system})`;
+    const system = systemName(navigator.userAgent) || 'unknown system';
+    return `${browserName(navigator.userAgent) || 'a browser'} (${system})`;
 };
 
 const ownerOf = roturUsername => (roturUsername || '').toLowerCase();

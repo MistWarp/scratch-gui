@@ -1,4 +1,4 @@
-import {Rotur} from 'rotur-sdk';
+import {importWithRetry} from '../import-with-retry.js';
 import {avatarUrl} from '../../modules/rotur-profile';
 import {loadSession} from '../community/api.js';
 import {fetchCommunityNotifications, markCommunityNotificationsRead} from '../community/notifications.js';
@@ -55,8 +55,10 @@ const ACTIVITY_ID = 'MistWarp';
 const APP_URL = 'https://mistwarp.org';
 const APP_IMAGE = 'https://raw.githubusercontent.com/MistWarp/desktop/master/art/icon.png';
 
-/** @type {Rotur|null} */
 let client = null;
+let clientLoading = null;
+const pendingSubscriptions = new Set();
+let activeToken = null;
 const notificationListeners = new Set();
 const notificationRemovalListeners = new Set();
 const visibleNotificationIds = new Set();
@@ -65,12 +67,12 @@ const followingFeedFetches = new Map();
 let notificationSocketListener = null;
 let notificationRemovalSocketListener = null;
 
-const getClient = () => {
-    if (!client) {
-        client = new Rotur();
-    }
-    return client;
-};
+const getCurrentToken = () => (client ? client.token : activeToken);
+const isLoggedIn = () => (
+    isSplitEditor() ?
+        Boolean(accountBridge.getIdentity().user) :
+        Boolean(client ? client.loggedIn : activeToken)
+);
 
 // A token from the old Rotur sign-in, kept until its owner reconnects with
 // Sign in with Rotur so nobody is signed out without warning.
@@ -87,14 +89,59 @@ const loadLegacyToken = () => {
 // its own sign-in, it keeps Rotur's older one, asking for the same permissions.
 const webOrigin = typeof location !== 'undefined' && /^https?:$/.test(location.protocol);
 
+/**
+ * A stable key for whoever is signed in, readable before the session is
+ * restored: their Rotur ID, or the old sign-in's token.
+ * @returns {string} The key, or '' when signed out.
+ */
+const accountKey = () => {
+    if (isSplitEditor()) {
+        const user = accountBridge.getIdentity().user;
+        return (user && (user.id || user.username)) || '';
+    }
+    const session = oauth.readSession();
+    return (session && session.subject) || loadLegacyToken() || '';
+};
+
+const storedToken = () => oauth.readSession()?.accessToken || loadLegacyToken();
+
+const loadClient = () => {
+    if (client) return Promise.resolve(client);
+    if (!clientLoading) {
+        clientLoading = importWithRetry(() => import('rotur-sdk')).then(({Rotur}) => {
+            const instance = new Rotur();
+            if (activeToken && activeToken !== storedToken()) {
+                activeToken = null;
+            }
+            if (activeToken) {
+                instance.setToken(activeToken);
+                if (instance.socket) instance.socket.token = activeToken;
+            }
+            client = instance;
+            for (const attach of pendingSubscriptions) attach();
+            pendingSubscriptions.clear();
+            return instance;
+        })
+            .finally(() => {
+                clientLoading = null;
+            });
+    }
+    const owner = accountKey();
+    return clientLoading.then(instance => {
+        if (owner !== accountKey() && instance.loggedIn) throw new Error('The signed-in account changed');
+        return instance;
+    });
+};
+
 const legacyLogin = async scopes => {
-    const rotur = getClient();
+    const rotur = await loadClient();
     await rotur.login({
         system: 'mistwarp',
         mode: 'popup',
         timeout: 120000,
         requires: scopes.filter(scope => scope.includes(':'))
     });
+    activeToken = rotur.token;
     try {
         sharedCredentials.setItem(ROTUR_TOKEN_KEY, rotur.token);
     } catch (_) {
@@ -112,31 +159,19 @@ const dropLegacyToken = () => {
 };
 
 const useToken = token => {
-    const rotur = getClient();
-    rotur.setToken(token);
+    activeToken = token;
+    if (!client) return;
+    client.setToken(token);
     // The socket reconnects with the token it was opened with, and a refresh
     // revokes that one.
-    if (rotur.socket) rotur.socket.token = token;
+    if (client.socket) client.socket.token = token;
 };
 
 // Keep the client on the newest token when any tab refreshes it.
 oauth.onSessionChange(session => {
     if (session) useToken(session.accessToken);
+    else if (!client) activeToken = null;
 });
-
-/**
- * A stable key for whoever is signed in, readable before the session is
- * restored: their Rotur ID, or the old sign-in's token.
- * @returns {string} The key, or '' when signed out.
- */
-const accountKey = () => {
-    if (isSplitEditor()) {
-        const user = accountBridge.getIdentity().user;
-        return (user && (user.id || user.username)) || '';
-    }
-    const session = oauth.readSession();
-    return (session && session.subject) || loadLegacyToken() || '';
-};
 
 /**
  * Whether the person is still on the old sign-in, so should be offered to
@@ -175,7 +210,17 @@ const normalizeUser = data => {
 };
 
 const fetchCurrentUser = async () => {
-    const rotur = getClient();
+    if (!isLoggedIn()) {
+        return null;
+    }
+    let rotur;
+    try {
+        rotur = await loadClient();
+    } catch (_) {
+        const error = new Error('Could not reach Rotur');
+        error.transient = true;
+        throw error;
+    }
     if (!rotur.loggedIn) {
         return null;
     }
@@ -205,11 +250,14 @@ const fetchCurrentUser = async () => {
 
 /** Whether the current token may publish status/activity over the status socket. */
 const presenceSupported = async () => {
-    const rotur = getClient();
-    if (!rotur.loggedIn) {
+    if (!isLoggedIn()) {
         return false;
     }
     try {
+        const rotur = await loadClient();
+        if (!rotur.loggedIn) {
+            return false;
+        }
         const abilities = await rotur.me.abilities();
         if (!abilities || abilities.error || abilities.token_type === 'main') {
             return true;
@@ -267,8 +315,15 @@ const restoreSession = async () => {
         return cached;
     }
     const user = await fetchCurrentUser();
+    if (token !== storedToken()) {
+        if (!storedToken()) return null;
+        const error = new Error('The signed-in account changed');
+        error.transient = true;
+        throw error;
+    }
     if (!user) {
-        getClient().logout();
+        activeToken = null;
+        if (client) client.logout();
         oauth.signOut();
         dropLegacyToken();
         return null;
@@ -309,15 +364,14 @@ const clearActivity = () => {
         accountBridge.call('activity', {action: 'clear'}).catch(() => null);
         return;
     }
-    const rotur = getClient();
-    if (!rotur.loggedIn || !rotur.socket) {
+    if (!client || !client.loggedIn || !client.socket) {
         return;
     }
     try {
-        if (typeof rotur.socket.removeActivity === 'function') {
-            rotur.socket.removeActivity(ACTIVITY_ID);
-        } else if (typeof rotur.socket.clearActivity === 'function') {
-            rotur.socket.clearActivity(ACTIVITY_ID);
+        if (typeof client.socket.removeActivity === 'function') {
+            client.socket.removeActivity(ACTIVITY_ID);
+        } else if (typeof client.socket.clearActivity === 'function') {
+            client.socket.clearActivity(ACTIVITY_ID);
         }
     } catch (_) {
         // ignore
@@ -326,31 +380,39 @@ const clearActivity = () => {
 
 const logout = () => {
     clearActivity();
-    const rotur = getClient();
+    activeToken = null;
     if (notificationSocketListener) {
-        if (rotur.socket && typeof rotur.socket.off === 'function') {
-            rotur.socket.off('notification', notificationSocketListener);
+        if (client && client.socket && typeof client.socket.off === 'function') {
+            client.socket.off('notification', notificationSocketListener);
+            client.socket.off('notification_removed', notificationRemovalSocketListener);
         }
         notificationSocketListener = null;
+        notificationRemovalSocketListener = null;
     }
+    pendingSubscriptions.clear();
     notificationListeners.clear();
+    notificationRemovalListeners.clear();
     visibleNotificationIds.clear();
     notificationFetches.clear();
-    rotur.logout();
+    followingFeedFetches.clear();
+    if (client) client.logout();
     oauth.signOut();
     dropLegacyToken();
     writeRestoreCache(null);
 };
 
 const ensureSocket = async () => {
-    const rotur = getClient();
-    if (!rotur.loggedIn) {
+    if (!isLoggedIn()) {
         return false;
     }
-    if (rotur.socket && rotur.socket.connected) {
-        return true;
-    }
     try {
+        const rotur = await loadClient();
+        if (!rotur.loggedIn || !rotur.socket) {
+            return false;
+        }
+        if (rotur.socket.connected) {
+            return true;
+        }
         await rotur.connectSocket();
         return Boolean(rotur.socket && rotur.socket.connected);
     } catch (error) {
@@ -468,18 +530,18 @@ const detachNotificationSocketListener = () => {
     if (!notificationSocketListener) {
         return;
     }
-    const rotur = getClient();
-    if (rotur.socket && typeof rotur.socket.off === 'function') {
-        rotur.socket.off('notification', notificationSocketListener);
-        rotur.socket.off('notification_removed', notificationRemovalSocketListener);
+    if (client && client.socket && typeof client.socket.off === 'function') {
+        client.socket.off('notification', notificationSocketListener);
+        client.socket.off('notification_removed', notificationRemovalSocketListener);
     }
     notificationSocketListener = null;
     notificationRemovalSocketListener = null;
 };
 
 const ensureNotificationSocketListener = () => {
-    const rotur = getClient();
+    const rotur = client;
     if (
+        !rotur ||
         !rotur.loggedIn ||
         !rotur.socket ||
         (!notificationListeners.size && !notificationRemovalListeners.size) ||
@@ -496,17 +558,28 @@ const ensureNotificationSocketListener = () => {
     rotur.socket.on('notification_removed', notificationRemovalSocketListener);
 };
 
+const whenSocketReady = attach => {
+    const connect = () => {
+        ensureSocket()
+            .then(attach)
+            .catch(() => {});
+    };
+    if (client) connect();
+    else if (isLoggedIn()) {
+        pendingSubscriptions.add(connect);
+        loadClient().catch(() => {});
+    }
+    return () => pendingSubscriptions.delete(connect);
+};
+
 const subscribeNotifications = listener => {
     if (typeof listener !== 'function' || isSplitEditor()) {
         return () => {};
     }
     notificationListeners.add(listener);
-    if (getClient().loggedIn) {
-        ensureSocket()
-            .then(ensureNotificationSocketListener)
-            .catch(() => {});
-    }
+    const cancel = whenSocketReady(ensureNotificationSocketListener);
     return () => {
+        cancel();
         notificationListeners.delete(listener);
         if (!notificationListeners.size && !notificationRemovalListeners.size) {
             detachNotificationSocketListener();
@@ -519,12 +592,9 @@ const subscribeNotificationRemovals = listener => {
         return () => {};
     }
     notificationRemovalListeners.add(listener);
-    if (getClient().loggedIn) {
-        ensureSocket()
-            .then(ensureNotificationSocketListener)
-            .catch(() => {});
-    }
+    const cancel = whenSocketReady(ensureNotificationSocketListener);
     return () => {
+        cancel();
         notificationRemovalListeners.delete(listener);
         if (!notificationListeners.size && !notificationRemovalListeners.size) {
             detachNotificationSocketListener();
@@ -537,9 +607,9 @@ const subscribeTier = listener => {
     let off = null;
     let cancelled = false;
     const read = value => (value && typeof value === 'object' ? String(value.tier || 'Free') : 'Free');
-    ensureSocket().then(connected => {
-        if (!connected || cancelled) return;
-        const socket = getClient().socket;
+    const cancel = whenSocketReady(connected => {
+        if (!connected || cancelled || !client || !client.socket) return;
+        const socket = client.socket;
         listener(read(socket.getKey('sys.subscription')));
         off = socket.onKeyChange((key, value) => {
             if (key === 'sys.subscription') listener(read(value));
@@ -547,6 +617,7 @@ const subscribeTier = listener => {
     });
     return () => {
         cancelled = true;
+        cancel();
         if (off) off();
     };
 };
@@ -574,8 +645,7 @@ const syncActivity = async (projectTitleOrCtx, extra = {}) => {
         }).catch(() => null);
         return;
     }
-    const rotur = getClient();
-    if (!rotur.loggedIn) {
+    if (!isLoggedIn()) {
         return;
     }
 
@@ -585,10 +655,11 @@ const syncActivity = async (projectTitleOrCtx, extra = {}) => {
         return;
     }
 
-    if (!rotur.socket) {
+    if (!(await ensureSocket())) {
         return;
     }
-    if (!(await ensureSocket())) {
+    const rotur = client;
+    if (!rotur || !rotur.socket) {
         return;
     }
 
@@ -637,16 +708,14 @@ const syncActivity = async (projectTitleOrCtx, extra = {}) => {
     }
 };
 
-const isLoggedIn = () => (isSplitEditor() ? Boolean(accountBridge.getIdentity().user) : getClient().loggedIn);
-const getRotur = () => getClient();
+const loadRotur = () => loadClient();
 
 // Read the shared inbox and MistWarp's local fallback using the current account.
 const fetchNotifications = afterDays => {
-    const rotur = getClient();
     if (!isLoggedIn()) {
         return Promise.resolve([]);
     }
-    const key = `${getClient().token || ''}:${loadSession() || ''}:${afterDays}`;
+    const key = `${getCurrentToken() || ''}:${loadSession() || ''}:${afterDays}`;
     if (notificationFetches.has(key)) {
         return notificationFetches.get(key);
     }
@@ -664,9 +733,13 @@ const fetchNotifications = afterDays => {
         }
         let remote = [];
         try {
-            const list = isSplitEditor() ?
-                await accountBridge.call('rotur', {method: 'notifications.list', args: [afterDays]}) :
-                await rotur.notifications.list(afterDays);
+            let list;
+            if (isSplitEditor()) {
+                list = await accountBridge.call('rotur', {method: 'notifications.list', args: [afterDays]});
+            } else {
+                const rotur = client || await loadClient();
+                list = rotur.loggedIn ? await rotur.notifications.list(afterDays) : [];
+            }
             remote = Array.isArray(list) ? list : [];
         } catch (error) {
             if (!localLoaded) throw error;
@@ -697,16 +770,16 @@ const fetchNotifications = afterDays => {
 // Rotur's following feed is already assembled server-side. Keep concurrent
 // consumers on the home and notifications pages on one request.
 const fetchFollowingFeed = (limit = 100) => {
-    const rotur = getClient();
-    if (!rotur.loggedIn) {
+    if (!isLoggedIn()) {
         return Promise.resolve([]);
     }
     const safeLimit = Math.max(1, Math.min(100, Number(limit) || 100));
-    const key = String(safeLimit);
+    const key = `${accountKey()}:${safeLimit}`;
     if (followingFeedFetches.has(key)) {
         return followingFeedFetches.get(key);
     }
-    const request = Promise.resolve(rotur.posts.followingFeed(safeLimit))
+    const request = loadClient()
+        .then(rotur => (rotur.loggedIn ? rotur.posts.followingFeed(safeLimit) : []))
         .then(list => (Array.isArray(list) ? list : []));
     followingFeedFetches.set(key, request);
     request.then(
@@ -717,11 +790,14 @@ const fetchFollowingFeed = (limit = 100) => {
 };
 
 const markNotificationsRead = async () => {
-    const rotur = getClient();
-    if (!rotur.loggedIn) {
+    if (!isLoggedIn()) {
         return false;
     }
     try {
+        const rotur = await loadClient();
+        if (!rotur.loggedIn) {
+            return false;
+        }
         const results = await Promise.allSettled([
             rotur.notifications.markRead(),
             loadSession() ? markCommunityNotificationsRead() : Promise.resolve()
@@ -752,10 +828,12 @@ const ensureScopes = async (scopes, {prompt = false} = {}) => {
         await login(session.scopes.filter(scope => scope !== 'profile').concat(wanted), false);
         return hasScopes(wanted);
     }
-    if (!loadLegacyToken()) return false;
-    // A token from the old sign-in says what it may do.
-    const abilities = await getClient().me.abilities()
-        .catch(() => null);
+    const owner = loadLegacyToken();
+    if (!owner) return false;
+    const rotur = await loadClient();
+    if (owner !== accountKey() || !rotur.loggedIn) return false;
+    const abilities = await rotur.me.abilities().catch(() => null);
+    if (owner !== accountKey()) return false;
     const granted = (abilities && abilities.permissions) || [];
     if (!abilities || abilities.token_type === 'main' || granted.includes('full') ||
         wanted.every(scope => hasScope(granted, scope))) {
@@ -785,7 +863,8 @@ export {
     clearActivity,
     isLoggedIn,
     presenceSupported,
-    getRotur,
+    getCurrentToken,
+    loadRotur,
     fetchCurrentUser,
     ensureScopes,
     getAccessToken,

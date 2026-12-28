@@ -16,9 +16,9 @@ import {lockedGuest, onFrameClosed} from '../lib/locked-editor.js';
 import {GAME_METHODS} from '../modules/locked-editor';
 import {hasRotur} from '../lib/rotur/availability.js';
 import IsolatedPanel from '../components/gui/isolated-panel.jsx';
-import {laterComponent} from '../lib/lazy-with-retry.js';
+import {retryableLazy} from '../lib/lazy-with-retry.js';
 
-const GameMarketplaceModal = laterComponent(() => import('../community/components/GameMarketplaceModal.jsx'));
+const GameMarketplaceModal = retryableLazy(() => import('../community/components/GameMarketplaceModal.jsx'));
 
 class MistWarpGameHost extends React.Component {
     constructor (props) {

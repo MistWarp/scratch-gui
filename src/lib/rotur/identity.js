@@ -5,7 +5,7 @@ import {
     accountKey,
     getAccessToken,
     getAvatarUrl,
-    getRotur,
+    getCurrentToken,
     needsReconnect,
     onSessionChange
 } from './client.js';
@@ -498,7 +498,7 @@ const logout = () => {
 };
 
 const getMistSession = () => loadSession();
-const getRoturToken = () => (isSplitEditor() ? null : getRotur().token);
+const getRoturToken = () => (isSplitEditor() ? null : getCurrentToken());
 
 const getMistWarpAuthor = async () => {
     const user = state.user || await restore();

@@ -1,5 +1,5 @@
 import {CHAT_URL} from '../lib/originchats/links.js';
-import {getRotur} from '../lib/rotur/client.js';
+import {loadRotur} from '../lib/rotur/client.js';
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const ATTACHMENT_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'video/mp4', 'video/webm'];
@@ -14,7 +14,7 @@ const uploadPostAttachment = async (file, onProgress = () => {}) => {
     if (!ATTACHMENT_TYPES.includes(file.type)) throw new Error('Choose a PNG, JPEG, GIF, MP4, or WEBM file.');
     if (file.size > MAX_UPLOAD_BYTES) throw new Error('Attachments must be 10 MB or smaller.');
     const key = randomKey();
-    const result = await getRotur().validators.generate(key);
+    const result = await (await loadRotur()).validators.generate(key);
     if (!result || !result.validator) throw new Error('Could not authorize the upload.');
     const query = new URLSearchParams({validator: result.validator, validator_key: key});
     const data = new FormData();

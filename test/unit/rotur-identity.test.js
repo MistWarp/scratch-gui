@@ -3,7 +3,7 @@ jest.mock('../../src/lib/rotur/client.js', () => ({
     restoreSession: jest.fn(),
     login: jest.fn(() => Promise.resolve({username: 'new-user'})),
     logout: jest.fn(),
-    getRotur: () => ({token: 'new-rotur-token'}),
+    getCurrentToken: () => 'new-rotur-token',
     getAccessToken: () => Promise.resolve('new-rotur-token'),
     needsReconnect: () => false,
     accountKey: () => mockSession.account,

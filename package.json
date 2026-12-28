@@ -1,6 +1,6 @@
 {
   "name": "scratch-gui",
-  "version": "3.92.2",
+  "version": "3.92.3",
   "private": true,
   "description": "MistWarp editor, player, and community site",
   "author": "MistWarp contributors",
@@ -80,7 +80,6 @@
     "@turbowarp/scratch-svg-renderer": "^1.0.0-202312242305-12c360b",
     "@turbowarp/startaudiocontext": "^1.0.0",
     "balance-text": "3.3.1",
-    "bowser": "^2.12.1",
     "classnames": "2.2.6",
     "codemirror": "^6.0.2",
     "computed-style-to-inline-style": "3.0.0",

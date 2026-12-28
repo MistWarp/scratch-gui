@@ -1,4 +1,4 @@
-import {ensureScopes, getRotur} from '../../src/lib/rotur/client.js';
+import {ensureScopes, isLoggedIn, loadRotur} from '../../src/lib/rotur/client.js';
 import {
     claimDailyCredits,
     getDailyWait,
@@ -8,7 +8,8 @@ import {
 
 jest.mock('../../src/lib/rotur/client.js', () => ({
     ensureScopes: jest.fn(),
-    getRotur: jest.fn()
+    isLoggedIn: jest.fn(),
+    loadRotur: jest.fn()
 }));
 
 const apiError = (status, data) => Object.assign(new Error(data.error || 'error'), {status, data});
@@ -19,7 +20,8 @@ describe('Rotur wallet', () => {
     beforeEach(() => {
         jest.clearAllMocks();
         me = {get: jest.fn(), claimDaily: jest.fn(), claimTime: jest.fn()};
-        getRotur.mockReturnValue({loggedIn: true, me});
+        isLoggedIn.mockReturnValue(true);
+        loadRotur.mockResolvedValue({loggedIn: true, me});
         ensureScopes.mockResolvedValue(true);
     });
 

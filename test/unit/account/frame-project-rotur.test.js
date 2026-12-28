@@ -1,6 +1,7 @@
 jest.mock('../../../src/lib/rotur/client.js', () => ({
     ensureScopes: jest.fn(async () => true),
-    getRotur: jest.fn(() => ({loggedIn: true}))
+    isLoggedIn: jest.fn(() => true),
+    loadRotur: jest.fn(async () => ({loggedIn: true}))
 }));
 
 const {createProjectRotur} = require('../../../src/lib/account/frame-project-rotur.js');

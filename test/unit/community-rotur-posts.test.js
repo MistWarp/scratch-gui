@@ -10,7 +10,8 @@ jest.mock('../../src/lib/rotur/client.js', () => {
     const vote = jest.fn(() => Promise.resolve({poll: {total: 1}}));
     return {
         ensureScopes: jest.fn(() => Promise.resolve(true)),
-        getRotur: () => ({loggedIn: true, posts: {create, vote}}),
+        isLoggedIn: () => true,
+        loadRotur: () => Promise.resolve({loggedIn: true, posts: {create, vote}}),
         create,
         vote
     };
