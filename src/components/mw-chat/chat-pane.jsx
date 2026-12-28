@@ -5,6 +5,7 @@ import {defineMessages, intlShape} from 'react-intl';
 import {ExternalLink, LogOut, X, PanelRight, PictureInPicture2, Blocks} from 'lucide-react';
 import {closeChat, getChatUi, setChatSpace, setChatUnread, subscribeChatUi} from '../../lib/originchats/chat-ui.js';
 import {readScriptFile, receiveScript, SCRIPT_MIME} from '../../lib/originchats/script-image.js';
+import {ACCOUNT_ORIGIN} from '../../lib/account/origins.js';
 import {ORIGINCHATS_WEB, DISCORD_INVITE} from '../../lib/originchats/links.js';
 import styles from './chat-pane.css';
 
@@ -64,6 +65,11 @@ const messages = defineMessages({
         description: 'Fallback when embedded chat is unavailable',
         id: 'mw.chat.inboxUnavailable'
     },
+    retry: {
+        defaultMessage: 'Chat unavailable. Try again',
+        description: 'Retry opening the chat dock after a connection problem',
+        id: 'mw.chat.retryWindow'
+    },
     open: {
         defaultMessage: 'Open originChats',
         description: 'Open the chat in a separate tab',
@@ -91,18 +97,19 @@ const ChatWindow = ({accountId, intl, invite, username, composer, dragging, onAd
                 metadata: 'mistwarp-script',
                 accent: dark ? '#ff926c' : '#6942bd',
                 id: accountId,
+                retry: intl.formatMessage(messages.retry),
                 username,
                 space: getChatUi().space,
                 visible: getChatUi().open,
                 invite,
                 dark
-            }, ORIGINCHATS_WEB);
+            }, ACCOUNT_ORIGIN);
         };
         let retry;
         let active = true;
         let revision = 0;
         const receive = event => {
-            if (event.origin !== ORIGINCHATS_WEB || event.source !== element.contentWindow) return;
+            if (event.origin !== ACCOUNT_ORIGIN || event.source !== element.contentWindow) return;
             const data = event.data;
             if (data?.version !== 1) return;
             if (data.type === 'originchats:chat:status') {
@@ -113,7 +120,7 @@ const ChatWindow = ({accountId, intl, invite, username, composer, dragging, onAd
                 composer.current = data.token && typeof data.token === 'string' ? file => {
                     element.contentWindow.postMessage({
                         type: 'originchats:chat:files', version: 1, files: [file], token: data.token
-                    }, ORIGINCHATS_WEB);
+                    }, ACCOUNT_ORIGIN);
                 } : null;
             }
             if (data.type === 'originchats:chat:export' && data.file instanceof File) {
@@ -157,7 +164,7 @@ const ChatWindow = ({accountId, intl, invite, username, composer, dragging, onAd
         observer.observe(document.documentElement, {attributes: true, attributeFilter: ['class', 'style']});
         window.addEventListener('message', receive);
         element.addEventListener('load', onLoad);
-        element.src = `${ORIGINCHATS_WEB}/embed/chat`;
+        element.src = `${ACCOUNT_ORIGIN}/chat-window`;
         return () => {
             clearInterval(retry);
             active = false;
@@ -169,7 +176,7 @@ const ChatWindow = ({accountId, intl, invite, username, composer, dragging, onAd
             window.removeEventListener('message', receive);
             element.removeEventListener('load', onLoad);
         };
-    }, [accountId, username, invite, composer]);
+    }, [accountId, username, invite, composer, intl]);
     return (
         <>
             {ready ? null : (

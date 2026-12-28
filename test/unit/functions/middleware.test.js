@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import {join, resolve} from 'node:path';
 
+import {onRequest as readChatMetadata} from '../../../functions/chat-meta.js';
 import {onRequest} from '../../../functions/_middleware.js';
 
 const API = 'https://api.mistwarp.org/v1';
@@ -1450,5 +1451,38 @@ describe('page navigations', () => {
         serve();
         await done;
         expect(global.fetch).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('chat metadata', () => {
+    const headers = {'sec-fetch-site': 'same-origin', 'sec-fetch-dest': 'empty', 'cookie': 'private'};
+    const read = (options = {}, target = 'https://example.org') => readChatMetadata({
+        request: new Request(`https://mistwarp.org/chat-meta?url=${encodeURIComponent(target)}`, {headers, ...options})
+    });
+
+    test('link previews only fetch from the originChats proxy without passing credentials', async () => {
+        global.fetch = jest.fn(() => Promise.resolve(new Response('card', {
+            headers: {'Content-Type': 'text/html', 'Set-Cookie': 'private', 'Access-Control-Allow-Origin': '*'}
+        })));
+        const response = await read();
+        const [url, init] = global.fetch.mock.calls[0];
+        expect(url).toBe('https://originchats.com/proxy?api=1&url=https%3A%2F%2Fexample.org');
+        expect(init.headers).toBeUndefined();
+        expect(init.credentials).toBe('omit');
+        expect(init.redirect).toBe('error');
+        expect(response.headers.get('Set-Cookie')).toBeNull();
+        expect(response.headers.get('Access-Control-Allow-Origin')).toBeNull();
+        expect(response.headers.get('Content-Disposition')).toBe('attachment');
+        expect(response.headers.get('Content-Security-Policy')).toContain('sandbox');
+        expect(await response.text()).toBe('card');
+    });
+
+    test('refuse navigation, cross-origin requests, writes and non-web addresses', async () => {
+        global.fetch = jest.fn();
+        expect((await read({headers: {...headers, 'sec-fetch-dest': 'document'}})).status).toBe(403);
+        expect((await read({headers: {...headers, 'sec-fetch-site': 'cross-site'}})).status).toBe(403);
+        expect((await read({method: 'POST'})).status).toBe(403);
+        expect((await read({}, 'file:///example')).status).toBe(400);
+        expect(global.fetch).not.toHaveBeenCalled();
     });
 });

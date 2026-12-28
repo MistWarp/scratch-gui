@@ -2,7 +2,7 @@
 <html>
   <head>
     <meta charset="UTF-8">
-    <% if (page.name !== 'account-frame') { %><script><%- page.startupRetry %></script><% } %>
+    <% if (page.name !== 'account-frame' && page.name !== 'chat-window') { %><script><%- page.startupRetry %></script><% } %>
     <% if (page.name === 'community') { %>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="mobile-web-app-capable" content="yes">
@@ -39,7 +39,7 @@
         color: #fff;
       }
       <% } %>
-      <% if (page.name === 'addon-settings') { %>
+      <% if (page.name === 'addon-settings' || page.name === 'chat-window') { %>
       /* The addon settings page fills the window and scrolls its own list. */
       html, body, #app {
         height: 100%;
