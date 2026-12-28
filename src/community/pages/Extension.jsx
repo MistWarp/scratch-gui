@@ -147,6 +147,8 @@ const ExtensionPage = () => {
                     <>
                         {user?.isAdmin ? (
                             <ExtensionModeration
+                                key={JSON.stringify([user.username, id, extension.author, extension.status])}
+                                canEdit={!isAuthor && extension.status === 'published'}
                                 extension={extension}
                                 onDone={message => {
                                     setNotice(message);

@@ -414,7 +414,7 @@
     "src/community/components/classroom/ClassStudents.jsx:78",
     "src/community/components/classroom/ClassStudents.jsx:122",
     "src/community/components/classroom/PresentControls.jsx:72",
-    "src/community/components/extensions/ExtensionDetailsModal.jsx:50",
+    "src/community/components/extensions/ExtensionDetailsModal.jsx:60",
     "src/community/components/extensions/ExtensionReviews.jsx:46",
     "src/community/components/ui/ConfirmModal.jsx:22",
     "src/community/pages/Classroom.jsx:93",
@@ -444,7 +444,7 @@
     "src/community/components/ProjectInfoPanel.jsx:365",
     "src/community/components/classroom/AssignmentModal.jsx:129",
     "src/community/components/classroom/ClassSettings.jsx:206",
-    "src/community/components/extensions/ExtensionDetailsModal.jsx:53",
+    "src/community/components/extensions/ExtensionDetailsModal.jsx:64",
     "src/community/pages/Challenge.jsx:466",
     "src/community/pages/Classroom.jsx:228",
     "src/community/pages/ClassroomAssignment.jsx:63",
@@ -1001,7 +1001,7 @@
     "src/community/components/ProjectInfoPanel.jsx:367",
     "src/community/components/SocialPost.jsx:582",
     "src/community/components/classroom/ClassSettings.jsx:208",
-    "src/community/components/extensions/ExtensionDetailsModal.jsx:57",
+    "src/community/components/extensions/ExtensionDetailsModal.jsx:68",
     "src/community/components/extensions/ExtensionReviews.jsx:49",
     "src/community/pages/Challenge.jsx:465",
     "src/community/pages/ClassroomAssignment.jsx:65",
@@ -3787,7 +3787,7 @@
   ],
   "Source": [
     "src/community/components/ProjectFiles.jsx:327",
-    "src/community/pages/Extension.jsx:242"
+    "src/community/pages/Extension.jsx:244"
   ],
   "Loading file…": [
     "src/community/components/ProjectFiles.jsx:333"
@@ -3967,7 +3967,8 @@
   "Edit details": [
     "src/community/components/ProjectInfoPanel.jsx:371",
     "src/community/components/extensions/ExtensionOwnerMenu.jsx:70",
-    "src/community/pages/Theme.jsx:207"
+    "src/community/pages/Theme.jsx:207",
+    "src/community/pages/admin/ExtensionModeration.jsx:113"
   ],
   "Open post": [
     "src/community/components/QuotedPost.jsx:31"
@@ -4982,7 +4983,7 @@
   ],
   "Transfer ownership": [
     "src/community/components/classroom/ClassSettings.jsx:288",
-    "src/community/pages/admin/ExtensionModeration.jsx:42"
+    "src/community/pages/admin/ExtensionModeration.jsx:43"
   ],
   "The new owner must have seats for these students on their plan.": [
     "src/community/components/classroom/ClassSettings.jsx:288"
@@ -5473,10 +5474,10 @@
     "src/community/pages/Extension.jsx:126"
   ],
   "Edit {name}": [
-    "src/community/components/extensions/ExtensionDetailsModal.jsx:46"
+    "src/community/components/extensions/ExtensionDetailsModal.jsx:56"
   ],
   "Description": [
-    "src/community/components/extensions/ExtensionDetailsModal.jsx:63",
+    "src/community/components/extensions/ExtensionDetailsModal.jsx:74",
     "src/community/components/extensions/ExtensionForm.jsx:170",
     "src/community/pages/ManageSpace.jsx:648",
     "src/community/pages/ManageSpace.jsx:728",
@@ -5486,19 +5487,25 @@
     "src/community/pages/manage/DetailsTab.jsx:94"
   ],
   "Tags (optional)": [
-    "src/community/components/extensions/ExtensionDetailsModal.jsx:67",
+    "src/community/components/extensions/ExtensionDetailsModal.jsx:78",
     "src/community/components/extensions/ExtensionForm.jsx:192"
   ],
   "sound, tools": [
-    "src/community/components/extensions/ExtensionDetailsModal.jsx:68",
+    "src/community/components/extensions/ExtensionDetailsModal.jsx:79",
     "src/community/components/extensions/ExtensionForm.jsx:193"
   ],
   "Link to the source (optional)": [
-    "src/community/components/extensions/ExtensionDetailsModal.jsx:71",
+    "src/community/components/extensions/ExtensionDetailsModal.jsx:82",
     "src/community/components/extensions/ExtensionForm.jsx:196"
   ],
+  "Reason for the edit": [
+    "src/community/components/extensions/ExtensionDetailsModal.jsx:87"
+  ],
+  "Your account, reason and changes will be recorded.": [
+    "src/community/components/extensions/ExtensionDetailsModal.jsx:89"
+  ],
   "The name and the code change when you publish a new version.": [
-    "src/community/components/extensions/ExtensionDetailsModal.jsx:74"
+    "src/community/components/extensions/ExtensionDetailsModal.jsx:91"
   ],
   "The file is larger than 1 MB.": [
     "src/community/components/extensions/ExtensionForm.jsx:66",
@@ -5638,7 +5645,7 @@
   "New version": [
     "src/community/components/extensions/ExtensionReviews.jsx:149",
     "src/community/components/extensions/MyExtensions.jsx:120",
-    "src/community/pages/Extension.jsx:172"
+    "src/community/pages/Extension.jsx:174"
   ],
   "Review history": [
     "src/community/components/extensions/ExtensionReviews.jsx:166"
@@ -5731,7 +5738,7 @@
   ],
   "Hidden from the store. Projects that use it keep working.": [
     "src/community/components/extensions/MyExtensions.jsx:54",
-    "src/community/pages/Extension.jsx:202"
+    "src/community/pages/Extension.jsx:204"
   ],
   "Version {version} is published.": [
     "src/community/components/extensions/MyExtensions.jsx:55"
@@ -5753,7 +5760,7 @@
   ],
   "Reviews": [
     "src/community/components/extensions/MyExtensions.jsx:111",
-    "src/community/pages/Extension.jsx:167",
+    "src/community/pages/Extension.jsx:169",
     "src/community/pages/Extensions.jsx:135",
     "src/community/pages/project/ProjectActivity.jsx:38"
   ],
@@ -7982,25 +7989,25 @@
     "src/community/pages/Status.jsx:93"
   ],
   "Voted": [
-    "src/community/pages/Extension.jsx:184"
+    "src/community/pages/Extension.jsx:186"
   ],
   "Vote": [
-    "src/community/pages/Extension.jsx:184"
+    "src/community/pages/Extension.jsx:186"
   ],
   "Use in a new project": [
-    "src/community/pages/Extension.jsx:190"
+    "src/community/pages/Extension.jsx:192"
   ],
   "This extension was removed from MistWarp. Its code is unavailable.": [
-    "src/community/pages/Extension.jsx:198"
+    "src/community/pages/Extension.jsx:200"
   ],
   "What it does": [
-    "src/community/pages/Extension.jsx:219"
+    "src/community/pages/Extension.jsx:221"
   ],
   "Extension ID {id}": [
-    "src/community/pages/Extension.jsx:236"
+    "src/community/pages/Extension.jsx:238"
   ],
   "What it can use": [
-    "src/community/pages/Extension.jsx:249"
+    "src/community/pages/Extension.jsx:251"
   ],
   "Most voted": [
     "src/community/pages/Extensions.jsx:22"
@@ -11198,75 +11205,78 @@
     "src/community/pages/admin/ExtensionManager.jsx:333"
   ],
   "Change owner of {name}": [
-    "src/community/pages/admin/ExtensionModeration.jsx:33"
-  ],
-  "The current owner is @{author}. The new owner will be able to edit the listing and submit new versions.": [
     "src/community/pages/admin/ExtensionModeration.jsx:34"
   ],
-  "New owner’s Rotur username": [
+  "The current owner is @{author}. The new owner will be able to edit the listing and submit new versions.": [
     "src/community/pages/admin/ExtensionModeration.jsx:35"
   ],
-  "Continue": [
+  "New owner’s Rotur username": [
     "src/community/pages/admin/ExtensionModeration.jsx:36"
   ],
-  "Transfer {name} to @{owner}?": [
-    "src/community/pages/admin/ExtensionModeration.jsx:40"
+  "Continue": [
+    "src/community/pages/admin/ExtensionModeration.jsx:37"
   ],
-  "@{author} will lose access to manage this extension. Published versions and project links will keep working.": [
+  "Transfer {name} to @{owner}?": [
     "src/community/pages/admin/ExtensionModeration.jsx:41"
   ],
-  "Remove {name}?": [
-    "src/community/pages/admin/ExtensionModeration.jsx:46"
+  "@{author} will lose access to manage this extension. Published versions and project links will keep working.": [
+    "src/community/pages/admin/ExtensionModeration.jsx:42"
   ],
-  "This takes the code offline, deletes the banner and makes projects using it private. The owner gets your reason.": [
+  "Remove {name}?": [
     "src/community/pages/admin/ExtensionModeration.jsx:47"
   ],
-  "Reason for removal": [
+  "This takes the code offline, deletes the banner and makes projects using it private. The owner gets your reason.": [
     "src/community/pages/admin/ExtensionModeration.jsx:48"
   ],
+  "Reason for removal": [
+    "src/community/pages/admin/ExtensionModeration.jsx:49"
+  ],
   "Remove extension": [
-    "src/community/pages/admin/ExtensionModeration.jsx:50",
-    "src/community/pages/admin/ExtensionModeration.jsx:120"
+    "src/community/pages/admin/ExtensionModeration.jsx:51",
+    "src/community/pages/admin/ExtensionModeration.jsx:127"
   ],
   "Restore {name}?": [
-    "src/community/pages/admin/ExtensionModeration.jsx:54"
-  ],
-  "This restores the previous listing status. Projects stay private and the banner is not restored.": [
     "src/community/pages/admin/ExtensionModeration.jsx:55"
   ],
+  "This restores the previous listing status. Projects stay private and the banner is not restored.": [
+    "src/community/pages/admin/ExtensionModeration.jsx:56"
+  ],
   "Restore extension": [
-    "src/community/pages/admin/ExtensionModeration.jsx:56",
-    "src/community/pages/admin/ExtensionModeration.jsx:120"
+    "src/community/pages/admin/ExtensionModeration.jsx:57",
+    "src/community/pages/admin/ExtensionModeration.jsx:127"
   ],
   "Enter a Rotur username.": [
-    "src/community/pages/admin/ExtensionModeration.jsx:63"
-  ],
-  "Choose a different owner.": [
     "src/community/pages/admin/ExtensionModeration.jsx:64"
   ],
+  "Choose a different owner.": [
+    "src/community/pages/admin/ExtensionModeration.jsx:65"
+  ],
   "Give the owner a reason for removal.": [
-    "src/community/pages/admin/ExtensionModeration.jsx:68"
+    "src/community/pages/admin/ExtensionModeration.jsx:69"
   ],
   "@{owner} now owns {name}.": [
-    "src/community/pages/admin/ExtensionModeration.jsx:78"
+    "src/community/pages/admin/ExtensionModeration.jsx:79"
   ],
   "Extension removed. {count, plural, one {# project was made private.} other {# projects were made private.}}": [
-    "src/community/pages/admin/ExtensionModeration.jsx:81"
+    "src/community/pages/admin/ExtensionModeration.jsx:82"
   ],
   "Extension restored.": [
-    "src/community/pages/admin/ExtensionModeration.jsx:84"
+    "src/community/pages/admin/ExtensionModeration.jsx:85"
   ],
   "Could not update this extension.": [
-    "src/community/pages/admin/ExtensionModeration.jsx:88"
+    "src/community/pages/admin/ExtensionModeration.jsx:89"
   ],
   "Moderate": [
-    "src/community/pages/admin/ExtensionModeration.jsx:103"
+    "src/community/pages/admin/ExtensionModeration.jsx:104"
   ],
   "Change owner": [
-    "src/community/pages/admin/ExtensionModeration.jsx:111"
+    "src/community/pages/admin/ExtensionModeration.jsx:118"
   ],
   "Moderate @{author}": [
-    "src/community/pages/admin/ExtensionModeration.jsx:115"
+    "src/community/pages/admin/ExtensionModeration.jsx:122"
+  ],
+  "Extension details updated.": [
+    "src/community/pages/admin/ExtensionModeration.jsx:139"
   ],
   "Project hidden. Its creator was told why.": [
     "src/community/pages/admin/ProjectManager.jsx:55",

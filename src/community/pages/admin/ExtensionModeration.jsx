@@ -1,16 +1,17 @@
 /* eslint-disable max-len */
 import PropTypes from 'prop-types';
 import React, {useRef, useState} from 'react';
-import {ArrowRightLeft, Eye, EyeOff, Shield, User} from 'lucide-react';
+import {ArrowRightLeft, Eye, EyeOff, Pencil, Shield, User} from 'lucide-react';
 import Dropdown from '../../../components/dropdown/dropdown.jsx';
 import api from '../../api';
 import {useCommunityIntl} from '../../i18n.jsx';
 import Button from '../../components/ui/Button.jsx';
 import {MenuLink, MenuSeparator} from '../../components/ui/Menu.jsx';
+import ExtensionDetailsModal from '../../components/extensions/ExtensionDetailsModal.jsx';
 import AdminActionDialog from './AdminActionDialog.jsx';
 import {adminUserPath} from './admin-links.js';
 
-const ExtensionModeration = ({extension, onDone}) => {
+const ExtensionModeration = ({canEdit, extension, onDone}) => {
     const {text} = useCommunityIntl();
     const {id, author, name, status} = extension;
     const removed = status === 'removed';
@@ -106,6 +107,12 @@ const ExtensionModeration = ({extension, onDone}) => {
             >
                 {({close}) => (
                     <>
+                        {canEdit ? (
+                            <MenuLink onClick={() => open(close, 'details')}>
+                                <Pencil aria-hidden="true" size={15} />
+                                {text('Edit details')}
+                            </MenuLink>
+                        ) : null}
                         <MenuLink onClick={() => open(close, 'owner')}>
                             <ArrowRightLeft aria-hidden="true" size={15} />
                             {text('Change owner')}
@@ -122,6 +129,17 @@ const ExtensionModeration = ({extension, onDone}) => {
                     </>
                 )}
             </Dropdown>
+            {canEdit && action === 'details' ? (
+                <ExtensionDetailsModal
+                    moderating
+                    extension={extension}
+                    onClose={() => setAction('')}
+                    onSaved={() => {
+                        setAction('');
+                        onDone(text('Extension details updated.'));
+                    }}
+                />
+            ) : null}
             <AdminActionDialog
                 dialog={dialogs[action]}
                 busy={busy}
@@ -140,6 +158,7 @@ const ExtensionModeration = ({extension, onDone}) => {
 };
 
 ExtensionModeration.propTypes = {
+    canEdit: PropTypes.bool.isRequired,
     extension: PropTypes.shape({
         id: PropTypes.string.isRequired,
         author: PropTypes.string.isRequired,
