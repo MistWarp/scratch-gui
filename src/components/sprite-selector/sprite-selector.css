@@ -57,6 +57,7 @@
     flex: 1 1 0;
     min-height: 0;
     overflow-y: auto;
+    margin-inline-end: 4rem;
 }
 
 .scroll-wrapper-dragging {
@@ -76,17 +77,10 @@
     overflow: hidden;
 }
 
-.add-button {
+.sprite-selector .add-button {
     position: absolute;
     bottom: 0.75rem;
-}
-
-[dir="ltr"] .add-button {
-    right: 1rem;
-}
-
-[dir="rtl"] .add-button {
-    left: 1rem;
+    inset-inline-end: 0.625rem;
 }
 
 .raised {

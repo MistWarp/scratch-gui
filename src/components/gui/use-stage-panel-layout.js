@@ -11,6 +11,8 @@ import {
     getKeyboardStagePanelWidth,
     getStackedStageWidthForDrag,
     getStageContentWidthForMode,
+    getStageDragBounds,
+    STAGE_RESIZER_WIDTH,
     isEditorSpaceMeasurable,
     isSmallStackedStageWidth,
     isSmallStageWidth,
@@ -23,6 +25,7 @@ import {
 import {
     getEditorContainer,
     hasChatDockAfter,
+    measureStageOverheadHeight,
     readPanelChrome,
     readPanelChromeOrDefault
 } from './stage-panel-measure.js';
@@ -435,14 +438,24 @@ const useStagePanelLayout = ({
             const chrome = readPanelChrome(stageEl);
             const preferred = preferredPanelWidthRef.current;
             const hasPreferredWidth = typeof preferred === 'number';
-            const limit = hasPreferredWidth || hasChosenStageSizeRef.current ?
+            const {clampWidth} = getStageDragBounds({
+                chrome,
+                containerWidth: space.width,
+                chatDocked,
+                resizerWidth: STAGE_RESIZER_WIDTH,
+                panelHeight: editorSpaceRef.current.height,
+                stageOverheadHeight: measureStageOverheadHeight(stageEl),
+                projectStageSize: customStageSizeRef.current
+            });
+            const widthLimit = hasPreferredWidth || hasChosenStageSizeRef.current ?
                 available :
                 getComfortableStagePanelWidth(space.width, available);
+            const fitWidth = width => clampWidth(Math.min(width, widthLimit));
             const fixedContentWidth = getStageContentWidthForMode(requestedStageModeRef.current);
             const isNaturalWidth = stagePanelWidthRef.current === null && !needsSideLayoutRef.current;
             if (!hasPreferredWidth && fixedContentWidth === null && isNaturalWidth) {
                 naturalPanelWidthRef.current = outerWidth;
-                if (outerWidth <= limit) return;
+                if (outerWidth <= fitWidth(outerWidth)) return;
             }
             const desired = hasPreferredWidth ?
                 preferred :
@@ -450,7 +463,7 @@ const useStagePanelLayout = ({
                     fixedContentWidth === null ? naturalPanelWidthRef.current : 0,
                     stagePanelOuterWidth(fixedContentWidth || customStageSizeRef.current.width, chrome)
                 );
-            const target = Math.min(Math.max(desired, MIN_STAGE_PANEL_WIDTH), limit);
+            const target = fitWidth(desired);
             if (!needsSideLayoutRef.current && Math.abs(outerWidth - target) <= 1) return;
 
             needsSideLayoutRef.current = false;
