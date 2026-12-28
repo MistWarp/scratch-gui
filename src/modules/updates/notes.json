@@ -1,8 +1,8 @@
 [
+    {"version": "3.91.5", "changes": ["The editor downloads less from the MistWarp website while it opens."]},
     {"version": "3.91.4", "changes": ["Code view and the extension editor download less, because they no longer load the same tools twice."]},
     {"version": "3.91.3", "changes": ["Debugger graphs start at the first measurement and no longer dip below zero. Hover over or tap a line to see its value."]},
     {"version": "3.91.2", "changes": ["MistWarp is smaller to download. Packaging a project for macOS works the same with much less code."]},
     {"version": "3.91.1", "changes": ["Translations take up half as much space, so MistWarp downloads less."]},
-    {"version": "3.91.0", "changes": ["In Costumes, use the layers button beside zoom to see earlier and later costumes while you draw. Adjust colors and opacity with the sliders next to it."]},
-    {"version": "3.90.1", "changes": ["My Stuff skips unnecessary requests and shows progress when uploading an SB3 or moving projects to Trash."]}
+    {"version": "3.91.0", "changes": ["In Costumes, use the layers button beside zoom to see earlier and later costumes while you draw. Adjust colors and opacity with the sliders next to it."]}
 ]
