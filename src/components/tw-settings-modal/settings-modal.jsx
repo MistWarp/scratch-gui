@@ -56,6 +56,11 @@ const messages = defineMessages({
         id: 'tw.settingsModal.title'
     },
     headerSession: {id: 'mw.settings.session', defaultMessage: 'This editor session only'},
+    stageSize: {id: 'mw.presets.stage', defaultMessage: 'Stage size'},
+    frameRate: {id: 'mw.presets.fps', defaultMessage: 'Frame rate'},
+    rateSearch: {id: 'mw.search.fps', defaultMessage: 'custom framerate fps 30 60'},
+    storeOptions: {id: 'tw.settingsModal.storeProjectOptions', defaultMessage: 'Store settings in project'},
+    back: {id: 'mw.settings.backToList', defaultMessage: 'Back to settings'},
     stageSizeSearch: {id: 'mw.search.size', defaultMessage: 'Custom stage size width height'},
     storeSearch: {id: 'mw.search.store', defaultMessage: 'Store settings in project save theme'},
     sections: {
@@ -106,7 +111,7 @@ const messages = defineMessages({
     },
     headerStage: {
         defaultMessage: 'Buttons above the stage',
-        id: 'mw.settings.stageHeader'
+        id: 'mw.settings.stageButtonsHeader'
     },
     headerStageOverlays: {
         defaultMessage: 'Stage overlays',
@@ -703,7 +708,7 @@ const CustomFPS = ({framerate, onCustomizeFramerate}) => (
         help={
             <FormattedMessage
                 // eslint-disable-next-line max-len
-                defaultMessage="Runs scripts at the selected framerate. Many projects expect 30 FPS and may run too quickly at higher values. Try Interpolation first if you only want smoother motion."
+                defaultMessage="Runs scripts at the selected framerate. Many projects expect 30 FPS and may run too quickly at higher values. Try Smoother movement first if you only want smoother motion."
                 description="FPS setting help"
                 id="tw.settingsModal.fpsHelp"
             />
@@ -712,6 +717,7 @@ const CustomFPS = ({framerate, onCustomizeFramerate}) => (
     />
 );
 
+CustomFPS.searchMessages = [messages.frameRate, messages.rateSearch];
 CustomFPS.propTypes = {
     framerate: PropTypes.number,
     onCustomizeFramerate: PropTypes.func
@@ -811,7 +817,7 @@ CustomStageSize.propTypes = {
     onStageHeightChange: PropTypes.func
 };
 
-CustomStageSize.searchMessages = [messages.stageSizeSearch];
+CustomStageSize.searchMessages = [messages.stageSize, messages.stageSizeSearch];
 
 const StoreProjectOptions = ({
     onStoreProjectOptions,
@@ -861,7 +867,7 @@ const StoreProjectOptions = ({
         </div>
     </div>
 );
-StoreProjectOptions.searchMessages = [messages.storeSearch];
+StoreProjectOptions.searchMessages = [messages.storeOptions, messages.storeSearch];
 
 StoreProjectOptions.propTypes = {
     onStoreProjectOptions: PropTypes.func,
@@ -1280,7 +1286,9 @@ const getSettingsPageText = (intl, props) => {
     for (const [configId, view] of Object.entries(CONFIGURED_PAGE_VIEWS)) {
         const text = [];
         for (const section of visibleSections(pageConfigurations[configId], props)) {
-            text.push({label: intl.formatMessage(messages[section.headerMessage])});
+            if (!section.hideHeading) {
+                text.push({label: '', keywords: intl.formatMessage(messages[section.headerMessage])});
+            }
             for (const setting of section.settings) {
                 const {component} = setting;
                 if (component === DebuggerBooleanSetting || component === StageControlBooleanSetting) {
@@ -1504,11 +1512,14 @@ class SettingsModalComponent extends React.Component {
                 const candidates = Array.from(rows).map(row => ({row, label: row.textContent}));
                 const matches = getSettingsPageText(this.props.intl, this.props)[id] || [];
                 const [result] = searchSettingsPages(matches, this.state.searchQuery);
-                const [match] = searchSettingsPages(candidates, result?.label || this.state.searchQuery);
+                const match = searchSettingsPages(candidates, result?.label)[0] ||
+                    searchSettingsPages(candidates, this.state.searchQuery)[0];
                 if (match) {
                     const details = match.row.closest('details');
                     if (details) details.open = true;
-                    const control = match.row.querySelector('input:enabled, button:enabled') || match.row;
+                    const control = match.row.querySelector('input:enabled') ||
+                        match.row.querySelector('button[aria-pressed="true"]') ||
+                        match.row.querySelector('button:enabled') || match.row;
                     if (control.tabIndex >= 0) control.focus({preventScroll: true});
                     match.row.scrollIntoView({block: 'center'});
                     return;
@@ -1645,6 +1656,7 @@ class SettingsModalComponent extends React.Component {
                     <ModalSidebarContent className={styles.contentArea}>
                         <button
                             type="button"
+                            aria-label={intl.formatMessage(messages.back)}
                             className={styles.mobileBackButton}
                             onClick={this.handleMobileBack}
                         >

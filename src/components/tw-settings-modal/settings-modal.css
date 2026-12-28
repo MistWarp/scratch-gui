@@ -848,26 +848,22 @@
 .dimensions {
     margin-top: 0.5rem;
 }
-.choices label {
-    position: relative;
+.choices button {
     cursor: pointer;
+    color: $text-primary;
+    font: inherit;
     font-size: $text-body;
-}
-.choices input {
-    position: absolute;
-    opacity: 0;
-}
-.choices label > span {
+    border: 0;
     display: block;
     padding: 0.5rem 0.75rem;
     border-radius: $radius;
     background: $ui-tertiary;
 }
-.choices input:checked + span {
+.choices button[aria-pressed="true"] {
     background: $looks-secondary;
     color: $ui-white;
 }
-.choices input:focus-visible + span {
+.choices button:focus-visible {
     outline: 2px solid $text-primary;
     outline-offset: 2px;
 }
@@ -901,7 +897,7 @@
     flex-wrap: wrap;
     gap: 0.5rem 1rem;
 }
-.choices label > span {
+.choices button {
     display: flex;
     align-items: center;
     box-sizing: border-box;
@@ -912,7 +908,7 @@
     .choices {
         gap: 0.35rem;
     }
-    .choices label > span {
+    .choices button {
         padding: 0.5rem;
         min-height: 44px;
         font-size: $text-small;

@@ -76,11 +76,27 @@ test('choosing Custom reveals the current value without changing the project', (
     );
     const presets = shallow(setting.prop('primary'));
     expect(presets.find('[aria-label="Custom framerate"]')).toHaveLength(0);
-    presets.find('input').last()
-        .simulate('change', {target: {value: 'custom'}});
+    presets.find('button').last()
+        .simulate('click', {currentTarget: {value: 'custom'}});
     expect(presets.find('[aria-label="Custom framerate"]').prop('value')).toBe(30);
     expect(onCustomizeFramerate).not.toHaveBeenCalled();
-    presets.find('input').at(1)
-        .simulate('change', {target: {value: '60'}});
+    presets.find('button').at(1)
+        .simulate('click', {currentTarget: {value: '60'}});
     expect(onCustomizeFramerate).toHaveBeenCalledWith(60);
+});
+
+test('custom frame rate stays editable when its value matches a preset', () => {
+    const onCustomizeFramerate = jest.fn();
+    const setting = shallow(
+        <CustomFPS
+            framerate={45}
+            onCustomizeFramerate={onCustomizeFramerate}
+        />
+    );
+    const presets = shallow(setting.prop('primary'));
+    presets.setProps({value: 30});
+    expect(presets.find('[aria-label="Custom framerate"]')).toHaveLength(1);
+    expect(presets.find('button').last()
+        .prop('aria-pressed')).toBe(true);
+    expect(onCustomizeFramerate).not.toHaveBeenCalled();
 });

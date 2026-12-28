@@ -98,6 +98,9 @@ test.each([
 test.each([
     ['remove fencing', 'Let sprites move off the stage', 'experimental'],
     ['hide backpack', 'Show backpack', 'editor'],
+    ['width', 'Stage size', 'general'],
+    ['fps', 'Frame rate', 'general'],
+    ['store theme', 'Store settings in project', 'general'],
     ['warp timer', 'Check for loops that could freeze the editor', 'experimental'],
     ['interpolation', 'Smoother movement', 'general']
 ])('searching the old label %s shows its new name and location', (searchQuery, label, view) => {
