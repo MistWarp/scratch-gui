@@ -50,8 +50,6 @@
   "clones/@settings-name-showicononly": "Mostrar apenas o ícone",
   "mouse-pos/@description": "Mostra a posição do mouse próxima à bandeira acima do palco no editor.",
   "mouse-pos/@name": "Mostrar posição do mouse",
-  "color-picker/@description": "Adiciona entradas para código hex à paleta de cores.",
-  "color-picker/@name": "Seletor de cor hex",
   "remove-sprite-confirm/@description": "Pede confirmação antes de deletar um ator dentro de um projeto.",
   "remove-sprite-confirm/@name": "Confirmação ao deletar ator",
   "block-count/@description": "Mostra o número total de blocos em um projeto na barra de menu do editor. Anteriormente fazia parte do addon \"contador de atores e scripts\".",

@@ -55,8 +55,6 @@
   "clones/@name": "Счётчик клонов",
   "clones/@settings-name-showicononly": "Показывать только иконку",
   "mouse-pos/@description": "Отображает координаты курсора мыши x/y в редакторе над сценой.",
-  "color-picker/@description": "Добавляет ввод кодов hex в выбор цветов.",
-  "color-picker/@name": "Выбор цветов типа Hex",
   "remove-sprite-confirm/@description": "Спрашивает, уверены ли вы при удалении спрайта внутри проекта.",
   "remove-sprite-confirm/@name": "Подтверждение удаления спрайтов",
   "block-count/@description": "Показывает количество блоков в проекте в верхней панели редактора. Раньше было частью «счётчик спрайтов и скриптов».",

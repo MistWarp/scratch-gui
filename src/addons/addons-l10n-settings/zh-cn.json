@@ -63,8 +63,6 @@
   "clones/@settings-name-showicononly": "只显示图标",
   "mouse-pos/@description": "在编辑器的舞台上方显示鼠标x/y坐标。",
   "mouse-pos/@name": "显示鼠标坐标",
-  "color-picker/@description": "在取色器增加一个16进制颜色代码的输入框。",
-  "color-picker/@name": "16进制取色器",
   "remove-sprite-confirm/@description": "当你在项目中删除一个角色时，询问是否确认。",
   "remove-sprite-confirm/@info-restoretip": "提示：如果您不小心删除了角色、造型或声音，您可以通过单击菜单栏中的编辑，然后点击还原来恢复删除内容。",
   "remove-sprite-confirm/@name": "删除角色确认框",

@@ -63,8 +63,6 @@
   "clones/@settings-name-showicononly": "Näytä vain kuvake",
   "mouse-pos/@description": "Näyttää hiiren x-/y-sijainnin editorin esiintymislavan yllä.",
   "mouse-pos/@name": "Hiiren sijainnin näyttäminen",
-  "color-picker/@description": "Lisää heksadesimaalisyöttökentän värinvalitsimiin.",
-  "color-picker/@name": "Heksadesimaalivärinvalitsin",
   "remove-sprite-confirm/@description": "Kysyy, oletko varma, kun poistat hahmon projektissa.",
   "remove-sprite-confirm/@info-restoretip": "Vinkki: Jos vahingossa poistat hahmon, asusteen tai äänen, voit kumota poiston napauttamalla valikkorivin Muokkaa-kohtaa ja valitsemalla sitten Palauta.",
   "remove-sprite-confirm/@name": "Hahmon poistamisen vahvistus",

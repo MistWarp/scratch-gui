@@ -6,6 +6,7 @@ import makeToolboxXML from '../lib/make-toolbox-xml';
 import PropTypes from 'prop-types';
 import React from 'react';
 import {installBroadcastNames} from '../modules/broadcast-names';
+import {installBlockColor} from '../modules/block-color';
 import {intlShape, injectIntl, defineMessages} from 'react-intl';
 import VMScratchBlocks from '../lib/blocks';
 import VM from 'scratch-vm';
@@ -92,6 +93,10 @@ import {isPaletteBesideCode} from '../lib/editor-visibility.js';
 
 // TW: Strings we add to scratch-blocks are localized here
 const messages = defineMessages({
+    hexColor: {
+        id: 'color-picker/hex',
+        defaultMessage: 'Hex color'
+    },
     renameBroadcast: {
         id: 'rename-broadcasts/RENAME_BROADCAST',
         defaultMessage: 'Rename message'
@@ -269,6 +274,8 @@ class Blocks extends React.Component {
         installSystemClipboardForBlocks(this.ScratchBlocks, this.props.vm, this.props.onShowImportError);
 
         this.ScratchBlocks.FieldColourSlider.activateEyedropper_ = this.props.onActivateColorPicker;
+        installBlockColor(this.ScratchBlocks,
+            () => this.props.intl.formatMessage(messages.hexColor), styles.blockColor);
         this.ScratchBlocks.Procedures.externalProcedureDefCallback = this.props.onActivateCustomProcedures;
         this.ScratchBlocks.ScratchMsgs.setLocale(this.props.locale);
 

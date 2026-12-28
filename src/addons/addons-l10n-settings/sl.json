@@ -63,8 +63,6 @@
   "clones/@settings-name-showicononly": "Pokaži samo ikono",
   "mouse-pos/@description": "Prikaže x/y položaj miške nad odrom v urejevalniku.",
   "mouse-pos/@name": "Prikaz položaja miške",
-  "color-picker/@description": "Doda polje za vnos šestnajstiške kode, ko izbirate barvo.",
-  "color-picker/@name": "Šestnajstiške barve",
   "remove-sprite-confirm/@description": "Vpraša, če ste prepričani, preden izbrišete figuro v projektu.",
   "remove-sprite-confirm/@info-restoretip": "Namig: Če po pomoti izbrišete figuro, videz ali zvok, lahko to razveljavite tako, da kliknete Uredi v menijski vrstici in nato Povrni.",
   "remove-sprite-confirm/@name": "Potrditev brisanja figure",

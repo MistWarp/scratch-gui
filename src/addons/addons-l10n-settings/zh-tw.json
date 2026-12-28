@@ -47,8 +47,6 @@
   "clones/@name": "分身計數器",
   "clones/@settings-name-showicononly": "只顯示圖標",
   "mouse-pos/@description": "當鼠標在舞台上移動時，顯示所停駐的座標位置。",
-  "color-picker/@description": "在選色器裡添加一個可以直接輸入十六進制色碼的欄位。",
-  "color-picker/@name": "代碼選色器",
   "remove-sprite-confirm/@description": "當你刪除專案的某個角色前，顯示一個確認的詢問視窗。",
   "remove-sprite-confirm/@name": "角色刪除確認",
   "block-count/@description": "在編輯器的工具列上顯示目前專案已使用的程式積木數量。這個擴充功能是之前「角色與程式計數」的一部分。",

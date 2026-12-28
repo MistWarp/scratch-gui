@@ -62,8 +62,6 @@
   "clones/@settings-name-showicononly": "Nur Symbol anzeigen",
   "mouse-pos/@description": "Zeigt die x/y-Position des Mauszeigers über der Bühne im Editor an.",
   "mouse-pos/@name": "Mauspositions-Anzeige",
-  "color-picker/@description": "Fügt Hexadezimalcode-Eingaben zum Farbwähler hinzu.",
-  "color-picker/@name": "Hexadezimal-Farbwähler",
   "remove-sprite-confirm/@description": "Fragt, ob du sicher bist, wenn du eine Figur in einem Projekt löschst.",
   "remove-sprite-confirm/@info-restoretip": "Tipp: Wenn du aus Versehen eine Figur, eine Kostüm oder einen Klang löschst, kannst du das Löschen rückgängig machen, indem du in der Menüleiste auf \"Bearbeiten\" klickst und anschließend den Menüpunkt \"Wiederherstellen\" auswählst.",
   "remove-sprite-confirm/@name": "Löschen von Figuren bestätigen",

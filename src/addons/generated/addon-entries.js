@@ -3,7 +3,6 @@ import * as bundledModule2 from "../addons/editor-searchable-dropdowns/_runtime_
 import * as bundledModule3 from "../addons/data-category-tweaks-v2/_runtime_entry.js";
 import * as bundledModule4 from "../addons/block-palette-icons/_runtime_entry.js";
 import * as bundledModule5 from "../addons/hide-flyout/_runtime_entry.js";
-import * as bundledModule6 from "../addons/color-picker/_runtime_entry.js";
 import * as bundledModule7 from "../addons/remove-sprite-confirm/_runtime_entry.js";
 import * as bundledModule8 from "../addons/onion-skinning/_runtime_entry.js";
 import * as bundledModule9 from "../addons/paint-snap/_runtime_entry.js";
@@ -60,7 +59,6 @@ export default {
   "block-palette-icons": () => Promise.resolve(bundledModule4),
   "hide-flyout": () => Promise.resolve(bundledModule5),
   "drag-drop": () => require("../addons/drag-drop/_runtime_entry.js"),
-  "color-picker": () => Promise.resolve(bundledModule6),
   "remove-sprite-confirm": () => Promise.resolve(bundledModule7),
   "onion-skinning": () => Promise.resolve(bundledModule8),
   "paint-snap": () => Promise.resolve(bundledModule9),
