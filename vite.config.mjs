@@ -225,6 +225,7 @@ const buildSplash = async () => {
 
 const pagesAndAssets = (env, root, library, generatedInputs) => {
     let loadingScreen;
+    let startupRetry;
     const routeRoot = root || '/';
     const selected = Object.entries(pageDefinitions).filter(([name]) =>
         (!env.ONLY_ENTRY || name === env.ONLY_ENTRY) &&
@@ -241,9 +242,11 @@ const pagesAndAssets = (env, root, library, generatedInputs) => {
                 page.name === 'addon-settings' ? `Addon Settings - ${APP_NAME}` : APP_NAME;
         const template = absolute(`src/playground/${page.template}.ejs`);
         if (page.template !== 'simple') loadingScreen ??= buildSplash();
+        startupRetry ??= buildScript(absolute('src/playground/startup-retry-page.ts'));
         const splash = await loadingScreen;
-        const html = ejs.render(fs.readFileSync(template, 'utf8'),
-            {page: {root, APP_NAME, title, name: page.name, splash}}, {filename: template});
+        const html = ejs.render(fs.readFileSync(template, 'utf8'), {
+            page: {root, APP_NAME, title, name: page.name, splash, startupRetry: await startupRetry}
+        }, {filename: template});
         const escape = value => String(value).replace(/&/g, '&amp;')
             .replace(/"/g, '&quot;')
             .replace(/</g, '&lt;');
