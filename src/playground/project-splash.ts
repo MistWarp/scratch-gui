@@ -46,7 +46,7 @@ const accentOf = (accent: SplashTheme['accent']): string | null => {
 const root = document.documentElement;
 root.setAttribute('data-splash', '');
 const settings = getLoaderSettings() as {showAnimation: boolean};
-if (!settings.showAnimation) root.style.setProperty('--splash-blocks', 'none');
+if (!settings.showAnimation) root.style.setProperty('--splash-spinner', 'none');
 const theme = readTheme();
 const dark = theme?.gui ? theme.gui === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
 const midnight = theme?.gui === 'midnight';

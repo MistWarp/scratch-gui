@@ -3,11 +3,9 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import {connect} from 'react-redux';
 import {defineMessages, injectIntl, intlShape} from 'react-intl';
+import {getLoaderSettings} from '../../lib/mw/loader-settings';
 import loaderStyles from '../loader/loader.css';
 import styles from './collab-loader.css';
-import topBlock from '../loader/top-block.svg';
-import middleBlock from '../loader/middle-block.svg';
-import bottomBlock from '../loader/bottom-block.svg';
 import CollaborationService from '../../lib/collaboration/index.js';
 
 const messages = defineMessages({
@@ -68,26 +66,12 @@ const CollabLoader = ({intl, isLoading, message, progress, onLeave}) => {
                 role="status"
                 aria-live="polite"
             >
-                <div className={loaderStyles.blockAnimation}>
-                    <img
-                        className={loaderStyles.topBlock}
-                        src={topBlock}
-                        alt=""
-                        draggable={false}
+                {getLoaderSettings().showAnimation ? (
+                    <div
+                        aria-hidden="true"
+                        className={loaderStyles.spinner}
                     />
-                    <img
-                        className={loaderStyles.middleBlock}
-                        src={middleBlock}
-                        alt=""
-                        draggable={false}
-                    />
-                    <img
-                        className={loaderStyles.bottomBlock}
-                        src={bottomBlock}
-                        alt=""
-                        draggable={false}
-                    />
-                </div>
+                ) : null}
 
                 <div className={loaderStyles.title}>
                     {title}

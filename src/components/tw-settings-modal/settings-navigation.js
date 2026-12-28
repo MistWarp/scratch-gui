@@ -48,7 +48,7 @@ const keywords = defineMessages({
     },
     loadingScreen: {
         id: 'mw.search.loading',
-        defaultMessage: 'loading block animation title stage message progress bar details quotes github'
+        defaultMessage: 'loading ring spinner block animation title stage message progress bar details quotes github'
     },
     language: {id: 'mw.search.language', defaultMessage: 'translation locale interface'},
     shortcuts: {id: 'mw.search.shortcuts', defaultMessage: 'hotkeys keys bindings'},

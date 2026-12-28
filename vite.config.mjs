@@ -219,8 +219,7 @@ const buildSplash = async () => {
     return {
         script: await buildScript(absolute('src/playground/project-splash.ts'), {
             SPLASH_ACCENTS: JSON.stringify(colors)
-        }),
-        block: fs.readFileSync(absolute('src/components/loader/top-block.svg'), 'base64')
+        })
     };
 };
 

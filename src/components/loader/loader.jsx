@@ -10,9 +10,6 @@ import {getLoaderSettings} from '../../lib/mw/loader-settings';
 import {formatBytes} from '../../lib/utils/bytes.js';
 import styles from './loader.css';
 import {getIsFetchingWithId, getIsLoadingWithId} from '../../reducers/project-state';
-import topBlock from './top-block.svg';
-import middleBlock from './middle-block.svg';
-import bottomBlock from './bottom-block.svg';
 
 const mainMessages = {
     'gui.loader.headline': (
@@ -351,23 +348,10 @@ class LoaderComponent extends React.Component {
         const contents = (
             <div className={styles.container}>
                 {settings.showAnimation && !this.startup ? (
-                    <div className={styles.blockAnimation}>
-                        <img
-                            className={styles.topBlock}
-                            src={topBlock}
-                            draggable={false}
-                        />
-                        <img
-                            className={styles.middleBlock}
-                            src={middleBlock}
-                            draggable={false}
-                        />
-                        <img
-                            className={styles.bottomBlock}
-                            src={bottomBlock}
-                            draggable={false}
-                        />
-                    </div>
+                    <div
+                        aria-hidden="true"
+                        className={styles.spinner}
+                    />
                 ) : null}
 
                 {settings.showTitle ? (
