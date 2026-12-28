@@ -13,7 +13,7 @@ const EditorToggle = ({toggle, label, help, children}) => {
                 value={enabled}
                 onChange={change}
                 label={<FormattedMessage {...label} />}
-                help={<FormattedMessage {...help} />}
+                help={help && <FormattedMessage {...help} />}
             />
             {enabled && children}
         </>
@@ -24,7 +24,7 @@ EditorToggle.propTypes = {
     children: PropTypes.node,
     toggle: PropTypes.object.isRequired,
     label: PropTypes.object.isRequired,
-    help: PropTypes.object.isRequired
+    help: PropTypes.object
 };
 
 export default EditorToggle;

@@ -8,6 +8,11 @@ import {CustomFPS} from '../../../src/components/tw-settings-modal/settings-moda
 import {shallowWithIntl} from '../../helpers/intl-helpers.jsx';
 
 describe('settings controls', () => {
+    test('omits the help button for a choice without an explanation', () => {
+        const setting = shallowWithIntl(<UnwrappedSetting primary="Pen" />);
+        expect(setting.find('button')).toHaveLength(0);
+    });
+
     test('help control does not submit an enclosing form', () => {
         const setting = shallowWithIntl(
             <UnwrappedSetting

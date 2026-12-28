@@ -266,5 +266,11 @@
     "disable-paste-offset/@info-vanilla": "Questo comportamento può essere ottenuto anche usando Alt+Click sugli oggettim, senza abilitare questo addon.",
     "disable-paste-offset/@name": "Non spostare gli elementi copiati",
     "move-to-top-layer/@description": "Usa Shift+Click sull'icona di uno sprite nell'area degli sprite per portarlo in primo piano (primo livello) sullo Stage.",
-    "move-to-top-layer/@name": "Porta lo sprite in primo piano "
+    "move-to-top-layer/@name": "Porta lo sprite in primo piano ",
+    "load-extensions/@description": "Fa comparire automaticamente nelle categorie dei blocchi dell'editor le estensioni musica e penna e altre estensioni.",
+    "load-extensions/@name": "Aggiungi automaticamente le estensioni",
+    "load-extensions/@settings-name-music": "Musica",
+    "load-extensions/@settings-name-pen": "Penna",
+    "load-extensions/@settings-name-text2speech": "Da Testo a Voce",
+    "load-extensions/@settings-name-translate": "Traduci"
 }

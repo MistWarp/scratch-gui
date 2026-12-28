@@ -34,7 +34,6 @@ const addons = [
     'editor-sounds',
     'folders',
     'block-switching',
-    'load-extensions',
     'custom-zoom',
     'copy-reporter',
     'initialise-sprite-position',

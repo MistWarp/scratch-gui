@@ -233,5 +233,11 @@
     "script-snap/@settings-name-grid": "格點間距（像素）",
     "disable-paste-offset/@description": "在造型編輯器上使用複製貼上功能時，在原位置貼上，不要向右下偏移。",
     "disable-paste-offset/@info-vanilla": "在沒有此Addon的情況下，也可以通過 Alt+click來做這件事。",
-    "disable-paste-offset/@name": "複製圖案時不要偏移"
+    "disable-paste-offset/@name": "複製圖案時不要偏移",
+    "load-extensions/@description": "在新建專案時自動添加音樂、畫筆或其它的擴展到編輯器上。",
+    "load-extensions/@name": "自動添加擴展應用",
+    "load-extensions/@settings-name-music": "音樂",
+    "load-extensions/@settings-name-pen": "畫筆",
+    "load-extensions/@settings-name-text2speech": "文字轉語音",
+    "load-extensions/@settings-name-translate": "翻譯"
 }

@@ -273,5 +273,11 @@
     "disable-paste-offset/@info-vanilla": "Bu davranış bu eklenti olmadan da ögeye Alt+Tıklamayla gerçekleştirilebilir.",
     "disable-paste-offset/@name": "Yapıştırılan ögeleri kenara kaydırmama",
     "move-to-top-layer/@description": "Kukla bölmesindeki bir kuklayı sahnenin en üstüne (en üst katmana) taşımak için Shift+Tıklama yapın.",
-    "move-to-top-layer/@name": "Kuklayı ön katmana götür"
+    "move-to-top-layer/@name": "Kuklayı ön katmana götür",
+    "load-extensions/@description": "Düzenleyicideki blok kategorisi menüsünde müzik, kalem ve diğer uzantıları otomatik olarak gösterir.",
+    "load-extensions/@name": "Eklentileri otomatik olarak ekle",
+    "load-extensions/@settings-name-music": "Müzik",
+    "load-extensions/@settings-name-pen": "Kalem",
+    "load-extensions/@settings-name-text2speech": "Metinden Sese",
+    "load-extensions/@settings-name-translate": "Çeviri"
 }

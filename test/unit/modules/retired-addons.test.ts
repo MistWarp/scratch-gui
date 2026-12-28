@@ -1,6 +1,9 @@
 import {beforeEach, describe, expect, jest, test} from '@jest/globals';
 import {
     createRetiredAddonToggle,
+    autoExtensions,
+    extensionChoices,
+    loadPreferredExtensions,
     followPastePosition,
     pasteInPlace,
     attachScriptGrid,
@@ -253,5 +256,40 @@ describe('paste position', () => {
         expect(listeners.size).toBe(0);
         pasteInPlace.set(false);
         expect(clipboard.pasteOffset).toBe(0);
+    });
+});
+
+describe('automatic editor extensions', () => {
+    test('is opt-in and defaults to Music and Pen without loading duplicates', () => {
+        const manager = {isExtensionLoaded: (id: string) => id === 'music', loadExtensionIdSync: jest.fn()};
+        loadPreferredExtensions(manager);
+        expect(manager.loadExtensionIdSync).not.toHaveBeenCalled();
+        autoExtensions.set(true);
+        loadPreferredExtensions(manager);
+        expect(manager.loadExtensionIdSync).not.toHaveBeenCalled();
+        const opened = {...manager};
+        loadPreferredExtensions(opened);
+        expect(manager.loadExtensionIdSync.mock.calls).toEqual([['pen']]);
+        loadPreferredExtensions(opened);
+        expect(manager.loadExtensionIdSync).toHaveBeenCalledTimes(1);
+    });
+
+    test('imports only boolean choices for the four supported extensions and keeps native overrides', () => {
+        storeLegacy({'load-extensions': {
+            enabled: true,
+            music: false,
+            pen: 'invalid',
+            text2speech: true,
+            translate: true,
+            other: true
+        }});
+        extensionChoices.translate.set(false);
+        const manager = {isExtensionLoaded: () => false, loadExtensionIdSync: jest.fn()};
+        loadPreferredExtensions(manager);
+        expect(manager.loadExtensionIdSync.mock.calls).toEqual([['pen'], ['text2speech']]);
+        expect(localStorage.getItem('mw:load-extensions:music')).toBe('false');
+        expect(localStorage.getItem('mw:load-extensions:text2speech')).toBe('true');
+        autoExtensions.set(false);
+        expect(extensionChoices.text2speech.get()).toBe(true);
     });
 });

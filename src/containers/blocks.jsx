@@ -1,4 +1,4 @@
-import {attachScriptGrid, mergeOperators} from '../modules/retired-addons';
+import {attachScriptGrid, loadPreferredExtensions, mergeOperators} from '../modules/retired-addons';
 import bindAll from 'lodash.bindall';
 import loadWorkspace from '../lib/mw-load-workspace';
 import debounce from 'lodash.debounce';
@@ -358,6 +358,16 @@ class Blocks extends React.Component {
             this.handleExtensionAdded(category);
         }
 
+        const vm = this.props.vm;
+        this.loadPreferredExtensions = () => {
+            try {
+                loadPreferredExtensions(vm.extensionManager);
+            } catch (error) {
+                log.error(error);
+            }
+        };
+        if (vm.editingTarget) this.loadPreferredExtensions();
+        else vm.runtime.once('PROJECT_LOADED', this.loadPreferredExtensions);
         gentlyRequestPersistentStorage();
 
         setTimeout(() => {
@@ -483,6 +493,9 @@ class Blocks extends React.Component {
     }
     componentWillUnmount () {
         this.detachScriptGrid?.();
+        if (this.loadPreferredExtensions) {
+            this.props.vm.runtime.removeListener('PROJECT_LOADED', this.loadPreferredExtensions);
+        }
         this.props.setScriptLoadProgress(null);
         clearTimeout(this.scriptLoadProgressTimer);
         clearTimeout(this.collabRefreshTimer);

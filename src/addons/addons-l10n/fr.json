@@ -262,5 +262,11 @@
     "disable-paste-offset/@info-vanilla": "Ce comportement peut également être obtenu sans cet addon en faisant Alt+clic sur l'élément.",
     "disable-paste-offset/@name": "Ne pas déplacer les éléments collés",
     "move-to-top-layer/@description": "Shift+Clic un sprite dans le volet sprite pour le déplacer vers l’avant (plan supérieur) sur la scène.",
-    "move-to-top-layer/@name": "Déplacer le sprite à l'avant plan"
+    "move-to-top-layer/@name": "Déplacer le sprite à l'avant plan",
+    "load-extensions/@description": "Ouvre automatiquement la musique, le stylet et d'autres extensions dans le menu des catégories de blocs de l'éditeur.",
+    "load-extensions/@name": "Ajout automatique d'extensions",
+    "load-extensions/@settings-name-music": "Musique",
+    "load-extensions/@settings-name-pen": "Stylo",
+    "load-extensions/@settings-name-text2speech": "Synthèse Vocale",
+    "load-extensions/@settings-name-translate": "Traduire"
 }

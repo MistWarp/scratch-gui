@@ -274,5 +274,11 @@
     "disable-paste-offset/@info-vanilla": "ブロックをAlt+クリックすると、アドオンなしでもこの動作を行えます。",
     "disable-paste-offset/@name": "貼り付けたコスチュームの移動を防止",
     "move-to-top-layer/@description": "スプライトペイン内のスプライトをShift+クリックしてステージの最前面に移動させる。",
-    "move-to-top-layer/@name": "スプライトを最前面に移動"
+    "move-to-top-layer/@name": "スプライトを最前面に移動",
+    "load-extensions/@description": "プロジェクトに自動で拡張機能を追加する。",
+    "load-extensions/@name": "拡張機能の自動追加",
+    "load-extensions/@settings-name-music": "音楽",
+    "load-extensions/@settings-name-pen": "ペン",
+    "load-extensions/@settings-name-text2speech": "音声合成",
+    "load-extensions/@settings-name-translate": "翻訳"
 }

@@ -237,5 +237,11 @@
     "script-snap/@settings-name-grid": "Tamanho da grade (px)",
     "disable-paste-offset/@description": "Cola itens copiados em sua posição original ao invés de movê-los no editor de fantasia.",
     "disable-paste-offset/@name": "Não mover itens colados",
-    "move-to-top-layer/@name": "Mover sprite para camada da frente"
+    "move-to-top-layer/@name": "Mover sprite para camada da frente",
+    "load-extensions/@description": "Adiciona as extensões de música, caneta, e outras automaticamente à lista de categorias de blocos.",
+    "load-extensions/@name": "Automaticamente adicionar extensões",
+    "load-extensions/@settings-name-music": "Música",
+    "load-extensions/@settings-name-pen": "Caneta",
+    "load-extensions/@settings-name-text2speech": "Texto para Fala",
+    "load-extensions/@settings-name-translate": "Traduzir"
 }

@@ -44,7 +44,7 @@ class UnwrappedSetting extends React.Component {
         const title = this.props.helpLabel || primary?.props?.title;
         const name = typeof title === 'string' ? title :
             title?.props?.id ? intl.formatMessage(title.props) : null;
-        const helpButton = (
+        const helpButton = (help || slug) ? (
             <button
                 className={styles.helpIcon}
                 type="button"
@@ -59,7 +59,7 @@ class UnwrappedSetting extends React.Component {
                     alt=""
                 />
             </button>
-        );
+        ) : null;
         return (
             <div
                 className={styles.setting}
@@ -68,7 +68,7 @@ class UnwrappedSetting extends React.Component {
                     {this.props.inlineHelp ? React.cloneElement(primary, {helpButton}) : primary}
                     {!this.props.inlineHelp && helpButton}
                 </div>
-                {this.state.helpVisible ? (
+                {helpButton && this.state.helpVisible ? (
                     <div className={styles.detail}>
                         {help}
                         {slug ? <LearnMore slug={slug} /> : null}

@@ -267,5 +267,11 @@
     "disable-paste-offset/@info-vanilla": "Dieses Verhalten kann auch ohne das Addon durch Alt+Klick auf das Objekt erhalten werden.",
     "disable-paste-offset/@name": "Eingefügte Elemente nicht verschieben",
     "move-to-top-layer/@description": "Klicke mit gedrückter Umschalt-Taste auf eine Figur in der Figurenliste, um sie an die vorderste (oberste) Ebene der Bühne zu bewegen.",
-    "move-to-top-layer/@name": "Figur an vorderste Ebene bewegen"
+    "move-to-top-layer/@name": "Figur an vorderste Ebene bewegen",
+    "load-extensions/@description": "Fügt Musik, Malstift, und weitere Erweiterungen automatisch zur Blockkategorienliste hinzu.",
+    "load-extensions/@name": "Erweiterungen automatisch hinzufügen",
+    "load-extensions/@settings-name-music": "Musik",
+    "load-extensions/@settings-name-pen": "Malstift",
+    "load-extensions/@settings-name-text2speech": "Text zu Sprache",
+    "load-extensions/@settings-name-translate": "Übersetzen"
 }

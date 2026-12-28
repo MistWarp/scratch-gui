@@ -13,6 +13,8 @@ const SHARED_KEYS = new Set([
     'mw:hide-new-variables',
     'mw:disable-paste-offset',
     'mw:merge-operators',
+    'mw:load-extensions', 'mw:load-extensions:music', 'mw:load-extensions:pen',
+    'mw:load-extensions:text2speech', 'mw:load-extensions:translate',
     'mw:move-to-top-layer',
     'mw:script-snap',
     'mw:script-snap:grid',

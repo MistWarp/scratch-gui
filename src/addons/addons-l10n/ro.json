@@ -135,5 +135,9 @@
     "swap-local-global/edit-variable-header": "Editează Variabila",
     "script-snap/@preset-name-default": "Prestabilit",
     "script-snap/@preset-name-half-block": "Jumătate de bloc",
-    "script-snap/@preset-name-whole-block": "Întregul-bloc"
+    "script-snap/@preset-name-whole-block": "Întregul-bloc",
+    "load-extensions/@settings-name-music": "Muzică",
+    "load-extensions/@settings-name-pen": "Stilou",
+    "load-extensions/@settings-name-text2speech": "Text în Vorbire",
+    "load-extensions/@settings-name-translate": "Traducere"
 }

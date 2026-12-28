@@ -1,5 +1,7 @@
 import ProjectPresets from './project-presets.jsx';
 import {
+    autoExtensions,
+    extensionChoices,
     mergeOperators,
     moveSpriteToFront,
     pasteInPlace,
@@ -416,6 +418,20 @@ const settingDefinitions = {
             id: 'hide-new-variables/@description',
             defaultMessage: 'You can still show a variable or list by checking its box in the blocks palette.'
         }
+    },
+    autoExtensions: {
+        label: {
+            id: 'load-extensions/@name',
+            defaultMessage: 'Automatically add extensions when the editor opens'
+        },
+        help: {
+            id: 'load-extensions/@description',
+            defaultMessage: 'Show the selected extensions in the block palette when you open the editor.'
+        },
+        music: {id: 'load-extensions/@settings-name-music', defaultMessage: 'Music'},
+        pen: {id: 'load-extensions/@settings-name-pen', defaultMessage: 'Pen'},
+        text2speech: {id: 'load-extensions/@settings-name-text2speech', defaultMessage: 'Text to Speech'},
+        translate: {id: 'load-extensions/@settings-name-translate', defaultMessage: 'Translate'}
     },
     mergeOperators: {
         label: {
@@ -1239,6 +1255,27 @@ const pageConfigurations = {
                         alias: 'Merge Strings into Operators text join length',
                         searchMessages: Object.values(settingDefinitions.mergeOperators),
                         props: () => ({toggle: mergeOperators, ...settingDefinitions.mergeOperators})
+                    },
+                    {
+                        component: EditorToggle,
+                        alias: 'Automatically add extensions music pen text to speech translate',
+                        searchMessages: Object.values(settingDefinitions.autoExtensions),
+                        props: () => ({
+                            toggle: autoExtensions,
+                            label: settingDefinitions.autoExtensions.label,
+                            help: settingDefinitions.autoExtensions.help,
+                            children: (
+                                <div className={styles.extensionChoices}>
+                                    {Object.entries(extensionChoices).map(([id, toggle]) => (
+                                        <EditorToggle
+                                            key={id}
+                                            label={settingDefinitions.autoExtensions[id]}
+                                            toggle={toggle}
+                                        />
+                                    ))}
+                                </div>
+                            )
+                        })
                     },
                     {
                         component: HideExtensionButton,

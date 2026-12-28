@@ -191,6 +191,10 @@
     background: color-mix(in srgb, $text-primary 5%, transparent);
 }
 
+.extension-choices {
+    padding-inline-start: 1.625rem;
+}
+
 .menu-bar-layout {
     padding: 0;
     margin: 0.25rem 0;

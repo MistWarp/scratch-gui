@@ -269,5 +269,11 @@
     "disable-paste-offset/@info-vanilla": "To lahko naredite tudi brez tega dodatka. Kliknite predmet, medtem ko držite tipko Alt.",
     "disable-paste-offset/@name": "Ne premakni prilepljenih predmetov",
     "move-to-top-layer/@description": "Shift+kliknite figuro na seznamu figur, da jo premaknite na sprednjo (zgornjo) plast odra.",
-    "move-to-top-layer/@name": "Premakni figuro na sprednjo plast"
+    "move-to-top-layer/@name": "Premakni figuro na sprednjo plast",
+    "load-extensions/@description": "Samodejno pokaže glasbo, svinčnik in druge razširitve na seznamu kategorij blokov v urejevalniku.",
+    "load-extensions/@name": "Samodejno dodaj razširitve",
+    "load-extensions/@settings-name-music": "Glasba",
+    "load-extensions/@settings-name-pen": "Svinčnik",
+    "load-extensions/@settings-name-text2speech": "Besedilo v govor",
+    "load-extensions/@settings-name-translate": "Prevedi"
 }

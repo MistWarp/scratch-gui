@@ -267,5 +267,11 @@
     "disable-paste-offset/@info-vanilla": "Это можно получить и без аддона, нажав alt+клик по объекту",
     "disable-paste-offset/@name": "Не двигать вставленные предметы в редакторе костюмов",
     "move-to-top-layer/@description": "Щёлкните спрайт во время зажатия клавиши Shift внутри панели спрайтов, чтобы выдвинуть его вперёд (верхний слой) сцены.",
-    "move-to-top-layer/@name": "Выдвинуть спрайт на верхний слой"
+    "move-to-top-layer/@name": "Выдвинуть спрайт на верхний слой",
+    "load-extensions/@description": "Автоматически добавляет расширения Музыка, Перо и др. в меню категорий блоков в редакторе.",
+    "load-extensions/@name": "Автоматически добавлять расширения",
+    "load-extensions/@settings-name-music": "Музыка",
+    "load-extensions/@settings-name-pen": "Перо",
+    "load-extensions/@settings-name-text2speech": "Текст в речь",
+    "load-extensions/@settings-name-translate": "Перевод"
 }

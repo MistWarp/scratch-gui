@@ -4,6 +4,7 @@ export interface RetiredAddonToggleOptions {
     readonly key: string;
     readonly addonId: string;
     readonly enabledByDefault: boolean;
+    readonly setting?: string;
 }
 
 export type ToggleListener = (enabled: boolean) => void;
@@ -19,13 +20,14 @@ export interface RetiredAddonToggle {
 export const createRetiredAddonToggle = ({
     key,
     addonId,
-    enabledByDefault
+    enabledByDefault,
+    setting = 'enabled'
 }: RetiredAddonToggleOptions): RetiredAddonToggle => {
     const listeners = new Set<ToggleListener>();
     const get = (): boolean => {
         const stored = local.readString(key);
         if (stored === 'true' || stored === 'false') return stored === 'true';
-        const legacyEnabled = readLegacyAddonSettings()[addonId]?.enabled;
+        const legacyEnabled = readLegacyAddonSettings()[addonId]?.[setting];
         if (typeof legacyEnabled !== 'boolean') return enabledByDefault;
         local.writeBoolean(key, legacyEnabled);
         return legacyEnabled;
@@ -256,3 +258,40 @@ export const mergeOperators = createRetiredAddonToggle({
     addonId: 'merge-operators',
     enabledByDefault: false
 });
+
+export const autoExtensions = createRetiredAddonToggle({
+    key: 'mw:load-extensions',
+    addonId: 'load-extensions',
+    enabledByDefault: false
+});
+
+const extensionPreference = (setting: string, enabledByDefault: boolean): RetiredAddonToggle =>
+    createRetiredAddonToggle({
+        key: `mw:load-extensions:${setting}`,
+        addonId: autoExtensions.addonId,
+        setting,
+        enabledByDefault
+    });
+
+export const extensionChoices = {
+    music: extensionPreference('music', true),
+    pen: extensionPreference('pen', true),
+    text2speech: extensionPreference('text2speech', false),
+    translate: extensionPreference('translate', false)
+};
+
+interface BuiltinExtensions {
+    isExtensionLoaded: (id: string) => boolean;
+    loadExtensionIdSync: (id: string) => void;
+}
+
+const initializedManagers = new WeakSet<BuiltinExtensions>();
+
+export const loadPreferredExtensions = (manager: BuiltinExtensions): void => {
+    if (initializedManagers.has(manager)) return;
+    initializedManagers.add(manager);
+    if (!autoExtensions.get()) return;
+    for (const [id, preference] of Object.entries(extensionChoices)) {
+        if (preference.get() && !manager.isExtensionLoaded(id)) manager.loadExtensionIdSync(id);
+    }
+};

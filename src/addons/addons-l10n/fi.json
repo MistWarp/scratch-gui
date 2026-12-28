@@ -275,5 +275,11 @@
     "disable-paste-offset/@info-vanilla": "Tämä toiminta voidaan saavuttaa myös ilman tätä lisäosaa painamalla Alt-näppäintä ja napauttamalla kohdetta.",
     "disable-paste-offset/@name": "Älä siirrä liitettyjä kohteita",
     "move-to-top-layer/@description": "Paina vaihtonäppäintä ja samanaikaisesti napauta hahmoruudussa olevaa hahmoa siirtääksesi sen esiintymislavalla etualalle (päällimmäiseksi).",
-    "move-to-top-layer/@name": "Siirrä hahmo etualalle"
+    "move-to-top-layer/@name": "Siirrä hahmo etualalle",
+    "load-extensions/@description": "Näyttää musiikki- ja kynälaajennuksen ja muita laajennuksia automaattisesti editorin lohkokategoriavalikossa.",
+    "load-extensions/@name": "Lisää laajennuksia automaattisesti",
+    "load-extensions/@settings-name-music": "Musiikki",
+    "load-extensions/@settings-name-pen": "Kynä",
+    "load-extensions/@settings-name-text2speech": "Teksti puheeksi",
+    "load-extensions/@settings-name-translate": "Käännä"
 }

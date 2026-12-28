@@ -276,5 +276,11 @@
     "disable-paste-offset/@info-vanilla": "也可以通过Alt+单击物体实现原地复制，无需插件。",
     "disable-paste-offset/@name": "粘贴形状时不偏移",
     "move-to-top-layer/@description": "Shift+单击角色栏中的角色，将其移动到舞台的前面(顶层)。",
-    "move-to-top-layer/@name": "将角色移到最前面"
+    "move-to-top-layer/@name": "将角色移到最前面",
+    "load-extensions/@description": "自动显示音乐、画笔、或其他拓展程序，无需手动操作。",
+    "load-extensions/@name": "自动添加扩展",
+    "load-extensions/@settings-name-music": "音乐",
+    "load-extensions/@settings-name-pen": "画笔",
+    "load-extensions/@settings-name-text2speech": "文字转语音",
+    "load-extensions/@settings-name-translate": "翻译"
 }
