@@ -22,6 +22,8 @@ const fromReviewWindow = (event, reviewWindow) => Boolean(reviewWindow) && event
 
 const createFramePrompts = ({root, broadcast, loadView}) => {
     let promptOpen = false;
+    let account = 0;
+    let cancelCurrent = null;
 
     const showPrompt = (type, data, lifetime, signal) => new Promise(resolve => {
         const reviewId = randomId();
@@ -35,6 +37,7 @@ const createFramePrompts = ({root, broadcast, loadView}) => {
         const finish = answer => {
             if (settled) return;
             settled = true;
+            cancelCurrent = null;
             clearTimeout(timer);
             window.removeEventListener('message', onReviewMessage);
             if (reviewWindow && !reviewWindow.closed) reviewWindow.close();
@@ -53,8 +56,9 @@ const createFramePrompts = ({root, broadcast, loadView}) => {
             }
             if (event.data.kind === 'answer') finish(ANSWERS.includes(event.data.answer) ? event.data.answer : false);
         };
-        timer = setTimeout(() => finish(false), lifetime);
-        if (signal) signal.addEventListener('abort', () => finish(false), {once: true});
+        cancelCurrent = () => finish(null);
+        timer = setTimeout(() => finish(view ? false : null), lifetime);
+        if (signal) signal.addEventListener('abort', () => finish(null), {once: true});
         const render = reviewError => {
             view.showPrompt(root, {
                 key: reviewId,
@@ -82,22 +86,29 @@ const createFramePrompts = ({root, broadcast, loadView}) => {
             if (review) window.addEventListener('message', onReviewMessage);
             render('');
         })
-            .catch(() => finish(false));
+            .catch(() => finish(null));
     });
 
     let promptQueue = Promise.resolve();
 
     const prompt = (type, data, lifetime = PROMPT_LIFETIME, signal = null) => {
         const deadline = Date.now() + Math.min(lifetime, PROMPT_LIFETIME);
+        const askedBy = account;
         const run = promptQueue.then(() => {
             const remaining = deadline - Date.now();
-            return remaining > 0 && !signal?.aborted ? showPrompt(type, data, remaining, signal) : false;
+            const canAsk = remaining > 0 && !signal?.aborted && askedBy === account;
+            return canAsk ? showPrompt(type, data, remaining, signal) : null;
         });
         promptQueue = run.catch(() => null);
         return run;
     };
 
-    return {prompt, isOpen: () => promptOpen};
+    const accountChanged = () => {
+        account += 1;
+        if (cancelCurrent) cancelCurrent();
+    };
+
+    return {accountChanged, prompt, isOpen: () => promptOpen};
 };
 
 export {REVIEW_CHANNEL, createFramePrompts};

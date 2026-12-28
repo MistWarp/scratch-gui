@@ -1,5 +1,5 @@
 import * as identity from '../lib/rotur/identity.js';
-import {loadSession, publishProject, request, storeSession} from '../lib/community/api.js';
+import {publishProject, request, storeSession} from '../lib/community/api.js';
 import {callRotur} from '../lib/rotur/extension-bridge.js';
 import {clearActivity, ensureScopes, getRotur, syncActivity} from '../lib/rotur/client.js';
 import {signMessage} from '../lib/originchats/signing.js';
@@ -8,8 +8,8 @@ import {createFrameChat} from '../lib/account/frame-chat.js';
 import {createFrameThemes} from '../lib/account/frame-themes.js';
 import scratchThemeApi from '../lib/scratch-theme-api.js';
 import {createFrameActivity} from '../lib/account/frame-activity.js';
-import {ROTUR_SETTINGS_KEY, subscribeRoturSettings} from '../lib/rotur/settings.js';
-import {markDirty} from '../lib/rotur/cloud-sync-pending.js';
+import {ROTUR_SETTINGS_KEY} from '../lib/rotur/settings.js';
+import {syncChangedSettings} from '../lib/account/frame-settings-sync.js';
 import {MINOR_ACCOUNT_KEY} from '../lib/minor-account.js';
 import {CHANNEL} from '../lib/account/protocol.js';
 import {subscribeSharedCredentials} from '../lib/account/shared-credentials.js';
@@ -84,19 +84,8 @@ const presenceSlot = {
     }
 };
 
-const syncChangedSettings = () => {
-    const stop = subscribeRoturSettings(() => {
-        if (!loadSession()) return;
-        markDirty('rotur');
-        stop();
-        importWithRetry(() => import('../lib/rotur/cloud-sync.js'))
-            .then(({notifyLocalChange}) => notifyLocalChange('rotur'))
-            .catch(syncChangedSettings);
-    });
-};
-
 const startFrame = () => {
-    syncChangedSettings();
+    syncChangedSettings(() => importWithRetry(() => import('../lib/rotur/cloud-sync.js')));
     document.documentElement.style.background = 'transparent';
     document.body.style.background = 'transparent';
     const activity = createFrameActivity({syncActivity, clearActivity, lastSent: presenceSlot});
@@ -109,7 +98,10 @@ const startFrame = () => {
     let presenceOwner = '';
     identity.subscribe(state => {
         const owner = state.user ? String(state.user.id || state.user.username || '') : '';
-        if (owner !== presenceOwner) activity.forget();
+        if (owner !== presenceOwner) {
+            activity.forget();
+            prompts.accountChanged();
+        }
         presenceOwner = owner;
     });
     const server = createFrameServer({

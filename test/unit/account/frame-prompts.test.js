@@ -46,12 +46,12 @@ describe('account permission popups', () => {
         expect(prompts.isOpen()).toBe(false);
     });
 
-    test('a popup that cannot load counts as no, and the next one still opens', async () => {
+    test('a popup that cannot load is not an answer, and the next one still opens', async () => {
         const first = prompts.prompt('consent', {name: 'Game'});
         const second = prompts.prompt('confirm', {name: 'Game'});
         await flush();
         views[0].reject(new Error('Failed to fetch dynamically imported module'));
-        expect(await first).toBe(false);
+        expect(await first).toBeNull();
         expect(sent).toEqual([]);
 
         await flush();
@@ -65,7 +65,7 @@ describe('account permission popups', () => {
         const answer = prompts.prompt('consent', {name: 'Game'}, 5000);
         await flush();
         jest.advanceTimersByTime(5000);
-        expect(await answer).toBe(false);
+        expect(await answer).toBeNull();
         views[0].resolve();
         await flush();
         expect(view.showPrompt).not.toHaveBeenCalled();
@@ -77,21 +77,60 @@ describe('account permission popups', () => {
         const answer = prompts.prompt('share', {name: 'Game'}, 5000, controller.signal);
         await flush();
         controller.abort();
-        expect(await answer).toBe(false);
+        expect(await answer).toBeNull();
         views[0].resolve();
         await flush();
         expect(view.showPrompt).not.toHaveBeenCalled();
     });
 
-    test('a popup that fails while drawing counts as no and uncovers the editor', async () => {
+    test('a popup that fails while drawing uncovers the editor', async () => {
         view.showPrompt.mockImplementation(() => {
             throw new Error('broken');
         });
         const answer = prompts.prompt('consent', {name: 'Game'});
         await flush();
         views[0].resolve();
-        expect(await answer).toBe(false);
+        expect(await answer).toBeNull();
         expect(sent).toEqual(['show', 'hide']);
         expect(prompts.isOpen()).toBe(false);
+    });
+
+    test('ignoring an open popup until the time limit counts as no', async () => {
+        const answer = prompts.prompt('consent', {name: 'Game'}, 5000);
+        await flush();
+        views[0].resolve();
+        await flush();
+        jest.advanceTimersByTime(5000);
+        expect(await answer).toBe(false);
+    });
+
+    test('changing account cancels the open popup and the waiting ones', async () => {
+        const open = prompts.prompt('consent', {name: 'Game', username: 'first'});
+        const waiting = prompts.prompt('confirm', {name: 'Game', username: 'first'});
+        await flush();
+        views[0].resolve();
+        await flush();
+        prompts.accountChanged();
+        expect(await open).toBeNull();
+        expect(await waiting).toBeNull();
+        expect(views).toHaveLength(1);
+        expect(sent).toEqual(['show', 'hide']);
+
+        const next = prompts.prompt('consent', {name: 'Game', username: 'second'});
+        await flush();
+        views[1].resolve();
+        await flush();
+        view.showPrompt.mock.calls[1][1].onAnswer(true);
+        expect(await next).toBe(true);
+    });
+
+    test('changing account while a popup loads keeps it closed', async () => {
+        const answer = prompts.prompt('consent', {name: 'Game', username: 'first'});
+        await flush();
+        prompts.accountChanged();
+        expect(await answer).toBeNull();
+        views[0].resolve();
+        await flush();
+        expect(view.showPrompt).not.toHaveBeenCalled();
     });
 });
