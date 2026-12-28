@@ -4526,5 +4526,8 @@
   "Thumbnail preview": "Thumbnail preview",
   "Animated GIFs can run for up to 5 seconds with Plus or 15 seconds with Pro. The first frame is your still thumbnail.": "Animated GIFs can run for up to 5 seconds with Plus or 15 seconds with Pro. The first frame is your still thumbnail.",
   "Choose a still image or an animated GIF up to 1 MB.": "Choose a still image or an animated GIF up to 1 MB.",
-  "GIFs can run up to 5 seconds with Plus or 15 seconds with Pro.": "GIFs can run up to 5 seconds with Plus or 15 seconds with Pro."
+  "GIFs can run up to 5 seconds with Plus or 15 seconds with Pro.": "GIFs can run up to 5 seconds with Plus or 15 seconds with Pro.",
+  "{count} seconds": "{count} seconds",
+  "Animated GIF thumbnails up to {count} seconds": "Animated GIF thumbnails up to {count} seconds",
+  "Animated GIF thumbnails": "Animated GIF thumbnails"
 }

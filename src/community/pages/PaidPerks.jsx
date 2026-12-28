@@ -1,7 +1,7 @@
 /* eslint-disable max-len */
 import React, {useEffect, useState} from 'react';
 import PropTypes from 'prop-types';
-import {BarChart3, CalendarCheck, Check, ExternalLink, FileSpreadsheet, Gamepad2, HardDrive, Heart, Link2, ListChecks, Palette, Plus, RotateCcw, Server, Users, X} from 'lucide-react';
+import {BarChart3, CalendarCheck, Check, ExternalLink, FileSpreadsheet, Film, Gamepad2, HardDrive, Heart, Link2, ListChecks, Palette, Plus, RotateCcw, Server, Users, X} from 'lucide-react';
 import {Link} from 'react-router-dom';
 import api, {editorUrl} from '../api';
 import {getCommunityLocale} from '../locale.js';
@@ -36,6 +36,7 @@ const MISTWARP_ROWS = [
     ['Deleted project recovery', 'recoveryDays', (value, text) => text('{count} days', {count: value}), 'tools'],
     ['Creator analytics history', 'analyticsDays', (value, text) => (value === 0 ? text('All time') : text('{count} days', {count: value})), 'tools'],
     ['Advanced analytics and CSV exports', 'advancedAnalytics', String, 'tools'],
+    [text => text('Animated GIF thumbnails'), 'thumbnailSeconds', (value, text) => text('{count} seconds', {count: value}), 'tools'],
     ['Custom project branding', 'customProjectBranding', String, 'tools'],
     ['Custom project URLs', 'vanityProjectUrls', String, 'tools'],
     // Rotur's one allowance, which projects share with Rotur's other apps.
@@ -64,7 +65,7 @@ const Comparison = ({plans, rows, selected, source}) => {
             <thead><tr><th scope="col">{communityText('Benefit')}</th>{TIERS.map(tier => <th scope="col" key={tier} className={tier === selected ? styles.picked : null}>{tier}</th>)}</tr></thead>
             <tbody>{rows.map(([label, key, format, , rowSource]) => (
                 <tr key={key}>
-                    <th scope="row">{communityText(label)}</th>
+                    <th scope="row">{typeof label === 'function' ? label(communityText) : communityText(label)}</th>
                     {TIERS.map(tier => {
                         const plan = plans.find(item => item.tier === tier);
                         return <td key={tier} className={tier === selected ? styles.picked : null}><Cell format={format} value={plan?.[rowSource || source]?.[key]} /></td>;
@@ -108,7 +109,13 @@ const PaidPerks = () => {
     if (!data) return <main className={styles.status}><StatusMessage>{communityText('Loading membership benefits…')}</StatusMessage></main>;
 
     const currentTier = data.current?.tier || 'Free';
-    const plans = data.plans || [];
+    const plans = (data.plans || []).map(plan => ({
+        ...plan,
+        mistwarp: {
+            ...plan.mistwarp,
+            thumbnailSeconds: plan.mistwarp.customProjectBranding && (plan.mistwarp.vanityProjectUrls ? 15 : 5)
+        }
+    }));
     const freePlan = plans.find(plan => plan.tier === 'Free');
     const litePlan = plans.find(plan => plan.tier === 'Lite');
     const dailyCredits = freePlan?.rotur?.dailyCreditMultiplier;
@@ -222,6 +229,7 @@ const PaidPerks = () => {
                                         <li><RotateCcw size={16} />{communityText('{count} days to undo a deletion', {count: plan.mistwarp.recoveryDays})}</li>
                                         <li><BarChart3 size={16} />{plan.mistwarp.analyticsDays === 0 ? communityText('All-time analytics history') : communityText('{count} days of analytics history', {count: plan.mistwarp.analyticsDays})}</li>
                                         {plan.mistwarp.advancedAnalytics ? <li><FileSpreadsheet size={16} />{communityText('Advanced analytics and CSV exports')}</li> : null}
+                                        {plan.mistwarp.thumbnailSeconds ? <li><Film size={16} />{communityText('Animated GIF thumbnails up to {count} seconds', {count: plan.mistwarp.thumbnailSeconds})}</li> : null}
                                         {plan.mistwarp.customProjectBranding ? <li><Palette size={16} />{communityText('Custom project branding')}</li> : null}
                                         {plan.mistwarp.vanityProjectUrls ? <li><Link2 size={16} />{communityText('Custom project URLs')}</li> : null}
                                     </ul>
