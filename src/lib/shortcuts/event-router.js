@@ -438,7 +438,7 @@ const handleTextTabKeyDown = (event, keyCombo) => {
 };
 
 const handleKeyDown = event => {
-    if (event.repeat) return;
+    if (event.repeat || closestOf(event.target, '.mw-updates-window')) return;
     const keyCombo = normalizeEventKey(event);
     if (isTextTabTarget(event.target)) {
         handleTextTabKeyDown(event, keyCombo);

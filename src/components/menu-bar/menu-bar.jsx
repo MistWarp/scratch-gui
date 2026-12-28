@@ -509,6 +509,7 @@ class MenuBar extends React.Component {
             mistwarpProject: getRememberedPlatformProjectState()
         };
         this.menuBarRef = React.createRef();
+        this.moreMenuRef = React.createRef();
         this.mainMenuRef = React.createRef();
         this.accountGroupRef = React.createRef();
         this.menuFitSavings = [];
@@ -813,6 +814,7 @@ class MenuBar extends React.Component {
     }
 
     handleToggleMoreMenu () {
+        if (this.state.moreMenuOpen && this.moreMenuRef.current) this.moreMenuRef.current.focus();
         this.setState(prevState => ({moreMenuOpen: !prevState.moreMenuOpen}));
     }
 
@@ -2107,6 +2109,7 @@ class MenuBar extends React.Component {
                             aria-expanded={this.state.moreMenuOpen}
                             aria-haspopup="menu"
                             aria-label={this.props.intl.formatMessage(menuLabelMessages.more)}
+                            ref={this.moreMenuRef}
                             onClick={this.handleToggleMoreMenu}
                             title={this.props.intl.formatMessage(menuLabelMessages.moreTitle)}
                         >
@@ -2688,7 +2691,7 @@ class MenuBar extends React.Component {
                             </MenuLabel>
                         )}
                         {(this.props.canChangeTheme || this.props.canChangeLanguage) && <SettingsMenu />}
-                        <HelpMenu />
+                        <HelpMenu onCloseMore={this.state.moreMenuOpen ? this.handleToggleMoreMenu : null} />
                     </div>
 
                     {!this.props.isPlayerOnly && (

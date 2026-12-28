@@ -1,6 +1,6 @@
 import {
     BookOpen, Bookmark, Clapperboard, Coins, Compass, Dice5, Gamepad2, Hammer, MessageCircle,
-    Map as MapIcon, Package, Palette, Puzzle, Star, Trophy, Users
+    Map as MapIcon, Newspaper, Package, Palette, Puzzle, Star, Trophy, Users
 } from 'lucide-react';
 
 const SECTIONS = [
@@ -149,5 +149,15 @@ const currentSection = (pathname, search = '') => {
     return PAGE_PATHS[root] ? sectionOfPage(PAGE_PATHS[root]).key : null;
 };
 
-export {currentPage, currentSection, sectionOfPage};
+const menuSections = SECTIONS.map(section => (section.key === 'community' ? {
+    ...section,
+    pages: [...section.pages, {
+        key: 'updates',
+        icon: Newspaper,
+        label: 'What’s new',
+        hint: 'Read release notes and check for updates.'
+    }]
+} : section));
+
+export {menuSections, currentPage, currentSection, sectionOfPage};
 export default SECTIONS;

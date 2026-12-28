@@ -1,6 +1,4 @@
 import React, {lazy, useState} from 'react';
-import {BUILD_ID} from './build-version';
-import {createStore} from '../modules/storage';
 
 export const isChunkLoadError = error => Boolean(error && (
     error.name === 'ChunkLoadError' ||
@@ -25,30 +23,7 @@ export const importWithRetry = async load => {
 
 export default load => lazy(() => importWithRetry(load));
 
-// Community page navigation can recover from assets removed by a deployment.
-// Do not use this for editor imports, where a reload could discard project edits.
-const RELOAD_COOLDOWN = 60 * 1000;
-
-export const reloadStalePage = (error, browser = window) => {
-    if (!isChunkLoadError(error)) return false;
-    const reloads = createStore(() => browser.sessionStorage);
-    const key = `mw:chunk-reload:${BUILD_ID}`;
-    const now = Date.now();
-    const last = Number(reloads.readString(key));
-    if (last && now - last < RELOAD_COOLDOWN) return false;
-    if (!reloads.writeString(key, String(now))) return false;
-    try {
-        browser.location.reload();
-        return true;
-    } catch (e) {
-        return false;
-    }
-};
-
-// React.lazy remembers a failed import forever, so an error boundary's "Try again" would rethrow it.
-// This variant starts a fresh import the next time it renders after a failure. It only reloads the
-// page when reloadStale is set.
-export const retryableLazy = (load, {reloadStale = false} = {}) => {
+export const retryableLazy = load => {
     let Lazy = null;
     let Loaded = null;
     const read = () => importWithRetry(load).then(module => {
@@ -56,7 +31,6 @@ export const retryableLazy = (load, {reloadStale = false} = {}) => {
         return module;
     });
     const createLazy = () => lazy(() => read().catch(error => {
-        if (reloadStale && reloadStalePage(error)) return new Promise(() => {});
         Lazy = createLazy();
         throw error;
     }));
@@ -86,5 +60,3 @@ export const laterImport = load => {
 };
 
 export const preloadLater = () => Promise.all(later.map(preload => preload()));
-
-export const lazyWithReload = load => retryableLazy(load, {reloadStale: true});

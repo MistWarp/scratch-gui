@@ -1548,8 +1548,8 @@
     "src/community/components/HomeHero.jsx:182",
     "src/community/components/NavBar.jsx:676",
     "src/community/components/NavBar.jsx:677",
-    "src/community/components/NavBar.jsx:783",
-    "src/community/components/NavBar.jsx:785",
+    "src/community/components/NavBar.jsx:786",
+    "src/community/components/NavBar.jsx:788",
     "src/community/pages/MyStuff.jsx:1161",
     "src/community/pages/MyStuff.jsx:1290",
     "src/community/pages/manage/ManageHeader.jsx:24",
@@ -1898,8 +1898,8 @@
     "src/community/components/MyStuffThemes.jsx:252",
     "src/community/components/NavBar.jsx:705",
     "src/community/components/NavBar.jsx:707",
-    "src/community/components/NavBar.jsx:788",
-    "src/community/components/NavBar.jsx:790",
+    "src/community/components/NavBar.jsx:791",
+    "src/community/components/NavBar.jsx:793",
     "src/community/pages/ClassroomJoin.jsx:257"
   ],
   "Welcome back, {username}": [
@@ -1911,8 +1911,8 @@
     "src/community/components/HomeWorkspace.jsx:61",
     "src/community/components/MyStuffProjects.jsx:209",
     "src/community/components/NavBar.jsx:599",
-    "src/community/components/NavBar.jsx:759",
-    "src/community/components/NavBar.jsx:761",
+    "src/community/components/NavBar.jsx:762",
+    "src/community/components/NavBar.jsx:764",
     "src/community/pages/MyStuff.jsx:1310"
   ],
   "Continue editing": [
@@ -2842,8 +2842,8 @@
   "My class": [
     "src/community/components/NavBar.jsx:281",
     "src/community/components/NavBar.jsx:603",
-    "src/community/components/NavBar.jsx:778",
-    "src/community/components/NavBar.jsx:780"
+    "src/community/components/NavBar.jsx:781",
+    "src/community/components/NavBar.jsx:783"
   ],
   "Classroom": [
     "src/community/components/NavBar.jsx:281",
@@ -2871,8 +2871,8 @@
   "Notifications": [
     "src/community/components/NavBar.jsx:663",
     "src/community/components/NavBar.jsx:664",
-    "src/community/components/NavBar.jsx:768",
-    "src/community/components/NavBar.jsx:774",
+    "src/community/components/NavBar.jsx:771",
+    "src/community/components/NavBar.jsx:777",
     "src/community/pages/Notifications.jsx:754",
     "src/community/pages/Settings.jsx:104",
     "src/community/pages/Settings.jsx:655",
@@ -2880,7 +2880,7 @@
   ],
   "Notifications ({value1} unread)": [
     "src/community/components/NavBar.jsx:664",
-    "src/community/components/NavBar.jsx:768"
+    "src/community/components/NavBar.jsx:771"
   ],
   "Signing in…": [
     "src/community/components/NavBar.jsx:704",
@@ -2903,13 +2903,13 @@
     "src/community/components/NavBar.jsx:744"
   ],
   "Browse": [
-    "src/community/components/NavBar.jsx:753",
     "src/community/components/NavBar.jsx:756",
+    "src/community/components/NavBar.jsx:759",
     "src/community/site-sections.js:16"
   ],
   "Create": [
-    "src/community/components/NavBar.jsx:759",
-    "src/community/components/NavBar.jsx:761",
+    "src/community/components/NavBar.jsx:762",
+    "src/community/components/NavBar.jsx:764",
     "src/community/pages/Spaces.jsx:355"
   ],
   "Kinds of post": [
@@ -4139,14 +4139,17 @@
   "Something went wrong on this page.": [
     "src/community/components/RouteErrorBoundary.jsx:21"
   ],
-  "Go to home": [
+  "Reload page": [
     "src/community/components/RouteErrorBoundary.jsx:30"
   ],
-  "Part of the site did not download. Check your connection and try again.": [
-    "src/community/components/RouteErrorBoundary.jsx:36"
+  "Go to home": [
+    "src/community/components/RouteErrorBoundary.jsx:35"
+  ],
+  "Check your connection and try again. Copy drafts before reloading.": [
+    "src/community/components/RouteErrorBoundary.jsx:41"
   ],
   "The problem has been reported. Try again, or head back to the home page.": [
-    "src/community/components/RouteErrorBoundary.jsx:37"
+    "src/community/components/RouteErrorBoundary.jsx:42"
   ],
   "Loading page…": [
     "src/community/components/RouteLoading.jsx:78",
@@ -4171,13 +4174,13 @@
     "src/community/components/SectionNav.jsx:25"
   ],
   "Creators with the most loved projects": [
-    "src/community/components/SectionPreview.jsx:78"
+    "src/community/components/SectionPreview.jsx:79"
   ],
   "Trending project by {owner}": [
-    "src/community/components/SectionPreview.jsx:104"
+    "src/community/components/SectionPreview.jsx:105"
   ],
   "Popular theme by {owner}": [
-    "src/community/components/SectionPreview.jsx:105"
+    "src/community/components/SectionPreview.jsx:106"
   ],
   "Edit and save, even when the owner is offline.": [
     "src/community/components/SharedProjects.jsx:18"
@@ -13313,6 +13316,12 @@
   ],
   "Turn a project into an app or web page, or get one back.": [
     "src/community/site-sections.js:117"
+  ],
+  "What’s new": [
+    "src/community/site-sections.js:157"
+  ],
+  "Read release notes and check for updates.": [
+    "src/community/site-sections.js:158"
   ],
   "This remix changed while it was syncing. Sync again to include the new changes.": [
     "src/community/use-remix-sync.js:47"

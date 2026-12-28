@@ -63,6 +63,21 @@ describe('shortcut router lifecycle', () => {
         expect(newSave).toHaveBeenCalledTimes(1);
     });
 
+    test('the release notes window keeps editor shortcuts from changing the project', () => {
+        const save = jest.fn();
+        initialize({}, {}, {saveSmart: save});
+        const dialog = document.createElement('div');
+        dialog.className = 'mw-updates-window';
+        const button = dialog.appendChild(document.createElement('button'));
+        document.body.appendChild(dialog);
+        try {
+            expect(pressSave(button).defaultPrevented).toBe(false);
+            expect(save).not.toHaveBeenCalled();
+        } finally {
+            dialog.remove();
+        }
+    });
+
     test('dispose removes the listener and callbacks', () => {
         const save = jest.fn();
         initialize({}, {}, {saveSmart: save});

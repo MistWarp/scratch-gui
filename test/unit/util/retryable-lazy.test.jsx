@@ -1,7 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom';
 import {act} from 'react-dom/test-utils';
-import {laterComponent, laterImport, lazyWithReload, preloadLater, retryableLazy} from '../../../src/lib/lazy-with-retry';
+import {laterComponent, laterImport, preloadLater, retryableLazy} from '../../../src/lib/lazy-with-retry';
 
 class Boundary extends React.Component {
     static getDerivedStateFromError (error) {
@@ -71,10 +71,10 @@ test('preload starts the import without rendering', async () => {
     expect(load).toHaveBeenCalledTimes(1);
 });
 
-test('a stale page that reloads does not reach the error boundary', async () => {
+test('a stale page reaches manual recovery after one retry without reloading', async () => {
     window.sessionStorage.clear();
     const load = jest.fn().mockRejectedValue(new TypeError('Failed to fetch dynamically imported module: /assets/Old.js'));
-    const LazyPage = lazyWithReload(load);
+    const LazyPage = retryableLazy(load);
     const container = document.createElement('div');
     const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
     try {
@@ -93,8 +93,8 @@ test('a stale page that reloads does not reach the error boundary', async () => 
         });
         await flush();
         expect(load).toHaveBeenCalledTimes(2);
-        expect(window.sessionStorage.length).toBe(1);
-        expect(container.textContent).toBe('loading');
+        expect(window.sessionStorage.length).toBe(0);
+        expect(container.textContent).toBe('failed');
     } finally {
         consoleError.mockRestore();
         ReactDOM.unmountComponentAtNode(container);

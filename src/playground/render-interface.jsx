@@ -14,6 +14,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import {requestAddonReload} from '../modules/updates';
 import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React from 'react';
@@ -191,9 +192,7 @@ const WrappedMenuBar = compose(
 )(MenuBar);
 
 if (AddonChannels.reloadChannel) {
-    AddonChannels.reloadChannel.addEventListener('message', () => {
-        location.reload();
-    });
+    AddonChannels.reloadChannel.addEventListener('message', requestAddonReload);
 }
 
 if (AddonChannels.changeChannel) {

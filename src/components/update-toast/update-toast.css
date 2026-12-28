@@ -3,6 +3,7 @@
 @import "../../css/colors.css";
 
 .updateToast {
+    box-sizing: border-box;
     position: fixed;
     top: 60px;
     left: 50%;
@@ -31,8 +32,91 @@
     font-weight: 600;
     font-size: $text-body;
     line-height: 1.25;
-    display: flex;
-    align-items: center;
     padding-right: 0.5rem;
     flex: 1;
+}
+
+.dialog {
+    box-sizing: border-box;
+    width: min(480px, calc(100vw - 32px));
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    max-height: calc(100dvh - 48px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 0;
+    z-index: $z-index-alerts;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.22);
+    border: none;
+    border-radius: $radius;
+    color: $text-primary;
+    background: $ui-modal-background;
+    font: inherit;
+    font-size: $text-body;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.body {
+    padding: 1.25rem;
+    font-size: $text-body;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    container-type: inline-size;
+}
+
+.heading, .actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.heading {
+    padding: 1rem 1.25rem 0;
+}
+
+.dialog h2, .body h3, .body p {
+    margin: 0;
+}
+
+.body section, .actions {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid $ui-black-transparent;
+}
+
+.body h3 {
+    font-size: 1em;
+}
+
+.body a {
+    display: inline-block;
+    margin-top: 1rem;
+    color: inherit;
+    text-decoration: underline;
+}
+
+@container (max-width: 370px) {
+    .actions {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.75rem;
+    }
+
+    .actions button {
+        align-self: flex-end;
+    }
+
+}
+
+@media (max-width: 600px) {
+    .message {
+        flex-basis: 100%;
+    }
+
+    .updateToast {
+        justify-content: flex-end;
+    }
 }

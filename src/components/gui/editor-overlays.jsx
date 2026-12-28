@@ -3,6 +3,7 @@ import React from 'react';
 import VM from 'scratch-vm';
 
 import Alerts from '../../containers/alerts.jsx';
+import AddonWindow from '../../addons/window-system/window.jsx';
 import UpdateToast from '../update-toast/update-toast.jsx';
 import {isBrowserSupported} from '../../lib/utils/tw-environment-support-prober.js';
 import {closeConnectionModal, closeDebuggerModal} from '../../reducers/modals.js';
@@ -64,7 +65,7 @@ const EditorOverlays = ({
             {alertsVisible ? (
                 <Alerts className={styles.alertsContainer} />
             ) : null}
-            <UpdateToast />
+            <UpdateToast editorWindow={AddonWindow} />
             {connectionModalVisible ? (
                 <IsolatedPanel
                     name="Connection"

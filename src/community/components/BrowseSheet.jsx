@@ -2,7 +2,7 @@ import PropTypes from 'prop-types';
 import React from 'react';
 import {useLocation} from 'react-router-dom';
 import {useCommunityIntl} from '../i18n.jsx';
-import SECTIONS, {currentPage} from '../site-sections.js';
+import {menuSections as SECTIONS, currentPage} from '../site-sections.js';
 import SectionLink from './SectionLink.jsx';
 import Modal from './ui/Modal.jsx';
 import styles from './BrowseSheet.module.css';

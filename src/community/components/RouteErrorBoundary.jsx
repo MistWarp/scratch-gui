@@ -25,6 +25,11 @@ const RouteErrorFallback = ({offline, onRetry}) => {
                             <RotateCcw size={16} aria-hidden="true" />
                             {communityText('Try again')}
                         </Button>
+                        {offline && (
+                            <Button onClick={() => window.location.reload()}>
+                                {communityText('Reload page')}
+                            </Button>
+                        )}
                         <Button as={Link} to="/" onClick={onRetry}>
                             <House size={16} aria-hidden="true" />
                             {communityText('Go to home')}
@@ -33,7 +38,7 @@ const RouteErrorFallback = ({offline, onRetry}) => {
                 )}
             >
                 {offline ?
-                    communityText('Part of the site did not download. Check your connection and try again.') :
+                    communityText('Check your connection and try again. Copy drafts before reloading.') :
                     communityText('The problem has been reported. Try again, or head back to the home page.')}
             </EmptyState>
         </main>
