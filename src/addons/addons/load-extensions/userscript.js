@@ -7,7 +7,7 @@ export default async function ({ addon, console }) {
     for (let ext of EXTENSIONS) {
       // Check if setting enabled and it's not already loaded
       if (addon.settings.get(ext) && !vm.extensionManager.isExtensionLoaded(ext)) {
-        vm.extensionManager.loadExtensionIdSync(ext);
+        vm.extensionManager.loadExtensionURL(ext).catch(() => {});
       }
     }
   };

@@ -6,6 +6,7 @@ export interface RollbackOptions {
 export interface LoadHandoff {
     prepareHistory?: () => Promise<unknown>;
     release?: () => void;
+    shippedWithHost?: boolean;
     rollback?: (options?: RollbackOptions) => Promise<void>;
 }
 

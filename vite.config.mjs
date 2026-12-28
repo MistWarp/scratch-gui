@@ -189,6 +189,22 @@ export const scratchCompatibility = ({workers = 'file'} = {}) => ({
     }
 });
 
+const engineParts = new Map([
+    [absolute('node_modules/scratch-vm/dist/src/parts.js'), absolute('src/lib/engine-parts/index.js')],
+    [absolute('node_modules/scratch-vm/dist/src/compiler/parts.js'), absolute('src/lib/engine-parts/compiler.js')]
+]);
+
+const loadEnginePartsLater = () => ({
+    name: 'mistwarp-engine-parts',
+    apply: 'build',
+    enforce: 'pre',
+    async resolveId (source, importer, options) {
+        if (!/(^|\/)parts$/.test(source) || !importer?.includes('scratch-vm')) return;
+        const resolved = await this.resolve(source, importer, {...options, skipSelf: true});
+        return engineParts.get(resolved?.id.split('?')[0]) || resolved;
+    }
+});
+
 const workerPolyfills = Object.fromEntries(['Buffer', 'global', 'process'].map(name => (
     [name, `vite-plugin-node-polyfills/shims/${name.toLowerCase()}`]
 )));
@@ -462,6 +478,7 @@ export default defineConfig(async ({mode, command}) => {
                 autoprefixer
             }),
             scratchCompatibility(),
+            !library && loadEnginePartsLater(),
             react({jsxRuntime: 'classic'}),
             // The packager is ESM. Its require() calls are text inside generated Electron scripts.
             viteCommonjs({exclude: ['/node_modules/.vite/', '/generated/scratch-blocks',

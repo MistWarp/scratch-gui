@@ -42,6 +42,7 @@ import {
     importMwp
 } from '../git/when-used.js';
 import {prepareProjectFonts} from '../project-fonts.js';
+import {prepareToOpenProject} from '../engine-parts/prepare.js';
 import {
     markProjectHistoryLoading,
     preloadProjectHistory,
@@ -465,7 +466,10 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                     });
             }
 
-            if (!isBlankProject) prepareProjectFonts();
+            if (!isBlankProject) {
+                prepareProjectFonts();
+                prepareToOpenProject();
+            }
 
             let downloadFailed = false;
             return assetPromise
@@ -515,6 +519,7 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                         handedOff = true;
                         this.hasFetchedProject = true;
                         setLoadHandoff(this.props.vm, {
+                            shippedWithHost: isBlankProject && typeof projectAsset.data === 'string',
                             prepareHistory: () => preloadProjectHistory(this.props.vm, {force: true}),
                             release,
                             rollback

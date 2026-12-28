@@ -9,6 +9,8 @@ const opened = new Promise(resolve => {
 
 const markOpened = () => gate.open();
 
+const whenOpened = () => opened;
+
 const whenIdle = () => new Promise(resolve => {
     if (typeof window.requestIdleCallback === 'function') {
         window.requestIdleCallback(() => resolve(), {timeout: IDLE_TIMEOUT_MS});
@@ -29,4 +31,4 @@ const afterOpening = async () => {
     await whenIdle();
 };
 
-export {afterOpening, markOpened};
+export {afterOpening, markOpened, whenOpened};
