@@ -81,41 +81,15 @@ const readScriptFile = async file => {
     return readScriptSvg(await file.text());
 };
 
-const CHAT_FILE = 'application/x-originchats-file';
-const transfers = new Map();
-
-const transfer = token => {
-    if (!/^[a-f0-9-]{36}$/.test(token)) return null;
-    if (!transfers.has(token)) {
-        let finish;
-        const value = new Promise(resolve => {
-            finish = resolve;
-        });
-        transfers.set(token, {value, finish});
-        setTimeout(() => {
-            finish(null);
-            transfers.delete(token);
-        }, 15000);
-    }
-    return transfers.get(token);
-};
-
-const receiveScript = (token, file) => {
-    const pending = transfer(token);
-    if (pending) readScriptFile(file).then(pending.finish, () => pending.finish(null));
-};
-
 const acceptsScriptDrop = dataTransfer => {
     if (!dataTransfer) return false;
     const types = Array.from(dataTransfer.types || []);
-    if (types.includes(SCRIPT_MIME) || types.includes(CHAT_FILE)) return true;
+    if (types.includes(SCRIPT_MIME)) return true;
     if (!types.includes('Files')) return false;
     return Array.from(dataTransfer.items || []).some(item => item.kind === 'file' && item.type === 'image/svg+xml');
 };
 
 const readScriptDrop = async dataTransfer => {
-    const token = dataTransfer.getData(CHAT_FILE);
-    if (token) return transfer(token)?.value || null;
     const inline = dataTransfer.getData(SCRIPT_MIME);
     if (inline) {
         try {
@@ -132,14 +106,42 @@ const readScriptDrop = async dataTransfer => {
     return null;
 };
 
+const scriptCache = new Map();
+
+const fetchScriptSvg = url => {
+    if (!scriptCache.has(url)) {
+        scriptCache.set(url, fetch(url)
+            .then(response => {
+                if (!response.ok) return null;
+                const length = Number(response.headers.get('content-length'));
+                if (length && length > MAX_SVG_BYTES) return null;
+                return response.text();
+            })
+            .then(text => {
+                const blocks = readScriptSvg(text);
+                if (!blocks) return null;
+                const image = URL.createObjectURL(new Blob([text], {type: 'image/svg+xml'}));
+                return {blocks, image};
+            })
+            .catch(() => null));
+    }
+    return scriptCache.get(url);
+};
+
+const scriptBlockCount = payload => {
+    const list = Array.isArray(payload) ? payload : (payload && payload.blocks) || [];
+    return list.filter(block => block && !block.shadow).length;
+};
+
 export {
     SCRIPT_MIME,
     acceptsScriptDrop,
     captureScript,
+    fetchScriptSvg,
     isSvgFile,
     readScriptDrop,
     readScriptFile,
-    receiveScript,
     readScriptSvg,
-    renderScriptSvg
+    renderScriptSvg,
+    scriptBlockCount
 };

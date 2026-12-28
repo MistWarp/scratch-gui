@@ -13,6 +13,10 @@ jest.mock('../../src/lib/originchats/chat-ui.js', () => ({
     subscribeChatUi: () => () => {},
     toggleChat: jest.fn()
 }));
+jest.mock('../../src/lib/originchats/connection.js', () => ({
+    getChatConnection: () => ({getState: () => ({unread: 0}), subscribe: () => () => {}}),
+    getDirectConnection: () => ({getState: () => ({unread: 0}), subscribe: () => () => {}})
+}));
 jest.mock('../../src/lib/rotur/session-api.js', () => ({getRoturSessionApi: () => null}));
 jest.mock('../../src/lib/rotur/client.js', () => ({buildAuthUrl: () => 'https://rotur.dev/auth'}));
 jest.mock('../../src/lib/community/enabled.js', () => true);

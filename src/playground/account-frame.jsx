@@ -1,8 +1,10 @@
 import * as identity from '../lib/rotur/identity.js';
 import {publishProject, request, storeSession} from '../lib/community/api.js';
 import {callRotur} from '../lib/rotur/extension-bridge.js';
-import {clearActivity, ensureScopes, syncActivity} from '../lib/rotur/client.js';
+import {clearActivity, ensureScopes, isLoggedIn, loadRotur, syncActivity} from '../lib/rotur/client.js';
 import {REVIEW_CHANNEL, createFramePrompts} from '../lib/account/frame-prompts.js';
+import {signMessage} from '../lib/originchats/signing.js';
+import {createFrameChat} from '../lib/account/frame-chat.js';
 import {createFrameThemes} from '../lib/account/frame-themes.js';
 import scratchThemeApi from '../lib/scratch-theme-api.js';
 import {createFrameActivity} from '../lib/account/frame-activity.js';
@@ -125,6 +127,7 @@ const startFrame = () => {
         projectRotur: createProjectRotur({prompt, getUsername}),
         confirmSignOut: username => prompt('signout', {username}),
         editorData: createEditorData(),
+        chat: createFrameChat({ensureScopes, isLoggedIn, loadRotur, signMessage}),
         themes: createFrameThemes({
             api: scratchThemeApi,
             signedIn: () => {

@@ -9,6 +9,7 @@ import menuBarStyles from './menu-bar.css';
 import notificationStyles from './mw-notifications.css';
 import MwNotifications from './mw-notifications.jsx';
 import {getChatUi, subscribeChatUi, toggleChat} from '../../lib/originchats/chat-ui.js';
+import {getChatConnection, getDirectConnection} from '../../lib/originchats/connection.js';
 
 const messages = defineMessages({
     chat: {
@@ -66,9 +67,20 @@ NavItem.propTypes = {
 };
 
 const useChatButton = () => {
-    const [ui, setUi] = useState(getChatUi);
-    useEffect(() => subscribeChatUi(setUi), []);
-    return ui;
+    const [open, setOpen] = useState(() => getChatUi().open);
+    const total = () => getChatConnection().getState().unread + getDirectConnection().getState().unread;
+    const [unread, setUnread] = useState(total);
+    useEffect(() => {
+        const offUi = subscribeChatUi(ui => setOpen(ui.open));
+        const offChat = getChatConnection().subscribe(() => setUnread(total()));
+        const offDirect = getDirectConnection().subscribe(() => setUnread(total()));
+        return () => {
+            offUi();
+            offChat();
+            offDirect();
+        };
+    }, []);
+    return {open, unread};
 };
 
 const ChatNavItem = ({intl}) => {

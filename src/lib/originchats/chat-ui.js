@@ -39,7 +39,7 @@ const readOpen = () => {
     return session.readString(OPEN_KEY) === '1';
 };
 
-let state = {...readLayout(), open: readOpen(), unread: 0};
+let state = {...readLayout(), open: readOpen()};
 const listeners = new Set();
 
 const persist = () => {
@@ -60,6 +60,20 @@ const subscribeChatUi = listener => {
     return () => listeners.delete(listener);
 };
 
+const offerListeners = new Set();
+
+const subscribeFileOffers = listener => {
+    offerListeners.add(listener);
+    return () => offerListeners.delete(listener);
+};
+
+const offerFiles = files => {
+    const list = Array.from(files || []).filter(Boolean);
+    if (!list.length || !offerListeners.size) return false;
+    offerListeners.forEach(listener => listener(list));
+    return true;
+};
+
 const openChat = () => {
     if (isStudentSession()) return;
     update({open: true});
@@ -69,7 +83,6 @@ const toggleChat = () => {
     if (isStudentSession()) return;
     update({open: !state.open});
 };
-const setChatUnread = unread => update({unread});
 const setChatSpace = space => update({space: space === 'dms' ? 'dms' : 'server'});
 const setChatMode = mode => update({mode: mode === 'floating' ? 'floating' : 'docked'});
 const setChatWidth = width => update({width: clampWidth(width)});
@@ -81,12 +94,13 @@ export {
     clampWidth,
     closeChat,
     getChatUi,
+    offerFiles,
     openChat,
     setChatMode,
     setChatSpace,
-    setChatUnread,
     setChatWidth,
     setFloatingBounds,
     subscribeChatUi,
+    subscribeFileOffers,
     toggleChat
 };
