@@ -1,6 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {ArrowLeft, Plus, Search} from 'lucide-react';
-import {useNavigate, useSearchParams} from 'react-router-dom';
+import {Link, useNavigate, useSearchParams} from 'react-router-dom';
 import api from '../api';
 import {useCommunityIntl} from '../i18n.jsx';
 import {useUser} from '../UserContext.jsx';
@@ -8,6 +8,7 @@ import SectionHeader, {SectionSearch} from '../components/SectionHeader.jsx';
 import {CardRow, CardRowSkeleton} from '../components/GameCard.jsx';
 import ExtensionCard from '../components/extensions/ExtensionCard.jsx';
 import ExtensionForm from '../components/extensions/ExtensionForm.jsx';
+import ExtensionReviews from '../components/extensions/ExtensionReviews.jsx';
 import MyExtensions from '../components/extensions/MyExtensions.jsx';
 import Button from '../components/ui/Button.jsx';
 import EmptyState, {SignInPrompt} from '../components/ui/EmptyState.jsx';
@@ -90,7 +91,8 @@ const Browse = ({query, sort}) => {
     );
 };
 
-const Publish = ({onSent, update}) => {
+const Publish = ({onSent, update, revision}) => {
+    const {user} = useUser();
     const {text: communityText} = useCommunityIntl();
     const [extension, setExtension] = useState(null);
     const [error, setError] = useState('');
@@ -99,14 +101,42 @@ const Publish = ({onSent, update}) => {
         setError('');
         if (!update) return;
         let active = true;
-        api.extension(update).then(answer => active && setExtension(answer.extension))
+        api.extension(update)
+            .then(async answer => {
+                if (!active) return;
+                if (!answer.own || answer.extension.author.toLowerCase() !== user.username.toLowerCase()) {
+                    setError(communityText('Only the owner can manage this extension.'));
+                    return;
+                }
+                if (answer.versions.some(entry => ['queued', 'reviewing'].includes(entry.status))) {
+                    setError(communityText('Withdraw the pending submission before sending another version.'));
+                    return;
+                }
+                const attempt = revision ? await api.submissionDraft(update, revision) : null;
+                if (!active) return;
+                const latest = answer.versions
+                    .filter(entry => ['published', 'retired'].includes(entry.status))
+                    .reduce((highest, {version}) => (
+                        version.localeCompare(highest, 'en', {numeric: true}) > 0 ? version : highest
+                    ), answer.extension.version);
+                setExtension({...answer.extension, version: latest, draft: attempt && attempt.draft});
+            })
             .catch(loadError => active && setError(loadError.message));
         return () => {
             active = false;
         };
-    }, [update]);
+    }, [update, revision, user.username]);
 
-    if (error) return <StatusMessage error>{error}</StatusMessage>;
+    if (error) {
+        return (
+            <>
+                <StatusMessage error>{error}</StatusMessage>
+                <Button as={Link} to={`/extensions?tab=mine&review=${encodeURIComponent(update)}`}>
+                    {communityText('Reviews')}
+                </Button>
+            </>
+        );
+    }
     if (update && !extension) return <StatusMessage>{communityText('Loading extension…')}</StatusMessage>;
     return <ExtensionForm key={update || 'new'} extension={extension} onSent={onSent} />;
 };
@@ -149,9 +179,19 @@ const Extensions = () => {
         </SignInPrompt>
     );
     if (tab === 'browse') content = <Browse query={query} sort={sort} />;
-    else if (user && tab === 'mine') {
+    else if (user && tab === 'mine' && params.get('review')) {
+        content = (
+            <ExtensionReviews
+                key={JSON.stringify([user.username, params.get('review'), params.get('submission')])}
+                id={params.get('review')}
+                submission={params.get('submission')}
+                sent={params.get('sent')}
+            />
+        );
+    } else if (user && tab === 'mine') {
         content = (
             <MyExtensions
+                key={user.username}
                 bannerFailed={params.get('sent') === 'no-banner'}
                 justSent={params.has('sent')}
             />
@@ -159,8 +199,17 @@ const Extensions = () => {
     } else if (user) {
         content = (
             <Publish
+                key={JSON.stringify([user.username, params.get('update'), params.get('revision')])}
+                revision={params.get('revision')}
                 update={params.get('update')}
-                onSent={({bannerFailed}) => navigate(`/extensions?tab=mine&sent=${bannerFailed ? 'no-banner' : '1'}`)}
+                onSent={({bannerFailed, id, submission}) => {
+                    const next = new URLSearchParams({tab: 'mine', sent: bannerFailed ? 'no-banner' : '1'});
+                    if (id && submission) {
+                        next.set('review', id);
+                        next.set('submission', submission);
+                    }
+                    navigate(`/extensions?${next}`);
+                }}
             />
         );
     }

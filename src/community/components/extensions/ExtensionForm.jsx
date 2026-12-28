@@ -2,6 +2,7 @@
 import PropTypes from 'prop-types';
 import React, {useEffect, useRef, useState} from 'react';
 import {FileCode2, Upload} from 'lucide-react';
+import {getState as identityState} from '../../../lib/rotur/identity.js';
 import api from '../../api';
 import {MAX_SOURCE_BYTES, describeSource, nextVersion, splitTags} from '../../extension-source.js';
 import {formatDateTime} from '../../format.js';
@@ -18,10 +19,11 @@ const fieldsOf = extension => (extension ? {
     ...EMPTY,
     name: extension.name,
     description: extension.description,
-    blockId: extension.blockId,
     version: nextVersion(extension.version),
-    tags: extension.tags.join(', '),
-    homepage: extension.homepage
+    homepage: extension.homepage,
+    ...extension.draft,
+    blockId: extension.blockId,
+    tags: (extension.draft?.tags || extension.tags).join(', ')
 } : EMPTY);
 
 const ExtensionForm = ({extension, onSent}) => {
@@ -30,8 +32,10 @@ const ExtensionForm = ({extension, onSent}) => {
     const [fileName, setFileName] = useState('');
     const [banner, setBanner] = useState(null);
     const [allowance, setAllowance] = useState(null);
+    const [reading, setReading] = useState(false);
     const [sending, setSending] = useState(false);
     const [error, setError] = useState('');
+    const mounted = useRef(true);
     const fileRead = useRef(0);
 
     useEffect(() => {
@@ -39,6 +43,7 @@ const ExtensionForm = ({extension, onSent}) => {
         api.myExtensions().then(({submissions}) => active && setAllowance(submissions))
             .catch(() => {});
         return () => {
+            mounted.current = false;
             active = false;
         };
     }, []);
@@ -55,13 +60,22 @@ const ExtensionForm = ({extension, onSent}) => {
         const [file] = event.target.files;
         const read = ++fileRead.current;
         setFileName('');
-        setFields(current => ({...current, source: ''}));
+        setReading(false);
         if (!file) return;
         if (file.size > MAX_SOURCE_BYTES) {
             setError(communityText('The file is larger than 1 MB.'));
             return;
         }
-        const source = await file.text();
+        setReading(true);
+        let source;
+        try {
+            source = await file.text();
+        } catch {
+            if (read === fileRead.current) setError(communityText('The file could not be read.'));
+            return;
+        } finally {
+            if (read === fileRead.current) setReading(false);
+        }
         if (fileRead.current !== read) return;
         const found = describeSource(source);
         setError('');
@@ -76,20 +90,30 @@ const ExtensionForm = ({extension, onSent}) => {
 
     const send = async event => {
         event.preventDefault();
-        if (!fields.source) {
-            setError(communityText('Choose the extension\'s JavaScript file.'));
+        if (reading || sending) return;
+        if (!fields.source.trim()) {
+            setError(communityText('Paste JavaScript or choose a file.'));
             return;
         }
         setSending(true);
         setError('');
+        if (new Blob([fields.source]).size > MAX_SOURCE_BYTES) {
+            setError(communityText('The file is larger than 1 MB.'));
+            setSending(false);
+            return;
+        }
         const body = {...fields, tags: splitTags(fields.tags)};
+        delete body.reason;
         try {
+            const author = identityState().user?.username;
             const sent = await (extension ?
                 api.submitExtensionVersion(extension.id, body) :
                 api.submitExtension(body));
-            const bannerFailed = Boolean(banner) &&
-                await api.setExtensionBanner(sent.extension.id, banner).then(() => false, () => true);
-            onSent({bannerFailed});
+            const bannerFailed = Boolean(banner) && (!author || author !== identityState().user?.username ||
+                await api.setExtensionBanner(sent.extension.id, banner).then(() => false, () => true));
+            if (!mounted.current) return;
+            onSent(sent.version?.submission ?
+                {bannerFailed, id: sent.extension.id, submission: sent.version.submission} : {bannerFailed});
         } catch (sendError) {
             setError(sendError.message);
             setSending(false);
@@ -103,13 +127,15 @@ const ExtensionForm = ({extension, onSent}) => {
             onSubmit={send}
         >
             <SectionHeading
+                icon={FileCode2}
                 title={extension ?
                     communityText('Update {name}', {name: extension.name}) :
                     communityText('Publish an extension')}
                 lead={communityText(
-                    'Claude reads the code before anyone can use it. That usually takes a few minutes, and you get a notification with the answer.'
+                    'Every submission is checked before publication. Follow progress and see feedback in Your extensions.'
                 )}
             />
+            {fields.reason ? <Notice variant="warning" title={communityText('Review feedback')}>{fields.reason}</Notice> : null}
             {spent ? (
                 <Notice variant="warning">
                     {communityText('You have used all {limit} submissions for today. You can send the next one on {date}.', {
@@ -148,7 +174,9 @@ const ExtensionForm = ({extension, onSent}) => {
                 image={extension && extension.banner ? extension.image : ''}
                 onPick={setBanner}
             />
-            {extension ? null : (
+            {extension ? (
+                <small>{communityText('Extension ID: {id}', {id: extension.blockId})}</small>
+            ) : (
                 <label>
                     {communityText('Extension ID')}
                     <input maxLength="60" pattern="[A-Za-z0-9]{2,60}" required {...field('blockId')} />
@@ -169,12 +197,31 @@ const ExtensionForm = ({extension, onSent}) => {
                     <input maxLength="300" placeholder="https://" type="url" {...field('homepage')} />
                 </label>
             </div>
+            <label>
+                {communityText('JavaScript source')}
+                <textarea
+                    className={styles.source}
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    rows={fields.source ? 16 : 5}
+                    placeholder={communityText('Paste code or choose a file above')}
+                    {...field('source')}
+                    onChange={event => {
+                        fileRead.current++;
+                        setReading(false);
+                        setFileName('');
+                        field('source').onChange(event);
+                    }}
+                />
+                {extension ? <small>{communityText('Publishing a new version keeps existing projects on their original code.')}</small> : null}
+            </label>
             {error ? <Notice variant="error">{error}</Notice> : null}
             <div className={styles.send}>
                 <Button
                     busy={sending}
                     busyLabel={communityText('Sending…')}
-                    disabled={spent}
+                    disabled={spent || reading}
                     type="submit"
                     variant="primary"
                 >
@@ -192,6 +239,7 @@ const ExtensionForm = ({extension, onSent}) => {
 ExtensionForm.propTypes = {
     extension: PropTypes.shape({
         banner: PropTypes.bool,
+        draft: PropTypes.object,
         blockId: PropTypes.string,
         description: PropTypes.string,
         homepage: PropTypes.string,

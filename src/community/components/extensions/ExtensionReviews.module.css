@@ -1,0 +1,89 @@
+.hub,
+.details,
+.history,
+.history li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    overflow-wrap: anywhere;
+}
+
+.hub {
+    gap: var(--space-5);
+}
+
+.listing,
+.actions,
+.back,
+.status {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+}
+
+.listing {
+    gap: var(--space-5);
+}
+
+.details {
+    flex: 1 1 300px;
+}
+
+.back {
+    width: fit-content;
+    color: var(--accent-strong);
+}
+
+.meta,
+.status,
+.back {
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+}
+
+.meta {
+    color: var(--text-dim);
+}
+
+.history {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.history li {
+    padding: var(--space-4);
+    border-radius: var(--radius-sm);
+    background: var(--bg-card);
+    scroll-margin: var(--space-6);
+}
+
+.history li[aria-current="true"] {
+    background: var(--accent-soft);
+}
+
+.history h3,
+.history p {
+    margin: 0;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    font-size: var(--fs-md);
+}
+
+.history h3 {
+    margin-inline-end: var(--space-2);
+    font-size: var(--fs-lg);
+}
+
+.status {
+    font-weight: 600;
+}
+
+.status[data-state="denied"] {
+    color: var(--mw-danger);
+}
+
+.status[data-state="published"] {
+    color: var(--mw-success);
+}
