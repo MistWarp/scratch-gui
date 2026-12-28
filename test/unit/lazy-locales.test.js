@@ -9,11 +9,11 @@ beforeEach(() => {
     blockMessages = {en: {CONTROL_FOREVER: 'forever', CONTROL_STOP: 'stop'}, fr: {}, de: {}};
     dictionaries = {en: {hello: 'Hello', fallbackOnly: 'Fallback'}, fr: {}, de: {}};
     loadEnglishInCode = jest.fn(() => Promise.resolve({
-        default: {messages: {hello: 'Ignored', inCode: 'Also in the code'}, otherIds: ['notInEnglish']}
+        default: {messages: {inCode: 'Also in the code'}, otherIds: ['notInEnglish']}
     }));
     loaders = {
         fr: jest.fn(() => Promise.resolve({
-            default: [['Bonjour', 0, 0, 0, 'Seulement en français'], ['répéter indéfiniment']]
+            default: [['Bonjour', 0, 'Aussi dans le code', 'Seulement en français'], ['répéter indéfiniment']]
         })),
         de: jest.fn(() => Promise.resolve({default: [['Hallo'], []]}))
     };
@@ -39,17 +39,26 @@ test('text that English reads from the code is filled in once and reaches other 
     await locales.loadLocale('fr');
     expect(dictionaries.en).toBe(english);
     expect(english).toEqual({hello: 'Hello', fallbackOnly: 'Fallback', inCode: 'Also in the code'});
-    expect(dictionaries.fr.inCode).toBe('Also in the code');
+    expect(dictionaries.fr.inCode).toBe('Aussi dans le code');
     expect(dictionaries.fr.hello).toBe('Bonjour');
 });
 
-test('a language waits for the English text it is stored against', async () => {
+test('a language works without the extra English text and is completed when that arrives', async () => {
     loadEnglishInCode.mockRejectedValueOnce(new Error('offline'));
-    await expect(locales.loadLocale('fr')).rejects.toThrow('offline');
-    expect(locales.isLocaleLoaded('fr')).toBe(false);
     await locales.loadLocale('fr');
-    expect(dictionaries.fr.hello).toBe('Bonjour');
-    expect(dictionaries.fr.notInEnglish).toBe('Seulement en français');
+    const {fr} = dictionaries;
+    expect(locales.isLocaleLoaded('fr')).toBe(true);
+    expect(fr).toEqual({hello: 'Bonjour', fallbackOnly: 'Fallback'});
+    expect(blockMessages.fr.CONTROL_FOREVER).toBe('répéter indéfiniment');
+
+    await require('../../src/lib/lazy-with-retry.js').preloadLater();
+    expect(dictionaries.fr).toBe(fr);
+    expect(fr).toEqual({
+        hello: 'Bonjour',
+        fallbackOnly: 'Fallback',
+        inCode: 'Aussi dans le code',
+        notInEnglish: 'Seulement en français'
+    });
 });
 
 test('blocks without a translation are in English, not in the language used before', async () => {
@@ -78,7 +87,7 @@ test('a slow selection does not overwrite a newer language choice', async () => 
     const pending = dispatch(selectLocale('fr'));
     dispatch(selectLocale('en'));
     complete({
-        default: [['Bonjour', 0, 0, 0, 'Seulement en français'], ['répéter indéfiniment']]
+        default: [['Bonjour', 0, 'Aussi dans le code', 'Seulement en français'], ['répéter indéfiniment']]
     });
     await pending;
     expect(next).toHaveBeenCalledTimes(1);
