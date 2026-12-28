@@ -11,6 +11,7 @@ while (appTarget.firstChild) {
 setAppElement(appTarget);
 
 const render = async (children, prepare) => {
+    if (window.StartupReady) window.StartupReady();
     if (prepare) await prepare();
     // Use ReactDOM.createRoot for better performance if available (React 18+)
     if (ReactDOM.createRoot) {

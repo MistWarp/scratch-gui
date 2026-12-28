@@ -2,6 +2,7 @@
 <html>
   <head>
     <meta charset="UTF-8">
+    <% if (page.name !== 'account-frame') { %><script><%- page.startupRetry %></script><% } %>
     <% if (page.name === 'community') { %>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="mobile-web-app-capable" content="yes">

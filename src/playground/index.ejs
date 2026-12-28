@@ -2,6 +2,7 @@
 <html translate="no">
   <head>
     <meta charset="UTF-8">
+    <% if (page.name !== 'account-frame') { %><script><%- page.startupRetry %></script><% } %>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="google" content="notranslate">
     <meta name="description" content="<%= page.APP_NAME %> is a powerful Scratch mod that enhances your Scratch experience with advanced features and optimizations." />
