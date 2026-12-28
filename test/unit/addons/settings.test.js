@@ -730,3 +730,26 @@ test('saving keeps settings of addons that were retired into native features', (
     expect(saved['vol-slider']).toEqual({enabled: true, defaultVolume: 40});
     expect(saved['mute-project'].enabled).toBe(true);
 });
+
+test('custom input insertion survives a legacy import and a native backup', () => {
+    const store = new SettingStore();
+    const preference = 'mw:reorder-custom-inputs:InsertInputsAfter';
+    const id = 'reorder-custom-inputs';
+    const backup = () => store.export({theme: lightTheme}).addons[id];
+    localStorage.setItem('tw:addons', JSON.stringify({[id]: {enabled: true, InsertInputsAfter: true}}));
+    expect(backup().settings.InsertInputsAfter).toBe(true);
+    expect(localStorage.getItem(preference)).toBe('true');
+    localStorage.setItem(preference, 'false');
+    expect(backup().settings.InsertInputsAfter).toBe(false);
+    store.import({addons: {[id]: {enabled: true, settings: {InsertInputsAfter: true}}}});
+    expect(backup().settings.InsertInputsAfter).toBe(true);
+    store.import({addons: {[id]: {settings: {InsertInputsAfter: 'false'}}}});
+    expect(backup().settings.InsertInputsAfter).toBe(true);
+});
+
+test('disabled legacy input insertion stays off', () => {
+    const entry = {enabled: false, InsertInputsAfter: true};
+    localStorage.setItem('tw:addons', JSON.stringify({'reorder-custom-inputs': entry}));
+    const backup = new SettingStore().export({theme: lightTheme});
+    expect(backup.addons['reorder-custom-inputs'].settings.InsertInputsAfter).toBe(false);
+});

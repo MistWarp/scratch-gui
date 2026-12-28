@@ -260,5 +260,6 @@
     "swap-local-global/edit-variable-header": "Muokkaa muuttujaa",
     "swap-local-global/edit-variable-option": "Nimeä muuttuja uudelleen tai muokkaa sitä",
     "swap-local-global/to-global": "Muunna \"Kaikille hahmoille\" -muotoon",
-    "swap-local-global/to-local": "Muunna \"Vain tälle hahmolle\" -muotoon"
+    "swap-local-global/to-local": "Muunna \"Vain tälle hahmolle\" -muotoon",
+    "mw.inputOrder.insertAfter": "Lisää uusia syötekenttiä valinnan jälkeen"
 }

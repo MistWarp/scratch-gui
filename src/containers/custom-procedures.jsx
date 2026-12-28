@@ -4,6 +4,7 @@ import PropTypes from 'prop-types';
 import React from 'react';
 import CustomProceduresComponent from '../components/custom-procedures/custom-procedures.jsx';
 import LazyScratchBlocks from '../lib/tw-lazy-scratch-blocks';
+import {getInsertAfter, moveInput, setInsertAfter, trackDefaults} from '../modules/input-order';
 import {connect} from 'react-redux';
 
 const DEFAULT_COLOR = '#FF6680';
@@ -12,6 +13,11 @@ class CustomProcedures extends React.Component {
     constructor (props) {
         super(props);
         bindAll(this, [
+            'handleFieldFocus',
+            'handleRemove',
+            'handleMove',
+            'handleSelectInput',
+            'handleInsertAfter',
             'handleAddLabel',
             'handleAddBoolean',
             'handleAddTextNumber',
@@ -24,6 +30,9 @@ class CustomProcedures extends React.Component {
             'setBlocks'
         ]);
         this.state = {
+            inputs: [],
+            selected: 0,
+            insertAfter: getInsertAfter(),
             rtlOffset: 0,
             warp: false,
             color: DEFAULT_COLOR,
@@ -31,9 +40,11 @@ class CustomProcedures extends React.Component {
         };
     }
     componentDidMount () {
+        document.addEventListener('focusin', this.handleFieldFocus);
         document.addEventListener('keydown', this.handleKeyDown);
     }
     componentWillUnmount () {
+        document.removeEventListener('focusin', this.handleFieldFocus);
         document.removeEventListener('keydown', this.handleKeyDown);
         if (this.resizeRaf) {
             cancelAnimationFrame(this.resizeRaf);
@@ -76,17 +87,17 @@ class CustomProcedures extends React.Component {
         this.mutationRoot.setMovable(false);
         this.mutationRoot.setDeletable(false);
         this.mutationRoot.contextMenu = false;
+        this.mutationRoot.removeFieldCallback = this.handleRemove;
 
         this.workspace.addChangeListener(() => {
             if (!this.workspace || !this.mutationRoot || !this.mutationRoot.workspace) return;
             this.mutationRoot.onChangeFn();
-            const emptyName = !(this.mutationRoot.procCode_ || '').trim();
-            if (emptyName !== this.state.emptyName) {
-                this.setState({emptyName});
-            }
+            this.refreshInputs();
             this.recenterBlock();
         });
         this.mutationRoot.domToMutation(this.props.mutator);
+        trackDefaults(this.mutationRoot);
+        this.refreshInputs();
         this.mutationRoot.initSvg();
         this.mutationRoot.render();
 
@@ -159,27 +170,101 @@ class CustomProcedures extends React.Component {
         this.props.onRequestClose();
     }
     handleOk () {
-        if (this.state.emptyName) return;
-        const newMutation = this.mutationRoot ? this.mutationRoot.mutationToDom(true) : null;
-        if (newMutation && this.state.color.toLowerCase() === DEFAULT_COLOR.toLowerCase()) {
+        if (!this.mutationRoot) return;
+        this.mutationRoot.onChangeFn();
+        const code = this.mutationRoot.procCode_.trimStart();
+        if (!code.trim()) return;
+        const newMutation = this.mutationRoot.mutationToDom(true);
+        newMutation.setAttribute('proccode', code);
+        if (this.state.color.toLowerCase() === DEFAULT_COLOR.toLowerCase()) {
             newMutation.removeAttribute('customcolor');
         }
         this.props.onRequestClose(newMutation);
     }
-    handleAddLabel () {
-        if (this.mutationRoot) {
-            this.mutationRoot.addLabelExternal();
+    inputField (input) {
+        return input.connection ? input.connection.targetBlock()?.getField('TEXT') : input.fieldRow[0];
+    }
+    refreshInputs (selected = this.state.selected) {
+        const inputs = this.mutationRoot.inputList.map(input => this.inputField(input)?.getValue() || '');
+        this.setState({
+            inputs,
+            emptyName: !(this.mutationRoot.procCode_ || '').trim(),
+            selected: Math.max(0, Math.min(selected, inputs.length - 1))
+        });
+    }
+    handleRemove (field) {
+        const root = this.mutationRoot;
+        if (root.inputList.length <= 1) return;
+        const index = root.inputList.findIndex(input => this.inputField(input) === field);
+        if (index < 0) return;
+        LazyScratchBlocks.get().WidgetDiv.hide(true);
+        root.removeInput(root.inputList[index].name);
+        root.onChangeFn();
+        root.render();
+        this.refreshInputs(index);
+        this.recenterBlock();
+    }
+    handleFieldFocus (event) {
+        if (!LazyScratchBlocks.get().WidgetDiv.DIV.contains(event.target)) return;
+        const owner = LazyScratchBlocks.get().WidgetDiv.owner_;
+        if (!owner) return;
+        const selected = this.mutationRoot.inputList.findIndex(input => this.inputField(input) === owner);
+        if (selected >= 0) this.setState({selected});
+    }
+    handleSelectInput (selected) {
+        LazyScratchBlocks.get().WidgetDiv.hide(true);
+        this.setState({selected});
+    }
+    handleInsertAfter (event) {
+        const insertAfter = event.target.checked;
+        setInsertAfter(insertAfter);
+        this.setState({insertAfter});
+    }
+    handleMove (event) {
+        const offset = Number(event.currentTarget.value);
+        const root = this.mutationRoot;
+        const from = this.state.selected;
+        const to = from + offset;
+        if (!root.inputList[to]) return;
+        LazyScratchBlocks.get().WidgetDiv.hide(true);
+        moveInput(root, from, to);
+        this.refreshInputs(to);
+        this.recenterBlock();
+    }
+    addInput (type) {
+        const root = this.mutationRoot;
+        const blocks = LazyScratchBlocks.get();
+        blocks.WidgetDiv.hide(true);
+        root.onChangeFn();
+        const last = root.inputList.length;
+        const position = this.state.insertAfter ? Math.min(last, this.state.selected + 1) : last;
+        if (type === 'label') {
+            root.addProcedureLabel_('label text');
+        } else {
+            const id = blocks.utils.genUid();
+            const index = root.argumentIds_.length;
+            root.argumentIds_.push(id);
+            root.displayNames_.push(type === 'b' ? 'boolean' : 'number or text');
+            root.argumentDefaults_.push(type === 'b' ? 'false' : '');
+            const input = root.appendValueInput(id);
+            if (type === 'b') input.setCheck('Boolean');
+            root.populateArgument_(type, index, null, id, input);
         }
+        if (last !== position) root.moveNumberedInputBefore(last, position);
+        root.onChangeFn();
+        root.render();
+        this.refreshInputs(position);
+        this.recenterBlock();
+        this.inputField(root.inputList[position]).showEditor_();
+    }
+    handleAddLabel () {
+        this.addInput('label');
     }
     handleAddBoolean () {
-        if (this.mutationRoot) {
-            this.mutationRoot.addBooleanExternal();
-        }
+        this.addInput('b');
     }
     handleAddTextNumber () {
-        if (this.mutationRoot) {
-            this.mutationRoot.addStringNumberExternal();
-        }
+        this.addInput('s');
     }
     handleToggleWarp () {
         if (this.mutationRoot &&
@@ -201,6 +286,12 @@ class CustomProcedures extends React.Component {
         return (
             <CustomProceduresComponent
                 componentRef={this.setBlocks}
+                inputs={this.state.inputs}
+                selected={this.state.selected}
+                insertAfter={this.state.insertAfter}
+                onSelectInput={this.handleSelectInput}
+                onMove={this.handleMove}
+                onInsertAfter={this.handleInsertAfter}
                 emptyName={this.state.emptyName}
                 warp={this.state.warp}
                 color={this.state.color}

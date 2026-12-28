@@ -1,5 +1,6 @@
 import PropTypes from 'prop-types';
 import React from 'react';
+import SelectMenu from '../dropdown/select-menu.jsx';
 import Modal from '../../containers/windowed-modal.jsx';
 import Box from '../box/box.jsx';
 import ColorPicker from './color-picker.jsx';
@@ -31,7 +32,7 @@ const CustomProcedures = props => (
         centered
         width={Math.min(720, window.innerWidth - 40)}
         height={Math.min(600, window.innerHeight - 40)}
-        minWidth={540}
+        minWidth={Math.min(540, window.innerWidth - 40)}
         minHeight={440}
         maximizable={false}
     >
@@ -40,6 +41,66 @@ const CustomProcedures = props => (
                 className={styles.workspace}
                 componentRef={props.componentRef}
             />
+            {props.inputs.length > 1 && (
+                <Box className={styles.order}>
+                    <label htmlFor="custom-input-order">
+                        <FormattedMessage
+                            id="mw.inputOrder.move"
+                            defaultMessage="Move"
+                            description="Choose a custom block input or label to move"
+                        />
+                    </label>
+                    <SelectMenu
+                        id="custom-input-order"
+                        className={styles.inputPicker}
+                        options={props.inputs.map((text, index) => ({
+                            label: `${index + 1}. ${text}`,
+                            value: index
+                        }))}
+                        value={props.selected}
+                        onChange={props.onSelectInput}
+                    />
+                    <button
+                        type="button"
+                        aria-disabled={props.selected === 0}
+                        value="-1"
+                        onClick={props.onMove}
+                    >
+                        <FormattedMessage
+                            id="mw.inputOrder.earlier"
+                            defaultMessage="Earlier"
+                            description="Move one place toward the start of the custom block"
+                        />
+                    </button>
+                    <button
+                        type="button"
+                        aria-disabled={props.selected === props.inputs.length - 1}
+                        value="1"
+                        onClick={props.onMove}
+                    >
+                        <FormattedMessage
+                            id="mw.inputOrder.later"
+                            defaultMessage="Later"
+                            description="Move one place toward the end of the custom block"
+                        />
+                    </button>
+                    <span
+                        role="status"
+                        className={styles.position}
+                    >
+                        <FormattedMessage
+                            id="mw.inputOrder.position"
+                            defaultMessage="{name}, position {position} of {count}"
+                            description="Announce the new custom block input position"
+                            values={{
+                                name: props.inputs[props.selected],
+                                position: props.selected + 1,
+                                count: props.inputs.length
+                            }}
+                        />
+                    </span>
+                </Box>
+            )}
             <Box className={styles.addButtons}>
                 <button
                     type="button"
@@ -120,6 +181,17 @@ const CustomProcedures = props => (
                     </span>
                 </button>
             </Box>
+            <label className={styles.warpLabel}>
+                <FancyCheckbox
+                    checked={props.insertAfter}
+                    onChange={props.onInsertAfter}
+                />
+                <FormattedMessage
+                    id="mw.inputOrder.insertAfter"
+                    defaultMessage="Insert new inputs after the selected input"
+                    description="Where to add a new custom block input or label"
+                />
+            </label>
             <ColorPicker
                 color={props.color}
                 onColorChange={props.onColorChange}
@@ -169,6 +241,12 @@ CustomProcedures.propTypes = {
     componentRef: PropTypes.func.isRequired,
     emptyName: PropTypes.bool,
     intl: intlShape,
+    inputs: PropTypes.arrayOf(PropTypes.string).isRequired,
+    selected: PropTypes.number.isRequired,
+    insertAfter: PropTypes.bool.isRequired,
+    onSelectInput: PropTypes.func.isRequired,
+    onMove: PropTypes.func.isRequired,
+    onInsertAfter: PropTypes.func.isRequired,
     onAddBoolean: PropTypes.func.isRequired,
     onAddLabel: PropTypes.func.isRequired,
     onAddTextNumber: PropTypes.func.isRequired,

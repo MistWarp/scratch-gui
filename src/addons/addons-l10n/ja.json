@@ -259,5 +259,6 @@
     "swap-local-global/edit-variable-header": "変数を編集",
     "swap-local-global/edit-variable-option": "変数を改名・編集",
     "swap-local-global/to-global": "「すべてのスプライト用」にする",
-    "swap-local-global/to-local": "「このスプライトのみ」にする"
+    "swap-local-global/to-local": "「このスプライトのみ」にする",
+    "mw.inputOrder.insertAfter": "選択中の入力の右隣に新しい入力を追加する"
 }
