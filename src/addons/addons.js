@@ -48,7 +48,6 @@ const addons = [
     'hide-delete-button',
     'no-script-bumping',
     'disable-stage-drag-select',
-    'move-to-top-bottom',
     'move-to-top-layer',
     'disable-paste-offset',
     'block-duplicate',

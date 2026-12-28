@@ -45,6 +45,7 @@ import {
 import {setRestore} from '../reducers/restore-deletion';
 import {showStandardAlert, closeAlertWithId} from '../reducers/alerts';
 import CollaborationService from '../lib/collaboration/index.js';
+import {moveToTopBottomToggle} from '../modules/retired-addons';
 
 const messages = defineMessages({
     fileUploadSound: {
@@ -77,6 +78,9 @@ class SoundTab extends React.Component {
             'handleDeleteSound',
             'handleDuplicateSound',
             'handleExportSound',
+            'handleMoveSoundToTop',
+            'handleMoveSoundToBottom',
+            'handleMoveToTopBottomChange',
             'handleNewSound',
             'handleSoundRecorded',
             'handleSurpriseSound',
@@ -85,12 +89,16 @@ class SoundTab extends React.Component {
             'handleDrop',
             'setFileInput'
         ]);
-        this.state = {selectedSoundIndex: 0};
+        this.state = {
+            selectedSoundIndex: 0,
+            moveToTopBottom: moveToTopBottomToggle.get()
+        };
         this.unmounted = false;
     }
 
     componentDidMount () {
         window.addEventListener(SOUND_RECORDED_EVENT, this.handleSoundRecorded);
+        this.unsubscribeMoveToTopBottom = moveToTopBottomToggle.subscribe(this.handleMoveToTopBottomChange);
         this.applyRequestedSound();
     }
 
@@ -121,6 +129,27 @@ class SoundTab extends React.Component {
     componentWillUnmount () {
         this.unmounted = true;
         window.removeEventListener(SOUND_RECORDED_EVENT, this.handleSoundRecorded);
+        this.unsubscribeMoveToTopBottom();
+    }
+
+    handleMoveToTopBottomChange (enabled) {
+        this.setState({moveToTopBottom: enabled});
+    }
+
+    moveSound (soundIndex, newIndex) {
+        const target = this.props.vm.editingTarget;
+        if (target && this.props.vm.reorderSound(target.id, soundIndex, newIndex)) {
+            this.handleSelectSound(newIndex);
+        }
+    }
+
+    handleMoveSoundToTop (soundIndex) {
+        this.moveSound(soundIndex, 0);
+    }
+
+    handleMoveSoundToBottom (soundIndex) {
+        const target = this.props.vm.editingTarget;
+        if (target) this.moveSound(soundIndex, target.getSounds().length - 1);
     }
 
     handleSoundRecorded (event) {
@@ -337,6 +366,8 @@ class SoundTab extends React.Component {
                 onDuplicateClick={this.handleDuplicateSound}
                 onExportClick={this.handleExportSound}
                 onItemClick={this.handleSelectSound}
+                onMoveToBottomClick={this.state.moveToTopBottom ? this.handleMoveSoundToBottom : null}
+                onMoveToTopClick={this.state.moveToTopBottom ? this.handleMoveSoundToTop : null}
             >
                 {sprite.sounds && sprite.sounds[this.state.selectedSoundIndex] ? (
                     isSupported ? (
