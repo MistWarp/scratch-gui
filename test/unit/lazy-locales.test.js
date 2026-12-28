@@ -61,6 +61,21 @@ test('a language works without the extra English text and is completed when that
     });
 });
 
+test('a slow language is complete even if the extra English text arrived before it', async () => {
+    const readFrench = loaders.fr();
+    let finish;
+    loaders.fr.mockImplementation(() => new Promise(resolve => {
+        finish = () => resolve(readFrench);
+    }));
+    loadEnglishInCode.mockRejectedValueOnce(new Error('offline'));
+    const loading = locales.loadLocale('fr');
+    await locales.loadLocale('de');
+    finish();
+    await loading;
+    expect(dictionaries.fr.inCode).toBe('Aussi dans le code');
+    expect(dictionaries.fr.notInEnglish).toBe('Seulement en français');
+});
+
 test('blocks without a translation are in English, not in the language used before', async () => {
     await locales.loadLocale('fr');
     await locales.loadLocale('de');

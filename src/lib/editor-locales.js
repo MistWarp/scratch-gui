@@ -8,10 +8,11 @@ const startupIds = Object.keys(messages.en);
 const blockIds = Object.keys(blockMessages.en);
 
 const incomplete = new Map();
+let ids = startupIds;
 
-const unpackTranslations = (ids, texts, english) => {
+const unpackTranslations = (names, texts, english) => {
     const dictionary = {...english};
-    ids.forEach((id, index) => {
+    names.forEach((id, index) => {
         if (typeof texts[index] === 'string') dictionary[id] = texts[index];
     });
     return dictionary;
@@ -19,12 +20,11 @@ const unpackTranslations = (ids, texts, english) => {
 
 const completeEnglish = laterImport(() => loadEnglishInCode().then(({default: english}) => {
     messages.en = Object.assign(messages.en, {...english.messages, ...messages.en});
-    const ids = [...startupIds, ...Object.keys(english.messages), ...english.otherIds];
+    ids = [...startupIds, ...Object.keys(english.messages), ...english.otherIds];
     for (const [locale, texts] of incomplete) {
         Object.assign(messages[locale], unpackTranslations(ids, texts, messages.en));
     }
     incomplete.clear();
-    return ids;
 }));
 
 const loaded = new Set(['en']);
@@ -39,9 +39,9 @@ const loadLocale = locale => {
             loadIntlLocaleData(locale),
             loadPackagerLocale(locale),
             completeEnglish().catch(() => null)
-        ]).then(([{default: [texts, blocks]}, , , ids]) => {
-            messages[locale] = unpackTranslations(ids || startupIds, texts, messages.en);
-            if (!ids) incomplete.set(locale, texts);
+        ]).then(([{default: [texts, blocks]}]) => {
+            messages[locale] = unpackTranslations(ids, texts, messages.en);
+            if (ids === startupIds) incomplete.set(locale, texts);
             Object.assign(blockMessages[locale], unpackTranslations(blockIds, blocks, blockMessages.en));
             loaded.add(locale);
             pending.delete(locale);
