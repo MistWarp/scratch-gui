@@ -4515,5 +4515,8 @@
   "Version {version} was withdrawn.": "Version {version} was withdrawn.",
   "Sent for review. Open Reviews to follow its progress.": "Sent for review. Open Reviews to follow its progress.",
   "Hidden from the store": "Hidden from the store",
-  "No version has been published yet.": "No version has been published yet."
+  "No version has been published yet.": "No version has been published yet.",
+  "Reason for the edit": "Reason for the edit",
+  "Your account, reason and changes will be recorded in the moderation log.": "Your account, reason and changes will be recorded in the moderation log.",
+  "Extension details updated.": "Extension details updated."
 }

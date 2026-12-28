@@ -43,6 +43,7 @@ export default {
         `&limit=${encodeURIComponent(limit)}&sort=${encodeURIComponent(sort)}&filter=${encodeURIComponent(filter)}`
     ),
     storeExtensions: () => request('/admin/store/extensions', {cache: false}),
+    editStoreExtension: (id, details) => request(storePath(id), {method: 'PUT', body: details}),
     transferStoreExtension: (id, currentOwner, owner) =>
         request(`${storePath(id)}/transfer`, {method: 'POST', body: {currentOwner, owner}}),
     removeStoreExtension: (id, reason) => request(`${storePath(id)}/remove`, {method: 'POST', body: {reason}}),

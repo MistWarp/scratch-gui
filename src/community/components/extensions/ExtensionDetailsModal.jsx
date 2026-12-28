@@ -11,13 +11,14 @@ import styles from './ExtensionForm.module.css';
 
 const FORM_ID = 'extension-details';
 
-const ExtensionDetailsModal = ({extension, onClose, onSaved}) => {
+const ExtensionDetailsModal = ({extension, moderating, onClose, onSaved}) => {
     const {text: communityText} = useCommunityIntl();
     const [fields, setFields] = useState({
         description: extension.description,
         homepage: extension.homepage,
         tags: extension.tags.join(', ')
     });
+    const [reason, setReason] = useState('');
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
     const field = key => ({
@@ -32,7 +33,10 @@ const ExtensionDetailsModal = ({extension, onClose, onSaved}) => {
         setSaving(true);
         setError('');
         try {
-            const answer = await api.updateExtension(extension.id, {...fields, tags: splitTags(fields.tags)});
+            const details = {...fields, tags: splitTags(fields.tags)};
+            const answer = moderating ?
+                await api.admin.editStoreExtension(extension.id, {...details, currentOwner: extension.author, reason: reason.trim()}) :
+                await api.updateExtension(extension.id, details);
             onSaved(answer.extension);
         } catch (saveError) {
             setError(saveError.message);
@@ -50,6 +54,7 @@ const ExtensionDetailsModal = ({extension, onClose, onSaved}) => {
                     <Button disabled={saving} onClick={onClose}>{communityText('Cancel')}</Button>
                     <Button
                         busy={saving}
+                        disabled={moderating && !reason.trim()}
                         busyLabel={communityText('Saving…')}
                         form={FORM_ID}
                         type="submit"
@@ -71,7 +76,13 @@ const ExtensionDetailsModal = ({extension, onClose, onSaved}) => {
                     {communityText('Link to the source (optional)')}
                     <input maxLength="300" placeholder="https://" type="url" {...field('homepage')} />
                 </label>
-                <small>{communityText('The name and the code change when you publish a new version.')}</small>
+                {moderating ? (
+                    <label>
+                        {communityText('Reason for the edit')}
+                        <textarea maxLength="500" required value={reason} onChange={event => setReason(event.target.value)} />
+                        <small>{communityText('Your account, reason and changes will be recorded in the moderation log.')}</small>
+                    </label>
+                ) : <small>{communityText('The name and the code change when you publish a new version.')}</small>}
                 {error ? <Notice variant="error">{error}</Notice> : null}
             </form>
         </Modal>
@@ -80,12 +91,14 @@ const ExtensionDetailsModal = ({extension, onClose, onSaved}) => {
 
 ExtensionDetailsModal.propTypes = {
     extension: PropTypes.shape({
+        author: PropTypes.string,
         description: PropTypes.string,
         homepage: PropTypes.string,
         id: PropTypes.string,
         name: PropTypes.string,
         tags: PropTypes.arrayOf(PropTypes.string)
     }).isRequired,
+    moderating: PropTypes.bool,
     onClose: PropTypes.func.isRequired,
     onSaved: PropTypes.func.isRequired
 };

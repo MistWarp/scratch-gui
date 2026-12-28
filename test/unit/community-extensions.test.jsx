@@ -28,6 +28,7 @@ jest.mock('../../src/community/api', () => ({
     default: {
         admin: {
             extensions: jest.fn(),
+            editStoreExtension: jest.fn(),
             storeExtensions: jest.fn(),
             transferStoreExtension: jest.fn(),
             removeStoreExtension: jest.fn(),
@@ -146,6 +147,48 @@ describe('store moderation', () => {
         mockUser = {username: 'ada'};
         const wrapper = await openPage();
         expect(wrapper.text()).not.toContain('Moderate');
+        wrapper.unmount();
+    });
+
+    test('a moderator edits only public details and keeps the form on denial', async () => {
+        mockUser = {username: 'mod', isAdmin: true};
+        api.extension.mockResolvedValue({extension: CLOCK, versions: VERSIONS, own: true});
+        const wrapper = await openPage();
+        expect(wrapper.text()).not.toContain('New version');
+        await choose(wrapper, 'Edit details');
+        const form = wrapper.find('form#extension-details');
+        form.find('textarea').first()
+            .simulate('change', {target: {value: 'Read the time.'}});
+        form.find('textarea').last()
+            .simulate('change', {target: {value: ' Fix wording '}});
+        api.admin.editStoreExtension.mockRejectedValueOnce(new Error('Access denied'));
+        await act(async () => {
+            form.simulate('submit');
+        });
+        await settle(wrapper);
+        expect(api.admin.editStoreExtension).toHaveBeenCalledWith('clock', {
+            description: 'Read the time.', homepage: '', tags: ['time'], currentOwner: 'ada', reason: 'Fix wording'
+        });
+        expect(document.querySelector('[role="dialog"]').textContent).toContain('Access denied');
+        expect(api.updateExtension).not.toHaveBeenCalled();
+        api.admin.editStoreExtension.mockResolvedValue({ok: true});
+        api.extension.mockResolvedValue({extension: {...CLOCK, description: 'Read the time.'}, versions: VERSIONS});
+        await act(async () => {
+            form.simulate('submit');
+        });
+        await settle(wrapper);
+        expect(wrapper.text()).toContain('Read the time.');
+        expect(wrapper.find('#extension-details').exists()).toBe(false);
+        wrapper.unmount();
+    });
+
+    test.each(['unlisted', 'removed', 'pending'])('moderators cannot edit %s details', async status => {
+        mockUser = {username: 'mod', isAdmin: true};
+        api.extension.mockResolvedValue({extension: {...CLOCK, status}, versions: VERSIONS, own: true});
+        const wrapper = await openPage();
+        wrapper.find('button[aria-haspopup="menu"]').simulate('click');
+        await settle(wrapper);
+        expect(document.body.textContent).not.toContain('Edit details');
         wrapper.unmount();
     });
 
