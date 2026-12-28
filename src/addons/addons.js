@@ -9,7 +9,6 @@ const addons = [
     'drag-drop',
     'debugger',
     'remove-sprite-confirm',
-    'onion-skinning',
     'paint-snap',
     'default-costume-editor-color',
     'bitmap-copy',

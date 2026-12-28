@@ -70,11 +70,11 @@ test.each([
 test('only exposes addons when the editor can open them and passes the selected ID', () => {
     const onClickAddonSettings = jest.fn();
     const modal = shallowWithIntl(<SettingsModalComponent onClose={jest.fn()} />);
-    modal.setState({searchQuery: 'onion skinning'});
+    modal.setState({searchQuery: 'gamepad support'});
     expect(modal.find(ModalSidebarItem)).toHaveLength(0);
     modal.setProps({onClickAddonSettings});
     modal.find(ModalSidebarItem).simulate('click');
-    expect(onClickAddonSettings).toHaveBeenCalledWith('onion-skinning');
+    expect(onClickAddonSettings).toHaveBeenCalledWith('gamepad');
 });
 
 test.each([
@@ -96,6 +96,7 @@ test.each([
 });
 
 test.each([
+    ['onion skinning', 'Onion skinning', 'editor'],
     ['2d color picker', 'Costume color picker', 'editor'],
     ['remove fencing', 'Let sprites move off the stage', 'experimental'],
     ['hide backpack', 'Show backpack', 'editor'],

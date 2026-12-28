@@ -55,6 +55,11 @@ const messages = defineMessages({
         description: 'Title of settings modal',
         id: 'tw.settingsModal.title'
     },
+    onionGuides: {id: 'mw.search.onionGuides', defaultMessage: 'Onion skinning'},
+    onionGuidesHint: {
+        id: 'mw.search.onionGuidesHint',
+        defaultMessage: 'In Costumes, use the layers button beside zoom. The sliders adjust the guides.'
+    },
     paintPicker: {id: 'mw.search.paintPicker', defaultMessage: 'Costume color picker'},
     paintPickerHint: {
         id: 'mw.search.paintPickerHint',
@@ -1312,6 +1317,9 @@ const getSettingsPageText = (intl, props) => {
         pageText[view] = text;
     }
     pageText.editor.push({
+        label: intl.formatMessage(messages.onionGuides),
+        keywords: 'onion skinning costume animation guides'
+    }, {
         label: intl.formatMessage(messages.paintPicker),
         keywords: `2D color picker paint ${intl.formatMessage(messages.paintPickerHint)}`
     });
@@ -1600,6 +1608,12 @@ class SettingsModalComponent extends React.Component {
         const activePage = pages.find(page => page.tabs.some(tab => tab.id === currentView));
         const tabbed = activePage.tabs.length > 1;
         const searchResults = searchQuery.trim() ? this.getSearchResults(pages) : null;
+        const paintHint = [
+            [messages.paintPicker, messages.paintPickerHint],
+            [messages.onionGuides, messages.onionGuidesHint]
+        ].find(([label]) => searchResults?.some(result =>
+            result.id === 'editor' && result.match === intl.formatMessage(label)
+        ));
 
         return (
             <Modal
@@ -1689,13 +1703,11 @@ class SettingsModalComponent extends React.Component {
                             id="mw-settings-panel"
                             tabIndex={0}
                         >
-                            {currentView === 'editor' && searchResults?.some(result =>
-                                result.id === 'editor' && result.match === intl.formatMessage(messages.paintPicker)
-                            ) && (
+                            {currentView === 'editor' && paintHint && (
                                 <div className={styles.body}>
                                     <div className={styles.setting}>
-                                        <strong><FormattedMessage {...messages.paintPicker} /></strong>
-                                        <FormattedMessage {...messages.paintPickerHint} />
+                                        <strong><FormattedMessage {...paintHint[0]} /></strong>
+                                        <FormattedMessage {...paintHint[1]} />
                                     </div>
                                 </div>
                             )}

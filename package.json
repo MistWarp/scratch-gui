@@ -1,6 +1,6 @@
 {
   "name": "scratch-gui",
-  "version": "3.90.1",
+  "version": "3.91.0",
   "private": true,
   "description": "MistWarp editor, player, and community site",
   "author": "MistWarp contributors",
@@ -128,7 +128,7 @@
     "rotur-sdk": "3.9.1",
     "scratch-audio": "https://codeload.github.com/MistWarp/scratch-audio/tar.gz/cf0965f3dd17062107b670262773b94b30fd3a27",
     "scratch-blocks": "https://codeload.github.com/MistWarp/scratch-blocks/tar.gz/472dac7c6812c43cd7ddfa493813e662aa22e635",
-    "scratch-paint": "https://codeload.github.com/MistWarp/scratch-paint/tar.gz/a7aefe6eea97f01406f6f55b80c83c73501f0d61",
+    "scratch-paint": "https://codeload.github.com/MistWarp/scratch-paint/tar.gz/9c3313c28153b1c1e52f0f24c8bffedd51dad9b0",
     "scratch-render": "https://codeload.github.com/MistWarp/scratch-render/tar.gz/8b1882972a294f512846eae2224b1c6f097e7428",
     "scratch-render-fonts": "https://codeload.github.com/PenguinMod/penguinmod-render-fonts/tar.gz/4dda62c707f64505266aa62f7a6cc84f0e5812fd",
     "scratch-vm": "https://codeload.github.com/MistWarp/scratch-vm/tar.gz/231319ad3c39b520c2089dc44dffee0f8c272e0d",

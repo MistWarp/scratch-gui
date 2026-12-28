@@ -252,5 +252,8 @@
     "swap-local-global/edit-variable-option": "Переименовать или изменить переменную",
     "swap-local-global/to-global": "Конвертировать в \"Для всех спрайтов\"",
     "swap-local-global/to-local": "Конвертировать в \"Для всех спрайтов\"",
-    "mw.inputOrder.insertAfter": "Вставить новые вводы после выбранного ввода"
+    "mw.inputOrder.insertAfter": "Вставить новые вводы после выбранного ввода",
+    "onion-skinning/afterTint": "Следующая тонировка костюма",
+    "onion-skinning/beforeTint": "Предыдущий оттенок костюма",
+    "onion-skinning/default": "Включено по умолчанию"
 }

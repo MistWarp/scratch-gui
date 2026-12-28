@@ -252,5 +252,8 @@
     "swap-local-global/edit-variable-option": "Variable bearbeiten oder umbenennen",
     "swap-local-global/to-global": "In \"Für alle Figuren\" umwandeln",
     "swap-local-global/to-local": "In \"Nur für diese Figur\" umwandeln",
-    "mw.inputOrder.insertAfter": "Neue Eingabefelder nach aktivem Eingabefeld einfügen"
+    "mw.inputOrder.insertAfter": "Neue Eingabefelder nach aktivem Eingabefeld einfügen",
+    "onion-skinning/afterTint": "Färbung für nächstes Kostüm",
+    "onion-skinning/beforeTint": "Färbung für vorheriges Kostüm",
+    "onion-skinning/default": "Standardmäßig einschalten"
 }

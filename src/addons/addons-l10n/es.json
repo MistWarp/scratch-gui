@@ -242,5 +242,8 @@
     "swap-local-global/edit-variable-header": "Editar Variable",
     "swap-local-global/edit-variable-option": "Renombrar o editar variable",
     "swap-local-global/to-global": "Convertir a \"Para todos los objetos\"",
-    "swap-local-global/to-local": "Convertir a \"Solo para este objeto\""
+    "swap-local-global/to-local": "Convertir a \"Solo para este objeto\"",
+    "onion-skinning/afterTint": "Teñir color de disfraz siguiente",
+    "onion-skinning/beforeTint": "Teñir color de disfraz anterior",
+    "onion-skinning/default": "Activar por defecto"
 }

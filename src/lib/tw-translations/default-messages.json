@@ -1875,6 +1875,8 @@
   "tw.settingsModal.help": "Click for help",
   "gui.alerts.cloudInfoLearnMore": "Learn more.",
   "tw.settingsModal.title": "Settings",
+  "mw.search.onionGuides": "Onion skinning",
+  "mw.search.onionGuidesHint": "In Costumes, use the layers button beside zoom. The sliders adjust the guides.",
   "mw.search.paintPicker": "Costume color picker",
   "mw.search.paintPickerHint": "In Costumes, open Fill or Outline and choose Sliders or Square.",
   "mw.settings.session": "This editor session only",

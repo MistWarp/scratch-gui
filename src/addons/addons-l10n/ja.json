@@ -259,5 +259,8 @@
     "swap-local-global/edit-variable-option": "変数を改名・編集",
     "swap-local-global/to-global": "「すべてのスプライト用」にする",
     "swap-local-global/to-local": "「このスプライトのみ」にする",
-    "mw.inputOrder.insertAfter": "選択中の入力の右隣に新しい入力を追加する"
+    "mw.inputOrder.insertAfter": "選択中の入力の右隣に新しい入力を追加する",
+    "onion-skinning/afterTint": "次のコスチュームに色",
+    "onion-skinning/beforeTint": "前のコスチュームに色",
+    "onion-skinning/default": "既定で有効化"
 }

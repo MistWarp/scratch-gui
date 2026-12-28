@@ -131,5 +131,8 @@
     "move-to-top-bottom/bottom": "mută în partea de jos",
     "move-to-top-bottom/top": "mută în vârf",
     "swap-local-global/edit-list-header": "Editează lista",
-    "swap-local-global/edit-variable-header": "Editează Variabila"
+    "swap-local-global/edit-variable-header": "Editează Variabila",
+    "onion-skinning/afterTint": "Culoarea costumelor următoare",
+    "onion-skinning/beforeTint": "Culoarea costumelor anterioare",
+    "onion-skinning/default": "Activează în mod implicit"
 }

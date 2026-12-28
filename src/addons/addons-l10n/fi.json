@@ -260,5 +260,8 @@
     "swap-local-global/edit-variable-option": "Nimeä muuttuja uudelleen tai muokkaa sitä",
     "swap-local-global/to-global": "Muunna \"Kaikille hahmoille\" -muotoon",
     "swap-local-global/to-local": "Muunna \"Vain tälle hahmolle\" -muotoon",
-    "mw.inputOrder.insertAfter": "Lisää uusia syötekenttiä valinnan jälkeen"
+    "mw.inputOrder.insertAfter": "Lisää uusia syötekenttiä valinnan jälkeen",
+    "onion-skinning/afterTint": "Seuraavan asusteen väri",
+    "onion-skinning/beforeTint": "Edellisen asusteen väri",
+    "onion-skinning/default": "Käytössä oletuksena"
 }

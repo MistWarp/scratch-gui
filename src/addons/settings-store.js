@@ -14,6 +14,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import {exportOnion, importOnion} from '../modules/paint-host';
 import {squarePaintPicker} from '../modules/retired-addons';
 import {getInsertAfter, setInsertAfter} from '../modules/input-order';
 import addons from './generated/addon-manifests';
@@ -443,6 +444,7 @@ class SettingsStore extends EventTargetShim {
                 settings
             };
         }
+        result.addons['onion-skinning'] = exportOnion();
         result.addons[squarePaintPicker.addonId] = {enabled: squarePaintPicker.get(), settings: {}};
         result.addons['reorder-custom-inputs'] = {
             enabled: true,
@@ -452,6 +454,7 @@ class SettingsStore extends EventTargetShim {
     }
 
     import (data) {
+        importOnion(data.addons['onion-skinning']);
         const square = data.addons[squarePaintPicker.addonId]?.enabled;
         if (typeof square === 'boolean') squarePaintPicker.set(square);
         const legacy = data.addons['reorder-custom-inputs'];

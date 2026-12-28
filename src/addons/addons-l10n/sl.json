@@ -254,5 +254,8 @@
     "swap-local-global/edit-variable-option": "Preimenuj ali uredi spremenljivko",
     "swap-local-global/to-global": "Spremeni v \"Za vse figure\"",
     "swap-local-global/to-local": "Spremeni v \"Samo za to figuro\"",
-    "mw.inputOrder.insertAfter": "Vstavi nove vnose za izbranim vnosom"
+    "mw.inputOrder.insertAfter": "Vstavi nove vnose za izbranim vnosom",
+    "onion-skinning/afterTint": "Barva naslednjega videza",
+    "onion-skinning/beforeTint": "Barva prejšnjega videza",
+    "onion-skinning/default": "Samodejno vključi"
 }

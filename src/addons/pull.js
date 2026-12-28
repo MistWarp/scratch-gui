@@ -352,7 +352,7 @@ const parseMessageDirectory = localeRoot => {
     const runtime = {};
     const upstreamMessageIds = new Set();
 
-    for (const addon of ['_general', ...addons]) {
+    for (const addon of ['_general', 'onion-skinning', ...addons]) {
         const path = pathUtil.join(localeRoot, `${addon}.json`);
         try {
             const contents = fs.readFileSync(path, 'utf-8');
@@ -370,6 +370,11 @@ const parseMessageDirectory = localeRoot => {
                 }
 
                 const value = unstructure(parsed[id]);
+                if (addon === 'onion-skinning' && id.includes('/@')) {
+                    const match = /^onion-skinning\/@settings-name-(beforeTint|afterTint|default)$/.exec(id);
+                    if (match) runtime[`onion-skinning/${match[1]}`] = value;
+                    continue;
+                }
                 if (id.includes('/@')) {
                     settings[id] = value;
                 } else {
