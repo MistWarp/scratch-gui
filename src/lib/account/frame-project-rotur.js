@@ -23,12 +23,13 @@ const createProjectRotur = ({prompt, getUsername, call = callRotur}) => {
         const {signal} = controller;
         const entry = {key: activityKey(project), controller};
         openPrompts.push(entry);
+        const askedBy = getUsername();
         const run = queue.then(async () => {
-            if (signal.aborted) return null;
+            if (signal.aborted || getUsername() !== askedBy) return null;
             if (isProjectPromptBlocked(promptDetails(project))) return false;
             const remaining = deadline - Date.now();
-            if (remaining <= 0) return false;
-            const answer = await prompt(type, {...data, username: getUsername(), name: project.name},
+            if (remaining <= 0) return null;
+            const answer = await prompt(type, {...data, username: askedBy, name: project.name},
                 Math.min(remaining, PROMPT_LIFETIME), signal);
             if (signal.aborted) return null;
             if (answer === 'block') {

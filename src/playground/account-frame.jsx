@@ -1,15 +1,15 @@
-import React from 'react';
-import ReactDOM from 'react-dom';
 import * as identity from '../lib/rotur/identity.js';
 import {publishProject, request, storeSession} from '../lib/community/api.js';
 import {callRotur} from '../lib/rotur/extension-bridge.js';
 import {clearActivity, ensureScopes, syncActivity} from '../lib/rotur/client.js';
+import {REVIEW_CHANNEL, createFramePrompts} from '../lib/account/frame-prompts.js';
 import {createFrameThemes} from '../lib/account/frame-themes.js';
 import scratchThemeApi from '../lib/scratch-theme-api.js';
 import {createFrameActivity} from '../lib/account/frame-activity.js';
 import {ROTUR_SETTINGS_KEY} from '../lib/rotur/settings.js';
+import {syncChangedSettings} from '../lib/account/frame-settings-sync.js';
 import {MINOR_ACCOUNT_KEY} from '../lib/minor-account.js';
-import {CHANNEL, PROMPT_LIFETIME} from '../lib/account/protocol.js';
+import {CHANNEL} from '../lib/account/protocol.js';
 import {subscribeSharedCredentials} from '../lib/account/shared-credentials.js';
 import {ACCOUNT_ORIGIN, isEditorOrigin} from '../lib/account/origins.js';
 import {
@@ -18,22 +18,20 @@ import {
 import {createProjectRotur} from '../lib/account/frame-project-rotur.js';
 import {createEditorData} from '../lib/account/frame-editor-data.js';
 import {analyticsChoice, setAnalyticsEnabled} from '../community/analytics.js';
-import FramePrompt, {supportsVisibilityCheck} from '../components/account-frame/frame-prompt.jsx';
-import {applyThemeVisuals, detectTheme} from '../lib/themes/themePersistance.js';
+import {importWithRetry} from '../lib/lazy-with-retry.js';
 import {local} from '../modules/storage';
 
-const REVIEW_CHANNEL = 'mw:account-review';
+const VIEW_FAILED = 'This request could not load. Close this window and try again.';
 const RESTORE_WAIT = 10000;
 const REVIEW_WAIT = 5000;
 const EDITOR_SESSION_KEY = 'mw:editor-session';
 const HISTORY_REPLACEMENT_KEY = 'mw:history-replacement';
 const PROMPT_TYPES = ['consent', 'confirm', 'share', 'signout', 'replace-history'];
-const ANSWERS = [true, false, 'block', 'this', 'all'];
 const API_BASE = process.env.MW_API_BASE || 'https://api.mistwarp.org/v1';
 const TOKEN_CHECK_TIMEOUT = 10000;
 const root = document.getElementById('app');
 const ports = new Map();
-let promptOpen = false;
+const loadPromptView = () => importWithRetry(() => import('../components/account-frame/prompt-view.jsx'));
 
 const broadcast = message => {
     for (const port of ports.keys()) {
@@ -45,84 +43,8 @@ const broadcast = message => {
     }
 };
 
-const randomId = () => {
-    const bytes = new Uint8Array(16);
-    crypto.getRandomValues(bytes);
-    return [...bytes].map(byte => byte.toString(16).padStart(2, '0')).join('');
-};
-
-const openReviewWindow = (id, attempt) => {
-    const left = Math.max(0, (screen.width - 480) / 2);
-    const top = Math.max(0, (screen.height - 640) / 2);
-    return window.open(`${location.origin}/account-frame.html?review=${id}`, `mw-account-review-${id}-${attempt}`,
-        `popup,width=480,height=640,left=${left},top=${top}`);
-};
-
-const fromReviewWindow = (event, reviewWindow) => Boolean(reviewWindow) && event.source === reviewWindow &&
-    event.origin === location.origin && event.data && event.data.type === REVIEW_CHANNEL;
-
-const showPrompt = (type, data, lifetime, signal) => new Promise(resolve => {
-    promptOpen = true;
-    broadcast({kind: 'show'});
-    const reviewId = randomId();
-    const review = !supportsVisibilityCheck();
-    let reviewWindow = null;
-    let attempts = 0;
-    let timer = null;
-    let settled = false;
-    let onReviewMessage = null;
-    const finish = answer => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        window.removeEventListener('message', onReviewMessage);
-        if (reviewWindow && !reviewWindow.closed) reviewWindow.close();
-        ReactDOM.unmountComponentAtNode(root);
-        promptOpen = false;
-        broadcast({kind: 'hide'});
-        resolve(answer);
-    };
-    onReviewMessage = event => {
-        if (!fromReviewWindow(event, reviewWindow) || event.data.id !== reviewId) return;
-        if (event.data.kind === 'request') {
-            reviewWindow.postMessage({type: REVIEW_CHANNEL, kind: 'prompt', id: reviewId, prompt: type, data},
-                location.origin);
-        }
-        if (event.data.kind === 'answer') finish(ANSWERS.includes(event.data.answer) ? event.data.answer : false);
-    };
-    timer = setTimeout(() => finish(false), lifetime);
-    if (signal) signal.addEventListener('abort', () => finish(false), {once: true});
-    const render = reviewError => {
-        ReactDOM.render(React.createElement(FramePrompt, {
-            key: reviewId,
-            type,
-            data,
-            mode: review ? 'review' : 'inline',
-            reviewError,
-            onAnswer: finish,
-            onReview: () => {
-                if (reviewWindow && !reviewWindow.closed) reviewWindow.close();
-                attempts += 1;
-                reviewWindow = openReviewWindow(reviewId, attempts);
-                if (!reviewWindow) render('Allow pop-ups for this site, then try again.');
-            }
-        }), root);
-    };
-    if (review) window.addEventListener('message', onReviewMessage);
-    render('');
-});
-
-let promptQueue = Promise.resolve();
-
-const prompt = (type, data, lifetime = PROMPT_LIFETIME, signal = null) => {
-    const deadline = Date.now() + Math.min(lifetime, PROMPT_LIFETIME);
-    const run = promptQueue.then(() => {
-        const remaining = deadline - Date.now();
-        return remaining > 0 && !signal?.aborted ? showPrompt(type, data, remaining, signal) : false;
-    });
-    promptQueue = run.catch(() => null);
-    return run;
-};
+const prompts = createFramePrompts({root, broadcast, loadView: loadPromptView});
+const {prompt} = prompts;
 
 const lockEditorSession = navigator.locks && typeof navigator.locks.request === 'function' ?
     task => navigator.locks.request(EDITOR_SESSION_KEY, () => task()) :
@@ -161,7 +83,6 @@ const presenceSlot = {
 };
 
 const startFrame = () => {
-    applyThemeVisuals(detectTheme());
     document.documentElement.style.background = 'transparent';
     document.body.style.background = 'transparent';
     const activity = createFrameActivity({syncActivity, clearActivity, lastSent: presenceSlot});
@@ -174,7 +95,10 @@ const startFrame = () => {
     let presenceOwner = '';
     identity.subscribe(state => {
         const owner = state.user ? String(state.user.id || state.user.username || '') : '';
-        if (owner !== presenceOwner) activity.forget();
+        if (owner !== presenceOwner) {
+            activity.forget();
+            prompts.accountChanged();
+        }
         presenceOwner = owner;
     });
     const server = createFrameServer({
@@ -227,7 +151,7 @@ const startFrame = () => {
             }
             ports.clear();
             ports.set(port, server.serve(port));
-            if (promptOpen) port.postMessage({kind: 'show'});
+            if (prompts.isOpen()) port.postMessage({kind: 'show'});
         });
     });
 };
@@ -254,7 +178,8 @@ const GRANTS = {
 };
 
 const startGrant = async name => {
-    applyThemeVisuals(detectTheme());
+    const loading = loadPromptView();
+    loading.catch(() => null);
     root.textContent = 'Checking your MistWarp account…';
     const user = identity.getState().user || await identity.restore().catch(() => null);
     if (!user) {
@@ -265,9 +190,15 @@ const startGrant = async name => {
         window.close();
         return;
     }
+    const view = await loading.catch(() => null);
+    if (!view) {
+        root.textContent = VIEW_FAILED;
+        return;
+    }
     root.textContent = '';
+    view.applyTheme();
     let answered = false;
-    ReactDOM.render(React.createElement(FramePrompt, {
+    view.showPrompt(root, {
         type: 'grant',
         data: {username: user.username},
         mode: 'window',
@@ -282,11 +213,12 @@ const startGrant = async name => {
                 .catch(() => false)
                 .then(() => window.close());
         }
-    }), root);
+    });
 };
 
 const startReview = id => {
-    applyThemeVisuals(detectTheme());
+    const loading = loadPromptView();
+    loading.catch(() => null);
     const opener = window.opener;
     const ended = setTimeout(() => {
         root.textContent = 'This request has ended. You can close this window.';
@@ -297,21 +229,30 @@ const startReview = id => {
             message.type !== REVIEW_CHANNEL || message.id !== id || message.kind !== 'prompt' ||
             !PROMPT_TYPES.includes(message.prompt) || !message.data || typeof message.data !== 'object') return;
         clearTimeout(ended);
-        ReactDOM.render(React.createElement(FramePrompt, {
-            type: message.prompt,
-            data: message.data,
-            mode: 'window',
-            onAnswer: answer => {
-                opener.postMessage({type: REVIEW_CHANNEL, kind: 'answer', id, answer}, location.origin);
-                window.close();
-            }
-        }), root);
+        loading.then(view => {
+            view.applyTheme();
+            view.showPrompt(root, {
+                type: message.prompt,
+                data: message.data,
+                mode: 'window',
+                onAnswer: answer => {
+                    opener.postMessage({type: REVIEW_CHANNEL, kind: 'answer', id, answer}, location.origin);
+                    window.close();
+                }
+            });
+        })
+            .catch(() => {
+                root.textContent = VIEW_FAILED;
+            });
     });
     opener.postMessage({type: REVIEW_CHANNEL, kind: 'request', id}, location.origin);
 };
 
 const params = new URLSearchParams(location.search);
 const topLevel = window.top === window;
+if (location.origin === ACCOUNT_ORIGIN) {
+    syncChangedSettings(() => importWithRetry(() => import('../lib/rotur/cloud-sync.js')));
+}
 if (location.origin !== ACCOUNT_ORIGIN) {
     root.textContent = 'This page only works on the MistWarp site.';
 } else if (params.has('signin') && topLevel && window.opener) {

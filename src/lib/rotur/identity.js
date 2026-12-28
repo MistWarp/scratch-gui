@@ -9,7 +9,7 @@ import {
     needsReconnect,
     onSessionChange
 } from './client.js';
-import {onRoturLogout} from './cloud-sync.js';
+import {onRoturLogout} from './cloud-sync-pending.js';
 import {keepGitFor} from './git-api.js';
 import {
     runExchange,

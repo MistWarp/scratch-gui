@@ -131,3 +131,62 @@ test('clearing a project closes its question and grants nothing', async () => {
     await expect(other).resolves.toBe(true);
     expect(ensureScopes).toHaveBeenCalledTimes(1);
 });
+
+describe('requests waiting behind an open popup', () => {
+    const first = {name: 'First', id: 'waiting-1'};
+    const other = {name: 'Other', id: 'waiting-2'};
+    let username;
+    let answers;
+    let prompt;
+    let host;
+
+    const flush = () => new Promise(resolve => setTimeout(resolve, 0));
+    const waitingRequests = deadline => {
+        const open = host.ensureConsent(first, ['blocked:manage'], Infinity);
+        const sharing = host.call(other, 'socket.setStatus', ['Playing'], deadline).catch(error => error);
+        return {open, sharing};
+    };
+
+    beforeEach(async () => {
+        username = 'first';
+        answers = [];
+        prompt = jest.fn(() => new Promise(resolve => answers.push(resolve)));
+        host = createProjectRotur({prompt, getUsername: () => username, call: jest.fn(async () => 'ran')});
+        const granted = host.ensureConsent(other, ['status:update']);
+        await flush();
+        answers.forEach(answer => answer(true));
+        await granted;
+        answers = [];
+        prompt.mockClear();
+    });
+
+    test('are dropped when the account changes, without saving a choice', async () => {
+        const {open, sharing} = waitingRequests(Infinity);
+        await flush();
+        username = 'second';
+        answers[0](null);
+        expect(await open).toBe(false);
+        expect(await sharing).toBe('');
+        expect(prompt).toHaveBeenCalledTimes(1);
+
+        const again = host.call(other, 'socket.setStatus', ['Playing'], Infinity);
+        await flush();
+        expect(prompt).toHaveBeenLastCalledWith('share', {username: 'second', name: 'Other'},
+            expect.any(Number), expect.anything());
+        answers[1]('this');
+        expect(await again).toBe('ran');
+    });
+
+    test('that run out of time are not saved as a refusal', async () => {
+        const {open, sharing} = waitingRequests(Date.now() - 1);
+        await flush();
+        answers[0](false);
+        expect(await open).toBe(false);
+        expect(await sharing).toBe('');
+        expect(prompt).toHaveBeenCalledTimes(1);
+
+        host.call(other, 'socket.setStatus', ['Playing'], Infinity).catch(() => null);
+        await flush();
+        expect(prompt).toHaveBeenCalledTimes(2);
+    });
+});
