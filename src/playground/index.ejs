@@ -55,7 +55,7 @@
     </noscript>
 
     <div class="splash-screen spash-waiting-for-js">
-      <div class="splash-blocks" aria-hidden="true"><span></span></div>
+      <div class="splash-spinner" aria-hidden="true"></div>
       <div id="project-loading"></div>
 
       <div class="splash-error-title" hidden>Something went wrong. <a href="https://scratch.mit.edu/users/M1stium/#comments" target="_blank" rel="noreferrer">Please report</a> with the information below.</div>
@@ -75,7 +75,7 @@
         var totalErrors = 0;
         window.onerror = function (event, source, line, col, err) {
           if (++totalErrors > 5) return; // dont bother logging more
-          splash.querySelector('.splash-blocks').hidden = true;
+          splash.querySelector('.splash-spinner').hidden = true;
           splashErrorTitle.hidden = splashError.hidden = splashReset.hidden = false;
           var el = document.createElement('div');
           el.textContent = 'Error (splash) in ' + source + ' (' + line + ':' + col + '): ' + err;

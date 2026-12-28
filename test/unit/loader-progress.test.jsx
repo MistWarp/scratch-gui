@@ -82,12 +82,20 @@ describe('project opening', () => {
         expect(stop).toHaveBeenCalledTimes(1);
     });
 
+    test.each([true, false])('honors showAnimation=%s when opening another project', showAnimation => {
+        const loader = makeLoader(false);
+        loader.settings = {...loader.settings, showAnimation};
+        const contents = loader.render().props.children;
+        expect(Boolean(contents.props.children[0])).toBe(showAnimation);
+        if (showAnimation) expect(contents.props.children[0].props['aria-hidden']).toBe('true');
+    });
+
     test('adds status to the first screen without interrupting the animation', () => {
         const splash = document.createElement('div');
         splash.className = 'splash-screen';
-        splash.innerHTML = '<div class="splash-blocks"></div><div id="project-loading"></div>';
+        splash.innerHTML = '<div class="splash-spinner"></div><div id="project-loading"></div>';
         document.body.appendChild(splash);
-        const blocks = splash.firstChild;
+        const spinner = splash.firstChild;
         const vm = makeLoader(true).props.vm;
         const stop = jest.fn();
         let progress;
@@ -128,7 +136,7 @@ describe('project opening', () => {
                 Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
             act(() => progress({stage: 'installing', loaded: 1, total: 1}));
             expect(width()).toBeLessThan(100);
-            expect(splash.firstChild).toBe(blocks);
+            expect(splash.firstChild).toBe(spinner);
         } finally {
             wrapper.unmount();
             splash.remove();

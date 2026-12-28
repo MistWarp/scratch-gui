@@ -36,7 +36,7 @@ describe('the first project loading screen', () => {
         local.writeJSON('mw:loader-settings', {showAnimation: false});
         start();
         expect(color()).toBe(accents.blue);
-        expect(root.style.getPropertyValue('--splash-blocks')).toBe('none');
+        expect(root.style.getPropertyValue('--splash-spinner')).toBe('none');
     });
 
     test.each([['yellow', 'light'], ['rotur', 'dark'], ['orange', 'midnight']])(

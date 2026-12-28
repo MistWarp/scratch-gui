@@ -19,36 +19,26 @@
     font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
     color: white;
   }
-  .splash-screen[hidden], .splash-blocks[hidden] {
+  .splash-screen[hidden], .splash-spinner[hidden] {
     display: none;
   }
-  .splash-blocks {
-    display: var(--splash-blocks, block);
+  .splash-spinner {
+    display: var(--splash-spinner, block);
     position: absolute;
     bottom: calc(100% - var(--splash-middle, 50%) + 12px);
-    width: min(124px, 32vh);
-    height: min(126px, 33vh);
+    box-sizing: content-box;
+    width: min(64px, 30vh);
+    height: min(64px, 30vh);
+    border: 6px solid;
+    border-color: currentColor transparent;
+    border-radius: 50%;
+    animation: splash-spinner 1.2s linear infinite;
   }
-  .splash-blocks::before, .splash-blocks span, .splash-blocks::after {
-    content: "";
-    display: block;
-    height: 36%;
-    margin-top: -3%;
-    background: center / contain no-repeat url(data:image/svg+xml;base64,<%- page.splash.block %>);
-    animation: build-blocks 1.5s ease-in-out infinite;
-  }
-  .splash-blocks span {
-    animation-delay: .15s;
-  }
-  .splash-blocks::after {
-    animation-delay: .3s;
-  }
-  @keyframes build-blocks {
-    0%, 70%, 100% { opacity: 1; transform: translateY(0); }
-    35% { opacity: .45; transform: translateY(8px); }
+  @keyframes splash-spinner {
+    to { transform: rotate(360deg); }
   }
   @media (prefers-reduced-motion: reduce) {
-    .splash-blocks::before, .splash-blocks span, .splash-blocks::after {
+    .splash-spinner {
       animation: none;
     }
   }

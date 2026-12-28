@@ -19,16 +19,16 @@ const TOGGLES = [
         key: 'showAnimation',
         label: (
             <FormattedMessage
-                defaultMessage="Block animation"
+                defaultMessage="Loading ring"
                 description="Loading screen setting"
-                id="mw.settings.loader.animation"
+                id="mw.settings.loader.ring"
             />
         ),
         help: (
             <FormattedMessage
-                defaultMessage="The stack of blocks that assembles itself while the project loads."
+                defaultMessage="Show a spinning ring while the project loads."
                 description="Loading screen setting help"
-                id="mw.settings.loader.animationHelp"
+                id="mw.settings.loader.ringHelp"
             />
         )
     },
