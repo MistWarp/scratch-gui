@@ -3,7 +3,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import {defineMessages, injectIntl} from 'react-intl';
 import {
-    CloudUpload, Download, ExternalLink, GitBranch, GitCommitHorizontal, GitPullRequest, Share2
+    CloudUpload, Download, ExternalLink, GitBranch, GitCommitHorizontal, Share2
 } from 'lucide-react';
 import {historyProblem, withHistoryWorkspace} from '../../modules/project-history';
 import {embedRepoIntoSb3Blob} from '../../lib/git/browser-git.js';
@@ -98,14 +98,29 @@ const messages = defineMessages({
         id: 'mw.shareWindow.diverged'
     },
     unavailable: {
-        defaultMessage: 'The local history could not be read',
+        defaultMessage: 'Couldn’t load version history',
         description: 'History is incomplete',
         id: 'mw.shareWindow.unavailable'
     },
+    storedUnavailable: {
+        defaultMessage: 'MistWarp couldn’t load the saved version history',
+        description: 'The server could not read the saved branch',
+        id: 'mw.shareWindow.storedUnavailable'
+    },
+    storedHint: {
+        defaultMessage: 'Your edits haven’t been saved online. Download them now and try saving again later.',
+        description: 'Keep a copy while the saved history is unavailable',
+        id: 'mw.shareWindow.storedHint'
+    },
     reconnectHint: {
-        defaultMessage: 'Reconnecting downloads your local history and saves your edits here without a new commit.',
+        defaultMessage: 'We’ll download a backup, then save your edits to MistWarp without creating a new version.',
         description: 'How reconnecting affects commits',
         id: 'mw.shareWindow.reconnectHint'
+    },
+    divergedHint: {
+        defaultMessage: 'Keep the backup. We’ll save your edits, but versions only on this device stay in the backup.',
+        description: 'Local versions are not added to the saved branch',
+        id: 'mw.shareWindow.divergedHint'
     },
     downloadHint: {
         defaultMessage: 'Your edits are still here. Download them before reopening the saved project.',
@@ -113,9 +128,14 @@ const messages = defineMessages({
         id: 'mw.shareWindow.downloadHint'
     },
     backupAndSave: {
-        defaultMessage: 'Back up and reconnect',
-        description: 'Download local history and save edits to the original branch',
+        defaultMessage: 'Back up and save',
+        description: 'Download a project backup and save edits to the original branch',
         id: 'mw.shareWindow.backupAndSave'
+    },
+    downloadOnly: {
+        defaultMessage: 'Download only',
+        description: 'Download edits without saving them online',
+        id: 'mw.shareWindow.downloadOnly'
     },
     downloadEdits: {
         defaultMessage: 'Download my edits',
@@ -1109,8 +1129,15 @@ class ShareWindow extends React.Component {
         if (isUpdate) {
             const problem = this.state.historyProblem;
             const saved = getRememberedPlatformProjectState();
-            const canReconnect = problem && problem !== 'changed' && saved?.saveBase && saved.gitHead &&
+            const canReconnect = (problem === 'diverged' || problem === 'unavailable') &&
+                saved?.saveBase && saved.gitHead &&
                 (saved.isOwner || saved.canSaveDirectly);
+            const recoveryHint = {
+                changed: messages.changedHint,
+                storedUnavailable: messages.storedHint,
+                diverged: canReconnect ? messages.divergedHint : messages.downloadHint,
+                unavailable: canReconnect ? messages.reconnectHint : messages.downloadHint
+            }[problem];
             const replacing = projectSession(this.props.vm).historyHydration?.replaceHistory;
             const branch = problem ? saved?.gitBranch :
                 getProjectHistoryState()?.data?.status?.currentBranch || saved?.gitBranch;
@@ -1129,26 +1156,7 @@ class ShareWindow extends React.Component {
                                 role="alert"
                             >
                                 <strong>{intl.formatMessage(messages[problem])}</strong>
-                                <span>{intl.formatMessage(problem === 'changed' ? messages.changedHint :
-                                    canReconnect ? messages.reconnectHint : messages.downloadHint)}</span>
-                                <div className={styles.recoveryActions}>
-                                    <Button
-                                        type="button"
-                                        variant={canReconnect ? 'secondary' : 'primary'}
-                                        iconElem={Download}
-                                        disabled={busy}
-                                        onClick={this.handleDownloadEdits}
-                                    >{intl.formatMessage(messages.downloadEdits)}</Button>
-                                    {saved?.id && (
-                                        <Button
-                                            variant="secondary"
-                                            iconElem={ExternalLink}
-                                            href={editorUrl({platformProject: saved.id})}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                        >{intl.formatMessage(messages.openSaved)}</Button>
-                                    )}
-                                </div>
+                                <span>{intl.formatMessage(recoveryHint)}</span>
                             </div>
                         ) : (
                             <React.Fragment>
@@ -1182,11 +1190,31 @@ class ShareWindow extends React.Component {
                             onClick={this.props.onClose}
                             disabled={busy}
                         >{intl.formatMessage(messages.cancel)}</Button>
+                        {problem && (
+                            <Button
+                                type="button"
+                                variant={canReconnect ? 'secondary' : 'primary'}
+                                iconElem={Download}
+                                disabled={busy}
+                                onClick={this.handleDownloadEdits}
+                            >
+                                {intl.formatMessage(canReconnect ? messages.downloadOnly : messages.downloadEdits)}
+                            </Button>
+                        )}
+                        {problem && problem !== 'storedUnavailable' && !canReconnect && saved?.id && (
+                            <Button
+                                variant="secondary"
+                                iconElem={ExternalLink}
+                                href={editorUrl({platformProject: saved.id})}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >{intl.formatMessage(messages.openSaved)}</Button>
+                        )}
                         {canReconnect && (
                             <Button
                                 type="button"
                                 variant="primary"
-                                iconElem={GitPullRequest}
+                                iconElem={CloudUpload}
                                 onClick={this.handleReconnect}
                                 disabled={busy}
                             >{intl.formatMessage(messages.backupAndSave)}</Button>

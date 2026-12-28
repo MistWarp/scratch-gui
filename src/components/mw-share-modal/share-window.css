@@ -112,8 +112,7 @@
 
 .body > button,
 .thumbButtons button,
-.footer button,
-.recovery-actions :is(button, a) {
+.footer :is(button, a) {
     min-width: 0;
     min-height: $history-control;
     height: auto;
@@ -143,8 +142,7 @@
         min-height: 2.75rem;
     }
 
-    .footer button,
-    .recovery-actions :is(button, a) {
+    .footer :is(button, a) {
         flex: 1 1 auto;
         min-height: 2.75rem;
     }
@@ -360,8 +358,7 @@
 }
 
 .destination,
-.destination span,
-.recovery-actions {
+.destination span {
     display: flex;
     align-items: center;
     gap: $history-gap;
@@ -409,10 +406,6 @@
     padding: $history-padding;
 }
 
-.recovery-actions {
-    flex-wrap: wrap;
-    margin-top: $history-gap;
-}
 
 @media (prefers-reduced-motion: reduce) {
     .root button,

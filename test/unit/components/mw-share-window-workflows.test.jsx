@@ -176,6 +176,7 @@ describe('MistWarp share window workflows', () => {
             initialMessage: 'Background'
         });
         expect(wrapper.text()).toContain('Your history and the saved branch differ');
+        expect(wrapper.text()).toContain('versions only on this device');
         expect(wrapper.text()).not.toContain('stored HEAD');
         expect(wrapper.state('changeMessage')).toBe('Background');
         const reconnect = wrapper.findWhere(node => node.prop('onClick') === wrapper.instance().handleReconnect);
@@ -184,6 +185,33 @@ describe('MistWarp share window workflows', () => {
         expect(publishToMistWarp).toHaveBeenCalledWith(expect.objectContaining({
             commitChanges: false, useSavedHistory: true, onHistoryBackup: expect.any(Function)
         }));
+        wrapper.unmount();
+    });
+
+    test('recovery offers a local download separately from saving online', () => {
+        getRememberedPlatformProjectState.mockReturnValue({
+            id: 'p9', gitBranch: 'main', gitHead: 'head', saveBase: {head: 'head'}, isOwner: true
+        });
+        const wrapper = makeWindow('update', {initialError: {code: 'history_unavailable'}});
+        expect(wrapper.text()).toContain('Couldn’t load version history');
+        expect(wrapper.text()).toContain('without creating a new version');
+        expect(wrapper.findWhere(node => node.prop('href')?.endsWith('#mw-p9'))).toHaveLength(0);
+        const actions = wrapper.findWhere(node => typeof node.prop('onClick') === 'function');
+        expect(actions.map(node => node.prop('children'))).toEqual(['Cancel', 'Download only', 'Back up and save']);
+        expect(publishToMistWarp).not.toHaveBeenCalled();
+        wrapper.unmount();
+    });
+
+    test('a missing server archive offers a download without retrying the same failed save', () => {
+        getRememberedPlatformProjectState.mockReturnValue({
+            id: 'p9', gitHead: 'head', saveBase: {head: 'head'}, isOwner: true
+        });
+        const wrapper = makeWindow('update', {
+            initialError: {code: 'invalid_workspace', serverMessage: 'stored history unavailable; retry later'}
+        });
+        expect(wrapper.text()).toContain('Your edits haven’t been saved online');
+        const actions = wrapper.findWhere(node => typeof node.prop('onClick') === 'function');
+        expect(actions.map(node => node.prop('children'))).toEqual(['Cancel', 'Download my edits']);
         wrapper.unmount();
     });
 
