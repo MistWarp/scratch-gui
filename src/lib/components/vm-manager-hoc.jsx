@@ -105,8 +105,10 @@ const vmManagerHOC = function (WrappedComponent) {
             } = this.props;
             // tw: stop when loading new project
             vm.quit();
-            const {prepareHistory, release, rollback} = takeLoadHandoff(vm);
-            const open = () => vm.loadProject(projectData, {skipGitImport: true});
+            const {prepareHistory, release, rollback, shippedWithHost} = takeLoadHandoff(vm);
+            const open = () => vm.loadProject(projectData, {
+                skipGitImport: true, ...(shippedWithHost && {shippedWithHost})
+            });
             const load = () => {
                 const confirmed = confirmProjectSize(projectData);
                 return confirmed ? confirmed.then(open) : open();

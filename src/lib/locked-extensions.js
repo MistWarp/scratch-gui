@@ -21,7 +21,7 @@ const loadExtensions = async (vm, urls, {isNew = false} = {}) => {
     await Promise.all(urls.map(async url => {
         try {
             if (url === PROJECT_CODE) {
-                if (!manager.isExtensionLoaded('patching')) manager.loadExtensionIdSync('patching');
+                if (!manager.isExtensionLoaded('patching')) await manager.loadExtensionIdSync('patching');
             } else if (!manager.isExtensionURLLoaded(url) && !manager.isExtensionUnloaded(idOfExtension(vm, url))) {
                 if (isNew && url.startsWith('data:')) {
                     added.push(...await createExtension(manager, url));

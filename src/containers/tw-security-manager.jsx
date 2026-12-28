@@ -436,7 +436,7 @@ class TWSecurityManagerComponent extends React.Component {
         extensionAccess(vm).release(url);
         if (url === PROJECT_CODE) {
             manager.setProjectCodeAllowed(true);
-            if (!manager.isExtensionLoaded('patching')) manager.loadExtensionIdSync('patching');
+            if (!manager.isExtensionLoaded('patching')) await manager.loadExtensionIdSync('patching');
             return;
         }
         if (fromLink) linkTrustedExtensionUrls.add(url);
