@@ -23,7 +23,8 @@ const migrateFromAddon = () => {
     if (local.readString(ENABLED_KEY) !== null) return;
     const catBlocks = readLegacyAddonSettings()['cat-blocks'];
     if (catBlocks && catBlocks.enabled) {
-        if (local.writeBoolean(ENABLED_KEY, true) && typeof catBlocks.watch !== 'undefined') {
+        if (local.writeBoolean(ENABLED_KEY, true) && local.readString(WATCH_KEY) === null &&
+            typeof catBlocks.watch === 'boolean') {
             local.writeBoolean(WATCH_KEY, Boolean(catBlocks.watch));
         }
     }

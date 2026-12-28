@@ -1,14 +1,21 @@
 import {
     EMPTY_GUEST_STATE, READY, sameState,
     type EditorUser, type GuestState, type HostCommand, type HostMessage, type OpenMessage, type ProjectFiles,
-    type SentMessage, type SentRoturRequest
+    type ProjectProgress, type SentMessage, type SentRoturRequest
 } from './protocol';
 
 const CHANGE_GAP = 250;
+const PROGRESS_GAP = 80;
 
 export interface SavedProject {
     files: ProjectFiles;
     picture: string | null;
+}
+
+interface AssetProgress {
+    phase: 'download' | 'prepare';
+    completed: number;
+    total: number;
 }
 
 export interface LockedGuest {
@@ -16,6 +23,9 @@ export interface LockedGuest {
     load: (next: () => Promise<unknown>) => Promise<unknown>;
     opened: () => void;
     failed: (error: unknown) => void;
+    crashed: (error: unknown) => void;
+    progress: (stage: ProjectProgress['stage'], loaded?: number, total?: number) => void;
+    assetProgress: (finished: number, total: number, detail?: AssetProgress) => void;
     changed: () => void;
     pressed: () => void;
     setState: (change: Partial<GuestState>) => void;
@@ -52,13 +62,15 @@ const listen = <Listener>(listeners: Set<Listener>) => (listener: Listener) => {
 export const createLockedGuest = (page: Window = window): LockedGuest => {
     let port: MessagePort | null = null;
     let ready = false;
-    let direct = false;
+    let opening = false;
     let state = EMPTY_GUEST_STATE;
     let user: EditorUser | null = null;
     let projectId = '';
     const sources = new Map<string, string>();
     let granted: string[] = [];
     let requests = 0;
+    let lastProgress = -Infinity;
+    let lastStage: ProjectProgress['stage'] | undefined;
     let changeTimer: ReturnType<typeof setTimeout> | null = null;
     let changePending = false;
     let collect: (() => Promise<SavedProject>) | null = null;
@@ -74,6 +86,15 @@ export const createLockedGuest = (page: Window = window): LockedGuest => {
     });
 
     const send = (message: SentMessage) => port?.postMessage(message);
+
+    const progress: LockedGuest['progress'] = (stage, loaded = 0, total = 0) => {
+        if (!opening || ready) return;
+        const now = Date.now();
+        if (stage === lastStage && loaded !== total && now - lastProgress < PROGRESS_GAP) return;
+        lastStage = stage;
+        lastProgress = now;
+        send({type: 'progress', progress: {stage, loaded, total}});
+    };
 
     const flushChange = () => {
         if (changeTimer) clearTimeout(changeTimer);
@@ -115,7 +136,7 @@ export const createLockedGuest = (page: Window = window): LockedGuest => {
         switch (message.type) {
         case 'open':
             ({user, projectId} = message);
-            direct = message.direct === true;
+            opening = true;
             keepSources(message.sources);
             openProject(message);
             return;
@@ -180,7 +201,7 @@ export const createLockedGuest = (page: Window = window): LockedGuest => {
     return {
         project,
         load: async next => {
-            if (!direct || ready) return next();
+            if (ready) return next();
             try {
                 return await next();
             } catch (error) {
@@ -195,6 +216,14 @@ export const createLockedGuest = (page: Window = window): LockedGuest => {
         },
         failed: error => {
             send({type: 'failed', message: messageOf(error)});
+        },
+        crashed: error => {
+            if (!ready) send({type: 'failed', message: messageOf(error)});
+        },
+        progress,
+        assetProgress: (finished, total, detail) => {
+            if (detail) progress(detail.phase, detail.completed, detail.total);
+            else if (finished < total) progress('download', finished, total);
         },
         changed,
         pressed: () => {

@@ -269,7 +269,7 @@ const vmListenerHOC = function (WrappedComponent) {
                 isDown: false
             });
 
-            // E.g., prevent scroll.
+            if ((e.key === ' ' || e.keyCode === 32) && e.target.matches?.('input, button, summary')) return;
             if (e.target !== document && e.target !== document.body) {
                 e.preventDefault();
             }

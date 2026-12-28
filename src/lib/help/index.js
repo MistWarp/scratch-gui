@@ -44,7 +44,7 @@ const HELP_ENTRIES = [
         howTo: [
             'Press the green flag to run every "when green flag clicked" script.',
             'Press the stop sign to halt all scripts.',
-            'Use the fullscreen button for a distraction free view, or set a custom stage size on the General page of Settings.'
+            'Use the fullscreen button for a distraction free view, or set a custom stage size in Settings under Project.'
         ],
         docsPath: '/editor/stage'
     },
@@ -199,8 +199,8 @@ const HELP_ENTRIES = [
         short: 'The Settings window collects appearance, interface, stage, performance, and advanced options. Many performance settings are saved into the project.',
         howTo: [
             'Click Settings in the menu bar, then pick a page from the sidebar, such as Theme for light or dark mode and the accent color.',
-            'Adjust frame rate, interpolation, and pen quality under Playback, and the stage size under Saved project settings, on the General page.',
-            'The Project compatibility section on the General page removes the clone, fencing, and other limits.'
+            'Open Project in Settings to change the stage size, frame rate, interpolation and pen quality.',
+            'Project settings also let you remove the clone limit, let sprites move off the stage and change other limits.'
         ],
         docsPath: '/editor/settings'
     },

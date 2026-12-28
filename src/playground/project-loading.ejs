@@ -1,0 +1,74 @@
+<script><%- page.splash.script %></script>
+<style>
+  html[data-splash] {
+    overflow: hidden;
+    background-color: var(--menu-bar-background, var(--splash-color, #b660be));
+  }
+  .splash-screen {
+    background-color: var(--menu-bar-background, var(--splash-color, #b660be));
+    position: fixed;
+    inset: 0;
+    z-index: 9500;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    align-items: center;
+    justify-content: center;
+    overflow: auto;
+    text-align: center;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    color: white;
+  }
+  .splash-screen[hidden], .splash-blocks[hidden] {
+    display: none;
+  }
+  .splash-blocks {
+    display: var(--splash-blocks, block);
+    position: absolute;
+    bottom: calc(100% - var(--splash-middle, 50%) + 12px);
+    width: min(124px, 32vh);
+    height: min(126px, 33vh);
+  }
+  .splash-blocks::before, .splash-blocks span, .splash-blocks::after {
+    content: "";
+    display: block;
+    height: 36%;
+    margin-top: -3%;
+    background: center / contain no-repeat url(data:image/svg+xml;base64,<%- page.splash.block %>);
+    animation: build-blocks 1.5s ease-in-out infinite;
+  }
+  .splash-blocks span {
+    animation-delay: .15s;
+  }
+  .splash-blocks::after {
+    animation-delay: .3s;
+  }
+  @keyframes build-blocks {
+    0%, 70%, 100% { opacity: 1; transform: translateY(0); }
+    35% { opacity: .45; transform: translateY(8px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .splash-blocks::before, .splash-blocks span, .splash-blocks::after {
+      animation: none;
+    }
+  }
+  #project-loading, .splash-screen .mw-data-move {
+    position: absolute;
+    top: var(--splash-middle, 50%);
+    width: 100%;
+  }
+  @media (max-height: 490px) {
+    .splash-screen {
+      --splash-middle: 44%;
+    }
+  }
+  .splash-screen > :not(#project-loading) {
+    max-width: 90%;
+    overflow-wrap: anywhere;
+  }
+</style>
+<noscript>
+  <style>
+    .spash-waiting-for-js, #splash-need-js { display: none; }
+  </style>
+</noscript>

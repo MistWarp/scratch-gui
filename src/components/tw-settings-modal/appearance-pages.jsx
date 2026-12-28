@@ -2,9 +2,8 @@ import classNames from 'classnames';
 import {isStudentSession} from '../../lib/rotur/student-flag.js';
 import PropTypes from 'prop-types';
 import React from 'react';
-import {FormattedMessage} from 'react-intl';
+import {FormattedMessage, injectIntl, intlShape} from 'react-intl';
 import {connect} from 'react-redux';
-import Button from '../button/button.jsx';
 import locales from '@turbowarp/scratch-l10n/src/supported-locales.js';
 
 import Box from '../box/box.jsx';
@@ -27,7 +26,7 @@ import darkIcon from '../menu-bar/tw-blocks-dark.svg';
 import {ExternalLink} from 'lucide-react';
 import SelectMenu from '../dropdown/select-menu.jsx';
 
-const UnconnectedLanguagePage = ({currentLocale, onChangeLanguage}) => (
+const UnconnectedLanguagePage = ({currentLocale, onChangeLanguage, intl}) => (
     <Box className={styles.body}>
         <PageHeader>
             <FormattedMessage
@@ -38,6 +37,7 @@ const UnconnectedLanguagePage = ({currentLocale, onChangeLanguage}) => (
         </PageHeader>
         <div className={styles.setting}>
             <SelectMenu
+                ariaLabel={intl.formatMessage({id: 'gui.menuBar.language', defaultMessage: 'Language'})}
                 className={styles.languageSelect}
                 options={Object.keys(locales).map(locale => ({value: locale, label: locales[locale].name}))}
                 value={currentLocale}
@@ -53,13 +53,14 @@ const UnconnectedLanguagePage = ({currentLocale, onChangeLanguage}) => (
     </Box>
 );
 UnconnectedLanguagePage.propTypes = {
+    intl: intlShape,
     currentLocale: PropTypes.string,
     onChangeLanguage: PropTypes.func
 };
 export const LanguagePage = connect(
     state => ({currentLocale: state.locales.locale}),
     dispatch => ({onChangeLanguage: locale => dispatch(selectLocale(locale))})
-)(UnconnectedLanguagePage);
+)(injectIntl(UnconnectedLanguagePage));
 
 const BLOCKS_OPTIONS = [
     {
@@ -91,10 +92,23 @@ const BLOCKS_OPTIONS = [
     }
 ];
 
-const openBlocksAddonSettings = () => {
-    if (window.handleClickAddonSettings) {
-        window.handleClickAddonSettings('editor-theme3');
-    }
+const BlockAddonLink = ({id, onOpen, children}) => {
+    const open = React.useCallback(() => onOpen(id), [id, onOpen]);
+    return (
+        <button
+            type="button"
+            className={styles.inlineLinkButton}
+            onClick={open}
+        >
+            {children} <ExternalLink size={14} />
+        </button>
+    );
+};
+
+BlockAddonLink.propTypes = {
+    id: PropTypes.string.isRequired,
+    onOpen: PropTypes.func.isRequired,
+    children: PropTypes.node
 };
 
 class CatBlocksSettings extends React.Component {
@@ -133,7 +147,7 @@ class CatBlocksSettings extends React.Component {
                         id="mw.settingsModal.scratchHatBlocksHelp"
                     />}
                 />
-                <BooleanSetting
+                {this.state.enabled && <BooleanSetting
                     value={this.state.watch}
                     onChange={this.handleWatchChange}
                     label={<FormattedMessage
@@ -145,13 +159,13 @@ class CatBlocksSettings extends React.Component {
                             'This may impact performance while the editor is open.'}
                         id="mw.settingsModal.scratchHatBlocksWatchHelp"
                     />}
-                />
+                />}
             </React.Fragment>
         );
     }
 }
 
-const UnconnectedThemePage = ({theme, onChangeTheme}) => {
+const UnconnectedThemePage = ({theme, onChangeTheme, onClickAddonSettings}) => {
     const handleSelectBlocks = React.useCallback(e => {
         onChangeTheme(theme.set('blocks', e.currentTarget.value));
     }, [theme, onChangeTheme]);
@@ -164,11 +178,20 @@ const UnconnectedThemePage = ({theme, onChangeTheme}) => {
                     id="tw.menuBar.blockColors"
                 />
             </PageHeader>
+            {theme.blocks === BLOCKS_CUSTOM && (
+                <p className={styles.detail}>
+                    <FormattedMessage
+                        id="mw.settings.customBlockColors"
+                        defaultMessage="Turn off the block colors addon to choose a preset."
+                    />
+                </p>
+            )}
             <div className={styles.stylePicker}>
                 {BLOCKS_OPTIONS.map(option => (
                     <button
                         key={option.id}
                         type="button"
+                        aria-pressed={theme.blocks === option.id}
                         disabled={theme.blocks === BLOCKS_CUSTOM}
                         className={classNames(styles.styleOption, {
                             [styles.styleOptionSelected]: theme.blocks === option.id
@@ -189,25 +212,59 @@ const UnconnectedThemePage = ({theme, onChangeTheme}) => {
                     </button>
                 ))}
             </div>
-            <div className={styles.setting}>
-                <Button
-                    variant="primary"
-                    onClick={openBlocksAddonSettings}
-                >
-                    <FormattedMessage
-                        defaultMessage="Customize in Addon Settings"
-                        description="Link in block color list to open addon settings for more customization"
-                        id="tw.blockColors.custom"
-                    />
-                    {' '}
-                    <ExternalLink size={14} />
-                </Button>
-            </div>
+            {onClickAddonSettings && (
+                <React.Fragment>
+                    <div className={styles.addonLinks}>
+                        <BlockAddonLink
+                            id="editor-theme3"
+                            onOpen={onClickAddonSettings}
+                        >
+                            <FormattedMessage
+                                id="mw.blocks.customizeColors"
+                                defaultMessage="Customize block colors"
+                            />
+                        </BlockAddonLink>
+                    </div>
+                    <PageHeader>
+                        <FormattedMessage
+                            id="mw.blocks.size"
+                            defaultMessage="Block size and shape"
+                        />
+                    </PageHeader>
+                    <p className={styles.detail}>
+                        <FormattedMessage
+                            id="mw.blocks.zoomHint"
+                            defaultMessage="Use + and − in the code area to zoom now, or change these addon settings."
+                        />
+                    </p>
+                    <div className={styles.addonLinks}>
+                        <BlockAddonLink
+                            id="custom-zoom"
+                            onOpen={onClickAddonSettings}
+                        >
+                            <FormattedMessage
+                                id="mw.blocks.zoom"
+                                defaultMessage="Starting zoom"
+                            />
+                        </BlockAddonLink>
+                        <BlockAddonLink
+                            id="custom-block-shape"
+                            onOpen={onClickAddonSettings}
+                        >
+                            <FormattedMessage
+                                id="mw.blocks.shape"
+                                defaultMessage="Block shape and spacing"
+                            />
+                        </BlockAddonLink>
+                    </div>
+                </React.Fragment>
+            )}
             <CatBlocksSettings />
         </Box>
     );
 };
 UnconnectedThemePage.propTypes = {
+    onClickAddonSettings: PropTypes.func,
     theme: PropTypes.instanceOf(Theme),
     onChangeTheme: PropTypes.func
 };

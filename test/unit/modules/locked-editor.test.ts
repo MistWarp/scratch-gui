@@ -6,6 +6,7 @@ import {
     previewSettings, readSharedSettings, STAYED_IN_PROJECT,
     type HostVm, type LockedEditorHost, type LockedGuest, type ProjectFiles
 } from '../../../src/modules/locked-editor';
+import {readGuestMessage} from '../../../src/modules/locked-editor/protocol';
 import {approveSize, setSizeQuestion} from '../../../src/modules/project-file';
 
 const largeZip = async (): Promise<ArrayBuffer> => {
@@ -217,6 +218,35 @@ describe('locked editor', () => {
         expect(host.run('shortcut', 'undo')).toBe(true);
         await flush();
         expect(onRun).toHaveBeenCalledWith('shortcut', 'undo');
+    });
+
+    test('a project that cannot be read inside its frame stops at once, and can be opened again', async () => {
+        host.start(handover, {});
+        host.attach(frame);
+        const guest = bootGuest();
+        await guest.project;
+        const error = new Error('This project could not be read');
+        await expect(guest.load(() => Promise.reject(error))).rejects.toBe(error);
+        await flush();
+        expect(host.getState().phase).toBe('stopped');
+        host.reopen();
+        expect(host.getState().phase).toBe('starting');
+    });
+
+    test('a crash of the whole editor stops a project that is opening, and leaves an open one alone', async () => {
+        const guest = await openProject();
+        guest.crashed(new Error('Broken window'));
+        await expect(guest.load(() => Promise.reject(new Error('Not this one')))).rejects.toThrow('Not this one');
+        await flush();
+        expect(host.getState().phase).toBe('open');
+        host.close();
+        host.reopen();
+        host.attach(frame);
+        const reopened = bootGuest();
+        await reopened.project;
+        reopened.crashed(new Error('Broken window'));
+        await flush();
+        expect(host.getState().phase).toBe('stopped');
     });
 
     test('does nothing for a project that is not locked', async () => {
@@ -945,6 +975,73 @@ describe('locked editor', () => {
         await expect(host.release()).rejects.toThrow('cancelled');
         expect(host.getState()).toMatchObject({phase: 'off', held: false, busy: false});
         expect(host.files()).toBeNull();
+    });
+
+    test('a fallback frame reports progress, and stops waiting when nothing happens', async () => {
+        jest.useFakeTimers();
+        try {
+            host.start(handover, {});
+            host.attach(frame);
+            const seen: unknown[] = [];
+            host.onProgress(progress => seen.push(progress));
+            const guest = bootGuest();
+            await jest.advanceTimersByTimeAsync(0);
+            await guest.project;
+            guest.progress('unzipping', 1, 2);
+            await jest.advanceTimersByTimeAsync(0);
+            expect(seen).toEqual([{stage: 'unzipping', loaded: 1, total: 2}]);
+            await jest.advanceTimersByTimeAsync(299000);
+            expect(host.getState().phase).toBe('starting');
+            await jest.advanceTimersByTimeAsync(2000);
+            expect(host.getState().phase).toBe('stopped');
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
+    test('an open fallback frame is not stopped by the opening limit', async () => {
+        jest.useFakeTimers();
+        try {
+            host.start(handover, {});
+            host.attach(frame);
+            const guest = bootGuest();
+            await jest.advanceTimersByTimeAsync(0);
+            guest.opened();
+            await jest.advanceTimersByTimeAsync(1000000);
+            expect(host.getState().phase).toBe('open');
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
+    test.each([
+        {stage: 'finished', loaded: 1, total: 1},
+        {stage: 'download', loaded: 9, total: 4},
+        {stage: 'download', loaded: 0, total: 0},
+        {stage: 'building', loaded: -1, total: 1},
+        {stage: 'building', loaded: '1', total: 1},
+        null
+    ])('progress %j from a frame is ignored', progress => {
+        expect(readGuestMessage({type: 'progress', progress})).toBeNull();
+    });
+
+    test('progress from a frame never goes backwards', async () => {
+        host.start(handover, {});
+        host.attach(frame);
+        const seen: unknown[] = [];
+        host.onProgress(({stage, loaded}) => seen.push([stage, loaded]));
+        const guest = bootGuest();
+        await flush();
+        await guest.project;
+        guest.progress('checking');
+        guest.progress('parsing');
+        guest.assetProgress(1, 4, {phase: 'download', completed: 1, total: 4});
+        guest.assetProgress(8, 8, {phase: 'download', completed: 8, total: 8});
+        await flush();
+        guest.opened();
+        guest.progress('installing');
+        await flush();
+        expect(seen).toEqual([['checking', 0], ['download', 1], ['download', 8]]);
     });
 
     test('a frame taken off the page is stopped, not left half open', async () => {

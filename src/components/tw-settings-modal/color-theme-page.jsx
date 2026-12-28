@@ -64,12 +64,17 @@ class UnconnectedColorThemePage extends React.Component {
                     theme={theme}
                     onChangeTheme={onChangeTheme}
                 />
-                <PageHeader>
-                    <FormattedMessage
-                        defaultMessage="Menu bar colors"
-                        id="mw.settingsModal.menuBarColors"
-                    />
-                </PageHeader>
+                <div
+                    data-menu-appearance
+                    tabIndex={-1}
+                >
+                    <PageHeader>
+                        <FormattedMessage
+                            defaultMessage="Menu bar colors"
+                            id="mw.settingsModal.menuBarColors"
+                        />
+                    </PageHeader>
+                </div>
                 <BooleanSetting
                     value={this.state.accentMenuBar}
                     onChange={this.handleAccentMenuBarChange}

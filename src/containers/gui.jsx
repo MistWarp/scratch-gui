@@ -526,7 +526,7 @@ const ConnectedGUI = injectIntl(connect(
 // ability to compose reducers.
 const WrappedGui = compose(
     LocalizationHOC,
-    ErrorBoundaryHOC('Top Level App'),
+    ErrorBoundaryHOC('Top Level App', error => lockedGuest()?.crashed(error)),
     TWThemeManagerHOC, // componentDidUpdate() needs to run very early for icons to update immediately
     TWFullScreenResizerHOC,
     FontLoaderHOC,

@@ -12,6 +12,7 @@ import ChatDock from '../mw-chat/chat-dock.jsx';
 import PanelErrorBoundary from '../panel-error-boundary/panel-error-boundary.jsx';
 import {closeChat} from '../../lib/originchats/chat-ui.js';
 import {closeRoturLoginModal} from '../../reducers/modals.js';
+import {getIsShowingProject} from '../../reducers/project-state';
 import {STAGE_SIZE_MODES} from '../../lib/constants/layout-constants';
 import {resolveStageSize} from '../../lib/utils/screen';
 import {Theme} from '../../lib/themes';
@@ -20,7 +21,8 @@ import {setStageSize} from '../../reducers/stage-size';
 import {getPageMinHeight, getStagePanelStyle, getUnconstrainedEditorWidth} from '../../modules/editor-layout';
 
 import LockedEditorFrame from '../../containers/locked-editor-frame.jsx';
-import {lockedGuest} from '../../lib/locked-editor.js';
+import {lockedEditor, lockedGuest} from '../../lib/locked-editor.js';
+import useEditorLock from '../../lib/use-editor-lock.js';
 import useLockedEditor from '../../lib/use-locked-editor.js';
 import StarterGuide from './starter-guide.jsx';
 import EditorPane from './editor-pane.jsx';
@@ -114,6 +116,7 @@ const GUIComponent = props => {
         isFullScreen,
         isPlayerOnly,
         isRtl,
+        isShowingProject,
         isStudent,
         isWindowFullScreen,
         isTelemetryEnabled,
@@ -177,7 +180,11 @@ const GUIComponent = props => {
     } = props;
     const codeMode = editorMode === CODE_MODE;
     const isLockedGuest = Boolean(lockedGuest());
-    const {phase: lockedPhase} = useLockedEditor(vm);
+    const {direct, phase: lockedPhase} = useLockedEditor(vm);
+    const {wantsLock} = useEditorLock(vm, isShowingProject && !isPlayerOnly);
+    const showLoader = !isLockedGuest && (!isPlayerOnly || direct) &&
+        !(direct && lockedPhase === 'stopped') &&
+        (loading || isCreating || lockedPhase === 'starting' || (lockedPhase === 'off' && !direct && wantsLock));
     const [lockedFrameSlot, setLockedFrameSlot] = useState(null);
     useShortcutCallbacks(
         children ? null : onStartSelectingFileUpload,
@@ -241,7 +248,7 @@ const GUIComponent = props => {
                 {windows}
             </PlayerPage>
         ) : (
-            <React.Suspense fallback={<Loader isFullScreen />}>
+            <React.Suspense fallback={showLoader || isLockedGuest ? null : <Loader isFullScreen />}>
                 <Box
                     className={styles.pageWrapper}
                     data-editor-arrangement={arrangement}
@@ -254,10 +261,8 @@ const GUIComponent = props => {
                     <EditorOverlays
                         alertsVisible={alertsVisible}
                         connectionModalVisible={connectionModalVisible}
-                        isCreating={isCreating}
                         isRtl={isRtl}
                         isTelemetryEnabled={isTelemetryEnabled}
-                        loading={loading}
                         telemetryModalVisible={telemetryModalVisible}
                         vm={vm}
                         onClickDesktopSettings={onClickDesktopSettings}
@@ -425,6 +430,13 @@ const GUIComponent = props => {
 
     return (
         <React.Fragment>
+            {showLoader ? (
+                <Loader
+                    isFullScreen
+                    editor={direct || lockedPhase === 'starting' ? lockedEditor(vm) : null}
+                    messageId={isCreating && !loading ? 'gui.loader.creating' : 'gui.loader.headline'}
+                />
+            ) : null}
             {page}
             {isLockedGuest ? null : (
                 <LockedEditorFrame
@@ -480,6 +492,7 @@ GUIComponent.propTypes = {
     intl: intlShape.isRequired,
     isCreating: PropTypes.bool,
     isEmbedded: PropTypes.bool,
+    isShowingProject: PropTypes.bool,
     isStudent: PropTypes.bool,
     isFullScreen: PropTypes.bool,
     isPlayerOnly: PropTypes.bool,
@@ -559,6 +572,7 @@ GUIComponent.defaultProps = {
 };
 
 const mapStateToProps = state => ({
+    isShowingProject: getIsShowingProject(state.scratchGui.projectState.loadingState),
     isStudent: Boolean(state.scratchGui.rotur && state.scratchGui.rotur.isStudent),
     customStageSize: state.scratchGui.customStageSize,
     isWindowFullScreen: state.scratchGui.tw.isWindowFullScreen,

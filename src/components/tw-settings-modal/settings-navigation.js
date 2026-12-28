@@ -1,281 +1,144 @@
-import {
-    Blocks,
-    Bug,
-    GitBranch,
-    Globe,
-    History,
-    Image,
-    Keyboard,
-    Loader,
-    Monitor,
-    Palette,
-    PanelTop,
-    Pen,
-    Puzzle,
-    Settings,
-    Shield,
-    SunMoon,
-    SwatchBook,
-    Type,
-    Variable,
-    Zap
-} from 'lucide-react';
+import {Blocks, Bug, Globe, History, Keyboard, Monitor, Pen, Play, Puzzle, Shield, SunMoon} from 'lucide-react';
+import {defineMessages} from 'react-intl';
+import addons from '../../addons/generated/addon-manifests';
 
-const getSettingsSidebarGroups = (intl, includeDesktop) => {
-    const groups = [
-        {
-            id: 'general',
-            label: intl.formatMessage({id: 'mw.settings.groupGeneral', defaultMessage: 'General'}),
-            items: [
-                {
-                    id: 'general',
-                    label: intl.formatMessage({id: 'mw.settings.general', defaultMessage: 'General'}),
-                    icon: Settings,
-                    keywords: intl.formatMessage({
-                        id: 'mw.settings.keywords.general',
-                        description: 'Extra search terms for the General settings page, separated by spaces',
-                        // eslint-disable-next-line max-len
-                        defaultMessage: 'framerate fps 60 frames interpolation smooth pen quality warp timer clones limits fencing offscreen stage size width height project options compatibility playback'
-                    })
-                },
-                {
-                    id: 'language',
-                    label: intl.formatMessage({id: 'gui.menuBar.language', defaultMessage: 'Language'}),
-                    icon: Globe,
-                    keywords: intl.formatMessage({
-                        id: 'mw.settings.keywords.language',
-                        description: 'Extra search terms for the Language settings page, separated by spaces',
-                        defaultMessage: 'language translation locale interface'
-                    })
-                },
-                {
-                    id: 'shortcuts',
-                    label: intl.formatMessage({
-                        id: 'tw.menuBar.keyboardShortcuts',
-                        defaultMessage: 'Keyboard Shortcuts'
-                    }),
-                    icon: Keyboard,
-                    keywords: intl.formatMessage({
-                        id: 'mw.settings.keywords.shortcuts',
-                        description: 'Extra search terms for the Keyboard Shortcuts settings page, separated by spaces',
-                        defaultMessage: 'keyboard shortcuts hotkeys keys bindings'
-                    })
-                },
-                {
-                    id: 'privacy',
-                    label: intl.formatMessage({id: 'mw.settings.privacy', defaultMessage: 'Privacy'}),
-                    icon: Shield,
-                    keywords: intl.formatMessage({
-                        id: 'mw.settings.keywords.privacy',
-                        description: 'Extra search terms for the Privacy settings page, separated by spaces',
-                        defaultMessage: 'privacy permissions blocked projects analytics usage data tracking'
-                    })
-                }
-            ]
-        },
-        {
-            id: 'appearance',
-            label: intl.formatMessage({id: 'mw.settings.groupAppearance', defaultMessage: 'Appearance'}),
-            items: [
-                {
-                    id: 'theme',
-                    label: intl.formatMessage({id: 'mw.settings.theme', defaultMessage: 'Theme'}),
-                    icon: SunMoon,
-                    keywords: intl.formatMessage({
-                        id: 'mw.settings.keywords.theme',
-                        description: 'Extra search terms for the Theme settings page, separated by spaces',
-                        defaultMessage: 'theme dark light mode accent color menu bar colors'
-                    })
-                },
-                {
-                    id: 'customThemes',
-                    label: intl.formatMessage({id: 'mw.settings.customThemes', defaultMessage: 'Custom themes'}),
-                    icon: SwatchBook,
-                    keywords: intl.formatMessage({
-                        id: 'mw.settings.keywords.customThemes',
-                        description: 'Extra search terms for the Custom themes settings page, separated by spaces',
-                        defaultMessage: 'custom themes create import export marketplace gradient library'
-                    })
-                },
-                {
-                    id: 'appearance',
-                    label: intl.formatMessage({id: 'mw.settings.styles', defaultMessage: 'Styles'}),
-                    icon: Palette,
-                    keywords: intl.formatMessage({
-                        id: 'mw.settings.keywords.appearance',
-                        description: 'Extra search terms for the Styles settings page, separated by spaces',
-                        defaultMessage: 'styles tabs window look corners'
-                    })
-                },
-                {
-                    id: 'menuBar',
-                    label: intl.formatMessage({id: 'mw.settings.menuBar', defaultMessage: 'Menu Bar'}),
-                    icon: PanelTop,
-                    keywords: intl.formatMessage({
-                        id: 'mw.settings.keywords.menuBar',
-                        description: 'Extra search terms for the Menu Bar settings page, separated by spaces',
-                        defaultMessage: 'menu bar layout items labels block count costume count sound count complexity'
-                    })
-                },
-                {
-                    id: 'blocks',
-                    label: intl.formatMessage({id: 'mw.settings.blocks', defaultMessage: 'Blocks'}),
-                    icon: Blocks,
-                    keywords: intl.formatMessage({
-                        id: 'mw.settings.keywords.blocks',
-                        description: 'Extra search terms for the Blocks settings page, separated by spaces',
-                        defaultMessage: 'blocks colors high contrast dark cat hat'
-                    })
-                },
-                {
-                    id: 'wallpaper',
-                    label: intl.formatMessage({id: 'mw.settings.wallpaper', defaultMessage: 'Wallpaper'}),
-                    icon: Image,
-                    keywords: intl.formatMessage({
-                        id: 'mw.settings.keywords.wallpaper',
-                        description: 'Extra search terms for the Wallpaper settings page, separated by spaces',
-                        defaultMessage: 'wallpaper background image opacity darkness grid'
-                    })
-                },
-                {
-                    id: 'fonts',
-                    label: intl.formatMessage({id: 'mw.settings.fonts', defaultMessage: 'Fonts'}),
-                    icon: Type,
-                    keywords: intl.formatMessage({
-                        id: 'mw.settings.keywords.fonts',
-                        description: 'Extra search terms for the Fonts settings page, separated by spaces',
-                        defaultMessage: 'fonts typeface text recently used'
-                    })
-                },
-                {
-                    id: 'editor',
-                    label: intl.formatMessage({id: 'mw.settings.editor', defaultMessage: 'Editor'}),
-                    icon: Pen,
-                    keywords: intl.formatMessage({
-                        id: 'mw.settings.keywords.editor',
-                        description: 'Extra search terms for the Editor settings page, separated by spaces',
-                        // eslint-disable-next-line max-len
-                        defaultMessage: 'editor stage pause frame step mouse position clone counter volume mute screenshot palette extension button operator arrows unclip vanilla delete button backpack compiler cloud variables'
-                    })
-                },
-                {
-                    id: 'loadingScreen',
-                    label: intl.formatMessage({id: 'mw.settings.loadingScreen', defaultMessage: 'Loading screen'}),
-                    icon: Loader,
-                    keywords: intl.formatMessage({
-                        id: 'mw.settings.keywords.loadingScreen',
-                        description: 'Extra search terms for the Loading screen settings page, separated by spaces',
-                        defaultMessage: 'loading screen block animation title progress bar quotes github'
-                    })
-                }
-            ]
-        },
-        {
-            id: 'tools',
-            label: intl.formatMessage({id: 'mw.settings.groupTools', defaultMessage: 'Tools'}),
-            items: [
-                {
-                    id: 'versionControl',
-                    label: intl.formatMessage({
-                        id: 'mw.settings.versionControl',
-                        defaultMessage: 'Version Control'
-                    }),
-                    icon: GitBranch,
-                    keywords: intl.formatMessage({
-                        id: 'mw.settings.keywords.versionControl',
-                        description: 'Extra search terms for the Version Control settings page, separated by spaces',
-                        defaultMessage: 'version control versions history author name email branch save snapshot'
-                    })
-                },
-                {
-                    id: 'autosave',
-                    label: intl.formatMessage({
-                        id: 'mw.settings.autosave',
-                        defaultMessage: 'Autosave'
-                    }),
-                    icon: History,
-                    keywords: intl.formatMessage({
-                        id: 'mw.settings.keywords.autosave',
-                        description: 'Extra search terms for the Autosave settings page, separated by spaces',
-                        defaultMessage: 'autosave automatic save interval minutes notifications'
-                    })
-                },
-                {
-                    id: 'variableManager',
-                    label: intl.formatMessage({
-                        id: 'mw.settings.variableManager',
-                        defaultMessage: 'Variable Manager'
-                    }),
-                    icon: Variable,
-                    keywords: intl.formatMessage({
-                        id: 'mw.settings.keywords.variableManager',
-                        description: 'Extra search terms for the Variable Manager settings page, separated by spaces',
-                        defaultMessage: 'variable manager variables lists live updates'
-                    })
-                },
-                {
-                    id: 'debugger',
-                    label: intl.formatMessage({id: 'mw.settings.debugger', defaultMessage: 'Debugger'}),
-                    icon: Bug,
-                    keywords: intl.formatMessage({
-                        id: 'mw.settings.keywords.debugger',
-                        description: 'Extra search terms for the Debugger settings page, separated by spaces',
-                        defaultMessage: 'debugger logs logging highlight running blocks green flag clones breakpoints'
-                    })
-                }
-            ]
-        },
-        {
-            id: 'advanced',
-            label: intl.formatMessage({id: 'mw.settings.groupAdvanced', defaultMessage: 'Advanced'}),
-            items: [{
-                id: 'experimental',
-                label: intl.formatMessage({id: 'mw.settings.experimental', defaultMessage: 'Experimental'}),
-                icon: Zap,
-                keywords: intl.formatMessage({
-                    id: 'mw.settings.keywords.experimental',
-                    description: 'Extra search terms for the Experimental settings page, separated by spaces',
-                    defaultMessage: 'experimental layer indexes case sensitive lists'
-                })
-            }]
-        }
-    ];
-
-    if (includeDesktop) {
-        groups.splice(groups.length - 1, 0, {
-            id: 'desktop',
-            label: intl.formatMessage({id: 'mw.settings.groupDesktop', defaultMessage: 'Desktop'}),
-            items: [{
-                id: 'desktop',
-                label: intl.formatMessage({id: 'mw.settings.desktop', defaultMessage: 'Desktop'}),
-                icon: Monitor,
-                keywords: intl.formatMessage({
-                    id: 'mw.settings.keywords.desktop',
-                    description: 'Extra search terms for the Desktop settings page, separated by spaces',
-                    // eslint-disable-next-line max-len
-                    defaultMessage: 'desktop app updates microphone camera hardware acceleration spellchecker fullscreen escape discord user data'
-                })
-            }]
-        });
-    }
-
-    return groups;
-};
-
-// Addons have their own settings window, so they only appear in search results.
-const getAddonsSearchEntry = intl => ({
-    id: 'addons',
-    label: intl.formatMessage({
-        id: 'tw.menuBar.addons',
-        description: 'Menu bar item to open addon settings',
-        defaultMessage: 'Addons'
-    }),
-    icon: Puzzle,
-    keywords: intl.formatMessage({
-        id: 'mw.settings.keywords.addons',
-        description: 'Extra search terms for the addon settings, separated by spaces',
-        defaultMessage: 'addons add-ons extensions features tweaks customize'
-    })
+const labels = defineMessages({
+    project: {id: 'mw.settings.project', defaultMessage: 'Project'},
+    general: {id: 'mw.settings.runtime', defaultMessage: 'Stage and playback'},
+    experimental: {id: 'mw.settings.experimental', defaultMessage: 'Advanced'},
+    editor: {id: 'mw.settings.editor', defaultMessage: 'Editor'},
+    interface: {id: 'mw.settings.interface', defaultMessage: 'Interface'},
+    stage: {id: 'mw.settings.stageHeader', defaultMessage: 'Stage controls'},
+    loadingScreen: {id: 'mw.settings.loadingScreen', defaultMessage: 'Loading screen'},
+    language: {id: 'gui.menuBar.language', defaultMessage: 'Language'},
+    shortcuts: {id: 'mw.settings.shortcuts', defaultMessage: 'Keyboard shortcuts'},
+    blocks: {id: 'mw.settings.blocks', defaultMessage: 'Blocks'},
+    colors: {id: 'mw.settings.blockAppearance', defaultMessage: 'Colors and shapes'},
+    palette: {id: 'mw.settings.palette', defaultMessage: 'Code and palette'},
+    theme: {id: 'mw.settings.theme', defaultMessage: 'Theme'},
+    colorsTheme: {id: 'mw.settings.groupAppearance', defaultMessage: 'Appearance'},
+    appearance: {id: 'mw.settings.styles', defaultMessage: 'Styles'},
+    customThemes: {id: 'mw.settings.customThemes', defaultMessage: 'Custom themes'},
+    wallpaper: {id: 'mw.settings.wallpaper', defaultMessage: 'Wallpaper'},
+    fonts: {id: 'mw.settings.fonts', defaultMessage: 'Fonts'},
+    saving: {id: 'mw.settings.saving', defaultMessage: 'Saving and history'},
+    autosave: {id: 'mw.settings.autosave', defaultMessage: 'Autosave'},
+    versionControl: {id: 'mw.settings.versions', defaultMessage: 'Version history'},
+    tools: {id: 'mw.settings.developerTools', defaultMessage: 'Developer tools'},
+    debugger: {id: 'mw.settings.debugger', defaultMessage: 'Debugger'},
+    variableManager: {id: 'mw.settings.variables', defaultMessage: 'Variable manager'},
+    privacy: {id: 'mw.settings.privacy', defaultMessage: 'Privacy'},
+    desktop: {id: 'mw.settings.desktop', defaultMessage: 'Desktop'},
+    addons: {id: 'tw.menuBar.addons', defaultMessage: 'Addons'}
 });
 
-export {getAddonsSearchEntry, getSettingsSidebarGroups};
+const keywords = defineMessages({
+    general: {
+        id: 'mw.search.runtime',
+        defaultMessage: 'general runtime framerate frame rate fps 60 smooth pen settings interpolation high quality pen'
+    },
+    experimental: {
+        id: 'mw.search.experimental',
+        defaultMessage: 'experimental warp timer infinite clones remove fencing miscellaneous limits case sensitive'
+    },
+    editor: {id: 'mw.search.editor', defaultMessage: 'workspace advanced defaults hide backpack hide delete button'},
+    stage: {
+        id: 'mw.search.stage',
+        defaultMessage: 'stage controls pause frame step mouse position clones volume mute screenshot sound url preview'
+    },
+    loadingScreen: {
+        id: 'mw.search.loading',
+        defaultMessage: 'loading block animation title stage message progress bar details quotes github'
+    },
+    language: {id: 'mw.search.language', defaultMessage: 'translation locale interface'},
+    shortcuts: {id: 'mw.search.shortcuts', defaultMessage: 'hotkeys keys bindings'},
+    blocks: {
+        id: 'mw.search.blocks',
+        defaultMessage: 'colors high contrast dark accessibility cat hat eyes follow mouse block size bigger smaller'
+    },
+    palette: {
+        id: 'mw.search.palette',
+        defaultMessage: 'workspace categories toolbox operator arrows extensions hide unclip vanilla compatible'
+    },
+    theme: {id: 'mw.search.theme', defaultMessage: 'dark light mode accent colors pride rainbow gradients'},
+    menuBar: {
+        id: 'mw.search.menu',
+        defaultMessage: 'menu bar text colors layout alignment order icons labels block costume sound count complexity'
+    },
+    appearance: {id: 'mw.search.styles', defaultMessage: 'tabs window look corners icons text labels'},
+    customThemes: {id: 'mw.search.custom', defaultMessage: 'create import export marketplace gradient library'},
+    wallpaper: {id: 'mw.search.wallpaper', defaultMessage: 'background image url opacity darkness grid'},
+    fonts: {id: 'mw.search.fonts', defaultMessage: 'typeface text recently used'},
+    autosave: {
+        id: 'mw.search.autosave',
+        defaultMessage: 'automatic save interval minutes notifications changed projects'
+    },
+    versionControl: {
+        id: 'mw.search.history',
+        defaultMessage: 'version control versions author name email default branch save automatic snapshot'
+    },
+    debugger: {id: 'mw.search.debug', defaultMessage: 'logs logging running green flag breakpoints'},
+    variableManager: {id: 'mw.search.variables', defaultMessage: 'variables lists live updates'},
+    privacy: {
+        id: 'mw.search.privacy',
+        defaultMessage: 'account safety presence permissions blocked projects analytics usage data tracking'
+    },
+    desktop: {
+        id: 'mw.search.desktop',
+        defaultMessage: 'updates microphone camera hardware acceleration spellchecker fullscreen escape discord data'
+    },
+    addons: {id: 'mw.search.addons', defaultMessage: 'add-ons extensions features tweaks customize'}
+});
+
+const getSettingsPages = (intl, desktop, withAddons) => {
+    const label = id => intl.formatMessage(labels[id]);
+    const tab = (id, title = id) => ({id, label: label(title), keywords: intl.formatMessage(keywords[id])});
+    const page = (id, icon, tabs = [tab(id)]) => ({id, icon, label: label(id), tabs});
+    const pages = [
+        page('project', Play, [tab('general'), tab('experimental')]),
+        page('editor', Pen, [tab('stage'), tab('editor', 'interface'), tab('loadingScreen')]),
+        page('blocks', Blocks, [tab('blocks', 'colors'), tab('palette')]),
+        page('theme', SunMoon, [
+            tab('theme', 'colorsTheme'), tab('appearance'), tab('wallpaper'), tab('fonts'), tab('customThemes')
+        ]),
+        page('saving', History, [tab('autosave'), tab('versionControl')]),
+        page('tools', Bug, [tab('debugger'), tab('variableManager')]),
+        page('shortcuts', Keyboard),
+        page('language', Globe),
+        page('privacy', Shield)
+    ];
+    if (desktop) pages.push(page('desktop', Monitor));
+    if (withAddons) pages.push(page('addons', Puzzle));
+    return pages;
+};
+
+const getSearchEntries = (pages, intl) => {
+    const entries = pages.flatMap(page => page.tabs.map(tab => ({
+        ...tab,
+        icon: page.icon,
+        label: page.tabs.length > 1 ? `${page.label} › ${tab.label}` : page.label
+    })));
+    const theme = entries.find(entry => entry.id === 'theme');
+    entries.push({
+        ...theme,
+        id: 'menuBar',
+        keywords: intl.formatMessage(keywords.menuBar),
+        label: intl.formatMessage({id: 'mw.search.menuTitle', defaultMessage: 'Theme › Menu bar'})
+    });
+    const addon = entries.find(entry => entry.id === 'addons');
+    if (addon) {
+        for (const [id, manifest] of Object.entries(addons)) {
+            if (!manifest.unsupported) {
+                entries.push({
+                    id: `addon:${id}`,
+                    label: manifest.name,
+                    keywords: id.replace(/-/g, ' '),
+                    icon: Puzzle
+                });
+            }
+        }
+    }
+    return entries;
+};
+
+export {getSettingsPages, getSearchEntries};

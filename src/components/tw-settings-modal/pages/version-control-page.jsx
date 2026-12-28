@@ -17,15 +17,21 @@ const BufferedInput = BufferedInputHOC(Input);
 
 const messages = defineMessages({
     header: {
-        defaultMessage: 'Version Control',
+        defaultMessage: 'Version history',
         id: 'mw.settings.versionControlHeader'
     }
 });
 
 const TextSetting = ({label, help, value, onSubmit, placeholder}) => (
     <div className={styles.setting}>
-        <div className={styles.textSettingLabel}>{label}</div>
+        <div
+            className={styles.textSettingLabel}
+            id={label.props.id}
+        >
+            {label}
+        </div>
         <BufferedInput
+            aria-labelledby={label.props.id}
             className={styles.textInput}
             type="text"
             value={value}
@@ -81,51 +87,11 @@ class UnwrappedVersionControlPage extends React.Component {
         return (
             <Box className={styles.body}>
                 <Header>{intl.formatMessage(messages.header)}</Header>
-                <TextSetting
-                    label={<FormattedMessage
-                        defaultMessage="Author name"
-                        id="mw.settings.vc.authorName"
-                    />}
-                    help={<FormattedMessage
-                        // eslint-disable-next-line max-len
-                        defaultMessage="Shown as the author of each version you save, and used as your username when sending changes to private repositories."
-                        id="mw.settings.vc.authorNameHelp"
-                    />}
-                    value={this.state.authorName}
-                    onSubmit={this.handleNameChange}
-                    placeholder="User"
-                />
-                <TextSetting
-                    label={<FormattedMessage
-                        defaultMessage="Author email"
-                        id="mw.settings.vc.authorEmail"
-                    />}
-                    help={<FormattedMessage
-                        defaultMessage="Saved as the contact email on each version you create."
-                        id="mw.settings.vc.authorEmailHelp"
-                    />}
-                    value={this.state.authorEmail}
-                    onSubmit={this.handleEmailChange}
-                    placeholder="user@example.com"
-                />
-                <TextSetting
-                    label={<FormattedMessage
-                        defaultMessage="Default branch name"
-                        id="mw.settings.vc.defaultBranch"
-                    />}
-                    help={<FormattedMessage
-                        defaultMessage="Name of the first branch when version history is turned on for a project."
-                        id="mw.settings.vc.defaultBranchHelp"
-                    />}
-                    value={this.state.defaultBranch}
-                    onSubmit={this.handleBranchChange}
-                    placeholder="main"
-                />
                 <BooleanSetting
                     value={this.state.autoCommit}
                     onChange={this.handleAutoCommitChange}
                     label={<FormattedMessage
-                        defaultMessage="Save a version automatically when the project is saved"
+                        defaultMessage="Add a version each time I save"
                         id="mw.settings.vc.autoCommit"
                     />}
                     help={<FormattedMessage
@@ -134,6 +100,54 @@ class UnwrappedVersionControlPage extends React.Component {
                         id="mw.settings.vc.autoCommitHelp"
                     />}
                 />
+                <details className={styles.more}>
+                    <summary>
+                        <FormattedMessage
+                            id="mw.versions.authorOptions"
+                            defaultMessage="Author and branch settings"
+                        />
+                    </summary>
+                    <TextSetting
+                        label={<FormattedMessage
+                            defaultMessage="Author name"
+                            id="mw.settings.vc.authorName"
+                        />}
+                        help={<FormattedMessage
+                            // eslint-disable-next-line max-len
+                            defaultMessage="Shown as the author of each version you save, and used as your username when sending changes to private repositories."
+                            id="mw.settings.vc.authorNameHelp"
+                        />}
+                        value={this.state.authorName}
+                        onSubmit={this.handleNameChange}
+                        placeholder="User"
+                    />
+                    <TextSetting
+                        label={<FormattedMessage
+                            defaultMessage="Author email"
+                            id="mw.settings.vc.authorEmail"
+                        />}
+                        help={<FormattedMessage
+                            defaultMessage="Saved as the contact email on each version you create."
+                            id="mw.settings.vc.authorEmailHelp"
+                        />}
+                        value={this.state.authorEmail}
+                        onSubmit={this.handleEmailChange}
+                        placeholder="user@example.com"
+                    />
+                    <TextSetting
+                        label={<FormattedMessage
+                            defaultMessage="Default branch name"
+                            id="mw.settings.vc.defaultBranch"
+                        />}
+                        help={<FormattedMessage
+                            defaultMessage="Name of the first branch when version history is turned on for a project."
+                            id="mw.settings.vc.defaultBranchHelp"
+                        />}
+                        value={this.state.defaultBranch}
+                        onSubmit={this.handleBranchChange}
+                        placeholder="main"
+                    />
+                </details>
             </Box>
         );
     }
