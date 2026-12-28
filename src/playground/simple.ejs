@@ -45,6 +45,21 @@
         height: 100%;
       }
       <% } %>
+      <% if (page.name === 'chat-window') { %>
+      body, .chat-frame {
+        --color-bg: var(--mw-background) !important;
+        --color-surface: var(--mw-surface) !important;
+        --color-surface-light: var(--mw-surface) !important;
+        --color-input: var(--mw-surface) !important;
+        --color-text: var(--mw-text) !important;
+        --color-dim: color-mix(in srgb, var(--mw-text) 70%, var(--mw-background)) !important;
+        --color-border: color-mix(in srgb, var(--mw-text) 15%, transparent) !important;
+        --color-hover: color-mix(in srgb, var(--mw-text) 8%, transparent) !important;
+        --control-height: 32px;
+        --text-md: 13px;
+      }
+      .chat-frame .btn, .chat-frame input:not(:focus) { font-size: 13px; }
+      <% } %>
     </style>
   </head>
   <body>
