@@ -13,6 +13,7 @@ import SectionHeading from '../components/ui/SectionHeading.jsx';
 import StatusMessage from '../components/ui/StatusMessage.jsx';
 import UnderlineTabs from '../components/UnderlineTabs.jsx';
 import {tabPanelProps} from '../components/SectionTabs.jsx';
+import useBenefitCatalog, {iconSource} from '../components/perks/useBenefitCatalog.js';
 import PerkScript from '../components/perks/PerkScript.jsx';
 import PerkToys from '../components/perks/PerkToys.jsx';
 import StampCard from '../components/perks/StampCard.jsx';
@@ -63,12 +64,12 @@ const Comparison = ({plans, rows, selected, source}) => {
     return (<div className={styles.tableWrap}>
         <table>
             <thead><tr><th scope="col">{communityText('Benefit')}</th>{TIERS.map(tier => <th scope="col" key={tier} className={tier === selected ? styles.picked : null}>{tier}</th>)}</tr></thead>
-            <tbody>{rows.map(([label, key, format, , rowSource]) => (
+            <tbody>{rows.map(([label, key, format, , rowSource, perk]) => (
                 <tr key={key}>
-                    <th scope="row">{typeof label === 'function' ? label(communityText) : communityText(label)}</th>
+                    <th scope="row">{iconSource(perk?.icon) ? <img width={16} height={16} alt="" referrerPolicy="no-referrer" src={iconSource(perk.icon)} /> : null}{typeof label === 'function' ? label(communityText) : communityText(label)}</th>
                     {TIERS.map(tier => {
                         const plan = plans.find(item => item.tier === tier);
-                        return <td key={tier} className={tier === selected ? styles.picked : null}><Cell format={format} value={plan?.[rowSource || source]?.[key]} /></td>;
+                        return <td key={tier} className={tier === selected ? styles.picked : null}><Cell format={format} value={perk ? perk.values[TIERS.indexOf(tier)] : plan?.[rowSource || source]?.[key]} /></td>;
                     })}
                 </tr>
             ))}</tbody>
@@ -93,7 +94,10 @@ const PaidPerks = () => {
     const {user, login} = useUser();
     const [data, setData] = useState(null);
     const [error, setError] = useState('');
-    const [comparison, setComparison] = useState('tools');
+    const groups = useBenefitCatalog();
+    const [pickedGroup, setComparison] = useState('tools');
+    const group = groups?.find(item => item.id === pickedGroup) || groups?.[0];
+    const comparison = group?.id || pickedGroup;
     const [picked, setPicked] = useState(null);
     const [previous, setPrevious] = useState(null);
 
@@ -141,7 +145,8 @@ const PaidPerks = () => {
             <ExternalLink size={16} />{communityText('View {tier} on Rotur', {tier})}
         </Button>
     ));
-    const rows = MISTWARP_ROWS.filter(([, , , group]) => group === comparison);
+    const rows = group ? group.perks.map(perk => [perk.label, perk.id, null, group.id, null, perk]) :
+        MISTWARP_ROWS.filter(([, , , section]) => section === comparison);
     const planDescriptions = {
         Free: communityText('Start creating and find your community.'),
         Lite: showLiteFree ?
@@ -224,14 +229,28 @@ const PaidPerks = () => {
                                     <p>{planDescriptions[plan.tier]}</p>
                                     <ul>
                                         {plan.tier === 'Free' ? <li><Users size={16} />{communityText('Create, share, and join the community')}</li> : null}
-                                        {plan.mistwarp.maxCollabUsers ? <li><Users size={16} />{communityText('Up to {count} people in a live collaboration room', {count: plan.mistwarp.maxCollabUsers})}</li> : null}
-                                        <li><HardDrive size={16} />{communityText('{size} of Rotur storage', {size: unbrokenSize(plan.rotur.storageBytes)})}</li>
-                                        <li><RotateCcw size={16} />{communityText('{count} days to undo a deletion', {count: plan.mistwarp.recoveryDays})}</li>
-                                        <li><BarChart3 size={16} />{plan.mistwarp.analyticsDays === 0 ? communityText('All-time analytics history') : communityText('{count} days of analytics history', {count: plan.mistwarp.analyticsDays})}</li>
-                                        {plan.mistwarp.advancedAnalytics ? <li><FileSpreadsheet size={16} />{communityText('Advanced analytics and CSV exports')}</li> : null}
-                                        {plan.mistwarp.thumbnailSeconds ? <li><Film size={16} />{communityText('Animated GIF thumbnails up to {count} seconds', {count: plan.mistwarp.thumbnailSeconds})}</li> : null}
-                                        {plan.mistwarp.customProjectBranding ? <li><Palette size={16} />{communityText('Custom project branding')}</li> : null}
-                                        {plan.mistwarp.vanityProjectUrls ? <li><Link2 size={16} />{communityText('Custom project URLs')}</li> : null}
+                                        {groups ? groups.flatMap(item => item.perks).map(perk => {
+                                            const value = perk.values[TIERS.indexOf(plan.tier)];
+                                            if (!perk.card || !value) return null;
+                                            const icon = iconSource(perk.icon);
+                                            return (
+                                                <li key={perk.id}>
+                                                    {icon ? <img width={16} height={16} alt="" referrerPolicy="no-referrer" src={icon} /> : <Check size={16} />}
+                                                    {communityText(perk.card, {value: value === true ? '' : value})}
+                                                </li>
+                                            );
+                                        }) : (
+                                            <>
+                                                {plan.mistwarp.maxCollabUsers ? <li><Users size={16} />{communityText('Up to {count} people in a live collaboration room', {count: plan.mistwarp.maxCollabUsers})}</li> : null}
+                                                <li><HardDrive size={16} />{communityText('{size} of Rotur storage', {size: unbrokenSize(plan.rotur.storageBytes)})}</li>
+                                                <li><RotateCcw size={16} />{communityText('{count} days to undo a deletion', {count: plan.mistwarp.recoveryDays})}</li>
+                                                <li><BarChart3 size={16} />{plan.mistwarp.analyticsDays === 0 ? communityText('All-time analytics history') : communityText('{count} days of analytics history', {count: plan.mistwarp.analyticsDays})}</li>
+                                                {plan.mistwarp.advancedAnalytics ? <li><FileSpreadsheet size={16} />{communityText('Advanced analytics and CSV exports')}</li> : null}
+                                                {plan.mistwarp.thumbnailSeconds ? <li><Film size={16} />{communityText('Animated GIF thumbnails up to {count} seconds', {count: plan.mistwarp.thumbnailSeconds})}</li> : null}
+                                                {plan.mistwarp.customProjectBranding ? <li><Palette size={16} />{communityText('Custom project branding')}</li> : null}
+                                                {plan.mistwarp.vanityProjectUrls ? <li><Link2 size={16} />{communityText('Custom project URLs')}</li> : null}
+                                            </>
+                                        )}
                                     </ul>
                                     {joinButton(plan.tier)}
                                 </article>
@@ -244,7 +263,7 @@ const PaidPerks = () => {
                 <section className={styles.section}>
                     <SectionHeading icon={ListChecks} title={communityText('Compare the details')} />
                     <UnderlineTabs
-                        items={[{key: 'tools', label: communityText('Creator tools')}, {key: 'storage', label: communityText('Storage')}, {key: 'games', label: communityText('Projects')}]}
+                        items={groups ? groups.map(item => ({key: item.id, label: communityText(item.title)})) : [{key: 'tools', label: communityText('Creator tools')}, {key: 'storage', label: communityText('Storage')}, {key: 'games', label: communityText('Projects')}]}
                         value={comparison}
                         onChange={setComparison}
                         ariaLabel={communityText('Membership comparison')}
