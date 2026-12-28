@@ -57,6 +57,7 @@ const APP_IMAGE = 'https://raw.githubusercontent.com/MistWarp/desktop/master/art
 
 let client = null;
 let clientLoading = null;
+const pendingSubscriptions = new Set();
 let activeToken = null;
 const notificationListeners = new Set();
 const notificationRemovalListeners = new Set();
@@ -107,11 +108,16 @@ const loadClient = () => {
     if (!clientLoading) {
         clientLoading = importWithRetry(() => import('rotur-sdk')).then(({Rotur}) => {
             const instance = new Rotur();
+            if (activeToken && activeToken !== (oauth.readSession()?.accessToken || loadLegacyToken())) {
+                activeToken = null;
+            }
             if (activeToken) {
                 instance.setToken(activeToken);
                 if (instance.socket) instance.socket.token = activeToken;
             }
             client = instance;
+            for (const attach of pendingSubscriptions) attach();
+            pendingSubscriptions.clear();
             return instance;
         })
             .finally(() => {
@@ -162,6 +168,7 @@ const useToken = token => {
 // Keep the client on the newest token when any tab refreshes it.
 oauth.onSessionChange(session => {
     if (session) useToken(session.accessToken);
+    else if (!client) activeToken = null;
 });
 
 /**
@@ -374,6 +381,7 @@ const logout = () => {
         notificationSocketListener = null;
         notificationRemovalSocketListener = null;
     }
+    pendingSubscriptions.clear();
     notificationListeners.clear();
     notificationRemovalListeners.clear();
     visibleNotificationIds.clear();
@@ -542,17 +550,28 @@ const ensureNotificationSocketListener = () => {
     rotur.socket.on('notification_removed', notificationRemovalSocketListener);
 };
 
+const whenSocketReady = attach => {
+    const connect = () => {
+        ensureSocket()
+            .then(attach)
+            .catch(() => {});
+    };
+    if (client) connect();
+    else if (isLoggedIn()) {
+        pendingSubscriptions.add(connect);
+        loadClient().catch(() => {});
+    }
+    return () => pendingSubscriptions.delete(connect);
+};
+
 const subscribeNotifications = listener => {
     if (typeof listener !== 'function' || isSplitEditor()) {
         return () => {};
     }
     notificationListeners.add(listener);
-    if (isLoggedIn()) {
-        ensureSocket()
-            .then(ensureNotificationSocketListener)
-            .catch(() => {});
-    }
+    const cancel = whenSocketReady(ensureNotificationSocketListener);
     return () => {
+        cancel();
         notificationListeners.delete(listener);
         if (!notificationListeners.size && !notificationRemovalListeners.size) {
             detachNotificationSocketListener();
@@ -565,12 +584,9 @@ const subscribeNotificationRemovals = listener => {
         return () => {};
     }
     notificationRemovalListeners.add(listener);
-    if (isLoggedIn()) {
-        ensureSocket()
-            .then(ensureNotificationSocketListener)
-            .catch(() => {});
-    }
+    const cancel = whenSocketReady(ensureNotificationSocketListener);
     return () => {
+        cancel();
         notificationRemovalListeners.delete(listener);
         if (!notificationListeners.size && !notificationRemovalListeners.size) {
             detachNotificationSocketListener();
@@ -583,7 +599,7 @@ const subscribeTier = listener => {
     let off = null;
     let cancelled = false;
     const read = value => (value && typeof value === 'object' ? String(value.tier || 'Free') : 'Free');
-    ensureSocket().then(connected => {
+    const cancel = whenSocketReady(connected => {
         if (!connected || cancelled || !client || !client.socket) return;
         const socket = client.socket;
         listener(read(socket.getKey('sys.subscription')));
@@ -593,6 +609,7 @@ const subscribeTier = listener => {
     });
     return () => {
         cancelled = true;
+        cancel();
         if (off) off();
     };
 };
@@ -803,11 +820,12 @@ const ensureScopes = async (scopes, {prompt = false} = {}) => {
         await login(session.scopes.filter(scope => scope !== 'profile').concat(wanted), false);
         return hasScopes(wanted);
     }
-    if (!loadLegacyToken()) return false;
-    // A token from the old sign-in says what it may do.
-    const abilities = await loadClient()
-        .then(rotur => rotur.me.abilities())
-        .catch(() => null);
+    const owner = loadLegacyToken();
+    if (!owner) return false;
+    const rotur = await loadClient();
+    if (owner !== accountKey() || !rotur.loggedIn) return false;
+    const abilities = await rotur.me.abilities().catch(() => null);
+    if (owner !== accountKey()) return false;
     const granted = (abilities && abilities.permissions) || [];
     if (!abilities || abilities.token_type === 'main' || granted.includes('full') ||
         wanted.every(scope => hasScope(granted, scope))) {

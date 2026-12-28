@@ -217,3 +217,78 @@ test('logging out while the Rotur SDK is loading does not attach the old token',
     expect(setToken).not.toHaveBeenCalled();
     expect(isolatedClient.isLoggedIn()).toBe(false);
 });
+
+const delayedSdk = () => {
+    let finish;
+    let api;
+    let sessionChanged;
+    const load = jest.fn(() => new Promise(resolve => {
+        finish = resolve;
+    }));
+    jest.isolateModules(() => {
+        jest.doMock('../../src/lib/import-with-retry.js', () => ({importWithRetry: load}));
+        api = require('../../src/lib/rotur/client.js');
+        sessionChanged = require('../../src/lib/rotur/oauth.js').onSessionChange.mock.calls.slice(-1)[0][0];
+    });
+    const socket = {connected: true, on: jest.fn(), getKey: () => ({tier: 'Plus'}), onKeyChange: jest.fn()};
+    const instance = {
+        socket,
+        setToken: jest.fn(token => {
+            instance.loggedIn = true;
+            instance.token = token;
+        }),
+        loggedIn: false,
+        logout: jest.fn()
+    };
+    return {
+        api,
+        instance,
+        load,
+        change: session => {
+            mockOauth.session = session;
+            sessionChanged(session);
+        },
+        finish: () => finish({Rotur: jest.fn(() => instance)})
+    };
+};
+
+test.each(['oauth', 'legacy'])('a remote %s sign-out before the SDK arrives never opens a socket', async kind => {
+    const sdk = delayedSdk();
+    if (kind === 'oauth') mockOauth.session = {accessToken: 'old', subject: 'id-1'};
+    else localStorage.setItem('mw:rotur-token', 'old');
+    const restoring = sdk.api.restoreSession();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    if (kind === 'oauth') sdk.change(null);
+    else localStorage.removeItem('mw:rotur-token');
+    sdk.finish();
+    await expect(restoring).resolves.toBeNull();
+    expect(sdk.instance.setToken).not.toHaveBeenCalled();
+    expect(sdk.api.isLoggedIn()).toBe(false);
+});
+
+test('a legacy permission check fails if another account signs in while loading', async () => {
+    localStorage.setItem('mw:rotur-token', 'old');
+    const sdk = delayedSdk();
+    const permission = sdk.api.ensureScopes(['credits:daily']);
+    sdk.change({accessToken: 'new', subject: 'id-2'});
+    sdk.finish();
+    await expect(permission).rejects.toThrow('account changed');
+});
+
+test('a later SDK load connects pending subscriptions but skips cancelled ones', async () => {
+    const sdk = delayedSdk();
+    sdk.change({accessToken: 'new', subject: 'id-2'});
+    sdk.load.mockRejectedValueOnce(new Error('offline'));
+    const tier = jest.fn();
+    const cancelled = jest.fn();
+    sdk.api.subscribeNotifications(jest.fn());
+    sdk.api.subscribeTier(tier);
+    sdk.api.subscribeTier(cancelled)();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const retry = sdk.api.loadRotur();
+    sdk.finish();
+    await retry;
+    expect(sdk.instance.socket.on).toHaveBeenCalledWith('notification', expect.any(Function));
+    expect(tier).toHaveBeenCalledWith('Plus');
+    expect(cancelled).not.toHaveBeenCalled();
+});
