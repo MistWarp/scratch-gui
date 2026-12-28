@@ -57,7 +57,6 @@ const addons = [
     'editor-number-arrow-keys',
     'script-snap',
     'fullscreen',
-    'tw-straighten-comments',
     'tw-remove-backpack',
     'no-category-text',
     'green-flag-order',

@@ -1,6 +1,8 @@
 import {beforeEach, describe, expect, jest, test} from '@jest/globals';
 import {
     createRetiredAddonToggle,
+    installCommentAlignment,
+    straightenComments,
     installScriptSpacing,
     noScriptBumping,
     listMovesFor,
@@ -116,4 +118,25 @@ test('script spacing follows the legacy preference and changes live', () => {
     noScriptBumping.set(true);
     block.bumpNeighbours_();
     expect(bump).toHaveBeenCalledTimes(1);
+});
+
+test('comment alignment adjusts the final vertical drag only for attached comments', () => {
+    const finish = jest.fn();
+    const drag = {
+        draggingBubble_: {comment: {iconXY_: {y: 85}}},
+        startXY_: {y: 20},
+        workspace_: {scale: 1},
+        endBubbleDrag: finish
+    };
+    installCommentAlignment(drag, 32);
+    drag.endBubbleDrag(null, {x: 12, y: 7});
+    expect(finish).toHaveBeenLastCalledWith(null, {x: 12, y: 7});
+    straightenComments.set(true);
+    drag.endBubbleDrag(null, {x: 12, y: 7});
+    expect(finish).toHaveBeenLastCalledWith(null, {x: 12, y: 49});
+    drag.workspace_.scale = 0.675;
+    drag.endBubbleDrag(null, {x: 12, y: 7});
+    expect(finish).toHaveBeenLastCalledWith(null, {x: 12, y: 49 * 0.675});
+    drag.endBubbleDrag.call({...drag, draggingBubble_: {}}, null, {x: 12, y: 7});
+    expect(finish).toHaveBeenLastCalledWith(null, {x: 12, y: 7});
 });

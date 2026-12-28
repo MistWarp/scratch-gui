@@ -85,3 +85,29 @@ export const installScriptSpacing = (prototype: BlockPrototype): void => {
         if (!disabled) bump.call(this);
     };
 };
+
+export const straightenComments = createRetiredAddonToggle({
+    key: 'mw:tw-straighten-comments',
+    addonId: 'tw-straighten-comments',
+    enabledByDefault: false
+});
+
+interface CommentDrag {
+    draggingBubble_: {comment?: {iconXY_: {y: number}}};
+    startXY_: {y: number};
+    workspace_: {scale: number; isMutator?: boolean; options?: {parentWorkspace?: {scale: number}}};
+    endBubbleDrag: (event: unknown, delta: {y: number}) => void;
+}
+
+export const installCommentAlignment = (prototype: CommentDrag, barHeight: number): void => {
+    const finish = prototype.endBubbleDrag;
+    prototype.endBubbleDrag = function (this: CommentDrag, event, delta) {
+        const comment = this.draggingBubble_.comment;
+        if (comment && straightenComments.get()) {
+            const workspace = this.workspace_;
+            const parentScale = workspace.isMutator ? workspace.options?.parentWorkspace?.scale ?? 1 : 1;
+            delta.y = (comment.iconXY_.y - (barHeight / 2) - this.startXY_.y) * workspace.scale * parentScale;
+        }
+        finish.call(this, event, delta);
+    };
+};

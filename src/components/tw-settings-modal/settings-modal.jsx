@@ -1,5 +1,5 @@
 import ProjectPresets from './project-presets.jsx';
-import {noScriptBumping} from '../../modules/retired-addons';
+import {straightenComments, noScriptBumping} from '../../modules/retired-addons';
 import {defineMessages, FormattedMessage, intlShape, injectIntl} from 'react-intl';
 import PropTypes from 'prop-types';
 import React from 'react';
@@ -380,6 +380,16 @@ const settingDefinitions = {
             defaultMessage: 'Right click a costume or sound to move it to the start or end of its list.',
             description: 'Help text for the move to top or bottom setting',
             id: 'mw.settingsModal.moveToTopBottomHelp'
+        }
+    },
+    straightenComments: {
+        label: {
+            id: 'tw-straighten-comments/@name',
+            defaultMessage: 'Keep comments level with their blocks'
+        },
+        help: {
+            id: 'tw-straighten-comments/@description',
+            defaultMessage: 'When you drag a comment, its connecting line stays horizontal.'
         }
     },
     noScriptBumping: {
@@ -1073,6 +1083,12 @@ const pageConfigurations = {
                             value: props.jumpToDefinition,
                             onChange: props.onJumpToDefinitionChange
                         })
+                    },
+                    {
+                        component: EditorToggle,
+                        alias: 'Keep block comment connections straight',
+                        searchMessages: Object.values(settingDefinitions.straightenComments),
+                        props: () => ({toggle: straightenComments, ...settingDefinitions.straightenComments})
                     },
                     {
                         component: EditorToggle,
