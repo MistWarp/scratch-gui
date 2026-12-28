@@ -1,5 +1,6 @@
 import ProjectPresets from './project-presets.jsx';
 import {
+    pasteInPlace,
     scriptSnap,
     getGridSpacing,
     setGridSpacing,
@@ -114,6 +115,10 @@ const messages = defineMessages({
     headerInterface: {
         defaultMessage: 'Interface',
         id: 'mw.settings.interface'
+    },
+    headerCostumeEditor: {
+        id: 'mw.settings.costumeEditor',
+        defaultMessage: 'Costume editor'
     },
     headerEditorDefaults: {
         defaultMessage: 'Defaults on this device',
@@ -408,6 +413,16 @@ const settingDefinitions = {
         help: {
             id: 'hide-new-variables/@description',
             defaultMessage: 'You can still show a variable or list by checking its box in the blocks palette.'
+        }
+    },
+    pasteInPlace: {
+        label: {
+            id: 'disable-paste-offset/@name',
+            defaultMessage: 'Paste in the same place'
+        },
+        help: {
+            id: 'disable-paste-offset/@description',
+            defaultMessage: 'Keep pasted shapes in their original position instead of shifting them down and right.'
         }
     },
     scriptSnap: {
@@ -1261,6 +1276,17 @@ const pageConfigurations = {
                             value: props.moveToTopBottom,
                             onChange: props.onMoveToTopBottomChange
                         })
+                    }
+                ]
+            },
+            {
+                headerMessage: 'headerCostumeEditor',
+                settings: [
+                    {
+                        component: EditorToggle,
+                        alias: 'Do not shift pasted items paste offset costume editor',
+                        searchMessages: Object.values(settingDefinitions.pasteInPlace),
+                        props: () => ({toggle: pasteInPlace, ...settingDefinitions.pasteInPlace})
                     }
                 ]
             },

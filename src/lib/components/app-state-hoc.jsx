@@ -10,6 +10,7 @@ import {addedReducers, onReducerAdded} from '../added-reducers.js';
 import localesReducer, {initLocale, localesInitialState, localeMiddleware} from '../../reducers/locales.js';
 
 import {setPlayer, setFullScreen} from '../../reducers/mode.js';
+import {followPastePosition} from '../../modules/retired-addons';
 import {syncProjectNameToVm} from '../../reducers/project-title.js';
 
 import locales from '@turbowarp/scratch-l10n/src/supported-locales.js';
@@ -105,6 +106,9 @@ const AppStateHOC = function (WrappedComponent, localesOnly) {
                 queueMicrotask(callback);
             }
         }
+        componentDidMount () {
+            if (!localesOnly) this.stopFollowingPaste = followPastePosition(this.store);
+        }
         componentDidUpdate (prevProps) {
             if (localesOnly) return;
             if (prevProps.isPlayerOnly !== this.props.isPlayerOnly) {
@@ -116,6 +120,7 @@ const AppStateHOC = function (WrappedComponent, localesOnly) {
         }
         componentWillUnmount () {
             if (this.stopAddingReducers) this.stopAddingReducers();
+            this.stopFollowingPaste?.();
         }
         render () {
             const {

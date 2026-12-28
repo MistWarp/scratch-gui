@@ -261,8 +261,6 @@
   "hide-delete-button/@settings-name-sprites": "Duszki",
   "disable-stage-drag-select/@description": "Blokuje możliwość przesuwania duszków na scenie w edytorze projektu, z wyjątkiem tych, które są ustawione na \"przesuwalne\". Przytrzymać Shift, aby normalnie przesuwać duszki.",
   "disable-stage-drag-select/@name": "Blokada przesuwania duszków w edytorze",
-  "disable-paste-offset/@description": "Wklej skopiowane kostiumy w jej oryginalnej pozycji, zamiast delikatnie je przesuwać.",
-  "disable-paste-offset/@name": "Nie przesuwaj wklejonych obiektów",
   "block-duplicate/@description": "Szybko zduplikuj skrypt, przeciągając go, trzymając klawisz Alt. Możesz także przytrzymać również klawisz Ctrl, aby zduplikować tylko pojedynczy blok zamiast całego stosu dołączonego pod nim.",
   "block-duplicate/@info-mac": "W systemie macOS zamiast klawisza Alt należy użyć klawisza Option, a zamiast klawisza Control - klawisza Command.",
   "block-duplicate/@name": "Duplikuj skrypt przyciskiem Alt",

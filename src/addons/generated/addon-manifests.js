@@ -42,7 +42,6 @@ import _block_cherry_picking from "../addons/block-cherry-picking/_manifest_entr
 import _editor_extra_keys from "../addons/editor-extra-keys/_manifest_entry.js";
 import _disable_stage_drag_select from "../addons/disable-stage-drag-select/_manifest_entry.js";
 import _move_to_top_layer from "../addons/move-to-top-layer/_manifest_entry.js";
-import _disable_paste_offset from "../addons/disable-paste-offset/_manifest_entry.js";
 import _block_duplicate from "../addons/block-duplicate/_manifest_entry.js";
 import _rename_broadcasts from "../addons/rename-broadcasts/_manifest_entry.js";
 import _swap_local_global from "../addons/swap-local-global/_manifest_entry.js";
@@ -97,7 +96,6 @@ export default {
   "editor-extra-keys": _editor_extra_keys,
   "disable-stage-drag-select": _disable_stage_drag_select,
   "move-to-top-layer": _move_to_top_layer,
-  "disable-paste-offset": _disable_paste_offset,
   "block-duplicate": _block_duplicate,
   "rename-broadcasts": _rename_broadcasts,
   "swap-local-global": _swap_local_global,

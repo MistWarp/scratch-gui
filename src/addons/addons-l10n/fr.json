@@ -257,5 +257,8 @@
     "script-snap/@preset-name-default": "Par défaut",
     "script-snap/@preset-name-half-block": "Demi-bloc",
     "script-snap/@preset-name-whole-block": "Bloc entier",
-    "script-snap/@settings-name-grid": "Taille de la grille (pixels)"
+    "script-snap/@settings-name-grid": "Taille de la grille (pixels)",
+    "disable-paste-offset/@description": "Collez les éléments copiés à leur position d'origine au lieu de les déplacer légèrement dans l'éditeur de costumes.",
+    "disable-paste-offset/@info-vanilla": "Ce comportement peut également être obtenu sans cet addon en faisant Alt+clic sur l'élément.",
+    "disable-paste-offset/@name": "Ne pas déplacer les éléments collés"
 }

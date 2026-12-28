@@ -1,6 +1,8 @@
 import {beforeEach, describe, expect, jest, test} from '@jest/globals';
 import {
     createRetiredAddonToggle,
+    followPastePosition,
+    pasteInPlace,
     attachScriptGrid,
     getGridSpacing,
     setGridSpacing,
@@ -210,5 +212,46 @@ describe('script grid', () => {
         setGridSpacing(12);
         expect(grid.spacing_).toBe(40);
         expect(grid.snapToGrid_).toBe(false);
+    });
+});
+
+describe('paste position', () => {
+    test('keeps the preference active between tabs and while paint loads lazily', () => {
+        const state: {scratchPaint?: {clipboard: {pasteOffset: number}}} = {};
+        const listeners = new Set<() => void>();
+        const emit = (): void => {
+            for (const fn of listeners) fn();
+        };
+        storeLegacy({'disable-paste-offset': {enabled: true}});
+        const stop = followPastePosition({
+            getState: () => state,
+            subscribe: fn => {
+                listeners.add(fn);
+                return () => listeners.delete(fn);
+            },
+            dispatch: ({type}) => {
+                const clipboard = state.scratchPaint?.clipboard;
+                if (!clipboard) throw new Error('Paint is not loaded');
+                if (type === 'scratch-paint/clipboard/CLEAR_PASTE_OFFSET') clipboard.pasteOffset = 0;
+                if (type === 'scratch-paint/clipboard/INCREMENT_PASTE_OFFSET') clipboard.pasteOffset++;
+                emit();
+            }
+        });
+        const clipboard = {pasteOffset: 1};
+        state.scratchPaint = {clipboard};
+        emit();
+        expect(clipboard.pasteOffset).toBe(0);
+        clipboard.pasteOffset++;
+        emit();
+        expect(clipboard.pasteOffset).toBe(0);
+        pasteInPlace.set(false);
+        expect(clipboard.pasteOffset).toBe(1);
+        expect(listeners.size).toBe(0);
+        pasteInPlace.set(true);
+        expect(clipboard.pasteOffset).toBe(0);
+        stop();
+        expect(listeners.size).toBe(0);
+        pasteInPlace.set(false);
+        expect(clipboard.pasteOffset).toBe(0);
     });
 });

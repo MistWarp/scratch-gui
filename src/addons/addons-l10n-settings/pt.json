@@ -251,8 +251,6 @@
   "disable-stage-drag-select/@description": "Remove a habilidade de arrastar atores no palco no Editor, exceto aqueles que explicitamente estão definidos como arrastável. Segure Shift enquanto arrasta um personagem pra movê-lo normalmente.",
   "disable-stage-drag-select/@name": "Atores não arrastáveis no editor",
   "move-to-top-layer/@name": "Mover sprite para camada da frente",
-  "disable-paste-offset/@description": "Cola itens copiados em sua posição original ao invés de movê-los no editor de fantasia.",
-  "disable-paste-offset/@name": "Não mover itens colados",
   "block-duplicate/@description": "Duplique um script rapidamente arrastando-o enquanto segura a tecla Alt. Segure Ctrl junto para duplicar só um único bloco ao invés da pilha inteira conectada.",
   "block-duplicate/@info-mac": "No macOS, use a tecla Option ao invés de Alt e Command ao invés de Ctrl.",
   "block-duplicate/@name": "Duplicar script segurando Alt",

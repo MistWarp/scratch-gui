@@ -271,5 +271,8 @@
     "script-snap/@preset-name-default": "默认",
     "script-snap/@preset-name-half-block": "半个积木的高度",
     "script-snap/@preset-name-whole-block": "整个积木的高度",
-    "script-snap/@settings-name-grid": "格点距离（像素）"
+    "script-snap/@settings-name-grid": "格点距离（像素）",
+    "disable-paste-offset/@description": "在同一个造型中复制粘贴形状时在原始位置粘贴，不向右下偏移",
+    "disable-paste-offset/@info-vanilla": "也可以通过Alt+单击物体实现原地复制，无需插件。",
+    "disable-paste-offset/@name": "粘贴形状时不偏移"
 }

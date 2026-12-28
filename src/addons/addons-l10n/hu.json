@@ -261,5 +261,8 @@
     "script-snap/@preset-name-default": "Alap",
     "script-snap/@preset-name-half-block": "Fél-blokk",
     "script-snap/@preset-name-whole-block": "Egész-blokk",
-    "script-snap/@settings-name-grid": "Rács méret (px)"
+    "script-snap/@settings-name-grid": "Rács méret (px)",
+    "disable-paste-offset/@description": "A bemásolt elemeket az eredeti helyükre kerülnek, nem tolódnak el a jelmez szerkesztőben.",
+    "disable-paste-offset/@info-vanilla": "Ez a viselkedés elérhető ezen kiegészítő nélkül is Alt+Kattintással az elemre",
+    "disable-paste-offset/@name": "Ne helyezd át a bemásolt elemeket"
 }

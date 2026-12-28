@@ -207,3 +207,40 @@ export const attachScriptGrid = (workspace: GridWorkspace): (() => void) => {
         stopSpacing();
     };
 };
+
+export const pasteInPlace = createRetiredAddonToggle({
+    key: 'mw:disable-paste-offset',
+    addonId: 'disable-paste-offset',
+    enabledByDefault: false
+});
+
+interface PaintStore {
+    getState: () => {scratchPaint?: {clipboard?: {pasteOffset: number}}};
+    subscribe: (listener: () => void) => () => void;
+    dispatch: (action: {type: string}) => unknown;
+}
+
+export const followPastePosition = (store: PaintStore): (() => void) => {
+    const clear = (): void => {
+        if (store.getState().scratchPaint?.clipboard?.pasteOffset) {
+            store.dispatch({type: 'scratch-paint/clipboard/CLEAR_PASTE_OFFSET'});
+        }
+    };
+    let unsubscribe: (() => void) | undefined;
+    const change = (enabled: boolean): void => {
+        unsubscribe?.();
+        unsubscribe = undefined;
+        clear();
+        if (enabled) {
+            unsubscribe = store.subscribe(clear);
+        } else if (store.getState().scratchPaint?.clipboard) {
+            store.dispatch({type: 'scratch-paint/clipboard/INCREMENT_PASTE_OFFSET'});
+        }
+    };
+    if (pasteInPlace.get()) change(true);
+    const stop = pasteInPlace.subscribe(change);
+    return () => {
+        stop();
+        unsubscribe?.();
+    };
+};

@@ -47,7 +47,6 @@ const addons = [
     'hide-delete-button',
     'disable-stage-drag-select',
     'move-to-top-layer',
-    'disable-paste-offset',
     'block-duplicate',
     'rename-broadcasts',
     'swap-local-global',

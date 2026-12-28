@@ -261,5 +261,8 @@
     "script-snap/@preset-name-default": "Predefinito",
     "script-snap/@preset-name-half-block": "Dimensione di mezzo blocco",
     "script-snap/@preset-name-whole-block": "Dimensione di un blocco intero",
-    "script-snap/@settings-name-grid": "Dimensione della griglia (px)"
+    "script-snap/@settings-name-grid": "Dimensione della griglia (px)",
+    "disable-paste-offset/@description": "Nell'editor dei costumi incolla gli elementi copiati nella loro posizione originale invece di spostarli leggermente.",
+    "disable-paste-offset/@info-vanilla": "Questo comportamento può essere ottenuto anche usando Alt+Click sugli oggettim, senza abilitare questo addon.",
+    "disable-paste-offset/@name": "Non spostare gli elementi copiati"
 }
