@@ -5,22 +5,20 @@ import {FormattedMessage, defineMessages, injectIntl, intlShape} from 'react-int
 import {connect} from 'react-redux';
 
 import Button from '../components/button/button.jsx';
-import Spinner from '../components/spinner/spinner.jsx';
 import SettingsStore from '../addons/settings-store-singleton';
 import WindowManager from '../addons/window-system/window-manager.js';
 import {ASK_METHODS} from '../lib/constants/security-manager.js';
 import CollaborationService from '../lib/collaboration/index.js';
 import {keepProjectData} from '../lib/locked-data.js';
-import {canLockEditor, lockedEditor} from '../lib/locked-editor.js';
-import {notifyTexts, subscribeTexts, unappliedFileCount} from '../lib/code-mode/text-store.js';
-import {subscribe as subscribeExtensions} from '../lib/extension-dev/session.js';
+import {lockedEditor} from '../lib/locked-editor.js';
+import {notifyTexts} from '../lib/code-mode/text-store.js';
 import log from '../lib/utils/log.js';
 import {projectIdle, withProjectOperation} from '../lib/project-operation.js';
 import {runShortcut} from '../lib/shortcuts/event-router.js';
+import useEditorLock from '../lib/use-editor-lock.js';
 import useElementBox from '../lib/use-element-box.js';
 import useLockedEditor from '../lib/use-locked-editor.js';
 import {createDeviceHost} from '../modules/device-access';
-import {extensionAccess} from '../modules/extension-access';
 import {lockedEditorAddress, nameWithSettings, readSharedSettings} from '../modules/locked-editor';
 import {LOCKED_SANDBOX} from '../modules/player-frame';
 import {local} from '../modules/storage';
@@ -60,30 +58,6 @@ const asHandover = withheld => ({
     extensions: withheld.map(({url}) => url),
     sources: Object.fromEntries(withheld.filter(({source}) => source).map(({url, source}) => [url, source]))
 });
-
-const useWithheld = vm => {
-    const access = extensionAccess(vm);
-    const [withheld, setWithheld] = useState(access.withheld());
-    useEffect(() => {
-        const update = () => setWithheld(access.withheld());
-        update();
-        return access.subscribe(update);
-    }, [access]);
-    return withheld;
-};
-
-const useDrafts = () => {
-    const [count, setCount] = useState(unappliedFileCount());
-    useEffect(() => {
-        const update = () => setCount(unappliedFileCount());
-        update();
-        const stops = [subscribeTexts(update), subscribeExtensions(update)];
-        return () => {
-            for (const stop of stops) stop();
-        };
-    }, []);
-    return count;
-};
 
 const LIVE_WINDOW = 'collaborationModal';
 const HOST_COMMANDS = {
@@ -178,25 +152,6 @@ const StoppedNotice = ({onReopen}) => (
     </div>
 );
 
-const OpeningNotice = () => (
-    <div
-        className={styles.opening}
-        role="status"
-    >
-        <Spinner
-            large
-            level="primary"
-        />
-        <p className={styles.text}>
-            <FormattedMessage
-                defaultMessage="Opening the project"
-                description="Shown while the editor of a project with extra code gets ready"
-                id="mw.lockedEditor.opening"
-            />
-        </p>
-    </div>
-);
-
 StoppedNotice.propTypes = {
     onReopen: PropTypes.func.isRequired
 };
@@ -231,15 +186,11 @@ const LockedEditorFrame = props => {
         username: roturUsername || ''
     }), [roturId, roturUsername, username]);
     const editor = lockedEditor(vm);
-    const {busy, generation, guest, held, paused, phase} = useLockedEditor(vm);
-    const withheld = useWithheld(vm);
+    const {generation, guest, paused, phase} = useLockedEditor(vm);
+    const {isWaitingForDrafts, wantsLock, withheld} = useEditorLock(vm, isShowingProject && !isPlayerOnly);
     const isLocked = phase !== 'off';
     const anchor = useRef(null);
     const box = useElementBox(slot, anchor);
-    const drafts = useDrafts();
-    const canLock = canLockEditor() && withheld.length > 0 && isShowingProject && !isPlayerOnly && !busy && !held;
-    const isWaitingForDrafts = canLock && !isLocked && drafts > 0;
-    const wantsLock = canLock && !isWaitingForDrafts;
     const [name, setName] = useState('');
     const sentOptions = useRef(options);
     const sentExtensions = useRef([]);
@@ -381,7 +332,6 @@ const LockedEditorFrame = props => {
                     style={isFullScreen ? null : box}
                 >
                     {phase === 'stopped' ? <StoppedNotice onReopen={handleReopen} /> : null}
-                    {phase === 'starting' ? <OpeningNotice /> : null}
                     {phase !== 'stopped' && name ? (
                         <LockedFrame
                             generation={generation}

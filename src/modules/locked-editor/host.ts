@@ -1,8 +1,8 @@
 import {approveSize, confirmProjectSize, isSizeApproved, passApproval} from '../project-file';
 import {
-    EMPTY_GUEST_STATE, READY, readGuestMessage, sameState,
+    EMPTY_GUEST_STATE, READY, advances, readGuestMessage, sameState,
     type GuestState, type HostCommand, type HostMessage, type OpenMessage, type ProjectFiles, type RoturRequest,
-    type EditorUser
+    type EditorUser, type ProjectProgress
 } from './protocol';
 import {acceptProject, projectBytes} from './project-copy';
 import {changedSettings, type Settings} from './seed';
@@ -66,6 +66,7 @@ export interface LockedEditorHost {
     getState: () => LockedEditorState;
     subscribe: (listener: () => void) => () => void;
     onCommand: (listener: (command: HostCommand) => void) => () => void;
+    onProgress: (listener: (progress: ProjectProgress) => void) => () => void;
     onPressed: (listener: () => void) => () => void;
     isLocked: () => boolean;
     isolate: () => void;
@@ -104,6 +105,7 @@ interface Waiting {
 
 const COLLECT_TIMEOUT = 30000;
 const OPEN_TIMEOUT = 300000;
+const MAX_OPEN_TIME = OPEN_TIMEOUT * 3;
 const COMMAND_GAP = 500;
 const MOST_ROTUR_REQUESTS = 16;
 
@@ -124,6 +126,9 @@ export const createLockedEditorHost = ({
     let port: MessagePort | null = null;
     let readyFrame: Window | null = null;
     let finishOpening: ((error?: Error) => void) | null = null;
+    let progress: ProjectProgress | null = null;
+    let openingDeadline = 0;
+    let openingTimer: ReturnType<typeof setTimeout> | undefined;
     let original: ArrayBuffer | null = null;
     let handover: Handover | null = null;
     let settings: Settings = {};
@@ -151,6 +156,7 @@ export const createLockedEditorHost = ({
     const waiting = new Map<number, Waiting>();
     const listeners = new Set<() => void>();
     const refreshListeners = new Set<() => void>();
+    const progressListeners = new Set<(value: ProjectProgress) => void>();
     const pressListeners = new Set<() => void>();
     const commandListeners = new Set<(command: HostCommand) => void>();
 
@@ -162,6 +168,7 @@ export const createLockedEditorHost = ({
     const send = (message: HostMessage) => port?.postMessage(message);
 
     const disconnect = (error?: Error) => {
+        clearTimeout(openingTimer);
         port?.close();
         port = null;
         readyFrame = null;
@@ -202,6 +209,19 @@ export const createLockedEditorHost = ({
         update({phase: 'stopped', guest: EMPTY_GUEST_STATE});
     };
 
+    const watchOpening = () => {
+        clearTimeout(openingTimer);
+        openingTimer = setTimeout(() => {
+            halt(notResponding());
+        }, Math.min(OPEN_TIMEOUT, openingDeadline - Date.now()));
+    };
+
+    const beginOpening = () => {
+        progress = null;
+        openingDeadline = Date.now() + MAX_OPEN_TIME;
+        watchOpening();
+    };
+
     const answerRotur = async (request: RoturRequest) => {
         const answering = port;
         const reply = (answer: {value?: unknown; error?: string}) => {
@@ -232,9 +252,17 @@ export const createLockedEditorHost = ({
         const message = readGuestMessage(data);
         if (!message) return;
         switch (message.type) {
+        case 'progress':
+            if (state.phase !== 'starting' || !project || Date.now() >= openingDeadline) return;
+            if (!advances(message.progress, progress)) return;
+            progress = message.progress;
+            watchOpening();
+            for (const listener of progressListeners) listener(progress);
+            return;
         case 'opened':
             if (state.phase !== 'starting' || (state.direct && !project)) return;
             if (!hasJoined) isMirrored = false;
+            clearTimeout(openingTimer);
             if (state.direct) project = null;
             update({phase: 'open'});
             finishOpening?.();
@@ -323,6 +351,7 @@ export const createLockedEditorHost = ({
     const openNext = () => {
         project = null;
         hasJoined = false;
+        beginOpening();
         const generation = state.generation + 1;
         update({phase: 'starting', generation});
         begin(generation).catch(() => {
@@ -576,11 +605,9 @@ export const createLockedEditorHost = ({
         copiedAt = Date.now();
         vm.emitLoadProgress('building');
         await new Promise<void>((resolve, reject) => {
-            const timer = setTimeout(() => {
-                halt(notResponding());
-            }, OPEN_TIMEOUT);
+            beginOpening();
             finishOpening = error => {
-                clearTimeout(timer);
+                clearTimeout(openingTimer);
                 finishOpening = null;
                 if (error) reject(error);
                 else resolve();
@@ -643,6 +670,13 @@ export const createLockedEditorHost = ({
             commandListeners.add(listener);
             return () => {
                 commandListeners.delete(listener);
+            };
+        },
+        onProgress: listener => {
+            progressListeners.add(listener);
+            if (state.phase === 'starting' && progress) listener(progress);
+            return () => {
+                progressListeners.delete(listener);
             };
         },
         onPressed: listener => {

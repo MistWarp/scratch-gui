@@ -194,6 +194,7 @@ const resolvePublicEmbed = async () => {
         if (isStudentSession()) params.set(STUDENT_HINT_PARAM, 'student');
         location.replace(`${location.pathname}?${params.toString()}`);
     } catch (e) {
+        document.documentElement.removeAttribute('data-splash');
         document.body.textContent = 'This MistWarp project is not available.';
     }
 };

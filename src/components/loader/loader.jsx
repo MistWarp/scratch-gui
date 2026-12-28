@@ -1,4 +1,5 @@
 import React from 'react';
+import {createPortal} from 'react-dom';
 import {FormattedMessage, injectIntl, intlShape, defineMessages} from 'react-intl';
 import {connect} from 'react-redux';
 import classNames from 'classnames';
@@ -93,12 +94,14 @@ const STAGE_ICONS = {
 };
 
 const STAGE_PROGRESS = {
-    unzipping: [0, 20],
-    parsing: [20, 75],
-    checking: [75, 80],
-    building: [80, 85],
-    assets: [85, 97],
-    installing: [97, 100]
+    unzipping: [0, 18],
+    parsing: [18, 32],
+    checking: [32, 40],
+    building: [40, 48],
+    download: [48, 68],
+    prepare: [68, 96],
+    assets: [48, 96],
+    installing: [97, 99]
 };
 
 // How often the quote at the bottom changes, in ms.
@@ -131,6 +134,7 @@ class LoaderComponent extends React.Component {
         bindAll(this, [
             'handleAssetProgress',
             'handleLoadProgress',
+            'handleEditorProgress',
             'handleProjectLoaded',
             'rotateQuote',
             'barInnerRef',
@@ -138,6 +142,8 @@ class LoaderComponent extends React.Component {
             'detailRef',
             'quoteRef'
         ]);
+        this.startup = typeof document === 'undefined' ? null :
+            document.querySelector('.splash-screen:not([hidden]) #project-loading');
         this.barInnerEl = null;
         this.messageEl = null;
         this.detailEl = null;
@@ -162,22 +168,54 @@ class LoaderComponent extends React.Component {
         this.state = {stage: null};
     }
     componentDidMount () {
-        this.handleAssetProgress(
-            this.props.vm.runtime.finishedAssetRequests,
-            this.props.vm.runtime.totalAssetRequests
-        );
-        this.props.vm.on('ASSET_PROGRESS', this.handleAssetProgress);
-        this.props.vm.on('LOAD_PROGRESS', this.handleLoadProgress);
-        this.props.vm.runtime.on('PROJECT_LOADED', this.handleProjectLoaded);
+        this.showStartup(true);
+        this.followProgress();
         if (this.settings.showQuotes) {
             this.quoteTimer = setInterval(this.rotateQuote, QUOTE_INTERVAL);
         }
     }
+    componentDidUpdate (prevProps) {
+        if (prevProps.editor === this.props.editor && prevProps.vm === this.props.vm) return;
+        this.stopProgress();
+        this.ignoreProgress = false;
+        this.followProgress();
+    }
     componentWillUnmount () {
-        this.props.vm.off('ASSET_PROGRESS', this.handleAssetProgress);
-        this.props.vm.off('LOAD_PROGRESS', this.handleLoadProgress);
-        this.props.vm.runtime.off('PROJECT_LOADED', this.handleProjectLoaded);
+        this.showStartup(false);
+        this.stopProgress();
         clearInterval(this.quoteTimer);
+    }
+    showStartup (isShown) {
+        if (!this.startup) return;
+        this.startup.parentElement.hidden = !isShown;
+        document.documentElement.toggleAttribute('data-splash', isShown);
+    }
+    followProgress () {
+        const {editor, vm} = this.props;
+        if (editor) {
+            this.handleAssetProgress(0, 0);
+            this.stopProgress = editor.onProgress(this.handleEditorProgress);
+        } else {
+            this.handleAssetProgress(
+                this.props.vm.runtime.finishedAssetRequests,
+                this.props.vm.runtime.totalAssetRequests
+            );
+            vm.on('ASSET_PROGRESS', this.handleAssetProgress);
+            vm.on('LOAD_PROGRESS', this.handleLoadProgress);
+            vm.runtime.on('PROJECT_LOADED', this.handleProjectLoaded);
+            this.stopProgress = () => {
+                vm.off('ASSET_PROGRESS', this.handleAssetProgress);
+                vm.off('LOAD_PROGRESS', this.handleLoadProgress);
+                vm.runtime.off('PROJECT_LOADED', this.handleProjectLoaded);
+            };
+        }
+    }
+    handleEditorProgress ({stage, loaded, total}) {
+        if (stage === 'download' || stage === 'prepare') {
+            this.handleAssetProgress(loaded, total, {phase: stage, completed: loaded, total});
+        } else {
+            this.handleLoadProgress({stage, loaded, total});
+        }
     }
     setStage (stage) {
         if (this.state.stage !== stage) {
@@ -188,7 +226,7 @@ class LoaderComponent extends React.Component {
         if (!this.barInnerEl) {
             return;
         }
-        this.overallProgress = Math.max(this.overallProgress, Math.min(100, progress));
+        this.overallProgress = Math.max(this.overallProgress, Math.min(99, progress));
         this.barInnerEl.style.width = `${this.overallProgress}%`;
     }
     rotateQuote () {
@@ -244,12 +282,13 @@ class LoaderComponent extends React.Component {
             // Started loading a new project.
             if (this.overallProgress === 0) {
                 this.setOverallProgress(0);
-                this.messageEl.textContent = this.props.intl.formatMessage(messages.projectData);
+                this.messageEl.textContent = this.settings.showTitle ? '' :
+                    this.props.intl.formatMessage(messages.projectData);
                 if (this.detailEl) {
                     this.detailEl.textContent = '';
                 }
             }
-        } else if (finished >= total) {
+        } else if (finished >= total && detail?.phase !== 'download') {
             this.setOverallProgress(STAGE_PROGRESS.assets[1]);
             this.messageEl.textContent = this.props.intl.formatMessage(messages.preparingProject);
             if (this.detailEl) {
@@ -257,8 +296,11 @@ class LoaderComponent extends React.Component {
             }
         } else {
             this.setStage('assets');
-            const range = STAGE_PROGRESS.assets;
-            this.setOverallProgress(range[0] + ((range[1] - range[0]) * (finished / total)));
+            const phase = detail?.phase;
+            const phased = (phase === 'download' || phase === 'prepare') && detail.total > 0;
+            const range = phased ? STAGE_PROGRESS[phase] : STAGE_PROGRESS.assets;
+            const ratio = phased ? detail.completed / detail.total : finished / total;
+            this.setOverallProgress(range[0] + ((range[1] - range[0]) * ratio));
             let message;
             let complete = finished;
             let phaseTotal = total;
@@ -287,7 +329,7 @@ class LoaderComponent extends React.Component {
             return;
         }
 
-        this.setOverallProgress(100);
+        this.setOverallProgress(99);
         this.ignoreProgress = true;
         this.props.vm.runtime.resetProgress();
     }
@@ -306,99 +348,104 @@ class LoaderComponent extends React.Component {
     render () {
         const StageIcon = STAGE_ICONS[this.state.stage];
         const settings = this.settings;
+        const contents = (
+            <div className={styles.container}>
+                {settings.showAnimation && !this.startup ? (
+                    <div className={styles.blockAnimation}>
+                        <img
+                            className={styles.topBlock}
+                            src={topBlock}
+                            draggable={false}
+                        />
+                        <img
+                            className={styles.middleBlock}
+                            src={middleBlock}
+                            draggable={false}
+                        />
+                        <img
+                            className={styles.bottomBlock}
+                            src={bottomBlock}
+                            draggable={false}
+                        />
+                    </div>
+                ) : null}
+
+                {settings.showTitle ? (
+                    <div className={styles.title}>
+                        {mainMessages[this.props.messageId]}
+                    </div>
+                ) : null}
+
+                <div
+                    className={classNames(styles.barOuter, {
+                        [styles.indeterminate]: !this.state.stage || this.props.isFetching
+                    })}
+                    hidden={!settings.showProgress}
+                >
+                    <div
+                        className={styles.barInner}
+                        ref={this.barInnerRef}
+                    />
+                </div>
+
+                <div
+                    className={styles.status}
+                    hidden={!settings.showStatus}
+                >
+                    {StageIcon ? (
+                        <StageIcon
+                            className={styles.stageIcon}
+                            size={18}
+                            strokeWidth={2.25}
+                        />
+                    ) : null}
+                    <div
+                        className={styles.message}
+                        ref={this.messageRef}
+                        role="status"
+                    />
+                </div>
+
+                <div
+                    className={styles.detail}
+                    hidden={!settings.showDetail}
+                    ref={this.detailRef}
+                />
+
+                {settings.showQuotes ? (
+                    <div
+                        className={styles.randomMessage}
+                        ref={this.quoteRef}
+                    >
+                        {this.randomMessage}
+                    </div>
+                ) : null}
+
+                {settings.showGithub ? (
+                    <a
+                        className={styles.githubCta}
+                        href="https://github.com/mistwarp"
+                        rel="noopener noreferrer"
+                        target="_blank"
+                    >
+                        <Github size={14} />
+                        <FormattedMessage
+                            defaultMessage="Follow MistWarp on GitHub"
+                            description="Link on the loading screen to the MistWarp GitHub organisation"
+                            id="mw.loader.github"
+                        />
+                    </a>
+                ) : null}
+            </div>
+        );
+        if (this.startup) return createPortal(contents, this.startup);
         return (
             <div
                 className={classNames(styles.background, {
                     [styles.fullscreen]: this.props.isFullScreen
                 })}
             >
-                <div className={styles.container}>
-                    {settings.showAnimation ? (
-                        <div className={styles.blockAnimation}>
-                            <img
-                                className={styles.topBlock}
-                                src={topBlock}
-                                draggable={false}
-                            />
-                            <img
-                                className={styles.middleBlock}
-                                src={middleBlock}
-                                draggable={false}
-                            />
-                            <img
-                                className={styles.bottomBlock}
-                                src={bottomBlock}
-                                draggable={false}
-                            />
-                        </div>
-                    ) : null}
-
-                    {settings.showTitle ? (
-                        <div className={styles.title}>
-                            {mainMessages[this.props.messageId]}
-                        </div>
-                    ) : null}
-
-                    <div
-                        className={styles.status}
-                        hidden={!settings.showStatus}
-                    >
-                        {StageIcon ? (
-                            <StageIcon
-                                className={styles.stageIcon}
-                                size={18}
-                                strokeWidth={2.25}
-                            />
-                        ) : null}
-                        <div
-                            className={styles.message}
-                            ref={this.messageRef}
-                        />
-                    </div>
-
-                    <div
-                        className={styles.barOuter}
-                        hidden={!settings.showProgress}
-                    >
-                        <div
-                            className={classNames(styles.barInner, {
-                                [styles.indeterminate]: this.props.isFetching
-                            })}
-                            ref={this.barInnerRef}
-                        />
-                    </div>
-
-                    <div
-                        className={styles.detail}
-                        hidden={!settings.showDetail}
-                        ref={this.detailRef}
-                    />
-
-                    {settings.showQuotes ? (
-                        <div
-                            className={styles.randomMessage}
-                            ref={this.quoteRef}
-                        >
-                            {this.randomMessage}
-                        </div>
-                    ) : null}
-
-                    {settings.showGithub ? (
-                        <a
-                            className={styles.githubCta}
-                            href="https://github.com/mistwarp"
-                            rel="noopener noreferrer"
-                            target="_blank"
-                        >
-                            <Github size={14} />
-                            <FormattedMessage
-                                defaultMessage="Follow MistWarp on GitHub"
-                                description="Link on the loading screen to the MistWarp GitHub organisation"
-                                id="mw.loader.github"
-                            />
-                        </a>
-                    ) : null}
-                </div>
+                {contents}
             </div>
         );
     }
@@ -407,6 +454,7 @@ class LoaderComponent extends React.Component {
 export {LoaderComponent};
 
 LoaderComponent.propTypes = {
+    editor: PropTypes.shape({onProgress: PropTypes.func.isRequired}),
     intl: intlShape,
     isFetching: PropTypes.bool,
     isFullScreen: PropTypes.bool,

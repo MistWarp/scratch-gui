@@ -7,7 +7,7 @@ import ErrorBoundary from '../../containers/error-boundary.jsx';
  * @param {string} action - Label for GA tracking of errors.
  * @returns {function} a function that accepts a component to wrap.
  */
-const ErrorBoundaryHOC = function (action){
+const ErrorBoundaryHOC = function (action, onCatch) {
     /**
      * The function to be called with a React component to wrap it.
      * @param {React.ComponentType} WrappedComponent - Component to wrap with an error boundary.
@@ -15,7 +15,10 @@ const ErrorBoundaryHOC = function (action){
      */
     return function (WrappedComponent) {
         const ErrorBoundaryWrapper = props => (
-            <ErrorBoundary action={action}>
+            <ErrorBoundary
+                action={action}
+                onCatch={onCatch}
+            >
                 <WrappedComponent {...props} />
             </ErrorBoundary>
         );

@@ -82,6 +82,7 @@ class ErrorBoundary extends React.Component {
             kind: 'react',
             componentStack: errorInfo.componentStack || ''
         });
+        if (this.props.onCatch) this.props.onCatch(error);
     }
 
     handleBack () {
@@ -186,6 +187,7 @@ class ErrorBoundary extends React.Component {
 ErrorBoundary.propTypes = {
     action: PropTypes.string.isRequired, // Used for defining tracking action
     children: PropTypes.node,
+    onCatch: PropTypes.func,
     renderFallback: PropTypes.func,
     resetKey: PropTypes.oneOfType([PropTypes.string, PropTypes.number])
 };

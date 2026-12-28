@@ -47,6 +47,23 @@ describe('ErrorBoundary', () => {
         expect(wrapper.containsMatchingElement(crashMessagePattern)).toBeTruthy();
     });
 
+    test('tells its owner about the error it caught', () => {
+        const onCatch = jest.fn();
+        const wrapper = mountWithIntl(
+            <Provider store={store}>
+                <ErrorBoundary
+                    action="test"
+                    onCatch={onCatch}
+                >
+                    <ChildComponent />
+                </ErrorBoundary>
+            </Provider>
+        );
+        const error = new Error('fake error for testing purposes');
+        wrapper.find(ChildComponent).simulateError(error);
+        expect(onCatch).toHaveBeenCalledWith(error);
+    });
+
     test('reload preserves the requested project URL', () => {
         const originalLocation = window.location;
         const reload = jest.fn();
