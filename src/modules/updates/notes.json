@@ -1,4 +1,5 @@
 [
+    {"version": "3.92.4", "changes": ["The editor downloads built-in extensions when a project uses them or you add them."]},
     {"version": "3.92.3", "changes": ["The editor loads the marketplace only when you open it and downloads less when you’re signed out."]},
     {"version": "3.92.2", "changes": ["Chat opens with your MistWarp account. Switching accounts here leaves your originChats sign-in alone."]},
     {"version": "3.92.1", "changes": ["The editor downloads less from the MistWarp website while it opens."]},
