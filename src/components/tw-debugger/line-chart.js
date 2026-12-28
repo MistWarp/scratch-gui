@@ -35,13 +35,10 @@ const getControlPoints = (points, top, bottom) => points.map((point, index) => {
     const before = Math.hypot(point.x - previous.x, point.y - previous.y);
     const after = Math.hypot(next.x - point.x, next.y - point.y);
     const length = before + after || 1;
-    const at = amount => {
-        const y = point.y + (amount * (next.y - previous.y));
-        return {
-            x: point.x + (amount * (next.x - previous.x)),
-            y: point.y > bottom ? y : clamp(y, top, bottom)
-        };
-    };
+    const at = amount => ({
+        x: point.x + (amount * (next.x - previous.x)),
+        y: clamp(point.y + (amount * (next.y - previous.y)), top, bottom)
+    });
     return {
         before: at(-TENSION * before / length),
         after: at(TENSION * after / length)
@@ -52,7 +49,7 @@ class LineChart {
     constructor (canvas, {points, max, unit, color, fancy}) {
         this.canvas = canvas;
         this.context = canvas.getContext('2d');
-        this.values = Array(points).fill(-1);
+        this.values = Array(points).fill(null);
         this.max = max;
         this.unit = unit;
         this.color = color;
@@ -92,7 +89,7 @@ class LineChart {
     }
 
     clear () {
-        this.values.fill(-1);
+        this.values.fill(null);
         this.update();
     }
 
@@ -135,12 +132,15 @@ class LineChart {
             Math.min((performance.now() - this.animation.start) / ANIMATION_TIME, 1) : 1;
         const eased = 1 - Math.pow(1 - progress, 4);
         this.shown = this.values.map((value, index) => {
+            if (value === null) return null;
             const y = toY(value);
-            return progress < 1 ? this.animation.from[index] + ((y - this.animation.from[index]) * eased) : y;
+            const from = this.animation?.from[index] ?? y;
+            return from + ((y - from) * eased);
         });
         const spacing = (width - left) / (this.values.length - 1);
         const points = this.shown.map((y, index) => ({x: left + (index * spacing), y}));
-        this.drawLine(points, left, top, bottom);
+        const measured = points.filter(({y}) => y !== null);
+        if (measured.length > 0) this.drawLine(measured, left, top, bottom);
         this.drawTooltip(points);
 
         if (progress < 1) {
@@ -186,6 +186,7 @@ class LineChart {
         const controls = getControlPoints(points, top, bottom);
         const line = new Path2D();
         line.moveTo(points[0].x, points[0].y);
+        if (points.length === 1) line.lineTo(points[0].x, points[0].y);
         for (let index = 1; index < points.length; index++) {
             const {after} = controls[index - 1];
             const {before} = controls[index];
@@ -204,12 +205,13 @@ class LineChart {
         if (this.fancy) {
             const area = new Path2D(line);
             area.lineTo(width, bottom);
-            area.lineTo(left, bottom);
+            area.lineTo(points[0].x, bottom);
             context.fillStyle = FILL_COLOR;
             context.fill(area);
         }
         context.strokeStyle = this.color;
         context.lineWidth = LINE_WIDTH;
+        context.lineCap = 'round';
         context.stroke(line);
         context.restore();
     }
@@ -218,7 +220,7 @@ class LineChart {
         const {context, pointer, width, height} = this;
         if (!pointer) return;
         const distances = points.map(({x, y}, index) => (
-            this.values[index] < 0 ? Infinity : Math.hypot(x - pointer.x, y - pointer.y)
+            this.values[index] === null ? Infinity : Math.hypot(x - pointer.x, y - pointer.y)
         ));
         const distance = Math.min(...distances);
         if (distance > HOVER_DISTANCE) return;

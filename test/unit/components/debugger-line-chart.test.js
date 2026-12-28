@@ -103,11 +103,13 @@ describe('debugger line chart', () => {
         [1, 2, 3, 4, 5].forEach(value => chart.push(value));
         expect(chart.values).toEqual([2, 3, 4, 5]);
         chart.clear();
-        expect(chart.values).toEqual([-1, -1, -1, -1]);
+        expect(chart.values).toEqual([null, null, null, null]);
     });
 
     test('moves to the new value over a second when animated', () => {
         const chart = makeChart({fancy: true});
+        [0, 0, 0, 0].forEach(value => chart.push(value));
+        runFrames();
         const start = lastY();
         chart.push(30);
         runFrames();
@@ -120,6 +122,18 @@ describe('debugger line chart', () => {
         runFrames();
         expect(lastY()).toBeCloseTo(9);
         expect(frames.size).toBe(0);
+    });
+
+    test('draws no line before the first value and never goes below zero', () => {
+        const chart = makeChart();
+        expect(context.clip).not.toHaveBeenCalled();
+        [0, 30, 0].forEach(value => chart.push(value));
+        runFrames();
+        expect(curves).toHaveLength(2);
+        const bottom = 130 - 9;
+        for (const [, y1, , y2, , y] of curves) {
+            expect(Math.max(y1, y2, y)).toBeLessThanOrEqual(bottom);
+        }
     });
 
     test('shows the value under the pointer', () => {
