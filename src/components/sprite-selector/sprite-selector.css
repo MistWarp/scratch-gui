@@ -128,3 +128,68 @@
     border-bottom: 1px solid $ui-black-transparent;
     border-radius: $space;
 }
+
+.sprite-filter {
+    position: relative;
+    min-width: 0;
+    color: $text-primary;
+}
+
+.items-wrapper.filtered {
+    display: none;
+}
+
+.sprite-filter button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: 0;
+    border-radius: .5rem;
+    color: inherit;
+    min-height: 2rem;
+    cursor: pointer;
+}
+
+.sprite-filter button:hover,
+.sprite-filter button[aria-expanded="true"],
+.sprite-filter button[aria-pressed="true"] {
+    background: $ui-black-transparent;
+}
+
+.sprite-filter .filter-toggle {
+    position: absolute;
+    inset-inline-end: 1rem;
+    top: .375rem;
+    width: 2rem;
+    background: $ui-primary;
+}
+
+.filter-bar {
+    display: flex;
+    align-items: center;
+    margin: .375rem;
+    margin-inline-end: 4rem;
+    background: $ui-primary;
+    border-radius: .5rem;
+}
+
+.filter-bar input {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 2rem;
+    padding-inline: .625rem;
+    border: 0;
+    background: transparent;
+    color: inherit;
+}
+
+.filter-results {
+    padding: .375rem;
+    font-size: .8125rem;
+}
+
+.sprite-selector .filter-results .match {
+    width: 100%;
+    height: auto;
+}

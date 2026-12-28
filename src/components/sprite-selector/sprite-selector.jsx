@@ -4,7 +4,7 @@ import {defineMessages, injectIntl, intlShape} from 'react-intl';
 
 import Box from '../box/box.jsx';
 import SpriteInfo from '../../containers/sprite-info.jsx';
-import SpriteList from './sprite-list.jsx';
+import SpriteFilter from './sprite-filter.jsx';
 import ActionMenu from '../action-menu/action-menu.jsx';
 import {STAGE_DISPLAY_SIZES} from '../../lib/constants/layout-constants';
 import {isRtl} from '@turbowarp/scratch-l10n/src/supported-locales.js';
@@ -100,12 +100,13 @@ const SpriteSelectorComponent = function (props) {
                 onChangeY={onChangeSpriteY}
             />
 
-            <SpriteList
+            <SpriteFilter
                 editingTarget={editingTarget}
                 hoveredTarget={hoveredTarget}
-                items={Object.keys(sprites).map(id => sprites[id])}
+                items={Object.values(sprites)}
                 raised={raised}
                 selectedId={selectedId}
+                sprites={sprites}
                 onDeleteSprite={onDeleteSprite}
                 onDrop={onDrop}
                 onDuplicateSprite={onDuplicateSprite}

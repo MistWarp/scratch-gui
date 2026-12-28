@@ -6,7 +6,6 @@ import DragConstants from '../../lib/constants/drag-constants';
 
 import Box from '../box/box.jsx';
 import SpriteSelectorItem from '../../containers/sprite-selector-item.jsx';
-import SortableHOC from '../../lib/components/sortable-hoc.jsx';
 import SortableAsset from '../asset-panel/sortable-asset.jsx';
 import ThrottledPropertyHOC from '../../lib/components/throttled-property-hoc.jsx';
 
@@ -18,6 +17,8 @@ const SpriteList = function (props) {
     const {
         containerRef,
         editingTarget,
+        emptyLabel,
+        matches,
         draggingIndex,
         draggingType,
         hoveredTarget,
@@ -43,7 +44,7 @@ const SpriteList = function (props) {
             componentRef={containerRef}
         >
             <Box
-                className={styles.itemsWrapper}
+                className={classNames(styles.itemsWrapper, {[styles.filtered]: matches})}
             >
                 {items.map((sprite, index) => {
 
@@ -99,6 +100,32 @@ const SpriteList = function (props) {
                     );
                 })}
             </Box>
+            {matches ? (
+                <div className={styles.filterResults}>
+                    {matches.length === 0 ? <span role="status">{emptyLabel}</span> : null}
+                    {matches.map(sprite => (
+                        <ThrottledSpriteSelectorItem
+                            asset={sprite.costume?.asset}
+                            className={classNames(styles.match, {
+                                [styles.raised]: raised && sprite.id !== editingTarget,
+                                [styles.receivedBlocks]: hoveredTarget.sprite === sprite.id &&
+                                    hoveredTarget.receivedBlocks
+                            })}
+                            dragPayload={sprite.id}
+                            dragType={DragConstants.SPRITE}
+                            id={sprite.id}
+                            key={sprite.id}
+                            layout="row"
+                            name={sprite.name}
+                            selected={sprite.id === selectedId}
+                            onClick={onSelectSprite}
+                            onDeleteButtonClick={onDeleteSprite}
+                            onDuplicateButtonClick={onDuplicateSprite}
+                            onExportButtonClick={onExportSprite}
+                        />
+                    ))}
+                </div>
+            ) : null}
         </Box>
     );
 };
@@ -108,6 +135,8 @@ SpriteList.propTypes = {
     draggingIndex: PropTypes.number,
     draggingType: PropTypes.oneOf(Object.keys(DragConstants)),
     editingTarget: PropTypes.string,
+    emptyLabel: PropTypes.string,
+    matches: PropTypes.arrayOf(PropTypes.object),
     hoveredTarget: PropTypes.shape({
         hoveredSprite: PropTypes.string,
         receivedBlocks: PropTypes.bool,
@@ -135,4 +164,4 @@ SpriteList.propTypes = {
     selectedId: PropTypes.string
 };
 
-export default SortableHOC(SpriteList);
+export default SpriteList;

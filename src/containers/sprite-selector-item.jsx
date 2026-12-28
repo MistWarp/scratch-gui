@@ -91,6 +91,7 @@ class SpriteSelectorItem extends React.PureComponent {
         }
     }
     handleMouseDown (e) {
+        if (this.props.dragType === DragConstants.SPRITE && typeof this.props.index !== 'number') return;
         this.dragRecognizer.start(e);
     }
     handleClick (e) {

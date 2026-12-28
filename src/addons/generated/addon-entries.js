@@ -18,7 +18,6 @@ import * as bundledModule20 from "../addons/custom-block-text/_runtime_entry.js"
 import * as bundledModule21 from "../addons/editor-colored-context-menus/_runtime_entry.js";
 import * as bundledModule22 from "../addons/editor-stage-left/_runtime_entry.js";
 import * as bundledModule23 from "../addons/editor-buttons-reverse-order/_runtime_entry.js";
-import * as bundledModule24 from "../addons/search-sprites/_runtime_entry.js";
 import * as bundledModule25 from "../addons/sprite-folders/_runtime_entry.js";
 import * as bundledModule26 from "../addons/sprite-properties/_runtime_entry.js";
 import * as bundledModule27 from "../addons/gamepad/_runtime_entry.js";
@@ -72,7 +71,6 @@ export default {
   "editor-colored-context-menus": () => Promise.resolve(bundledModule21),
   "editor-stage-left": () => Promise.resolve(bundledModule22),
   "editor-buttons-reverse-order": () => Promise.resolve(bundledModule23),
-  "search-sprites": () => Promise.resolve(bundledModule24),
   "sprite-folders": () => Promise.resolve(bundledModule25),
   "sprite-properties": () => Promise.resolve(bundledModule26),
   "gamepad": () => Promise.resolve(bundledModule27),

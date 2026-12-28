@@ -23,7 +23,6 @@ const addons = [
     'editor-colored-context-menus',
     'editor-stage-left',
     'editor-buttons-reverse-order',
-    'search-sprites',
     'sprite-folders',
     'sprite-properties',
     'gamepad',
