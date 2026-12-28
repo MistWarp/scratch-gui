@@ -38,8 +38,6 @@ const SKIP_PATHS = new Set([
     '/credits',
     '/extension-preview',
     '/account-frame',
-    '/chat-window',
-    '/chat-meta',
     '/privacy',
     '/embed-site',
     '/embedtest',
