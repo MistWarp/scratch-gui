@@ -121,7 +121,6 @@ const mintEditorSession = async ({ensureMistSession, dropMistSession, mint}) => 
 
 const EDITOR_DATA_ACTIONS = ['status', 'settings', 'restorePoints', 'restorePoint', 'asset', 'backpack', 'done'];
 
-const CHAT_ACTIONS = ['validator', 'signingStatus', 'sign'];
 
 const THEME_ACTIONS = ['liked', 'like', 'share'];
 
@@ -131,7 +130,7 @@ const PROJECT_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 
 const createFrameServer = ({
     identity, createEditorSession, mistSession, callRotur, projectRotur, confirmSignOut,
-    activity, chat, themes, editorData, analytics, publishProject,
+    activity, themes, editorData, analytics, publishProject,
     readProject, confirmHistoryReplacement, approveHistoryReplacement,
     tokenRejected = () => Promise.resolve(false),
     store = createMemoryStore(), replacementStore = createMemoryStore(), lock = createSerialLock(), now = Date.now
@@ -288,10 +287,6 @@ const createFrameServer = ({
             const action = args.action;
             if (!EDITOR_DATA_ACTIONS.includes(action) || !editorData) throw new Error('Unknown editor data request');
             return editorData[action](args);
-        },
-        chat: args => {
-            if (!CHAT_ACTIONS.includes(args.action) || !chat) throw new Error('Unknown chat request');
-            return chat[args.action](args);
         },
         themes: args => {
             if (!THEME_ACTIONS.includes(args.action) || !themes) throw new Error('Unknown theme request');

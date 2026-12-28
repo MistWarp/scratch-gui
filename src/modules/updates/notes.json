@@ -1,4 +1,5 @@
 [
+    {"version": "3.92.0", "changes": ["Chat uses originChats for server channels and encrypted messages. Sign in and unlock messages in the dock. Drag scripts into a conversation to share them."]},
     {"version": "3.91.4", "changes": ["Code view and the extension editor download less, because they no longer load the same tools twice."]},
     {"version": "3.91.3", "changes": ["Debugger graphs start at the first measurement and no longer dip below zero. Hover over or tap a line to see its value."]},
     {"version": "3.91.2", "changes": ["MistWarp is smaller to download. Packaging a project for macOS works the same with much less code."]},
