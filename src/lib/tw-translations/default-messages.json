@@ -1304,6 +1304,8 @@
   "mw.shareWindow.changedHint": "Your edits are still here. Download them, then open the latest copy in a new tab.",
   "mw.shareWindow.diverged": "Your history and the saved branch differ",
   "mw.shareWindow.unavailable": "Couldn’t load version history",
+  "mw.shareWindow.storedUnavailable": "MistWarp couldn’t load the saved version history",
+  "mw.shareWindow.storedHint": "Your edits haven’t been saved online. Download them now and try saving again later.",
   "mw.shareWindow.reconnectHint": "We’ll download a backup, then save your edits to MistWarp without creating a new version.",
   "mw.shareWindow.divergedHint": "Keep the backup. We’ll save your edits, but versions only on this device stay in the backup.",
   "mw.shareWindow.downloadHint": "Your edits are still here. Download them before reopening the saved project.",

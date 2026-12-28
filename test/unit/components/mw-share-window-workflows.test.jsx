@@ -202,6 +202,19 @@ describe('MistWarp share window workflows', () => {
         wrapper.unmount();
     });
 
+    test('a missing server archive offers a download without retrying the same failed save', () => {
+        getRememberedPlatformProjectState.mockReturnValue({
+            id: 'p9', gitHead: 'head', saveBase: {head: 'head'}, isOwner: true
+        });
+        const wrapper = makeWindow('update', {
+            initialError: {code: 'invalid_workspace', serverMessage: 'stored history unavailable; retry later'}
+        });
+        expect(wrapper.text()).toContain('Your edits haven’t been saved online');
+        const actions = wrapper.findWhere(node => typeof node.prop('onClick') === 'function');
+        expect(actions.map(node => node.prop('children'))).toEqual(['Cancel', 'Download my edits']);
+        wrapper.unmount();
+    });
+
     test('newer cloud edits cannot be overwritten from recovery', async () => {
         getRememberedPlatformProjectState.mockReturnValue({
             id: 'p9', gitBranch: 'art', gitHead: 'head', saveBase: {head: 'head'}, isOwner: true

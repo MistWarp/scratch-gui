@@ -28,12 +28,16 @@ export const saveBaseMatches = (base: SaveBase | null | undefined, project: Save
 };
 
 export const historyProblem = (error?: {code?: string; serverMessage?: string; message?: string} | null):
-    'changed' | 'diverged' | 'unavailable' | null => {
+    'changed' | 'diverged' | 'unavailable' | 'storedUnavailable' | null => {
     if (!error) return null;
     if (error.code === 'head_changed' || error.code === 'workspace_base_changed') return 'changed';
     if (error.code === 'history_diverged' ||
         /does not descend from stored HEAD|discards stored branch history|does not preserve recorded fork base/i
             .test(error.serverMessage ?? error.message ?? '')) return 'diverged';
+    if (error.code === 'invalid_workspace' &&
+        (error.serverMessage ?? error.message) === 'stored history unavailable; retry later') {
+        return 'storedUnavailable';
+    }
     if (error.code === 'invalid_workspace' || error.code === 'history_unavailable') return 'unavailable';
     return null;
 };

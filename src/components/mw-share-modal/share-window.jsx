@@ -102,6 +102,16 @@ const messages = defineMessages({
         description: 'History is incomplete',
         id: 'mw.shareWindow.unavailable'
     },
+    storedUnavailable: {
+        defaultMessage: 'MistWarp couldn’t load the saved version history',
+        description: 'The server could not read the saved branch',
+        id: 'mw.shareWindow.storedUnavailable'
+    },
+    storedHint: {
+        defaultMessage: 'Your edits haven’t been saved online. Download them now and try saving again later.',
+        description: 'Keep a copy while the saved history is unavailable',
+        id: 'mw.shareWindow.storedHint'
+    },
     reconnectHint: {
         defaultMessage: 'We’ll download a backup, then save your edits to MistWarp without creating a new version.',
         description: 'How reconnecting affects commits',
@@ -1119,8 +1129,15 @@ class ShareWindow extends React.Component {
         if (isUpdate) {
             const problem = this.state.historyProblem;
             const saved = getRememberedPlatformProjectState();
-            const canReconnect = problem && problem !== 'changed' && saved?.saveBase && saved.gitHead &&
+            const canReconnect = (problem === 'diverged' || problem === 'unavailable') &&
+                saved?.saveBase && saved.gitHead &&
                 (saved.isOwner || saved.canSaveDirectly);
+            const recoveryHint = {
+                changed: messages.changedHint,
+                storedUnavailable: messages.storedHint,
+                diverged: canReconnect ? messages.divergedHint : messages.downloadHint,
+                unavailable: canReconnect ? messages.reconnectHint : messages.downloadHint
+            }[problem];
             const replacing = projectSession(this.props.vm).historyHydration?.replaceHistory;
             const branch = problem ? saved?.gitBranch :
                 getProjectHistoryState()?.data?.status?.currentBranch || saved?.gitBranch;
@@ -1139,9 +1156,7 @@ class ShareWindow extends React.Component {
                                 role="alert"
                             >
                                 <strong>{intl.formatMessage(messages[problem])}</strong>
-                                <span>{intl.formatMessage(problem === 'changed' ? messages.changedHint :
-                                    !canReconnect ? messages.downloadHint :
-                                        problem === 'diverged' ? messages.divergedHint : messages.reconnectHint)}</span>
+                                <span>{intl.formatMessage(recoveryHint)}</span>
                             </div>
                         ) : (
                             <React.Fragment>
@@ -1186,7 +1201,7 @@ class ShareWindow extends React.Component {
                                 {intl.formatMessage(canReconnect ? messages.downloadOnly : messages.downloadEdits)}
                             </Button>
                         )}
-                        {problem && !canReconnect && saved?.id && (
+                        {problem && problem !== 'storedUnavailable' && !canReconnect && saved?.id && (
                             <Button
                                 variant="secondary"
                                 iconElem={ExternalLink}
