@@ -3,7 +3,10 @@ import PropTypes from 'prop-types';
 import classNames from 'classnames';
 import {FormattedMessage} from 'react-intl';
 import styles from './monitor.css';
-import ListMonitorScroller from './list-monitor-scroller.jsx';
+import IsolatedPanel from '../gui/isolated-panel.jsx';
+import {laterComponent} from '../../lib/lazy-with-retry.js';
+
+const ListMonitorScroller = laterComponent(() => import('./list-monitor-scroller.jsx'));
 
 const ListMonitor = ({draggable, label, width, height, value, onResizeMouseDown, onAdd, ...rowProps}) => (
     <div
@@ -22,13 +25,15 @@ const ListMonitor = ({draggable, label, width, height, value, onResizeMouseDown,
             </div>
         </div>
         <div className={styles.listBody}>
-            <ListMonitorScroller
-                draggable={draggable}
-                height={height}
-                values={value}
-                width={width}
-                {...rowProps}
-            />
+            <IsolatedPanel name="List">
+                <ListMonitorScroller
+                    draggable={draggable}
+                    height={height}
+                    values={value}
+                    width={width}
+                    {...rowProps}
+                />
+            </IsolatedPanel>
         </div>
         <div className={styles.listFooter}>
             <button

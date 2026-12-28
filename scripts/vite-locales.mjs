@@ -71,6 +71,25 @@ export const readEditorDefaultMessages = directory => {
     return messages;
 };
 
+const readSources = directory => {
+    const sources = fs.readdirSync(directory, {withFileTypes: true}).map(entry => {
+        const filename = path.join(directory, entry.name);
+        if (entry.isDirectory()) return entry.name === 'addons-l10n' ? '' : readSources(filename);
+        return /\.[jt]sx?$/.test(entry.name) ? fs.readFileSync(filename, 'utf8') : '';
+    });
+    return sources.join('\n');
+};
+
+export const splitEnglish = (dictionary, defaults, lookupSource) => {
+    const startup = {};
+    const inCode = {};
+    for (const [id, text] of Object.entries(dictionary)) {
+        const isRepeated = Object.hasOwn(defaults, id) && defaults[id] === text && !lookupSource.includes(id);
+        (isRepeated ? inCode : startup)[id] = text;
+    }
+    return {startup, inCode};
+};
+
 // Split the upstream generated dictionary without executing third-party code.
 export const writeEditorLocales = directory => {
     const source = fs.readFileSync(require.resolve('@turbowarp/scratch-l10n/locales/editor-msgs.js'), 'utf8');
@@ -93,7 +112,11 @@ export const writeEditorLocales = directory => {
         if (fs.existsSync(addonPath)) Object.assign(dictionary, JSON.parse(fs.readFileSync(addonPath)));
         Object.assign(dictionary, additions[locale.toLowerCase()] || {});
         if (locale === 'es-419') Object.assign(dictionary, additions.es || {});
-        write(`${locale}.json`, JSON.stringify({messages: dictionary, blocks: readBlockMessages(locale)}));
+        const split = locale === 'en' ?
+            splitEnglish(dictionary, defaults, readSources(path.join(directory, 'src/addons'))) :
+            {startup: dictionary};
+        if (split.inCode) write('en-in-code.json', JSON.stringify(split.inCode));
+        write(`${locale}.json`, JSON.stringify({messages: split.startup, blocks: readBlockMessages(locale)}));
         if (locale !== 'en') loaders.push(`${JSON.stringify(locale)}: () => import('./${locale}.json')`);
     }
     const placeholders = Object.fromEntries(Object.keys(messages).map(locale => [locale, {}]));
@@ -101,5 +124,7 @@ export const writeEditorLocales = directory => {
         `export const messages = ${JSON.stringify(placeholders)};\n` +
         `messages.en = english.messages;\n` +
         `export const blockMessages = ${JSON.stringify(placeholders)};\n` +
-        `blockMessages.en = english.blocks;\nexport const loaders = {${loaders.join(',\n')}};\n`);
+        `blockMessages.en = english.blocks;\n` +
+        `export const loadEnglishInCode = () => import('./en-in-code.json');\n` +
+        `export const loaders = {${loaders.join(',\n')}};\n`);
 };

@@ -25,12 +25,20 @@ test('locale generation extracts MistWarp defaults and addon translations', () =
             root + '/src/generated/editor-locales/' + name + '.json'
         )).messages;
         const index = fs.readFileSync(root + '/src/generated/editor-locales/index.js', 'utf8');
-        console.log(JSON.stringify({defaults, en: generated('en'), fr: generated('fr'), index}));
+        console.log(JSON.stringify({defaults, en: generated('en'), inCode: JSON.parse(fs.readFileSync(
+            root + '/src/generated/editor-locales/en-in-code.json'
+        )), fr: generated('fr'), index}));
     `], {cwd: path.resolve(__dirname, '../..'), encoding: 'utf8'});
-    const {defaults, en, fr, index} = JSON.parse(output);
+    const {defaults, en, inCode, fr, index} = JSON.parse(output);
     expect(defaults['gui.menuBar.tools']).toBe('Project');
     expect(defaults['gui.gui.findBlocks']).toBe('Find Blocks');
-    expect(en['gui.menuBar.tools']).toBe('Project');
+    expect(inCode['gui.menuBar.tools']).toBe('Project');
+    expect(en['gui.menuBar.tools']).toBeUndefined();
+    expect(Object.keys(inCode).filter(id => id in en || inCode[id] !== defaults[id])).toEqual([]);
+    for (const id of ['gui.prompt.ok', 'gui.gui.cloudVariableOption', 'gui.costumeTab.addBlankCostume']) {
+        expect(en[id]).toBe(defaults[id]);
+    }
+    expect(en['block-count/blocks']).toBeTruthy();
     expect(fr['block-count/blocks']).toBeTruthy();
     expect(index).toContain('"fr": () => import(\'./fr.json\')');
     expect(index.match(/^import .* from /gm)).toEqual(['import english from ']);

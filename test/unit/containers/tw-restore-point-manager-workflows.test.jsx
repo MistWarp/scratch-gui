@@ -2,6 +2,8 @@ import {
     TWRestorePointManager,
     mapDispatchToProps
 } from '../../../src/containers/tw-restore-point-manager.jsx';
+import React from 'react';
+import {act} from 'react-dom/test-utils';
 import RestorePointAPI from '../../../src/lib/api/restore-points';
 import {setFileHandle} from '../../../src/reducers/tw';
 import {showStandardAlert} from '../../../src/reducers/alerts';
@@ -316,10 +318,13 @@ describe('restore point manager workflows', () => {
         localStorage.clear();
     });
 
-    test('shows a dismissible prompt for recoverable work', () => {
+    test('shows a dismissible prompt for recoverable work', async () => {
         const manager = makeManager();
         manager.state.recovery = {id: 9, title: 'Game', created: Date.UTC(2026, 0, 2, 3, 4)};
-        const wrapper = mountWithIntl(manager.render());
+        const wrapper = mountWithIntl(<React.Suspense fallback={null}>{manager.render()}</React.Suspense>);
+        await act(() => import('../../../src/components/tw-restore-point-modal/recovery-prompt.jsx'));
+        await act(() => new Promise(resolve => setTimeout(resolve, 0)));
+        wrapper.update();
         expect(wrapper.text()).toContain('Restore unsaved work from');
         expect(wrapper.text()).toContain('“Game”');
 

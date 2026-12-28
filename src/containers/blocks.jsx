@@ -58,7 +58,7 @@ import {isTimeTravel2020} from '../reducers/time-travel';
 import {showStandardAlert} from '../reducers/alerts';
 
 import installSystemClipboardForBlocks from '../lib/mw/system-clipboard.js';
-import {initDevInspector} from '../lib/dev-inspector/dev-inspector.js';
+import {initDevInspector} from '../lib/dev-inspector/block-menu.js';
 
 import {
     activateTab,

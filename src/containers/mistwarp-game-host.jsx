@@ -1,4 +1,4 @@
-import React, {Suspense} from 'react';
+import React from 'react';
 import PropTypes from 'prop-types';
 import {connect} from 'react-redux';
 
@@ -9,13 +9,16 @@ import {
     grantProjectItem
 } from '../lib/mistwarp-games/data-client.js';
 import api from '../community/api';
-import GameMarketplaceModal from '../community/components/GameMarketplaceModal.jsx';
 import {getRememberedPlatformProjectState} from '../lib/community/publish.js';
 import {MULTIPLAYER_ENABLED} from '../lib/mistwarp-games/config.js';
 import {blockProjectPrompts, isProjectPromptBlocked} from '../lib/project-prompt-blocking.js';
 import {lockedGuest, onFrameClosed} from '../lib/locked-editor.js';
 import {GAME_METHODS} from '../modules/locked-editor';
 import {hasRotur} from '../lib/rotur/availability.js';
+import IsolatedPanel from '../components/gui/isolated-panel.jsx';
+import {laterComponent} from '../lib/lazy-with-retry.js';
+
+const GameMarketplaceModal = laterComponent(() => import('../community/components/GameMarketplaceModal.jsx'));
 
 class MistWarpGameHost extends React.Component {
     constructor (props) {
@@ -28,13 +31,13 @@ class MistWarpGameHost extends React.Component {
         this.draftSaveRevision = 0;
         this.handleBlockProject = this.handleBlockProject.bind(this);
         this.handleMarketplaceResult = this.handleMarketplaceResult.bind(this);
-        this.closeMarketplace = this.closeMarketplace.bind(this);
+        this.handleCloseMarketplace = this.handleCloseMarketplace.bind(this);
         this.handleProjectLoading = this.handleProjectLoading.bind(this);
     }
 
     componentDidMount () {
         this.attach();
-        this.stopWatchingFrame = onFrameClosed(this.props.vm, this.closeMarketplace);
+        this.stopWatchingFrame = onFrameClosed(this.props.vm, this.handleCloseMarketplace);
         this.props.vm.on('LOAD_PROGRESS', this.handleProjectLoading);
     }
 
@@ -251,10 +254,10 @@ class MistWarpGameHost extends React.Component {
     }
 
     handleProjectLoading ({stage}) {
-        if (stage === 'building') this.closeMarketplace();
+        if (stage === 'building') this.handleCloseMarketplace();
     }
 
-    closeMarketplace () {
+    handleCloseMarketplace () {
         if (this.state.marketplace) this.handleMarketplaceResult({status: 'cancelled'});
     }
 
@@ -270,7 +273,10 @@ class MistWarpGameHost extends React.Component {
         return (
             <React.Fragment>
                 {marketplace ? (
-                    <Suspense fallback={null}>
+                    <IsolatedPanel
+                        name="Game shop"
+                        onClose={this.handleCloseMarketplace}
+                    >
                         <GameMarketplaceModal
                             isDraft={Boolean(marketplace.isDraft)}
                             projectId={marketplace.projectId}
@@ -280,7 +286,7 @@ class MistWarpGameHost extends React.Component {
                             onBlockProject={marketplace.isDraft ? null : this.handleBlockProject}
                             onResult={this.handleMarketplaceResult}
                         />
-                    </Suspense>
+                    </IsolatedPanel>
                 ) : null}
             </React.Fragment>
         );

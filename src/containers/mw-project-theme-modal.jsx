@@ -3,11 +3,13 @@ import React from 'react';
 import {connect} from 'react-redux';
 import bindAll from 'lodash.bindall';
 
-import ProjectThemeModal from '../components/mw-project-theme-modal/project-theme-modal.jsx';
 import {closeProjectThemePrompt, setProjectThemeDontAskAgain} from '../reducers/mw-project-theme';
 import {setTheme} from '../reducers/theme';
 import {buildProjectTheme} from '../lib/themes/custom-themes.js';
 import {ignoreProjectThemePrompt} from '../lib/project-theme-prompts.js';
+import {laterComponent} from '../lib/lazy-with-retry.js';
+
+const ProjectThemeModal = laterComponent(() => import('../components/mw-project-theme-modal/project-theme-modal.jsx'));
 
 class MWProjectThemeModal extends React.Component {
     constructor (props) {

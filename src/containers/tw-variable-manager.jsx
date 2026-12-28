@@ -3,8 +3,10 @@ import React from 'react';
 import {connect} from 'react-redux';
 import VM from 'scratch-vm';
 
-import VariableManager from '../components/variable-manager/variable-manager.jsx';
 import {closeVariableManagerModal, openSimpleDialog, openVariableManagerModal} from '../reducers/modals.js';
+import {laterComponent} from '../lib/lazy-with-retry.js';
+
+const VariableManager = laterComponent(() => import('../components/variable-manager/variable-manager.jsx'));
 
 class TWVariableManager extends React.Component {
     componentDidMount () {

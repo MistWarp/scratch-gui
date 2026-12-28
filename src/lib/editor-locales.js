@@ -1,7 +1,12 @@
-import {messages, blockMessages, loaders} from '../generated/editor-locales/index.js';
+import {messages, blockMessages, loaders, loadEnglishInCode} from '../generated/editor-locales/index.js';
 import {detectLocale} from './utils/detect-locale';
 import {loadIntlLocaleData} from './intl-locale-data';
 import {loadPackagerLocale} from '../packager/locales';
+import {laterImport} from './lazy-with-retry.js';
+
+const completeEnglish = laterImport(() => loadEnglishInCode().then(({default: strings}) => {
+    messages.en = Object.assign(messages.en, {...strings, ...messages.en});
+}));
 
 const loaded = new Set(['en']);
 const pending = new Map();
@@ -13,7 +18,8 @@ const loadLocale = locale => {
         const request = Promise.all([
             loaders[locale](),
             loadIntlLocaleData(locale),
-            loadPackagerLocale(locale)
+            loadPackagerLocale(locale),
+            completeEnglish().catch(() => null)
         ]).then(([module]) => {
             // Keep untranslated MistWarp strings available without duplicating
             // the English catalog in every language chunk.
