@@ -1,3 +1,4 @@
+import {startChunks} from './scripts/vite-start-chunks.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
@@ -539,7 +540,16 @@ export default defineConfig(async ({mode, command}) => {
                 rolldownOptions: {output: {
                     comments: {legal: true},
                     codeSplitting: {groups: [
-                        {name: 'preload-helper', test: /vite\/preload-helper/, priority: 2},
+                        {name: 'preload-helper', test: /vite\/preload-helper/, priority: 3},
+                        {
+                            name: startChunks(Object.values(pageDefinitions)
+                                .map(([, , entry]) => absolute(`src/playground/${entry}`)), {
+                                blocks: id => id.endsWith('/generated/scratch-blocks.js'),
+                                libraries: id => id.includes('/node_modules/')
+                            }),
+                            priority: 2,
+                            includeDependenciesRecursively: false
+                        },
                         {
                             name: 'icons',
                             test: /\/node_modules\/lucide-react\//,

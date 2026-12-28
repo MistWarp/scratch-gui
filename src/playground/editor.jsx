@@ -23,6 +23,7 @@ import {afterOpening} from '../lib/after-opening.js';
 import {prepareLocale} from '../lib/editor-locales';
 import {preloadLibraries} from '../lib/libraries/tw-async-libraries.js';
 
+import {readEnabledAddons} from '../addons/entry';
 import Interface from './render-interface.jsx';
 import render from './app-target';
 import {framedDevices} from '../lib/framed-devices.js';
@@ -35,7 +36,7 @@ framedDevices();
 
 const prepare = async () => {
     if (guest) {
-        await Promise.all([installDatabases(), prepareLocale()]).catch(error => {
+        await Promise.all([installDatabases(), prepareLocale(), readEnabledAddons()]).catch(error => {
             guest.crashed(error);
             throw error;
         });
@@ -43,7 +44,7 @@ const prepare = async () => {
     }
     if (await moveEditorData()) await new Promise(() => {});
     syncAnalyticsChoice().then(() => trackOnce('editor_open'));
-    await prepareLocale();
+    await Promise.all([prepareLocale(), readEnabledAddons()]);
 };
 
 render(<Interface />, prepare).then(afterOpening)

@@ -670,6 +670,15 @@ class Self extends EventTargetShim {
     }
 }
 
+let lastRead = Promise.resolve();
+
+const readInOrder = id => {
+    const reading = addonEntries[id]();
+    const inOrder = lastRead.then(() => reading);
+    lastRead = inOrder.catch(() => null);
+    return inOrder;
+};
+
 class AddonRunner {
     constructor (id) {
         AddonRunner.instances.push(this);
@@ -853,7 +862,7 @@ class AddonRunner {
             await untilInEditor();
         }
 
-        const mod = await addonEntries[this.id]();
+        const mod = await readInOrder(this.id);
         this.resources = mod.resources;
 
         if (!this.manifest.noTranslations) {
@@ -925,6 +934,12 @@ SettingsStore.addEventListener('addon-changed', e => {
         }
     }
 });
+
+export const readEnabledAddons = () => Promise.allSettled(
+    Object.keys(addons)
+        .filter(id => SettingsStore.getAddonEnabled(id))
+        .map(id => addonEntries[id]())
+);
 
 let started = false;
 /** Start addons once the editor's Redux store is available. */
