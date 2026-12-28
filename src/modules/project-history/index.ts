@@ -1,4 +1,7 @@
-export {mergeProjectBranches} from './merge';
+import type {MergeRequest, Preview} from './merge';
+
+export const mergeProjectBranches = async (request: MergeRequest): Promise<Preview> =>
+    (await import('./merge')).mergeProjectBranches(request);
 export {availableBranchName, validBranchName} from './branch';
 export {buildWorktreeDelta} from './worktree';
 export {filterCommits, layoutTimeline} from './timeline';

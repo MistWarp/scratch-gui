@@ -10,11 +10,13 @@ import {LoadingState} from '../../../src/reducers/project-state';
 import {getEditorProject, fetchWorkspace} from '../../../src/lib/community/api.js';
 import {cachedFetchBuffer} from '../../../src/lib/community/cached-fetch.js';
 import {beginProjectOperation, isProjectOperationActive} from '../../../src/lib/project-operation.js';
+import {prepareProjectFonts} from '../../../src/lib/project-fonts.js';
 import {prepareProjectReplacement} from '../../../src/lib/project-replacement.js';
 import {projectSession, takeLoadHandoff} from '../../../src/modules/project-session';
 import {ScratchImportError, lookUpScratchProject} from '../../../src/modules/scratch-import';
 import withLoadProjectInterceptors from '../../helpers/load-interceptors.js';
 
+jest.mock('../../../src/lib/git/workspace.js', () => jest.requireMock('../../../src/lib/git/browser-git.js'));
 jest.mock('../../../src/lib/git/browser-git.js', () => ({
     cloneRepo: jest.fn(),
     deleteRepo: jest.fn(() => Promise.resolve())
@@ -34,6 +36,10 @@ jest.mock('../../../src/lib/community/cached-fetch.js', () => ({
 jest.mock('../../../src/modules/scratch-import', () => ({
     ...jest.requireActual('../../../src/modules/scratch-import'),
     lookUpScratchProject: jest.fn()
+}));
+jest.mock('../../../src/lib/project-fonts.js', () => ({
+    ...jest.requireActual('../../../src/lib/project-fonts.js'),
+    prepareProjectFonts: jest.fn()
 }));
 jest.mock('../../../src/lib/project-replacement.js', () => ({
     prepareProjectReplacement: jest.fn(() => Promise.resolve(() => Promise.resolve()))
@@ -428,7 +434,9 @@ describe('ProjectFetcherHOC', () => {
             return {openedFrom: projectSession(vm).openedFrom, vm};
         };
         expect((await open('')).openedFrom).toBe('unsaved');
+        expect(prepareProjectFonts).not.toHaveBeenCalled();
         const one = await open('?project_url=https://example.com/one.sb3');
+        expect(prepareProjectFonts).toHaveBeenCalledTimes(1);
         const two = await open('?project_url=https://example.com/two.sb3');
         expect(one.openedFrom).toBe('link:https://example.com/one.sb3');
         expect(two.openedFrom).toBe('link:https://example.com/two.sb3');

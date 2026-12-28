@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import {connect} from 'react-redux';
 import {setFontsLoaded} from '../../reducers/fonts-loaded';
 import {loadFonts} from 'scratch-render-fonts';
+import {afterOpening} from '../after-opening.js';
 
 /* Higher Order Component to provide behavior for loading fonts.
  * @param {React.Component} WrappedComponent component to receive fontsLoaded prop
@@ -13,8 +14,7 @@ const FontLoaderHOC = function (WrappedComponent) {
         componentDidMount () {
             if (this.props.fontsLoaded) return;
 
-            // Load fonts asynchronously without blocking the UI
-            loadFonts()
+            afterOpening().then(loadFonts)
                 .then(() => {
                     this.props.onSetFontsLoaded();
                 })

@@ -75,7 +75,7 @@ describe('one Undo and Redo in the Edit menu', () => {
         expect(latestUndo).not.toHaveBeenCalled();
     });
 
-    test('with no typing left it undoes the last apply to that file and names it', () => {
+    test('with no typing left it undoes the last apply to that file and names it', async () => {
         release = setTextUndoProvider(() => ({targetId: 's1', canUndo: false, canRedo: false}));
         const entry = {targetId: 's1', sequence: 3};
         latestUndo.mockReturnValue(entry);
@@ -84,6 +84,7 @@ describe('one Undo and Redo in the Edit menu', () => {
         expect(latestUndo).toHaveBeenCalledWith('s1');
         expect(menuBar.undoLabel('undo', action)).toBe('Undo code change to Sprite1');
         menuBar.handleClickUndo();
+        await new Promise(resolve => setTimeout(resolve, 0));
         expect(runCodeHistory).toHaveBeenCalledWith(expect.objectContaining({direction: 'undo', entry}));
     });
 
@@ -139,7 +140,7 @@ describe('one Undo and Redo in the Edit menu', () => {
         expect(nextUndoSource(workspace, null, entry)).toBe('code');
     });
 
-    test('a deletion older than the last apply waits behind it in both the menu and Ctrl+Z', () => {
+    test('a deletion older than the last apply waits behind it in both the menu and Ctrl+Z', async () => {
         const workspace = withWorkspace([]);
         const deletion = deletionAt(1);
         const entry = {targetId: 's1', sequence: 2};
@@ -149,6 +150,7 @@ describe('one Undo and Redo in the Edit menu', () => {
         expect(menuBar.resolveUndo('undo').kind).toBe('code');
         expect(nextUndoSource(workspace, deletion, entry)).toBe('code');
         menuBar.handleClickUndo();
+        await new Promise(resolve => setTimeout(resolve, 0));
         expect(runCodeHistory).toHaveBeenCalled();
         expect(deletion.restoreFun).not.toHaveBeenCalled();
     });

@@ -1,4 +1,4 @@
-import {getDefaultAuthor, setDefaultAuthor} from './browser-git';
+import {getDefaultAuthor, setDefaultAuthor} from './repo.js';
 import {local} from '../../modules/storage';
 
 const DEFAULT_BRANCH_KEY = 'mw:git-default-branch';

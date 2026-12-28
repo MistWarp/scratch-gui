@@ -1,11 +1,8 @@
 import {isStudentSession} from '../rotur/student-flag.js';
 import {isLocked, lockedEditor, lockedGuest, runInProject} from '../locked-editor.js';
-import {getFractchClient} from '../code-mode/fractch-client.js';
-import {getTextController} from '../code-mode/text-controller.js';
-import {ask, confirmBackupFailure, confirmImpact} from '../code-mode/code-dialogs.js';
-import {revealInCode} from '../../reducers/editor-tab.js';
+import {importWithRetry} from '../lazy-with-retry.js';
 import {setLiveProblems} from '../../reducers/extension-dev.js';
-import {createLiveSync, messages, parseProjectBuffer} from './live-sync.js';
+import messages from './messages.js';
 
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
 
@@ -62,17 +59,7 @@ const waitForProject = vm => new Promise(resolve => {
     }, 100);
 });
 
-const createSync = (vm, {dispatch, intl}) => createLiveSync({
-    vm,
-    client: getFractchClient(),
-    controller: getTextController(vm),
-    intl,
-    dispatchProblems: problems => dispatch(setLiveProblems(problems)),
-    ask: config => ask(dispatch, config),
-    reveal: targetId => dispatch(revealInCode({kind: 'target', targetId})),
-    confirmImpact: impact => confirmImpact(dispatch, intl, impact),
-    confirmBackupFailure: error => confirmBackupFailure(dispatch, intl, error)
-});
+const loadSync = () => importWithRetry(() => import('./create-sync.js'));
 
 const reloadFrom = (vm, sb3) => vm.loadProject(sb3, {skipGitImport: true, mwSameProject: true});
 
@@ -83,7 +70,7 @@ const followOuterReload = (vm, options) => {
     let running = Promise.resolve();
     const receive = async ({base, project, sb3}) => {
         if (base) {
-            live = createSync(vm, options);
+            live = (await loadSync()).createSync(vm, options);
             await live.prime(base);
         } else if (live) {
             await live.sync(project, {loadProject: () => reloadFrom(vm, sb3)});
@@ -112,7 +99,13 @@ const startFractchLiveReload = (vm, {dispatch, intl}) => {
         return null;
     }
 
-    const live = createSync(vm, {dispatch, intl});
+    let sync = null;
+    const prepareSync = async () => {
+        const {createSync, parseProjectBuffer} = await loadSync();
+        sync = sync || {live: createSync(vm, {dispatch, intl}), parseProjectBuffer};
+        return sync;
+    };
+    loadSync().catch(() => null);
 
     const synced = {project: null, outside: null, waiting: null};
     let isSameProject = true;
@@ -161,6 +154,7 @@ const startFractchLiveReload = (vm, {dispatch, intl}) => {
             if (!loadOptions?.mwSameProject) isSameProject = false;
             return next();
         });
+        const {live, parseProjectBuffer} = await prepareSync();
         const project = await parseProjectBuffer(await fetchSb3(projectUrl));
         await live.prime(project);
         markSynced(project, true);
@@ -177,6 +171,7 @@ const startFractchLiveReload = (vm, {dispatch, intl}) => {
         }
         if (data.type !== 'packed') return;
         enqueue(async () => {
+            const {live, parseProjectBuffer} = await prepareSync();
             const project = data.manifestUrl ?
                 await fetchChecked(data.manifestUrl, response => response.json()) :
                 await parseProjectBuffer(await fetchSb3(data.projectUrl || projectUrl));

@@ -1,11 +1,12 @@
 import {
+    checkoutMwpBranch,
     computeCommitGraph,
     createRepoBackup,
     getRemotes,
     getRepoStatus,
+    importMwp,
     readReadme
-} from './browser-git.js';
-import {checkoutMwpBranch, importMwp} from './mwp.js';
+} from './when-used.js';
 import {fetchWorkspace, getProjectCommits} from '../community/api.js';
 import {withHistoryWorkspace} from '../../modules/project-history';
 import {projectSession} from '../../modules/project-session';

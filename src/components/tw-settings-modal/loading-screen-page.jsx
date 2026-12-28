@@ -180,7 +180,7 @@ const LoadingScreenPage = () => {
         <Box className={styles.body}>
             <div className={styles.header}>
                 <FormattedMessage
-                    defaultMessage="Loading Screen"
+                    defaultMessage="Loading screen"
                     description="Loading screen settings sub-menu"
                     id="mw.settings.loadingScreen"
                 />

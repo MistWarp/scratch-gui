@@ -28,6 +28,7 @@ import {
     checkStoreExtension, codeRunningExtension, isLockedPage, storeExtensionId
 } from '../modules/extension-trust';
 import {whenRelayReady} from '../modules/player-relay';
+import {prepareExtensionLibraries} from '../lib/api/extension-libraries.js';
 import {projectSession} from '../modules/project-session';
 import {savedExtensionAddress} from '../modules/saved-extension';
 import {showStandardAlert} from '../reducers/alerts';
@@ -177,7 +178,7 @@ const denyForStudents = () => Promise.resolve(false);
 
 const STUDENT_SECURITY_POLICY = {
     getSandboxMode: url => {
-        if (isStudentGalleryExtension(url)) return Promise.resolve('unsandboxed');
+        if (isStudentGalleryExtension(url)) return prepareExtensionLibraries().then(() => 'unsandboxed');
         return Promise.reject(new Error(`Custom extensions are not available for class accounts: ${url}`));
     },
     canLoadExtensionFromProject: url => Promise.resolve(isStudentGalleryExtension(url)),
@@ -347,11 +348,13 @@ class TWSecurityManagerComponent extends React.Component {
         };
     }
 
-    canCreateUnsandboxedExtension () {
-        if (isLockedPage()) return Promise.resolve(true);
-        if (unsandboxedCreationsAllowed <= 0) return Promise.resolve(false);
-        unsandboxedCreationsAllowed--;
-        return Promise.resolve(true);
+    async canCreateUnsandboxedExtension () {
+        if (!isLockedPage()) {
+            if (unsandboxedCreationsAllowed <= 0) return false;
+            unsandboxedCreationsAllowed--;
+        }
+        await prepareExtensionLibraries();
+        return true;
     }
 
     /**
@@ -361,14 +364,19 @@ class TWSecurityManagerComponent extends React.Component {
      */
     async canRunUnsandboxedFromFile (fileName, source) {
         if (typeof source !== 'string') return false;
-        if (isLockedPage()) return true;
+        if (isLockedPage()) {
+            await prepareExtensionLibraries();
+            return true;
+        }
         if (canLockEditor()) return false;
         const {showModal} = await this.acquireModalLock();
         const allowed = await showModal(SecurityModals.UnsandboxedFromFile, {
             fileName: String(fileName || 'extension.js'),
             source
         });
-        return allowed === true;
+        if (allowed !== true) return false;
+        await prepareExtensionLibraries();
+        return true;
     }
 
     handleAllowed () {
@@ -455,6 +463,12 @@ class TWSecurityManagerComponent extends React.Component {
     }
 
     async getSandboxMode (url, options) {
+        const mode = await this.chooseSandboxMode(url, options);
+        if (mode === 'unsandboxed') await prepareExtensionLibraries();
+        return mode;
+    }
+
+    async chooseSandboxMode (url, options) {
         await whenRelayReady();
         if (isLockedPage()) return 'unsandboxed';
         if (runsProjectCode(url)) {

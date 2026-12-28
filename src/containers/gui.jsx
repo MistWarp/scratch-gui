@@ -76,11 +76,11 @@ import {dispose as disposeShortcuts, initialize as initializeShortcuts} from
 import startFractchLiveReload from '../lib/fractch-live';
 import LazyScratchBlocks from '../lib/tw-lazy-scratch-blocks.js';
 import {undoLatest} from '../lib/undo-history';
-import {attachCodeMode} from '../lib/code-mode/text-controller.js';
+import {attachCodeMode} from '../lib/code-mode/session.js';
 import {LOCKED_PROJECT, projectIdentity} from '../lib/code-mode/code-drafts.js';
 import {latestRedo, latestUndo} from '../lib/code-mode/code-history.js';
-import {flushBlockly, isCollaborating as isCodeLocked} from '../lib/code-mode/apply-pipeline.js';
-import {runCodeHistory} from '../lib/code-mode/code-dialogs.js';
+import {flushBlockly, isCollaborating as isCodeLocked} from '../lib/code-mode/blocks-state.js';
+import {runCodeHistory} from '../lib/code-mode/run-history.js';
 import {lockedGuest} from '../lib/locked-editor.js';
 import smartSave from '../lib/mw/smart-save.js';
 import MwAutosave from './mw-autosave.jsx';

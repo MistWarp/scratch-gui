@@ -6,6 +6,7 @@ import {checkHistoryBeforeSave, createMwp} from '../../../src/lib/git/mwp.js';
 import RestorePointAPI from '../../../src/lib/api/restore-points.js';
 
 jest.mock('../../../src/lib/utils/download-blob', () => jest.fn());
+jest.mock('../../../src/lib/git/workspace.js', () => jest.requireMock('../../../src/lib/git/browser-git.js'));
 jest.mock('../../../src/lib/git/browser-git', () => ({
     REPO_DIR: '/repo',
     commitProject: jest.fn(() => Promise.resolve()),
@@ -47,6 +48,8 @@ const makeMenuBar = props => {
     menuBar.state = {gitRemotes: [{name: 'origin', url: 'https://github.com/mist/game.git'}]};
     return menuBar;
 };
+
+const toolsLoaded = () => new Promise(resolve => setTimeout(resolve, 0));
 
 describe('menu bar file workflows', () => {
     test('opens the extension library without a callback from its parent', () => {
@@ -194,6 +197,7 @@ describe('menu bar file workflows', () => {
 
         const first = menuBar.handleClickGitPush('origin');
         await expect(menuBar.handleClickGitPush('origin')).resolves.toBe(false);
+        await toolsLoaded();
         expect(push).toHaveBeenCalledTimes(1);
 
         finishPush();
@@ -357,6 +361,7 @@ describe('menu bar file workflows', () => {
 
         const firstSave = menuBar.saveMwp(false);
         await expect(menuBar.saveMwp(false)).resolves.toBe(false);
+        await toolsLoaded();
         expect(showSaveFilePicker).toHaveBeenCalledTimes(1);
 
         cancelPicker();

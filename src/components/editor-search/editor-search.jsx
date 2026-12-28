@@ -4,10 +4,13 @@ import {intlShape} from 'react-intl';
 
 import {updateCallbacks} from '../../lib/shortcuts/event-router.js';
 import {onClearTextWidthCache, offClearTextWidthCache} from '../../lib/spotlight/module.js';
+import IsolatedPanel from '../gui/isolated-panel.jsx';
 import {whenScratchBlocks} from '../../modules/blocks-registry';
 import {onWorkspacePickClick} from '../../modules/editor-search';
-import BlockPicker from './block-picker.jsx';
-import SearchPalette from './search-palette.jsx';
+import {laterComponent} from '../../lib/lazy-with-retry.js';
+
+const SearchPalette = laterComponent(() => import('./search-palette.jsx'));
+const BlockPicker = laterComponent(() => import('./block-picker.jsx'));
 
 const OPEN_MESSAGE = 'mw:spotlight';
 
@@ -63,19 +66,26 @@ const EditorSearch = props => {
     }, [isBlocksVisible, isPlayerOnly]);
 
     if (!opened || isPlayerOnly) return null;
-    return opened.kind === 'palette' ? (
-        <SearchPalette
-            {...props}
-            pointerRef={pointerRef}
+    return (
+        <IsolatedPanel
+            name="Search"
             onClose={close}
-        />
-    ) : (
-        <BlockPicker
-            {...props}
-            pointerRef={pointerRef}
-            position={opened.position}
-            onClose={close}
-        />
+        >
+            {opened.kind === 'palette' ? (
+                <SearchPalette
+                    {...props}
+                    pointerRef={pointerRef}
+                    onClose={close}
+                />
+            ) : (
+                <BlockPicker
+                    {...props}
+                    pointerRef={pointerRef}
+                    position={opened.position}
+                    onClose={close}
+                />
+            )}
+        </IsolatedPanel>
     );
 };
 

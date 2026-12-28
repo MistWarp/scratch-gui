@@ -32,15 +32,22 @@ import log from '../utils/log.js';
 import storage from '../persistence/storage.js';
 
 import VM from 'scratch-vm';
-import {cloneRepo, cloneRepoFromArchive, cloneRepoFromHistory, deleteRepo} from '../git/browser-git.js';
+import {
+    buildSb3FromCurrentRepo,
+    buildSb3FromFractchTree,
+    cloneRepo,
+    cloneRepoFromArchive,
+    cloneRepoFromHistory,
+    deleteRepo,
+    importMwp
+} from '../git/when-used.js';
+import {prepareProjectFonts} from '../project-fonts.js';
 import {
     markProjectHistoryLoading,
     preloadProjectHistory,
     setRemoteProjectHistory
 } from '../git/project-history.js';
-import {buildSb3FromFractchTree} from '../git/fractch-tree.js';
-import {buildSb3FromCurrentRepo, importMwp, isMwpArchive} from '../git/mwp.js';
-import {approveSize, confirmProjectSize, passApproval} from '../../modules/project-file';
+import {approveSize, confirmProjectSize, isMwpArchive, passApproval} from '../../modules/project-file';
 import {
     getAuth as getRoturGitAuth,
     downloadArchive,
@@ -364,6 +371,7 @@ const ProjectFetcherHOC = function (WrappedComponent) {
             let sourceProvidesHistory = false;
             let scratchOrigin = null;
             let openedFrom = null;
+            let isBlankProject = false;
             if (lockedGuest() && !isExtensionPreview()) {
                 assetPromise = lockedGuest().project.then(({project, title}) => {
                     approveSize(project);
@@ -440,7 +448,8 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                     scratchOrigin = String(projectId);
                 }
                 const untitled = scratchOrigin ? this.props.intl.formatMessage(defaultProjectTitleMessage) : null;
-                openedFrom = String(projectId) === String(defaultProjectId) ? 'unsaved' : `project:${projectId}`;
+                isBlankProject = String(projectId) === String(defaultProjectId);
+                openedFrom = isBlankProject ? 'unsaved' : `project:${projectId}`;
                 assetPromise = findScratchProject(String(projectId))
                     .then(async ({token, ...scratch}) => {
                         storage.setProjectToken(token);
@@ -455,6 +464,8 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                         };
                     });
             }
+
+            if (!isBlankProject) prepareProjectFonts();
 
             let downloadFailed = false;
             return assetPromise

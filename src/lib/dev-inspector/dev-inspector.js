@@ -25,19 +25,7 @@ const loadJSONEditor = () => {
     return jsonEditorLoader;
 };
 
-let initialized = false;
-
-/**
- * Native Block Inspector (converted from the dev-inspector addon; always enabled).
- * Call once with the VM and ScratchBlocks instance.
- * @param {object} vm scratch-vm instance
- * @param {object} Blockly ScratchBlocks instance
- */
-export const initDevInspector = (vm, Blockly) => {
-    if (initialized) return;
-    initialized = true;
-    if (!vm || !Blockly) return;
-
+export const createDevInspector = (vm, Blockly) => {
     let inspectorWindow = null;
     let JSONEditor = null;
     let projectJSONEditor = null;
@@ -1593,54 +1581,5 @@ export const initDevInspector = (vm, Blockly) => {
         }
     };
 
-    const injectInspectItem = (items, block) => {
-        const inspectIndex = items.findIndex(obj => obj._isDevtoolsFirstItem);
-        const insertBeforeIndex = inspectIndex === -1 ? items.length : inspectIndex;
-
-        items.splice(insertBeforeIndex, 0, {
-            enabled: true,
-            text: 'Inspect Block',
-            icon: 'inspect',
-            callback: () => {
-                showInspector(block);
-            },
-            separator: true
-        });
-
-        return items;
-    };
-
-    // Native block context menu hook (replaces addon.tab.createBlockContextMenu).
-    if (Blockly.ContextMenu && !Blockly.ContextMenu._devInspectorWrapped) {
-        Blockly.ContextMenu._devInspectorWrapped = true;
-        const oldShow = Blockly.ContextMenu.show;
-        Blockly.ContextMenu.show = function (event, items, rtl) {
-            try {
-                const gesture = Blockly.mainWorkspace.currentGesture_;
-                const block = gesture.targetBlock_;
-                // Block in workspace (not flyout)
-                if (block && !gesture.flyout_) {
-                    items = injectInspectItem(items, block);
-                }
-            } catch (e) {
-                // ignore
-            }
-
-            oldShow.call(this, event, items, rtl);
-
-            try {
-                const blocklyContextMenu = Blockly.WidgetDiv.DIV.firstChild;
-                items.forEach((item, i) => {
-                    if (i !== 0 && item.separator) {
-                        const itemElt = blocklyContextMenu.children[i];
-                        itemElt.style.paddingTop = '2px';
-                        itemElt.classList.add('sa-blockly-menu-item-border');
-                        itemElt.style.borderTop = '1px solid var(--ui-black-transparent)';
-                    }
-                });
-            } catch (e) {
-                // ignore
-            }
-        };
-    }
+    return showInspector;
 };

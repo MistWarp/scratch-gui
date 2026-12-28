@@ -1,7 +1,7 @@
 import {withProjectReplacement} from '../lib/project-replacement.js';
 import {hasUnappliedCode} from '../lib/code-mode/text-store.js';
 import {detachWorkspace, withForeignProject} from '../lib/workspace-state.js';
-import {deleteRepo} from '../lib/git/browser-git.js';
+import {deleteRepo} from '../lib/git/when-used.js';
 import React from 'react';
 import {connect} from 'react-redux';
 import {intlShape, injectIntl, defineMessages} from 'react-intl';
@@ -17,8 +17,6 @@ import {
 import {LoadingStates, getIsShowingProject, onLoadedProject, requestProjectUpload} from '../reducers/project-state';
 import {setFileHandle} from '../reducers/tw';
 import {setProjectChanged} from '../reducers/project-changed';
-import TWRestorePointModal from '../components/tw-restore-point-modal/restore-point-modal.jsx';
-import RecoveryPrompt from '../components/tw-restore-point-modal/recovery-prompt.jsx';
 import RestorePointAPI from '../lib/api/restore-points';
 import {
     HEARTBEAT_INTERVAL,
@@ -36,6 +34,11 @@ import {sleep} from '../lib/utils/async.js';
 import downloadBlob from '../lib/utils/download-blob.js';
 import {makePortable} from '../lib/saved-sounds.js';
 import {projectFilename} from '../lib/utils/safe-filename.js';
+import {laterComponent} from '../lib/lazy-with-retry.js';
+
+const RecoveryPrompt = laterComponent(() => import('../components/tw-restore-point-modal/recovery-prompt.jsx'));
+const TWRestorePointModal = laterComponent(() =>
+    import('../components/tw-restore-point-modal/restore-point-modal.jsx'));
 
 const SAVE_DELAY = 250;
 const MINIMUM_SAVE_TIME = 1000;

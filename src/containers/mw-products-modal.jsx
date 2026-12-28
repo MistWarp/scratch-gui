@@ -3,9 +3,11 @@ import React from 'react';
 import {connect} from 'react-redux';
 import VM from 'scratch-vm';
 
-import ProductsModalComponent from '../components/mw-products-modal/products-modal.jsx';
 import {closeProductsModal, openProductsModal} from '../reducers/modals.js';
 import {getRememberedPlatformProjectState} from '../lib/community/publish.js';
+import {laterComponent} from '../lib/lazy-with-retry.js';
+
+const ProductsModalComponent = laterComponent(() => import('../components/mw-products-modal/products-modal.jsx'));
 
 // Hash-loaded platform projects (#mw-<id>) keep the editor's internal
 // projectId unset, so fall back to the remembered platform project.

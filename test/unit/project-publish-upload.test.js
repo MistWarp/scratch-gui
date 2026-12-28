@@ -30,6 +30,7 @@ jest.mock('../../src/lib/saved-sounds.js', () => ({
 jest.mock('../../src/lib/git/mwp.js', () => ({
     createMwp: (...args) => mockCreateMwp(...args)
 }));
+jest.mock('../../src/lib/git/workspace.js', () => jest.requireMock('../../src/lib/git/browser-git.js'));
 jest.mock('../../src/lib/git/browser-git.js', () => ({
     embedRepoIntoSb3Blob: jest.fn(blob => Promise.resolve(blob)),
     deleteRepo: (...args) => mockDeleteRepo(...args),

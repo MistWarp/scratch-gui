@@ -6,7 +6,7 @@ import SettingsStore from '../addons/settings-store-singleton';
 import {openExtension} from '../lib/extension-dev/actions.js';
 import {markAuthored, subscribe as subscribeExtensions} from '../lib/extension-dev/session.js';
 import CollaborationService from '../lib/collaboration/index.js';
-import {flushBlockly} from '../lib/code-mode/apply-pipeline.js';
+import {flushBlockly} from '../lib/code-mode/blocks-state.js';
 import {flushDraftWrites} from '../lib/code-mode/code-drafts.js';
 import {subscribeTexts, unappliedFileCount} from '../lib/code-mode/text-store.js';
 import {isCodeMode} from '../lib/editor-visibility.js';

@@ -3,7 +3,8 @@ import PropTypes from 'prop-types';
 import classNames from 'classnames';
 import {FormattedMessage} from 'react-intl';
 import styles from './monitor.css';
-import ListMonitorScroller from './list-monitor-scroller.jsx';
+import PanelErrorBoundary from '../panel-error-boundary/panel-error-boundary.jsx';
+import ListMonitorRows from './list-monitor-rows.js';
 
 const ListMonitor = ({draggable, label, width, height, value, onResizeMouseDown, onAdd, ...rowProps}) => (
     <div
@@ -22,13 +23,21 @@ const ListMonitor = ({draggable, label, width, height, value, onResizeMouseDown,
             </div>
         </div>
         <div className={styles.listBody}>
-            <ListMonitorScroller
-                draggable={draggable}
-                height={height}
-                values={value}
-                width={width}
-                {...rowProps}
-            />
+            <PanelErrorBoundary
+                closable={false}
+                name="List"
+                variant="inline"
+            >
+                <React.Suspense fallback={null}>
+                    <ListMonitorRows
+                        draggable={draggable}
+                        height={height}
+                        values={value}
+                        width={width}
+                        {...rowProps}
+                    />
+                </React.Suspense>
+            </PanelErrorBoundary>
         </div>
         <div className={styles.listFooter}>
             <button

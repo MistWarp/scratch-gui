@@ -13,6 +13,7 @@ import {canStudentSessionLoadUrl} from '../../src/lib/rotur/student-flag.js';
 import {takeLoadHandoff} from '../../src/modules/project-session';
 import withLoadProjectInterceptors from '../helpers/load-interceptors.js';
 
+jest.mock('../../src/lib/git/workspace.js', () => jest.requireMock('../../src/lib/git/browser-git.js'));
 jest.mock('../../src/lib/git/browser-git.js', () => ({
     cloneRepo: jest.fn(),
     deleteRepo: jest.fn(() => Promise.resolve())

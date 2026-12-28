@@ -94,7 +94,7 @@ const messages = defineMessages({
         id: 'mw.settingsModal.savedProjectSettings'
     },
     headerExperimental: {
-        defaultMessage: 'Experimental',
+        defaultMessage: 'Advanced',
         id: 'mw.settings.experimental'
     },
     headerEditor: {

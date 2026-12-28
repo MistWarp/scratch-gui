@@ -11,7 +11,7 @@ import * as history from '../../../src/lib/git/project-history.js';
 import {rememberPlatformProject, getRememberedPlatformProjectState} from '../../../src/lib/community/publish.js';
 
 import RestorePointAPI from '../../../src/lib/api/restore-points.js';
-import * as browserGit from '../../../src/lib/git/browser-git.js';
+import * as workspace from '../../../src/lib/git/workspace.js';
 
 import SBFileUploaderHOC from '../../../src/lib/components/sb-file-uploader-hoc.jsx';
 import {projectSession} from '../../../src/modules/project-session';
@@ -77,7 +77,7 @@ describe('SBFileUploaderHOC', () => {
 
     test.each(['new', 'overwrite'])('loads an MWP into the chosen destination: %s', async destination => {
         jest.spyOn(RestorePointAPI, 'createSafetyRestorePoint').mockResolvedValue(42);
-        jest.spyOn(browserGit, 'createRepoBackup').mockResolvedValue(jest.fn());
+        jest.spyOn(workspace, 'createRepoBackup').mockResolvedValue(jest.fn());
         const manifest = {head: 'imported', branch: 'custom'};
         const importSpy = jest.spyOn(mwp, 'importMwp').mockResolvedValue(manifest);
         const buildSpy = jest.spyOn(mwp, 'buildSb3FromCurrentRepo').mockResolvedValue({

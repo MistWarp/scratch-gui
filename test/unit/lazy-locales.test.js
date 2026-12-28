@@ -1,15 +1,17 @@
 let dictionaries;
 let loaders;
 let locales;
+let loadEnglishInCode;
 
 beforeEach(() => {
     jest.resetModules();
     dictionaries = {en: {hello: 'Hello', fallbackOnly: 'Fallback'}, fr: {}, de: {}};
+    loadEnglishInCode = jest.fn(() => Promise.resolve({default: {hello: 'Ignored', inCode: 'Also in the code'}}));
     loaders = {
         fr: jest.fn(() => Promise.resolve({default: {messages: {hello: 'Bonjour'}, blocks: {CONTROL_FOREVER: 'répéter indéfiniment'}}})),
         de: jest.fn(() => Promise.resolve({default: {messages: {hello: 'Hallo'}, blocks: {}}}))
     };
-    jest.doMock('../../src/generated/editor-locales/index.js', () => ({messages: dictionaries, loaders, blockMessages: {en: {}, fr: {}, de: {}}}));
+    jest.doMock('../../src/generated/editor-locales/index.js', () => ({messages: dictionaries, loaders, blockMessages: {en: {}, fr: {}, de: {}}, loadEnglishInCode}));
     locales = require('../../src/lib/editor-locales');
 });
 
@@ -33,6 +35,22 @@ test('loaded languages inherit missing English messages without replacing transl
         hello: 'Bonjour',
         onlyEnglish: 'Fallback'
     }));
+});
+
+test('text that English reads from the code is filled in once and reaches other languages', async () => {
+    const english = dictionaries.en;
+    await locales.loadLocale('fr');
+    expect(dictionaries.en).toBe(english);
+    expect(english).toEqual({hello: 'Hello', fallbackOnly: 'Fallback', inCode: 'Also in the code'});
+    expect(dictionaries.fr.inCode).toBe('Also in the code');
+    expect(dictionaries.fr.hello).toBe('Bonjour');
+});
+
+test('a language still loads when the extra English text does not', async () => {
+    loadEnglishInCode.mockRejectedValue(new Error('offline'));
+    await locales.loadLocale('fr');
+    expect(locales.isLocaleLoaded('fr')).toBe(true);
+    expect(dictionaries.fr.hello).toBe('Bonjour');
 });
 
 test('a failed language download can be retried', async () => {
@@ -70,7 +88,7 @@ test.each([
         .mockRejectedValueOnce(new Error('offline'))
         .mockResolvedValue();
     jest.doMock(path, () => ({...jest.requireActual(path), [name]: load}));
-    jest.doMock('../../src/generated/editor-locales/index.js', () => ({messages: dictionaries, loaders, blockMessages: {en: {}, fr: {}, de: {}}}));
+    jest.doMock('../../src/generated/editor-locales/index.js', () => ({messages: dictionaries, loaders, blockMessages: {en: {}, fr: {}, de: {}}, loadEnglishInCode}));
     const editorLocales = require('../../src/lib/editor-locales');
     await expect(editorLocales.loadLocale('fr')).rejects.toThrow('offline');
     expect(editorLocales.isLocaleLoaded('fr')).toBe(false);

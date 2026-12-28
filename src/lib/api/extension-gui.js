@@ -1,7 +1,7 @@
 import LazyScratchBlocks from '../tw-lazy-scratch-blocks';
 
 import WindowManager from '../../addons/window-system/window-manager';
-import * as BrowserGit from '../git/browser-git';
+import {getBrowserGit} from './extension-libraries.js';
 import {completeScratchBlocks} from '../scratch-blocks-rest.js';
 import {whenScratchBlocks} from '../../modules/blocks-registry';
 
@@ -37,7 +37,7 @@ const implementGuiAPI = Scratch => {
         wm: WindowManager,
 
         // Expose MistWarp's browser git integration on the VM.
-        git: BrowserGit
+        git: getBrowserGit()
     };
 };
 

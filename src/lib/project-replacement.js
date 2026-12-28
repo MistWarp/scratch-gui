@@ -1,5 +1,5 @@
 import RestorePointAPI from './api/restore-points.js';
-import {createRepoBackup} from './git/browser-git.js';
+import {createRepoBackup} from './git/when-used.js';
 import {keepSizeAnswer, pauseProject, projectZip} from './locked-editor.js';
 import {withProjectOperation, projectRevision} from './project-operation.js';
 import {projectSession, projectSource} from '../modules/project-session';

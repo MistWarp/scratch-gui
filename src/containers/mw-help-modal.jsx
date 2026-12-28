@@ -2,8 +2,10 @@ import {connect} from 'react-redux';
 import React from 'react';
 import PropTypes from 'prop-types';
 
-import HelpModal from '../components/mw-help-modal/help-modal.jsx';
 import {closeHelpModal} from '../reducers/modals.js';
+import {laterComponent} from '../lib/lazy-with-retry.js';
+
+const HelpModal = laterComponent(() => import('../components/mw-help-modal/help-modal.jsx'));
 
 const MWHelpModal = props => {
     if (!props.visible) return null;

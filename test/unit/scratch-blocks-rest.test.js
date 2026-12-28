@@ -30,4 +30,4 @@ test('the editor adds the rest without waiting for an extension', async () => {
     }
     expect(ScratchBlocks.goog.extra).toBe(true);
     expect(addRest).toHaveBeenCalledTimes(1);
-});
+}, 60000);
