@@ -33,6 +33,7 @@ jest.mock('../../src/lib/git/mwp.js', () => ({
 jest.mock('../../src/lib/git/browser-git.js', () => ({
     embedRepoIntoSb3Blob: jest.fn(blob => Promise.resolve(blob)),
     deleteRepo: (...args) => mockDeleteRepo(...args),
+    objectPath: oid => `.git/objects/${oid.slice(0, 2)}/${oid.slice(2)}`,
     recallHistorySounds: () => Promise.resolve()
 }));
 jest.mock('../../src/lib/git/sync-remotes.js', () => ({
@@ -389,6 +390,33 @@ describe('MistWarp project upload packaging', () => {
         expect(mockUploadProject.mock.calls[1][4].workspace).toBe(fullBlob);
     });
 
+    test('sends the first history without stored files, and with them when the server asks', async () => {
+        const file = '0123456789abcdef0123456789abcdef.svg';
+        const oid = 'ab'.repeat(20);
+        mockCreateProject.mockResolvedValue({id: 'project-1', uploadFeatures: ['historyAssets']});
+        mockUploadProject
+            .mockRejectedValueOnce(Object.assign(new Error('missing'), {code: 'worktree_assets_unavailable'}))
+            .mockResolvedValueOnce({ok: true, project: {gitHead: 'abc', edited: 20}});
+        const history = new JSZip();
+        history.file('mwp.json', '{}');
+        history.file('.git/mistwarp-assets.json', '{}');
+        const blob = await history.generateAsync({type: 'blob'});
+        mockCreateMwp.mockResolvedValueOnce({
+            blob,
+            manifest: {head: 'abc'},
+            leftOut: new Map([[oid, {asset: file, oid, size: 5, object: true, paths: ['Stage/assets/a.svg']}]])
+        });
+        const vm = {saveProjectSb3DontZip: () => ({'project.json': '{}', [file]: new Uint8Array([1, 2, 3, 4, 5])})};
+        await publishToMistWarp({vm, title: 'New'});
+        expect(mockCreateMwp).toHaveBeenCalledTimes(1);
+        expect(mockCreateMwp.mock.calls[0][0].leaveOutStoredAssets).toBe(true);
+        expect(mockUploadProject.mock.calls[0][4].workspace).toBe(blob);
+        const full = await JSZip.loadAsync(mockUploadProject.mock.calls[1][4].workspace);
+        expect(Object.values(full.files).filter(({dir}) => !dir)
+            .map(({name}) => name)
+            .sort()).toEqual([`.git/objects/ab/${oid.slice(2)}`, 'Stage/assets/a.svg', 'mwp.json']);
+    });
+
     test('does not reference stored assets on servers without the feature', async () => {
         const project = {id: 'project-1', isOwner: true, gitHead: 'opened', edited: 10, workspaceUrl: '/w.mwp'};
         rememberPlatformProject(project);
@@ -396,6 +424,7 @@ describe('MistWarp project upload packaging', () => {
         const vm = {saveProjectSb3DontZip: () => ({'project.json': '{}'})};
         await publishToMistWarp({vm, updateOnly: true, commitChanges: false});
         expect(mockCreateMwp.mock.calls[0][0].referenceStoredAssets).toBe(false);
+        expect(mockCreateMwp.mock.calls[0][0].leaveOutStoredAssets).toBe(false);
     });
 
     test('approved contributors save directly without becoming owners', async () => {

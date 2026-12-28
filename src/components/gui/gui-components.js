@@ -1,6 +1,4 @@
 import Blocks from '../../containers/blocks.jsx';
-import CostumeTab from '../../containers/costume-tab.jsx';
-import SoundTab from '../../containers/sound-tab.jsx';
 import TargetPane from '../../containers/target-pane.jsx';
 import MenuBar from '../menu-bar/menu-bar.jsx';
 import CostumeLibrary from '../../containers/costume-library.jsx';
@@ -22,8 +20,15 @@ import MWHelpModal from '../../containers/mw-help-modal.jsx';
 import MWProjectThemeModal from '../../containers/mw-project-theme-modal.jsx';
 import MWProductsModal from '../../containers/mw-products-modal.jsx';
 import MWGameItemsModal from '../../containers/mw-game-items-modal.jsx';
-import RecordModal from '../../containers/record-modal.jsx';
-import {retryableLazy} from '../../lib/lazy-with-retry.js';
+import {loadFonts} from 'scratch-render-fonts';
+import {laterComponent, preloadLater, retryableLazy} from '../../lib/lazy-with-retry.js';
+
+const CostumeTab = laterComponent(() => Promise.all([
+    import('../../containers/costume-tab.jsx'),
+    loadFonts().catch(() => null)
+]).then(([tab]) => tab));
+const SoundTab = laterComponent(() => import('../../containers/sound-tab.jsx'));
+const RecordModal = laterComponent(() => import('../../containers/record-modal.jsx'));
 
 // Rarely used windows that only mount while open load on demand, so they stay out of the startup bundle.
 // Each one must render inside a React.Suspense boundary.
@@ -95,6 +100,9 @@ const lazyComponents = [
 const getGuiComponents = () => components;
 
 // Fetches the on-demand windows in the background so the first open does not wait for the network.
-const preloadLazyGuiComponents = () => Promise.all(lazyComponents.map(component => component.preload()));
+const preloadLazyGuiComponents = () => Promise.all([
+    preloadLater(),
+    ...lazyComponents.map(component => component.preload())
+]);
 
 export {getGuiComponents, preloadLazyGuiComponents};

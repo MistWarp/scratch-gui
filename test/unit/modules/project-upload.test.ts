@@ -5,14 +5,17 @@ import {uploadProjectForm} from '../../../src/modules/project-upload';
 const chunkBytes = 8 * 1024 * 1024;
 const archive = (size: number): Blob => new Blob([new Uint8Array(size)]);
 
+type OnChunk = (path: string, progress?: UploadProgress, signal?: AbortSignal) => void | Promise<void>;
+
 const transport = () => {
     const starts: unknown[] = [];
     const completed: string[] = [];
     const discarded: string[] = [];
     const chunks: {path: string; index: string; bytes: number}[] = [];
     const final = jest.fn<(form: FormData) => void>();
-    const onChunk = jest.fn<(path: string) => void | Promise<void>>();
+    const onChunk = jest.fn<OnChunk>();
     const onStart = jest.fn<() => void>();
+    const parallelChunks = {current: false};
     const api: Pick<PlatformClient, 'request' | 'upload'> = {
         request: <T>(path: string, options?: RequestOptions) => {
             if (path.endsWith('/discard')) {
@@ -25,13 +28,15 @@ const transport = () => {
             }
             starts.push(options?.body);
             onStart();
-            return Promise.resolve({token: `token${starts.length.toString()}`} as T);
+            return Promise.resolve({
+                token: `token${starts.length.toString()}`, parallelChunks: parallelChunks.current
+            } as T);
         },
-        upload: async <T>(path: string, form: FormData, progress?: UploadProgress) => {
+        upload: async <T>(path: string, form: FormData, progress?: UploadProgress, signal?: AbortSignal) => {
             if (path.endsWith('/chunk')) {
                 const data = form.get('chunk') as File;
                 chunks.push({path, index: form.get('index') as string, bytes: data.size});
-                await onChunk(path);
+                await onChunk(path, progress, signal);
             } else {
                 final(form);
             }
@@ -39,7 +44,7 @@ const transport = () => {
             return {ok: true} as T;
         }
     };
-    return {api, starts, completed, discarded, chunks, final, onChunk, onStart};
+    return {api, starts, completed, discarded, chunks, final, onChunk, onStart, parallelChunks};
 };
 
 describe('uploadProjectForm', () => {
@@ -112,6 +117,123 @@ describe('uploadProjectForm', () => {
         expect(completed).toEqual(Array<string>(5).fill('/projects/123/upload-parts/token1/complete'));
         finishWorkspace?.();
         await expect(saved).resolves.toEqual({ok: true});
+    });
+
+    it('sends several chunks at a time when the server takes them in any order', async () => {
+        const {api, chunks, completed, final, onChunk, parallelChunks} = transport();
+        parallelChunks.current = true;
+        const finish: (() => void)[] = [];
+        onChunk.mockImplementation(() => new Promise(resolve => {
+            finish.push(resolve);
+        }));
+        const form = new FormData();
+        form.append('project', archive(chunkBytes * 5));
+        form.append('workspace', archive(chunkBytes * 7));
+        const progress = jest.fn<UploadProgress>();
+        const saved = uploadProjectForm(api, '123', form, progress);
+        let mostAtOnce = 0;
+        for (let sent = 0; sent < 12; sent += finish.splice(0).length) {
+            await new Promise(resolve => setTimeout(resolve, 0));
+            mostAtOnce = Math.max(mostAtOnce, finish.length);
+            expect(final).not.toHaveBeenCalled();
+            finish.reverse().forEach(resolve => {
+                resolve();
+            });
+        }
+        await expect(saved).resolves.toEqual({ok: true});
+        expect(mostAtOnce).toBe(4);
+        expect(chunks.map(({path, index}) => `${path} ${index}`).sort()).toEqual([
+            ...['0', '1', '2', '3', '4'].map(index => `/projects/123/upload-parts/token1/chunk ${index}`),
+            ...['0', '1', '2', '3', '4', '5', '6'].map(index => `/projects/123/upload-parts/token2/chunk ${index}`)
+        ]);
+        expect(completed).toEqual(['1', '2'].map(i => `/projects/123/upload-parts/token${i}/complete`));
+        const loaded = progress.mock.calls.map(([bytes]) => bytes);
+        expect(loaded).toEqual([...loaded].sort((a, b) => a - b));
+    });
+
+    it('stops sending and gives the space back when a chunk is refused', async () => {
+        const {api, chunks, discarded, final, onChunk, parallelChunks} = transport();
+        parallelChunks.current = true;
+        const refusal = Object.assign(new Error('Refused'), {status: 400});
+        onChunk.mockImplementationOnce(() => Promise.reject(refusal));
+        const form = new FormData();
+        form.append('project', archive(chunkBytes * 12));
+        await expect(uploadProjectForm(api, '123', form)).rejects.toBe(refusal);
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(chunks.length).toBeLessThan(12);
+        expect(final).not.toHaveBeenCalled();
+        expect(discarded).toEqual(['/projects/123/upload-parts/token1/discard']);
+    });
+
+    it('starts each archive only when its first chunk is ready to go', async () => {
+        const {api, starts, chunks, onStart} = transport();
+        const sentBefore: number[] = [];
+        onStart.mockImplementation(() => {
+            sentBefore.push(chunks.length);
+        });
+        const form = new FormData();
+        form.append('project', archive(chunkBytes * 11));
+        form.append('workspace', archive(chunkBytes * 2));
+        await expect(uploadProjectForm(api, '123', form)).resolves.toEqual({ok: true});
+        expect(starts).toHaveLength(2);
+        expect(sentBefore).toEqual([0, 11]);
+    });
+
+    it('sends one chunk at a time on a slow connection', async () => {
+        jest.useFakeTimers();
+        const {api, chunks, onChunk, parallelChunks} = transport();
+        parallelChunks.current = true;
+        onChunk.mockImplementation(() => new Promise(resolve => {
+            setTimeout(resolve, 30_000);
+        }));
+        const form = new FormData();
+        form.append('project', archive(chunkBytes * 12));
+        const saved = uploadProjectForm(api, '123', form);
+        await jest.advanceTimersByTimeAsync(75_000);
+        expect(chunks).toHaveLength(3);
+        await jest.advanceTimersByTimeAsync(300_000);
+        await expect(saved).resolves.toEqual({ok: true});
+    });
+
+    it('does not take a quick small archive for a fast connection', async () => {
+        jest.useFakeTimers();
+        const {api, chunks, onChunk, parallelChunks} = transport();
+        parallelChunks.current = true;
+        onChunk.mockImplementation(path => new Promise(resolve => {
+            setTimeout(resolve, path.includes('/token1/') ? 10_000 : 100_000);
+        }));
+        const form = new FormData();
+        form.append('project', archive(800_000));
+        form.append('workspace', archive(chunkBytes * 12));
+        const saved = uploadProjectForm(api, '123', form);
+        await jest.advanceTimersByTimeAsync(60_000);
+        expect(chunks).toHaveLength(2);
+        await jest.advanceTimersByTimeAsync(1_200_000);
+        await expect(saved).resolves.toEqual({ok: true});
+    });
+
+    it('cancels the other chunks and reports no more progress after a failure', async () => {
+        const {api, onChunk, parallelChunks} = transport();
+        parallelChunks.current = true;
+        const refusal = Object.assign(new Error('Refused'), {status: 400});
+        const others: {progress?: UploadProgress; signal?: AbortSignal}[] = [];
+        onChunk.mockImplementationOnce(() => undefined);
+        onChunk.mockImplementationOnce(async () => {
+            await new Promise(resolve => setTimeout(resolve, 5));
+            throw refusal;
+        });
+        onChunk.mockImplementation((_path, progress, signal) => {
+            others.push({progress, signal});
+            return new Promise(() => undefined);
+        });
+        const form = new FormData();
+        form.append('project', archive(chunkBytes * 12));
+        const progress = jest.fn<UploadProgress>();
+        await expect(uploadProjectForm(api, '123', form, progress)).rejects.toBe(refusal);
+        const reported = progress.mock.calls.length;
+        others.forEach(other => other.progress?.(10, 10));
+        expect(others.map(({signal}) => signal?.aborted)).toEqual([true, true, true]);
+        expect(progress).toHaveBeenCalledTimes(reported);
     });
 
     it('keeps inline uploads working when the server has no project staging', async () => {

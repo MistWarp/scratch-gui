@@ -4,11 +4,14 @@ import {connect} from 'react-redux';
 import PropTypes from 'prop-types';
 import {getIsShowingProject} from '../../reducers/project-state';
 import {openSimpleDialog} from '../../reducers/modals';
-import PackagerWindow from '../../containers/packager.jsx';
 import windowManager from '../../addons/window-system/window-manager';
 import {lockedGuest, refreshProject} from '../locked-editor.js';
 import log from '../utils/log.js';
 import {isStudentSession} from '../rotur/student-flag.js';
+import IsolatedPanel from '../../components/gui/isolated-panel.jsx';
+import {laterComponent} from '../lazy-with-retry.js';
+
+const PackagerWindow = laterComponent(() => import('../../containers/packager.jsx'));
 
 const PackagerIntegrationHOC = WrappedComponent => {
     class PackagerIntegrationComponent extends React.Component {
@@ -38,14 +41,19 @@ const PackagerIntegrationHOC = WrappedComponent => {
                     vm={vm}
                     onClickPackager={isStudentSession() ? null : this.handleClickPackager}
                 />
-                {this.state.open && !isStudentSession() && <PackagerWindow
-                    key={this.props.projectId || 'local'}
-                    vm={vm}
-                    projectTitle={reduxProjectTitle}
-                    locale={locale}
-                    confirm={confirm}
+                {this.state.open && !isStudentSession() && <IsolatedPanel
+                    name="Packager"
                     onClose={() => this.setState({open: false})}
-                />}
+                >
+                    <PackagerWindow
+                        key={this.props.projectId || 'local'}
+                        vm={vm}
+                        projectTitle={reduxProjectTitle}
+                        locale={locale}
+                        confirm={confirm}
+                        onClose={() => this.setState({open: false})}
+                    />
+                </IsolatedPanel>}
             </React.Fragment>);
         }
     }

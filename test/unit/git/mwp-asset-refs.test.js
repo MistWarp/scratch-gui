@@ -21,6 +21,7 @@ jest.mock('../../../src/lib/rotur/identity.js', () => ({
 const crypto = require('crypto');
 const {getFs, deleteRepo} = require('../../../src/lib/git/browser-git.js');
 const {createMwp} = require('../../../src/lib/git/mwp.js');
+const {addStoredAssets} = require('../../../src/lib/git/stored-assets.js');
 const {worktreeAssetPaths} = require('../../../src/lib/git/fractch-tree.js');
 
 const bytes = blob => new Promise((resolve, reject) => {
@@ -102,4 +103,75 @@ test('delta saves reference stored assets instead of uploading them', async () =
     const full = await save(false);
     expect(await full.zip.file('Stage/assets/backdrop1.svg').async('text')).toBe(svg);
     expect(full.manifest.worktreeAssets).toBeUndefined();
+});
+
+describe('a history without the files the server has', () => {
+    const picture = `<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1">${'<g/>'.repeat(200)}</svg>`;
+    const name = `${crypto.createHash('md5').update(picture)
+        .digest('hex')}.svg`;
+    const objectName = content => {
+        const oid = crypto.createHash('sha1').update(`blob ${content.length}\0${content}`)
+            .digest('hex');
+        return {oid, path: `.git/objects/${oid.slice(0, 2)}/${oid.slice(2)}`};
+    };
+    const files = score => ({
+        ...projectFiles(score, [
+            {isStage: true, name: 'Stage', blocks: {}, costumes: [costume('backdrop1'), costume('big', name)], sounds: []}
+        ]),
+        [name]: picture
+    });
+    const contents = async blob => {
+        const zip = await JSZip.loadAsync(await bytes(blob));
+        const names = Object.keys(zip.files).filter(path => !zip.files[path].dir);
+        return Object.fromEntries(await Promise.all(names.map(async path =>
+            [path, Buffer.from(await zip.file(path).async('uint8array')).toString('base64')])));
+    };
+    const save = async options => {
+        const {getMistWarpAuthor} = require('../../../src/lib/rotur/identity.js');
+        getMistWarpAuthor.mockResolvedValue({name: 'sam', email: 'sam@example.com'});
+        const {blob, manifest, leftOut} = await createMwp({
+            cloud: true, message: 'Save', leaveOutStoredAssets: true, ...options
+        });
+        return {blob, manifest, leftOut, files: await contents(blob)};
+    };
+    const listed = result => JSON.parse(Buffer.from(result.files['.git/mistwarp-assets.json'], 'base64').toString());
+
+    test('names large files instead of sending them, and can add them back', async () => {
+        const sent = await save({sb3Files: files(0), commitChanges: true});
+        const {oid, path} = objectName(picture);
+        expect(sent.files[path]).toBeUndefined();
+        expect(sent.files[objectName(svg).path]).toBeDefined();
+        expect(listed(sent)).toEqual({
+            version: 1, files: [{asset: name, oid, size: picture.length, object: true, paths: []}]
+        });
+        const full = await contents(await addStoredAssets(await bytes(sent.blob), files(0), sent.leftOut));
+        expect(require('zlib').inflateSync(Buffer.from(full[path], 'base64'))
+            .toString()).toBe(`blob ${picture.length}\0${picture}`);
+        expect(full['.git/mistwarp-assets.json']).toBeUndefined();
+        const kept = {...sent.files, [path]: full[path]};
+        delete kept['.git/mistwarp-assets.json'];
+        expect(full).toEqual(kept);
+    });
+
+    test('names uncommitted copies too', async () => {
+        const sent = await save({sb3Files: files(0), commitChanges: false});
+        expect(sent.files['Stage/assets/big.svg']).toBeUndefined();
+        expect(sent.files['Stage/assets/backdrop1.svg']).toBeUndefined();
+        expect(sent.files['mistwarp.json'] || Object.keys(sent.files).some(path => path.endsWith('.fractch'))).toBeTruthy();
+        expect(listed(sent).files.map(({asset, object, paths}) => ({asset, object, paths}))).toEqual([
+            {asset: md5ext, object: false, paths: ['Stage/assets/backdrop1.svg']},
+            {asset: name, object: true, paths: ['Stage/assets/big.svg']}
+        ]);
+    });
+
+    test('adds no list when nothing is left out', async () => {
+        const first = await save({sb3Files: files(0), commitChanges: true});
+        const second = await save({
+            sb3Files: files(1), commitChanges: true, remoteHead: first.manifest.head, savedHeads: [first.manifest.head]
+        });
+        expect(second.leftOut.size).toBe(0);
+        expect(second.files['.git/mistwarp-assets.json']).toBeUndefined();
+        expect((await save({sb3Files: files(2), commitChanges: true, leaveOutStoredAssets: false}))
+            .files[objectName(picture).path]).toBeDefined();
+    });
 });

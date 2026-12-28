@@ -1,5 +1,6 @@
 import storage from '../persistence/storage';
 import {inlineSvgFonts} from '@turbowarp/scratch-svg-renderer';
+import {canShowText} from '../project-fonts.js';
 
 // Contains 'font-family', but doesn't only contain 'font-family="none"'
 const HAS_FONT_REGEXP = 'font-family(?!="none")';
@@ -23,6 +24,7 @@ const getCostumeUrl = (function () {
             if (svgString.match(HAS_FONT_REGEXP)) {
                 const svgText = inlineSvgFonts(svgString);
                 url = `data:image/svg+xml;utf8,${encodeURIComponent(svgText)}`;
+                if (!canShowText()) return url;
             } else {
                 url = asset.encodeDataURI();
             }

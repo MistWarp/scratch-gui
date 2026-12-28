@@ -33,7 +33,7 @@ export interface ClientOptions {
 export interface PlatformClient {
     request<T = unknown>(path: string, options?: RequestOptions): Promise<T>;
     requestRaw(path: string, options?: RequestOptions): Promise<Response>;
-    upload<T = unknown>(path: string, form: FormData, onProgress?: UploadProgress): Promise<T>;
+    upload<T = unknown>(path: string, form: FormData, onProgress?: UploadProgress, signal?: AbortSignal): Promise<T>;
     logout(): Promise<void>;
 }
 
@@ -141,7 +141,10 @@ export const createClient = (
         return cacheable ? cache.track(cacheKey, run()) : run();
     };
 
-    const sendUpload = (path: string, form: FormData, onProgress: UploadProgress | undefined, token: string | null) =>
+    const sendUpload = (
+        path: string, form: FormData, onProgress: UploadProgress | undefined, token: string | null,
+        signal: AbortSignal | undefined
+    ) =>
         new Promise<unknown>((resolve, reject) => {
             const xhr = new XMLHttpRequest();
             let timeoutId: ReturnType<typeof setTimeout> | null = null;
@@ -199,14 +202,25 @@ export const createClient = (
                     data
                 }));
             };
+            const cancel = (): void => {
+                finishReject(new Error('Upload cancelled'));
+                xhr.abort();
+            };
+            if (signal?.aborted) {
+                cancel();
+                return;
+            }
+            signal?.addEventListener('abort', cancel, {once: true});
             scheduleTimeout(UPLOAD_STALL_TIMEOUT, false);
             xhr.send(form);
         });
 
-    const upload = <T>(path: string, form: FormData, onProgress?: UploadProgress): Promise<T> =>
-        Promise.resolve(withToken(token => sendUpload(path, form, onProgress, token)))
+    const upload = <T>(
+        path: string, form: FormData, onProgress?: UploadProgress, signal?: AbortSignal
+    ): Promise<T> =>
+        Promise.resolve(withToken(token => sendUpload(path, form, onProgress, token, signal)))
             .catch((error: unknown) => {
-                notifyError(error, 'POST', path);
+                if (!signal?.aborted) notifyError(error, 'POST', path);
                 throw error;
             }) as Promise<T>;
 
