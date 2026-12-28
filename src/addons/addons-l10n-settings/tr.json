@@ -12,8 +12,6 @@
   "middle-click-popup/@settings-name-popup_max_height": "Açılır Pencerenin Azami Yüksekliği",
   "middle-click-popup/@settings-name-popup_scale": "Açılır Penceredeki Blok Boyutu",
   "middle-click-popup/@settings-name-popup_width": "Açılır Pencerenin Genişliği",
-  "reorder-custom-inputs/@description": "\"Bir Blok Oluştur\" ekranında özel blok değişkenlerinin yeniden düzenlenmesine olanak sağlar.",
-  "reorder-custom-inputs/@name": "Yeniden düzenlenebilir özel blok girişleri",
   "editor-searchable-dropdowns/@description": "Blok açılır menülerinde seçenekleri aratmanıza olanak tanır.",
   "editor-searchable-dropdowns/@name": "Açılır blok aratma",
   "data-category-tweaks-v2/@description": "Verideki (\"Değişkenler\") blok kategorisi için ince ayarlar sağlar.",

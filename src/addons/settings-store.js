@@ -14,6 +14,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import {getInsertAfter, setInsertAfter} from '../modules/input-order';
 import addons from './generated/addon-manifests';
 import upstreamMeta from './generated/upstream-meta.json';
 import EventTargetShim from './event-target';
@@ -441,10 +442,17 @@ class SettingsStore extends EventTargetShim {
                 settings
             };
         }
+        result.addons['reorder-custom-inputs'] = {
+            enabled: true,
+            settings: {InsertInputsAfter: getInsertAfter()}
+        };
         return result;
     }
 
     import (data) {
+        const legacy = data.addons['reorder-custom-inputs'];
+        const insertion = legacy?.settings?.InsertInputsAfter;
+        if (typeof insertion === 'boolean') setInsertAfter(legacy.enabled !== false && insertion);
         for (const [addonId, value] of Object.entries(data.addons)) {
             if (!Object.prototype.hasOwnProperty.call(addons, addonId)) {
                 continue;
