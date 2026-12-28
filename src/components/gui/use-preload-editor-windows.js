@@ -1,6 +1,7 @@
 import {useEffect} from 'react';
 
 import {afterOpening, markOpened} from '../../lib/after-opening.js';
+import ListMonitorRows from '../monitor/list-monitor-rows.js';
 import {preloadLazyGuiComponents} from './gui-components';
 
 const usePreloadEditorWindows = ({isOpen, isPlayerOnly}) => {
@@ -8,10 +9,11 @@ const usePreloadEditorWindows = ({isOpen, isPlayerOnly}) => {
         if (isOpen) markOpened();
     }, [isOpen]);
     useEffect(() => {
-        if (isPlayerOnly) return;
         let isMounted = true;
         afterOpening().then(() => {
-            if (isMounted) preloadLazyGuiComponents();
+            if (!isMounted) return;
+            if (isPlayerOnly) ListMonitorRows.preload();
+            else preloadLazyGuiComponents();
         });
         return () => {
             isMounted = false;

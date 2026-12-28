@@ -348,11 +348,13 @@ class TWSecurityManagerComponent extends React.Component {
         };
     }
 
-    canCreateUnsandboxedExtension () {
-        if (isLockedPage()) return Promise.resolve(true);
-        if (unsandboxedCreationsAllowed <= 0) return Promise.resolve(false);
-        unsandboxedCreationsAllowed--;
-        return Promise.resolve(true);
+    async canCreateUnsandboxedExtension () {
+        if (!isLockedPage()) {
+            if (unsandboxedCreationsAllowed <= 0) return false;
+            unsandboxedCreationsAllowed--;
+        }
+        await prepareExtensionLibraries();
+        return true;
     }
 
     /**
@@ -362,14 +364,19 @@ class TWSecurityManagerComponent extends React.Component {
      */
     async canRunUnsandboxedFromFile (fileName, source) {
         if (typeof source !== 'string') return false;
-        if (isLockedPage()) return true;
+        if (isLockedPage()) {
+            await prepareExtensionLibraries();
+            return true;
+        }
         if (canLockEditor()) return false;
         const {showModal} = await this.acquireModalLock();
         const allowed = await showModal(SecurityModals.UnsandboxedFromFile, {
             fileName: String(fileName || 'extension.js'),
             source
         });
-        return allowed === true;
+        if (allowed !== true) return false;
+        await prepareExtensionLibraries();
+        return true;
     }
 
     handleAllowed () {

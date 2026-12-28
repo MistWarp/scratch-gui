@@ -36,12 +36,9 @@ import {
     MAX_HEAD_BYTES, branchOfHead, createRepoBackup, deleteRepo, ensureDir, ensureParentDir, exists, getFs,
     listFilesRecursive, pathJoin, removeRecursive, repoExists
 } from './workspace.js';
-import {REPO_DIR, getDefaultAuthor, setDefaultAuthor} from './repo.js';
+import {GIT_EMBED_DIR, REPO_DIR, getDefaultAuthor, setDefaultAuthor} from './repo.js';
 
 const SNAPSHOT_FILE = 'project.sb3';
-// Folder used to carry the whole git repo (fractch working tree + .git) inside a
-// saved .sb3 zip, alongside the normal top-level project.json/assets.
-const GIT_EMBED_DIR = '.mistwarp-git';
 const MAX_EMBEDDED_BYTES = 1024 * 1024 * 1024;
 
 const projectStatusMatrix = (fs, dir, files) => {

@@ -25,8 +25,12 @@ const stringProperty = (node, name) => {
     return property ? literalString(property.value) : null;
 };
 
-export const readEditorDefaultMessages = directory => {
+export const readEditorDefaultMessages = (directory, conflicts = new Set()) => {
     const messages = {};
+    const add = (id, text) => {
+        if (Object.hasOwn(messages, id) && messages[id] !== text) conflicts.add(id);
+        messages[id] = text;
+    };
     const visit = sourceDirectory => {
         for (const entry of fs.readdirSync(sourceDirectory, {withFileTypes: true})) {
             const filename = path.join(sourceDirectory, entry.name);
@@ -53,7 +57,7 @@ export const readEditorDefaultMessages = directory => {
                 ObjectExpression ({node}) {
                     const id = stringProperty(node, 'id');
                     const fallback = stringProperty(node, 'defaultMessage');
-                    if (id && fallback) messages[id] = fallback;
+                    if (id && fallback) add(id, fallback);
                 },
                 JSXOpeningElement ({node}) {
                     if (!['FormattedMessage', 'FormattedHTMLMessage'].includes(node.name.name)) return;
@@ -61,7 +65,7 @@ export const readEditorDefaultMessages = directory => {
                     const id = attribute('id');
                     const fallback = attribute('defaultMessage');
                     if (id?.type === 'StringLiteral' && fallback?.type === 'StringLiteral') {
-                        messages[id.value] = fallback.value;
+                        add(id.value, fallback.value);
                     }
                 }
             });

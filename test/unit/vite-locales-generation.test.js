@@ -19,17 +19,19 @@ test('locale generation extracts MistWarp defaults and addon translations', () =
         import fs from 'node:fs';
         import {readEditorDefaultMessages, writeEditorLocales} from './scripts/vite-locales.mjs';
         const root = process.cwd();
-        const defaults = readEditorDefaultMessages(root);
+        const conflicts = new Set();
+        const defaults = readEditorDefaultMessages(root, conflicts);
         writeEditorLocales(root);
         const generated = name => JSON.parse(fs.readFileSync(
             root + '/src/generated/editor-locales/' + name + '.json'
         )).messages;
         const index = fs.readFileSync(root + '/src/generated/editor-locales/index.js', 'utf8');
-        console.log(JSON.stringify({defaults, en: generated('en'), inCode: JSON.parse(fs.readFileSync(
+        console.log(JSON.stringify({conflicts: [...conflicts], defaults, en: generated('en'), inCode: JSON.parse(fs.readFileSync(
             root + '/src/generated/editor-locales/en-in-code.json'
         )), fr: generated('fr'), index}));
     `], {cwd: path.resolve(__dirname, '../..'), encoding: 'utf8'});
-    const {defaults, en, inCode, fr, index} = JSON.parse(output);
+    const {conflicts, defaults, en, inCode, fr, index} = JSON.parse(output);
+    expect(conflicts).toEqual([]);
     expect(defaults['gui.menuBar.tools']).toBe('Project');
     expect(defaults['gui.gui.findBlocks']).toBe('Find Blocks');
     expect(inCode['gui.menuBar.tools']).toBe('Project');

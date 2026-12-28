@@ -99,11 +99,13 @@ const startFractchLiveReload = (vm, {dispatch, intl}) => {
         return null;
     }
 
-    const syncing = loadSync().then(({createSync, parseProjectBuffer}) => ({
-        live: createSync(vm, {dispatch, intl}),
-        parseProjectBuffer
-    }));
-    syncing.catch(() => null);
+    let sync = null;
+    const prepareSync = async () => {
+        const {createSync, parseProjectBuffer} = await loadSync();
+        sync = sync || {live: createSync(vm, {dispatch, intl}), parseProjectBuffer};
+        return sync;
+    };
+    loadSync().catch(() => null);
 
     const synced = {project: null, outside: null, waiting: null};
     let isSameProject = true;
@@ -147,12 +149,12 @@ const startFractchLiveReload = (vm, {dispatch, intl}) => {
     });
 
     enqueue(async () => {
-        const {live, parseProjectBuffer} = await syncing;
         await waitForProject(vm);
         stopWatchingLoads = vm.addLoadProjectInterceptor((input, loadOptions, next) => {
             if (!loadOptions?.mwSameProject) isSameProject = false;
             return next();
         });
+        const {live, parseProjectBuffer} = await prepareSync();
         const project = await parseProjectBuffer(await fetchSb3(projectUrl));
         await live.prime(project);
         markSynced(project, true);
@@ -169,7 +171,7 @@ const startFractchLiveReload = (vm, {dispatch, intl}) => {
         }
         if (data.type !== 'packed') return;
         enqueue(async () => {
-            const {live, parseProjectBuffer} = await syncing;
+            const {live, parseProjectBuffer} = await prepareSync();
             const project = data.manifestUrl ?
                 await fetchChecked(data.manifestUrl, response => response.json()) :
                 await parseProjectBuffer(await fetchSb3(data.projectUrl || projectUrl));
