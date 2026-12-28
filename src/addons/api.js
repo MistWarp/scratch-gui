@@ -674,7 +674,7 @@ let lastRead = Promise.resolve();
 
 const readInOrder = id => {
     const reading = addonEntries[id]();
-    const inOrder = lastRead.then(() => reading);
+    const inOrder = Promise.all([reading, lastRead]).then(([module]) => module);
     lastRead = inOrder.catch(() => null);
     return inOrder;
 };
@@ -862,7 +862,16 @@ class AddonRunner {
             await untilInEditor();
         }
 
-        const mod = await readInOrder(this.id);
+        let mod = null;
+        try {
+            mod = await readInOrder(this.id);
+        } catch (error) {
+            console.warn(`Could not load addon ${this.id}`, error);
+        }
+        if (!mod || !SettingsStore.getAddonEnabled(this.id)) {
+            AddonRunner.instances = AddonRunner.instances.filter(runner => runner !== this);
+            return;
+        }
         this.resources = mod.resources;
 
         if (!this.manifest.noTranslations) {
