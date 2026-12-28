@@ -109,6 +109,7 @@ const ProjectStage = ({
                     </span>
                 ) : null}
                 <ThumbnailPicker
+                    tier={user?.subscription}
                     ownProject={project.owner?.toLowerCase() === user?.username?.toLowerCase() && Boolean(user?.username)}
                     key={project.id}
                     inputRef={thumbInput}

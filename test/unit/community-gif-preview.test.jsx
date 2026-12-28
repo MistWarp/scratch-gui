@@ -26,12 +26,20 @@ test.each(['Free', 'Plus'])('GIF preview for %s owners', tier => {
     />);
     try {
         wrapper.find('input').simulate('change', {target: {files: [gif]}});
+        const frame = () => wrapper.find('button').filterWhere(button => button.text() === 'Use first frame');
+        expect(frame().prop('disabled')).toBe(true);
         act(() => image.onload());
         wrapper.update();
         expect(wrapper.find('a[href*="gifThumbnails"]')).toHaveLength(tier === 'Free' ? 1 : 0);
+        if (tier === 'Free') {
+            wrapper.setProps({tier: 'Plus'});
+            expect(wrapper.find('a[href*="gifThumbnails"]')).toHaveLength(0);
+            expect(wrapper.text()).toContain('Use GIF');
+            wrapper.setProps({tier});
+        }
         expect(onPick).not.toHaveBeenCalled();
         wrapper.find('button').filterWhere(button => button.text() ===
-            (tier === 'Free' ? 'Use first frame' : 'Use thumbnail'))
+            (tier === 'Free' ? 'Use first frame' : 'Use GIF'))
             .simulate('click');
         expect(onPick.mock.calls[0][0]).toBe(tier === 'Free' ? poster : gif);
     } finally {

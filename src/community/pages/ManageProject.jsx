@@ -58,7 +58,7 @@ const useLeaveWarning = dirty => {
     }, [dirty]);
 };
 
-const ManagedProject = ({id, viewerName, perks}) => {
+const ManagedProject = ({id, viewerName, perks, tier}) => {
     const {text: communityText} = useCommunityText();
     const [searchParams, setSearchParams] = useSearchParams();
     const requestedSection = searchParams.get('section');
@@ -240,6 +240,7 @@ const ManagedProject = ({id, viewerName, perks}) => {
                 {section === 'page' ? (
                     <DetailsTab
                         viewerName={viewerName}
+                        tier={tier}
                         {...fields}
                         perks={perks}
                         onThumbnail={uploadThumbnail}
@@ -282,7 +283,7 @@ const ManageProject = () => {
     const {user, loading, login} = useUser();
     const perks = usePerks(user);
     const viewerName = (user && user.username) || '';
-    let content = <ManagedProject key={`${id}:${viewerName}`} id={id} perks={perks} viewerName={viewerName} />;
+    let content = <ManagedProject key={`${id}:${viewerName}`} id={id} perks={perks} tier={user?.subscription} viewerName={viewerName} />;
     if (loading) content = <StatusMessage />;
     else if (!user) {
         content = <SignInPrompt onSignIn={login}>{communityText('Sign in to manage your projects.')}</SignInPrompt>;
