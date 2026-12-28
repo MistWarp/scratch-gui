@@ -1,6 +1,5 @@
 /* eslint-disable react/jsx-no-bind */
 import PropTypes from 'prop-types';
-import {ShortcutHint} from '../shortcut-manager/key-icon.jsx';
 import React, {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import ReactDOM from 'react-dom';
 
@@ -91,9 +90,7 @@ const ContextMenu = ({items, onClose, x, y}) => {
                         {Icon ? <Icon size={14} /> : null}
                         {Icon || item.image ? null : <span className={styles.contextMenuIconSpace} />}
                         <span className={styles.contextMenuLabel}>{item.label}</span>
-                        {item.hint ? (
-                            <span className={styles.contextMenuHint}><ShortcutHint shortcut={item.hint} /></span>
-                        ) : null}
+                        {item.hint ? <span className={styles.contextMenuHint}>{item.hint}</span> : null}
                     </button>
                 );
             })}
@@ -105,7 +102,7 @@ const ContextMenu = ({items, onClose, x, y}) => {
 ContextMenu.propTypes = {
     items: PropTypes.arrayOf(PropTypes.shape({
         disabled: PropTypes.bool,
-        hint: PropTypes.string,
+        hint: PropTypes.node,
         icon: PropTypes.elementType,
         image: PropTypes.string,
         label: PropTypes.string,

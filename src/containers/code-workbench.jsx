@@ -1554,7 +1554,10 @@ class CodeWorkbench extends React.Component {
     }
     handleTabContextMenu (groupId, key, event) {
         const {intl} = this.props;
-        const shortcutHint = id => formatShortcutDisplay(getShortcutKey(id, this.props.customShortcuts)) || null;
+        const shortcutHint = id => {
+            const shortcut = formatShortcutDisplay(getShortcutKey(id, this.props.customShortcuts));
+            return shortcut ? <ShortcutHint shortcut={shortcut} /> : null;
+        };
         const {layout} = this.state;
         const locked = key === SCENE_KEY ? !canPlace(layout, groupId, key, groupId) :
             layout.groups.length >= MAX_GROUPS;

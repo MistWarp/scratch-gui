@@ -146,7 +146,8 @@ const KeyCombo = ({keyCombo}) => {
                         [styles.modifier]: part.modifier
                     })}
                 >
-                    {isMac || part.label.startsWith('Arrow') ? <KeyIcon name={part.label} /> : part.label}
+                    {(isMac && part.label !== 'Space') || part.label.startsWith('Arrow') ?
+                        <KeyIcon name={part.label} /> : part.label}
                 </kbd>
             ))}
         </span>
