@@ -167,7 +167,12 @@ describe('store moderation', () => {
         });
         await settle(wrapper);
         expect(api.admin.editStoreExtension).toHaveBeenCalledWith('clock', {
-            description: 'Read the time.', homepage: '', tags: ['time'], currentOwner: 'ada', reason: 'Fix wording'
+            description: 'Read the time.',
+            homepage: '',
+            tags: ['time'],
+            currentOwner: 'ada',
+            reason: 'Fix wording',
+            expected: {description: CLOCK.description, homepage: '', tags: ['time'], version: '1.0'}
         });
         expect(document.querySelector('[role="dialog"]').textContent).toContain('Access denied');
         expect(api.updateExtension).not.toHaveBeenCalled();

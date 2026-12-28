@@ -414,7 +414,7 @@
     "src/community/components/classroom/ClassStudents.jsx:78",
     "src/community/components/classroom/ClassStudents.jsx:122",
     "src/community/components/classroom/PresentControls.jsx:72",
-    "src/community/components/extensions/ExtensionDetailsModal.jsx:54",
+    "src/community/components/extensions/ExtensionDetailsModal.jsx:60",
     "src/community/components/extensions/ExtensionReviews.jsx:46",
     "src/community/components/ui/ConfirmModal.jsx:22",
     "src/community/pages/Classroom.jsx:93",
@@ -444,7 +444,7 @@
     "src/community/components/ProjectInfoPanel.jsx:365",
     "src/community/components/classroom/AssignmentModal.jsx:129",
     "src/community/components/classroom/ClassSettings.jsx:206",
-    "src/community/components/extensions/ExtensionDetailsModal.jsx:58",
+    "src/community/components/extensions/ExtensionDetailsModal.jsx:64",
     "src/community/pages/Challenge.jsx:466",
     "src/community/pages/Classroom.jsx:228",
     "src/community/pages/ClassroomAssignment.jsx:63",
@@ -1001,7 +1001,7 @@
     "src/community/components/ProjectInfoPanel.jsx:367",
     "src/community/components/SocialPost.jsx:582",
     "src/community/components/classroom/ClassSettings.jsx:208",
-    "src/community/components/extensions/ExtensionDetailsModal.jsx:62",
+    "src/community/components/extensions/ExtensionDetailsModal.jsx:68",
     "src/community/components/extensions/ExtensionReviews.jsx:49",
     "src/community/pages/Challenge.jsx:465",
     "src/community/pages/ClassroomAssignment.jsx:65",
@@ -5474,10 +5474,10 @@
     "src/community/pages/Extension.jsx:126"
   ],
   "Edit {name}": [
-    "src/community/components/extensions/ExtensionDetailsModal.jsx:50"
+    "src/community/components/extensions/ExtensionDetailsModal.jsx:56"
   ],
   "Description": [
-    "src/community/components/extensions/ExtensionDetailsModal.jsx:68",
+    "src/community/components/extensions/ExtensionDetailsModal.jsx:74",
     "src/community/components/extensions/ExtensionForm.jsx:170",
     "src/community/pages/ManageSpace.jsx:648",
     "src/community/pages/ManageSpace.jsx:728",
@@ -5487,25 +5487,25 @@
     "src/community/pages/manage/DetailsTab.jsx:94"
   ],
   "Tags (optional)": [
-    "src/community/components/extensions/ExtensionDetailsModal.jsx:72",
+    "src/community/components/extensions/ExtensionDetailsModal.jsx:78",
     "src/community/components/extensions/ExtensionForm.jsx:192"
   ],
   "sound, tools": [
-    "src/community/components/extensions/ExtensionDetailsModal.jsx:73",
+    "src/community/components/extensions/ExtensionDetailsModal.jsx:79",
     "src/community/components/extensions/ExtensionForm.jsx:193"
   ],
   "Link to the source (optional)": [
-    "src/community/components/extensions/ExtensionDetailsModal.jsx:76",
+    "src/community/components/extensions/ExtensionDetailsModal.jsx:82",
     "src/community/components/extensions/ExtensionForm.jsx:196"
   ],
   "Reason for the edit": [
-    "src/community/components/extensions/ExtensionDetailsModal.jsx:81"
+    "src/community/components/extensions/ExtensionDetailsModal.jsx:87"
   ],
-  "Your account, reason and changes will be recorded in the moderation log.": [
-    "src/community/components/extensions/ExtensionDetailsModal.jsx:83"
+  "Your account, reason and changes will be recorded.": [
+    "src/community/components/extensions/ExtensionDetailsModal.jsx:89"
   ],
   "The name and the code change when you publish a new version.": [
-    "src/community/components/extensions/ExtensionDetailsModal.jsx:85"
+    "src/community/components/extensions/ExtensionDetailsModal.jsx:91"
   ],
   "The file is larger than 1 MB.": [
     "src/community/components/extensions/ExtensionForm.jsx:66",

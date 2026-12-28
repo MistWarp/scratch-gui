@@ -18,6 +18,12 @@ const ExtensionDetailsModal = ({extension, moderating, onClose, onSaved}) => {
         homepage: extension.homepage,
         tags: extension.tags.join(', ')
     });
+    const [expected] = useState(() => ({
+        description: extension.description,
+        homepage: extension.homepage,
+        tags: extension.tags,
+        version: extension.version
+    }));
     const [reason, setReason] = useState('');
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
@@ -35,7 +41,7 @@ const ExtensionDetailsModal = ({extension, moderating, onClose, onSaved}) => {
         try {
             const details = {...fields, tags: splitTags(fields.tags)};
             const answer = moderating ?
-                await api.admin.editStoreExtension(extension.id, {...details, currentOwner: extension.author, reason: reason.trim()}) :
+                await api.admin.editStoreExtension(extension.id, {...details, expected, currentOwner: extension.author, reason: reason.trim()}) :
                 await api.updateExtension(extension.id, details);
             onSaved(answer.extension);
         } catch (saveError) {
@@ -80,7 +86,7 @@ const ExtensionDetailsModal = ({extension, moderating, onClose, onSaved}) => {
                     <label>
                         {communityText('Reason for the edit')}
                         <textarea maxLength="500" required value={reason} onChange={event => setReason(event.target.value)} />
-                        <small>{communityText('Your account, reason and changes will be recorded in the moderation log.')}</small>
+                        <small>{communityText('Your account, reason and changes will be recorded.')}</small>
                     </label>
                 ) : <small>{communityText('The name and the code change when you publish a new version.')}</small>}
                 {error ? <Notice variant="error">{error}</Notice> : null}
@@ -96,7 +102,8 @@ ExtensionDetailsModal.propTypes = {
         homepage: PropTypes.string,
         id: PropTypes.string,
         name: PropTypes.string,
-        tags: PropTypes.arrayOf(PropTypes.string)
+        tags: PropTypes.arrayOf(PropTypes.string),
+        version: PropTypes.string
     }).isRequired,
     moderating: PropTypes.bool,
     onClose: PropTypes.func.isRequired,
