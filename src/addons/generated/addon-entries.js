@@ -39,7 +39,6 @@ import * as bundledModule37 from "../addons/paint-by-default/_runtime_entry.js";
 import * as bundledModule38 from "../addons/block-cherry-picking/_runtime_entry.js";
 import * as bundledModule39 from "../addons/hide-new-variables/_runtime_entry.js";
 import * as bundledModule40 from "../addons/editor-extra-keys/_runtime_entry.js";
-import * as bundledModule41 from "../addons/no-script-bumping/_runtime_entry.js";
 import * as bundledModule42 from "../addons/disable-stage-drag-select/_runtime_entry.js";
 import * as bundledModule44 from "../addons/move-to-top-layer/_runtime_entry.js";
 import * as bundledModule45 from "../addons/disable-paste-offset/_runtime_entry.js";
@@ -100,7 +99,6 @@ export default {
   "block-cherry-picking": () => Promise.resolve(bundledModule38),
   "hide-new-variables": () => Promise.resolve(bundledModule39),
   "editor-extra-keys": () => Promise.resolve(bundledModule40),
-  "no-script-bumping": () => Promise.resolve(bundledModule41),
   "disable-stage-drag-select": () => Promise.resolve(bundledModule42),
   "move-to-top-layer": () => Promise.resolve(bundledModule44),
   "disable-paste-offset": () => Promise.resolve(bundledModule45),

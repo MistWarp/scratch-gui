@@ -303,8 +303,6 @@
   "hide-delete-button/@settings-name-costumes": "Костюмы и фоны",
   "hide-delete-button/@settings-name-sounds": "Звуки",
   "hide-delete-button/@settings-name-sprites": "Спрайты",
-  "no-script-bumping/@description": "Позволяет скриптам двигаться и изменяться без их перекрытия для перемещения вокруг.",
-  "no-script-bumping/@name": "Не делать автоматически пробел между перекрывающими скриптами",
   "disable-stage-drag-select/@description": "Удаляет возможность перетаскивать спрайты по сцене в редакторе, за исключением тех, которые установлены как перетаскиваемые. Удерживайте Shift при перетаскивании спрайта, чтобы переместить его в обычном режиме.",
   "disable-stage-drag-select/@name": "Неперетаскиваемые спрайты в редакторе",
   "disable-stage-drag-select/@settings-name-drag_while_stopped": "Разрешить перетаскивание спрайтов, когда проект остановлен",

@@ -237,8 +237,6 @@
   "hide-delete-button/@settings-name-costumes": "造型與背景",
   "hide-delete-button/@settings-name-sounds": "音效",
   "hide-delete-button/@settings-name-sprites": "角色",
-  "no-script-bumping/@description": "讓你在移動或修改程式時，不會因為一時的程式重疊導致程式原來的位置被亂改變。",
-  "no-script-bumping/@name": "停止自動分開重疊的程式",
   "disable-stage-drag-select/@description": "移除原來在編輯器上可以任意拖曳舞台上的角色的功能。除非設定該角色為可拖曳，或是你可以按住 Shift 鍵加以拖曳。",
   "disable-stage-drag-select/@name": "編輯器內不可拖曳角色",
   "disable-paste-offset/@description": "在造型編輯器上使用複製貼上功能時，在原位置貼上，不要向右下偏移。",

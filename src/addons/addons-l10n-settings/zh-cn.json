@@ -319,8 +319,6 @@
   "hide-delete-button/@settings-name-costumes": "造型和背景",
   "hide-delete-button/@settings-name-sounds": "声音",
   "hide-delete-button/@settings-name-sprites": "角色",
-  "no-script-bumping/@description": "允许移动和修改脚本，而不会导致重叠的脚本四处移动。",
-  "no-script-bumping/@name": "不要自动设置重叠脚本的空间",
   "disable-stage-drag-select/@description": "禁止在编辑器中在舞台上拖动角色，那些明确设置为可拖动的角色除外。需要按住 Shift 才能在编辑器中正常拖动不可拖动的角色。",
   "disable-stage-drag-select/@name": "编辑器内不可拖拽的角色",
   "disable-stage-drag-select/@settings-name-drag_while_stopped": "在作品停止时允许拖动",

@@ -252,5 +252,7 @@
     "swap-local-global/edit-variable-header": "Изменить переменную",
     "swap-local-global/edit-variable-option": "Переименовать или изменить переменную",
     "swap-local-global/to-global": "Конвертировать в \"Для всех спрайтов\"",
-    "swap-local-global/to-local": "Конвертировать в \"Для всех спрайтов\""
+    "swap-local-global/to-local": "Конвертировать в \"Для всех спрайтов\"",
+    "no-script-bumping/@description": "Позволяет скриптам двигаться и изменяться без их перекрытия для перемещения вокруг.",
+    "no-script-bumping/@name": "Не делать автоматически пробел между перекрывающими скриптами"
 }

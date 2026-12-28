@@ -260,8 +260,6 @@
   "hide-delete-button/@settings-name-costumes": "Kostiumy i tła",
   "hide-delete-button/@settings-name-sounds": "Dźwięki",
   "hide-delete-button/@settings-name-sprites": "Duszki",
-  "no-script-bumping/@description": "Kiedy zasłonisz inny kod, to wtedy on się nie przesunie, tylko zostanie w tej samej pozycji.",
-  "no-script-bumping/@name": "Wyłącz automatyczne przesuwanie nakładających się skryptów",
   "disable-stage-drag-select/@description": "Blokuje możliwość przesuwania duszków na scenie w edytorze projektu, z wyjątkiem tych, które są ustawione na \"przesuwalne\". Przytrzymać Shift, aby normalnie przesuwać duszki.",
   "disable-stage-drag-select/@name": "Blokada przesuwania duszków w edytorze",
   "disable-paste-offset/@description": "Wklej skopiowane kostiumy w jej oryginalnej pozycji, zamiast delikatnie je przesuwać.",

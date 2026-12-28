@@ -252,5 +252,7 @@
     "swap-local-global/edit-variable-header": "Variable bearbeiten",
     "swap-local-global/edit-variable-option": "Variable bearbeiten oder umbenennen",
     "swap-local-global/to-global": "In \"Für alle Figuren\" umwandeln",
-    "swap-local-global/to-local": "In \"Nur für diese Figur\" umwandeln"
+    "swap-local-global/to-local": "In \"Nur für diese Figur\" umwandeln",
+    "no-script-bumping/@description": "Erlaubt es Skripten, herumbewegt und bearbeitet zu werden, ohne dabei das Fortbewegen von überlappenden Skripten zu verursachen.",
+    "no-script-bumping/@name": "Überlappende Skripte nicht automatisch verschieben"
 }

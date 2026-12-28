@@ -275,8 +275,6 @@
   "hide-delete-button/@settings-name-costumes": "Jelmezek és hátterek",
   "hide-delete-button/@settings-name-sounds": "Hangok",
   "hide-delete-button/@settings-name-sprites": "Szereplők",
-  "no-script-bumping/@description": "Megengedi a kódok mozgatását anélkül, hogy odébb mozdulnának az egymást fedő kódoszlopok.",
-  "no-script-bumping/@name": "Ne mozgasd automatikusan a kódokat",
   "disable-stage-drag-select/@description": "Eltávolítja a lehetőséget, hogy áthelyezd a szereplőket a színpadon, kivéve azoknál, amik kifejezetten húzogathatóvá lettek beállítva. Tarsd lenyomva a Shiftet egy szereplő megragadása közben, hogy áthelyezhesd normálisan.",
   "disable-stage-drag-select/@name": "Nem-mozdítható szereplők a szerkesztőben",
   "move-to-top-layer/@name": "Szereplő legelőre küldése",

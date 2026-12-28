@@ -240,5 +240,7 @@
     "swap-local-global/edit-variable-header": "Edytuj Zmienną",
     "swap-local-global/edit-variable-option": "Zmień nazwę lub edytuj zmienną",
     "swap-local-global/to-global": "Zamień na \"Dla wszystkich duszków\"",
-    "swap-local-global/to-local": "Zamień na \"Tylko dla tego duszka\""
+    "swap-local-global/to-local": "Zamień na \"Tylko dla tego duszka\"",
+    "no-script-bumping/@description": "Kiedy zasłonisz inny kod, to wtedy on się nie przesunie, tylko zostanie w tej samej pozycji.",
+    "no-script-bumping/@name": "Wyłącz automatyczne przesuwanie nakładających się skryptów"
 }

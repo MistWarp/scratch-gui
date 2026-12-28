@@ -318,8 +318,6 @@
   "hide-delete-button/@settings-name-costumes": "Kostüme und Hintergründe",
   "hide-delete-button/@settings-name-sounds": "Klänge",
   "hide-delete-button/@settings-name-sprites": "Figuren",
-  "no-script-bumping/@description": "Erlaubt es Skripten, herumbewegt und bearbeitet zu werden, ohne dabei das Fortbewegen von überlappenden Skripten zu verursachen.",
-  "no-script-bumping/@name": "Überlappende Skripte nicht automatisch verschieben",
   "disable-stage-drag-select/@description": "Entfernt die Möglichkeit, Figuren auf der Bühne herumzuziehen, explizit ziehbare Figuren ausgenommen. Halte Shift gedrückt, um Figuren normal zu verschieben.",
   "disable-stage-drag-select/@name": "Nicht ziehbare Figuren im Editor",
   "disable-stage-drag-select/@settings-name-drag_while_stopped": "Ziehen ermöglichen, während das Projekt angehalten ist",

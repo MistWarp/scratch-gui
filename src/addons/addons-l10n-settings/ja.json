@@ -317,8 +317,6 @@
   "hide-delete-button/@settings-name-costumes": "コスチュームと背景",
   "hide-delete-button/@settings-name-sounds": "音",
   "hide-delete-button/@settings-name-sprites": "スプライト",
-  "no-script-bumping/@description": "スクリプトを重ねて配置できるようにする。",
-  "no-script-bumping/@name": "スクリプト重ね配置",
   "disable-stage-drag-select/@description": "ステージではShiftキーを押さないとスプライトをドラッグできないようにする。",
   "disable-stage-drag-select/@name": "ドラッグできないスプライト",
   "disable-stage-drag-select/@settings-name-drag_while_stopped": "プロジェクト停止中にドラッグを許可",

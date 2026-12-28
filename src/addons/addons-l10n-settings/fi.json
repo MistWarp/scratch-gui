@@ -319,8 +319,6 @@
   "hide-delete-button/@settings-name-costumes": "Asusteet ja taustat",
   "hide-delete-button/@settings-name-sounds": "Äänet",
   "hide-delete-button/@settings-name-sprites": "Hahmot",
-  "no-script-bumping/@description": "Mahdollistaa skriptien siirtämisen ja muokkaamisen aiheuttamatta päällekkäisten skriptien liikkumista.",
-  "no-script-bumping/@name": "Älä tee automaattisesti tilaa päällekkäisille skripteille",
   "disable-stage-drag-select/@description": "Poistaa mahdollisuuden raahata hahmoja editorin esiintymislavalla, paitsi niiltä, jotka on nimenomaan asetettu raahattaviksi. Pidä vaihtonäppäintä painettuna samalla, kun raahaat hahmoa, siirtääksesi sitä normaalisti.",
   "disable-stage-drag-select/@name": "Ei-raahattavat hahmot editorissa",
   "disable-stage-drag-select/@settings-name-drag_while_stopped": "Salli raahaus, kun projekti ei ole käynnissä",

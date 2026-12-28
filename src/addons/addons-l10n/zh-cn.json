@@ -261,5 +261,7 @@
     "swap-local-global/edit-variable-header": "编辑变量",
     "swap-local-global/edit-variable-option": "重命名或改变变量类型",
     "swap-local-global/to-global": "转换为“适用于所有角色”",
-    "swap-local-global/to-local": "转换为“仅适用于当前角色”"
+    "swap-local-global/to-local": "转换为“仅适用于当前角色”",
+    "no-script-bumping/@description": "允许移动和修改脚本，而不会导致重叠的脚本四处移动。",
+    "no-script-bumping/@name": "不要自动设置重叠脚本的空间"
 }

@@ -225,5 +225,7 @@
     "swap-local-global/edit-variable-header": "Editar Variável",
     "swap-local-global/edit-variable-option": "Renomear ou editar variável",
     "swap-local-global/to-global": "Converter para \"Para todos os atores\"",
-    "swap-local-global/to-local": "Converter para \"Apenas para este ator\""
+    "swap-local-global/to-local": "Converter para \"Apenas para este ator\"",
+    "no-script-bumping/@description": "Permite que você mova e modifique scripts sem que eles movam ao serem sobrepostos por outro script.",
+    "no-script-bumping/@name": "Não mover scripts sobrepostos automaticamente"
 }

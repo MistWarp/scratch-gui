@@ -1,3 +1,4 @@
+import {installScriptSpacing} from '../modules/retired-addons';
 import {blockMessages} from '../generated/editor-locales/index.js';
 import {getVanillaPalette} from './mw-vanilla-palette';
 import {applyCatBlocksToLoadedBlockly} from './mw-cat-blocks';
@@ -40,6 +41,7 @@ const set = ScratchBlocks => {
         // ignore
     }
 
+    if (_ScratchBlocks.BlockSvg?.prototype.bumpNeighbours_) installScriptSpacing(_ScratchBlocks.BlockSvg.prototype);
     installSteadySvgResize(_ScratchBlocks);
     installBlocklyContextMenuIcons(_ScratchBlocks);
 

@@ -1969,6 +1969,8 @@
   "mw.settingsModal.vanillaPaletteHelp": "Hides blocks that vanilla Scratch cannot run, such as the return block, the switch/case blocks, extra Strings blocks and the whole Assets category. Extendable operators stay visible because they are saved in a vanilla compatible way.",
   "mw.settingsModal.moveToTopBottom": "Move to top or bottom in costume and sound menus",
   "mw.settingsModal.moveToTopBottomHelp": "Right click a costume or sound to move it to the start or end of its list.",
+  "no-script-bumping/@name": "Keep overlapping scripts in place",
+  "no-script-bumping/@description": "Move and edit scripts without pushing overlapping stacks apart.",
   "mw.settingsModal.jumpToDefinition": "Jump to a custom block’s definition",
   "mw.settingsModal.jumpToDefinitionHelp": "Shift+Click or middle-click a custom block to scroll to its define block.",
   "mw.settingsModal.twoColumnCategories": "Show categories in two columns",

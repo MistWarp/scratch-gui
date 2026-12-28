@@ -64,3 +64,24 @@ export const listMovesFor = (index: number, length: number): ListMoves => ({
     canMoveToTop: index > 0 && index < length,
     canMoveToBottom: index >= 0 && index < length - 1
 });
+
+export const noScriptBumping = createRetiredAddonToggle({
+    key: 'mw:no-script-bumping',
+    addonId: 'no-script-bumping',
+    enabledByDefault: false
+});
+
+interface BlockPrototype {
+    bumpNeighbours_: () => void;
+}
+
+export const installScriptSpacing = (prototype: BlockPrototype): void => {
+    const bump = prototype.bumpNeighbours_;
+    let disabled = noScriptBumping.get();
+    noScriptBumping.subscribe(value => {
+        disabled = value;
+    });
+    prototype.bumpNeighbours_ = function (this: BlockPrototype): void {
+        if (!disabled) bump.call(this);
+    };
+};

@@ -1,4 +1,5 @@
 import ProjectPresets from './project-presets.jsx';
+import {noScriptBumping} from '../../modules/retired-addons';
 import {defineMessages, FormattedMessage, intlShape, injectIntl} from 'react-intl';
 import PropTypes from 'prop-types';
 import React from 'react';
@@ -39,6 +40,7 @@ import DebuggerBooleanSetting from './debugger-boolean-setting.jsx';
 import StageControlBooleanSetting from './stage-control-boolean-setting.jsx';
 import ScreenshotSoundUrlSetting from './screenshot-sound-url-setting.jsx';
 import SettingsTabs from './settings-tabs.jsx';
+import EditorToggle from './editor-toggle.jsx';
 import Header from './settings-header.jsx';
 import VersionControlPage from './pages/version-control-page.jsx';
 import AutosavePage from './pages/autosave-page.jsx';
@@ -378,6 +380,16 @@ const settingDefinitions = {
             defaultMessage: 'Right click a costume or sound to move it to the start or end of its list.',
             description: 'Help text for the move to top or bottom setting',
             id: 'mw.settingsModal.moveToTopBottomHelp'
+        }
+    },
+    noScriptBumping: {
+        label: {
+            id: 'no-script-bumping/@name',
+            defaultMessage: 'Keep overlapping scripts in place'
+        },
+        help: {
+            id: 'no-script-bumping/@description',
+            defaultMessage: 'Move and edit scripts without pushing overlapping stacks apart.'
         }
     },
     jumpToDefinition: {
@@ -1061,6 +1073,12 @@ const pageConfigurations = {
                             value: props.jumpToDefinition,
                             onChange: props.onJumpToDefinitionChange
                         })
+                    },
+                    {
+                        component: EditorToggle,
+                        alias: 'Do not automatically space overlapping scripts no script bumping',
+                        searchMessages: Object.values(settingDefinitions.noScriptBumping),
+                        props: () => ({toggle: noScriptBumping, ...settingDefinitions.noScriptBumping})
                     }
                 ]
             },
@@ -1318,9 +1336,10 @@ const getSettingsPageText = (intl, props) => {
                         label: intl.formatMessage(label.props),
                         keywords: [definition?.alias, intl.formatMessage(help.props)].join(' ')
                     });
-                } else if (component.searchMessages) {
-                    const [label, ...help] = component.searchMessages.map(message => intl.formatMessage(message));
-                    text.push({label, keywords: [component.alias, ...help].join(' ')});
+                } else if (setting.searchMessages || component.searchMessages) {
+                    const messagesToIndex = setting.searchMessages || component.searchMessages;
+                    const [label, ...help] = messagesToIndex.map(message => intl.formatMessage(message));
+                    text.push({label, keywords: [setting.alias || component.alias, ...help].join(' ')});
                 }
             }
         }

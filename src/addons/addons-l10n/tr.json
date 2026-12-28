@@ -258,5 +258,7 @@
     "swap-local-global/edit-variable-header": "Değişkeni düzenle",
     "swap-local-global/edit-variable-option": "Değişkeni yeniden adlandır veya düzenle",
     "swap-local-global/to-global": "\"Tüm kuklalar için\" ayarına dönüştür",
-    "swap-local-global/to-local": "\"Yalnızca bu kukla için” ayarına dönüştür"
+    "swap-local-global/to-local": "\"Yalnızca bu kukla için” ayarına dönüştür",
+    "no-script-bumping/@description": "Üst üste binen kodların hareket etmesine neden olmadan kodların taşınmasına ve değiştirilmesine izin verir.",
+    "no-script-bumping/@name": "Üst üste binen kodları otomatik olarak yana kaydırmama"
 }

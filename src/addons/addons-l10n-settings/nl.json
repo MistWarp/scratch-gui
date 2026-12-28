@@ -316,8 +316,6 @@
   "hide-delete-button/@name": "Verwijderknop verbergen",
   "hide-delete-button/@settings-name-costumes": "Uiterlijken en achtergronden",
   "hide-delete-button/@settings-name-sounds": "Geluiden",
-  "no-script-bumping/@description": "Laat je je scripts bewegen en veranderen zonder overlappende scripts te laten bewegen.",
-  "no-script-bumping/@name": "Overlappende scripts niet automatisch verplaatsen",
   "disable-stage-drag-select/@description": "Maakt het niet meer mogelijk om sprites rond te slepen in de editor, behalve degenen die specifiek ingesteld zijn als sleepbaar. Houd Shift ingedrukt om sprites zoals normaal te slepen.",
   "disable-stage-drag-select/@name": "Niet-sleepbare sprites in editor",
   "disable-stage-drag-select/@settings-name-drag_while_stopped": "Slepen toestaan wanneer project is gestopt",

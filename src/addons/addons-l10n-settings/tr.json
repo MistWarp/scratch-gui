@@ -314,8 +314,6 @@
   "hide-delete-button/@settings-name-costumes": "Kostümler ve dekorlar",
   "hide-delete-button/@settings-name-sounds": "Sesler",
   "hide-delete-button/@settings-name-sprites": "Kuklalar",
-  "no-script-bumping/@description": "Üst üste binen kodların hareket etmesine neden olmadan kodların taşınmasına ve değiştirilmesine izin verir.",
-  "no-script-bumping/@name": "Üst üste binen kodları otomatik olarak yana kaydırmama",
   "disable-stage-drag-select/@description": "Özellikle sürüklenebilir olarak ayarlanmış olanlar dışında, düzenleyicideyken sahnedeki kuklaları sürükleme özelliğini kaldırır. Bir kuklayı normal şekilde taşımak için sürüklerken Shift tuşuna basılı tutun.",
   "disable-stage-drag-select/@name": "Düzenleyicide sürüklenemeyen kuklalar",
   "disable-stage-drag-select/@settings-name-drag_while_stopped": "Proje durmuşken sürüklemeye izin ver",

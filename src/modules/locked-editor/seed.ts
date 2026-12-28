@@ -9,7 +9,7 @@ const SHARED_KEYS = new Set([
     'mw:code-mode:panel-open', 'mw:compact-save', 'mw:disable-cloud-variables', 'mw:disable-compiler',
     'mw:editor-mode', 'mw:editor-welcome', 'mw:extension-view',
     'mw:hide-backpack', 'mw:hide-delete-button', 'mw:hide-extension-button', 'mw:hide-operator-arrows',
-    'mw:jump-to-definition', 'mw:loader-settings', 'mw:menu-bar-text', 'mw:move-to-top-bottom',
+    'mw:jump-to-definition', 'mw:loader-settings', 'mw:menu-bar-text', 'mw:move-to-top-bottom', 'mw:no-script-bumping',
     'mw:square-stage-corners', 'mw:stage-size',
     'mw:two-column-categories', 'mw:unclip-palette', 'mw:vanilla-palette', 'tw:addons', 'tw:custom-themes',
     'tw:language', 'tw:shortcuts', 'tw:theme'

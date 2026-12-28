@@ -1,6 +1,8 @@
 import {beforeEach, describe, expect, jest, test} from '@jest/globals';
 import {
     createRetiredAddonToggle,
+    installScriptSpacing,
+    noScriptBumping,
     listMovesFor,
     moveToTopBottomToggle
 } from '../../../src/modules/retired-addons';
@@ -99,4 +101,19 @@ test('an open locked editor follows changes from its host until unsubscribed', (
     window.dispatchEvent(new Event('mw:move-to-top-bottom-changed'));
     expect(listener).toHaveBeenCalledTimes(1);
     expect(listener).toHaveBeenCalledWith(false);
+});
+
+test('script spacing follows the legacy preference and changes live', () => {
+    storeLegacy({'no-script-bumping': {enabled: true}});
+    const bump = jest.fn();
+    const block = {bumpNeighbours_: bump};
+    installScriptSpacing(block);
+    block.bumpNeighbours_();
+    expect(bump).not.toHaveBeenCalled();
+    noScriptBumping.set(false);
+    block.bumpNeighbours_();
+    expect(bump.mock.contexts).toEqual([block]);
+    noScriptBumping.set(true);
+    block.bumpNeighbours_();
+    expect(bump).toHaveBeenCalledTimes(1);
 });
