@@ -1,6 +1,6 @@
 import {afterEach, expect, jest, test} from '@jest/globals';
 import {markOpened} from '../../src/lib/after-opening.js';
-import loadOnce from '../../src/lib/engine-parts/load-once.js';
+import {laterPart} from '../../src/lib/lazy-with-retry.js';
 import {compile, internals} from '../../src/lib/engine-parts/compiler.js';
 import {extensions, sb1, sb2, validateProject} from '../../src/lib/engine-parts/index.js';
 import {prepareToOpenProject} from '../../src/lib/engine-parts/prepare.js';
@@ -13,18 +13,31 @@ afterEach(() => {
 
 test('a part is a promise until it has loaded, then the part itself', async () => {
     const load = jest.fn(() => Promise.resolve({default: 'part'}));
-    const part = loadOnce(load);
+    const part = laterPart(load);
     expect(await part()).toBe('part');
     expect(part()).toBe('part');
     expect(load).toHaveBeenCalledTimes(1);
 });
 
-test('a part that failed to load can be asked for again', async () => {
+test('a part that failed to load is asked for again after a while, not every time', async () => {
+    jest.useFakeTimers();
     const load = jest.fn(() => Promise.resolve({default: 'part'}));
     load.mockImplementationOnce(() => Promise.reject(new Error('broken')));
-    const part = loadOnce(load);
+    const part = laterPart(load);
     await expect(part()).rejects.toThrow('broken');
+    for (let i = 0; i < 50; i++) await expect(part()).rejects.toThrow('broken');
+    expect(load).toHaveBeenCalledTimes(1);
+    jest.advanceTimersByTime(5000);
     expect(await part()).toBe('part');
+    expect(load).toHaveBeenCalledTimes(2);
+});
+
+test('everyone who asks while a part loads shares one download', async () => {
+    const load = jest.fn(() => Promise.resolve({default: 'part'}));
+    const part = laterPart(load);
+    expect(part()).toBe(part());
+    await part();
+    expect(load).toHaveBeenCalledTimes(1);
 });
 
 test('the editor offers every built in extension of the engine', async () => {
@@ -32,6 +45,10 @@ test('the editor offers every built in extension of the engine', async () => {
     for (const [id, load] of Object.entries(extensions)) {
         expect([id, await load() === engineParts.extensions[id]()]).toEqual([id, true]);
     }
+});
+
+test('scripts that start while the compiler loads all wait for the same download', () => {
+    expect(compile()).toBe(compile());
 });
 
 test('the project checker, old importers and compiler are the ones of the engine', async () => {

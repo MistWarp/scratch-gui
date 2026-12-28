@@ -59,4 +59,34 @@ export const laterImport = load => {
     return read;
 };
 
+const ASK_AGAIN_AFTER_MS = 5000;
+
+export const laterPart = (load, pick = module => module.default) => {
+    let part = null;
+    let reading = null;
+    const read = () => {
+        if (part) return part;
+        if (!reading) {
+            reading = importWithRetry(load).then(module => {
+                part = pick(module);
+                return part;
+            });
+            reading.catch(() => {
+                setTimeout(() => {
+                    reading = null;
+                }, ASK_AGAIN_AFTER_MS);
+            });
+        }
+        return reading;
+    };
+    later.push(async () => {
+        try {
+            return await read();
+        } catch {
+            return null;
+        }
+    });
+    return read;
+};
+
 export const preloadLater = () => Promise.all(later.map(preload => preload()));

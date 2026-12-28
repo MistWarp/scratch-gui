@@ -434,16 +434,22 @@ class TWSecurityManagerComponent extends React.Component {
         const {vm} = this.props;
         const manager = vm.extensionManager;
         extensionAccess(vm).release(url);
-        if (url === PROJECT_CODE) {
+        const load = async () => {
+            if (url !== PROJECT_CODE) {
+                await manager.loadExtensionURL(url);
+                return;
+            }
             manager.setProjectCodeAllowed(true);
             if (!manager.isExtensionLoaded('patching')) await manager.loadExtensionIdSync('patching');
-            return;
+        };
+        if (url !== PROJECT_CODE) {
+            if (fromLink) linkTrustedExtensionUrls.add(url);
+            manuallyTrustExtension(url);
         }
-        if (fromLink) linkTrustedExtensionUrls.add(url);
-        manuallyTrustExtension(url);
         try {
-            await manager.loadExtensionURL(url);
+            await load();
         } catch (error) {
+            if (url === PROJECT_CODE) manager.setProjectCodeAllowed(false);
             log.error(error);
             extensionAccess(vm).withhold(extension);
             this.props.onExtensionLoadError();

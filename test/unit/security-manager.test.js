@@ -52,7 +52,9 @@ const install = ({isLoading = false} = {}) => {
             setProjectCodeAllowed: jest.fn()
         }
     };
-    const component = new TWSecurityManagerComponent({vm, securityManager: {}});
+    const component = new TWSecurityManagerComponent({
+        vm, securityManager: {}, onExtensionLoadError: jest.fn()
+    });
     const showModal = jest.fn(async () => false);
     component.acquireModalLock = async () => ({showModal, releaseLock: () => {}});
     component.componentDidMount();
@@ -253,6 +255,19 @@ describe('turning on what was left off', () => {
         await component.handleTurnOn({url: PROJECT_CODE});
         expect(vm.extensionManager.setProjectCodeAllowed).toHaveBeenCalledWith(true);
         expect(vm.extensionManager.loadExtensionIdSync).toHaveBeenCalledWith('patching');
+        expect(withheld()).toEqual([]);
+    });
+
+    test('JavaScript blocks that could not be downloaded can be turned on again', async () => {
+        const {component, manager, vm, withheld} = install();
+        await manager.canLoadExtensionFromProject(PROJECT_CODE, WHOLE);
+        vm.extensionManager.loadExtensionIdSync.mockImplementationOnce(() => Promise.reject(new Error('offline')));
+        await component.handleTurnOn({url: PROJECT_CODE});
+        expect(vm.extensionManager.setProjectCodeAllowed).toHaveBeenLastCalledWith(false);
+        expect(withheld()).toEqual([PROJECT_CODE]);
+        expect(component.props.onExtensionLoadError).toHaveBeenCalledTimes(1);
+        await component.handleTurnOn({url: PROJECT_CODE});
+        expect(vm.extensionManager.setProjectCodeAllowed).toHaveBeenLastCalledWith(true);
         expect(withheld()).toEqual([]);
     });
 

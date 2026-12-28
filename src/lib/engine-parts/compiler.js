@@ -1,19 +1,29 @@
 import {whenOpened} from '../after-opening.js';
-import loadOnce from './load-once.js';
+import {laterPart} from '../lazy-with-retry.js';
 
-const compiler = loadOnce(
+const compiler = laterPart(
     () => import('scratch-vm/src/compiler/parts'),
     ({default: parts}) => ({compile: parts.compile(), internals: parts.internals()})
 );
 
-const read = name => () => {
-    const loaded = compiler();
-    return loaded instanceof Promise ? loaded.then(parts => parts[name]) : loaded[name];
+const share = pick => {
+    let source = null;
+    let picked = null;
+    return () => {
+        const loaded = compiler();
+        if (source !== loaded) {
+            source = loaded;
+            picked = loaded instanceof Promise ? loaded.then(pick) : pick(loaded);
+        }
+        return picked;
+    };
 };
 
-const compile = read('compile');
-const internals = read('internals');
+const compile = share(parts => parts.compile);
+const internals = share(parts => parts.internals);
 
-whenOpened().then(() => Promise.resolve(compile()).catch(() => null));
+whenOpened()
+    .then(compile)
+    .catch(() => null);
 
 export {compile, internals};
