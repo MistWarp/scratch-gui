@@ -41,6 +41,7 @@ import {
     deleteRepo,
     importMwp
 } from '../git/when-used.js';
+import {prepareProjectFonts} from '../project-fonts.js';
 import {
     markProjectHistoryLoading,
     preloadProjectHistory,
@@ -370,6 +371,7 @@ const ProjectFetcherHOC = function (WrappedComponent) {
             let sourceProvidesHistory = false;
             let scratchOrigin = null;
             let openedFrom = null;
+            let isBlankProject = false;
             if (lockedGuest() && !isExtensionPreview()) {
                 assetPromise = lockedGuest().project.then(({project, title}) => {
                     approveSize(project);
@@ -446,7 +448,8 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                     scratchOrigin = String(projectId);
                 }
                 const untitled = scratchOrigin ? this.props.intl.formatMessage(defaultProjectTitleMessage) : null;
-                openedFrom = String(projectId) === String(defaultProjectId) ? 'unsaved' : `project:${projectId}`;
+                isBlankProject = String(projectId) === String(defaultProjectId);
+                openedFrom = isBlankProject ? 'unsaved' : `project:${projectId}`;
                 assetPromise = findScratchProject(String(projectId))
                     .then(async ({token, ...scratch}) => {
                         storage.setProjectToken(token);
@@ -461,6 +464,8 @@ const ProjectFetcherHOC = function (WrappedComponent) {
                         };
                     });
             }
+
+            if (!isBlankProject) prepareProjectFonts();
 
             let downloadFailed = false;
             return assetPromise

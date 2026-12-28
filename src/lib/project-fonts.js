@@ -13,6 +13,8 @@ const mayHaveText = project => (project.targets || [project]).some(target => (ta
 
 const mayDrawText = project => project.projectVersion === 2 || (project.extensions || []).length > 0;
 
+export const prepareProjectFonts = () => fonts.loadFonts().catch(() => null);
+
 const redrawText = vm => {
     for (const target of vm.runtime.targets) {
         if (!target.isOriginal) continue;
