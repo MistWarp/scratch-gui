@@ -2123,6 +2123,7 @@
   "mw.backpack.addToBackpack": "Add to backpack",
   "copy-reporter/copy-to-clipboard": "Copy",
   "mw.blocks.copyFull": "Copy full value",
+  "mw.blocks.copied": "Copied",
   "mw.blocks.copyFailed": "Could not copy the value. Check clipboard permissions.",
   "tw.blocks.PROCEDURES_RETURN": "return {v}",
   "tw.blocks.PROCEDURES_TO_REPORTER": "Change To Reporter",

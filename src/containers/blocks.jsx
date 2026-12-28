@@ -101,6 +101,11 @@ const messages = defineMessages({
         defaultMessage: 'Copy full value',
         description: 'Copy the entire result when only the first part is visible'
     },
+    copied: {
+        id: 'mw.blocks.copied',
+        defaultMessage: 'Copied',
+        description: 'Announced when the reporter value is copied'
+    },
     copyFailed: {
         id: 'mw.blocks.copyFailed',
         defaultMessage: 'Could not copy the value. Check clipboard permissions.',
@@ -1235,6 +1240,7 @@ class Blocks extends React.Component {
             value: String(data.fullValue ?? data.value),
             label: formatMessage(messages.copy),
             fullLabel: formatMessage(messages.copyFull),
+            success: formatMessage(messages.copied),
             failure: formatMessage(messages.copyFailed),
             buttonClass: styles.copyValue,
             copy: copyText

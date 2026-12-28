@@ -6,7 +6,7 @@ const renderValue = (
     copy = jest.fn<(_text: string) => Promise<void>>().mockResolvedValue(undefined)
 ) => {
     const box = createReporterValue({
-        value, copy, label: 'Copy', fullLabel: 'Copy full value', failure: 'Copy failed', buttonClass: 'copy'
+        value, copy, label: 'Copy', fullLabel: 'Copy full value', success: 'Copied', failure: 'Copy failed', buttonClass: 'copy'
     });
     return {box, copy};
 };
@@ -67,4 +67,39 @@ test('only the icon activates copying and the result stays plain text', () => {
     expect(box.querySelector('button')?.getAttribute('aria-label')).toBe('Copy');
     box.click();
     expect(copy).not.toHaveBeenCalled();
+});
+
+test('only successful writes show the tick and repeat activation restarts its lifetime', async () => {
+    jest.useFakeTimers();
+    const {box, copy} = renderValue('0');
+    document.body.append(box);
+    try {
+        const button = box.querySelector('button');
+        const status = box.querySelector('[role="status"]');
+        button?.click();
+        expect(button?.hasAttribute('data-copied')).toBe(false);
+        await Promise.resolve();
+        expect(button?.hasAttribute('data-copied')).toBe(true);
+        expect(status?.textContent).toBe('Copied');
+        jest.advanceTimersByTime(1000);
+        button?.click();
+        await Promise.resolve();
+        jest.advanceTimersByTime(1000);
+        expect(button?.hasAttribute('data-copied')).toBe(true);
+        jest.advanceTimersByTime(500);
+        expect(status?.textContent).toBe('');
+        expect(button?.hasAttribute('data-copied')).toBe(false);
+        copy.mockRejectedValueOnce(new Error('denied'));
+        button?.click();
+        await Promise.resolve();
+        expect(button?.hasAttribute('data-copied')).toBe(false);
+        expect(box.querySelector('[role="alert"]')).not.toBeNull();
+        button?.click();
+        box.remove();
+        await Promise.resolve();
+        expect(status?.textContent).toBe('');
+    } finally {
+        box.remove();
+        jest.useRealTimers();
+    }
 });

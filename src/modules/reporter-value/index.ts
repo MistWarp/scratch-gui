@@ -4,13 +4,14 @@ interface ReporterOptions {
     readonly value: string;
     readonly label: string;
     readonly fullLabel: string;
+    readonly success: string;
     readonly failure: string;
     readonly buttonClass: string;
     readonly copy: (text: string) => Promise<void>;
 }
 
 export const createReporterValue = ({
-    value, label, fullLabel, failure, buttonClass, copy
+    value, label, fullLabel, success, failure, buttonClass, copy
 }: ReporterOptions): HTMLElement => {
     const box = document.createElement('div');
     box.className = 'valueReportBox';
@@ -30,11 +31,25 @@ export const createReporterValue = ({
         button.addEventListener('keydown', event => {
             if (event.key === 'Enter' || event.key === ' ') event.stopPropagation();
         });
+        const status = document.createElement('span');
+        status.setAttribute('role', 'status');
         let attempt = 0;
+        let resetTimer: number | undefined;
+        const reset = () => {
+            button.removeAttribute('data-copied');
+            status.textContent = '';
+        };
         button.addEventListener('click', () => {
             const current = ++attempt;
+            window.clearTimeout(resetTimer);
+            reset();
             box.querySelector('[role="alert"]')?.remove();
-            copy(value).catch(() => {
+            copy(value).then(() => {
+                if (current !== attempt || !box.isConnected) return;
+                button.setAttribute('data-copied', '');
+                status.textContent = success;
+                resetTimer = window.setTimeout(reset, 1500);
+            }, () => {
                 if (current !== attempt) return;
                 const error = document.createElement('div');
                 error.setAttribute('role', 'alert');
@@ -42,7 +57,7 @@ export const createReporterValue = ({
                 box.prepend(error);
             });
         });
-        box.append(button);
+        box.append(button, status);
     }
     return box;
 };
