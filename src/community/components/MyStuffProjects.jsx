@@ -2,7 +2,7 @@
 import {getCommunityLocale} from '../locale.js';
 import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 import PropTypes from 'prop-types';
-import React, {useEffect, useMemo, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {
     ExternalLink, EyeOff, FolderOpen, Globe, Heart, Library, Pencil, Play, Plus, SlidersHorizontal, Star, Trash2,
@@ -146,6 +146,101 @@ ProjectMenu.propTypes = {
     project: PropTypes.object.isRequired
 };
 
+const VISIBLE_STEP = 48;
+
+const ProjectRowView = ({
+    busy, checked, featured, onCollection, onFeature, onShare, onToggle, onTrash, project, selecting
+}) => {
+    const {text: communityText} = useCommunityText();
+    const visibility = projectVisibility(project);
+    const words = {
+        shared: communityText('Shared'),
+        unlisted: communityText('Unlisted'),
+        draft: communityText('Draft'),
+        hidden: communityText('Hidden by a moderator')
+    };
+    const edited = timeAgoText(project.edited || project.created);
+    const handleCheck = useCallback(on => onToggle(project.id, on), [onToggle, project.id]);
+    const renderMenu = useCallback(({close}) => (
+        <ProjectMenu
+            close={close}
+            featured={featured}
+            project={project}
+            onCollection={onCollection}
+            onFeature={onFeature}
+            onShare={onShare}
+            onTrash={onTrash}
+        />
+    ), [featured, onCollection, onFeature, onShare, onTrash, project]);
+    return (
+        <StuffRow
+            project={project}
+            title={project.title || communityText('Untitled')}
+            to={projectUrl(project)}
+            dimmed={busy}
+            selecting={selecting}
+            checked={checked}
+            onCheck={handleCheck}
+            meta={<MetaLine
+                parts={[
+                    <span key="v" className={visibility === 'hidden' ? styles.warn : null}>{words[visibility]}</span>,
+                    featured ? communityText('On your profile') : null,
+                    edited ? communityText('Edited {value1}', {value1: edited}) : null,
+                    project.sizeBytes ? formatBytes(project.sizeBytes) : null
+                ]}
+            />}
+            trailing={selecting ? null : (
+                <React.Fragment>
+                    {visibility === 'draft' ? null : (
+                        <span className={styles.stats}>
+                            <CardStats
+                                items={[{
+                                    icon: Heart,
+                                    label: communityText('{value1, plural, one {# love} other {# loves}}', {value1: number(project.loveCount)}),
+                                    value: number(project.loveCount).toLocaleString(getCommunityLocale())
+                                }, {
+                                    icon: Play,
+                                    label: communityText('{value1, plural, one {# view} other {# views}}', {value1: number(project.views)}),
+                                    value: number(project.views).toLocaleString(getCommunityLocale())
+                                }]}
+                            />
+                        </span>
+                    )}
+                    <IconButton
+                        as={Link}
+                        to={manageProjectPath(project.id)}
+                        className={`${styles.edit} ${styles.manage}`}
+                        label={communityText('Manage {value1}', {value1: project.title || communityText('Untitled')})}
+                    ><SlidersHorizontal size={16} /></IconButton>
+                    <IconButton
+                        as="a"
+                        href={editorUrl({platformProject: project.id})}
+                        className={styles.edit}
+                        label={communityText('Open {value1} in the editor', {value1: project.title})}
+                    ><Pencil size={16} /></IconButton>
+                </React.Fragment>
+            )}
+            menuLabel={communityText('Actions for {value1}', {value1: project.title})}
+            menu={selecting ? null : renderMenu}
+        />
+    );
+};
+
+const ProjectRow = React.memo(ProjectRowView);
+
+ProjectRow.propTypes = {
+    busy: PropTypes.bool,
+    checked: PropTypes.bool,
+    featured: PropTypes.bool,
+    onCollection: PropTypes.func.isRequired,
+    onFeature: PropTypes.func.isRequired,
+    onShare: PropTypes.func.isRequired,
+    onToggle: PropTypes.func.isRequired,
+    onTrash: PropTypes.func.isRequired,
+    project: PropTypes.object.isRequired,
+    selecting: PropTypes.bool
+};
+
 const MyStuffProjects = ({
     allLoading, busyIds, failed, featuredProject, hasMore, moreBusy, moreFailed, onCollection, onFeature,
     onLoadMore, onNeedAll, onRetry, onShare, onShowChange, onSortChange, onTrash, onUpload, projects, show, sort
@@ -154,14 +249,33 @@ const MyStuffProjects = ({
     const [query, setQuery] = useState('');
     const [selecting, setSelecting] = useState(false);
     const [selected, setSelected] = useState(() => new Set());
+    const [renderLimit, setRenderLimit] = useState(VISIBLE_STEP);
     const narrowed = needsEveryProject({show, sort, query});
 
     useEffect(() => {
         if (narrowed && hasMore) onNeedAll();
     }, [hasMore, narrowed, onNeedAll]);
 
+    useEffect(() => {
+        setRenderLimit(VISIBLE_STEP);
+    }, [show, sort, query]);
+
     const visible = useMemo(() => sortProjects(filterProjects(projects, {show, query}), sort), [projects, show, query, sort]);
+    const rendered = useMemo(() => (
+        visible.length > renderLimit ? visible.slice(0, renderLimit) : visible
+    ), [renderLimit, visible]);
+    const hasMoreRendered = visible.length > rendered.length;
+    const handleLoadMore = useCallback(() => {
+        if (hasMoreRendered) {
+            setRenderLimit(limit => limit + VISIBLE_STEP);
+            return;
+        }
+        setRenderLimit(limit => Math.max(limit + 24, visible.length + 24));
+        onLoadMore();
+    }, [hasMoreRendered, onLoadMore, visible.length]);
     const untitledCount = useMemo(() => (projects || []).filter(isUntitledDraft).length, [projects]);
+    const showOptions = useMemo(() => SHOWS.map(option => ({value: option.value, label: communityText(option.label)})), [communityText]);
+    const sortOptions = useMemo(() => SORTS.map(option => ({value: option.value, label: communityText(option.label)})), [communityText]);
 
     // Selections only cover rows still in the list.
     useEffect(() => {
@@ -177,12 +291,12 @@ const MyStuffProjects = ({
         setSelecting(false);
         setSelected(new Set());
     };
-    const toggle = (id, on) => setSelected(current => {
+    const toggle = useCallback((id, on) => setSelected(current => {
         const next = new Set(current);
         if (on) next.add(id);
         else next.delete(id);
         return next;
-    });
+    }), []);
     const allVisibleSelected = visible.length > 0 && visible.every(project => selected.has(project.id));
     const selectAll = () => setSelected(allVisibleSelected ? new Set() : new Set(visible.map(project => project.id)));
     const trashSelected = () => {
@@ -244,14 +358,14 @@ const MyStuffProjects = ({
                     ariaLabel={communityText('Show projects')}
                     value={show}
                     onChange={onShowChange}
-                    options={SHOWS.map(option => ({value: option.value, label: communityText(option.label)}))}
+                    options={showOptions}
                 />
                 <SelectMenu
                     align="right"
                     ariaLabel={communityText('Sort projects')}
                     value={sort}
                     onChange={onSortChange}
-                    options={SORTS.map(option => ({value: option.value, label: communityText(option.label)}))}
+                    options={sortOptions}
                 />
                 <Button className={styles.selectButton} onClick={() => setSelecting(true)}>{communityText('Select')}</Button>
             </div>
@@ -292,83 +406,23 @@ const MyStuffProjects = ({
             {toolbar}
             {hint}
             {untitledHint}
-            {visible.length ? (
+            {rendered.length ? (
                 <StuffList busy={allLoading}>
-                    {visible.map(project => {
-                        const visibility = projectVisibility(project);
-                        const featured = featuredProject === project.id;
-                        const busy = busyIds.has(project.id);
-                        const words = {
-                            shared: communityText('Shared'),
-                            unlisted: communityText('Unlisted'),
-                            draft: communityText('Draft'),
-                            hidden: communityText('Hidden by a moderator')
-                        };
-                        const edited = timeAgoText(project.edited || project.created);
-                        return (
-                            <StuffRow
-                                key={project.id}
-                                project={project}
-                                title={project.title || communityText('Untitled')}
-                                to={projectUrl(project)}
-                                dimmed={busy}
-                                selecting={selecting}
-                                checked={selected.has(project.id)}
-                                onCheck={on => toggle(project.id, on)}
-                                meta={<MetaLine
-                                    parts={[
-                                        <span key="v" className={visibility === 'hidden' ? styles.warn : null}>{words[visibility]}</span>,
-                                        featured ? communityText('On your profile') : null,
-                                        edited ? communityText('Edited {value1}', {value1: edited}) : null,
-                                        project.sizeBytes ? formatBytes(project.sizeBytes) : null
-                                    ]}
-                                />}
-                                trailing={selecting ? null : (
-                                    <React.Fragment>
-                                        {visibility === 'draft' ? null : (
-                                            <span className={styles.stats}>
-                                                <CardStats
-                                                    items={[{
-                                                        icon: Heart,
-                                                        label: communityText('{value1, plural, one {# love} other {# loves}}', {value1: number(project.loveCount)}),
-                                                        value: number(project.loveCount).toLocaleString(getCommunityLocale())
-                                                    }, {
-                                                        icon: Play,
-                                                        label: communityText('{value1, plural, one {# view} other {# views}}', {value1: number(project.views)}),
-                                                        value: number(project.views).toLocaleString(getCommunityLocale())
-                                                    }]}
-                                                />
-                                            </span>
-                                        )}
-                                        <IconButton
-                                            as={Link}
-                                            to={manageProjectPath(project.id)}
-                                            className={`${styles.edit} ${styles.manage}`}
-                                            label={communityText('Manage {value1}', {value1: project.title || communityText('Untitled')})}
-                                        ><SlidersHorizontal size={16} /></IconButton>
-                                        <IconButton
-                                            as="a"
-                                            href={editorUrl({platformProject: project.id})}
-                                            className={styles.edit}
-                                            label={communityText('Open {value1} in the editor', {value1: project.title})}
-                                        ><Pencil size={16} /></IconButton>
-                                    </React.Fragment>
-                                )}
-                                menuLabel={communityText('Actions for {value1}', {value1: project.title})}
-                                menu={selecting ? null : ({close}) => (
-                                    <ProjectMenu
-                                        close={close}
-                                        featured={featured}
-                                        project={project}
-                                        onCollection={onCollection}
-                                        onFeature={onFeature}
-                                        onShare={onShare}
-                                        onTrash={onTrash}
-                                    />
-                                )}
-                            />
-                        );
-                    })}
+                    {rendered.map(project => (
+                        <ProjectRow
+                            key={project.id}
+                            project={project}
+                            busy={busyIds.has(project.id)}
+                            featured={featuredProject === project.id}
+                            selecting={selecting}
+                            checked={selected.has(project.id)}
+                            onToggle={toggle}
+                            onCollection={onCollection}
+                            onFeature={onFeature}
+                            onShare={onShare}
+                            onTrash={onTrash}
+                        />
+                    ))}
                 </StuffList>
             ) : allLoading ? (
                 <ListSkeleton count={4} media="square" label={communityText('Loading your projects…')} />
@@ -392,14 +446,14 @@ const MyStuffProjects = ({
                     >{communityText('Show all projects')}</button>
                 </p>
             )}
-            {!narrowed && hasMore ? (
+            {hasMoreRendered || (!narrowed && hasMore) ? (
                 <div className={styles.more}>
                     <Button
-                        busy={moreBusy}
+                        busy={!hasMoreRendered && moreBusy}
                         busyLabel={communityText('Loading…')}
-                        onClick={onLoadMore}
+                        onClick={handleLoadMore}
                     >{communityText('Load more projects')}</Button>
-                    {moreFailed ? <span role="alert">{communityText('Could not load more projects.')}</span> : null}
+                    {!hasMoreRendered && moreFailed ? <span role="alert">{communityText('Could not load more projects.')}</span> : null}
                 </div>
             ) : null}
         </React.Fragment>

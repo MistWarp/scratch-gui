@@ -168,12 +168,7 @@ const createExtensionSourceError = (url, {status = 0, cause} = {}) => {
 
 const loadJSZip = () => importWithRetry(() => import('@turbowarp/jszip')).then(module => module.default);
 
-const collectExtensionSources = async sb3Blob => {
-    const JSZip = await loadJSZip();
-    const zip = await JSZip.loadAsync(sb3Blob);
-    const projectFile = zip.file('project.json');
-    if (!projectFile) throw new Error('Project has no project.json');
-    const urls = getCustomExtensionUrls(JSON.parse(await projectFile.async('text')));
+const fetchCustomExtensionSources = async urls => {
     const sources = {};
     await Promise.all(urls.map(async url => {
         let response;
@@ -188,18 +183,34 @@ const collectExtensionSources = async sb3Blob => {
     return sources;
 };
 
+const collectExtensionSources = async sb3Blob => {
+    const JSZip = await loadJSZip();
+    const zip = await JSZip.loadAsync(sb3Blob);
+    const projectFile = zip.file('project.json');
+    if (!projectFile) throw new Error('Project has no project.json');
+    const urls = getCustomExtensionUrls(JSON.parse(await projectFile.async('text')));
+    return fetchCustomExtensionSources(urls);
+};
+
 const PROJECT_ASSET_NAME = /^[0-9a-f]{32}\.[0-9a-zA-Z]{1,5}$/;
 const SPARSE_COMPRESSABLE = ['.json', '.svg', '.wav', '.ttf', '.otf'];
 
-const prepareSparseProjectUpload = async (id, sb3Blob) => {
+const prepareSparseProjectUpload = async (id, sb3Blob, {withExtensions = false} = {}) => {
     const JSZip = await loadJSZip();
     const source = await JSZip.loadAsync(sb3Blob);
     const projectFile = source.file('project.json');
     if (!projectFile) throw new Error('Project has no project.json');
     const assetNames = Object.keys(source.files).filter(name => PROJECT_ASSET_NAME.test(name));
-    const {missing, limits} = await checkProjectAssets(id, assetNames);
+    const checkPromise = assetNames.length ?
+        checkProjectAssets(id, assetNames) :
+        Promise.resolve({missing: [], limits: null});
+    const rawProjectTextPromise = withExtensions ? projectFile.async('text') : Promise.resolve(null);
+    const [{missing, limits}, rawProjectText] = await Promise.all([checkPromise, rawProjectTextPromise]);
     const missingSet = new Set(missing);
     const wanted = assetNames.filter(name => missingSet.has(name));
+    const extensionsPromise = withExtensions ?
+        fetchCustomExtensionSources(getCustomExtensionUrls(JSON.parse(rawProjectText))) :
+        Promise.resolve();
     const {compressSb3Sounds} = await importWithRetry(() => import('../saved-sounds.js'));
     const {'project.json': savedJson, ...sounds} =
         await compressSb3Sounds(source, wanted.filter(name => name.endsWith('.wav')));
@@ -219,7 +230,11 @@ const prepareSparseProjectUpload = async (id, sb3Blob) => {
             compression: SPARSE_COMPRESSABLE.some(ext => name.endsWith(ext)) ? 'DEFLATE' : 'STORE'
         });
     });
-    return sparse.generateAsync({type: 'blob', mimeType: 'application/x.scratch.sb3'});
+    const [blob, extensions] = await Promise.all([
+        sparse.generateAsync({type: 'blob', mimeType: 'application/x.scratch.sb3'}),
+        extensionsPromise
+    ]);
+    return withExtensions ? {blob, extensions} : blob;
 };
 
 const withSavedCloudServer = async (id, sb3Blob) => {

@@ -1,6 +1,7 @@
 import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 /* eslint-disable max-len */
 import React, {useEffect, useState, useCallback, useRef} from 'react';
+import {unstable_batchedUpdates as batchUpdates} from 'react-dom';
 import {Link, useSearchParams} from 'react-router-dom';
 import {CheckCircle2, HeartHandshake, Image, Package, Plus, Trash2, Upload} from 'lucide-react';
 import {useShareQuestion} from '../components/AiDisclosureModal.jsx';
@@ -51,10 +52,36 @@ const uploadProgressLabel = (loaded, total) => {
 const shouldRefreshProjectsAfterUploadError = error =>
     Boolean(error && error.code === 'upload_processing_timeout');
 
+const BULK_CONCURRENCY = 4;
+
 const replaceProjectById = (projects, replacement) =>
     (projects || []).map(project => (project.id === replacement.id ? replacement : project));
 const removeProjectById = (projects, id) =>
     (projects || []).filter(project => project.id !== id);
+const removeProjectsByIds = (projects, ids) =>
+    (projects || []).filter(project => !ids.has(project.id));
+const mergeProjectsByEditedDesc = (existing, incoming) => {
+    const byId = new Map((existing || []).map(project => [project.id, project]));
+    for (const project of incoming || []) {
+        if (project && project.id) byId.set(project.id, project);
+    }
+    return Array.from(byId.values()).sort(
+        (a, b) => (Number(b.edited || b.created) || 0) - (Number(a.edited || a.created) || 0)
+    );
+};
+const runWithConcurrency = async (items, limit, worker) => {
+    const results = new Array(items.length);
+    let cursor = 0;
+    const workerCount = Math.min(Math.max(1, limit), items.length);
+    const runWorker = async () => {
+        while (cursor < items.length) {
+            const index = cursor++;
+            results[index] = await worker(items[index], index);
+        }
+    };
+    await Promise.all(Array.from({length: workerCount}, runWorker));
+    return results;
+};
 const trashPurgeConfirmation = project => ({
     title: 'Delete forever?',
     body: `Permanently delete "${project.title}"? This cannot be undone.`,
@@ -347,14 +374,28 @@ const MyStuff = () => {
     const [emptyTrashError, setEmptyTrashError] = useState('');
     const uploadInput = useRef(null);
     const allProjectsRequest = useRef(false);
+    const projectsLoadedRef = useRef(false);
+    const projectsDirtyRef = useRef(false);
+    const statsLoadedRef = useRef(false);
+    const statsDirtyRef = useRef(false);
+    const quotaLoadedRef = useRef(false);
+    const perksLoadedRef = useRef(false);
+    const agreementAcceptedRef = useRef('');
     const beginProjectLoad = useLatest();
     const beginDirectoryLoad = useLatest();
     const beginStatsLoad = useLatest();
     const beginTrashLoad = useLatest();
     const username = user ? user.username : '';
+    const featuredFromUser = user ? user.featuredProject : '';
     const accountContextRef = useRef(username);
     accountContextRef.current = username;
+    const tabRef = useRef(tab);
+    tabRef.current = tab;
     const actionLocks = useRef(new Set());
+
+    const recordAgreementAccepted = useCallback(account => {
+        if (accountContextRef.current === account) agreementAcceptedRef.current = account;
+    }, []);
 
     const beginAccountAction = name => {
         const key = `${accountContextRef.current}\u0000${name}`;
@@ -405,6 +446,29 @@ const MyStuff = () => {
 
     useEffect(() => {
         beginDirectoryLoad();
+        beginProjectLoad();
+        beginStatsLoad();
+        beginTrashLoad();
+        allProjectsRequest.current = false;
+        projectsLoadedRef.current = false;
+        projectsDirtyRef.current = false;
+        statsLoadedRef.current = false;
+        statsDirtyRef.current = false;
+        quotaLoadedRef.current = false;
+        perksLoadedRef.current = false;
+        agreementAcceptedRef.current = '';
+        setProjects(null);
+        setProjectTotal(0);
+        setProjectOffset(0);
+        setProjectsMoreBusy(false);
+        setProjectsMoreFailed(false);
+        setAllProjectsLoading(false);
+        setFailed(false);
+        setQuota(null);
+        setQuotaFailed(false);
+        setPerks(null);
+        setStats(null);
+        setStatsFailed(false);
         setMySpaces(null);
         setLibraryProjects(null);
         setLibraryTotal(0);
@@ -434,33 +498,55 @@ const MyStuff = () => {
         setToast(null);
         setInventoryItems(null);
         setInventoryFailed(false);
-    }, [beginDirectoryLoad, beginStatsLoad, beginTrashLoad, username]);
+    }, [beginDirectoryLoad, beginProjectLoad, beginStatsLoad, beginTrashLoad, username]);
 
     useEffect(() => {
-        if (!user) {
-            setQuota(null);
-            setQuotaFailed(false);
-            setPerks(null);
-            return;
-        }
+        if (!username) return;
+        const needsQuota = tab === 'overview' || tab === 'projects' || tab === 'uploads';
+        const needsPerks = tab === 'uploads';
+        const fetchQuota = needsQuota && (!quotaLoadedRef.current || usageAttempt > 0);
+        const fetchPerks = needsPerks && (!perksLoadedRef.current || usageAttempt > 0);
+        if (!fetchQuota && !fetchPerks) return;
         let stale = false;
-        setQuota(null);
-        setQuotaFailed(false);
-        setPerks(null);
-        Promise.allSettled([api.quota(), api.perks()]).then(([quotaResult, perksResult]) => {
+        if (fetchQuota) {
+            quotaLoadedRef.current = true;
+            setQuotaFailed(false);
+        }
+        if (fetchPerks) perksLoadedRef.current = true;
+        const quotaPromise = fetchQuota ? api.quota() : null;
+        const perksPromise = fetchPerks ? api.perks() : null;
+        Promise.allSettled([
+            quotaPromise || Promise.resolve(null),
+            perksPromise || Promise.resolve(null)
+        ]).then(([quotaResult, perksResult]) => {
             if (stale) return;
-            if (quotaResult.status === 'fulfilled') setQuota(quotaResult.value);
-            else setQuotaFailed(true);
-            if (perksResult.status === 'fulfilled') setPerks(perksResult.value.current || null);
+            batchUpdates(() => {
+                if (quotaPromise) {
+                    if (quotaResult.status === 'fulfilled') {
+                        setQuota(quotaResult.value);
+                        setQuotaFailed(false);
+                    } else {
+                        quotaLoadedRef.current = false;
+                        setQuotaFailed(true);
+                    }
+                }
+                if (perksPromise) {
+                    if (perksResult.status === 'fulfilled') {
+                        setPerks(perksResult.value.current || null);
+                    } else {
+                        perksLoadedRef.current = false;
+                    }
+                }
+            });
         });
         return () => {
             stale = true;
         };
-    }, [usageAttempt, user]);
+    }, [tab, usageAttempt, username]);
 
     useEffect(() => {
-        setFeaturedProject(user ? user.featuredProject : '');
-    }, [user]);
+        setFeaturedProject(featuredFromUser);
+    }, [featuredFromUser]);
 
     const loadStats = useCallback(() => {
         if (!username) {
@@ -470,75 +556,96 @@ const MyStuff = () => {
         }
         const context = accountContextRef.current;
         const fresh = beginStatsLoad();
-        setStats(null);
+        statsLoadedRef.current = true;
+        statsDirtyRef.current = false;
         setStatsFailed(false);
         api.stats()
             .then(fresh(data => {
                 if (accountContextRef.current !== context) return;
                 if (data && data.stats) setStats(data.stats);
-                else setStatsFailed(true);
+                else {
+                    statsLoadedRef.current = false;
+                    setStatsFailed(true);
+                }
             }))
             .catch(fresh(() => {
-                if (accountContextRef.current === context) setStatsFailed(true);
+                if (accountContextRef.current === context) {
+                    statsLoadedRef.current = false;
+                    setStatsFailed(true);
+                }
             }));
     }, [beginStatsLoad, username]);
 
     useEffect(() => {
-        loadStats();
-    }, [loadStats]);
+        if (!username || tab !== 'overview') return;
+        if (!statsLoadedRef.current || statsDirtyRef.current) loadStats();
+    }, [loadStats, tab, username]);
 
     const load = useCallback(() => {
         const fresh = beginProjectLoad();
         allProjectsRequest.current = false;
         setAllProjectsLoading(false);
-        if (!user || tab !== 'projects') {
+        if (!username || tab !== 'projects') {
             return;
         }
+        projectsLoadedRef.current = true;
+        projectsDirtyRef.current = false;
         setProjects(null);
         setProjectTotal(0);
         setProjectOffset(0);
         setProjectsMoreBusy(false);
         setProjectsMoreFailed(false);
         setFailed(false);
-        api.myProjectPage(user.username)
+        api.myProjectPage(username)
             .then(fresh(data => {
                 const page = data.projects || [];
-                setProjects(page);
-                setProjectTotal(Number.isFinite(data.total) ? data.total : page.length);
-                setProjectOffset(Number.isFinite(data.nextOffset) ? data.nextOffset : page.length);
+                batchUpdates(() => {
+                    setProjects(page);
+                    setProjectTotal(Number.isFinite(data.total) ? data.total : page.length);
+                    setProjectOffset(Number.isFinite(data.nextOffset) ? data.nextOffset : page.length);
+                });
             }))
-            .catch(fresh(() => setFailed(true)));
-    }, [beginProjectLoad, user, tab]);
+            .catch(fresh(() => {
+                projectsLoadedRef.current = false;
+                setFailed(true);
+            }));
+    }, [beginProjectLoad, username, tab]);
 
     useEffect(() => {
-        load();
-    }, [load]);
+        if (!username || tab !== 'projects') return;
+        if (!projectsLoadedRef.current || projectsDirtyRef.current) load();
+    }, [load, tab, username]);
 
     // Filtering, sorting and searching cover every project, so fetch the
     // rest of the list once instead of page by page.
     const loadAllProjects = useCallback(() => {
-        if (!user || allProjectsRequest.current) return;
+        if (!username || allProjectsRequest.current) return;
         const context = accountContextRef.current;
         allProjectsRequest.current = true;
         setAllProjectsLoading(true);
-        api.myProjects(user.username)
+        api.myProjects(username)
             .then(data => {
                 if (accountContextRef.current !== context || !allProjectsRequest.current) return;
                 const all = data.projects || [];
-                setProjects(all);
-                setProjectTotal(all.length);
-                setProjectOffset(all.length);
+                batchUpdates(() => {
+                    setProjects(all);
+                    setProjectTotal(all.length);
+                    setProjectOffset(all.length);
+                    setAllProjectsLoading(false);
+                });
             })
             .catch(() => {
-                if (accountContextRef.current === context) setProjectsMoreFailed(true);
-            })
-            .finally(() => {
-                if (accountContextRef.current === context) setAllProjectsLoading(false);
+                if (accountContextRef.current === context) {
+                    batchUpdates(() => {
+                        setProjectsMoreFailed(true);
+                        setAllProjectsLoading(false);
+                    });
+                }
             });
-    }, [user]);
+    }, [username]);
 
     const loadInventory = useCallback(() => {
-        if (!user || tab !== 'inventory') return;
+        if (!username || tab !== 'inventory') return;
         const context = accountContextRef.current;
         setInventoryItems(null);
         setInventoryFailed(false);
@@ -551,74 +658,109 @@ const MyStuff = () => {
             .catch(() => {
                 if (accountContextRef.current === context) setInventoryFailed(true);
             });
-    }, [tab, user]);
+    }, [tab, username]);
 
     useEffect(() => {
         loadInventory();
     }, [loadInventory]);
 
     const loadTrash = useCallback(() => {
-        if (!user || tab !== 'trash') return;
+        if (!username || tab !== 'trash') return;
         const fresh = beginTrashLoad();
         setTrashedProjects(null);
         setTrashFailed(false);
         api.trash()
             .then(fresh(data => setTrashedProjects(data.projects || [])))
             .catch(fresh(() => setTrashFailed(true)));
-    }, [beginTrashLoad, tab, user]);
+    }, [beginTrashLoad, tab, username]);
 
     useEffect(() => {
         if (tab === 'trash') loadTrash();
         else beginTrashLoad();
     }, [beginTrashLoad, loadTrash, tab]);
 
-    const refreshUsage = useCallback(() => {
-        if (!user) return;
+    const refreshUsage = useCallback(({storage = true} = {}) => {
+        if (!username) return;
         const context = accountContextRef.current;
-        api.quota()
-            .then(data => {
-                if (accountContextRef.current === context) {
-                    setQuota(data);
-                    setQuotaFailed(false);
-                }
-            })
-            .catch(() => {
-                if (accountContextRef.current === context) setQuotaFailed(true);
-            });
-        api.stats()
-            .then(data => {
-                if (accountContextRef.current === context) setStats(data.stats || null);
-            })
-            .catch(() => {});
-    }, [user]);
+        if (storage) {
+            if (tabRef.current === 'overview' || tabRef.current === 'projects' || tabRef.current === 'uploads') {
+                api.quota()
+                    .then(data => {
+                        if (accountContextRef.current === context) {
+                            batchUpdates(() => {
+                                setQuota(data);
+                                setQuotaFailed(false);
+                            });
+                        }
+                    })
+                    .catch(() => {
+                        if (accountContextRef.current === context) setQuotaFailed(true);
+                    });
+            } else {
+                quotaLoadedRef.current = false;
+            }
+        }
+        if (tabRef.current === 'overview') {
+            api.stats()
+                .then(data => {
+                    if (accountContextRef.current === context) {
+                        statsDirtyRef.current = false;
+                        setStats(data.stats || null);
+                    }
+                })
+                .catch(() => {});
+        } else {
+            statsDirtyRef.current = true;
+        }
+    }, [username]);
 
     const restoreProjects = async (list, {fromTrash = false} = {}) => {
         const context = accountContextRef.current;
         const actionKey = beginAccountAction('restore');
         if (!actionKey) return;
-        const restored = [];
         if (fromTrash) setTrashBusy(`restore:${list[0].id}`);
         setActionError('');
         try {
-            for (const project of list) {
+            const outcomes = await runWithConcurrency(list, BULK_CONCURRENCY, async project => {
                 try {
-                    await api.restoreProject(project.id);
-                    restored.push(project);
+                    const data = await api.restoreProject(project.id);
+                    return {ok: true, project, restored: data && data.project ? data.project : null};
                 } catch (e) {
-                    if (accountContextRef.current === context) {
-                        setActionError(e.message || 'Could not restore this project.');
-                    }
+                    return {ok: false, project, error: e};
                 }
-                if (accountContextRef.current !== context) return;
+            });
+            if (accountContextRef.current !== context) return;
+            const restored = [];
+            const restoredRecords = [];
+            let missingRecord = false;
+            let lastError = null;
+            for (const outcome of outcomes) {
+                if (outcome.ok) {
+                    restored.push(outcome.project);
+                    if (outcome.restored) restoredRecords.push(outcome.restored);
+                    else missingRecord = true;
+                } else {
+                    lastError = outcome.error;
+                }
             }
+            if (lastError) setActionError(lastError.message || 'Could not restore this project.');
             if (!restored.length) return;
             const ids = new Set(restored.map(project => project.id));
-            setTrashedProjects(current => (current ? current.filter(project => !ids.has(project.id)) : current));
-            if (tab === 'projects') load();
+            batchUpdates(() => {
+                setTrashedProjects(current => (current ? current.filter(project => !ids.has(project.id)) : current));
+                if (projectsLoadedRef.current && !missingRecord) {
+                    setProjects(current => (current ? mergeProjectsByEditedDesc(current, restoredRecords) : current));
+                    setProjectTotal(total => total + restoredRecords.length);
+                    setProjectOffset(offset => offset + restoredRecords.length);
+                } else if (projectsLoadedRef.current) {
+                    projectsDirtyRef.current = true;
+                }
+                say(restored.length === 1 ?
+                    communityText('Restored “{value1}”.', {value1: restored[0].title}) :
+                    communityText('Restored {value1} projects.', {value1: restored.length}));
+            });
+            if (tabRef.current === 'projects' && missingRecord) load();
             refreshUsage();
-            say(restored.length === 1 ?
-                communityText('Restored “{value1}”.', {value1: restored[0].title}) :
-                communityText('Restored {value1} projects.', {value1: restored.length}));
         } finally {
             releaseAccountAction(actionKey);
             if (accountContextRef.current === context && fromTrash) setTrashBusy('');
@@ -634,10 +776,12 @@ const MyStuff = () => {
         try {
             await api.purgeProject(project.id);
             if (accountContextRef.current === context) {
-                setTrashedProjects(current => removeProjectById(current, project.id));
-                setPurgeConfirmProject(null);
+                batchUpdates(() => {
+                    setTrashedProjects(current => removeProjectById(current, project.id));
+                    setPurgeConfirmProject(null);
+                    say(communityText('Deleted “{value1}” forever.', {value1: project.title}));
+                });
                 refreshUsage();
-                say(communityText('Deleted “{value1}” forever.', {value1: project.title}));
             }
         } catch (e) {
             if (accountContextRef.current === context) {
@@ -656,51 +800,66 @@ const MyStuff = () => {
         const list = trashedProjects || [];
         setTrashBusy('empty');
         setEmptyTrashError('');
-        let deleted = 0;
+        let deletedIds = new Set();
         try {
-            for (const project of list) {
+            let firstError = null;
+            const outcomes = await runWithConcurrency(list, BULK_CONCURRENCY, async project => {
+                if (firstError || accountContextRef.current !== context) return {skipped: true, project};
                 try {
                     await api.purgeProject(project.id);
-                    deleted += 1;
-                    if (accountContextRef.current !== context) return;
-                    setTrashedProjects(current => removeProjectById(current, project.id));
+                    return {ok: true, project};
                 } catch (e) {
-                    if (accountContextRef.current === context) {
-                        setEmptyTrashError(e.message || 'Could not permanently delete this project.');
-                    }
-                    return;
+                    if (!firstError) firstError = e;
+                    return {ok: false, project, error: e};
                 }
-            }
-            setEmptyTrashConfirm(false);
-            say(communityText('Deleted {value1} projects forever.', {value1: deleted}));
+            });
+            if (accountContextRef.current !== context) return;
+            deletedIds = new Set(outcomes.filter(outcome => outcome.ok).map(outcome => outcome.project.id));
+            batchUpdates(() => {
+                if (deletedIds.size) {
+                    setTrashedProjects(current => removeProjectsByIds(current, deletedIds));
+                }
+                if (firstError) {
+                    setEmptyTrashError(firstError.message || 'Could not permanently delete this project.');
+                } else {
+                    setEmptyTrashConfirm(false);
+                    say(communityText('Deleted {value1} projects forever.', {value1: deletedIds.size}));
+                }
+            });
         } finally {
             releaseAccountAction(actionKey);
             if (accountContextRef.current === context) {
                 setTrashBusy('');
-                if (deleted) refreshUsage();
+                if (deletedIds.size) refreshUsage();
             }
         }
     };
 
     const loadMoreProjects = async () => {
-        if (!user || projectsMoreBusy || projectOffset >= projectTotal) return;
+        if (!username || projectsMoreBusy || projectOffset >= projectTotal) return;
         const context = accountContextRef.current;
         setProjectsMoreBusy(true);
         setProjectsMoreFailed(false);
         try {
-            const data = await api.myProjectPage(user.username, {offset: projectOffset, limit: 24});
+            const data = await api.myProjectPage(username, {offset: projectOffset, limit: 24});
             if (accountContextRef.current !== context) return;
-            setProjects(current => {
-                const byId = new Map((current || []).map(project => [project.id, project]));
-                for (const project of data.projects || []) byId.set(project.id, project);
-                return Array.from(byId.values());
+            batchUpdates(() => {
+                setProjects(current => {
+                    const byId = new Map((current || []).map(project => [project.id, project]));
+                    for (const project of data.projects || []) byId.set(project.id, project);
+                    return Array.from(byId.values());
+                });
+                setProjectTotal(Number.isFinite(data.total) ? data.total : projectTotal);
+                setProjectOffset(Number.isFinite(data.nextOffset) ? data.nextOffset : projectOffset + 24);
+                setProjectsMoreBusy(false);
             });
-            setProjectTotal(Number.isFinite(data.total) ? data.total : projectTotal);
-            setProjectOffset(Number.isFinite(data.nextOffset) ? data.nextOffset : projectOffset + 24);
         } catch (e) {
-            if (accountContextRef.current === context) setProjectsMoreFailed(true);
-        } finally {
-            if (accountContextRef.current === context) setProjectsMoreBusy(false);
+            if (accountContextRef.current === context) {
+                batchUpdates(() => {
+                    setProjectsMoreFailed(true);
+                    setProjectsMoreBusy(false);
+                });
+            }
         }
     };
 
@@ -718,30 +877,32 @@ const MyStuff = () => {
     }, [beginDirectoryLoad]);
 
     const loadLibrary = useCallback(() => {
-        if (!user || tab !== 'library') return;
+        if (!username || tab !== 'library') return;
         const context = accountContextRef.current;
         setLibraryProjects(null);
         setLibraryFailed(false);
         api.library().then(data => {
             if (accountContextRef.current !== context) return;
             const items = data.projects || [];
-            setLibraryProjects(items);
-            setLibraryTotal(Number.isFinite(data.total) ? data.total : items.length);
-            setLibraryOffset(Number.isFinite(data.nextOffset) ? data.nextOffset : items.length);
+            batchUpdates(() => {
+                setLibraryProjects(items);
+                setLibraryTotal(Number.isFinite(data.total) ? data.total : items.length);
+                setLibraryOffset(Number.isFinite(data.nextOffset) ? data.nextOffset : items.length);
+            });
         }).catch(() => {
             if (accountContextRef.current === context) setLibraryFailed(true);
         });
-    }, [tab, user]);
+    }, [tab, username]);
 
     useEffect(() => {
         loadLibrary();
     }, [loadLibrary]);
 
     useEffect(() => {
-        if (!user || !['collections', 'spaces'].includes(tab)) return;
+        if (!username || !['collections', 'spaces'].includes(tab)) return;
         if (directoriesLoading || spacesFailed || mySpaces !== null) return;
         loadDirectories();
-    }, [directoriesLoading, loadDirectories, mySpaces, spacesFailed, tab, user]);
+    }, [directoriesLoading, loadDirectories, mySpaces, spacesFailed, tab, username]);
 
     const retryDirectories = () => {
         setMySpaces(null);
@@ -868,17 +1029,19 @@ const MyStuff = () => {
             const data = sharing ? await api.publish(project.id) : await api.unpublish(project.id);
             if (accountContextRef.current !== context) return;
             const updated = data.project || {...project, shared: sharing, visibility: sharing ? 'public' : 'private'};
-            setProjects(current => replaceProjectById(current, updated));
-            if (!sharing && featuredProject === project.id) setFeaturedProject('');
-            refreshUsage();
-            say(sharing ?
-                communityText('Shared “{value1}”. Anyone can find and play it now.', {value1: project.title}) :
-                communityText('Unshared “{value1}”. It is a draft again.', {value1: project.title}), {
-                handleAction: () => {
-                    setToast(null);
-                    setShared(updated, null);
-                }
+            batchUpdates(() => {
+                setProjects(current => replaceProjectById(current, updated));
+                if (!sharing && featuredProject === project.id) setFeaturedProject('');
+                say(sharing ?
+                    communityText('Shared “{value1}”. Anyone can find and play it now.', {value1: project.title}) :
+                    communityText('Unshared “{value1}”. It is a draft again.', {value1: project.title}), {
+                    handleAction: () => {
+                        setToast(null);
+                        setShared(updated, null);
+                    }
+                });
             });
+            refreshUsage({storage: false});
         } catch (e) {
             if (accountContextRef.current === context) {
                 setActionError(e.message || (sharing ? 'Could not share this project.' : 'Could not unshare this project.'));
@@ -899,43 +1062,53 @@ const MyStuff = () => {
         const actionKey = beginAccountAction('trash');
         if (!actionKey) return;
         const context = accountContextRef.current;
-        const moved = [];
-        let lastError = null;
         markBusy(list.map(project => project.id), true);
         setActionError('');
         try {
-            for (const project of list) {
+            const outcomes = await runWithConcurrency(list, BULK_CONCURRENCY, async project => {
                 try {
                     await api.deleteProject(project.id);
-                    if (accountContextRef.current !== context) return;
-                    moved.push(project);
-                    setProjects(current => removeProjectById(current, project.id));
-                    setProjectTotal(total => Math.max(0, total - 1));
-                    setProjectOffset(offset => Math.max(0, offset - 1));
-                    if (featuredProject === project.id) setFeaturedProject('');
+                    return {ok: true, project};
                 } catch (e) {
-                    lastError = e;
-                }
-            }
-            if (moved.length) refreshUsage();
-            if (lastError) {
-                setActionError(moved.length ?
-                    communityText('Moved {value1} of {value2} projects to Trash. {value3}', {
-                        value1: moved.length,
-                        value2: list.length,
-                        value3: lastError.message || ''
-                    }) :
-                    lastError.message || 'Could not move this project to Trash.');
-            }
-            if (!moved.length) return;
-            say(moved.length === 1 ?
-                communityText('Moved “{value1}” to Trash.', {value1: moved[0].title}) :
-                communityText('Moved {value1} projects to Trash.', {value1: moved.length}), {
-                handleAction: () => {
-                    setToast(null);
-                    restoreProjects(moved);
+                    return {ok: false, project, error: e};
                 }
             });
+            if (accountContextRef.current !== context) return;
+            const moved = [];
+            let lastError = null;
+            for (const outcome of outcomes) {
+                if (outcome.ok) moved.push(outcome.project);
+                else lastError = outcome.error;
+            }
+            const movedIds = new Set(moved.map(project => project.id));
+            batchUpdates(() => {
+                if (moved.length) {
+                    setProjects(current => removeProjectsByIds(current, movedIds));
+                    setProjectTotal(total => Math.max(0, total - moved.length));
+                    setProjectOffset(offset => Math.max(0, offset - moved.length));
+                    if (movedIds.has(featuredProject)) setFeaturedProject('');
+                }
+                if (lastError) {
+                    setActionError(moved.length ?
+                        communityText('Moved {value1} of {value2} projects to Trash. {value3}', {
+                            value1: moved.length,
+                            value2: list.length,
+                            value3: lastError.message || ''
+                        }) :
+                        lastError.message || 'Could not move this project to Trash.');
+                }
+                if (moved.length) {
+                    say(moved.length === 1 ?
+                        communityText('Moved “{value1}” to Trash.', {value1: moved[0].title}) :
+                        communityText('Moved {value1} projects to Trash.', {value1: moved.length}), {
+                        handleAction: () => {
+                            setToast(null);
+                            restoreProjects(moved);
+                        }
+                    });
+                }
+            });
+            if (moved.length) refreshUsage();
         } finally {
             releaseAccountAction(actionKey);
             if (accountContextRef.current === context) markBusy(list.map(project => project.id), false);
@@ -984,16 +1157,36 @@ const MyStuff = () => {
     const createFromSb3 = useCallback(async (file, onUploadProgress) => {
         let created;
         try {
-            created = await api.createProject({title: file.name.replace(/\.sb3$/i, '') || 'Untitled'});
+            const title = file.name.replace(/\.sb3$/i, '') || 'Untitled';
+            created = await api.createProject({title});
             let uploadFile = file;
+            let extensions;
             try {
-                uploadFile = await api.prepareSparseProjectUpload(created.id, file);
+                const prepared = await api.prepareSparseProjectUpload(created.id, file, {withExtensions: true});
+                uploadFile = prepared.blob;
+                extensions = prepared.extensions;
             } catch (e) {
-                if (e.code === 'project_too_large') throw e;
-                // The server can still validate and store the original archive if sparse preparation fails.
+                if (e.code === 'project_too_large' || e.code === 'extension_source_unavailable') throw e;
             }
-            await api.uploadProject(created.id, uploadFile, null, onUploadProgress);
-            return created;
+            const uploaded = await api.uploadProject(created.id, uploadFile, null, onUploadProgress, {extensions});
+            const uploadedProject = (uploaded && uploaded.project) || {};
+            const now = Date.now();
+            const resolvedTitle = uploadedProject.title || (created && created.title) || title;
+            const record = {
+                id: created.id,
+                owner: accountContextRef.current,
+                shared: false,
+                visibility: 'private',
+                created: (created && created.created) || now,
+                edited: uploadedProject.edited || now,
+                views: 0,
+                loveCount: 0,
+                sizeBytes: (uploaded && uploaded.sizeBytes) || file.size || 0,
+                thumbUrl: (uploaded && uploaded.thumbUrl) || '',
+                ...uploadedProject,
+                title: resolvedTitle
+            };
+            return {...created, title: record.title, project: record};
         } catch (e) {
             if (created && e.code !== 'upload_processing_timeout') {
                 await api.deleteProject(created.id).catch(() => {});
@@ -1002,13 +1195,30 @@ const MyStuff = () => {
         }
     }, []);
 
-    const sayUploaded = (file, created) => {
+    const sayUploaded = useCallback((file, created) => {
         const title = (created && created.title) || file.name.replace(/\.sb3$/i, '');
         say(communityText('Uploaded “{value1}”. It stays a draft until you share it.', {value1: title}), created && created.id ? {
             actionLabel: communityText('Open in editor'),
             handleAction: () => window.location.assign(editorUrl({platformProject: created.id}))
         } : null);
-    };
+    }, [communityText, say]);
+
+    const finishUpload = useCallback((file, created) => {
+        const record = created && created.project;
+        batchUpdates(() => {
+            if (projectsLoadedRef.current && record) {
+                setProjects(current => (current ? mergeProjectsByEditedDesc(current, [record]) : [record]));
+                setProjectTotal(total => total + 1);
+                setProjectOffset(offset => offset + 1);
+            } else if (projectsLoadedRef.current) {
+                projectsDirtyRef.current = true;
+            }
+            setTab('projects');
+            sayUploaded(file, created);
+        });
+        if (tabRef.current === 'projects' && !record) load();
+        refreshUsage();
+    }, [load, refreshUsage, sayUploaded]);
 
     const uploadSb3 = async event => {
         const file = event.target.files[0];
@@ -1032,31 +1242,33 @@ const MyStuff = () => {
         setUploading(true);
         setUploadStatus('Uploading…');
 
-        // Check agreement acceptance before allowing upload, show modal if needed
-        try {
-            const agreementData = await api.agreement();
-            if (accountContextRef.current !== context) {
+        if (agreementAcceptedRef.current !== context) {
+            try {
+                const agreementData = await api.agreement();
+                if (accountContextRef.current !== context) {
+                    releaseAccountAction(actionKey);
+                    return;
+                }
+                const ag = agreementData.agreement;
+                if (ag.version > 0 && !ag.accepted) {
+                    setAgreeData(ag);
+                    setPendingUploadFile(file);
+                    setShowAgreeModal(true);
+                    setUploading(false);
+                    setUploadStatus('');
+                    releaseAccountAction(actionKey);
+                    return;
+                }
+                recordAgreementAccepted(context);
+            } catch (e) {
+                if (accountContextRef.current === context) {
+                    setActionError('Could not check the community agreement. Try the upload again.');
+                    setUploading(false);
+                    setUploadStatus('');
+                }
                 releaseAccountAction(actionKey);
                 return;
             }
-            const ag = agreementData.agreement;
-            if (ag.version > 0 && !ag.accepted) {
-                setAgreeData(ag);
-                setPendingUploadFile(file);
-                setShowAgreeModal(true);
-                setUploading(false);
-                setUploadStatus('');
-                releaseAccountAction(actionKey);
-                return;
-            }
-        } catch (e) {
-            if (accountContextRef.current === context) {
-                setActionError('Could not check the community agreement. Try the upload again.');
-                setUploading(false);
-                setUploadStatus('');
-            }
-            releaseAccountAction(actionKey);
-            return;
         }
 
         try {
@@ -1066,15 +1278,14 @@ const MyStuff = () => {
                 }
             });
             if (accountContextRef.current !== context) return;
-            setTab('projects');
-            load();
-            sayUploaded(file, created);
+            finishUpload(file, created);
         } catch (e) {
             if (accountContextRef.current === context) {
                 setActionError(e.message || 'Could not upload that project.');
                 if (shouldRefreshProjectsAfterUploadError(e)) {
+                    projectsDirtyRef.current = true;
                     setTab('projects', {preserveError: true});
-                    load();
+                    if (tabRef.current === 'projects') load();
                 }
             }
         } finally {
@@ -1097,12 +1308,11 @@ const MyStuff = () => {
             await api.acceptAgreement();
             if (accountContextRef.current !== context) return;
             agreementAccepted = true;
-            // Now proceed with the stored upload
+            recordAgreementAccepted(context);
             const file = pendingUploadFile;
             setPendingUploadFile(null);
             setShowAgreeModal(false);
             setAgreeData(null);
-            // Run the upload
             setActionError('');
             setUploading(true);
             setUploadStatus('Uploading…');
@@ -1113,17 +1323,16 @@ const MyStuff = () => {
                 }
             });
             if (accountContextRef.current !== context) return;
-            setTab('projects');
-            load();
-            sayUploaded(file, created);
+            finishUpload(file, created);
         } catch (e) {
             if (accountContextRef.current === context) {
                 const target = uploadErrorTarget(agreementAccepted, e);
                 if (target.actionError) setActionError(target.actionError);
                 if (target.agreementError) setAgreeError(target.agreementError);
                 if (agreementAccepted && shouldRefreshProjectsAfterUploadError(e)) {
+                    projectsDirtyRef.current = true;
                     setTab('projects', {preserveError: true});
-                    load();
+                    if (tabRef.current === 'projects') load();
                 }
             }
         } finally {
@@ -1134,7 +1343,7 @@ const MyStuff = () => {
                 setUploadStatus('');
             }
         }
-    }, [pendingUploadFile, load, createFromSb3]);
+    }, [pendingUploadFile, load, createFromSb3, finishUpload]);
 
     const cancelAgreeModal = useCallback(() => {
         setPendingUploadFile(null);
@@ -1415,9 +1624,12 @@ const MyStuff = () => {
 
 export {
     getMyStuffSection,
+    mergeProjectsByEditedDesc,
     normalizeMyStuffParams,
     removeProjectById,
+    removeProjectsByIds,
     replaceProjectById,
+    runWithConcurrency,
     shouldRefreshProjectsAfterUploadError,
     trashPurgeConfirmation,
     uploadErrorTarget,
