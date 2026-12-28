@@ -1,8 +1,7 @@
 import {beforeEach, describe, expect, jest, test} from '@jest/globals';
 import {
     createRetiredAddonToggle,
-    listMovesFor,
-    moveToTopBottomToggle
+    listMovesFor
 } from '../../../src/modules/retired-addons';
 
 const LEGACY_KEY = 'tw:addons';
@@ -72,15 +71,6 @@ describe('createRetiredAddonToggle', () => {
     });
 });
 
-describe('moveToTopBottomToggle', () => {
-    test('is on by default and migrates the move-to-top-bottom addon', () => {
-        expect(moveToTopBottomToggle.get()).toBe(true);
-        storeLegacy({'move-to-top-bottom': {enabled: false}});
-        expect(moveToTopBottomToggle.get()).toBe(false);
-        expect(localStorage.getItem('mw:move-to-top-bottom')).toBe('false');
-    });
-});
-
 describe('listMovesFor', () => {
     test('offers only the moves that change the order', () => {
         expect(listMovesFor(0, 3)).toEqual({canMoveToTop: false, canMoveToBottom: true});
@@ -92,11 +82,12 @@ describe('listMovesFor', () => {
 
 test('an open locked editor follows changes from its host until unsubscribed', () => {
     const listener = jest.fn();
-    const stop = moveToTopBottomToggle.subscribe(listener);
-    localStorage.setItem(moveToTopBottomToggle.key, 'false');
-    window.dispatchEvent(new Event('mw:move-to-top-bottom-changed'));
+    const toggle = createRetiredAddonToggle({key: 'mw:test-on', addonId: 'test-on', enabledByDefault: true});
+    const stop = toggle.subscribe(listener);
+    localStorage.setItem(toggle.key, 'false');
+    window.dispatchEvent(new Event('mw:test-on-changed'));
     stop();
-    window.dispatchEvent(new Event('mw:move-to-top-bottom-changed'));
+    window.dispatchEvent(new Event('mw:test-on-changed'));
     expect(listener).toHaveBeenCalledTimes(1);
     expect(listener).toHaveBeenCalledWith(false);
 });

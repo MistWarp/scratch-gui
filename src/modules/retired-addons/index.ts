@@ -49,12 +49,6 @@ export const createRetiredAddonToggle = ({
     return {key, addonId, get, set, subscribe};
 };
 
-export const moveToTopBottomToggle = createRetiredAddonToggle({
-    key: 'mw:move-to-top-bottom',
-    addonId: 'move-to-top-bottom',
-    enabledByDefault: true
-});
-
 export interface ListMoves {
     readonly canMoveToTop: boolean;
     readonly canMoveToBottom: boolean;
