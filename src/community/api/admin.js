@@ -1,5 +1,7 @@
 import {request} from '../../lib/community/api.js';
 
+const storePath = id => `/admin/store/extensions/${encodeURIComponent(id)}`;
+
 export default {
     reports: () => request('/admin/reports'),
     reportAction: (id, action, reason) =>
@@ -40,6 +42,11 @@ export default {
         `/admin/users?q=${encodeURIComponent(q)}&offset=${encodeURIComponent(offset)}` +
         `&limit=${encodeURIComponent(limit)}&sort=${encodeURIComponent(sort)}&filter=${encodeURIComponent(filter)}`
     ),
+    storeExtensions: () => request('/admin/store/extensions', {cache: false}),
+    transferStoreExtension: (id, currentOwner, owner) =>
+        request(`${storePath(id)}/transfer`, {method: 'POST', body: {currentOwner, owner}}),
+    removeStoreExtension: (id, reason) => request(`${storePath(id)}/remove`, {method: 'POST', body: {reason}}),
+    restoreStoreExtension: id => request(`${storePath(id)}/restore`, {method: 'POST'}),
     extensions: () => request('/admin/extensions', {cache: false}),
     setExtensionPolicy: (hash, status) =>
         request('/admin/extensions/policy', {method: 'POST', body: {hash, status}}),
