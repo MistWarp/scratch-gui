@@ -208,16 +208,19 @@ class CostumeTab extends React.Component {
     }
     moveCostume (costumeIndex, newIndex) {
         const target = this.props.vm.editingTarget;
-        if (target && this.props.vm.reorderCostume(target.id, costumeIndex, newIndex)) {
-            this.handleSelectCostume(newIndex);
-        }
+        if (!target) return;
+        const index = Math.min(newIndex, target.getCostumes().length - 1);
+        const previous = target.getCostumes()[index];
+        if (!this.props.vm.reorderCostume(target.id, costumeIndex, newIndex)) return;
+        if (target.getCostumes()[index] === previous) return;
+        this.props.vm.emitTargetsUpdate();
+        this.handleSelectCostume(index);
     }
     handleMoveCostumeToTop (costumeIndex) {
         this.moveCostume(costumeIndex, 0);
     }
     handleMoveCostumeToBottom (costumeIndex) {
-        const target = this.props.vm.editingTarget;
-        if (target) this.moveCostume(costumeIndex, target.getCostumes().length - 1);
+        this.moveCostume(costumeIndex, Number.MAX_SAFE_INTEGER);
     }
     handleNewCostume (costume, fromCostumeLibrary, targetId) {
         const costumes = Array.isArray(costume) ? costume : [costume];

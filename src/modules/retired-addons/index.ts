@@ -34,10 +34,16 @@ export const createRetiredAddonToggle = ({
         local.writeBoolean(key, enabled);
         for (const listener of [...listeners]) listener(enabled);
     };
+    const followSetting = (): void => {
+        const enabled = get();
+        for (const listener of [...listeners]) listener(enabled);
+    };
     const subscribe = (listener: ToggleListener): (() => void) => {
+        if (!listeners.size) window.addEventListener(`${key}-changed`, followSetting);
         listeners.add(listener);
         return () => {
             listeners.delete(listener);
+            if (!listeners.size) window.removeEventListener(`${key}-changed`, followSetting);
         };
     };
     return {key, addonId, get, set, subscribe};

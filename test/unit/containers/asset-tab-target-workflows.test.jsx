@@ -234,3 +234,32 @@ describe('asset tab target changes', () => {
         expect(tab.props.onCloseImporting).toHaveBeenCalledTimes(1);
     });
 });
+
+test.each([['Costume', CostumeTab], ['Sound', SoundTab]])(
+    'moving a %s past an open folder uses display rows but selects the real asset index',
+    (kind, Component) => {
+        const tab = Object.create(Component.prototype);
+        const assets = ['a', 'F//b', 'F//c', 'd'];
+        const rows = ['a', 'F', 'F//b', 'F//c', 'd'];
+        const vm = {
+            editingTarget: {id: 'target', [`get${kind}s`]: () => assets},
+            [`reorder${kind}`]: (id, from, to) => {
+                expect(id).toBe('target');
+                expect(rows[from]).toBe('a');
+                expect(rows[Math.min(to, rows.length - 1)]).toBe('d');
+                assets.push(assets.shift());
+                return true;
+            },
+            emitTargetsUpdate: jest.fn()
+        };
+        tab.props = {vm};
+        tab[`handleSelect${kind}`] = jest.fn();
+        tab[`handleMove${kind}ToBottom`](0);
+        expect(vm.emitTargetsUpdate).toHaveBeenCalledTimes(1);
+        expect(tab[`handleSelect${kind}`]).toHaveBeenCalledWith(3);
+        vm[`reorder${kind}`] = () => true;
+        tab[`handleMove${kind}ToTop`](4);
+        expect(tab[`handleSelect${kind}`]).toHaveBeenCalledTimes(1);
+        expect(vm.emitTargetsUpdate).toHaveBeenCalledTimes(1);
+    }
+);
