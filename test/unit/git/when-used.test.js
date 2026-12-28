@@ -17,7 +17,7 @@ test('every tool that loads later exists in the module it names', () => {
         loadBrowserGit: browserGit, loadMwpFiles: mwp, loadFractchTree: fractchTree, loadStoredAssets: storedAssets
     };
     const tools = [...source.matchAll(/export const (\w+) = whenUsed\((\w+), '(\w+)'\)/g)];
-    expect(tools.length).toBeGreaterThan(20);
+    expect(tools.length).toBeGreaterThan(15);
     for (const [, exported, load, name] of tools) {
         expect(exported).toBe(name);
         expect(typeof modules[load][name]).toBe('function');

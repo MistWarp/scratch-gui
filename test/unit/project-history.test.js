@@ -8,6 +8,7 @@ const mockGetProjectCommits = jest.fn();
 const mockImportMwp = jest.fn();
 const mockCheckoutMwpBranch = jest.fn();
 
+jest.mock('../../src/lib/git/workspace.js', () => jest.requireMock('../../src/lib/git/browser-git.js'));
 jest.mock('../../src/lib/git/browser-git.js', () => ({
     getRepoStatus: (...args) => mockGetRepoStatus(...args),
     computeCommitGraph: (...args) => mockComputeCommitGraph(...args),

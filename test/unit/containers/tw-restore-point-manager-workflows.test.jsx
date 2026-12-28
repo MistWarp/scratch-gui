@@ -28,6 +28,7 @@ jest.mock('../../../src/lib/api/restore-points', () => ({
     }))
 }));
 
+jest.mock('../../../src/lib/git/workspace.js', () => jest.requireMock('../../../src/lib/git/browser-git.js'));
 jest.mock('../../../src/lib/git/browser-git.js', () => ({
     createRepoBackup: jest.fn(async () => jest.fn()), deleteRepo: jest.fn()
 }));

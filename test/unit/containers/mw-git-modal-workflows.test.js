@@ -25,6 +25,7 @@ jest.mock('../../../src/lib/git/mwp.js', () => ({
 jest.mock('../../../src/lib/api/restore-points.js', () => ({
     createSafetyRestorePoint: jest.fn()
 }));
+jest.mock('../../../src/lib/git/workspace.js', () => jest.requireMock('../../../src/lib/git/browser-git.js'));
 jest.mock('../../../src/lib/git/browser-git.js', () => ({
     REPO_DIR: '/repo',
     checkoutBranchAndRestore: jest.fn(),

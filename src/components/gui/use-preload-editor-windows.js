@@ -1,21 +1,22 @@
 import {useEffect} from 'react';
 
+import {afterOpening, markOpened} from '../../lib/after-opening.js';
 import {preloadLazyGuiComponents} from './gui-components';
 
-const IDLE_PRELOAD_TIMEOUT = 10000;
-const FALLBACK_PRELOAD_DELAY = 5000;
-
-const usePreloadEditorWindowsWhenIdle = isPlayerOnly => {
+const usePreloadEditorWindows = ({isOpen, isPlayerOnly}) => {
     useEffect(() => {
-        if (isPlayerOnly || typeof window === 'undefined') return;
-        const preload = () => preloadLazyGuiComponents();
-        if (typeof window.requestIdleCallback === 'function') {
-            const handle = window.requestIdleCallback(preload, {timeout: IDLE_PRELOAD_TIMEOUT});
-            return () => window.cancelIdleCallback(handle);
-        }
-        const timeout = setTimeout(preload, FALLBACK_PRELOAD_DELAY);
-        return () => clearTimeout(timeout);
+        if (isOpen) markOpened();
+    }, [isOpen]);
+    useEffect(() => {
+        if (isPlayerOnly) return;
+        let isMounted = true;
+        afterOpening().then(() => {
+            if (isMounted) preloadLazyGuiComponents();
+        });
+        return () => {
+            isMounted = false;
+        };
     }, [isPlayerOnly]);
 };
 
-export default usePreloadEditorWindowsWhenIdle;
+export default usePreloadEditorWindows;

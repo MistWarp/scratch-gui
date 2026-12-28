@@ -10,6 +10,7 @@ jest.mock('../../../src/lib/api/restore-points', () => ({
     createRestorePoint: jest.fn(() => Promise.resolve()),
     createSafetyRestorePoint: jest.fn(() => Promise.resolve())
 }));
+jest.mock('../../../src/lib/git/workspace.js', () => jest.requireMock('../../../src/lib/git/browser-git.js'));
 jest.mock('../../../src/lib/git/browser-git.js', () => ({
     createRepoBackup: jest.fn(async () => jest.fn())
 }));

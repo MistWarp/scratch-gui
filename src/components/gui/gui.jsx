@@ -39,7 +39,7 @@ import useStagePanelLayout from './use-stage-panel-layout.js';
 import useMobileEditorView from './use-mobile-editor-view.js';
 import useEditorViewportHeight from './use-editor-viewport-height.js';
 import usePlayerStageWidth from './use-player-stage-width.js';
-import usePreloadEditorWindowsWhenIdle from './use-preload-editor-windows.js';
+import usePreloadEditorWindows from './use-preload-editor-windows.js';
 import useShortcutCallbacks from './use-shortcut-callbacks.js';
 import useWorkspacePinch from './use-workspace-pinch.js';
 import styles from './gui.css';
@@ -80,7 +80,10 @@ const GUIComponent = props => {
     });
     const playerStageWidth = usePlayerStageWidth(props.isPlayerOnly, props.customStageSize);
     const viewportHeight = useEditorViewportHeight(props.isPlayerOnly);
-    usePreloadEditorWindowsWhenIdle(props.isPlayerOnly);
+    usePreloadEditorWindows({
+        isOpen: Boolean(props.isShowingProject && !props.loading && !props.isCreating),
+        isPlayerOnly: props.isPlayerOnly
+    });
     useWorkspacePinch(props.isPlayerOnly);
 
     const {

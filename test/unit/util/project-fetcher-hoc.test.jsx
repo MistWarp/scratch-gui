@@ -15,6 +15,7 @@ import {projectSession, takeLoadHandoff} from '../../../src/modules/project-sess
 import {ScratchImportError, lookUpScratchProject} from '../../../src/modules/scratch-import';
 import withLoadProjectInterceptors from '../../helpers/load-interceptors.js';
 
+jest.mock('../../../src/lib/git/workspace.js', () => jest.requireMock('../../../src/lib/git/browser-git.js'));
 jest.mock('../../../src/lib/git/browser-git.js', () => ({
     cloneRepo: jest.fn(),
     deleteRepo: jest.fn(() => Promise.resolve())

@@ -6,6 +6,7 @@ import {checkHistoryBeforeSave, createMwp} from '../../../src/lib/git/mwp.js';
 import RestorePointAPI from '../../../src/lib/api/restore-points.js';
 
 jest.mock('../../../src/lib/utils/download-blob', () => jest.fn());
+jest.mock('../../../src/lib/git/workspace.js', () => jest.requireMock('../../../src/lib/git/browser-git.js'));
 jest.mock('../../../src/lib/git/browser-git', () => ({
     REPO_DIR: '/repo',
     commitProject: jest.fn(() => Promise.resolve()),

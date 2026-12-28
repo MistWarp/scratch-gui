@@ -1,5 +1,7 @@
 import {laterImport} from '../lazy-with-retry.js';
 
+export {createRepoBackup, deleteRepo, getFs, repoExists} from './workspace.js';
+
 export const loadBrowserGit = laterImport(() => import('./browser-git.js'));
 const loadMwpFiles = laterImport(() => import('./mwp.js'));
 const loadFractchTree = laterImport(() => import('./fractch-tree.js'));
@@ -12,11 +14,8 @@ export const cloneRepoFromArchive = whenUsed(loadBrowserGit, 'cloneRepoFromArchi
 export const cloneRepoFromHistory = whenUsed(loadBrowserGit, 'cloneRepoFromHistory');
 export const commitProject = whenUsed(loadBrowserGit, 'commitProject');
 export const computeCommitGraph = whenUsed(loadBrowserGit, 'computeCommitGraph');
-export const createRepoBackup = whenUsed(loadBrowserGit, 'createRepoBackup');
-export const deleteRepo = whenUsed(loadBrowserGit, 'deleteRepo');
 export const embedRepoIntoSb3Blob = whenUsed(loadBrowserGit, 'embedRepoIntoSb3Blob');
 export const getCurrentProjectBranch = whenUsed(loadBrowserGit, 'getCurrentProjectBranch');
-export const getFs = whenUsed(loadBrowserGit, 'getFs');
 export const getRemotes = whenUsed(loadBrowserGit, 'getRemotes');
 export const getRepoStatus = whenUsed(loadBrowserGit, 'getRepoStatus');
 export const importRepoFromSb3 = whenUsed(loadBrowserGit, 'importRepoFromSb3');
@@ -24,7 +23,6 @@ export const pull = whenUsed(loadBrowserGit, 'pull');
 export const push = whenUsed(loadBrowserGit, 'push');
 export const readReadme = whenUsed(loadBrowserGit, 'readReadme');
 export const recallHistorySounds = whenUsed(loadBrowserGit, 'recallHistorySounds');
-export const repoExists = whenUsed(loadBrowserGit, 'repoExists');
 
 export const buildSb3FromCurrentRepo = whenUsed(loadMwpFiles, 'buildSb3FromCurrentRepo');
 
