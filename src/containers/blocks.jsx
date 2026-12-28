@@ -5,6 +5,7 @@ import defaultsDeep from 'lodash.defaultsdeep';
 import makeToolboxXML from '../lib/make-toolbox-xml';
 import PropTypes from 'prop-types';
 import React from 'react';
+import {installBroadcastNames} from '../modules/broadcast-names';
 import {intlShape, injectIntl, defineMessages} from 'react-intl';
 import VMScratchBlocks from '../lib/blocks';
 import VM from 'scratch-vm';
@@ -91,6 +92,18 @@ import {isPaletteBesideCode} from '../lib/editor-visibility.js';
 
 // TW: Strings we add to scratch-blocks are localized here
 const messages = defineMessages({
+    renameBroadcast: {
+        id: 'rename-broadcasts/RENAME_BROADCAST',
+        defaultMessage: 'Rename message'
+    },
+    renameBroadcastTitle: {
+        id: 'rename-broadcasts/RENAME_BROADCAST_MODAL_TITLE',
+        defaultMessage: 'Rename Message'
+    },
+    renameBroadcastQuestion: {
+        id: 'rename-broadcasts/RENAME_BROADCAST_TITLE',
+        defaultMessage: 'Rename all "{name}" messages to:'
+    },
     copy: {
         id: 'copy-reporter/copy-to-clipboard',
         defaultMessage: 'Copy',
@@ -288,6 +301,12 @@ class Blocks extends React.Component {
         
         limitBlockKeys(this.ScratchBlocks, () => this.props.editorMode !== CODE_MODE);
         this.workspace = this.ScratchBlocks.inject(this.blocks, workspaceConfig);
+        installBroadcastNames(this.ScratchBlocks, this.workspace, {
+            runtime: this.props.vm.runtime,
+            label: () => this.props.intl.formatMessage(messages.renameBroadcast),
+            title: () => this.props.intl.formatMessage(messages.renameBroadcastTitle),
+            question: name => this.props.intl.formatMessage(messages.renameBroadcastQuestion, {name})
+        });
         this.uninstallCategoryDrag = installCategoryDrag(this.workspace, {
             vm: this.props.vm,
             useProjectOrder: () => this.hasCurrentProject(),
