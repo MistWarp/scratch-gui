@@ -265,5 +265,7 @@
     "script-snap/@settings-name-grid": "Rastergröße (px)",
     "disable-paste-offset/@description": "Fügt kopierte Elemente an ihrer ursprünglichen Position im Kostümeditor ein, antstatt die leicht zu verschieben.",
     "disable-paste-offset/@info-vanilla": "Dieses Verhalten kann auch ohne das Addon durch Alt+Klick auf das Objekt erhalten werden.",
-    "disable-paste-offset/@name": "Eingefügte Elemente nicht verschieben"
+    "disable-paste-offset/@name": "Eingefügte Elemente nicht verschieben",
+    "move-to-top-layer/@description": "Klicke mit gedrückter Umschalt-Taste auf eine Figur in der Figurenliste, um sie an die vorderste (oberste) Ebene der Bühne zu bewegen.",
+    "move-to-top-layer/@name": "Figur an vorderste Ebene bewegen"
 }

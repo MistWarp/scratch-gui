@@ -267,5 +267,7 @@
     "script-snap/@settings-name-grid": "Velikost mreže (px)",
     "disable-paste-offset/@description": "V urejevalniku videzov kopiranih predmetov ne premakne, ampak jih prilepi na njihovem prejšnjem položaju.",
     "disable-paste-offset/@info-vanilla": "To lahko naredite tudi brez tega dodatka. Kliknite predmet, medtem ko držite tipko Alt.",
-    "disable-paste-offset/@name": "Ne premakni prilepljenih predmetov"
+    "disable-paste-offset/@name": "Ne premakni prilepljenih predmetov",
+    "move-to-top-layer/@description": "Shift+kliknite figuro na seznamu figur, da jo premaknite na sprednjo (zgornjo) plast odra.",
+    "move-to-top-layer/@name": "Premakni figuro na sprednjo plast"
 }

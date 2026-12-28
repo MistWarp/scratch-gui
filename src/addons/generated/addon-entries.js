@@ -39,7 +39,6 @@ import * as bundledModule37 from "../addons/paint-by-default/_runtime_entry.js";
 import * as bundledModule38 from "../addons/block-cherry-picking/_runtime_entry.js";
 import * as bundledModule40 from "../addons/editor-extra-keys/_runtime_entry.js";
 import * as bundledModule42 from "../addons/disable-stage-drag-select/_runtime_entry.js";
-import * as bundledModule44 from "../addons/move-to-top-layer/_runtime_entry.js";
 import * as bundledModule46 from "../addons/block-duplicate/_runtime_entry.js";
 import * as bundledModule47 from "../addons/rename-broadcasts/_runtime_entry.js";
 import * as bundledModule48 from "../addons/swap-local-global/_runtime_entry.js";
@@ -95,7 +94,6 @@ export default {
   "block-cherry-picking": () => Promise.resolve(bundledModule38),
   "editor-extra-keys": () => Promise.resolve(bundledModule40),
   "disable-stage-drag-select": () => Promise.resolve(bundledModule42),
-  "move-to-top-layer": () => Promise.resolve(bundledModule44),
   "block-duplicate": () => Promise.resolve(bundledModule46),
   "rename-broadcasts": () => Promise.resolve(bundledModule47),
   "swap-local-global": () => Promise.resolve(bundledModule48),

@@ -274,5 +274,7 @@
     "script-snap/@settings-name-grid": "格点距离（像素）",
     "disable-paste-offset/@description": "在同一个造型中复制粘贴形状时在原始位置粘贴，不向右下偏移",
     "disable-paste-offset/@info-vanilla": "也可以通过Alt+单击物体实现原地复制，无需插件。",
-    "disable-paste-offset/@name": "粘贴形状时不偏移"
+    "disable-paste-offset/@name": "粘贴形状时不偏移",
+    "move-to-top-layer/@description": "Shift+单击角色栏中的角色，将其移动到舞台的前面(顶层)。",
+    "move-to-top-layer/@name": "将角色移到最前面"
 }

@@ -260,5 +260,7 @@
     "script-snap/@settings-name-grid": "Taille de la grille (pixels)",
     "disable-paste-offset/@description": "Collez les éléments copiés à leur position d'origine au lieu de les déplacer légèrement dans l'éditeur de costumes.",
     "disable-paste-offset/@info-vanilla": "Ce comportement peut également être obtenu sans cet addon en faisant Alt+clic sur l'élément.",
-    "disable-paste-offset/@name": "Ne pas déplacer les éléments collés"
+    "disable-paste-offset/@name": "Ne pas déplacer les éléments collés",
+    "move-to-top-layer/@description": "Shift+Clic un sprite dans le volet sprite pour le déplacer vers l’avant (plan supérieur) sur la scène.",
+    "move-to-top-layer/@name": "Déplacer le sprite à l'avant plan"
 }

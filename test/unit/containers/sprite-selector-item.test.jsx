@@ -54,6 +54,30 @@ describe('SpriteSelectorItem Container', () => {
         selected = true;
     });
 
+    test('only Shift-clicking a sprite with the preference enabled changes its layer', () => {
+        const item = Object.create(RawSpriteSelectorItem.prototype);
+        const goToFront = jest.fn();
+        const getTargetById = jest.fn(() => ({goToFront}));
+        item.props = {id: 'sprite-id', dragType: DragConstants.SPRITE, onClick, vm: {runtime: {getTargetById}}};
+        const click = shiftKey => item.handleClick({shiftKey, preventDefault: jest.fn()});
+        click(true);
+        expect(goToFront).not.toHaveBeenCalled();
+        localStorage.setItem('tw:addons', JSON.stringify({'move-to-top-layer': {enabled: true}}));
+        click(false);
+        expect(goToFront).not.toHaveBeenCalled();
+        click(true);
+        expect(getTargetById).toHaveBeenCalledWith('sprite-id');
+        expect(localStorage.getItem('mw:move-to-top-layer')).toBe('true');
+        item.props.dragType = DragConstants.COSTUME;
+        click(true);
+        item.props.dragType = DragConstants.SPRITE;
+        localStorage.setItem('mw:move-to-top-layer', 'false');
+        click(true);
+        expect(goToFront).toHaveBeenCalledTimes(1);
+        expect(onClick).toHaveBeenCalledTimes(5);
+        localStorage.clear();
+    });
+
     test('should delete the sprite', () => {
         const wrapper = mountWithIntl(getContainer());
         wrapper.find(DeleteButton).simulate('click');

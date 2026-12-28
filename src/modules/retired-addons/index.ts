@@ -244,3 +244,9 @@ export const followPastePosition = (store: PaintStore): (() => void) => {
         unsubscribe?.();
     };
 };
+
+export const moveSpriteToFront = createRetiredAddonToggle({
+    key: 'mw:move-to-top-layer',
+    addonId: 'move-to-top-layer',
+    enabledByDefault: false
+});

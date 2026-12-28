@@ -273,5 +273,7 @@
     "script-snap/@settings-name-grid": "Ruudukon koko (px)",
     "disable-paste-offset/@description": "Liitä kopioidut kohteet alkuperäiseen paikkaansa asuste-editorissa sen sijaan, että niitä siirrettäisiin hieman.",
     "disable-paste-offset/@info-vanilla": "Tämä toiminta voidaan saavuttaa myös ilman tätä lisäosaa painamalla Alt-näppäintä ja napauttamalla kohdetta.",
-    "disable-paste-offset/@name": "Älä siirrä liitettyjä kohteita"
+    "disable-paste-offset/@name": "Älä siirrä liitettyjä kohteita",
+    "move-to-top-layer/@description": "Paina vaihtonäppäintä ja samanaikaisesti napauta hahmoruudussa olevaa hahmoa siirtääksesi sen esiintymislavalla etualalle (päällimmäiseksi).",
+    "move-to-top-layer/@name": "Siirrä hahmo etualalle"
 }

@@ -272,5 +272,7 @@
     "script-snap/@settings-name-grid": "グリッドのサイズ (px)",
     "disable-paste-offset/@description": "コスチュームエディター上に張り付けるとき、元の場所からずらさずに張り付ける。",
     "disable-paste-offset/@info-vanilla": "ブロックをAlt+クリックすると、アドオンなしでもこの動作を行えます。",
-    "disable-paste-offset/@name": "貼り付けたコスチュームの移動を防止"
+    "disable-paste-offset/@name": "貼り付けたコスチュームの移動を防止",
+    "move-to-top-layer/@description": "スプライトペイン内のスプライトをShift+クリックしてステージの最前面に移動させる。",
+    "move-to-top-layer/@name": "スプライトを最前面に移動"
 }

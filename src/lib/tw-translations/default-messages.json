@@ -1974,6 +1974,8 @@
   "tw-straighten-comments/@description": "When you drag a comment, its connecting line stays horizontal.",
   "hide-new-variables/@name": "Hide new variables and lists on the stage",
   "hide-new-variables/@description": "You can still show a variable or list by checking its box in the blocks palette.",
+  "move-to-top-layer/@name": "Shift-click a sprite to bring it to the front",
+  "move-to-top-layer/@description": "Hold Shift and click a sprite in the list to put it in front of the others on stage.",
   "disable-paste-offset/@name": "Paste in the same place",
   "disable-paste-offset/@description": "Keep pasted shapes in their original position instead of shifting them down and right.",
   "script-snap/@settings-name-grid": "Grid size (px)",

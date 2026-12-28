@@ -276,7 +276,6 @@
   "hide-delete-button/@settings-name-sprites": "Szereplők",
   "disable-stage-drag-select/@description": "Eltávolítja a lehetőséget, hogy áthelyezd a szereplőket a színpadon, kivéve azoknál, amik kifejezetten húzogathatóvá lettek beállítva. Tarsd lenyomva a Shiftet egy szereplő megragadása közben, hogy áthelyezhesd normálisan.",
   "disable-stage-drag-select/@name": "Nem-mozdítható szereplők a szerkesztőben",
-  "move-to-top-layer/@name": "Szereplő legelőre küldése",
   "block-duplicate/@description": "Duplikálj egy kódot gyorsan azzal, hogy az Alt lenyomva tartása közben mozgatod. Ha a Ctrl-t is nyomva tartod, akkor csak egy blokkot duplikálsz az egész alatta levő blokk sor helyett.",
   "block-duplicate/@info-mac": "A macOS-on, használd az Option gombot Alt helyett és a Command gombot a Control helyett.",
   "block-duplicate/@name": "Kód duplikálása Alt gombbal",

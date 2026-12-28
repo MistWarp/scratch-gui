@@ -256,5 +256,7 @@
     "script-snap/@settings-name-grid": "Tamaño de la grilla (px)",
     "disable-paste-offset/@description": "Pega items copiados en su posición original en vez de movidos levemente en el editor de disfraces.",
     "disable-paste-offset/@info-vanilla": "Este comportamiento también puede ser logrado sin este addon mediante Alt+Click a un objeto.",
-    "disable-paste-offset/@name": "No mover items pegados"
+    "disable-paste-offset/@name": "No mover items pegados",
+    "move-to-top-layer/@description": "Shift+Click a un objeto en el panel de objetos para moverlo al frente (capa delantera) del escenario.",
+    "move-to-top-layer/@name": "Mover objeto a capa delantera"
 }

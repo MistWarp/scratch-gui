@@ -12,6 +12,7 @@ const SHARED_KEYS = new Set([
     'mw:tw-straighten-comments',
     'mw:hide-new-variables',
     'mw:disable-paste-offset',
+    'mw:move-to-top-layer',
     'mw:script-snap',
     'mw:script-snap:grid',
     'mw:jump-to-definition', 'mw:loader-settings', 'mw:menu-bar-text', 'mw:move-to-top-bottom', 'mw:no-script-bumping',

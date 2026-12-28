@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import React from 'react';
 import {connect} from 'react-redux';
 
+import {moveSpriteToFront} from '../modules/retired-addons';
 import {setHoveredSprite} from '../reducers/hovered-target';
 import {updateAssetDrag} from '../reducers/asset-drag';
 import VM from 'scratch-vm';
@@ -96,7 +97,12 @@ class SpriteSelectorItem extends React.PureComponent {
     handleClick (e) {
         e.preventDefault();
         if (!this.noClick) {
-            this.props.onClick(this.props.id);
+            const {dragType, id, onClick, vm} = this.props;
+            onClick(id);
+            if (e.shiftKey && dragType === DragConstants.SPRITE && moveSpriteToFront.get()) {
+                const target = vm.runtime.getTargetById(id);
+                if (target && !target.isStage) target.goToFront();
+            }
         }
     }
     handleDelete (e) {

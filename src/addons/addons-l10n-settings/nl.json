@@ -317,8 +317,6 @@
   "disable-stage-drag-select/@description": "Maakt het niet meer mogelijk om sprites rond te slepen in de editor, behalve degenen die specifiek ingesteld zijn als sleepbaar. Houd Shift ingedrukt om sprites zoals normaal te slepen.",
   "disable-stage-drag-select/@name": "Niet-sleepbare sprites in editor",
   "disable-stage-drag-select/@settings-name-drag_while_stopped": "Slepen toestaan wanneer project is gestopt",
-  "move-to-top-layer/@description": "Klik met shift ingedrukt op een sprite in het sprite-paneel om het naar de voorgrond (bovenste laag) van het speelveld te verplaatsen.",
-  "move-to-top-layer/@name": "Sprite verplaatsen naar voorgrond",
   "block-duplicate/@description": "Dupliceer snel een script door het te slepen met de alt-toets ingedrukt. Houd ctrl ook ingedrukt om alleen een enkel blok te dupliceren in plaats van het hele script eronder.",
   "block-duplicate/@info-mac": "Gebruik de Option-toets in plaats van de Alt-toets en de Command-toets in plaats van de Control-toets op macOS.",
   "block-duplicate/@name": "Scripts dupliceren met alt-toets",

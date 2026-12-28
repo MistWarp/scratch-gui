@@ -319,8 +319,6 @@
   "disable-stage-drag-select/@description": "Impedisce di trascinare gli sprite visibili sullo stage, tranne quelli esplicitamente indicati come trascinabili. Tieni premuto Shift mentre li trascini per spostarli normalmente.",
   "disable-stage-drag-select/@name": "Sprite non trascinabili nell'editor",
   "disable-stage-drag-select/@settings-name-drag_while_stopped": "Consenti il trascinamento quando il progetto è fermo",
-  "move-to-top-layer/@description": "Usa Shift+Click sull'icona di uno sprite nell'area degli sprite per portarlo in primo piano (primo livello) sullo Stage.",
-  "move-to-top-layer/@name": "Porta lo sprite in primo piano ",
   "block-duplicate/@description": "Duplica rapidamente uno script trascinandolo mentre tieni premuto il tasto Alt. Tenendo premuto anche Ctrl duplicherai solo il blocco cliccato dal mouse invece di tutta la sequenza attaccata al di sotto. ",
   "block-duplicate/@info-mac": "In macOS usa il tasto Opzione invece del tasto Alt key e il tasto Command invece del tasto Control.",
   "block-duplicate/@name": "Duplica uno script con il tasto Alt",

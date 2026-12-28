@@ -319,8 +319,6 @@
   "disable-stage-drag-select/@description": "Odstrani možnost vlečenja figur na odru v urejevalniku, razen tistih, ki vlečenje omogočijo z ukazom \"možnost premika\". Med vlečenjem figure držite Shift, da jo premaknete na običajen način.",
   "disable-stage-drag-select/@name": "Onemogoči vlečenje figur v urejevalniku",
   "disable-stage-drag-select/@settings-name-drag_while_stopped": "Omogoči vlečenje, ko je projekt ustavljen",
-  "move-to-top-layer/@description": "Shift+kliknite figuro na seznamu figur, da jo premaknite na sprednjo (zgornjo) plast odra.",
-  "move-to-top-layer/@name": "Premakni figuro na sprednjo plast",
   "block-duplicate/@description": "Hitro podvojite skripto tako, da jo potegnete, medtem ko držite tipko Alt. Držite tudi tipko Ctrl, da podvojite samo en block namesto vseh povezanih blokov.",
   "block-duplicate/@info-mac": "Če uporabljate macOS, uporabite tipko Option namesto Alt in Command namesto Control.",
   "block-duplicate/@name": "Podvoji skripto s tipko Alt",

@@ -1,5 +1,6 @@
 import ProjectPresets from './project-presets.jsx';
 import {
+    moveSpriteToFront,
     pasteInPlace,
     scriptSnap,
     getGridSpacing,
@@ -413,6 +414,16 @@ const settingDefinitions = {
         help: {
             id: 'hide-new-variables/@description',
             defaultMessage: 'You can still show a variable or list by checking its box in the blocks palette.'
+        }
+    },
+    moveSpriteToFront: {
+        label: {
+            id: 'move-to-top-layer/@name',
+            defaultMessage: 'Shift-click a sprite to bring it to the front'
+        },
+        help: {
+            id: 'move-to-top-layer/@description',
+            defaultMessage: 'Hold Shift and click a sprite in the list to put it in front of the others on stage.'
         }
     },
     pasteInPlace: {
@@ -1269,6 +1280,12 @@ const pageConfigurations = {
                             value: props.hideBackpack,
                             onChange: props.onHideBackpackChange
                         })
+                    },
+                    {
+                        component: EditorToggle,
+                        alias: 'Move sprite to front layer shift click top layer sprite pane',
+                        searchMessages: Object.values(settingDefinitions.moveSpriteToFront),
+                        props: () => ({toggle: moveSpriteToFront, ...settingDefinitions.moveSpriteToFront})
                     },
                     {
                         component: MoveToTopBottom,

@@ -314,8 +314,6 @@
   "disable-stage-drag-select/@description": "Elimina la posibilidad de arrastrar objetos en el escenario, exceptuando aquellos fijados explícitamente como arrastrables. Presione Shift mientras arrastra un objeto para moverlo normalmente.",
   "disable-stage-drag-select/@name": "Objetos no arrastrables en el editor",
   "disable-stage-drag-select/@settings-name-drag_while_stopped": "Permitir arrastre si el proyecto está detenido",
-  "move-to-top-layer/@description": "Shift+Click a un objeto en el panel de objetos para moverlo al frente (capa delantera) del escenario.",
-  "move-to-top-layer/@name": "Mover objeto a capa delantera",
   "block-duplicate/@description": "Duplique rápidamente un script arrastrándolo mientras mantiene la tecla Alt. Apriete Ctrl también para solo duplicar un bloque en vez de toda la pila adjunta debajo.",
   "block-duplicate/@info-mac": "En macOS, use la tecla Option en vez de la tecla Alt y la tecla Command en vez de la tecla Control.",
   "block-duplicate/@name": "Duplicar script con tecla Alt",

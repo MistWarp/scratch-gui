@@ -46,7 +46,6 @@ const addons = [
     'editor-extra-keys',
     'hide-delete-button',
     'disable-stage-drag-select',
-    'move-to-top-layer',
     'block-duplicate',
     'rename-broadcasts',
     'swap-local-global',

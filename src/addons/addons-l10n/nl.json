@@ -256,5 +256,7 @@
     "script-snap/@settings-name-grid": "Rastergrootte (px)",
     "disable-paste-offset/@description": "Plak gekopieerde items op hun originele plek in plaats van een beetje verplaatst in de uiterlijkeditor.",
     "disable-paste-offset/@info-vanilla": "Dit kan ook gedaan worden zonder deze addon, namelijk door op het object te klikken met Alt ingedrukt.",
-    "disable-paste-offset/@name": "Geplakte items niet verplaatsen"
+    "disable-paste-offset/@name": "Geplakte items niet verplaatsen",
+    "move-to-top-layer/@description": "Klik met shift ingedrukt op een sprite in het sprite-paneel om het naar de voorgrond (bovenste laag) van het speelveld te verplaatsen.",
+    "move-to-top-layer/@name": "Sprite verplaatsen naar voorgrond"
 }
