@@ -69,10 +69,10 @@ test('files that stay missing end in a message with a button that starts over', 
         reload.mockClear();
         watchStartup(reload);
         fail();
-        jest.advanceTimersByTime(30000);
+        jest.advanceTimersByTime(45000);
         if (!reload.mock.calls.length) break;
     }
-    expect(tries).toBe(7);
+    expect(tries).toBe(9);
     const button = notice()?.querySelector('button');
     expect(notice()?.textContent).toContain('could not finish loading');
     button?.click();
@@ -80,15 +80,30 @@ test('files that stay missing end in a message with a button that starts over', 
     expect(window.history.state).toEqual({key: 'route'});
 });
 
-test('a page that can not remember its tries asks instead of reloading forever', () => {
-    const reload = jest.fn();
-    const replaceState = jest.spyOn(window.history, 'replaceState').mockImplementation(() => {
+test.each([
+    ['throws', () => {
         throw new Error('blocked');
-    });
+    }],
+    ['does nothing', () => undefined]
+])('a page that can not remember its tries asks instead of reloading forever: saving %s', (_name, save) => {
+    const reload = jest.fn();
+    const replaceState = jest.spyOn(window.history, 'replaceState').mockImplementation(save);
     watchStartup(reload);
     fail();
     jest.advanceTimersByTime(60000);
     replaceState.mockRestore();
     expect(reload).not.toHaveBeenCalled();
     expect(notice()?.querySelector('button')).not.toBeNull();
+});
+
+test('a message waiting for the page body is dropped once the page has started', () => {
+    const body = document.body;
+    window.history.replaceState({mwStartupRetries: 9}, '');
+    watchStartup(jest.fn());
+    body.remove();
+    fail();
+    window.StartupReady?.();
+    document.documentElement.append(body);
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+    expect(notice()).toBeNull();
 });

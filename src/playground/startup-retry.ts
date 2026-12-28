@@ -4,7 +4,7 @@ declare global {
     }
 }
 
-const DELAYS = [500, 1000, 2000, 4000, 8000, 15000, 30000];
+const DELAYS = [500, 1000, 2000, 4000, 8000, 15000, 30000, 30000, 45000];
 const COUNT = 'mwStartupRetries';
 
 type PageState = Record<string, unknown> | null;
@@ -24,13 +24,13 @@ const saveCount = (count: number): boolean => {
     const next = count > 0 ? {...rest, [COUNT]: count} : rest;
     try {
         window.history.replaceState(Object.keys(next).length > 0 ? next : null, '');
-        return true;
+        return readCount() === count;
     } catch {
         return false;
     }
 };
 
-const showNotice = (text: string, onRetry?: () => void): void => {
+const showNotice = (text: string, isWaiting: () => boolean, onRetry?: () => void): void => {
     const notice = document.createElement('div');
     notice.setAttribute('role', 'status');
     notice.id = 'startup-retry';
@@ -48,6 +48,7 @@ const showNotice = (text: string, onRetry?: () => void): void => {
         notice.append(button);
     }
     const show = () => {
+        if (!isWaiting()) return;
         document.getElementById(notice.id)?.remove();
         document.body.append(notice);
     };
@@ -56,6 +57,8 @@ const showNotice = (text: string, onRetry?: () => void): void => {
 };
 
 export const watchStartup = (reload: () => void): void => {
+    let waiting = true;
+    const isWaiting = () => waiting;
     const isStartupFile = (target: EventTarget | null): boolean =>
         target instanceof HTMLScriptElement && target.type === 'module';
 
@@ -66,10 +69,10 @@ export const watchStartup = (reload: () => void): void => {
         const delay = DELAYS[count];
         if (delay === undefined || !saveCount(count + 1)) {
             saveCount(0);
-            showNotice('This page could not finish loading. Check your connection.', reload);
+            showNotice('This page could not finish loading. Check your connection.', isWaiting, reload);
             return;
         }
-        if (count > 1) showNotice('Some files are not ready yet. Trying again in a moment.');
+        if (count > 1) showNotice('Some files are not ready yet. Trying again in a moment.', isWaiting);
         const timer = setTimeout(reload, delay);
         window.StartupReady = () => {
             clearTimeout(timer);
@@ -78,6 +81,7 @@ export const watchStartup = (reload: () => void): void => {
     };
 
     const finish = (): void => {
+        waiting = false;
         window.removeEventListener('error', handleError, true);
         document.getElementById('startup-retry')?.remove();
         if (readCount()) saveCount(0);
