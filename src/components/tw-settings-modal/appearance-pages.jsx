@@ -6,6 +6,8 @@ import {FormattedMessage, injectIntl, intlShape} from 'react-intl';
 import {connect} from 'react-redux';
 import locales from '@turbowarp/scratch-l10n/src/supported-locales.js';
 
+import {getInputShapes, setInputShapes, subscribeShapes} from '../../modules/input-shapes';
+import FancyCheckbox from '../tw-fancy-checkbox/checkbox.jsx';
 import Box from '../box/box.jsx';
 import {BooleanSetting} from './setting.jsx';
 import {Theme, BLOCKS_CUSTOM, BLOCKS_DARK, BLOCKS_HIGH_CONTRAST, BLOCKS_THREE}
@@ -165,6 +167,57 @@ class CatBlocksSettings extends React.Component {
     }
 }
 
+export const shapeLabels = {
+    text: {id: 'editor-square-inputs/@settings-name-text', defaultMessage: 'Text inputs'},
+    color: {id: 'editor-square-inputs/@settings-name-color', defaultMessage: 'Color inputs'},
+    number: {id: 'editor-square-inputs/@settings-name-number', defaultMessage: 'Number inputs'}
+};
+
+const InputShapes = () => {
+    const [shapes, update] = React.useState(getInputShapes);
+    React.useEffect(() => subscribeShapes(() => update(getInputShapes())), []);
+    const change = React.useCallback(({target}) => {
+        setInputShapes({...getInputShapes(), [target.name]: target.checked});
+    }, []);
+    return (
+        <div
+            role="group"
+            aria-labelledby="square-input-heading"
+        >
+            <PageHeader>
+                <span id="square-input-heading">
+                    <FormattedMessage
+                        id="editor-square-inputs/@name"
+                        defaultMessage="Square block inputs"
+                    />
+                </span>
+            </PageHeader>
+            <p className={styles.detail}>
+                <FormattedMessage
+                    id="mw.blocks.squareInputsHint"
+                    defaultMessage="Choose which inputs have square corners, like in Scratch 2.0."
+                />
+            </p>
+            {Object.entries(shapeLabels).map(([key, message]) => (
+                <div
+                    className={styles.setting}
+                    key={key}
+                >
+                    <label className={styles.label}>
+                        <FancyCheckbox
+                            className={styles.checkbox}
+                            name={key}
+                            checked={shapes[key]}
+                            onChange={change}
+                        />
+                        <FormattedMessage {...message} />
+                    </label>
+                </div>
+            ))}
+        </div>
+    );
+};
+
 const UnconnectedThemePage = ({theme, onChangeTheme, onClickAddonSettings}) => {
     const handleSelectBlocks = React.useCallback(e => {
         onChangeTheme(theme.set('blocks', e.currentTarget.value));
@@ -260,6 +313,7 @@ const UnconnectedThemePage = ({theme, onChangeTheme, onClickAddonSettings}) => {
                 </React.Fragment>
             )}
             <CatBlocksSettings />
+            <InputShapes />
         </Box>
     );
 };

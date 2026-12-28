@@ -1,4 +1,7 @@
 {
+    "editor-square-inputs/@settings-name-color": "Entradas de color",
+    "editor-square-inputs/@settings-name-number": "Entradas numéricas",
+    "editor-square-inputs/@settings-name-text": "Entradas de texto",
     "_general/blocks/anticlockwise": "contrario a las agujas del reloj",
     "_general/blocks/clockwise": "según las agujas del reloj",
     "_general/blocks/green-flag": "bandera",

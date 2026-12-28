@@ -13,7 +13,6 @@ import * as bundledModule12 from "../addons/2d-color-picker/_runtime_entry.js";
 import * as bundledModule13 from "../addons/paint-skew/_runtime_entry.js";
 import * as bundledModule14 from "../addons/better-img-uploads/_runtime_entry.js";
 import * as bundledModule16 from "../addons/custom-block-shape/_runtime_entry.js";
-import * as bundledModule17 from "../addons/editor-square-inputs/_runtime_entry.js";
 import * as bundledModule18 from "../addons/zebra-striping/_runtime_entry.js";
 import * as bundledModule19 from "../addons/editor-theme3/_runtime_entry.js";
 import * as bundledModule20 from "../addons/custom-block-text/_runtime_entry.js";
@@ -70,7 +69,6 @@ export default {
   "paint-skew": () => Promise.resolve(bundledModule13),
   "better-img-uploads": () => Promise.resolve(bundledModule14),
   "custom-block-shape": () => Promise.resolve(bundledModule16),
-  "editor-square-inputs": () => Promise.resolve(bundledModule17),
   "zebra-striping": () => Promise.resolve(bundledModule18),
   "editor-theme3": () => Promise.resolve(bundledModule19),
   "custom-block-text": () => Promise.resolve(bundledModule20),

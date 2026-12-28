@@ -1,3 +1,4 @@
+import {installInputShapes} from '../modules/input-shapes';
 import {blockMessages} from '../generated/editor-locales/index.js';
 import {getVanillaPalette} from './mw-vanilla-palette';
 import {applyCatBlocksToLoadedBlockly} from './mw-cat-blocks';
@@ -41,6 +42,7 @@ const set = ScratchBlocks => {
     }
 
     installSteadySvgResize(_ScratchBlocks);
+    installInputShapes(_ScratchBlocks);
     installBlocklyContextMenuIcons(_ScratchBlocks);
 
     const Procedures = _ScratchBlocks.Procedures;

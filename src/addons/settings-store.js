@@ -1,3 +1,4 @@
+import {inputShapesId, importShapes, exportShapes} from '../modules/input-shapes';
 /**
  * Copyright (C) 2021 Thomas Weber
  *
@@ -442,6 +443,7 @@ class SettingsStore extends EventTargetShim {
                 settings
             };
         }
+        result.addons[inputShapesId] = exportShapes();
         result.addons['reorder-custom-inputs'] = {
             enabled: true,
             settings: {InsertInputsAfter: getInsertAfter()}
@@ -450,6 +452,7 @@ class SettingsStore extends EventTargetShim {
     }
 
     import (data) {
+        importShapes(data.addons[inputShapesId]);
         const legacy = data.addons['reorder-custom-inputs'];
         const insertion = legacy?.settings?.InsertInputsAfter;
         if (typeof insertion === 'boolean') setInsertAfter(legacy.enabled !== false && insertion);

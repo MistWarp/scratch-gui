@@ -119,7 +119,6 @@
   "custom-block-shape/@settings-name-cornerSize": "모서리 크기 (0-300%)",
   "custom-block-shape/@settings-name-notchSize": "홈 높이 (0-150%)",
   "custom-block-shape/@settings-name-paddingSize": "블럭 높이 (50-200%)",
-  "editor-square-inputs/@settings-name-text": "텍스트 입력",
   "zebra-striping/@description": "같은 카테고리의 블록이 서로 포개어져 있을 때, 블록의 색상을 더 연하고 진하게 바꿉니다.",
   "zebra-striping/@name": "포개진 블록의 색상 변경",
   "zebra-striping/@settings-name-intensity": "채도 (0-100%)",

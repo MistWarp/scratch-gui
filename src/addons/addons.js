@@ -18,7 +18,6 @@ const addons = [
     'paint-skew',
     'better-img-uploads',
     'custom-block-shape',
-    'editor-square-inputs',
     'zebra-striping',
     'editor-theme3',
     'custom-block-text',

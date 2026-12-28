@@ -23,7 +23,7 @@ import StylePreview from './style-preview.jsx';
 import MenuBarLayoutSetting from './menu-bar-layout.jsx';
 import MenuBarFeatureSettings from './menu-bar-settings.jsx';
 import {
-    LanguagePage, ThemePage, WallpaperPage, FontsPage, ColorThemePage, CustomThemesSettingsPage
+    LanguagePage, ThemePage, shapeLabels, WallpaperPage, FontsPage, ColorThemePage, CustomThemesSettingsPage
 } from './appearance-pages.jsx';
 import LoadingScreenPage from './loading-screen-page.jsx';
 import PrivacyPage from './privacy-page.jsx';
@@ -1306,6 +1306,13 @@ const getSettingsPageText = (intl, props) => {
         }
         pageText[view] = text;
     }
+    pageText.blocks = Object.entries(shapeLabels).map(([kind, message]) => ({
+        label: intl.formatMessage(message),
+        keywords: [
+            'square block inputs rectangular round corners scratch 2', kind,
+            intl.messages?.['editor-square-inputs/@name']
+        ].join(' ')
+    }));
     pageText.debugger = DEBUGGER_ROWS.map(({label, help}) => ({label, keywords: help}));
     pageText.variableManager = VARIABLE_MANAGER_SETTINGS.map(({label, help}) => ({
         label, keywords: help

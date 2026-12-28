@@ -1,4 +1,6 @@
 {
+    "editor-square-inputs/@settings-name-color": "Entrées de couleurs",
+    "editor-square-inputs/@settings-name-text": "Entrées de textes",
     "_general/blocks/anticlockwise": "sens inverse des aiguilles d'une montre",
     "_general/blocks/clockwise": "sens des aiguilles d'une montre",
     "_general/blocks/green-flag": "drapeau",

@@ -108,7 +108,6 @@
   "custom-block-shape/@settings-name-cornerSize": "Rozmiar zaokrąglenia rogów (0--300%)",
   "custom-block-shape/@settings-name-notchSize": "Wielkość nacięcia (0-150%) ",
   "custom-block-shape/@settings-name-paddingSize": "Rozmiar obramowania (50-200%)",
-  "editor-square-inputs/@name": "Kwadratowe wejścia tekstowe bloków",
   "zebra-striping/@settings-name-intensity": "Intensywność (0-100%)",
   "zebra-striping/@settings-name-shade": "Cień",
   "zebra-striping/@settings-select-shade-darker": "Ciemniej",

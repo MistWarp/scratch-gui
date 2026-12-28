@@ -15,7 +15,6 @@ import _2d_color_picker from "../addons/2d-color-picker/_manifest_entry.js";
 import _paint_skew from "../addons/paint-skew/_manifest_entry.js";
 import _better_img_uploads from "../addons/better-img-uploads/_manifest_entry.js";
 import _custom_block_shape from "../addons/custom-block-shape/_manifest_entry.js";
-import _editor_square_inputs from "../addons/editor-square-inputs/_manifest_entry.js";
 import _zebra_striping from "../addons/zebra-striping/_manifest_entry.js";
 import _editor_theme3 from "../addons/editor-theme3/_manifest_entry.js";
 import _custom_block_text from "../addons/custom-block-text/_manifest_entry.js";
@@ -70,7 +69,6 @@ export default {
   "paint-skew": _paint_skew,
   "better-img-uploads": _better_img_uploads,
   "custom-block-shape": _custom_block_shape,
-  "editor-square-inputs": _editor_square_inputs,
   "zebra-striping": _zebra_striping,
   "editor-theme3": _editor_theme3,
   "custom-block-text": _custom_block_text,

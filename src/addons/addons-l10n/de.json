@@ -1,4 +1,9 @@
 {
+    "editor-square-inputs/@description": "Macht bestimmte Eingabefelder von Blöcken (wie Text oder Farbe) rechteckig statt rund, wie in Scratch 2.0.",
+    "editor-square-inputs/@name": "Viereckige Eingabefelder von Blöcken",
+    "editor-square-inputs/@settings-name-color": "Farbfelder",
+    "editor-square-inputs/@settings-name-number": "Zahlenfelder",
+    "editor-square-inputs/@settings-name-text": "Textfelder",
     "_general/blocks/anticlockwise": "im Gegenuhrzeigersinn",
     "_general/blocks/clockwise": "im Uhrzeigersinn",
     "_general/blocks/green-flag": "Flagge",

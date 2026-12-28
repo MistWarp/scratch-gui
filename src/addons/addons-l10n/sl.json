@@ -1,4 +1,9 @@
 {
+    "editor-square-inputs/@description": "Nekatera okrogla polja na blokih (na primer za vnos besedila in izbiro barv) naredi pravokotna, kot v Scratchu 2.0.",
+    "editor-square-inputs/@name": "Oglata polja v blokih",
+    "editor-square-inputs/@settings-name-color": "Polja za izbiro barve",
+    "editor-square-inputs/@settings-name-number": "Polja za vnos števil",
+    "editor-square-inputs/@settings-name-text": "Polja za vnos besedila",
     "_general/blocks/anticlockwise": "v nasprotni smeri urnega kazalca",
     "_general/blocks/clockwise": "v smeri urnega kazalca",
     "_general/blocks/green-flag": "zastavico",
