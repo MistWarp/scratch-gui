@@ -22,6 +22,8 @@ const roundUpStep = step => {
     return [1, 2, 5, 10].find(nice => fraction <= nice) * power;
 };
 
+const formatNumber = value => value.toLocaleString([], {maximumSignificantDigits: 12});
+
 const getTicks = (max, height) => {
     const steps = clamp(Math.floor(height / (LABEL_HEIGHT + LABEL_GAP)), 1, MAX_STEPS);
     const step = roundUpStep(max / steps);
@@ -66,12 +68,24 @@ class LineChart {
             this.pointer = {x: event.clientX - bounds.left, y: event.clientY - bounds.top};
             this.requestDraw();
         };
-        this.handlePointerLeave = () => {
+        this.handlePointerLeave = event => {
+            if (event.pointerType === 'touch') return;
             this.pointer = null;
             this.requestDraw();
         };
+        this.handlePointerDown = event => {
+            if (event.target === canvas) {
+                this.handlePointerMove(event);
+            } else if (this.pointer) {
+                this.pointer = null;
+                this.requestDraw();
+            }
+        };
+        this.handleWindowResize = () => this.requestDraw();
         canvas.addEventListener('pointermove', this.handlePointerMove);
         canvas.addEventListener('pointerleave', this.handlePointerLeave);
+        document.addEventListener('pointerdown', this.handlePointerDown, true);
+        window.addEventListener('resize', this.handleWindowResize);
         this.resizeObserver = new ResizeObserver(() => {
             this.width = canvas.clientWidth;
             this.height = canvas.clientHeight;
@@ -155,7 +169,7 @@ class LineChart {
         context.font = FONT;
         context.textAlign = 'right';
         context.textBaseline = 'middle';
-        const labels = ticks.map(tick => tick.toLocaleString());
+        const labels = ticks.map(tick => formatNumber(tick));
         const labelWidth = Math.ceil(Math.max(...labels.map(label => context.measureText(label).width)));
         const left = labelWidth + LABEL_GAP + TICK_LENGTH;
         context.fillStyle = TICK_COLOR;
@@ -232,7 +246,7 @@ class LineChart {
         context.arc(x, y, 4, 0, Math.PI * 2);
         context.fill();
 
-        const text = `${this.values[index].toLocaleString()} ${this.unit}`;
+        const text = `${formatNumber(this.values[index])} ${this.unit}`;
         context.font = TOOLTIP_FONT;
         const boxWidth = context.measureText(text).width + 12;
         const boxHeight = 26;
@@ -257,6 +271,8 @@ class LineChart {
         cancelAnimationFrame(this.frame);
         this.canvas.removeEventListener('pointermove', this.handlePointerMove);
         this.canvas.removeEventListener('pointerleave', this.handlePointerLeave);
+        document.removeEventListener('pointerdown', this.handlePointerDown, true);
+        window.removeEventListener('resize', this.handleWindowResize);
     }
 }
 

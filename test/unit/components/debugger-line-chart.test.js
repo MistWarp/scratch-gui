@@ -20,12 +20,14 @@ describe('debugger line chart', () => {
     let time;
     let resize;
     let curves;
+    let charts;
 
     beforeEach(() => {
         context = makeContext();
         frames = new Map();
         time = 0;
         curves = [];
+        charts = [];
         let nextFrame = 1;
         jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => context);
         jest.spyOn(performance, 'now').mockImplementation(() => time);
@@ -54,6 +56,7 @@ describe('debugger line chart', () => {
     });
 
     afterEach(() => {
+        charts.forEach(chart => chart.destroy());
         jest.restoreAllMocks();
         delete global.ResizeObserver;
         delete global.Path2D;
@@ -72,6 +75,7 @@ describe('debugger line chart', () => {
         const chart = new LineChart(canvas, {
             points: 4, max: 30, unit: 'FPS', color: '#123456', fancy: false, ...options
         });
+        charts.push(chart);
         resize();
         return chart;
     };
@@ -84,7 +88,8 @@ describe('debugger line chart', () => {
         [60, ['0', '10', '20', '30', '40', '50', '60']],
         [300, ['0', '50', '100', '150', '200', '250', '300']],
         [1000, ['0', '200', '400', '600', '800', '1,000']],
-        [1, ['0', '0.2', '0.4', '0.6', '0.8', '1']]
+        [1, ['0', '0.2', '0.4', '0.6', '0.8', '1']],
+        [0.001, ['0', '0.0002', '0.0004', '0.0006', '0.0008', '0.001']]
     ])('labels a scale up to %s with round numbers', (max, expected) => {
         makeChart({max});
         expect(labels()).toEqual(expected);
@@ -148,6 +153,40 @@ describe('debugger line chart', () => {
         chart.canvas.dispatchEvent(new MouseEvent('pointerleave'));
         runFrames();
         expect(labels()).not.toContain('30 FPS');
+    });
+
+    test('keeps a tapped value visible until the next tap somewhere else', () => {
+        const chart = makeChart();
+        document.body.appendChild(chart.canvas);
+        chart.push(30);
+        const send = (target, type, options) => {
+            const event = new MouseEvent(type, {bubbles: true, ...options});
+            Object.defineProperty(event, 'pointerType', {value: 'touch'});
+            context.fillText.mockClear();
+            target.dispatchEvent(event);
+            chart.requestDraw();
+            runFrames();
+        };
+        send(chart.canvas, 'pointerdown', {clientX: 299, clientY: 10});
+        send(chart.canvas, 'pointerleave');
+        expect(labels()).toContain('30 FPS');
+        send(document.body, 'pointerdown');
+        expect(labels()).not.toContain('30 FPS');
+        chart.destroy();
+        chart.canvas.remove();
+    });
+
+    test('redraws at the new sharpness when the screen changes', () => {
+        const chart = makeChart();
+        const original = window.devicePixelRatio;
+        window.devicePixelRatio = 2;
+        window.dispatchEvent(new Event('resize'));
+        runFrames();
+        window.devicePixelRatio = original;
+        expect(chart.canvas.width).toBe(600);
+        chart.destroy();
+        window.dispatchEvent(new Event('resize'));
+        expect(frames.size).toBe(0);
     });
 
     test('draws nothing after it is destroyed', () => {
