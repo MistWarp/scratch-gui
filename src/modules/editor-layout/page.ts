@@ -3,7 +3,7 @@ import type {EditorArrangement} from './arrangement';
 
 export const MIN_EDITOR_PANE_WIDTH = 598;
 export const MIN_EDITOR_PANE_WIDTH_WITH_CHAT = 460;
-export const MIN_TARGET_PANE_HEIGHT = 180;
+export const MIN_TARGET_PANE_HEIGHT = 196;
 export const HIDE_STAGE_DRAG_SLOP = 80;
 export const PREFERRED_MIN_EDITOR_HEIGHT = 640;
 export const MIN_EDITOR_HEIGHT = 480;

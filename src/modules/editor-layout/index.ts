@@ -20,6 +20,7 @@ export {
     MIN_EDITOR_PANE_WIDTH_WITH_CHAT,
     MIN_STAGE_PANEL_WIDTH,
     PREFERRED_MIN_EDITOR_HEIGHT,
+    STAGE_RESIZER_WIDTH,
     getMinEditorHeight,
     getPageMinHeight,
     getUnconstrainedEditorWidth,

@@ -254,7 +254,7 @@ describe('useStagePanelDrag through useStagePanelLayout', () => {
         startDrag(props);
         moveTo(0);
         release();
-        expect(layout.stagePanelWidth).toBe(580);
+        expect(layout.stagePanelWidth).toBeCloseTo(((700 - 196 - 88) * (4 / 3)) + 4);
     });
 
     test('dragging well past the minimum hides the stage, and dragging back shows it small', () => {
@@ -328,6 +328,14 @@ describe('useStagePanelLayout on tablets', () => {
         delete window.matchMedia;
     });
 
+    test('short windows keep a full sprite row and restore the stage when height returns', async () => {
+        setSpace(1440, 570);
+        await mountEditor();
+        expect(layout.stagePanelWidth).toBeCloseTo(((570 - 230 - 88) * (4 / 3)) + 4);
+        await resizeTo(1440, 800);
+        expect(layout.stagePanelWidth).toBe(484);
+    });
+
     test('portrait stacks the stage above the scripts at half the width', async () => {
         setSpace(820, 1052);
         await mountEditor();
@@ -382,6 +390,20 @@ describe('useStagePanelLayout on tablets', () => {
         expect(layout.stageContainerWidth).toBeLessThan(412);
         press({key: 'Home'});
         expect(layout.stageContainerWidth).toBe(412);
+    });
+
+    test('a touch keyboard does not shrink the side stage', async () => {
+        window.matchMedia = () => ({matches: true});
+        setSpace(1280, 700);
+        await mountEditor();
+        const width = layout.stagePanelWidth;
+        const input = wrapper.getDOMNode().parentNode.appendChild(document.createElement('input'));
+        input.focus();
+        await resizeTo(1280, 400);
+        expect(layout.stagePanelWidth).toBe(width);
+        input.blur();
+        await resizeTo(1280, 400);
+        expect(layout.stagePanelWidth).toBe(242);
     });
 
     test('the on-screen keyboard shrinking the page does not change the layout', async () => {

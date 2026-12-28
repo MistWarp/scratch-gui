@@ -1,4 +1,5 @@
 import {FIXED_WIDTH} from '../../lib/constants/layout-constants';
+import {COMPACT_SPRITE_INFO_WIDTH, fitsCompactSpriteInfo} from './arrangement';
 import {
     HIDE_STAGE_DRAG_SLOP,
     MIN_STAGE_PANEL_WIDTH,
@@ -14,6 +15,7 @@ const STAGE_CANVAS_BORDER = 2;
 const KEYBOARD_STEP = 24;
 const KEYBOARD_LARGE_STEP = 80;
 const DEFAULT_ASPECT_RATIO = 4 / 3;
+const COMPACT_INFO_EXTRA_HEIGHT = 34;
 const STAGE_CONTROLS_HEIGHT = 44;
 const MOBILE_GAMEPAD_HEIGHT = 210;
 const MIN_MOBILE_STAGE_WIDTH = 240;
@@ -52,6 +54,7 @@ export interface StageDragMeasurements {
 }
 
 export interface StageDragBounds {
+    clampWidth: (requestedWidth: number) => number;
     minWidth: number;
     maxWidth: number;
 }
@@ -119,15 +122,21 @@ export const getStageDragBounds = ({
     const widthPerHeight = (projectStageSize && projectStageSize.height > 0) ?
         (projectStageSize.width / projectStageSize.height) :
         DEFAULT_ASPECT_RATIO;
-    const maxInnerWidthByHeight = (maxStageCanvasHeight * widthPerHeight) + STAGE_CANVAS_BORDER;
-    const maxWidthByHeight = Math.max(
+    const maxWidthForHeight = (extraHeight: number): number => Math.max(
         minWidth,
-        maxInnerWidthByHeight + paddingLeft + paddingRight + borderExtra
+        stagePanelOuterWidth((maxStageCanvasHeight - extraHeight) * widthPerHeight, chrome)
     );
-    return {
-        minWidth,
-        maxWidth: Math.min(maxWidthByEditor, maxWidthByHeight)
+    const maxWidth = Math.min(maxWidthByEditor, maxWidthForHeight(0));
+    const clampWidth = (requestedWidth: number): number => {
+        const width = Math.min(maxWidth, Math.max(minWidth, requestedWidth));
+        const innerWidth = stageInnerWidth(width, chrome);
+        if (fitsCompactSpriteInfo(innerWidth) && isSmallStageWidth(innerWidth, projectStageSize?.width ?? 0)) {
+            const twoRowWidth = COMPACT_SPRITE_INFO_WIDTH - 1 + paddingLeft + paddingRight + borderExtra;
+            return Math.min(width, Math.max(twoRowWidth, maxWidthForHeight(COMPACT_INFO_EXTRA_HEIGHT)));
+        }
+        return width;
     };
+    return {minWidth, maxWidth, clampWidth};
 };
 
 export const shouldHideStageOnDrag = (rawWidth: number, minWidth: number): boolean => (

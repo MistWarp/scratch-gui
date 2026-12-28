@@ -95,6 +95,21 @@ describe('stage panel sizing', () => {
         expect(getKeyboardStagePanelWidth(260, -1, true).panelWidth).toBe(MIN_STAGE_PANEL_WIDTH);
     });
 
+    test('a drag into compact sprite controls leaves space for their third row', () => {
+        const {clampWidth} = getStageDragBounds({
+            chrome,
+            containerWidth: 1160,
+            chatDocked: false,
+            resizerWidth: 6,
+            panelHeight: 600,
+            stageOverheadHeight: 44,
+            projectStageSize: {width: 480, height: 360}
+        });
+        expect(clampWidth(500)).toBe(500);
+        expect(clampWidth(494)).toBeCloseTo(((600 - 230 - 44) * (4 / 3)) + 20);
+        expect(clampWidth(360)).toBe(360);
+    });
+
     test('drag bounds respect the editor width and the target pane height', () => {
         const bounds = getStageDragBounds({
             chrome,
@@ -106,7 +121,7 @@ describe('stage panel sizing', () => {
             projectStageSize: {width: 480, height: 360}
         });
         expect(bounds.minWidth).toBe(258);
-        expect(bounds.maxWidth).toBe(Math.min(1280 - 598 - 6, ((700 - 180 - 88) * (4 / 3)) + 2 + 18));
+        expect(bounds.maxWidth).toBe(Math.min(1280 - 598 - 6, ((700 - 196 - 88) * (4 / 3)) + 2 + 18));
         expect(shouldHideStageOnDrag(bounds.minWidth - 81, bounds.minWidth)).toBe(true);
         expect(shouldHideStageOnDrag(bounds.minWidth - 80, bounds.minWidth)).toBe(false);
     });

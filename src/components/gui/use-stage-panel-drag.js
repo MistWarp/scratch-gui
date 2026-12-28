@@ -57,7 +57,7 @@ const useStagePanelDrag = ({
             startRect.height :
             ((editorRect && editorRect.height > 0) ? editorRect.height : window.innerHeight);
 
-        const {minWidth, maxWidth} = getStageDragBounds({
+        const {minWidth, clampWidth} = getStageDragBounds({
             chrome,
             containerWidth,
             chatDocked: hasChatDockAfter(containerEl),
@@ -84,7 +84,7 @@ const useStagePanelDrag = ({
                 onDragShow();
             }
 
-            const nextWidth = Math.min(maxWidth, Math.max(minWidth, rawWidth));
+            const nextWidth = clampWidth(rawWidth);
             onDragResize(nextWidth, stageInnerWidth(nextWidth, chrome));
         };
         const onMove = ev => {
