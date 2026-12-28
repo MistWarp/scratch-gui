@@ -43,3 +43,10 @@
 .page:active {
     background: var(--accent-soft);
 }
+
+button.page {
+    width: 100%;
+    border: 0;
+    text-align: start;
+    color: inherit;
+}

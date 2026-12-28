@@ -3,7 +3,7 @@ import React, {useCallback, useEffect, useLayoutEffect, useRef, useState} from '
 import {Link, useLocation} from 'react-router-dom';
 import {ArrowUpRight, ChevronDown} from 'lucide-react';
 import {useCommunityIntl} from '../i18n.jsx';
-import SECTIONS, {currentPage, currentSection} from '../site-sections.js';
+import {menuSections as SECTIONS, currentPage, currentSection} from '../site-sections.js';
 import useEscape from '../use-escape.js';
 import RollingDice from './RollingDice.jsx';
 import SectionLink from './SectionLink.jsx';
@@ -212,7 +212,10 @@ const SectionMenus = ({ariaLabel}) => {
                                         <SectionLink
                                             aria-current={entry.key === page ? 'page' : null}
                                             className={styles.row}
-                                            onClick={close}
+                                            onClick={() => {
+                                                if (entry.key === 'updates') triggers.current[open].focus();
+                                                close();
+                                            }}
                                             onFocus={() => setRow(index)}
                                             onPointerEnter={() => setRow(index)}
                                             page={entry}

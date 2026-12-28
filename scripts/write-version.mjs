@@ -20,6 +20,8 @@ const forkCommits = () => {
 
 const version = {
     id: resolveBuildId(process.env),
+    critical: process.env.MW_CRITICAL_UPDATE === 'true',
+    releases: JSON.parse(fs.readFileSync(new URL('../src/modules/updates/notes.json', import.meta.url), 'utf8')),
     forks: forkCommits(),
     runId: process.env.GITHUB_RUN_ID || null,
     time: process.env.MW_BUILD_TIME || new Date().toISOString()

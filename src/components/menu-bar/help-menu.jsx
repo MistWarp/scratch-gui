@@ -4,7 +4,8 @@ import classNames from 'classnames';
 import bindAll from 'lodash.bindall';
 import {defineMessages, FormattedMessage, injectIntl, intlShape} from 'react-intl';
 import {connect} from 'react-redux';
-import {CircleHelp, Keyboard, MessageSquare, Search} from 'lucide-react';
+import {openUpdates} from '../../modules/updates';
+import {CircleHelp, Newspaper, Keyboard, MessageSquare, Search} from 'lucide-react';
 
 import ChevronDown from './ChevronDown.jsx';
 import MenuBarMenu from './menu-bar-menu.jsx';
@@ -34,10 +35,18 @@ class HelpMenu extends React.Component {
         super(props);
         bindAll(this, [
             'handleClickHelp',
+            'handleUpdates',
             'handleClickShortcuts',
             'handleClickCommandPalette',
             'handleClickFeedback'
         ]);
+    }
+    handleUpdates (event) {
+        const trigger = event.currentTarget.closest('[data-mw-item="help"]');
+        if (trigger) trigger.focus();
+        if (this.props.onCloseMore) this.props.onCloseMore();
+        this.props.onRequestClose();
+        openUpdates();
     }
     handleClickHelp () {
         this.props.onRequestClose();
@@ -87,6 +96,14 @@ class HelpMenu extends React.Component {
                                 id="mw.menuBar.openHelp"
                             />
                         </MenuItem>
+                        <MenuItem onClick={this.handleUpdates}>
+                            <Newspaper />
+                            <FormattedMessage
+                                defaultMessage="What’s new"
+                                description="Open release notes and optional updates"
+                                id="mw.updates.title"
+                            />
+                        </MenuItem>
                     </MenuSection>
                     <MenuSection>
                         <MenuItem onClick={this.handleClickShortcuts}>
@@ -132,6 +149,7 @@ HelpMenu.propTypes = {
     isRtl: PropTypes.bool,
     isStudent: PropTypes.bool,
     open: PropTypes.bool,
+    onCloseMore: PropTypes.func,
     onOpenHelp: PropTypes.func.isRequired,
     onOpenShortcuts: PropTypes.func.isRequired,
     onRequestClose: PropTypes.func.isRequired,

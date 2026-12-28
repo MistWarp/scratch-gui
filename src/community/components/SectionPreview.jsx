@@ -1,14 +1,15 @@
 import PropTypes from 'prop-types';
-import React, {Suspense, useEffect, useState} from 'react';
+import React, {lazy, Suspense, useEffect, useState} from 'react';
 import {Link} from 'react-router-dom';
-import {lazyWithReload as lazy} from '../../lib/lazy-with-retry.js';
+import {importWithRetry} from '../../lib/lazy-with-retry.js';
 import {useCommunityIntl} from '../i18n.jsx';
 import loadSectionPreview from '../section-previews.js';
 import Avatar from './Avatar.jsx';
 import ProjectThumbnail from './ProjectThumbnail.jsx';
 import styles from './SectionPreview.module.css';
 
-const ThemePreview = lazy(() => import('./ThemePreview.jsx'));
+const ThemePreview = lazy(() => importWithRetry(() => import('./ThemePreview.jsx'))
+    .catch(() => ({default: () => null})));
 
 const Media = ({item}) => (item.project ? (
     <ProjectThumbnail

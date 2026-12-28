@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import React from 'react';
 import {FormattedMessage} from 'react-intl';
 
+import {isChunkLoadError} from '../../lib/lazy-with-retry.js';
 import log from '../../lib/utils/log.js';
 import {reportSiteError} from '../../lib/error-reporter.js';
 
@@ -98,7 +99,15 @@ class PanelErrorBoundary extends React.Component {
                             id="mw.panelError.title"
                         />
                     </div>
-                    {inline ? null : (
+                    {isChunkLoadError(this.state.error) ? (
+                        <div className={styles.detail}>
+                            <FormattedMessage
+                                defaultMessage="Try again. If that fails, save your project and reload."
+                                description="Recovery after a panel fails to download"
+                                id="mw.panelError.download"
+                            />
+                        </div>
+                    ) : inline ? null : (
                         <div className={styles.detail}>
                             <FormattedMessage
                                 defaultMessage="The rest of the editor and your project are still working."

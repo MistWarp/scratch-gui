@@ -1,6 +1,6 @@
 import tokenStyles from './styles/tokens.module.css';
 import React, {Suspense, useEffect, useRef} from 'react';
-import {lazyWithReload as lazy} from '../lib/lazy-with-retry.js';
+import {retryableLazy as lazy} from '../lib/lazy-with-retry.js';
 import {Navigate, Routes, Route, useLocation, useNavigationType} from 'react-router-dom';
 import {UserProvider, useUser} from './UserContext.jsx';
 import {isStudentSession} from '../lib/rotur/student-flag.js';

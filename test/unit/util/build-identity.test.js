@@ -108,3 +108,17 @@ test('a sibling docs build or an explicit docs build skips building the docs', a
     expect(steps).toEqual(['build']);
     expect(builds[0].MW_DOCS_BUILD).toBe('/docs-output');
 });
+
+test.each(['', 'false', '1', 'true'])('critical release flag is opt-in (%s)', flag => {
+    const directory = fs.mkdtempSync(path.join(require('os').tmpdir(), 'mw-version-'));
+    try {
+        require('child_process').execFileSync(process.execPath, ['scripts/write-version.mjs', directory], {
+            env: {...process.env, MW_CRITICAL_UPDATE: flag}
+        });
+        const version = JSON.parse(fs.readFileSync(path.join(directory, 'version.json'), 'utf8'));
+        expect(version.critical).toBe(flag === 'true');
+        expect(version.releases.length).toBeGreaterThan(0);
+    } finally {
+        fs.rmSync(directory, {recursive: true});
+    }
+});

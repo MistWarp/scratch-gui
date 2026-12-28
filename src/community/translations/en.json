@@ -4529,5 +4529,9 @@
   "GIFs can run up to 5 seconds with Plus or 15 seconds with Pro.": "GIFs can run up to 5 seconds with Plus or 15 seconds with Pro.",
   "{count} seconds": "{count} seconds",
   "Animated GIF thumbnails up to {count} seconds": "Animated GIF thumbnails up to {count} seconds",
-  "Animated GIF thumbnails": "Animated GIF thumbnails"
+  "Animated GIF thumbnails": "Animated GIF thumbnails",
+  "Reload page": "Reload page",
+  "Check your connection and try again. Copy drafts before reloading.": "Check your connection and try again. Copy drafts before reloading.",
+  "What’s new": "What’s new",
+  "Read release notes and check for updates.": "Read release notes and check for updates."
 }

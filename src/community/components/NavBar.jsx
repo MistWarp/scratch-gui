@@ -747,7 +747,10 @@ const NavBar = () => {
                     <button
                         type="button"
                         className={`${styles.mobileDockItem} ${browseActive ? styles.mobileDockItemActive : ''}`}
-                        onClick={() => setBrowsing(true)}
+                        onClick={event => {
+                            event.currentTarget.focus();
+                            setBrowsing(true);
+                        }}
                         aria-expanded={browsing}
                         aria-haspopup="dialog"
                         aria-label={communityText('Browse')}

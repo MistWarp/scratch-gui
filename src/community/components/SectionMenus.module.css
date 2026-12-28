@@ -193,3 +193,12 @@
         }
     }
 }
+
+button.row {
+    width: 100%;
+    border: 0;
+    text-align: start;
+    color: inherit;
+    background: transparent;
+    font: inherit;
+}
