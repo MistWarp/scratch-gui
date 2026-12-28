@@ -70,6 +70,22 @@ describe('VMManagerHOC', () => {
 
         expect(vm.start).toHaveBeenCalled();
     });
+    test('only the editor loads other costumes later', () => {
+        const WrappedComponent = vmManagerHOC(() => <div />);
+        const manager = mount(
+            <WrappedComponent
+                isPlayerOnly
+                isStarted={false}
+                store={store}
+                vm={vm}
+            />
+        );
+        expect(vm.runtime.loadsOtherCostumesLater).toBe(false);
+        manager.setProps({isPlayerOnly: false});
+        expect(vm.runtime.loadsOtherCostumesLater).toBe(true);
+        manager.setProps({isPlayerOnly: true});
+        expect(vm.runtime.loadsOtherCostumesLater).toBe(false);
+    });
     test('if it mounts with an initialized vm, it does not reinitialize the vm but will start it', () => {
         const Component = () => <div />;
         const WrappedComponent = vmManagerHOC(Component);

@@ -65,11 +65,15 @@ const vmManagerHOC = function (WrappedComponent) {
             if (!this.props.isPlayerOnly && !this.props.isStarted) {
                 this.props.vm.start();
             }
+            this.props.vm.setLoadsOtherCostumesLater(!this.props.isPlayerOnly);
             if (this.props.isLoadingWithId) {
                 this.loadProject();
             }
         }
         componentDidUpdate (prevProps) {
+            if (this.props.isPlayerOnly !== prevProps.isPlayerOnly) {
+                this.props.vm.setLoadsOtherCostumesLater(!this.props.isPlayerOnly);
+            }
             // Built-in font data is available synchronously. Start parsing as
             // soon as the fetched project enters the VM loading state.
             if (this.props.isLoadingWithId && !prevProps.isLoadingWithId) {

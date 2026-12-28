@@ -7,6 +7,7 @@ import DOMElementRenderer from '../../containers/dom-element-renderer.jsx';
 import Loupe from '../loupe/loupe.jsx';
 import MonitorList from '../../containers/monitor-list.jsx';
 import TargetHighlight from '../../containers/target-highlight.jsx';
+import CostumeWait from '../../containers/costume-wait.jsx';
 import GreenFlagOverlay from '../../containers/green-flag-overlay.jsx';
 import Question from '../../containers/question.jsx';
 import MicIndicator from '../mic-indicator/mic-indicator.jsx';
@@ -114,6 +115,7 @@ const StageComponent = props => {
                             height: stageDimensions.height
                         }}
                     >
+                        <CostumeWait className={styles.costumeWait} />
                         {micIndicator ? (
                             <MicIndicator
                                 className={styles.micIndicator}

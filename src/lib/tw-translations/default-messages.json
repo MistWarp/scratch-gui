@@ -2145,6 +2145,7 @@
   "gui.costumeTab.addSurpriseCostume": "Surprise",
   "gui.costumeTab.addFileBackdrop": "Upload Backdrop",
   "gui.costumeTab.addFileCostume": "Upload Costume",
+  "mw.stage.waitingForCostumes": "Starting when all costumes are ready",
   "mw.lockedEditor.title": "Project editor",
   "mw.lockedEditor.oldCopyTitle": "Go on without the latest changes?",
   "mw.lockedEditor.oldCopy": "The latest version of this project can't be read. Anything changed since {time} would be lost.",
