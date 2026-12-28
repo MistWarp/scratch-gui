@@ -92,6 +92,7 @@ const listen = () => {
             space: request.space,
             invite: request.invite,
             server: new URL(CHAT_URL).host,
+            hideForums: true,
             metadata: 'mistwarp-script',
             previewProxy: '/chat-meta?url=',
             getAccessToken: access,

@@ -2,7 +2,7 @@ import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const revision = '35078c488aadfca55f6f5efab244cdbec198c0ef';
+const revision = 'e3f40bdaaece7a8bd80e0b7701b2cccdc84f2bf4';
 const repository = 'https://git.rotur.dev/originChats/client.git';
 const checkout = path.resolve('node_modules/.cache/originchats', revision);
 const dist = path.join(checkout, 'packages/chat/dist');
