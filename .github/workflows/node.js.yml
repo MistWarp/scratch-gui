@@ -35,8 +35,8 @@ jobs:
       with:
         node-version-file: .nvmrc
         cache: pnpm
-    # Nothing here runs dependency build scripts.
     - run: pnpm install --frozen-lockfile --ignore-scripts
+    - run: node node_modules/scratch-vm/scripts/install.cjs
     - run: pnpm run lint
     - run: pnpm run typecheck
     - run: node scripts/check-conventions.mjs --base=origin/${{ github.base_ref }}
@@ -73,6 +73,7 @@ jobs:
         cache: pnpm
     # Cloudflare Pages also installs without build scripts (scripts/cloudflare-build.mjs).
     - run: pnpm install --frozen-lockfile --ignore-scripts
+    - run: node node_modules/scratch-vm/scripts/install.cjs
     # The community site build, as deployed.
     - run: pnpm run build:deploy
       env:
