@@ -40,6 +40,7 @@ if (libraryOnly) {
     // Compile all selected pages together so the editor, player, and community
     // share modules. ONLY_ENTRY=editor still produces a standalone editor bundle.
     await build();
+    execFileSync(process.execPath, ['scripts/share-cards.mjs', env.BUILD_DIR || 'build'], {stdio: 'inherit'});
     execFileSync(process.execPath, ['scripts/write-version.mjs', env.BUILD_DIR || 'build'], {stdio: 'inherit'});
     if (!siteOnly && !env.ONLY_ENTRY) {
         process.env.BUILD_MODE = 'dist';

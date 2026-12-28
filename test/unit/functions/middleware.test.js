@@ -13,7 +13,7 @@ import {onRequest} from '../../../functions/_middleware.js';
 
 const API = 'https://api.mistwarp.org/v1';
 const SCRATCH_THEME = 'https://theme.mistwarp.org/api';
-const DEFAULT_IMAGE = 'https://mistwarp.org/images/apple-touch-icon.png';
+const card = path => `https://mistwarp.org/card.png?path=${encodeURIComponent(path)}`;
 
 // The meta tags that src/playground/simple.ejs (the community index.html) ships with.
 const PAGE_SELECTORS = [
@@ -285,15 +285,15 @@ describe('sitemap.xml', () => {
 });
 
 describe('rewritten pages', () => {
-    test('static routes get their title, description and default image', async () => {
+    test('static routes get their title, description and dedicated artwork', async () => {
         const meta = await renderPath('/explore');
         expect(meta.title).toBe('Explore - MistWarp');
         expect(meta.ogTitle).toBe('Explore - MistWarp');
         expect(meta.description).toBe('Explore community projects shared on MistWarp.');
         expect(meta.ogDescription).toBe(meta.description);
-        expect(meta.ogImage).toBe(DEFAULT_IMAGE);
+        expect(meta.ogImage).toBe(card('/explore'));
         expect(meta.ogUrl).toBe('https://mistwarp.org/explore');
-        expect(meta.twitterCard).toBe('summary');
+        expect(meta.twitterCard).toBe('summary_large_image');
         expect(global.fetch).not.toHaveBeenCalled();
     });
 
@@ -364,7 +364,11 @@ describe('rewritten pages', () => {
         expect(meta.head[0].content).toBe(
             '<meta name="twitter:title" content="MistWarp stats - MistWarp">' +
             '<meta name="twitter:description" content="Public statistics about the MistWarp community.">' +
-            `<meta name="twitter:image" content="${DEFAULT_IMAGE}">` +
+            '<meta name="twitter:image" content="https://mistwarp.org/card.png?path=%2Fstats">' +
+            '<meta name="twitter:image:alt" content="MistWarp stats - MistWarp">' +
+            '<meta property="og:image:alt" content="MistWarp stats - MistWarp">' +
+            '<meta property="og:image:width" content="1200">' +
+            '<meta property="og:image:height" content="630">' +
             '<link rel="canonical" href="https://mistwarp.org/stats">'
         );
     });
@@ -517,7 +521,7 @@ describe('project pages', () => {
         const meta = await renderPath('/project/1');
         expect(meta.title).toBe('Project - MistWarp');
         expect(meta.description).toBe('View this project on MistWarp.');
-        expect(meta.ogImage).toBe(DEFAULT_IMAGE);
+        expect(meta.ogImage).toBe(card('/project/1'));
     });
 
     test('the page is still served when the API is down', async () => {
@@ -576,7 +580,7 @@ describe('project pages', () => {
         expect(fetchedUrls().sort()).toEqual([`${API}/projects/1`, `${API}/projects/1/pulls/7`]);
         expect(meta.title).toBe('Fix jump · Cool Game - MistWarp');
         expect(meta.description).toBe('Makes jumping work');
-        expect(meta.ogImage).toBe('https://thumbs.example/1.png');
+        expect(meta.ogImage).toBe(`${API}/projects/1/card.png?v=0`);
         expect(meta.twitterCard).toBe('summary_large_image');
     });
 
@@ -595,8 +599,8 @@ describe('project pages', () => {
         const meta = await renderPath('/project/1/pulls/7');
         expect(meta.title).toBe('Fix jump · Project - MistWarp');
         expect(meta.description).toBe('Pull request #7 on Project.');
-        expect(meta.ogImage).toBe(DEFAULT_IMAGE);
-        expect(meta.twitterCard).toBe('summary');
+        expect(meta.ogImage).toBe(card('/project/1/pulls/7'));
+        expect(meta.twitterCard).toBe('summary_large_image');
     });
 
     test('missing pull request falls back to the pull requests page', async () => {
@@ -748,16 +752,16 @@ describe('share tags on game pages', () => {
         expect(headOf(await renderPath('/project/55'))).not.toContain('oembed');
     });
 
-    test('sub-pages keep the cover and add no share-only tags', async () => {
+    test('sub-pages keep the project card without player tags', async () => {
         stubApi({[`${API}/projects/55`]: sharedProject({visibility: 'public'})});
         const meta = await renderPath('/project/55/remixes');
-        expect(meta.ogImage).toBe('https://thumbs.example/1.png');
+        expect(meta.ogImage).toBe(`${API}/projects/55/card.png?v=0`);
         expect(headOf(meta)).not.toContain('theme-color');
         expect(headOf(meta)).not.toContain('oembed');
     });
 
-    test('other pages are unchanged', async () => {
-        expect(headOf(await renderPath('/explore'))).not.toMatch(/theme-color|oembed|og:image:width/);
+    test('other pages omit project-only tags', async () => {
+        expect(headOf(await renderPath('/explore'))).not.toMatch(/theme-color|oembed/);
     });
 });
 
@@ -814,8 +818,8 @@ describe('user pages', () => {
         const meta = await renderPath('/users/alice');
         expect(meta.title).toBe('Alice - MistWarp');
         expect(meta.description).toBe('Makes games');
-        expect(meta.ogImage).toBe('https://avatars.rotur.dev/alice?app=mistwarp');
-        expect(meta.twitterCard).toBe('summary');
+        expect(meta.ogImage).toBe(card('/users/alice'));
+        expect(meta.twitterCard).toBe('summary_large_image');
     });
 
     test('an empty MistWarp bio or missing public profile never shows a previous bio', async () => {
@@ -848,17 +852,22 @@ describe('user pages', () => {
         expect(meta.title).toBe(`Alice · ${suffix} - MistWarp`);
     });
 
+    test('profile totals include projects beyond the first page', async () => {
+        stubApi({[`${API}/users/alice`]: {...alice, projectTotal: 63}});
+        expect((await renderPath('/users/alice')).description).toBe('Alice has shared 63 projects on MistWarp.');
+    });
+
     test('missing user', async () => {
         stubApi({[`${API}/users/ghost`]: {exists: false}});
         const meta = await renderPath('/users/ghost');
         expect(meta.title).toBe('Profile - MistWarp');
-        expect(meta.ogImage).toBe(DEFAULT_IMAGE);
+        expect(meta.ogImage).toBe(card('/users/ghost'));
     });
 
-    test('avatar URL encodes the lowercased name', async () => {
+    test('card URL preserves encoded profile paths', async () => {
         stubApi({[`${API}/users/A%20B`]: {exists: true, username: 'A B'}});
         const meta = await renderPath('/users/A%20B');
-        expect(meta.ogImage).toBe('https://avatars.rotur.dev/a%20b?app=mistwarp');
+        expect(meta.ogImage).toBe(card('/users/A%20B'));
     });
 });
 
@@ -889,8 +898,8 @@ describe('space, org, news and theme pages', () => {
     test('space without any image', async () => {
         stubApi({[`${API}/spaces/s1`]: {space: {title: 'Jam', owner: 'bob', kind: 'studio'}}});
         const meta = await renderPath('/spaces/s1');
-        expect(meta.ogImage).toBe(DEFAULT_IMAGE);
-        expect(meta.twitterCard).toBe('summary');
+        expect(meta.ogImage).toBe(card('/spaces/s1'));
+        expect(meta.twitterCard).toBe('summary_large_image');
     });
 
     test('private space leaks nothing', async () => {
@@ -907,9 +916,9 @@ describe('space, org, news and theme pages', () => {
         });
         const meta = await renderPath('/users/studio');
         expect(meta.title).toBe('The Studio - MistWarp');
-        expect(meta.description).toBe('The Studio has shared 1 projects on MistWarp.');
-        expect(meta.ogImage).toBe('https://avatars.rotur.dev/studio');
-        expect(meta.twitterCard).toBe('summary');
+        expect(meta.description).toBe('The Studio has shared 1 project on MistWarp.');
+        expect(meta.ogImage).toBe(card('/users/studio'));
+        expect(meta.twitterCard).toBe('summary_large_image');
     });
 
     test('an org with a README, and a person with projects', async () => {
@@ -972,11 +981,30 @@ describe('space, org, news and theme pages', () => {
         expect(global.fetch).not.toHaveBeenCalled();
     });
 
+    test('bounties only describe public projects', async () => {
+        const listing = 'https://api.rotur.dev/v2/commerce/bounties?source=mistwarp&resource_type=project&status=';
+        const bounty = {id: '1', resource_id: '2', title: 'Draw a cat'};
+        for (const visibility of ['public', 'private']) {
+            stubApi({[listing]: {bounties: [bounty]}, [`${API}/projects/2`]: sharedProject({visibility})});
+            const meta = await renderPath('/bounties/1');
+            expect(meta.title).toBe(visibility === 'public' ? 'Draw a cat - MistWarp' : 'Bounty - MistWarp');
+        }
+    });
+
+    test('roadmap ideas describe the linked suggestion', async () => {
+        stubApi({[`${API}/roadmap`]: {ideas: [{_id: 'a', title: 'Idea', author: 'Ada'}]}});
+        const meta = await renderPath('/roadmap/entry/a');
+        expect(meta.title).toBe('Idea - MistWarp');
+        expect(meta.ogImage).toBe(card('/roadmap/entry/a'));
+    });
+
     test('theme uses the Scratch Theme API', async () => {
         stubApi({[`${SCRATCH_THEME}/theme?uuid=t%201`]: {theme: {name: 'Dusk', authorName: 'carol'}}});
         const meta = await renderPath('/themes/t%201');
         expect(fetchedUrls()).toEqual([`${SCRATCH_THEME}/theme?uuid=t%201`]);
         expect(meta.title).toBe('Dusk by carol - MistWarp');
+        expect(meta.ogImage).toBe('https://theme.mistwarp.org/pictures/t%201/editor.png');
+        expect(meta.head[0].content).toContain('property="og:image:width" content="1200"');
         expect(meta.description).toBe('A community-made editor theme for MistWarp.');
     });
 
@@ -987,7 +1015,7 @@ describe('space, org, news and theme pages', () => {
         const meta = await renderPath('/extensions/clock');
         expect(meta.title).toBe('Clock by ada - MistWarp');
         expect(meta.description).toBe('Tells the time.');
-        expect(meta.head[0].content).toContain('https://example.com/clock.png');
+        expect(meta.ogImage).toBe('https://example.com/clock.png');
         expect((await renderPath('/extensions')).title).toBe('Extensions - MistWarp');
     });
 
@@ -1029,8 +1057,8 @@ describe('space, org, news and theme pages', () => {
         }});
         const meta = await renderPath('/posts/abcdef');
         expect(meta.description).toBe('A post by Bob on claw.');
-        expect(meta.ogImage).toBe('https://avatars.rotur.dev/bob?app=mistwarp');
-        expect(meta.twitterCard).toBe('summary');
+        expect(meta.ogImage).toBe(card('/posts/abcdef'));
+        expect(meta.twitterCard).toBe('summary_large_image');
     });
 
     test('post uses the project image it was made with', async () => {
@@ -1061,12 +1089,15 @@ describe('space, org, news and theme pages', () => {
     });
 
     test.each([
-        ['/bounties/1', 'Bounty - MistWarp'],
+        ['/classroom/join/secret', 'Join a class - MistWarp'],
+        ['/classroom/claim/secret', 'Move classroom projects - MistWarp'],
+        ['/classroom/secret/students/me', 'Classroom - MistWarp'],
         ['/spaces/1/manage', 'Manage space - MistWarp'],
         ['/mystuff/project/1', 'Manage project - MistWarp']
     ])('%s gets fixed tags without an API call', async (path, title) => {
         const meta = await renderPath(path);
         expect(meta.title).toBe(title);
+        expect(meta.ogImage).not.toContain('secret');
         expect(global.fetch).not.toHaveBeenCalled();
     });
 });

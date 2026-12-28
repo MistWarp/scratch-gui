@@ -1,3 +1,4 @@
+import {standalone} from './functions/_share/catalog.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
@@ -256,12 +257,23 @@ const pagesAndAssets = (env, root, library, generatedInputs) => {
         const title = page.name === 'embed' ? `Embedded Project - ${APP_NAME}` :
             page.name === 'credits' ? `${APP_NAME} Credits` :
                 page.name === 'addon-settings' ? `Addon Settings - ${APP_NAME}` : APP_NAME;
+        const card = page.name === 'addon-settings' ? 'addons' : page.name;
+        const share = standalone[card];
         const template = absolute(`src/playground/${page.template}.ejs`);
         if (page.template !== 'simple') loadingScreen ??= buildSplash();
         startupRetry ??= buildScript(absolute('src/playground/startup-retry-page.ts'));
         const splash = await loadingScreen;
         const html = ejs.render(fs.readFileSync(template, 'utf8'), {
-            page: {root, APP_NAME, title, name: page.name, splash, startupRetry: await startupRetry}
+            page: {
+                root,
+                APP_NAME,
+                title,
+                card: share ? card : 'home',
+                share,
+                name: page.name,
+                splash,
+                startupRetry: await startupRetry
+            }
         }, {filename: template});
         const escape = value => String(value).replace(/&/g, '&amp;')
             .replace(/"/g, '&quot;')

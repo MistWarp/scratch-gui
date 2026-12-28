@@ -1,3 +1,6 @@
+import {imageUrl} from '../../functions/_share/media.js';
+import {cardPath} from '../../functions/_share/catalog.js';
+
 const SITE_NAME = 'MistWarp';
 const DEFAULT_DESCRIPTION =
     'MistWarp is a powerful Scratch mod. Create, share, and explore projects on the MistWarp community.';
@@ -15,12 +18,14 @@ const setMeta = (attr, key, content) => {
 // The path whose page set its own title. Route-level defaults leave it alone until the next navigation.
 let claimedPath = null;
 
-const applyPageMeta = ({title, description, image, card} = {}) => {
+const applyPageMeta = ({title, description, image} = {}) => {
     const fullTitle = title ? `${title} - ${SITE_NAME}` : SITE_NAME;
     const desc = (description || DEFAULT_DESCRIPTION).replace(/\s+/g, ' ').trim()
         .slice(0, 200);
     const url = `${window.location.origin}${window.location.pathname}`;
-    const img = image || `${window.location.origin}/images/apple-touch-icon.png`;
+    const path = window.location.pathname.replace(/\/+$/, '') || '/';
+    const media = /^\/(posts|spaces|project|p|extensions)\//.test(path) && imageUrl(image);
+    const img = media || new URL(cardPath(path), window.location.origin).href;
     document.title = fullTitle;
     setMeta('name', 'description', desc);
     setMeta('property', 'og:site_name', SITE_NAME);
@@ -28,7 +33,16 @@ const applyPageMeta = ({title, description, image, card} = {}) => {
     setMeta('property', 'og:description', desc);
     setMeta('property', 'og:url', url);
     setMeta('property', 'og:image', img);
-    setMeta('name', 'twitter:card', card || (image ? 'summary_large_image' : 'summary'));
+    setMeta('name', 'twitter:card', 'summary_large_image');
+    setMeta('name', 'twitter:image:alt', fullTitle);
+    setMeta('property', 'og:image:alt', fullTitle);
+    if (media && !img.includes('/card.png')) {
+        document.head.querySelectorAll('meta[property="og:image:width"], meta[property="og:image:height"]')
+            .forEach(el => el.remove());
+    } else {
+        setMeta('property', 'og:image:width', '1200');
+        setMeta('property', 'og:image:height', '630');
+    }
     setMeta('name', 'twitter:title', fullTitle);
     setMeta('name', 'twitter:description', desc);
     setMeta('name', 'twitter:image', img);

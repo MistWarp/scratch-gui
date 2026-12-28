@@ -15,13 +15,7 @@
     <% } %>
     <meta name="description" content="<%= page.APP_NAME %> is a powerful Scratch mod that enhances your Scratch experience with advanced features and optimizations." />
     <!-- OpenGraph Meta Tags for Discord/Social Embeds -->
-    <meta property="og:title" content="<%= page.title %>" />
-    <meta property="og:description" content="<%= page.APP_NAME %> is a powerful Scratch mod that enhances your Scratch experience with advanced features and optimizations." />
-    <meta property="og:type" content="website" />
-    <meta property="og:image" content="https://mistwarp.org/images/apple-touch-icon.png" />
-    <meta property="og:url" content="https://mistwarp.org/" />
-    <meta property="og:site_name" content="<%= page.APP_NAME %>" />
-    <meta name="twitter:card" content="summary" />
+    <%- include('share.ejs') %>
     <title><%= page.title %></title>
     <style>
       body[data-splash-theme="dark"] {

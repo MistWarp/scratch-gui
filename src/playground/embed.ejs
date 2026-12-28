@@ -6,11 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="google" content="notranslate">
     <!-- OpenGraph Meta Tags for Discord/Social Embeds -->
-    <meta property="og:title" content="<%= page.title %>" />
-    <meta property="og:description" content="An embedded <%= page.APP_NAME %> project" />
-    <meta property="og:type" content="website" />
-    <meta property="og:image" content="https://mistwarp.org/images/apple-touch-icon.png" />
-    <meta property="og:url" content="https://mistwarp.org/" />
+    <%- include('share.ejs') %>
     <title><%= page.title %></title>
     <%- include('project-loading.ejs') %>
   </head>

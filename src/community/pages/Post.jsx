@@ -1,3 +1,4 @@
+import {postImage} from '../../../functions/_share/media.js';
 import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 import React, {useEffect, useState} from 'react';
 import {ArrowLeft} from 'lucide-react';
@@ -68,7 +69,11 @@ const Post = () => {
 
     useEffect(() => {
         if (!post || isPlaceholder(post)) return;
-        setPageMeta({title: communityText('Post by {value1}', {value1: post.user}), description: post.content});
+        setPageMeta({
+            title: communityText('Post by {value1}', {value1: post.user}),
+            description: post.content,
+            image: postImage(post)
+        });
     }, [communityText, post]);
 
     return (
