@@ -3,6 +3,7 @@ import configureStore from 'redux-mock-store';
 import {mountWithIntl} from '../../helpers/intl-helpers.jsx';
 import AddonWindow from '../../../src/addons/window-system/window.jsx';
 import {finishUpdate, UpdateToast} from '../../../src/components/update-toast/update-toast.jsx';
+import {recentReleases} from '../../../src/modules/updates';
 
 const mountToast = projectChanged => {
     const store = configureStore()({
@@ -46,7 +47,7 @@ describe('update toast', () => {
         wrapper.setState({open: true});
         expect(wrapper.text()).toContain('An update is available.');
         expect(wrapper.text()).toContain('copy any drafts');
-        expect(wrapper.text()).toContain('Rename or merge broadcast messages');
+        expect(wrapper.text()).toContain(recentReleases()[0].changes[0]);
         wrapper.unmount();
     });
 
