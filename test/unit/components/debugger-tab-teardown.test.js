@@ -1,12 +1,6 @@
 import createMemoryTab from '../../../src/components/tw-debugger/tabs/memory.js';
 import createPerformanceTab from '../../../src/components/tw-debugger/tabs/performance.js';
 
-jest.mock('../../../src/addons/libraries/thirdparty/cs/chart.min.js', () => jest.fn(() => ({
-    data: {datasets: [{data: []}]},
-    options: {scales: {y: {}}},
-    update: jest.fn(),
-    destroy: jest.fn()
-})));
 jest.mock('../../../src/lib/debugger/settings.js', () => ({getSetting: () => false}));
 
 const makeController = () => {
@@ -25,8 +19,24 @@ const makeController = () => {
 };
 
 describe('debugger tabs', () => {
+    const disconnect = jest.fn();
+
     beforeAll(() => {
         jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => null);
+        global.ResizeObserver = class {
+            observe () {}
+            disconnect () {
+                disconnect();
+            }
+        };
+    });
+
+    beforeEach(() => {
+        disconnect.mockClear();
+    });
+
+    afterAll(() => {
+        delete global.ResizeObserver;
     });
 
     test.each([
@@ -44,5 +54,6 @@ describe('debugger tabs', () => {
 
         expect(controller.removers).toHaveLength(2);
         for (const remove of controller.removers) expect(remove).toHaveBeenCalledTimes(1);
+        expect(disconnect).toHaveBeenCalledTimes(2);
     });
 });
