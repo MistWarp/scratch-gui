@@ -293,6 +293,24 @@
     line-height: 1.4;
 }
 
+.benefitIcon {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+    vertical-align: middle;
+}
+
+span.benefitIcon {
+    background: currentColor;
+    mask: center / contain no-repeat;
+}
+
+.tableWrap .benefitIcon {
+    margin-inline-end: 6px;
+}
+
+.plan li .benefitIcon,
 .plan li svg {
     flex-shrink: 0;
     margin-top: 2px;

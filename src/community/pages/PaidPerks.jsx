@@ -48,6 +48,17 @@ const MISTWARP_ROWS = [
     ['Project inventory items', 'maxGameInventoryItems', count, 'games']
 ];
 
+const BenefitIcon = ({icon}) => {
+    const source = iconSource(icon);
+    if (!source) return null;
+    if (source.startsWith('https://')) {
+        return <img className={styles.benefitIcon} alt="" referrerPolicy="no-referrer" src={source} />;
+    }
+    return <span className={styles.benefitIcon} aria-hidden="true" style={{maskImage: `url("${source}")`}} />;
+};
+
+BenefitIcon.propTypes = {icon: PropTypes.string};
+
 const Cell = ({value, format}) => {
     const {text: communityText} = useCommunityText();
     if (typeof value === 'boolean') {
@@ -66,7 +77,7 @@ const Comparison = ({plans, rows, selected, source}) => {
             <thead><tr><th scope="col">{communityText('Benefit')}</th>{TIERS.map(tier => <th scope="col" key={tier} className={tier === selected ? styles.picked : null}>{tier}</th>)}</tr></thead>
             <tbody>{rows.map(([label, key, format, , rowSource, perk]) => (
                 <tr key={key}>
-                    <th scope="row">{iconSource(perk?.icon) ? <img width={16} height={16} alt="" referrerPolicy="no-referrer" src={iconSource(perk.icon)} /> : null}{typeof label === 'function' ? label(communityText) : communityText(label)}</th>
+                    <th scope="row"><BenefitIcon icon={perk?.icon} />{typeof label === 'function' ? label(communityText) : communityText(label)}</th>
                     {TIERS.map(tier => {
                         const plan = plans.find(item => item.tier === tier);
                         return <td key={tier} className={tier === selected ? styles.picked : null}><Cell format={format} value={perk ? perk.values[TIERS.indexOf(tier)] : plan?.[rowSource || source]?.[key]} /></td>;
@@ -232,10 +243,9 @@ const PaidPerks = () => {
                                         {groups ? groups.flatMap(item => item.perks).map(perk => {
                                             const value = perk.values[TIERS.indexOf(plan.tier)];
                                             if (!perk.card || !value) return null;
-                                            const icon = iconSource(perk.icon);
                                             return (
                                                 <li key={perk.id}>
-                                                    {icon ? <img width={16} height={16} alt="" referrerPolicy="no-referrer" src={icon} /> : <Check size={16} />}
+                                                    {perk.icon ? <BenefitIcon icon={perk.icon} /> : <Check size={16} />}
                                                     {communityText(perk.card, {value: value === true ? '' : value})}
                                                 </li>
                                             );
