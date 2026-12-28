@@ -10,6 +10,9 @@ jest.mock('rotur-sdk', () => {
     return {
         Rotur: jest.fn(() => ({
             loggedIn: true,
+            token: 'rotur_test',
+            setToken: jest.fn(),
+            me: {get: jest.fn(() => Promise.resolve({'username': 'alice', 'sys.id': 'id-1'}))},
             notifications: {list: notificationsList, markRead: notificationsMarkRead}
         })),
         resolvePermissions: jest.fn(() => []),
@@ -27,10 +30,13 @@ import {
 import {
     fetchNotifications,
     isVisibleNotification,
-    markNotificationsRead
+    markNotificationsRead,
+    restoreSession
 } from '../../src/lib/rotur/client.js';
 
-beforeEach(() => {
+beforeEach(async () => {
+    localStorage.setItem('mw:rotur-token', 'rotur_test');
+    await restoreSession();
     notificationsList.mockReset();
     loadSession.mockReturnValue(null);
     fetchCommunityNotifications.mockReset();

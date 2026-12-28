@@ -1,4 +1,4 @@
-import {getRotur, ensureScopes} from './client.js';
+import {isLoggedIn, loadRotur, ensureScopes} from './client.js';
 import {PRIVATE_READS, currentScope, invokeProjectMethod} from './project-methods.js';
 import {local, session} from '../../modules/storage';
 
@@ -136,10 +136,13 @@ const forgetProjectGrants = () => {
     writeActivityGrants({});
 };
 
-const callRotur = (method, args) => {
-    const rotur = getRotur();
+const callRotur = async (method, args) => {
+    if (!isLoggedIn()) {
+        throw new Error('Log in to Rotur to use this block');
+    }
+    const rotur = await loadRotur();
     if (!rotur.loggedIn) {
-        return Promise.reject(new Error('Log in to Rotur to use this block'));
+        throw new Error('Log in to Rotur to use this block');
     }
     return invokeProjectMethod(rotur, method, args || []);
 };

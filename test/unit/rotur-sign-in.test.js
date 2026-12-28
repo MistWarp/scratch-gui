@@ -9,10 +9,11 @@ jest.mock('../../src/lib/rotur/oauth.js', () => ({
     completeRedirect: () => Promise.resolve(null),
     onSessionChange: jest.fn()
 }));
-const mockRotur = {abilities: null, me: {'username': 'sam', 'sys.id': 'id-1'}};
+const mockRotur = {abilities: null, me: {'username': 'sam', 'sys.id': 'id-1'}, created: 0};
 jest.mock('rotur-sdk', () => ({
     Rotur: class {
         constructor () {
+            mockRotur.created += 1;
             this.token = null;
             this.socket = {};
             this.me = {
@@ -50,6 +51,31 @@ beforeEach(() => {
     mockRotur.me = {'username': 'sam', 'sys.id': 'id-1'};
 });
 
+test('restoring while signed out does not construct a Rotur SDK client', async () => {
+    await expect(client.restoreSession()).resolves.toBeNull();
+    expect(mockRotur.created).toBe(0);
+    expect(client.isLoggedIn()).toBe(false);
+    expect(client.getCurrentToken()).toBeNull();
+});
+
+test('restoring from the session cache does not construct a Rotur SDK client until needed', async () => {
+    mockOauth.session = {accessToken: 'rotur_st_cached', scopes: ['profile'], subject: 'id-1'};
+    sessionStorage.setItem('mw:rotur-restore', JSON.stringify({
+        user: {username: 'sam', id: 'id-1', avatarUrl: 'https://avatars.rotur.dev/sam', bio: null},
+        at: Date.now(),
+        account: 'id-1'
+    }));
+    await expect(client.restoreSession()).resolves.toMatchObject({username: 'sam', id: 'id-1'});
+    expect(mockRotur.created).toBe(0);
+    expect(client.isLoggedIn()).toBe(true);
+    expect(client.getCurrentToken()).toBe('rotur_st_cached');
+
+    client.logout();
+    expect(mockRotur.created).toBe(0);
+    expect(client.isLoggedIn()).toBe(false);
+    expect(client.getCurrentToken()).toBeNull();
+});
+
 test('signing in asks for nothing that spends credits, changes settings or reads secrets', async () => {
     signInWith();
     await client.login();
@@ -69,7 +95,7 @@ test('signing in asks for nothing that spends credits, changes settings or reads
 test('someone on the old sign-in stays signed in and is offered a reconnect', async () => {
     localStorage.setItem('mw:rotur-token', 'rotur_legacy');
     await expect(client.restoreSession()).resolves.toMatchObject({username: 'sam', id: 'id-1'});
-    expect(client.getRotur().token).toBe('rotur_legacy');
+    expect(client.getCurrentToken()).toBe('rotur_legacy');
     expect(client.needsReconnect()).toBe(true);
     expect(client.accountKey()).toBe('rotur_legacy');
 });
@@ -79,7 +105,7 @@ test('reconnecting replaces the old token with a Sign in with Rotur session', as
     signInWith();
     await client.login();
     expect(localStorage.getItem('mw:rotur-token')).toBeNull();
-    expect(client.getRotur().token).toBe('rotur_st_new');
+    expect(client.getCurrentToken()).toBe('rotur_st_new');
     expect(client.needsReconnect()).toBe(false);
     expect(client.accountKey()).toBe('id-1');
     expect(JSON.stringify(sessionStorage)).not.toContain('rotur_st_new');
@@ -123,7 +149,6 @@ test('presence asks for status:update and still takes an older login with accoun
     signInWith();
     await client.login();
     expect(mockOauth.signIn.mock.calls[0][0]).toEqual(expect.arrayContaining(['status:update', 'account:profile']));
-    client.getRotur().setToken('rotur_st_new');
     for (const [permissions, supported] of [
         [['status:update'], true],
         [['account:profile'], true],
@@ -141,4 +166,54 @@ test('a session with account:profile covers status:update without asking again',
     mockOauth.session = {accessToken: 'rotur_st_old', scopes: ['profile', 'account:view'], subject: 'id-1'};
     await expect(client.ensureScopes(['status:update'])).resolves.toBe(false);
     expect(mockOauth.signIn).not.toHaveBeenCalled();
+});
+
+test('failing to load the Rotur SDK during restore throws a transient error', async () => {
+    let isolatedClient;
+    jest.isolateModules(() => {
+        jest.doMock('../../src/lib/import-with-retry.js', () => ({
+            importWithRetry: () => Promise.reject(new Error('Failed to fetch dynamically imported module'))
+        }));
+        isolatedClient = require('../../src/lib/rotur/client.js');
+    });
+    mockOauth.session = {accessToken: 'rotur_st_net', scopes: ['profile'], subject: 'id-1'};
+    await expect(isolatedClient.restoreSession()).rejects.toMatchObject({transient: true});
+});
+
+test('logging out while the Rotur SDK is loading does not attach the old token', async () => {
+    let resolveLoad;
+    const setToken = jest.fn();
+    let isolatedClient;
+    jest.isolateModules(() => {
+        jest.doMock('../../src/lib/import-with-retry.js', () => ({
+            importWithRetry: () => new Promise(resolve => {
+                resolveLoad = resolve;
+            })
+        }));
+        isolatedClient = require('../../src/lib/rotur/client.js');
+    });
+    mockOauth.session = {accessToken: 'rotur_st_race', scopes: ['profile'], subject: 'id-1'};
+    const restoring = isolatedClient.restoreSession();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    isolatedClient.logout();
+    resolveLoad({
+        Rotur: class {
+            constructor () {
+                this.token = null;
+            }
+            get loggedIn () {
+                return Boolean(this.token);
+            }
+            setToken (token) {
+                setToken(token);
+                this.token = token;
+            }
+            logout () {
+                this.token = null;
+            }
+        }
+    });
+    await expect(restoring).resolves.toBeNull();
+    expect(setToken).not.toHaveBeenCalled();
+    expect(isolatedClient.isLoggedIn()).toBe(false);
 });

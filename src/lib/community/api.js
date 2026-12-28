@@ -11,7 +11,7 @@ import {cloudServerOf, metaWithCloudServer, withoutSavedCloudId} from '../../mod
 import {createPlatformApi, staleCacheTest} from '../../modules/platform-api';
 import {fileSizes, uploadLimitError, uploadProjectForm} from '../../modules/project-upload';
 import {session as sessionStore} from '../../modules/storage';
-import {importWithRetry} from '../lazy-with-retry.js';
+import {importWithRetry} from '../import-with-retry.js';
 
 const API_BASE = process.env.MW_API_BASE || 'https://api.mistwarp.org/v1';
 

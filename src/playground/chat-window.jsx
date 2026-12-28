@@ -1,6 +1,6 @@
 import {ACCOUNT_ORIGIN, EDITOR_ORIGIN, isEditorOrigin} from '../lib/account/origins.js';
 import {subscribeSharedCredentials} from '../lib/account/shared-credentials.js';
-import {accountKey, ensureScopes, getAccessToken, getRotur, onSessionChange} from '../lib/rotur/client.js';
+import {accountKey, ensureScopes, getAccessToken, loadRotur, onSessionChange} from '../lib/rotur/client.js';
 import {readSession} from '../lib/rotur/oauth.js';
 import {CHAT_URL} from '../lib/originchats/links.js';
 
@@ -69,7 +69,8 @@ const listen = () => {
         if (!session) {
             const key = await access();
             if (!key) throw new Error();
-            const api = getRotur();
+            const api = await loadRotur();
+            if (!current()) return;
             api.setToken(key);
             const abilities = await api.me.abilities();
             granted = abilities?.token_type === 'main' ? ['full'] : abilities?.permissions || [];

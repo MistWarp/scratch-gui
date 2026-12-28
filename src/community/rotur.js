@@ -1,7 +1,7 @@
 import {avatarUrl, bannerUrl, ROTUR_APP_ID} from '../modules/rotur-profile';
 import {readSession} from '../lib/rotur/oauth.js';
 import {getRoturToken, getState} from '../lib/rotur/identity.js';
-import {ensureScopes, getRotur} from '../lib/rotur/client.js';
+import {ensureScopes, isLoggedIn, loadRotur} from '../lib/rotur/client.js';
 import {responseMessage} from './api-errors.js';
 import {formatCommunityMessage} from './locale.js';
 
@@ -147,7 +147,8 @@ const followerLeaderboard = async (max = 15) => {
 
 const authenticatedAction = async (scopes, action) => {
     await ensureScopes(scopes);
-    const client = getRotur();
+    if (!isLoggedIn()) throw new Error(formatCommunityMessage('Sign in to continue'));
+    const client = await loadRotur();
     if (!client.loggedIn) throw new Error(formatCommunityMessage('Sign in to continue'));
     const result = await action(client);
     cache.clear();
@@ -290,7 +291,8 @@ const namesIn = list => (Array.isArray(list) ? list : []).map(entry => (
 const friendState = async (username, {prompt = false} = {}) => {
     if (!roturToken()) return null;
     if (!(await ensureScopes(['friends:view'], {prompt}))) return null;
-    const client = getRotur();
+    if (!isLoggedIn()) return null;
+    const client = await loadRotur();
     if (!client.loggedIn) return null;
     const [list, incoming, outgoing] = await Promise.all([
         client.friends.list(),

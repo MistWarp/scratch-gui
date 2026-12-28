@@ -38,7 +38,8 @@ jest.mock('../../src/community/rotur.js', () => ({
     myFollowing: jest.fn()
 }));
 jest.mock('../../src/lib/rotur/client.js', () => ({
-    getRotur: () => mockClient,
+    isLoggedIn: () => Boolean(mockClient.loggedIn),
+    loadRotur: () => Promise.resolve(mockClient),
     ensureScopes: jest.fn(() => Promise.resolve(true))
 }));
 jest.mock('../../src/lib/community/cached-fetch.js', () => ({

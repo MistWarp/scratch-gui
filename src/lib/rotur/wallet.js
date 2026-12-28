@@ -1,4 +1,4 @@
-import {ensureScopes, getRotur} from './client.js';
+import {ensureScopes, isLoggedIn, loadRotur} from './client.js';
 
 const VIEW_SCOPE = 'credits:view';
 const DAILY_SCOPE = 'credits:daily';
@@ -32,8 +32,11 @@ const normalizeTransactions = transactions => {
 };
 
 const getWallet = async () => {
-    const rotur = getRotur();
-    if (!rotur.loggedIn || !(await ensureScopes([VIEW_SCOPE]))) {
+    if (!isLoggedIn() || !(await ensureScopes([VIEW_SCOPE]))) {
+        return {allowed: false, balance: null, transactions: []};
+    }
+    const rotur = await loadRotur();
+    if (!rotur.loggedIn) {
         return {allowed: false, balance: null, transactions: []};
     }
     const me = await rotur.me.get();
@@ -50,8 +53,9 @@ const getWallet = async () => {
 const allowWallet = () => ensureScopes([VIEW_SCOPE], {prompt: true});
 
 const getDailyWait = async () => {
-    const rotur = getRotur();
-    if (!rotur.loggedIn || !(await ensureScopes([DAILY_SCOPE]))) return null;
+    if (!isLoggedIn() || !(await ensureScopes([DAILY_SCOPE]))) return null;
+    const rotur = await loadRotur();
+    if (!rotur.loggedIn) return null;
     try {
         const result = await rotur.me.claimTime();
         return Math.max(0, Number(result && result.wait_time) || 0) * 1000;
@@ -66,7 +70,7 @@ const claimDailyCredits = async () => {
         return {claimed: false, denied: true};
     }
     try {
-        await getRotur().me.claimDaily();
+        await (await loadRotur()).me.claimDaily();
         return {claimed: true};
     } catch (error) {
         if (error && error.status === 429) {
