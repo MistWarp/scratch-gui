@@ -541,10 +541,8 @@ const Project = () => {
         setReporting(true);
     };
 
-    const pickThumbnail = event => {
-        const file = event.target.files && event.target.files[0];
+    const pickThumbnail = file => {
         const context = actionContextRef.current;
-        event.target.value = '';
         if (!file) return;
         setThumbnailStatus('saving');
         api.setThumbnail(id, file)

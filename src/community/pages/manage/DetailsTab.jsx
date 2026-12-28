@@ -1,5 +1,6 @@
 /* eslint-disable max-len */
 import PropTypes from 'prop-types';
+import ThumbnailPicker from '../../components/ThumbnailPicker.jsx';
 import React, {useRef} from 'react';
 import {Link} from 'react-router-dom';
 import {Gamepad2, HeartHandshake, Image, ImageUp, Palette, ScrollText, Tags, Type} from 'lucide-react';
@@ -67,17 +68,7 @@ const DetailsTab = ({disabled, form, onChange, onThumbnail, perks, project, thum
                         <ProjectThumbnail project={project} fallbackClassName={styles.thumbFallback} />
                     </span>
                     <div className={styles.thumbnailActions}>
-                        <input
-                            ref={fileInput}
-                            type="file"
-                            accept="image/*"
-                            hidden
-                            onChange={event => {
-                                const [file] = event.target.files || [];
-                                event.target.value = '';
-                                if (file) onThumbnail(file);
-                            }}
-                        />
+                        <ThumbnailPicker key={project.id} inputRef={fileInput} onPick={onThumbnail} />
                         <Button
                             busy={thumbnailBusy}
                             busyLabel={communityText('Uploading…')}
@@ -86,7 +77,7 @@ const DetailsTab = ({disabled, form, onChange, onThumbnail, perks, project, thum
                             <ImageUp size={16} aria-hidden="true" />{communityText('Upload thumbnail')}
                         </Button>
                         <p className={thumbnailError ? styles.errorHint : styles.hint} role={thumbnailError ? 'alert' : null}>
-                            {thumbnailError || communityText('A new thumbnail is used straight away.')}
+                            {thumbnailError || communityText('Choose a still image or an animated GIF up to 1 MB.')}
                         </p>
                     </div>
                 </div>
