@@ -1,4 +1,4 @@
-import {attachScriptGrid} from '../modules/retired-addons';
+import {attachScriptGrid, mergeOperators} from '../modules/retired-addons';
 import bindAll from 'lodash.bindall';
 import loadWorkspace from '../lib/mw-load-workspace';
 import debounce from 'lodash.debounce';
@@ -223,6 +223,7 @@ class Blocks extends React.Component {
         SettingsStore.addEventListener('setting-changed', this.handleAddonSettingChanged);
         window.addEventListener(VANILLA_PALETTE_CHANGED, this.handleToolboxPreferenceChanged);
         window.addEventListener(CATEGORY_ORDER_CHANGED, this.handleToolboxPreferenceChanged);
+        this.stopFollowingOperators = mergeOperators.subscribe(this.handleToolboxPreferenceChanged);
         window.addEventListener(CAT_BLOCKS_CHANGED, this.handleCatBlocksChanged);
         window.addEventListener(TWO_COLUMN_CATEGORIES_CHANGED, this.handleTwoColumnCategoriesChanged);
 
@@ -488,6 +489,7 @@ class Blocks extends React.Component {
         SettingsStore.removeEventListener('setting-changed', this.handleAddonSettingChanged);
         window.removeEventListener(VANILLA_PALETTE_CHANGED, this.handleToolboxPreferenceChanged);
         window.removeEventListener(CATEGORY_ORDER_CHANGED, this.handleToolboxPreferenceChanged);
+        this.stopFollowingOperators?.();
         window.removeEventListener(CAT_BLOCKS_CHANGED, this.handleCatBlocksChanged);
         window.removeEventListener(TWO_COLUMN_CATEGORIES_CHANGED, this.handleTwoColumnCategoriesChanged);
         this.keepUndoHistory();
@@ -1087,12 +1089,16 @@ class Blocks extends React.Component {
         // Using the setter function will rerender the entire toolbox which we just rendered.
         this.workspace.toolboxRefreshEnabled_ = true;
 
-        const currentCategoryPos = this.workspace.toolbox_.getCategoryPositionById(categoryId);
-        const currentCategoryLen = this.workspace.toolbox_.getCategoryLengthById(categoryId);
-        if (offset < currentCategoryLen) {
-            this.workspace.toolbox_.setFlyoutScrollPos(currentCategoryPos + offset);
+        if (categoryId === 'mwStrings' && mergeOperators.get()) {
+            this.workspace.toolbox_.setSelectedCategoryById('operators');
         } else {
-            this.workspace.toolbox_.setFlyoutScrollPos(currentCategoryPos);
+            const currentCategoryPos = this.workspace.toolbox_.getCategoryPositionById(categoryId);
+            const currentCategoryLen = this.workspace.toolbox_.getCategoryLengthById(categoryId);
+            if (offset < currentCategoryLen) {
+                this.workspace.toolbox_.setFlyoutScrollPos(currentCategoryPos + offset);
+            } else {
+                this.workspace.toolbox_.setFlyoutScrollPos(currentCategoryPos);
+            }
         }
 
         this.recolorFlyoutBlocks();

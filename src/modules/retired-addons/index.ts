@@ -250,3 +250,9 @@ export const moveSpriteToFront = createRetiredAddonToggle({
     addonId: 'move-to-top-layer',
     enabledByDefault: false
 });
+
+export const mergeOperators = createRetiredAddonToggle({
+    key: 'mw:merge-operators',
+    addonId: 'merge-operators',
+    enabledByDefault: false
+});

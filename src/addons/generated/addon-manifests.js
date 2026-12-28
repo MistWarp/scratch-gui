@@ -50,7 +50,6 @@ import _editor_number_arrow_keys from "../addons/editor-number-arrow-keys/_manif
 import _fullscreen from "../addons/fullscreen/_manifest_entry.js";
 import _no_category_text from "../addons/no-category-text/_manifest_entry.js";
 import _green_flag_order from "../addons/green-flag-order/_manifest_entry.js";
-import _merge_operators from "../addons/merge-operators/_manifest_entry.js";
 export default {
   "editor-devtools": _editor_devtools,
   "reorder-custom-inputs": _reorder_custom_inputs,
@@ -103,5 +102,4 @@ export default {
   "fullscreen": _fullscreen,
   "no-category-text": _no_category_text,
   "green-flag-order": _green_flag_order,
-  "merge-operators": _merge_operators
 };

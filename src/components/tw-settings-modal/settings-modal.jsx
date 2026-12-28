@@ -1,5 +1,6 @@
 import ProjectPresets from './project-presets.jsx';
 import {
+    mergeOperators,
     moveSpriteToFront,
     pasteInPlace,
     scriptSnap,
@@ -414,6 +415,16 @@ const settingDefinitions = {
         help: {
             id: 'hide-new-variables/@description',
             defaultMessage: 'You can still show a variable or list by checking its box in the blocks palette.'
+        }
+    },
+    mergeOperators: {
+        label: {
+            id: 'merge-operators/@name',
+            defaultMessage: 'Show Strings blocks in Operators'
+        },
+        help: {
+            id: 'merge-operators/@description',
+            defaultMessage: 'Move text blocks like join and length into Operators and hide the Strings category.'
         }
     },
     moveSpriteToFront: {
@@ -1223,6 +1234,12 @@ const pageConfigurations = {
             {
                 headerMessage: 'headerBlockPalette',
                 settings: [
+                    {
+                        component: EditorToggle,
+                        alias: 'Merge Strings into Operators text join length',
+                        searchMessages: Object.values(settingDefinitions.mergeOperators),
+                        props: () => ({toggle: mergeOperators, ...settingDefinitions.mergeOperators})
+                    },
                     {
                         component: HideExtensionButton,
                         props: props => ({

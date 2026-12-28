@@ -45,3 +45,41 @@ describe('extension manager ordering', () => {
         expect(extensionData.some(extension => extension.extensionId === 'mistwarpMultiplayer')).toBe(false);
     });
 });
+
+describe('Strings in Operators', () => {
+    afterEach(() => localStorage.clear());
+
+    test('migrates the old choice and splits the categories again without losing the saved order', () => {
+        localStorage.setItem('tw:addons', JSON.stringify({'merge-operators': {enabled: true}}));
+        const order = ['mwStrings', 'motion', 'operators'];
+        const toolbox = () => makeToolboxXML(false, false, 'target', [], '', '', '', undefined, '', order);
+        const merged = toolbox();
+        expect(merged).not.toContain('id="mwStrings"');
+        expect(merged.match(/type="operator_join"/g)).toHaveLength(1);
+        expect(merged.split('id="operators"')[1].split('</category>')[0]).toContain('type="operator_join"');
+        expect(localStorage.getItem('mw:merge-operators')).toBe('true');
+        localStorage.setItem('mw:merge-operators', 'false');
+        const separate = toolbox();
+        expect(separate).toContain('id="mwStrings"');
+        expect(separate.indexOf('id="mwStrings"')).toBeLessThan(separate.indexOf('id="motion"'));
+        expect(separate.match(/type="operator_join"/g)).toHaveLength(1);
+    });
+
+    test('fills a self-closing Operators category', () => {
+        localStorage.setItem('mw:merge-operators', 'true');
+        const merged = makeToolboxXML(false, false, 'target', [{id: 'operators', xml: '<category id="operators"/>'}]);
+        expect(merged).toContain('type="operator_join"');
+        expect(merged).not.toContain('id="mwStrings"');
+    });
+
+    test('keeps the Scratch-only palette and custom Operators blocks intact', () => {
+        localStorage.setItem('mw:merge-operators', 'true');
+        localStorage.setItem('mw:vanilla-palette', 'true');
+        const xml = '<category id="operators"><block type="custom_extension"/></category>';
+        const merged = makeToolboxXML(false, false, 'target', [{id: 'operators', xml}]);
+        expect(merged).toContain('type="custom_extension"');
+        expect(merged).toContain('type="operator_join"');
+        expect(merged).not.toContain('type="operator_replace"');
+        expect(merged).not.toContain('id="mwStrings"');
+    });
+});

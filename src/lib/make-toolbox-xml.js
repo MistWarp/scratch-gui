@@ -1,3 +1,4 @@
+import {mergeOperators} from '../modules/retired-addons';
 import LazyScratchBlocks from './tw-lazy-scratch-blocks';
 import {defaultBlockColors} from './themes';
 import {getVanillaPalette} from './mw-vanilla-palette';
@@ -764,7 +765,7 @@ const operators = function (isInitialSetup, isStage, targetId, colors, vanilla) 
     `;
 };
 
-const strings = function (isInitialSetup, isStage, targetId, colors, vanilla) {
+const stringBlocks = function (isInitialSetup, vanilla) {
     const apple = translate('OPERATORS_JOIN_APPLE', 'apple');
     const banana = translate('OPERATORS_JOIN_BANANA', 'banana');
     const letter = translate('OPERATORS_LETTEROF_APPLE', 'a');
@@ -777,11 +778,6 @@ const strings = function (isInitialSetup, isStage, targetId, colors, vanilla) {
             <shadow type="math_whole_number"><field name="NUM">${value}</field></shadow>
         </value>`;
     return `
-    <category
-        name="%{BKY_CATEGORY_STRINGS}"
-        id="mwStrings"
-        colour="${colors.primary}"
-        secondaryColour="${colors.tertiary}">
         ${isInitialSetup ? '' : `
         <block type="operator_join">
             ${text('STRING1', `${apple} `)}
@@ -826,6 +822,17 @@ const strings = function (isInitialSetup, isStage, targetId, colors, vanilla) {
         `}
         `}
         ${categorySeparator}
+    `;
+};
+
+const strings = function (blocks, colors) {
+    return `
+    <category
+        name="%{BKY_CATEGORY_STRINGS}"
+        id="mwStrings"
+        colour="${colors.primary}"
+        secondaryColour="${colors.tertiary}">
+        ${blocks}
     </category>
     `;
 };
@@ -983,7 +990,13 @@ const makeToolboxXML = function (isInitialSetup, isStage = true, targetId, categ
     const sensingXML = moveCategory('sensing') || sensing(isInitialSetup, isStage, targetId, colors.sensing, vanilla);
     const operatorsXML = moveCategory('operators') ||
         operators(isInitialSetup, isStage, targetId, colors.operators, vanilla);
-    const stringsXML = strings(isInitialSetup, isStage, targetId, colors.strings, vanilla);
+    const textBlocks = stringBlocks(isInitialSetup, vanilla);
+    const merge = mergeOperators.get();
+    const grouped = merge ?
+        operatorsXML.replace(/^(\s*<category\b[^>]*)\/>\s*$/, '$1></category>') : operatorsXML;
+    const combine = merge && /<\/category>\s*$/.test(grouped);
+    const operatorCategory = combine ?
+        grouped.replace(/<\/category>\s*$/, () => `${textBlocks}</category>`) : operatorsXML;
     const variablesXML = moveCategory('data') || variables(isInitialSetup, isStage, targetId, colors.data);
     const myBlocksXML = moveCategory('procedures') || myBlocks(isInitialSetup, isStage, targetId, colors.more);
 
@@ -1006,8 +1019,8 @@ const makeToolboxXML = function (isInitialSetup, isStage = true, targetId, categ
         {id: 'events', xml: eventsXML},
         {id: 'control', xml: controlXML},
         {id: 'sensing', xml: sensingXML},
-        {id: 'operators', xml: operatorsXML},
-        {id: 'mwStrings', xml: stringsXML},
+        {id: 'operators', xml: operatorCategory},
+        ...(combine ? [] : [{id: 'mwStrings', xml: strings(textBlocks, colors.strings)}]),
         {id: 'variables', xml: variablesXML},
         {id: 'myBlocks', xml: myBlocksXML},
         ...categoriesXML

@@ -56,16 +56,14 @@ const addons = [
     'tw-remove-backpack',
     'no-category-text',
     'green-flag-order',
-    'remove-extension-button',
-    'merge-operators'
+    'remove-extension-button'
 ];
 
 const newAddons = [
     'no-category-text',
     'green-flag-order',
     'remove-extension-button',
-    'tab-styles',
-    'merge-operators'
+    'tab-styles'
 ];
 
 // eslint-disable-next-line import/no-commonjs
