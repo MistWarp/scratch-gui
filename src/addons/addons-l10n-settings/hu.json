@@ -109,7 +109,6 @@
   "better-img-uploads/@name": "HD minőségű képek feltöltése",
   "better-img-uploads/@settings-name-fitting": "Kép méretezése",
   "better-img-uploads/@settings-select-fitting-full": "Eredeti méret",
-  "pick-colors-from-stage/@description": "Lehetővé teszi a jelmezszerkesztő pipetta-eszköze számára hogy a színpadról is felvehessen színeket.",
   "custom-block-shape/@description": "Állítsd be a kipárnázást, sarok sugarat, és a bemetszés magasságát a blokkokon.",
   "custom-block-shape/@info-paddingWarning": "A kipárnázás méretének csökkentése csak általad látható, szóval ha a projektjeidet mások tekintik meg, a kódjaid lehet, hogy fedni fogják egymást.",
   "custom-block-shape/@name": "Személyre szabható blokk forma",

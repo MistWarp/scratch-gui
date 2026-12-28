@@ -122,8 +122,6 @@
   "better-img-uploads/@settings-select-fitting-fill": "拉伸以填充画布",
   "better-img-uploads/@settings-select-fitting-fit": "缩小以适应画布",
   "better-img-uploads/@settings-select-fitting-full": "原始大小",
-  "pick-colors-from-stage/@description": "允许造型编辑器中的取色器在舞台上取色。",
-  "pick-colors-from-stage/@name": "在舞台上使用选色器",
   "custom-block-shape/@description": "随意更改积木形状！",
   "custom-block-shape/@info-paddingWarning": "这些设置的效果只有你能看到。当其他用户浏览你的作品时，作品中的积木可能会重叠。",
   "custom-block-shape/@name": "自定义积木形状",

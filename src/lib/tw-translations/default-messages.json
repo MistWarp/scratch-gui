@@ -2196,6 +2196,7 @@
   "mw.lockedEditor.waitingForDrafts": "Some parts of this project start once your changes in Code mode are applied or discarded.",
   "mw.menuBar.newProject.title": "Start a new project?",
   "mw.menuBar.newProject.backUpAndStart": "Back up and start new project",
+  "mw.paint.sampleStage": "Pick from stage",
   "mw.monitor.copyFailed": "Could not copy the value. Check clipboard permissions.",
   "gui.monitors.importListColumnPrompt": "Which column should be used (1-{numberOfColumns})?",
   "mw.projectSize.title": "Open this large project?",

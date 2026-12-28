@@ -17,7 +17,6 @@ const addons = [
     '2d-color-picker',
     'paint-skew',
     'better-img-uploads',
-    'pick-colors-from-stage',
     'custom-block-shape',
     'editor-square-inputs',
     'zebra-striping',

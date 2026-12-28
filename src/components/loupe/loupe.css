@@ -1,6 +1,7 @@
 @import "../../css/colors.css";
 
 .color-picker {
+    pointer-events: none;
     position: absolute;
     top: 0;
     left: 0;

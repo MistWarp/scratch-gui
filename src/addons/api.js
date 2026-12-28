@@ -361,8 +361,9 @@ class Tab extends EventTargetShim {
           
                           const zoomControls = q("[class^='paint-editor_zoom-controls']");
           
-                          zoomControls.replaceWith(wrapper);
-                          wrapper.appendChild(zoomControls);
+                          if (!zoomControls) return null;
+                          wrapper.style.order = '-1';
+                          zoomControls.appendChild(wrapper);
           
                           return wrapper;
                       })()

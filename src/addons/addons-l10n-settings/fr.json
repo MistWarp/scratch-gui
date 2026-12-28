@@ -121,8 +121,6 @@
   "better-img-uploads/@settings-select-fitting-fill": "Étirer pour remplir l'espace",
   "better-img-uploads/@settings-select-fitting-fit": "Rétrécir pour adapter au canevas",
   "better-img-uploads/@settings-select-fitting-full": "Taille originale",
-  "pick-colors-from-stage/@description": "Permet à la pipette dans l’éditeur de costume de choisir également des couleurs de la scène.",
-  "pick-colors-from-stage/@name": "Choisissez des couleurs sur scène avec la pipette",
   "custom-block-shape/@description": "Ajustez les marges, le rayon des coins et la hauteur de l'entaille des blocs Scratch.",
   "custom-block-shape/@info-paddingWarning": "Diminuer la marge est uniquement visible par vous, donc si vos projets sont vus par d'autres utilisateurs, vos scripts pourraient se chevaucher.",
   "custom-block-shape/@name": "Forme de bloc personnalisable",

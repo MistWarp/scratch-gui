@@ -122,8 +122,6 @@
   "better-img-uploads/@settings-select-fitting-fill": "伸ばす",
   "better-img-uploads/@settings-select-fitting-fit": "縮める",
   "better-img-uploads/@settings-select-fitting-full": "元サイズ",
-  "pick-colors-from-stage/@description": "コスチュームエディターのカラーピッカーでステージの色を選択できるようにする。",
-  "pick-colors-from-stage/@name": "ステージの色を選択",
   "custom-block-shape/@description": "ブロックのパディング、角、切れ込みを調節する。",
   "custom-block-shape/@info-paddingWarning": "パディングのサイズは他のユーザーには適用されません。",
   "custom-block-shape/@name": "ブロックの形をカスタマイズ",

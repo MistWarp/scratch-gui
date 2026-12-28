@@ -121,8 +121,6 @@
   "better-img-uploads/@settings-select-fitting-fill": "Strekken om canvas te vullen",
   "better-img-uploads/@settings-select-fitting-fit": "Verkleinen om in canvas te passen",
   "better-img-uploads/@settings-select-fitting-full": "Originele grootte",
-  "pick-colors-from-stage/@description": "Kies kleuren van het speelveld met de kleurenpipet van de uiterlijkeditor.",
-  "pick-colors-from-stage/@name": "Speelveldkleuren selecteren met kleurenpipet",
   "custom-block-shape/@description": "Verander de opvulling, hoekafronding en inkepingshoogte van blokken.",
   "custom-block-shape/@info-paddingWarning": "Een verminderde opvulling is alleen zichtbaar voor jou, dus als anderen je project bekijken, kunnen je scripts elkaar bedekken.",
   "custom-block-shape/@name": "Aanpasbare blokvorm",

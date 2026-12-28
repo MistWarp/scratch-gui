@@ -1,8 +1,8 @@
 [
+    {"version": "3.84.0", "changes": ["Use the costume editor’s eyedropper to pick a fill or outline color from the stage."]},
     {"version": "3.83.0", "changes": ["Move inputs and labels earlier or later in Make a Block without losing the values in your scripts."]},
     {"version": "3.82.0", "changes": ["Check what’s new and update when you’re ready. Routine releases no longer interrupt your work."]},
     {"version": "3.81.1", "changes": ["Editor controls and keyboard hints use clearer icons."]},
     {"version": "3.81.0", "changes": ["Membership cards now show the current benefits for each plan."]},
-    {"version": "3.80.0", "changes": ["Rename or merge broadcast messages directly in the editor."]},
-    {"version": "3.79.0", "changes": ["Preview GIF uploads and play animated project thumbnails by hovering or touching them."]}
+    {"version": "3.80.0", "changes": ["Rename or merge broadcast messages directly in the editor."]}
 ]
