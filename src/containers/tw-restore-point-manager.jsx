@@ -1,7 +1,7 @@
 import {withProjectReplacement} from '../lib/project-replacement.js';
 import {hasUnappliedCode} from '../lib/code-mode/text-store.js';
 import {detachWorkspace, withForeignProject} from '../lib/workspace-state.js';
-import {deleteRepo} from '../lib/git/browser-git.js';
+import {deleteRepo} from '../lib/git/when-used.js';
 import React from 'react';
 import {connect} from 'react-redux';
 import {intlShape, injectIntl, defineMessages} from 'react-intl';

@@ -2,7 +2,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import api from '../../community/api';
-import {getCurrentProjectBranch} from '../../lib/git/browser-git.js';
+import {getCurrentProjectBranch} from '../../lib/git/when-used.js';
 import {isProjectHistoryHydrated} from '../../lib/git/project-history.js';
 import {
     getRememberedPlatformProjectState, rememberPlatformProject

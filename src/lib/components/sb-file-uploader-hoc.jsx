@@ -7,8 +7,7 @@ import log from '../utils/log';
 import sharedMessages from '../constants/shared-messages';
 import {setFileHandle, setProjectError} from '../../reducers/tw';
 import unpackage from '../unpackager';
-import {importRepoFromSb3} from '../git/browser-git';
-import {buildSb3FromCurrentRepo, importMwp} from '../git/mwp.js';
+import {buildSb3FromCurrentRepo, importMwp, importRepoFromSb3} from '../git/when-used.js';
 import {approveSize, confirmProjectSize, openAnySize, passApproval} from '../../modules/project-file';
 import {adoptImportedProjectHistory, markProjectHistoryLoading, preloadProjectHistory} from '../git/project-history.js';
 import {

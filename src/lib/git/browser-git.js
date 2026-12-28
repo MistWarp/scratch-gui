@@ -35,9 +35,9 @@ import {getSavedProjectFiles, recallSounds} from '../saved-sounds.js';
 import {refreshProject} from '../locked-editor.js';
 import {createHistorySounds} from './history-sounds.js';
 import {local, session} from '../../modules/storage';
+import {REPO_DIR, getDefaultAuthor, setDefaultAuthor} from './repo.js';
 
 const FS_NAME = GIT_DATABASE;
-const REPO_DIR = '/repo';
 const SNAPSHOT_FILE = 'project.sb3';
 // Folder used to carry the whole git repo (fractch working tree + .git) inside a
 // saved .sb3 zip, alongside the normal top-level project.json/assets.
@@ -190,23 +190,6 @@ const stageAll = async (fs, dir, {onProgress, files} = {}) => {
         }
     }
 };
-
-const getDefaultAuthor = () => {
-    try {
-        const saved = JSON.parse(local.readString('mw:git-author') || 'null');
-        if (saved && typeof saved.name === 'string' && typeof saved.email === 'string') {
-            return saved;
-        }
-    } catch (e) {
-        // ignore
-    }
-    return {name: 'User', email: 'user@example.com'};
-};
-
-const setDefaultAuthor = author => {
-    local.writeJSON('mw:git-author', author);
-};
-
 
 const listFilesRecursive = async (pfs, rootDir, skipDir = null) => {
     const out = [];

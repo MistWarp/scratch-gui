@@ -1,5 +1,4 @@
 import JSZip from '@turbowarp/jszip';
-import {filesToProject} from 'fractch';
 
 export const KEPT_ROOT_FILES = ['.gitignore', 'README.md'];
 const KEPT_ROOT_ENTRIES = new Set(['.git', ...KEPT_ROOT_FILES]);
@@ -9,6 +8,7 @@ export const isKeptRootEntry = (name: string): boolean => KEPT_ROOT_ENTRIES.has(
 export const buildSb3FromFiles = async (
     files: Map<string, Uint8Array>, meta: Record<string, unknown> = {}
 ): Promise<Uint8Array> => {
+    const {filesToProject} = await import('fractch');
     const {projectJson, assets} = await filesToProject(files);
     const zip = new JSZip();
     zip.file('project.json', JSON.stringify({...projectJson, meta: {...projectJson.meta, ...meta}}));

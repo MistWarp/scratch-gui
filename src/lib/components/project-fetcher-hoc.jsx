@@ -32,15 +32,21 @@ import log from '../utils/log.js';
 import storage from '../persistence/storage.js';
 
 import VM from 'scratch-vm';
-import {cloneRepo, cloneRepoFromArchive, cloneRepoFromHistory, deleteRepo} from '../git/browser-git.js';
+import {
+    buildSb3FromCurrentRepo,
+    buildSb3FromFractchTree,
+    cloneRepo,
+    cloneRepoFromArchive,
+    cloneRepoFromHistory,
+    deleteRepo,
+    importMwp
+} from '../git/when-used.js';
 import {
     markProjectHistoryLoading,
     preloadProjectHistory,
     setRemoteProjectHistory
 } from '../git/project-history.js';
-import {buildSb3FromFractchTree} from '../git/fractch-tree.js';
-import {buildSb3FromCurrentRepo, importMwp, isMwpArchive} from '../git/mwp.js';
-import {approveSize, confirmProjectSize, passApproval} from '../../modules/project-file';
+import {approveSize, confirmProjectSize, isMwpArchive, passApproval} from '../../modules/project-file';
 import {
     getAuth as getRoturGitAuth,
     downloadArchive,

@@ -9,7 +9,7 @@ import {getRememberedPlatformProjectState, publishToMistWarp} from '../community
 import {request} from '../community/api.js';
 import communityEnabled from '../community/enabled.js';
 import downloadBlob from '../utils/download-blob';
-import {createMwp} from '../git/mwp.js';
+import {createMwp} from '../git/when-used.js';
 import {projectFilename} from '../utils/safe-filename.js';
 import {setSaveFeedback} from './save-feedback.js';
 import {trackDaily} from '../../community/analytics.js';

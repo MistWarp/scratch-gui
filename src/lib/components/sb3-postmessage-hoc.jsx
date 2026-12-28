@@ -8,7 +8,7 @@ import {leaveProjectSource} from '../../modules/project-session';
 import {
     rememberPlatformProject, restorePlatformProject, snapshotPlatformProject
 } from '../community/publish.js';
-import {importRepoFromSb3} from '../git/browser-git.js';
+import {importRepoFromSb3} from '../git/when-used.js';
 import {confirmProjectSize} from '../../modules/project-file';
 import {openSimpleDialog} from '../../reducers/modals';
 import {isLocked} from '../locked-editor.js';

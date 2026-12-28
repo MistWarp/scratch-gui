@@ -1,4 +1,5 @@
-import {getDefaultAuthor, getRemotes, push} from './browser-git.js';
+import {getDefaultAuthor} from './repo.js';
+import {getRemotes, push} from './when-used.js';
 import {getAuth as getRoturGitAuth, isRoturGitUrl} from '../rotur/git-api.js';
 import {isStudentSession} from '../rotur/student-flag.js';
 import {projectSession} from '../../modules/project-session';

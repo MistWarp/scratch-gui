@@ -6,9 +6,7 @@ import {
     createProject, uploadProject, publishProject, updateProject, checkProjectAssets, getProject,
     remixProject, deleteProject, collectExtensionSources, bootstrapProjectHistory, fetchWorkspace
 } from './api';
-import {createMwp} from '../git/mwp.js';
-import {addStoredAssets} from '../git/stored-assets.js';
-import {embedRepoIntoSb3Blob, recallHistorySounds} from '../git/browser-git.js';
+import {addStoredAssets, createMwp, embedRepoIntoSb3Blob, recallHistorySounds} from '../git/when-used.js';
 import {saveBaseFor, saveBaseMatches, withHistoryWorkspace} from '../../modules/project-history';
 import {syncConfiguredRemotes} from '../git/sync-remotes.js';
 import {enableAfterCloudSave} from '../mw/autosave-settings.js';

@@ -2,7 +2,7 @@ import diff3 from 'diff3';
 import git, {type FsClient, type TreeEntry} from 'isomorphic-git';
 import {validBranchName} from './branch';
 
-interface Preview {
+export interface Preview {
     oursOid: string;
     theirsOid: string;
     baseOid: string;
@@ -12,7 +12,7 @@ interface Preview {
     conflicts: string[];
 }
 
-interface MergeRequest {
+export interface MergeRequest {
     fs: FsClient;
     dir: string;
     ours: string;

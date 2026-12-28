@@ -1,4 +1,5 @@
 import LazyScratchBlocks from '../tw-lazy-scratch-blocks.js';
+import {blocksAttached, flushBlockly, isCollaborating, mainWorkspace} from './blocks-state.js';
 import log from '../utils/log.js';
 import {
     PROJECT_OPERATION_EVENT,
@@ -52,20 +53,6 @@ class ApplyAllFailure extends Error {
     }
 }
 
-const isCollaborating = vm => Boolean(vm && vm.editingCommands && vm.editingCommands.handler);
-
-const mainWorkspace = () => {
-    if (!LazyScratchBlocks.isLoaded()) return null;
-    const ScratchBlocks = LazyScratchBlocks.get();
-    return ScratchBlocks && ScratchBlocks.getMainWorkspace ? ScratchBlocks.getMainWorkspace() : null;
-};
-
-const blocksAttached = vm => {
-    const workspace = mainWorkspace();
-    return Boolean(workspace && Array.isArray(workspace.listeners_) &&
-        workspace.listeners_.includes(vm.blockListener));
-};
-
 const isEditingBlocks = vm => {
     if (!blocksAttached(vm)) return false;
     const workspace = mainWorkspace();
@@ -77,12 +64,6 @@ const isEditingBlocks = vm => {
 
 const refuseWhileEditingBlocks = vm => {
     if (isEditingBlocks(vm)) throw new CodeRefusal('changed');
-};
-
-const flushBlockly = vm => {
-    if (!blocksAttached(vm)) return;
-    const ScratchBlocks = LazyScratchBlocks.get();
-    if (ScratchBlocks.Events && ScratchBlocks.Events.fireNow_) ScratchBlocks.Events.fireNow_();
 };
 
 const liveChangeKey = (vm, targetId) => {

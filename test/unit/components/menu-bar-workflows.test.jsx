@@ -48,6 +48,8 @@ const makeMenuBar = props => {
     return menuBar;
 };
 
+const toolsLoaded = () => new Promise(resolve => setTimeout(resolve, 0));
+
 describe('menu bar file workflows', () => {
     test('opens the extension library without a callback from its parent', () => {
         const dispatch = jest.fn();
@@ -194,6 +196,7 @@ describe('menu bar file workflows', () => {
 
         const first = menuBar.handleClickGitPush('origin');
         await expect(menuBar.handleClickGitPush('origin')).resolves.toBe(false);
+        await toolsLoaded();
         expect(push).toHaveBeenCalledTimes(1);
 
         finishPush();
@@ -357,6 +360,7 @@ describe('menu bar file workflows', () => {
 
         const firstSave = menuBar.saveMwp(false);
         await expect(menuBar.saveMwp(false)).resolves.toBe(false);
+        await toolsLoaded();
         expect(showSaveFilePicker).toHaveBeenCalledTimes(1);
 
         cancelPicker();

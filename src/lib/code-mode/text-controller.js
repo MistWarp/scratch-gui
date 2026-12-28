@@ -24,7 +24,8 @@ import {
     updateText
 } from './text-store.js';
 import {baseHash, classifyDraft, loadDraft, scheduleDraftWrite} from './code-drafts.js';
-import {clearCodeHistory, codeHistoryLastEvent, subscribeCodeHistory} from './code-history.js';
+import {codeHistoryLastEvent, subscribeCodeHistory} from './code-history.js';
+import {useTextController} from './session.js';
 import {scanRegions} from './file-projection.js';
 import {shiftEdits} from '../../modules/line-problems';
 import {createLiveQueue} from '../../modules/live-code';
@@ -896,27 +897,9 @@ const getTextController = vm => {
     if (!shared || shared.vm !== vm) {
         if (shared) shared.controller.dispose();
         shared = {vm, controller: createTextController({vm})};
+        useTextController(vm, shared.controller);
     }
     return shared.controller;
 };
 
-const attached = new WeakMap();
-
-const attachCodeMode = (vm, {getIdentity}) => {
-    const controller = getTextController(vm);
-    controller.configure({getIdentity, live: true});
-    if (attached.has(vm)) return attached.get(vm);
-    const loaded = () => {
-        controller.projectLoaded();
-        clearCodeHistory();
-    };
-    vm.runtime.on('PROJECT_LOADED', loaded);
-    const detach = () => {
-        vm.runtime.off('PROJECT_LOADED', loaded);
-        attached.delete(vm);
-    };
-    attached.set(vm, detach);
-    return detach;
-};
-
-export {attachCodeMode, createTextController, getTextController, isWaitingForUser, locateUnits};
+export {createTextController, getTextController, isWaitingForUser, locateUnits};

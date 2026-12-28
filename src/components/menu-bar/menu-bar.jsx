@@ -45,19 +45,19 @@ import ChangeUsername from '../../containers/tw-change-username.jsx';
 import CloudVariablesToggler from '../../containers/tw-cloud-toggler.jsx';
 import TWSaveStatus from './tw-save-status.jsx';
 import CollaborationContainer from '../../containers/collaboration-container.jsx';
+import {getDefaultAuthor, REPO_DIR as GIT_REPO_DIR} from '../../lib/git/repo.js';
 import {
+    buildSb3FromFractchTree,
+    checkHistoryBeforeSave,
     commitProject,
-    getDefaultAuthor,
-    repoExists,
+    createMwp,
+    getFs as getGitFs,
     getRemotes,
-    push as gitPush,
     pull as gitPull,
-    REPO_DIR as GIT_REPO_DIR,
-    getFs as getGitFs
-} from '../../lib/git/browser-git';
+    push as gitPush,
+    repoExists
+} from '../../lib/git/when-used.js';
 import {authForRemoteUrl} from '../../lib/git/sync-remotes.js';
-import {buildSb3FromFractchTree} from '../../lib/git/fractch-tree';
-import {checkHistoryBeforeSave, createMwp} from '../../lib/git/mwp.js';
 import {
     ensureProjectHistoryHydrated,
     isProjectHistoryHydrated,
@@ -134,8 +134,8 @@ import {latestRedo, latestUndo, subscribeCodeHistory} from '../../lib/code-mode/
 import {describeCodeEntry, textUndo} from '../../lib/code-mode/undo-scope.js';
 import {isStayedInProjectError, lockedEditor, lockedGuest, runInProject} from '../../lib/locked-editor.js';
 import {runShortcut} from '../../lib/shortcuts/event-router.js';
-import {isCollaborating as isCodeLocked} from '../../lib/code-mode/apply-pipeline.js';
-import {runCodeHistory} from '../../lib/code-mode/code-dialogs.js';
+import {isCollaborating as isCodeLocked} from '../../lib/code-mode/blocks-state.js';
+import {runCodeHistory} from '../../lib/code-mode/run-history.js';
 import collectMetadata from '../../lib/collect-metadata';
 import LazyScratchBlocks from '../../lib/tw-lazy-scratch-blocks';
 import {mediaRecorderSupported} from '../../addons/environment.js';
@@ -1123,7 +1123,7 @@ class MenuBar extends React.Component {
                     onAuth: this.gitAuth(remote)
                 });
                 // The working tree changed; rebuild the project and reload it.
-                const fs = getGitFs();
+                const fs = await getGitFs();
                 const bytes = await buildSb3FromFractchTree({fs: fs.promises, dir: GIT_REPO_DIR});
                 const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
                 this.props.vm.quit();
