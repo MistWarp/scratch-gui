@@ -1,4 +1,5 @@
 [
+    {"version": "3.92.7", "changes": ["Chat signs messages and unlocks encrypted DMs using MistWarp’s Rotur app."]},
     {"version": "3.92.6", "changes": ["Chat connects as MistWarp instead of originchats.com."]},
     {"version": "3.92.5", "changes": ["Chat keeps the standard originChats composer and uses compact channel and member menus. Right-click opens a desktop menu even in a narrow dock.", "Public links in chat show previews again."]},
     {"version": "3.92.4", "changes": ["The editor downloads built-in extensions when a project uses them or you add them."]},
