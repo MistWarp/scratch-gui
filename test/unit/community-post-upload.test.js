@@ -55,6 +55,15 @@ test('does not upload without consent, a valid session, or the original account'
     expect(request.send).not.toHaveBeenCalled();
 });
 
+test('keeps an upload that finishes after an account switch out of the new draft', async () => {
+    request.send.mockImplementationOnce(() => {
+        accountKey.mockReturnValueOnce('other');
+        request.onload();
+    });
+    await expect(uploadPostAttachment(file)).rejects.toThrow('account changed');
+    expect(request.send).toHaveBeenCalledTimes(1);
+});
+
 test('keeps the post type and size limits ahead of authorization', async () => {
     await expect(uploadPostAttachment({type: 'image/svg+xml'})).rejects.toThrow('PNG');
     await expect(uploadPostAttachment({type: 'video/webm', size: MAX_UPLOAD_BYTES + 1})).rejects.toThrow('10 MB');

@@ -5,6 +5,12 @@ import {formatCommunityMessage} from './locale.js';
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const ATTACHMENT_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'video/mp4', 'video/webm'];
 
+const checkOwner = owner => {
+    if (owner !== accountKey()) {
+        throw new Error(formatCommunityMessage('Your Rotur account changed. Reload the profile and try again.'));
+    }
+};
+
 const uploadPostAttachment = async (file, onProgress = () => {}) => {
     if (!ATTACHMENT_TYPES.includes(file.type)) throw new Error('Choose a PNG, JPEG, GIF, MP4, or WEBM file.');
     if (file.size > MAX_UPLOAD_BYTES) throw new Error('Attachments must be 10 MB or smaller.');
@@ -15,13 +21,11 @@ const uploadPostAttachment = async (file, onProgress = () => {}) => {
     }
     const token = await getAccessToken();
     if (!token) throw new Error(formatCommunityMessage('Sign in to continue'));
-    if (owner !== accountKey()) {
-        throw new Error(formatCommunityMessage('Your Rotur account changed. Reload the profile and try again.'));
-    }
+    checkOwner(owner);
 
     const data = new FormData();
     data.append('file', file);
-    return new Promise((resolve, reject) => {
+    const attachment = await new Promise((resolve, reject) => {
         const request = new XMLHttpRequest();
         request.open('POST', 'https://api.rotur.dev/v2/attachments');
         request.setRequestHeader('Authorization', `Bearer ${token}`);
@@ -47,6 +51,8 @@ const uploadPostAttachment = async (file, onProgress = () => {}) => {
         };
         request.send(data);
     });
+    checkOwner(owner);
+    return attachment;
 };
 
 export {ATTACHMENT_TYPES, MAX_UPLOAD_BYTES, uploadPostAttachment};
