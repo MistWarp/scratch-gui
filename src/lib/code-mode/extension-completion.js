@@ -4,6 +4,7 @@ import {getExtensionSignatures} from 'scratch-vm/fractch-context';
 
 const STATEMENTS = new Set(['command', 'conditional', 'loop']);
 const VALUES = new Set(['reporter', 'Boolean', 'boolean']);
+const HATS = new Set(['hat', 'event']);
 
 const extensionBlocks = vm => {
     if (!vm || !vm.runtime) return [];
@@ -20,8 +21,9 @@ const extensionBlocks = vm => {
 
 const argumentList = signature => signature.args.map(arg => arg.name).join(', ');
 
-const blockTemplate = signature => {
+const blockTemplate = (signature, afterWhen = false) => {
     const call = `${signature.label}(${signature.args.map(arg => `\${${arg.name}}`).join(', ')})`;
+    if (HATS.has(signature.blockType)) return `${afterWhen ? '' : 'when '}${call} {\n\t\${}\n}`;
     if (signature.branches) return `${call} {\n\t\${}\n}`;
     return STATEMENTS.has(signature.blockType) ? `${call};` : call;
 };
@@ -36,13 +38,16 @@ const extensionCompletionSource = getVm => context => {
     const word = context.matchBefore(/[A-Za-z][A-Za-z0-9]*(?:\.[\w$]*)?/);
     if (!word || (word.from === word.to && !context.explicit)) return null;
     const namespace = word.text.split('.')[0].toLowerCase();
+    const line = context.state.doc.lineAt(word.from);
+    const afterWhen = /\bwhen\s+$/.test(context.state.sliceDoc(line.from, word.from));
     const blocks = extensionBlocks(getVm()).filter(signature =>
+        (!afterWhen || HATS.has(signature.blockType)) &&
         signature.extension.toLowerCase().startsWith(namespace));
     if (!blocks.length) return null;
     return {
         from: word.from,
         validFor: /^[A-Za-z0-9]*(?:\.[\w$]*)?$/,
-        options: blocks.map(signature => snippetCompletion(blockTemplate(signature), {
+        options: blocks.map(signature => snippetCompletion(blockTemplate(signature, afterWhen), {
             label: signature.label,
             detail: `(${argumentList(signature)})`,
             info: blockKind(signature),

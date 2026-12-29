@@ -64,6 +64,13 @@ jest.mock('../../../src/lib/extension-dev/lint-client.js', () => ({
 }));
 
 const signatures = {
+    events: {
+        blocks: [
+            {opcode: 'stopped', blockType: 'event'},
+            {opcode: 'started', blockType: 'hat'},
+            {opcode: 'start', blockType: 'command'}
+        ]
+    },
     myext: {
         blocks: [
             {opcode: 'double',
@@ -236,6 +243,23 @@ describe('extension completion and block reference', () => {
         ]);
         expect(complete('when flag { say mye').options.length).toBe(2);
         expect(complete('when flag { say zz')).toBeNull();
+    });
+
+    test.each(['events.st', 'when events.st'])('completes %s with a single when and an editable body', doc => {
+        const result = complete(doc);
+        for (const label of ['events.started', 'events.stopped']) {
+            const option = result.options.find(each => each.label === label);
+            const view = new EditorView({state: EditorState.create({doc})});
+            try {
+                option.apply(view, option, result.from, doc.length);
+                expect(view.state.doc.toString()).toBe(`when ${label}() {\n  \n}`);
+                expect(view.state.selection.main.head).toBe(view.state.doc.line(2).to);
+            } finally {
+                view.destroy();
+            }
+        }
+        const labels = result.options.map(option => option.label);
+        expect(labels.includes('events.start')).toBe(!doc.startsWith('when '));
     });
 });
 

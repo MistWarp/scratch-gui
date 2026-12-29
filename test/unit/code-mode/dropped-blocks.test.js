@@ -112,6 +112,31 @@ describe('blocks dropped from the palette', () => {
             expect(result.status).toBe('ready');
         }
     }, 60000);
+
+    test('an extension event drops as a when script with the cursor inside its body', async () => {
+        vm.runtime._registerExtensionPrimitives({
+            id: 'eventsPlus',
+            name: 'Events+',
+            blocks: [{opcode: 'whenStopped', blockType: 'event', text: 'when stopped'}],
+            menus: {}
+        });
+        const target = vm.runtime.targets.find(each => !each.isStage);
+        const previous = await client.emit(vm, target.id);
+        const xml = '<block type="eventsPlus_whenStopped" id="stop"></block>';
+        for (const block of adapter({xml: {outerHTML: xml}})) target.blocks.createBlock(block);
+        const {text, sourceMap} = await client.emit(vm, target.id);
+        target.blocks.deleteBlock('stop');
+        const {from, to} = sourceMap.scripts.stop;
+        const code = droppedCode(text.slice(from, to), 'hat');
+        const {insert, cursor} = insertionFor({code, shape: 'hat', text: '', at: 0});
+        expect(insert).toBe('when eventsPlus.whenStopped() {\n  \n}\n');
+        const edited = `${insert.slice(0, cursor)}say "done";${insert.slice(cursor)}`;
+        const built = await client.build(vm, target.id, edited, {previous, verifyRoundTrip: true});
+        expect(built.diagnostics.filter(item => item.severity === 'error')).toEqual([]);
+        const blocks = built.change.blocks;
+        const hat = Object.values(blocks).find(block => block.opcode === 'eventsPlus_whenStopped');
+        expect(blocks[hat.next].opcode).toBe('looks_say');
+    });
 });
 
 test('new lines are indented by the braces around them', () => {
