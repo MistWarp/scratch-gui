@@ -22,6 +22,16 @@ const uri = editorUri;
 
 let driver;
 
+const waitForFormat = format => driver.wait(() => driver.executeScript(`
+    const target = window.vm.editingTarget;
+    return target.getCostumes()[target.currentCostume].dataFormat === arguments[0];
+`, format), 10000);
+
+const convertTo = async name => {
+    await clickXpath(`//button[@aria-pressed="false" and text()="${name}"]`);
+    await waitForFormat(name === 'Vector' ? 'svg' : 'png');
+};
+
 const paintNewCostume = async () => {
     const el = await findByXpath('//button[@aria-label="Choose a Costume"]');
     await driver.actions().mouseMove(el)
@@ -165,18 +175,18 @@ describe('Working with costumes', () => {
 
         // Convert the first costume to bitmap.
         await clickText('costume1', scope.costumesTab);
-        await clickText('Convert to Bitmap', scope.costumesTab);
+        await convertTo('Bitmap');
 
         // Make sure mode switches back to vector for vector costume.
         await clickText('costume2', scope.costumesTab);
-        await clickText('Convert to Bitmap', scope.costumesTab);
+        await convertTo('Bitmap');
 
         // Make sure bitmap is saved by switching back and converting to vector.
         await clickText('Sounds');
         await clickText('Costumes');
-        await clickText('Convert to Vector', scope.costumesTab); // costume2
+        await convertTo('Vector');
         await clickText('costume1', scope.costumesTab);
-        await clickText('Convert to Vector', scope.costumesTab);
+        await convertTo('Vector');
 
         const logs = await getLogs();
         await expect(logs).toEqual([]);
@@ -186,12 +196,17 @@ describe('Working with costumes', () => {
         await loadUri(uri);
         await clickText('Costumes');
         await clickText('costume1', scope.costumesTab);
-        await clickText('Convert to Bitmap', scope.costumesTab);
-        await clickXpath('//*[@role="button"][@aria-label="Undo"]');
-        await clickText('Convert to Bitmap', scope.costumesTab);
-        await clickXpath('//*[@role="button"][@aria-label="Undo"]');
-        await clickXpath('//*[@role="button"][@aria-label="Redo"]');
-        await clickText('Convert to Vector', scope.costumesTab);
+        await convertTo('Bitmap');
+        await clickXpath('//button[@aria-label="Undo" and not(@disabled)]');
+        await waitForFormat('svg');
+        await convertTo('Bitmap');
+        await clickXpath('//button[@aria-label="Undo" and not(@disabled)]');
+        await waitForFormat('svg');
+        await clickText('Scripts');
+        await clickText('Costumes');
+        await clickXpath('//button[@aria-label="Redo" and not(@disabled)]');
+        await waitForFormat('png');
+        await convertTo('Vector');
         const logs = await getLogs();
         await expect(logs).toEqual([]);
     });
