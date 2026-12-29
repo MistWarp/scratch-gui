@@ -1,5 +1,5 @@
 import {topicsByActivity} from '../../src/community/pages/StudioDiscussions.jsx';
-import {eventSchedule, unrankedEvent} from '../../src/community/pages/StudioEvents.jsx';
+import {eventEnd, eventSchedule, unrankedEvent} from '../../src/community/pages/StudioEvents.jsx';
 import {studioSuggestions} from '../../src/community/components/HomeStudios.jsx';
 import {challengePhase} from '../../src/community/pages/Challenge.jsx';
 
@@ -29,12 +29,15 @@ test('weekly events keep local times, reject reversed dates and span month bound
 test('showcases finish without judging and competitions still use the challenge clock', () => {
     const space = {startsAt: 10, endsAt: 20, judgingEndsAt: 30};
     for (const eventType of ['showcase', 'feedback', 'build']) {
+        expect(eventEnd({...space, eventType})).toBe(20);
         expect(unrankedEvent({eventType})).toBe(true);
         expect(challengePhase({...space, eventType}, 15)).toBe('submissions');
         expect(challengePhase({...space, eventType}, 25)).toBe('finished');
     }
     for (const eventType of ['jam', 'remix', undefined]) {
         expect(challengePhase({...space, eventType}, 25)).toBe('judging');
+        expect(eventEnd({...space, eventType})).toBe(30);
+        expect(eventEnd({...space, eventType, resultsPublishedAt: 26})).toBe(26);
     }
 });
 

@@ -733,7 +733,7 @@ const Challenge = ({id, space, user, login, load}) => {
                 )}
                 actions={(
                     <React.Fragment>
-                        {(currentPhase === 'upcoming' || currentPhase === 'submissions') ? <Button variant={space.joined ? 'secondary' : 'primary'} busy={actionBusy === 'join'} busyLabel={communityText('Updating…')} disabled={Boolean(actionBusy)} onClick={toggleJoined}>{space.joined ? <UserMinus size={16} /> : <UserPlus size={16} />}{space.joined ? communityText('Leave challenge') : communityText('Join challenge')}</Button> : null}
+                        {(currentPhase === 'upcoming' || currentPhase === 'submissions') ? <Button variant={space.joined ? 'secondary' : 'primary'} busy={actionBusy === 'join'} busyLabel={communityText('Updating…')} disabled={Boolean(actionBusy)} onClick={toggleJoined}>{space.joined ? <UserMinus size={16} /> : <UserPlus size={16} />}{space.eventType ? (space.joined ? communityText('Leave event') : communityText('Join event')) : (space.joined ? communityText('Leave challenge') : communityText('Join challenge'))}</Button> : null}
                         {space.canManage ? <Button as={Link} to={`/spaces/${id}/manage`}><Settings size={16} />{space.eventType ? communityText('Manage event') : communityText('Manage challenge')}</Button> : null}
                     </React.Fragment>
                 )}

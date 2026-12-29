@@ -429,9 +429,9 @@
     "src/community/pages/PullRequest.jsx:918",
     "src/community/pages/Roadmap.jsx:534",
     "src/community/pages/Spaces.jsx:356",
-    "src/community/pages/Studio.jsx:184",
-    "src/community/pages/StudioDiscussions.jsx:57",
-    "src/community/pages/StudioEvents.jsx:129",
+    "src/community/pages/Studio.jsx:185",
+    "src/community/pages/StudioDiscussions.jsx:63",
+    "src/community/pages/StudioEvents.jsx:139",
     "src/community/pages/Theme.jsx:237",
     "src/community/pages/manage/TeamTab.jsx:139",
     "src/community/pages/project/ForkSetupModal.jsx:68",
@@ -1096,7 +1096,7 @@
     "src/community/components/CommentThread.jsx:170",
     "src/community/components/HomeSections.jsx:549",
     "src/community/components/SocialPost.jsx:401",
-    "src/community/pages/StudioDiscussions.jsx:111"
+    "src/community/pages/StudioDiscussions.jsx:117"
   ],
   "Reply": [
     "src/community/components/CommentThread.jsx:178",
@@ -1143,7 +1143,7 @@
   ],
   "Delete comment": [
     "src/community/components/CommentThread.jsx:251",
-    "src/community/components/CommentThread.jsx:1192",
+    "src/community/components/CommentThread.jsx:1195",
     "src/community/components/ProfileComments.jsx:199",
     "src/community/pages/Bounty.jsx:162",
     "src/community/pages/PullRequest.jsx:781"
@@ -1198,64 +1198,64 @@
     "src/community/pages/project/IssueThread.jsx:136"
   ],
   "Comments are turned off.": [
-    "src/community/components/CommentThread.jsx:924",
+    "src/community/components/CommentThread.jsx:927",
     "src/community/components/ProfileComments.jsx:128",
     "src/community/pages/ProjectCode.jsx:441",
     "src/community/pages/project/ProjectActivity.jsx:83"
   ],
   "Add a comment": [
-    "src/community/components/CommentThread.jsx:935",
-    "src/community/components/CommentThread.jsx:936",
+    "src/community/components/CommentThread.jsx:938",
+    "src/community/components/CommentThread.jsx:939",
     "src/community/components/PostComposer.jsx:301",
     "src/community/components/ProfileComments.jsx:145",
     "src/community/components/ProfileComments.jsx:146"
   ],
   "Search comments": [
-    "src/community/components/CommentThread.jsx:956",
-    "src/community/components/CommentThread.jsx:957"
+    "src/community/components/CommentThread.jsx:959",
+    "src/community/components/CommentThread.jsx:960"
   ],
   "All types": [
-    "src/community/components/CommentThread.jsx:967",
+    "src/community/components/CommentThread.jsx:970",
     "src/community/pages/Roadmap.jsx:545"
   ],
   "Filter comments by type": [
-    "src/community/components/CommentThread.jsx:973"
+    "src/community/components/CommentThread.jsx:976"
   ],
   "Newest": [
-    "src/community/components/CommentThread.jsx:983",
+    "src/community/components/CommentThread.jsx:986",
     "src/community/pages/Extensions.jsx:25",
     "src/community/pages/Themes.jsx:23",
     "src/community/pages/admin/UserManager.jsx:108"
   ],
   "Highest donations": [
-    "src/community/components/CommentThread.jsx:984"
+    "src/community/components/CommentThread.jsx:987"
   ],
   "Sort comments": [
-    "src/community/components/CommentThread.jsx:989"
+    "src/community/components/CommentThread.jsx:992"
   ],
   "Show 1 more reply": [
-    "src/community/components/CommentThread.jsx:1094"
+    "src/community/components/CommentThread.jsx:1097"
   ],
   "Show {value1} more replies": [
-    "src/community/components/CommentThread.jsx:1095"
+    "src/community/components/CommentThread.jsx:1098"
   ],
   "Hide replies": [
-    "src/community/components/CommentThread.jsx:1102"
+    "src/community/components/CommentThread.jsx:1105"
   ],
   "Reply to {value1}": [
-    "src/community/components/CommentThread.jsx:1115",
+    "src/community/components/CommentThread.jsx:1118",
     "src/community/components/ProfileComments.jsx:165"
   ],
   "Write a reply": [
-    "src/community/components/CommentThread.jsx:1116",
+    "src/community/components/CommentThread.jsx:1119",
     "src/community/components/ProfileComments.jsx:166"
   ],
   "Show {value1} more comments": [
-    "src/community/components/CommentThread.jsx:1130",
-    "src/community/components/CommentThread.jsx:1142"
+    "src/community/components/CommentThread.jsx:1133",
+    "src/community/components/CommentThread.jsx:1145"
   ],
   "Loading…": [
-    "src/community/components/CommentThread.jsx:1141",
+    "src/community/components/CommentThread.jsx:1144",
     "src/community/components/ListSkeleton.jsx:16",
     "src/community/components/MyStuffLibrary.jsx:105",
     "src/community/components/MyStuffProjects.jsx:458",
@@ -1275,38 +1275,38 @@
     "src/community/pages/admin/ExtensionManager.jsx:147"
   ],
   "Could not load more comments. Try again.": [
-    "src/community/components/CommentThread.jsx:1149"
+    "src/community/components/CommentThread.jsx:1152"
   ],
   "Loading comments…": [
-    "src/community/components/CommentThread.jsx:1156"
+    "src/community/components/CommentThread.jsx:1159"
   ],
   "Comments could not be loaded right now.": [
-    "src/community/components/CommentThread.jsx:1160"
+    "src/community/components/CommentThread.jsx:1163"
   ],
   "No matching comments": [
-    "src/community/components/CommentThread.jsx:1164"
+    "src/community/components/CommentThread.jsx:1167"
   ],
   "No comments match those filters.": [
-    "src/community/components/CommentThread.jsx:1165"
+    "src/community/components/CommentThread.jsx:1168"
   ],
   "This discussion is no longer available.": [
-    "src/community/components/CommentThread.jsx:1169"
+    "src/community/components/CommentThread.jsx:1172"
   ],
   "No comments yet": [
-    "src/community/components/CommentThread.jsx:1172",
+    "src/community/components/CommentThread.jsx:1175",
     "src/community/components/ProfileComments.jsx:174",
     "src/community/pages/Bounty.jsx:165"
   ],
   "Be the first to leave a comment.": [
-    "src/community/components/CommentThread.jsx:1173",
+    "src/community/components/CommentThread.jsx:1176",
     "src/community/components/ProfileComments.jsx:175"
   ],
   "Delete comment?": [
-    "src/community/components/CommentThread.jsx:1191",
+    "src/community/components/CommentThread.jsx:1194",
     "src/community/components/ProfileComments.jsx:198"
   ],
   "Deleting…": [
-    "src/community/components/CommentThread.jsx:1194",
+    "src/community/components/CommentThread.jsx:1197",
     "src/community/components/NewsItem.jsx:133",
     "src/community/components/ProfileComments.jsx:201",
     "src/community/components/extensions/ExtensionOwnerMenu.jsx:112",
@@ -1319,11 +1319,11 @@
     "src/community/pages/project/ReviewPanel.jsx:221"
   ],
   "This comment will be deleted permanently.": [
-    "src/community/components/CommentThread.jsx:1201",
+    "src/community/components/CommentThread.jsx:1204",
     "src/community/components/ProfileComments.jsx:207"
   ],
   "This comment and its replies will be deleted permanently.": [
-    "src/community/components/CommentThread.jsx:1202",
+    "src/community/components/CommentThread.jsx:1205",
     "src/community/components/ProfileComments.jsx:208"
   ],
   "This project": [
@@ -1676,7 +1676,7 @@
   "Decline": [
     "src/community/components/FriendButton.jsx:71",
     "src/community/pages/Challenge.jsx:715",
-    "src/community/pages/Space.jsx:265",
+    "src/community/pages/Space.jsx:266",
     "src/community/pages/Studio.jsx:105"
   ],
   "Cancel your friend request": [
@@ -1834,8 +1834,8 @@
     "src/community/pages/Org.jsx:318",
     "src/community/pages/Posts.jsx:143",
     "src/community/pages/Profile.jsx:559",
-    "src/community/pages/Space.jsx:247",
-    "src/community/pages/Studio.jsx:129",
+    "src/community/pages/Space.jsx:248",
+    "src/community/pages/Studio.jsx:130",
     "src/community/pages/admin/UserDetailCard.jsx:471"
   ],
   "Follow": [
@@ -1843,7 +1843,7 @@
     "src/community/pages/Collection.jsx:76",
     "src/community/pages/Org.jsx:318",
     "src/community/pages/Profile.jsx:559",
-    "src/community/pages/Space.jsx:247"
+    "src/community/pages/Space.jsx:248"
   ],
   "Featured": [
     "src/community/components/HomeGames.jsx:96"
@@ -1878,9 +1878,9 @@
     "src/community/pages/Search.jsx:232",
     "src/community/pages/Settings.jsx:79",
     "src/community/pages/Settings.jsx:84",
-    "src/community/pages/Space.jsx:310",
+    "src/community/pages/Space.jsx:311",
     "src/community/pages/Studio.jsx:81",
-    "src/community/pages/Studio.jsx:158",
+    "src/community/pages/Studio.jsx:159",
     "src/community/pages/admin/ProjectManager.jsx:115",
     "src/community/pages/admin/StatsOverview.jsx:262",
     "src/community/pages/admin/StatsOverview.jsx:468",
@@ -2465,8 +2465,8 @@
     "src/community/components/classroom/StudentHome.jsx:228",
     "src/community/pages/ClassroomStudent.jsx:132",
     "src/community/pages/Org.jsx:263",
-    "src/community/pages/Space.jsx:317",
-    "src/community/pages/Studio.jsx:165"
+    "src/community/pages/Space.jsx:318",
+    "src/community/pages/Studio.jsx:166"
   ],
   "Upload .sb3": [
     "src/community/components/MyStuffProjects.jsx:328",
@@ -2836,7 +2836,7 @@
   ],
   "Challenge": [
     "src/community/components/NavBar.jsx:33",
-    "src/community/pages/StudioEvents.jsx:139"
+    "src/community/pages/StudioEvents.jsx:152"
   ],
   "Collection": [
     "src/community/components/NavBar.jsx:34"
@@ -3259,7 +3259,7 @@
     "src/community/components/PostComposer.jsx:471",
     "src/community/pages/ManageSpace.jsx:46",
     "src/community/pages/ManageSpace.jsx:688",
-    "src/community/pages/StudioEvents.jsx:108"
+    "src/community/pages/StudioEvents.jsx:118"
   ],
   "Add to thread": [
     "src/community/components/PostComposer.jsx:478"
@@ -3353,7 +3353,7 @@
   "Close": [
     "src/community/components/PostToClawModal.jsx:38",
     "src/community/components/ui/Modal.jsx:101",
-    "src/community/pages/StudioEvents.jsx:129"
+    "src/community/pages/StudioEvents.jsx:139"
   ],
   "Your post about {value1} is on claw.": [
     "src/community/components/PostToClawModal.jsx:51"
@@ -4908,8 +4908,8 @@
     "src/community/components/classroom/ClassGroups.jsx:60",
     "src/community/pages/Org.jsx:204",
     "src/community/pages/Studio.jsx:84",
-    "src/community/pages/Studio.jsx:134",
-    "src/community/pages/Studio.jsx:173"
+    "src/community/pages/Studio.jsx:135",
+    "src/community/pages/Studio.jsx:174"
   ],
   "{value1, plural, =0 {Nobody picked yet.} one {# student picked.} other {# students picked.}}": [
     "src/community/components/classroom/ClassGroups.jsx:62"
@@ -6586,7 +6586,7 @@
   ],
   "Message": [
     "src/community/pages/Admin.jsx:99",
-    "src/community/pages/StudioDiscussions.jsx:53",
+    "src/community/pages/StudioDiscussions.jsx:59",
     "src/community/pages/Support.jsx:158",
     "src/community/pages/admin/UserDetailCard.jsx:681"
   ],
@@ -6793,7 +6793,7 @@
     "src/community/pages/Bounty.jsx:151",
     "src/community/pages/Challenge.jsx:736",
     "src/community/pages/Collection.jsx:76",
-    "src/community/pages/Studio.jsx:129",
+    "src/community/pages/Studio.jsx:130",
     "src/community/pages/Theme.jsx:206"
   ],
   "Stop working on this": [
@@ -7023,7 +7023,7 @@
   ],
   "Could not respond to the invitation.": [
     "src/community/pages/Challenge.jsx:654",
-    "src/community/pages/Space.jsx:189"
+    "src/community/pages/Space.jsx:190"
   ],
   "Remove your submission before leaving the challenge.": [
     "src/community/pages/Challenge.jsx:668"
@@ -7058,6 +7058,12 @@
   ],
   "Hosted by {value1}": [
     "src/community/pages/Challenge.jsx:730"
+  ],
+  "Leave event": [
+    "src/community/pages/Challenge.jsx:736"
+  ],
+  "Join event": [
+    "src/community/pages/Challenge.jsx:736"
   ],
   "Leave challenge": [
     "src/community/pages/Challenge.jsx:736"
@@ -7117,7 +7123,7 @@
     "src/community/pages/Challenge.jsx:773",
     "src/community/pages/ManageSpace.jsx:720",
     "src/community/pages/Spaces.jsx:336",
-    "src/community/pages/StudioEvents.jsx:101"
+    "src/community/pages/StudioEvents.jsx:111"
   ],
   "Voting has closed. Signed-in members rated each entry from 1 to 5 stars, and the entry with the highest average rating won.": [
     "src/community/pages/Challenge.jsx:774"
@@ -7897,25 +7903,25 @@
   ],
   "Could not update follow status.": [
     "src/community/pages/Collection.jsx:58",
-    "src/community/pages/Space.jsx:175"
+    "src/community/pages/Space.jsx:176"
   ],
   "All collections": [
     "src/community/pages/Collection.jsx:70"
   ],
   "No description yet.": [
     "src/community/pages/Collection.jsx:73",
-    "src/community/pages/Space.jsx:242",
+    "src/community/pages/Space.jsx:243",
     "src/community/pages/Studio.jsx:116"
   ],
   "Manage": [
     "src/community/pages/Collection.jsx:77",
     "src/community/pages/Commit.jsx:416",
-    "src/community/pages/Studio.jsx:130",
+    "src/community/pages/Studio.jsx:131",
     "src/community/pages/project/ProjectActions.jsx:230"
   ],
   "Curated by": [
     "src/community/pages/Collection.jsx:81",
-    "src/community/pages/Space.jsx:296"
+    "src/community/pages/Space.jsx:297"
   ],
   "In this collection": [
     "src/community/pages/Collection.jsx:90"
@@ -8159,7 +8165,7 @@
   ],
   "Followers": [
     "src/community/pages/Leaderboard.jsx:22",
-    "src/community/pages/Studio.jsx:136",
+    "src/community/pages/Studio.jsx:137",
     "src/community/pages/admin/UserDetailCard.jsx:469"
   ],
   "Loves": [
@@ -8442,7 +8448,7 @@
     "src/community/pages/ManageSpace.jsx:705",
     "src/community/pages/ManageSpace.jsx:710",
     "src/community/pages/Spaces.jsx:326",
-    "src/community/pages/StudioEvents.jsx:98"
+    "src/community/pages/StudioEvents.jsx:108"
   ],
   "Results are published, so this can no longer change.": [
     "src/community/pages/ManageSpace.jsx:706"
@@ -9247,12 +9253,12 @@
   "Unblock": [
     "src/community/pages/Profile.jsx:608",
     "src/community/pages/Settings.jsx:792",
-    "src/community/pages/Studio.jsx:196",
+    "src/community/pages/Studio.jsx:197",
     "src/community/pages/admin/ExtensionManager.jsx:308"
   ],
   "Block": [
     "src/community/pages/Profile.jsx:608",
-    "src/community/pages/Studio.jsx:186"
+    "src/community/pages/Studio.jsx:187"
   ],
   "Edit MistWarp profile": [
     "src/community/pages/Profile.jsx:632"
@@ -9304,7 +9310,7 @@
   "Comments": [
     "src/community/pages/Profile.jsx:839",
     "src/community/pages/ProjectCode.jsx:276",
-    "src/community/pages/Space.jsx:323",
+    "src/community/pages/Space.jsx:324",
     "src/community/pages/admin/UserDetailCard.jsx:347",
     "src/community/pages/project/ProjectActivity.jsx:36"
   ],
@@ -10412,64 +10418,64 @@
     "src/community/pages/Shop.jsx:459"
   ],
   "Could not rate this space.": [
-    "src/community/pages/Space.jsx:208"
+    "src/community/pages/Space.jsx:209"
   ],
   "Loading space…": [
-    "src/community/pages/Space.jsx:226"
+    "src/community/pages/Space.jsx:227"
   ],
   "All spaces": [
-    "src/community/pages/Space.jsx:239"
+    "src/community/pages/Space.jsx:240"
   ],
   "Manage space": [
-    "src/community/pages/Space.jsx:249"
+    "src/community/pages/Space.jsx:250"
   ],
   "Created by": [
-    "src/community/pages/Space.jsx:255",
-    "src/community/pages/Studio.jsx:137"
+    "src/community/pages/Space.jsx:256",
+    "src/community/pages/Studio.jsx:138"
   ],
   "You have been invited to curate this space.": [
-    "src/community/pages/Space.jsx:261"
+    "src/community/pages/Space.jsx:262"
   ],
   "Accept invitation": [
-    "src/community/pages/Space.jsx:264"
+    "src/community/pages/Space.jsx:265"
   ],
   "Curators can add and remove projects and update its details.": [
-    "src/community/pages/Space.jsx:269"
+    "src/community/pages/Space.jsx:270"
   ],
   "{count} comments": [
-    "src/community/pages/Space.jsx:281"
+    "src/community/pages/Space.jsx:282"
   ],
   "{count, plural, one {project} other {projects}}": [
-    "src/community/pages/Space.jsx:285"
-  ],
-  "{count, plural, one {follower} other {followers}}": [
     "src/community/pages/Space.jsx:286"
   ],
-  "{count, plural, one {team member} other {team members}}": [
+  "{count, plural, one {follower} other {followers}}": [
     "src/community/pages/Space.jsx:287"
   ],
+  "{count, plural, one {team member} other {team members}}": [
+    "src/community/pages/Space.jsx:288"
+  ],
   "Ends {date}": [
-    "src/community/pages/Space.jsx:289",
-    "src/community/pages/StudioEvents.jsx:149"
+    "src/community/pages/Space.jsx:290",
+    "src/community/pages/StudioEvents.jsx:156"
   ],
   "The people who choose and organise projects in this space.": [
-    "src/community/pages/Space.jsx:297"
+    "src/community/pages/Space.jsx:298"
   ],
   "This space is open for project submissions.": [
-    "src/community/pages/Space.jsx:311"
+    "src/community/pages/Space.jsx:312"
   ],
   "Curators choose the projects shown here.": [
-    "src/community/pages/Space.jsx:311"
+    "src/community/pages/Space.jsx:312"
   ],
   "Add the first project to get this space started.": [
-    "src/community/pages/Space.jsx:318"
+    "src/community/pages/Space.jsx:319"
   ],
   "The curators have not added anything yet.": [
-    "src/community/pages/Space.jsx:318",
-    "src/community/pages/Studio.jsx:166"
+    "src/community/pages/Space.jsx:319",
+    "src/community/pages/Studio.jsx:167"
   ],
   "Talk about this space and reply to other people.": [
-    "src/community/pages/Space.jsx:323"
+    "src/community/pages/Space.jsx:324"
   ],
   "Your spaces": [
     "src/community/pages/Spaces.jsx:23",
@@ -10636,11 +10642,11 @@
   ],
   "Discussions": [
     "src/community/pages/Studio.jsx:82",
-    "src/community/pages/StudioDiscussions.jsx:158"
+    "src/community/pages/StudioDiscussions.jsx:165"
   ],
   "Events": [
     "src/community/pages/Studio.jsx:83",
-    "src/community/pages/StudioEvents.jsx:170"
+    "src/community/pages/StudioEvents.jsx:189"
   ],
   "You have been invited to curate this studio.": [
     "src/community/pages/Studio.jsx:101"
@@ -10648,157 +10654,166 @@
   "Curators can organise projects and update studio details.": [
     "src/community/pages/Studio.jsx:110"
   ],
-  "Leave studio": [
+  "Stop event notifications": [
     "src/community/pages/Studio.jsx:126"
+  ],
+  "Leave studio": [
+    "src/community/pages/Studio.jsx:127"
   ],
   "Join studio": [
-    "src/community/pages/Studio.jsx:126"
+    "src/community/pages/Studio.jsx:127"
   ],
   "Follow studio": [
-    "src/community/pages/Studio.jsx:129"
+    "src/community/pages/Studio.jsx:130"
   ],
   "Joining lists you as a member and turns on event notifications.": [
-    "src/community/pages/Studio.jsx:132"
+    "src/community/pages/Studio.jsx:133"
   ],
   "Total play time": [
-    "src/community/pages/Studio.jsx:135"
+    "src/community/pages/Studio.jsx:136"
   ],
   "Studio sections": [
-    "src/community/pages/Studio.jsx:141"
+    "src/community/pages/Studio.jsx:142"
   ],
   "Latest projects": [
-    "src/community/pages/Studio.jsx:150"
+    "src/community/pages/Studio.jsx:151"
   ],
   "Projects collected and shared by this studio.": [
-    "src/community/pages/Studio.jsx:159"
+    "src/community/pages/Studio.jsx:160"
   ],
   "Add the first project to this studio.": [
-    "src/community/pages/Studio.jsx:166"
+    "src/community/pages/Studio.jsx:167"
   ],
   "Remove and block": [
-    "src/community/pages/Studio.jsx:182"
+    "src/community/pages/Studio.jsx:183"
   ],
   "Blocked members": [
-    "src/community/pages/Studio.jsx:192"
+    "src/community/pages/Studio.jsx:193"
   ],
   "Add a title and a message.": [
-    "src/community/pages/StudioDiscussions.jsx:40"
+    "src/community/pages/StudioDiscussions.jsx:42"
   ],
   "Could not start this discussion.": [
-    "src/community/pages/StudioDiscussions.jsx:46"
-  ],
-  "Discussion title": [
     "src/community/pages/StudioDiscussions.jsx:52"
   ],
+  "Discussion title": [
+    "src/community/pages/StudioDiscussions.jsx:58"
+  ],
   "Post discussion": [
-    "src/community/pages/StudioDiscussions.jsx:56"
+    "src/community/pages/StudioDiscussions.jsx:62"
   ],
   "Could not load discussions.": [
-    "src/community/pages/StudioDiscussions.jsx:83"
-  ],
-  "Loading discussions…": [
-    "src/community/pages/StudioDiscussions.jsx:87"
-  ],
-  "No discussions yet. Start by introducing yourself.": [
     "src/community/pages/StudioDiscussions.jsx:89"
   ],
+  "Loading discussions…": [
+    "src/community/pages/StudioDiscussions.jsx:93"
+  ],
+  "No discussions yet. Start by introducing yourself.": [
+    "src/community/pages/StudioDiscussions.jsx:95"
+  ],
   "Search discussions": [
-    "src/community/pages/StudioDiscussions.jsx:99",
-    "src/community/pages/StudioDiscussions.jsx:100"
+    "src/community/pages/StudioDiscussions.jsx:105",
+    "src/community/pages/StudioDiscussions.jsx:106"
   ],
   "No discussions match your search.": [
-    "src/community/pages/StudioDiscussions.jsx:105"
+    "src/community/pages/StudioDiscussions.jsx:111"
   ],
   "All discussions": [
-    "src/community/pages/StudioDiscussions.jsx:139"
+    "src/community/pages/StudioDiscussions.jsx:145"
   ],
   "Recent discussions": [
-    "src/community/pages/StudioDiscussions.jsx:158"
+    "src/community/pages/StudioDiscussions.jsx:165"
   ],
   "New discussion": [
-    "src/community/pages/StudioDiscussions.jsx:162"
+    "src/community/pages/StudioDiscussions.jsx:169"
   ],
   "Game jam": [
-    "src/community/pages/StudioEvents.jsx:14"
-  ],
-  "Showcase": [
     "src/community/pages/StudioEvents.jsx:15"
   ],
-  "Collaborative build": [
+  "Showcase": [
     "src/community/pages/StudioEvents.jsx:16"
   ],
-  "Feedback session": [
+  "Collaborative build": [
     "src/community/pages/StudioEvents.jsx:17"
   ],
-  "Remix challenge": [
+  "Feedback session": [
     "src/community/pages/StudioEvents.jsx:18"
   ],
+  "Remix challenge": [
+    "src/community/pages/StudioEvents.jsx:19"
+  ],
   "Choose an end time after the start and in the future.": [
-    "src/community/pages/StudioEvents.jsx:45"
+    "src/community/pages/StudioEvents.jsx:47"
   ],
   "Could not schedule the event.": [
-    "src/community/pages/StudioEvents.jsx:71"
+    "src/community/pages/StudioEvents.jsx:76"
   ],
   "Event format": [
-    "src/community/pages/StudioEvents.jsx:80"
+    "src/community/pages/StudioEvents.jsx:85"
   ],
   "Event name": [
-    "src/community/pages/StudioEvents.jsx:90"
+    "src/community/pages/StudioEvents.jsx:100"
   ],
   "How to take part": [
-    "src/community/pages/StudioEvents.jsx:91"
+    "src/community/pages/StudioEvents.jsx:101"
   ],
   "Starts": [
-    "src/community/pages/StudioEvents.jsx:93",
+    "src/community/pages/StudioEvents.jsx:103",
     "src/community/pages/admin/StatsOverview.jsx:526"
   ],
   "Ends": [
-    "src/community/pages/StudioEvents.jsx:94"
+    "src/community/pages/StudioEvents.jsx:104"
   ],
   "Invited judges": [
-    "src/community/pages/StudioEvents.jsx:103"
+    "src/community/pages/StudioEvents.jsx:113"
   ],
   "Everyone can share projects. There are no scores or winners.": [
-    "src/community/pages/StudioEvents.jsx:106"
+    "src/community/pages/StudioEvents.jsx:116"
   ],
   "Once": [
-    "src/community/pages/StudioEvents.jsx:110"
-  ],
-  "Weekly for four weeks": [
-    "src/community/pages/StudioEvents.jsx:111"
-  ],
-  "Each date creates a public event, uses one space and notifies members.": [
-    "src/community/pages/StudioEvents.jsx:115"
-  ],
-  "Already scheduled {count} events. Check the list before adding more.": [
     "src/community/pages/StudioEvents.jsx:120"
   ],
+  "Weekly for four weeks": [
+    "src/community/pages/StudioEvents.jsx:121"
+  ],
+  "Each date creates a public event, uses one space and notifies members.": [
+    "src/community/pages/StudioEvents.jsx:125"
+  ],
+  "Already scheduled {count} events. Check the list before adding more.": [
+    "src/community/pages/StudioEvents.jsx:130"
+  ],
   "Schedule event": [
-    "src/community/pages/StudioEvents.jsx:127"
+    "src/community/pages/StudioEvents.jsx:137"
   ],
   "Starts {date}": [
-    "src/community/pages/StudioEvents.jsx:147"
+    "src/community/pages/StudioEvents.jsx:157"
   ],
   "Ended {date}": [
-    "src/community/pages/StudioEvents.jsx:148"
+    "src/community/pages/StudioEvents.jsx:158"
+  ],
+  "Voting ends {date}": [
+    "src/community/pages/StudioEvents.jsx:161"
+  ],
+  "Judging ends {date}": [
+    "src/community/pages/StudioEvents.jsx:161"
   ],
   "{count} joined": [
-    "src/community/pages/StudioEvents.jsx:151"
-  ],
-  "Happening now and next": [
     "src/community/pages/StudioEvents.jsx:170"
   ],
+  "Happening now and next": [
+    "src/community/pages/StudioEvents.jsx:189"
+  ],
   "New event": [
-    "src/community/pages/StudioEvents.jsx:174"
+    "src/community/pages/StudioEvents.jsx:193"
   ],
   "No events scheduled yet.": [
-    "src/community/pages/StudioEvents.jsx:180"
+    "src/community/pages/StudioEvents.jsx:199"
   ],
   "Only public studios can host events.": [
-    "src/community/pages/StudioEvents.jsx:180"
+    "src/community/pages/StudioEvents.jsx:199"
   ],
   "Past events": [
-    "src/community/pages/StudioEvents.jsx:184"
+    "src/community/pages/StudioEvents.jsx:203"
   ],
   "Complete every field before sending your request.": [
     "src/community/pages/Support.jsx:81"

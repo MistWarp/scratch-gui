@@ -4602,5 +4602,10 @@
   "New event": "New event",
   "No events scheduled yet.": "No events scheduled yet.",
   "Only public studios can host events.": "Only public studios can host events.",
-  "Past events": "Past events"
+  "Past events": "Past events",
+  "Leave event": "Leave event",
+  "Join event": "Join event",
+  "Voting ends {date}": "Voting ends {date}",
+  "Judging ends {date}": "Judging ends {date}",
+  "Stop event notifications": "Stop event notifications"
 }

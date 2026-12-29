@@ -102,6 +102,7 @@ const Space = () => {
     const commentSource = useSpaceCommentSource(id);
 
     const load = useCallback(() => {
+        if (currentContext.current !== loadContext) return Promise.resolve();
         const fresh = beginLoad();
         return api.getSpace(id)
             .then(data => {

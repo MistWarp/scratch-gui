@@ -21,7 +21,7 @@ import EmptyState from '../components/ui/EmptyState.jsx';
 import Notice from '../components/ui/Notice.jsx';
 import PageHeader from '../components/ui/PageHeader.jsx';
 import SectionHeading from '../components/ui/SectionHeading.jsx';
-import {formatPlaytime, sameUser} from '../format';
+import {formatPlaytime} from '../format';
 import styles from './Studio.module.css';
 
 const Studio = ({id, space, user, login, load}) => {
@@ -33,7 +33,7 @@ const Studio = ({id, space, user, login, load}) => {
     const setTab = key => navigate(`/spaces/${id}?tab=${key}`);
     const [confirmBlock, setConfirmBlock] = useState('');
     const members = space.members || [];
-    const joined = members.some(name => sameUser(name, user?.username));
+    const joined = space.joined;
     const blocked = space.membershipBlocked && !space.canManage;
     const canJoin = Array.isArray(space.members) && !space.canManage && space.visibility !== 'private' && !blocked;
     const disabledReason = blocked ? communityText('You cannot participate in this studio.') :
@@ -115,7 +115,7 @@ const Studio = ({id, space, user, login, load}) => {
                     <div className={styles.cover}>{space.thumbnailUrl ? <img className={styles.coverImage} src={space.thumbnailUrl} alt="" /> : coverProject ? <ProjectThumbnail project={coverProject} className={styles.coverImage} fallbackClassName={styles.coverFallback} /> : <FolderOpen size={44} />}</div>
                     <div className={styles.description}><RichText text={space.description || communityText('No description yet.')} /></div>
                     <div className={styles.actions}>
-                        {canJoin ? (
+                        {canJoin || joined ? (
                             <Button
                                 variant={joined ? 'secondary' : 'primary'}
                                 busy={actionBusy === 'join'}
@@ -123,7 +123,8 @@ const Studio = ({id, space, user, login, load}) => {
                                 onClick={() => act('join', () => api.studioMembership(id, !joined))}
                             >
                                 {joined ? <UserMinus size={16} /> : <UserPlus size={16} />}
-                                {joined ? communityText('Leave studio') : communityText('Join studio')}
+                                {joined && space.canManage ? communityText('Stop event notifications') :
+                                    joined ? communityText('Leave studio') : communityText('Join studio')}
                             </Button>
                         ) : null}
                         <Button busy={actionBusy === 'follow'} busyLabel={communityText('Updating…')} disabled={Boolean(actionBusy)} onClick={follow}>{space.following ? <UserMinus size={16} /> : <UserPlus size={16} />}{space.following ? communityText('Following') : communityText('Follow studio')}</Button>
@@ -174,7 +175,7 @@ const Studio = ({id, space, user, login, load}) => {
                                 {roster.map(([name, role, ordinary]) => (
                                     <div className={styles.row} key={name}>
                                         <Avatar username={name} size={36} />
-                                        <span><Link to={`/users/${name}`}><strong>{name}</strong></Link><small>{role}</small></span>
+                                        <span className={styles.details}><Link to={`/users/${name}`}><strong>{name}</strong></Link><small>{role}</small></span>
                                         {space.canManage && ordinary ? (
                                             confirmBlock === name ? (
                                                 <div className={styles.actions}>
@@ -192,7 +193,7 @@ const Studio = ({id, space, user, login, load}) => {
                                         <SectionHeading icon={Ban} title={communityText('Blocked members')} />
                                         {space.blockedMembers.map(name => (
                                             <div className={styles.row} key={name}>
-                                                <span>{name}</span>
+                                                <span className={styles.details}>{name}</span>
                                                 <Button size="small" disabled={Boolean(actionBusy)} onClick={() => act('unblock', () => api.blockStudioMember(id, name, false))}>{communityText('Unblock')}</Button>
                                             </div>
                                         ))}

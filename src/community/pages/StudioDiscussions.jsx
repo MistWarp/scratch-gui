@@ -1,6 +1,7 @@
 import React, {useEffect, useMemo, useState} from 'react';
 import {Link, useNavigate} from 'react-router-dom';
 import {ArrowLeft, MessageCircle, MessageSquarePlus, Pin, Send} from 'lucide-react';
+import useLatest from '../use-latest.js';
 import {useCommunityIntl} from '../i18n.jsx';
 import {timeAgoText} from '../format.js';
 import Avatar from '../components/Avatar.jsx';
@@ -30,6 +31,7 @@ export const topicsByActivity = comments => {
 const NewTopic = ({source, path, cancel}) => {
     const {text} = useCommunityIntl();
     const navigate = useNavigate();
+    const beginPost = useLatest();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const submit = async event => {
@@ -38,10 +40,14 @@ const NewTopic = ({source, path, cancel}) => {
         const title = fields.get('subject').trim();
         const body = fields.get('message').trim();
         if (!title || !body) return setError(text('Add a title and a message.'));
+        const posted = beginPost();
         setBusy(true);
         try {
             const {comment} = await source.add(`${title}\n\n${body}`, null);
-            navigate(`${path}&topic=${comment.id}`);
+            posted(() => {
+                cancel();
+                navigate(`${path}&topic=${comment.id}`);
+            })();
         } catch (e) {
             setError(e.message || text('Could not start this discussion.'));
             setBusy(false);
@@ -106,7 +112,7 @@ const TopicList = ({source, path, home}) => {
             {shown.map(post => (
                 <Link className={styles.row} key={post.id} to={`${path}&topic=${post.id}`}>
                     <Avatar username={post.author} size={36} />
-                    <span>
+                    <span className={styles.details}>
                         <strong>
                             {post.pinned ? <Pin size={14} aria-label={text('Pinned')} /> : null}
                             {post.content.split('\n')[0]}
@@ -141,6 +147,7 @@ const StudioDiscussions = ({space, source, home, topic, disabledReason}) => {
                     key={topic}
                     source={focused}
                     repliesOnly
+                    blocked={space.membershipBlocked && !space.canManage}
                     disabled={Boolean(disabledReason)}
                     disabledReason={disabledReason}
                     canModerate={Boolean(space.canManage)}

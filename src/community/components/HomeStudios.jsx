@@ -31,7 +31,7 @@ const HomeStudios = () => {
         Promise.all([api.spaces({kind: 'studio'}), username ? api.mySpaces() : {}]).then(([all, own]) => {
             if (!active) return;
             const mine = (own.spaces || []).filter(space => space.kind === 'studio' &&
-                (space.joined || space.following || space.canManage));
+                (space.joined || space.following || space.studioStaff));
             setState({username, mine, picks: studioSuggestions(all.spaces || [], mine, recentPlays())});
         }).catch(() => {
             if (active) setState({username, error: true});

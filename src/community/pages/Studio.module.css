@@ -134,7 +134,7 @@
     margin-top: 28px;
 }
 
-.row > span:not(.symbol) {
+.row > .details {
     flex: 1;
     min-width: 0;
     overflow-wrap: anywhere;
@@ -173,6 +173,7 @@ a.row:hover strong {
 }
 
 .symbol {
+    flex-shrink: 0;
     display: grid;
     width: 40px;
     height: 40px;
@@ -289,7 +290,9 @@ a.row:hover strong {
         background: transparent;
     }
 
-    .tabs {
+    .content .tabs {
+        justify-content: space-between;
+        gap: 10px;
         margin-bottom: 18px;
     }
 

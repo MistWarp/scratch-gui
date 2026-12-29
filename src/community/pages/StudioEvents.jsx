@@ -1,6 +1,7 @@
 import React, {useState} from 'react';
 import {Link} from 'react-router-dom';
 import {CalendarDays, CalendarPlus, Hammer, MessagesSquare, Palette, Repeat, Trophy} from 'lucide-react';
+import useLatest from '../use-latest.js';
 import {useCommunityIntl} from '../i18n.jsx';
 import {formatDateTime} from '../format.js';
 import {isOrgOwned} from '../components/OrgLabel.jsx';
@@ -32,6 +33,7 @@ export const eventSchedule = (start, end, count) => {
 
 const ScheduleEvent = ({space, close, load}) => {
     const {text} = useCommunityIntl();
+    const beginSchedule = useLatest();
     const [eventType, setType] = useState('jam');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
@@ -45,6 +47,7 @@ const ScheduleEvent = ({space, close, load}) => {
             setError(text('Choose an end time after the start and in the future.'));
             return;
         }
+        const active = beginSchedule()(() => true);
         setBusy(true);
         setError('');
         let completed = 0;
@@ -62,16 +65,18 @@ const ScheduleEvent = ({space, close, load}) => {
                     votingMode: form.get('voting') || 'judges',
                     ...(isOrgOwned(space) ? {org: space.owner} : {})
                 });
+                if (!active()) return;
                 completed++;
                 setCreated(completed);
             }
             await load();
-            close();
+            if (active()) close();
         } catch (e) {
+            if (!active()) return;
             setError(e.message || text('Could not schedule the event.'));
             if (completed) load().catch(() => {});
         } finally {
-            setBusy(false);
+            if (active()) setBusy(false);
         }
     };
     return (
@@ -81,7 +86,12 @@ const ScheduleEvent = ({space, close, load}) => {
                 <div className={styles.choices}>
                     {Object.entries(formats(text)).map(([key, [Icon, label]]) => (
                         <label key={key}>
-                            <input type="radio" checked={eventType === key} onChange={() => setType(key)} />
+                            <input
+                                type="radio"
+                                name="format"
+                                checked={eventType === key}
+                                onChange={() => setType(key)}
+                            />
                             <Icon size={16} />{label}
                         </label>
                     ))}
@@ -132,21 +142,30 @@ const ScheduleEvent = ({space, close, load}) => {
     );
 };
 
+export const eventEnd = item => item.resultsPublishedAt ||
+    (unrankedEvent(item) ? item.endsAt : item.judgingEndsAt || item.endsAt);
+
 export const EventRows = ({events, now}) => {
     const {text} = useCommunityIntl();
     const labels = formats(text);
     return events.map(item => {
         const [Icon, label] = labels[item.eventType] || [CalendarDays, text('Challenge')];
         const future = item.startsAt > now;
-        const past = item.endsAt < now;
+        const end = eventEnd(item);
+        const date = formatDateTime(end);
+        let status = text('Ends {date}', {date: formatDateTime(item.endsAt)});
+        if (future) status = text('Starts {date}', {date: formatDateTime(item.startsAt)});
+        else if (end < now) status = text('Ended {date}', {date});
+        else if (item.endsAt < now) {
+            status = item.votingMode === 'audience' ?
+                text('Voting ends {date}', {date}) : text('Judging ends {date}', {date});
+        }
         return (
             <Link key={item._id} className={styles.row} to={`/spaces/${item._id}`}>
                 <span className={styles.symbol}><Icon size={20} /></span>
-                <span>
+                <span className={styles.details}>
                     <strong>{item.title}</strong>
-                    <small>{label} · {future ? text('Starts {date}', {date: formatDateTime(item.startsAt)}) :
-                        past ? text('Ended {date}', {date: formatDateTime(item.endsAt)}) :
-                            text('Ends {date}', {date: formatDateTime(item.endsAt)})}</small>
+                    <small>{label} · {status}</small>
                 </span>
                 <small>{text('{count} joined', {count: item.participantCount || 0})}</small>
             </Link>
@@ -159,9 +178,9 @@ const StudioEvents = ({space, home, load}) => {
     const [writing, setWriting] = useState(false);
     const now = Date.now();
     const events = space.events || [];
-    const active = events.filter(item => item.endsAt >= now);
-    const past = events.filter(item => item.endsAt < now).reverse();
-    const canHost = space.isOwner && space.visibility === 'public' && Array.isArray(space.events);
+    const active = events.filter(item => eventEnd(item) >= now);
+    const past = events.filter(item => eventEnd(item) < now).reverse();
+    const canHost = space.canHost;
     if (home && !active.length) return null;
     return (
         <section>
@@ -175,7 +194,7 @@ const StudioEvents = ({space, home, load}) => {
                     </Button>
                 ) : null}
             />
-            {writing ? <ScheduleEvent space={space} load={load} close={() => setWriting(false)} /> : null}
+            {writing && canHost ? <ScheduleEvent space={space} load={load} close={() => setWriting(false)} /> : null}
             {!active.length && !writing ? <p className={styles.hint}>{space.visibility === 'public' ?
                 text('No events scheduled yet.') : text('Only public studios can host events.')}</p> : null}
             <EventRows events={home ? active.slice(0, 3) : active} now={now} />
