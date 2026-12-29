@@ -1,45 +1,26 @@
-# AGENTS.md
+# MistWarp editor and community
 
-scratch-gui is the MistWarp editor and community site: one Vite build with React 16 and Redux, pnpm, and Jest. It is a fork of TurboWarp's GUI. The engine forks (scratch-vm, scratch-render, scratch-audio, scratch-paint, scratch-blocks) are pinned commits in `package.json`.
+React 16, Redux, Vite, pnpm and Jest. The GUI pins engine commits. In a fresh worktree copy `src/generated/` from a checkout that has run Vite. For unmerged engines place forks alongside this repo and use `pnpm run link`. Only `pnpm run deps:sync` moves pins.
 
-## Where code goes
+## Verify
 
-| Path | Holds |
-| --- | --- |
-| `src/modules/<name>/` | New shared code, in strict TypeScript. `index.ts` is the module's only public entry. The current modules are listed in `docs/conventions.md`. |
-| `src/lib/` | Older shared JavaScript. Don't add to it; write a module instead, and move code out when you touch it substantially. |
-| `src/components/`, `src/containers/` | Editor UI. Components are presentational, containers connect to Redux or the VM. New components are function components with hooks. |
-| `src/community/` | The community site: React Router, hooks, its own i18n and design tokens. |
-| `src/reducers/`, `src/playground/` | Editor state, and the page entry points. |
-| `src/addons/` | The addon runtime. `src/addons/addons` is vendored from Scratch Addons. |
+- Iterate with focused tests. Run `pnpm check` once on the final code. It includes lint, typecheck, conventions, both i18n checks, community CSS and unit tests. `pnpm test` repeats it. Enable the hook with `pnpm run hooks:install`.
+- Keep existing tests passing unchanged during refactors. Test new code. Module tests use `@jest/globals` in `test/unit/modules/<name>.test.ts`.
+- Verify visible changes in `pnpm run build:deploy`. Production drops unused CSS module imports. Capture screenshots in Chromium and Firefox and record motion or interaction.
 
-Never edit `src/generated/`, `src/addons/addons/` or `src/addons/generated/` by hand. `src/packager/` is the imported TurboWarp Packager and is where packaging changes go: edit it directly, and `scripts/vite-packager.mjs` rebuilds its player scripts. It keeps its upstream style and Oxlint skips it, so lint does not check changes there.
+## Boundaries
 
-## Rules the tooling enforces
+- New shared code belongs in strict TypeScript under `src/modules/<name>/`. Import only through `index.ts`. Keep modules independent of UI, containers, community, playground, reducers and addons. Respect `noUncheckedIndexedAccess` and strict stylistic lint. Migrate substantial `src/lib/` edits into modules. See [conventions](docs/conventions.md).
+- Keep components presentational, using hooks for new ones. Containers connect Redux and the VM. Use `src/reducers/` for state, `src/playground/` for entry points and `src/community/` for the React Router site.
+- Never hand-edit `src/generated/`, `src/addons/addons/` or `src/addons/generated/`. Edit `src/packager/` directly in upstream style. Oxlint skips it. `scripts/vite-packager.mjs` rebuilds player scripts.
+- Use `local` and `session` from `src/modules/storage`. No em dashes or code comments except tool directives.
 
-`pnpm check` runs all of these, and CI runs the same steps (`.github/workflows/node.js.yml`). Turn on the pre-commit hook with `pnpm run hooks:install`.
+## UI
 
-- **Lint and types:** `pnpm run lint`, `pnpm run typecheck`. TypeScript is strict, including `noUncheckedIndexedAccess`, and uses the typescript-eslint strict and stylistic rules.
-- **Module boundaries:** modules may not import components, containers, community, playground, reducers or addons. Every module is imported through its index.
-- **No code comments and no em dashes** in anything you add: `pnpm run check:conventions`. Only tool directives (`eslint-disable`, `@ts-expect-error`) are allowed. Name things so the code explains itself.
-- **Web storage:** use `local` and `session` from `src/modules/storage`.
-- **Strings:** editor text goes through react-intl, community text through `text()` from `useCommunityIntl()`. Run `pnpm run i18n:editor:extract` or `pnpm run i18n:community:extract` and commit the result.
-- **Community CSS:** `pnpm run check:community-css`.
+- Use react-intl with a single literal `defaultMessage` in the editor and whole sentences through `useCommunityIntl().text` in community. Run and commit the matching `pnpm run i18n:editor:extract` or `pnpm run i18n:community:extract` output.
+- Use `src/components/dropdown/select-menu.jsx` for choices and `dropdown.jsx` for menus. Avoid native selects, gradients, left accents on rounded surfaces and eyebrow labels. Use one sentence-case heading per section.
+- Community UI uses `src/community/styles/tokens.module.css`, filled surfaces, `components/UnderlineTabs.jsx` and `components/ui/` primitives.
 
-## Rules that are not automated yet
+## Pull requests
 
-- Editor `defaultMessage` must be a single string literal, or extraction silently skips it. Community strings must be whole sentences.
-- Every `.css` import is a CSS module. A bare `import './x.css'` whose classes are never used is dropped from production builds, so check visual changes in `pnpm run build:deploy`, not only `pnpm start`.
-- Dropdowns: use `src/components/dropdown` (`select-menu.jsx` for picking a value, `dropdown.jsx` for menus), never a native `<select>`.
-- UI: never put a left border or accent stripe on anything with rounded corners. Use flat fills, not gradients. Use sentence-case headings, one heading per section, and no eyebrow labels.
-- Community UI uses only the tokens in `src/community/styles/tokens.module.css`, separates surfaces with fills rather than outlines, uses `components/UnderlineTabs.jsx` for tabs, and builds from the primitives in `components/ui/`.
-- A refactor keeps behaviour, so existing tests pass unchanged. New code comes with tests: module tests go in `test/unit/modules/<name>.test.ts` and import from `@jest/globals`.
-
-## Working here
-
-- The default branch is `develop`. This repo is a fork, so open PRs with `gh pr create -R MistWarp/scratch-gui --base develop`.
-- PRs with a visible change include screenshots, plus a recording for motion or interaction, checked in Chromium and Firefox.
-- To test unmerged engine changes, run `pnpm run link` with the forks checked out next to this repo. `pnpm run deps:sync` moves the pins.
-- A fresh worktree needs `src/generated/` copied from a checkout that has run Vite once.
-- Never add `Co-Authored-By` or any AI or tool attribution to commits or PRs.
-- READMEs are overviews. Documentation goes in MistWarp/docs (https://mistwarp.org/docs/), and repo conventions in `docs/conventions.md`.
+Open against this fork with `gh pr create -R MistWarp/scratch-gui --base develop`. Keep commits and PRs free of tool attribution. Keep READMEs brief and put documentation in [MistWarp/docs](https://mistwarp.org/docs/).
