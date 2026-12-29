@@ -43,6 +43,7 @@ describe('Working with costumes', () => {
     test('a blocked SVG frame still opens editable shapes and can recover on the next import', async () => {
         await loadUri(uri);
         const source = '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40">' +
+            '<defs><style>  </style></defs>' +
             '<path d="M0 0H40V40H0Z" fill="#e02610"/><path d="M40 0H80V40H40Z" style="fill:#219a49"/></svg>';
         await driver.executeScript(`
             window.vm.updateSvg(0, arguments[0], 40, 20);

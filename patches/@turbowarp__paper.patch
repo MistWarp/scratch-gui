@@ -38,18 +38,21 @@ diff --git a/dist/paper-full.js b/dist/paper-full.js
 @@ -15650 +15661 @@
 -			sandbox = getSandbox(),
 +			sandbox,
-@@ -15655 +15666,4 @@
+@@ -15655 +15666,7 @@
 -			if (isRoot && isElement) {
 +			if (isRoot && isElement) {
 +				sandbox = getSandbox();
-+				if (!sandbox.ownerDocument.defaultView && node.getElementsByTagNameNS('*', 'style').length)
++				if (!sandbox.ownerDocument.defaultView && Array.prototype.some.call(
++						node.getElementsByTagNameNS('*', 'style'), function(style) {
++							return style.textContent.trim();
++						}))
 +					throw new Error('Cannot resolve SVG style sheets without a rendering context');
-@@ -15662 +15676,2 @@
+@@ -15662 +15679,2 @@
 -				next = node.nextSibling;
 +				next = node.nextSibling;
 +				sandbox.appendChild(container);
-@@ -15664 +15678,0 @@
+@@ -15664 +15681,0 @@
 -				sandbox.appendChild(container);
-@@ -15694 +15708 @@
+@@ -15694 +15711 @@
 -				sandbox.removeChild(container);
 +				container.remove();
