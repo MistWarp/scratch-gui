@@ -1,4 +1,5 @@
 [
+    {"version": "3.92.9", "changes": ["Images and videos you attach to Pounce posts in MistWarp no longer expire with chat uploads."]},
     {"version": "3.92.7", "changes": ["Chat signs messages and unlocks encrypted DMs using MistWarp’s Rotur app."]},
     {"version": "3.92.6", "changes": ["Chat connects as MistWarp instead of originchats.com."]},
     {"version": "3.92.5", "changes": ["Chat keeps the standard originChats composer and uses compact channel and member menus. Right-click opens a desktop menu even in a narrow dock.", "Public links in chat show previews again."]},
@@ -9,6 +10,5 @@
     {"version": "3.92.0", "changes": ["Chat uses originChats for server channels and encrypted messages. Sign in and unlock messages in the dock. Drag scripts into a conversation to share them."]},
     {"version": "3.91.4", "changes": ["Code view and the extension editor download less, because they no longer load the same tools twice."]},
     {"version": "3.91.3", "changes": ["Debugger graphs start at the first measurement and no longer dip below zero. Hover over or tap a line to see its value."]},
-    {"version": "3.91.2", "changes": ["MistWarp is smaller to download. Packaging a project for macOS works the same with much less code."]},
-    {"version": "3.91.1", "changes": ["Translations take up half as much space, so MistWarp downloads less."]}
+    {"version": "3.91.2", "changes": ["MistWarp is smaller to download. Packaging a project for macOS works the same with much less code."]}
 ]
