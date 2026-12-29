@@ -1,0 +1,62 @@
+diff --git a/dist/paper-full.js b/dist/paper-full.js
+--- a/dist/paper-full.js
++++ b/dist/paper-full.js
+@@ -15155 +15155 @@
+-	var iframe;
++	var iframe, sandboxBody;
+@@ -15157 +15157,6 @@
+-		if (!iframe) {
++		try {
++			if (iframe && iframe.isConnected &&
++					iframe.contentDocument === sandboxBody.ownerDocument &&
++					sandboxBody.ownerDocument.body === sandboxBody)
++				return sandboxBody;
++			if (iframe) iframe.remove();
+@@ -15175,2 +15180,3 @@
+-			iframe.contentDocument.open();
+-			iframe.contentDocument.write(
++			var doc = iframe.contentDocument;
++			doc.open();
++			doc.write(
+@@ -15186,4 +15192,9 @@
+-			iframe.contentDocument.close();
+-		}
+-
+-		return iframe.contentDocument.body;
++			doc.close();
++			if (doc.body && doc === iframe.contentDocument &&
++					doc.head.querySelector('meta[http-equiv="Content-Security-Policy"]'))
++				return sandboxBody = doc.body;
++		} catch (error) {
++		}
++		if (iframe) iframe.remove();
++		iframe = sandboxBody = null;
++		return document.implementation.createHTMLDocument('').body;
+@@ -15337 +15348,2 @@
+-		},
++		},
++		a: importGroup,
+@@ -15622 +15634 @@
+-				node: DomElement.getStyles(node) || {},
++				node: DomElement.getStyles(node) || (isRoot ? { fill: 'black', fontSize: '16px' } : {}),
+@@ -15650 +15662 @@
+-			sandbox = getSandbox(),
++			sandbox,
+@@ -15655 +15667,7 @@
+-			if (isRoot && isElement) {
++			if (isRoot && isElement) {
++				sandbox = getSandbox();
++				if (!sandbox.ownerDocument.defaultView && Array.prototype.some.call(
++						node.getElementsByTagNameNS('*', 'style'), function(style) {
++							return style.textContent.trim();
++						}))
++					throw new Error('Cannot resolve SVG style sheets without a rendering context');
+@@ -15662 +15680,2 @@
+-				next = node.nextSibling;
++				next = node.nextSibling;
++				sandbox.appendChild(container);
+@@ -15664 +15682,0 @@
+-				sandbox.appendChild(container);
+@@ -15694 +15712 @@
+-				sandbox.removeChild(container);
++				container.remove();

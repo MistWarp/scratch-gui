@@ -1,4 +1,5 @@
 [
+    {"version": "3.92.12", "changes": ["More vector costumes and backdrops open on restricted browsers. You can retry if an image fails to load.", "Returning from Scripts keeps Undo and Redo with the correct costume or backdrop."]},
     {"version": "3.92.11", "changes": ["Encrypted DMs in chat now use hybrid post-quantum Rotur account identities and guide you through unlocking or setting up encryption right in the conversation."]},
     {"version": "3.92.10", "changes": ["Embedded pictures in SVG costumes and backdrops stay visible when you edit them.", "SVG artwork with an offset viewBox now opens in the right place."]},
     {"version": "3.92.9", "changes": ["Images and videos you attach to Pounce posts in MistWarp no longer expire with chat uploads."]},
@@ -9,7 +10,5 @@
     {"version": "3.92.3", "changes": ["The editor loads the marketplace only when you open it and downloads less when you’re signed out."]},
     {"version": "3.92.2", "changes": ["Chat opens with your MistWarp account. Switching accounts here leaves your originChats sign-in alone."]},
     {"version": "3.92.1", "changes": ["The editor downloads less from the MistWarp website while it opens."]},
-    {"version": "3.92.0", "changes": ["Chat uses originChats for server channels and encrypted messages. Sign in and unlock messages in the dock. Drag scripts into a conversation to share them."]},
-    {"version": "3.91.4", "changes": ["Code view and the extension editor download less, because they no longer load the same tools twice."]},
-    {"version": "3.91.3", "changes": ["Debugger graphs start at the first measurement and no longer dip below zero. Hover over or tap a line to see its value."]}
+    {"version": "3.92.0", "changes": ["Chat uses originChats for server channels and encrypted messages. Sign in and unlock messages in the dock. Drag scripts into a conversation to share them."]}
 ]

@@ -1,6 +1,6 @@
 {
   "name": "scratch-gui",
-  "version": "3.92.11",
+  "version": "3.92.12",
   "private": true,
   "description": "MistWarp editor, player, and community site",
   "author": "MistWarp contributors",
@@ -126,7 +126,7 @@
     "rotur-sdk": "3.9.1",
     "scratch-audio": "https://codeload.github.com/MistWarp/scratch-audio/tar.gz/cf0965f3dd17062107b670262773b94b30fd3a27",
     "scratch-blocks": "https://codeload.github.com/MistWarp/scratch-blocks/tar.gz/472dac7c6812c43cd7ddfa493813e662aa22e635",
-    "scratch-paint": "https://codeload.github.com/MistWarp/scratch-paint/tar.gz/2563dfbeba1f7147d7d95a8a56d1d470b7ef28f9",
+    "scratch-paint": "https://codeload.github.com/MistWarp/scratch-paint/tar.gz/49f62fdfb406e5a85e1214125e85077891e05730",
     "scratch-render": "https://codeload.github.com/MistWarp/scratch-render/tar.gz/d8ff852df05762223ad35299a9e731690de001c8",
     "scratch-render-fonts": "https://codeload.github.com/PenguinMod/penguinmod-render-fonts/tar.gz/4dda62c707f64505266aa62f7a6cc84f0e5812fd",
     "scratch-vm": "https://codeload.github.com/MistWarp/scratch-vm/tar.gz/231319ad3c39b520c2089dc44dffee0f8c272e0d",
@@ -193,6 +193,7 @@
     "patchedDependencies": {
       "@isomorphic-git/lightning-fs": "patches/@isomorphic-git__lightning-fs.patch",
       "scratch-parser": "patches/scratch-parser.patch",
+      "@turbowarp/paper": "patches/@turbowarp__paper.patch",
       "@turbowarp/scratch-svg-renderer": "patches/@turbowarp__scratch-svg-renderer.patch",
       "rotur-sdk@3.9.1": "patches/rotur-sdk@3.9.1.patch",
       "@isomorphic-git/idb-keyval": "patches/@isomorphic-git__idb-keyval.patch"

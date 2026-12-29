@@ -23,6 +23,19 @@ test('Paper follows the live mount, ignoring a stale cleanup even for the same s
     expect(await next).toBe(second);
 });
 
+test('addons wait for retry when the editor unmounts during the first import', async () => {
+    const {getPaper, attachPaper} = host();
+    const before = getPaper();
+    const release = attachPaper({});
+    const during = getPaper();
+    release();
+    await Promise.resolve();
+    const recovered = {tools: [{}]};
+    attachPaper(recovered);
+    expect(await before).toBe(recovered);
+    expect(await during).toBe(recovered);
+});
+
 test('new users start off and toggling does not persist activation', () => {
     const {getOnion, setOnion} = host();
     expect(getOnion().enabled).toBe(false);
