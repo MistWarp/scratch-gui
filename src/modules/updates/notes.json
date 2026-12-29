@@ -1,4 +1,5 @@
 [
+    {"version": "3.92.11", "changes": ["Encrypted DMs in chat now use hybrid post-quantum Rotur account identities and guide you through unlocking or setting up encryption right in the conversation."]},
     {"version": "3.92.10", "changes": ["Embedded pictures in SVG costumes and backdrops stay visible when you edit them.", "SVG artwork with an offset viewBox now opens in the right place."]},
     {"version": "3.92.9", "changes": ["Images and videos you attach to Pounce posts in MistWarp no longer expire with chat uploads."]},
     {"version": "3.92.7", "changes": ["Chat signs messages and unlocks encrypted DMs using MistWarp’s Rotur app."]},
