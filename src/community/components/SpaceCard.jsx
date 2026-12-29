@@ -37,6 +37,9 @@ const SpaceCard = ({space, to, showKind}) => {
             label: communityText('{value1} joined', {value1: space.participantCount || 0}),
             value: space.participantCount || 0
         });
+    } else if (space.kind === 'studio' && Number.isFinite(space.memberCount)) {
+        const label = communityText('{count, plural, one {# member} other {# members}}', {count: space.memberCount});
+        stats.push({icon: Users, label, value: space.memberCount});
     } else if (space.kind !== 'library') {
         const followers = communityText('{count, plural, one {# follower} other {# followers}}', {
             count: followerCount

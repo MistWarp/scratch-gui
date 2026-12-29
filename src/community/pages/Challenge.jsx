@@ -1,3 +1,4 @@
+import {unrankedEvent} from './StudioEvents.jsx';
 import {formatCommunityMessage, getCommunityLocale} from '../locale.js';
 import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 /* eslint-disable max-len */
@@ -32,6 +33,7 @@ const PHASES = {
     'submissions': {label: 'Submissions open', tone: 'open'},
     'judging': {label: 'Judging', tone: 'building'},
     'awaiting-results': {label: 'Results pending', tone: 'building'},
+    'finished': {label: 'Finished', tone: 'shipped'},
     'results': {label: 'Finished', tone: 'shipped'}
 };
 
@@ -58,6 +60,7 @@ export const challengePhase = (space, now) => {
     const judgingEndsAt = timestamp(space.judgingEndsAt);
     if (startsAt && now < startsAt) return 'upcoming';
     if (endsAt && now <= endsAt) return 'submissions';
+    if (unrankedEvent(space)) return 'finished';
     if (judgingEndsAt && now <= judgingEndsAt) return 'judging';
     return 'awaiting-results';
 };
@@ -474,7 +477,7 @@ const JudgingWorkspace = ({challengeId, projects, criteria, drafts, setDrafts, l
 
 const Timeline = ({space, phase, now, audienceJudged}) => {
     const {text: communityText} = useCommunityText();
-    const finished = phase === 'results' || phase === 'awaiting-results';
+    const finished = phase === 'finished' || phase === 'results' || phase === 'awaiting-results';
     const published = phase === 'results';
     const steps = [
         {
@@ -519,7 +522,7 @@ const Timeline = ({space, phase, now, audienceJudged}) => {
     ];
     return (
         <ol className={styles.timeline} aria-label={communityText('Challenge schedule')}>
-            {steps.map(step => (
+            {(unrankedEvent(space) ? steps.slice(0, 2) : steps).map(step => (
                 <li key={step.key} className={step.active ? styles.stepActive : step.done ? styles.stepDone : styles.step}>
                     <div className={styles.stepTrack}>
                         <span className={styles.stepDot}><step.icon size={13} aria-hidden="true" /></span>
@@ -592,6 +595,7 @@ const Challenge = ({id, space, user, login, load}) => {
     const currentId = useRef(id);
     currentId.current = id;
     const clockPhase = challengePhase(space, now);
+    const ranked = !unrankedEvent(space);
     const currentPhase = space.phase || clockPhase;
     const audienceJudged = challengeAudienceJudged(space);
     const phase = (audienceJudged ? AUDIENCE_PHASES : PHASES)[currentPhase] || PHASES.upcoming;
@@ -716,8 +720,8 @@ const Challenge = ({id, space, user, login, load}) => {
                 </Notice>
             ) : null}
             <PageHeader
-                backTo="/spaces?kind=challenge"
-                backLabel={communityText('All challenges')}
+                backTo={space.studioId ? `/spaces/${space.studioId}?tab=events` : '/spaces?kind=challenge'}
+                backLabel={space.studioTitle || communityText('All challenges')}
                 icon={Trophy}
                 title={space.title}
                 lead={(
@@ -730,7 +734,7 @@ const Challenge = ({id, space, user, login, load}) => {
                 actions={(
                     <React.Fragment>
                         {(currentPhase === 'upcoming' || currentPhase === 'submissions') ? <Button variant={space.joined ? 'secondary' : 'primary'} busy={actionBusy === 'join'} busyLabel={communityText('Updating…')} disabled={Boolean(actionBusy)} onClick={toggleJoined}>{space.joined ? <UserMinus size={16} /> : <UserPlus size={16} />}{space.joined ? communityText('Leave challenge') : communityText('Join challenge')}</Button> : null}
-                        {space.canManage ? <Button as={Link} to={`/spaces/${id}/manage`}><Settings size={16} />{communityText('Manage challenge')}</Button> : null}
+                        {space.canManage ? <Button as={Link} to={`/spaces/${id}/manage`}><Settings size={16} />{space.eventType ? communityText('Manage event') : communityText('Manage challenge')}</Button> : null}
                     </React.Fragment>
                 )}
             >
@@ -750,7 +754,7 @@ const Challenge = ({id, space, user, login, load}) => {
                                 </section>
                             ) : null}
                             <section className={styles.section}>
-                                <SectionHeading icon={Info} title={communityText('About this challenge')} />
+                                <SectionHeading icon={Info} title={space.eventType ? communityText('About this event') : communityText('About this challenge')} />
                                 <div className={styles.longText}><RichText text={space.description || communityText('The host has not added a description yet.')} /></div>
                             </section>
                             <section className={styles.section}>
@@ -762,9 +766,9 @@ const Challenge = ({id, space, user, login, load}) => {
                             <dl className={styles.facts}>
                                 <div><dt>{communityText('Joined')}</dt><dd>{space.participantCount || 0}</dd></div>
                                 <div><dt>{communityText('Submissions')}</dt><dd>{space.projects.length}</dd></div>
-                                <div><dt>{communityText('Winner picked by')}</dt><dd>{audienceJudged ? communityText('Audience') : communityText('Judges')}</dd></div>
+                                {ranked ? <div><dt>{communityText('Winner picked by')}</dt><dd>{audienceJudged ? communityText('Audience') : communityText('Judges')}</dd></div> : null}
                             </dl>
-                            {audienceJudged ? (
+                            {ranked && audienceJudged ? (
                                 <div className={styles.sidebarBlock}>
                                     <h2><Star size={16} aria-hidden="true" />{communityText('Audience vote')}</h2>
                                     <p className={styles.sidebarText}>{currentPhase === 'results' ? communityText('Voting has closed. Signed-in members rated each entry from 1 to 5 stars, and the entry with the highest average rating won.') :
@@ -772,8 +776,8 @@ const Challenge = ({id, space, user, login, load}) => {
                                             communityText('Once submissions close, anyone signed in can rate each entry from 1 to 5 stars. Ratings stay hidden until voting ends, and the entry with the highest average rating wins.')}</p>
                                 </div>
                             ) : null}
-                            {!audienceJudged && space.communityVoting ? <p className={styles.sidebarText}>{communityText('Audience ratings are open during judging. They are shown next to each entry but do not decide the winner.')}</p> : null}
-                            {!audienceJudged ? (
+                            {ranked && !audienceJudged && space.communityVoting ? <p className={styles.sidebarText}>{communityText('Audience ratings are open during judging. They are shown next to each entry but do not decide the winner.')}</p> : null}
+                            {ranked && !audienceJudged ? (
                                 <React.Fragment>
                                     <div className={styles.sidebarBlock}>
                                         <h2><Gavel size={16} aria-hidden="true" />{communityText('Judging criteria')}</h2>

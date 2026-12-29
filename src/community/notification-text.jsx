@@ -321,6 +321,7 @@ export const describeNotification = (n, t, actor) => {
     case 'space_project': return project ?
         t('{actor} added {project} to {space}', {actor, project, space}) :
         t('{actor} added a project to {space}', {actor, space});
+    case 'studio_event': return t('{actor} scheduled {space} in {studio}', {actor, space, studio: n.studioTitle});
     case 'space_comment': return t('{actor} commented on {space}', {actor, space});
     case 'space_curator_invite': return t('{actor} invited you to curate {space}', {actor, space});
     case 'space_curator_accepted': return t('{actor} accepted your invitation to curate {space}', {actor, space});

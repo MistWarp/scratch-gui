@@ -78,6 +78,7 @@ const TYPE_ICON = {
     contribution: GitPullRequest,
     contribution_merged: GitMerge,
     space_project: Layers3,
+    studio_event: Layers3,
     space_curator_invite: UserPlus,
     space_curator_accepted: Users,
     space_curator_declined: Users,

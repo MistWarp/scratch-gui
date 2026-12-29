@@ -7,6 +7,7 @@ import api from '../api';
 import {useCommunityIntl} from '../i18n.jsx';
 import useProjectExposure from '../use-project-exposure.js';
 import GameCard, {CardSkeleton} from './GameCard.jsx';
+import HomeStudios from './HomeStudios.jsx';
 import UnderlineTabs from './UnderlineTabs.jsx';
 import {tabPanelProps} from './SectionTabs.jsx';
 import QuietLink from './ui/QuietLink.jsx';
@@ -78,7 +79,7 @@ const HomeGames = ({followingGames}) => {
         if (!hasFollowing && tab === 'following') setTab('featured');
     }, [hasFollowing, tab]);
     useEffect(() => {
-        if (current === 'following' || Array.isArray(lists[current])) return () => {};
+        if (current === 'community' || current === 'following' || Array.isArray(lists[current])) return () => {};
         let active = true;
         setLists(value => ({...value, [current]: null}));
         LOADERS[current]()
@@ -88,13 +89,14 @@ const HomeGames = ({followingGames}) => {
             active = false;
         };
     }, [current, attempt]);
-    const loaded = current === 'following' ? followingGames : lists[current];
+    const loaded = current === 'community' ? null : current === 'following' ? followingGames : lists[current];
     const games = useMemo(() => (Array.isArray(loaded) ? fitGrid(loaded) : loaded), [loaded]);
-    const exposure = useProjectExposure(current === 'following' ? '' : current, games || null);
+    const exposure = useProjectExposure(['community', 'following'].includes(current) ? '' : current, games || null);
     const tabs = [
         {key: 'featured', label: text('Featured')},
         {key: 'trending', label: text('Trending')},
         {key: 'recent', label: text('New')},
+        {key: 'community', label: text('Studios & events')},
         ...(hasFollowing ? [{key: 'following', label: text('Following')}] : [])
     ];
     return (
@@ -104,8 +106,10 @@ const HomeGames = ({followingGames}) => {
         >
             <SectionHeading
                 id="home-games-heading"
-                title={text('Projects')}
-                actions={LINKS[current] ? (
+                title={current === 'community' ? text('Studios & events') : text('Projects')}
+                actions={current === 'community' ? (
+                    <QuietLink to="/spaces?kind=studio">{text('All studios')}</QuietLink>
+                ) : LINKS[current] ? (
                     <QuietLink to={LINKS[current]}>{text('Browse all projects')}</QuietLink>
                 ) : null}
             />
@@ -119,7 +123,7 @@ const HomeGames = ({followingGames}) => {
             />
             <div
                 {...tabPanelProps('home-games', current)}
-                aria-busy={!games}
+                aria-busy={current !== 'community' && !games}
             >
                 {games === false ? (
                     <StatusMessage
@@ -135,7 +139,7 @@ const HomeGames = ({followingGames}) => {
                 {games && !games.length ? (
                     <p className={styles.empty}>{text('No projects have been shared yet.')}</p>
                 ) : null}
-                {games === false || (games && !games.length) ? null : (
+                {current === 'community' ? <HomeStudios /> : games === false || (games && !games.length) ? null : (
                     <div
                         {...exposure}
                         key={current}

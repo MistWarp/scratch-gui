@@ -394,7 +394,7 @@ export const groupComments = comments => {
 const CommentThread = ({
     source, canModerate, canPin = false, disabled, disabledReason, reportContext, projectComments = false,
     composerAction, onCountChange = null, donationRecipient = '', draftKey = '', authorBadges = null, issues = null,
-    firstRoots = ROOT_PAGE, locationHash = ''
+    firstRoots = ROOT_PAGE, locationHash = '', repliesOnly = false
 }) => {
     const {text: communityText} = useCommunityText();
     const {user} = useUser();
@@ -916,7 +916,7 @@ const CommentThread = ({
 
     return (
         <div className={styles.thread}>
-            {disabled ? (
+            {repliesOnly && !disabled ? null : disabled ? (
                 <>
                     {composerAction ? (
                         <div className={styles.disabledComposerAction}>{composerAction}</div>
@@ -1165,7 +1165,10 @@ const CommentThread = ({
                             {communityText('No comments match those filters.')}
                         </EmptyState>
                     ) : null}
-                    {!disabled && !loadingComments && !loadFailed && !comments.length ? (
+                    {repliesOnly && !loadingComments && !loadFailed && !comments.length ? (
+                        <Notice>{communityText('This discussion is no longer available.')}</Notice>
+                    ) : null}
+                    {!repliesOnly && !disabled && !loadingComments && !loadFailed && !comments.length ? (
                         <EmptyState compact icon={MessageSquare} title={communityText('No comments yet')}>
                             {communityText('Be the first to leave a comment.')}
                         </EmptyState>
