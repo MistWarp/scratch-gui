@@ -21,9 +21,10 @@ interface Insertion {
     to: number;
 }
 
-const topLevelBodies = (text: string): TextRange[] => {
+const scanBodies = (text: string) => {
     const bodies: TextRange[] = [];
     const open: {from: number; region: boolean}[] = [];
+    let grouping = 0;
     let statement = 0;
     let at = 0;
     while (at < text.length) {
@@ -33,7 +34,11 @@ const topLevelBodies = (text: string): TextRange[] => {
             continue;
         }
         const char = text.charAt(at);
-        if (char === '{') {
+        if (char === '(' || char === '[') {
+            grouping++;
+        } else if (char === ')' || char === ']') {
+            grouping = Math.max(0, grouping - 1);
+        } else if (char === '{') {
             open.push({from: at + 1, region: /(^|\s)region\s/.test(text.slice(statement, at))});
             statement = at + 1;
         } else if (char === '}') {
@@ -45,7 +50,14 @@ const topLevelBodies = (text: string): TextRange[] => {
         }
         at++;
     }
-    return bodies;
+    return {bodies, open, statement, grouping};
+};
+
+const scriptPrefix = (before: string): 'when' | '' | null => {
+    const {open, statement, grouping} = scanBodies(before);
+    if (grouping || open.some(body => !body.region)) return null;
+    const prefix = before.slice(statement).trim();
+    return prefix === '' || prefix === 'when' ? prefix : null;
 };
 
 const lineAt = (text: string, at: number) => {
@@ -57,7 +69,7 @@ const lineAt = (text: string, at: number) => {
 };
 
 const scriptAt = (text: string, at: number): TextRange | null => {
-    for (const body of topLevelBodies(text)) {
+    for (const body of scanBodies(text).bodies) {
         const {from} = lineAt(text, body.from);
         const {to} = lineAt(text, body.to);
         if (at >= from && at <= to) return {from, to};
@@ -184,4 +196,4 @@ const insertionFor = ({at, code, shape, text}: InsertionRequest): Insertion => {
     return placeValue(text, at, code);
 };
 
-export {insertionFor, type BlockShape, type Insertion, type InsertionRequest};
+export {insertionFor, scriptPrefix, type BlockShape, type Insertion, type InsertionRequest};

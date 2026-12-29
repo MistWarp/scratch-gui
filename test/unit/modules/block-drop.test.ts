@@ -5,6 +5,7 @@ import {
     dropMarkerExtension,
     droppedCode,
     insertionFor,
+    scriptPrefix,
     setDropMarker,
     shapeOf,
     watchBlockDrag,
@@ -18,6 +19,19 @@ const place = (marked: string, code: string, shape: BlockShape) => {
     const next = text.slice(0, from) + insert + text.slice(to);
     return `${next.slice(0, cursor)}|${next.slice(cursor)}`;
 };
+
+describe('scriptPrefix', () => {
+    test('a script can start at the top level and inside a region', () => {
+        expect(scriptPrefix('when flag { say "{"; }\n  ')).toBe('');
+        expect(scriptPrefix('region "demo" {\n  // }\n  when ')).toBe('when');
+    });
+
+    test('a script cannot start inside another script or expression', () => {
+        expect(scriptPrefix('region "demo" {\n  when flag {\n    ')).toBeNull();
+        expect(scriptPrefix('var a = value(\n  ')).toBeNull();
+        expect(scriptPrefix('say ')).toBeNull();
+    });
+});
 
 describe('insertionFor', () => {
     test('a value goes where it is dropped when the line has nothing to replace', () => {
