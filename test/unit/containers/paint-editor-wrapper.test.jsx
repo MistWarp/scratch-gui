@@ -65,6 +65,24 @@ const mountWrapper = (vm, selectedCostumeIndex) => {
 };
 
 describe('PaintEditorWrapper', () => {
+    test('retry reads the latest artwork, format and center even when the skin ID stayed the same', () => {
+        const costume = makeCostume('a', 1);
+        const vm = makeVM([costume]);
+        const wrapper = mountWrapper(vm, 0);
+        const host = wrapper.find(PaintEditor).prop('paintHost');
+        costume.dataFormat = 'svg';
+        costume.rotationCenterX = 17;
+        costume.rotationCenterY = 9;
+        vm.getCostume.mockReturnValue('<svg><path fill="red" d="M0 0H20V10Z"/></svg>');
+        host.refreshImage();
+        wrapper.update();
+        const editor = wrapper.find(PaintEditor);
+        expect(editor.prop('image')).toContain('fill="red"');
+        expect(editor.prop('imageFormat')).toBe('svg');
+        expect(editor.prop('rotationCenterX')).toBe(17);
+        expect(editor.prop('rotationCenterY')).toBe(9);
+    });
+
     test('renders nothing for a sprite without costumes', () => {
         const vm = makeVM([]);
         const wrapper = mountWrapper(vm, 0);

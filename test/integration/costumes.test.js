@@ -40,6 +40,65 @@ describe('Working with costumes', () => {
         await driver.quit();
     });
 
+    test('a blocked SVG frame still opens editable shapes and can recover on the next import', async () => {
+        await loadUri(uri);
+        const source = '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40">' +
+            '<path d="M0 0H40V40H0Z" fill="#e02610"/><path d="M40 0H80V40H40Z" style="fill:#219a49"/></svg>';
+        await driver.executeScript(`
+            window.vm.updateSvg(0, arguments[0], 40, 20);
+            const proto = HTMLIFrameElement.prototype;
+            const original = Object.getOwnPropertyDescriptor(proto, 'contentDocument');
+            Object.defineProperty(proto, 'contentDocument', {
+                configurable: true,
+                get () {
+                    if (!this.classList.contains('tw-paper-sandbox')) return original.get.call(this);
+                    Object.defineProperty(proto, 'contentDocument', original);
+                    return null;
+                }
+            });
+        `, source);
+        await clickText('Costumes');
+        await driver.wait(() => driver.executeScript(`
+            const paper = window.paper;
+            if (!paper?.project?.activeLayer) return false;
+            const paths = paper.project.activeLayer.getItems({class: paper.Path});
+            const colors = paths.map(path => path.fillColor?.toCSS(true));
+            return colors.includes('#e02610') && colors.includes('#219a49');
+        `), 10000);
+        const result = await driver.executeScript(`
+            const paper = window.paper;
+            const readFill = () => paper.project.importSVG(
+                '<svg xmlns="http://www.w3.org/2000/svg"><style>.a{fill:#2187ef}</style>' +
+                '<path class="a" d="M1 1V5H5Z"/></svg>', {insert: false}
+            ).getItems({class: paper.Path})[0].fillColor.toCSS(true);
+            const before = readFill();
+            document.querySelector('iframe.tw-paper-sandbox').remove();
+            return [before, readFill(), window.vm.getCostume(0)];
+        `);
+        expect(result).toEqual(['#2187ef', '#2187ef', source]);
+    });
+
+    test('opening Backdrops from Scripts cannot undo across from a sprite', async () => {
+        await loadUri(uri);
+        await clickText('Costumes');
+        await driver.wait(() => driver.executeScript(`
+            return window.ReduxStore.getState().scratchPaint?.undo.pointer === 0;
+        `), 10000);
+        await clickText('Scripts');
+        await clickXpath('//span[text()="Stage"]');
+        const original = await driver.executeScript('return window.vm.getCostume(0);');
+        await clickText('Backdrops');
+        await driver.wait(() => driver.executeScript(`
+            const target = window.vm.editingTarget;
+            const undo = window.ReduxStore.getState().scratchPaint.undo;
+            return undo.imageId === target.id + target.getCostumes()[0].skinId && undo.pointer === 0;
+        `), 10000);
+        await driver.executeScript(`
+            document.body.dispatchEvent(new KeyboardEvent('keydown', {key: 'z', ctrlKey: true, bubbles: true}));
+        `);
+        expect(await driver.executeScript('return window.vm.getCostume(0);')).toBe(original);
+    });
+
     test('Adding a costume through the library', async () => {
         await loadUri(uri);
         await driver.sleep(500);

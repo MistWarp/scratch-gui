@@ -14,6 +14,9 @@ patchedDependencies:
   '@isomorphic-git/lightning-fs':
     hash: 456a42c5e3dc06762bd6d34af7c52f1270b3dd2d1e77cc00c70642333cdd10bc
     path: patches/@isomorphic-git__lightning-fs.patch
+  '@turbowarp/paper':
+    hash: e54448f0434d37b94c09118e73c89cf8d5415a42fbae63f1aeaa6149ac95a273
+    path: patches/@turbowarp__paper.patch
   '@turbowarp/scratch-svg-renderer':
     hash: 6a39c4eb9275cbf28842ce569b6bb13e38be79342e928f1c1d2163b78c48b482
     path: patches/@turbowarp__scratch-svg-renderer.patch
@@ -233,8 +236,8 @@ importers:
         specifier: https://codeload.github.com/MistWarp/scratch-blocks/tar.gz/472dac7c6812c43cd7ddfa493813e662aa22e635
         version: https://codeload.github.com/MistWarp/scratch-blocks/tar.gz/472dac7c6812c43cd7ddfa493813e662aa22e635
       scratch-paint:
-        specifier: https://codeload.github.com/MistWarp/scratch-paint/tar.gz/2563dfbeba1f7147d7d95a8a56d1d470b7ef28f9
-        version: https://codeload.github.com/MistWarp/scratch-paint/tar.gz/2563dfbeba1f7147d7d95a8a56d1d470b7ef28f9(react-dom@16.14.0(react@16.14.0))(react-intl-redux@0.7.0(react-intl@2.9.0(prop-types@15.8.1)(react@16.14.0))(react-redux@5.0.7(react@16.14.0)(redux@3.7.2)))(react-intl@2.9.0(prop-types@15.8.1)(react@16.14.0))(react-popover@0.5.10)(react-redux@5.0.7(react@16.14.0)(redux@3.7.2))(react-responsive@5.0.0(react@16.14.0))(react-style-proptype@3.2.2)(react-tooltip@5.30.1(react-dom@16.14.0(react@16.14.0))(react@16.14.0))(react@16.14.0)(redux@3.7.2)(scratch-render-fonts@https://codeload.github.com/PenguinMod/penguinmod-render-fonts/tar.gz/4dda62c707f64505266aa62f7a6cc84f0e5812fd)
+        specifier: https://codeload.github.com/MistWarp/scratch-paint/tar.gz/49f62fdfb406e5a85e1214125e85077891e05730
+        version: https://codeload.github.com/MistWarp/scratch-paint/tar.gz/49f62fdfb406e5a85e1214125e85077891e05730(react-dom@16.14.0(react@16.14.0))(react-intl-redux@0.7.0(react-intl@2.9.0(prop-types@15.8.1)(react@16.14.0))(react-redux@5.0.7(react@16.14.0)(redux@3.7.2)))(react-intl@2.9.0(prop-types@15.8.1)(react@16.14.0))(react-popover@0.5.10)(react-redux@5.0.7(react@16.14.0)(redux@3.7.2))(react-responsive@5.0.0(react@16.14.0))(react-style-proptype@3.2.2)(react-tooltip@5.30.1(react-dom@16.14.0(react@16.14.0))(react@16.14.0))(react@16.14.0)(redux@3.7.2)(scratch-render-fonts@https://codeload.github.com/PenguinMod/penguinmod-render-fonts/tar.gz/4dda62c707f64505266aa62f7a6cc84f0e5812fd)
       scratch-render:
         specifier: https://codeload.github.com/MistWarp/scratch-render/tar.gz/d8ff852df05762223ad35299a9e731690de001c8
         version: https://codeload.github.com/MistWarp/scratch-render/tar.gz/d8ff852df05762223ad35299a9e731690de001c8(scratch-render-fonts@https://codeload.github.com/PenguinMod/penguinmod-render-fonts/tar.gz/4dda62c707f64505266aa62f7a6cc84f0e5812fd)(webpack@4.47.0)
@@ -5911,9 +5914,9 @@ packages:
     resolution: {tarball: https://codeload.github.com/MistWarp/scratch-blocks/tar.gz/472dac7c6812c43cd7ddfa493813e662aa22e635}
     version: 0.1.5
 
-  scratch-paint@https://codeload.github.com/MistWarp/scratch-paint/tar.gz/2563dfbeba1f7147d7d95a8a56d1d470b7ef28f9:
-    resolution: {tarball: https://codeload.github.com/MistWarp/scratch-paint/tar.gz/2563dfbeba1f7147d7d95a8a56d1d470b7ef28f9}
-    version: 0.5.1
+  scratch-paint@https://codeload.github.com/MistWarp/scratch-paint/tar.gz/49f62fdfb406e5a85e1214125e85077891e05730:
+    resolution: {tarball: https://codeload.github.com/MistWarp/scratch-paint/tar.gz/49f62fdfb406e5a85e1214125e85077891e05730}
+    version: 0.5.2
     peerDependencies:
       react: ^16.14.0
       react-dom: ^16.14.0
@@ -8411,7 +8414,7 @@ snapshots:
 
   '@turbowarp/nanolog@0.2.0': {}
 
-  '@turbowarp/paper@0.12.202505131813': {}
+  '@turbowarp/paper@0.12.202505131813(patch_hash=e54448f0434d37b94c09118e73c89cf8d5415a42fbae63f1aeaa6149ac95a273)': {}
 
   '@turbowarp/sb3fix@1.0.0':
     dependencies:
@@ -13327,9 +13330,9 @@ snapshots:
       exports-loader: 0.7.0
       imports-loader: 0.8.0
 
-  scratch-paint@https://codeload.github.com/MistWarp/scratch-paint/tar.gz/2563dfbeba1f7147d7d95a8a56d1d470b7ef28f9(react-dom@16.14.0(react@16.14.0))(react-intl-redux@0.7.0(react-intl@2.9.0(prop-types@15.8.1)(react@16.14.0))(react-redux@5.0.7(react@16.14.0)(redux@3.7.2)))(react-intl@2.9.0(prop-types@15.8.1)(react@16.14.0))(react-popover@0.5.10)(react-redux@5.0.7(react@16.14.0)(redux@3.7.2))(react-responsive@5.0.0(react@16.14.0))(react-style-proptype@3.2.2)(react-tooltip@5.30.1(react-dom@16.14.0(react@16.14.0))(react@16.14.0))(react@16.14.0)(redux@3.7.2)(scratch-render-fonts@https://codeload.github.com/PenguinMod/penguinmod-render-fonts/tar.gz/4dda62c707f64505266aa62f7a6cc84f0e5812fd):
+  scratch-paint@https://codeload.github.com/MistWarp/scratch-paint/tar.gz/49f62fdfb406e5a85e1214125e85077891e05730(react-dom@16.14.0(react@16.14.0))(react-intl-redux@0.7.0(react-intl@2.9.0(prop-types@15.8.1)(react@16.14.0))(react-redux@5.0.7(react@16.14.0)(redux@3.7.2)))(react-intl@2.9.0(prop-types@15.8.1)(react@16.14.0))(react-popover@0.5.10)(react-redux@5.0.7(react@16.14.0)(redux@3.7.2))(react-responsive@5.0.0(react@16.14.0))(react-style-proptype@3.2.2)(react-tooltip@5.30.1(react-dom@16.14.0(react@16.14.0))(react@16.14.0))(react@16.14.0)(redux@3.7.2)(scratch-render-fonts@https://codeload.github.com/PenguinMod/penguinmod-render-fonts/tar.gz/4dda62c707f64505266aa62f7a6cc84f0e5812fd):
     dependencies:
-      '@turbowarp/paper': 0.12.202505131813
+      '@turbowarp/paper': 0.12.202505131813(patch_hash=e54448f0434d37b94c09118e73c89cf8d5415a42fbae63f1aeaa6149ac95a273)
       classnames: 2.2.5
       cross-env: 10.1.0
       keymirror: 0.1.1

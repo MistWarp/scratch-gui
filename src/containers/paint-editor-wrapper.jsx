@@ -112,7 +112,8 @@ class PaintEditorWrapper extends React.Component {
             ...componentProps
         } = this.props;
         const target = vm.editingTarget;
-        if (!target || !target.getCostumes()[selectedCostumeIndex]) return null;
+        const current = target && target.getCostumes()[selectedCostumeIndex];
+        if (!current) return null;
         this.signature = this.frameSignature();
         const onion = {
             index: selectedCostumeIndex,
@@ -152,9 +153,12 @@ class PaintEditorWrapper extends React.Component {
         return (
             <PaintEditor
                 {...componentProps}
-                paintHost={{attachPaper, onion}}
+                paintHost={{attachPaper, onion, refreshImage: () => this.forceUpdate()}}
                 colorPickerPreference={squarePaintPicker}
-                image={this.props.imageFormat === 'svg' ? sanitizeSvgOnce(this.props.imageId, costume) : costume}
+                imageFormat={current.dataFormat}
+                rotationCenterX={current.rotationCenterX}
+                rotationCenterY={current.rotationCenterY}
+                image={current.dataFormat === 'svg' ? sanitizeSvgOnce(this.props.imageId, costume) : costume}
                 onUpdateImage={this.handleUpdateImage}
                 onUpdateName={this.handleUpdateName}
                 fontInlineFn={this.fontInlineFn}
@@ -173,12 +177,9 @@ PaintEditorWrapper.propTypes = {
         height: PropTypes.number
     }),
     onManageFonts: PropTypes.func.isRequired,
-    imageFormat: PropTypes.string,
     imageId: PropTypes.string,
     theme: PropTypes.instanceOf(Theme),
     name: PropTypes.string,
-    rotationCenterX: PropTypes.number,
-    rotationCenterY: PropTypes.number,
     rtl: PropTypes.bool,
     selectedCostumeIndex: PropTypes.number.isRequired,
     vm: PropTypes.instanceOf(VM)
@@ -195,9 +196,6 @@ const mapStateToProps = (state, {selectedCostumeIndex}) => {
     return {
         customStageSize: state.scratchGui.customStageSize,
         name: costume && costume.name,
-        rotationCenterX: costume && costume.rotationCenterX,
-        rotationCenterY: costume && costume.rotationCenterY,
-        imageFormat: costume && costume.dataFormat,
         imageId: targetId && costume ? `${targetId}${costume.skinId}` : null,
         rtl: state.locales.isRtl,
         selectedCostumeIndex: index,
