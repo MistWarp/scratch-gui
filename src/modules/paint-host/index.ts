@@ -3,19 +3,24 @@ import {local, readLegacyAddonSettings} from '../storage';
 let mounted: {scope: object} | undefined;
 const waiting = new Set<(scope: object) => void>();
 
+const notifyWaitingAddons = (): void => {
+    if (!mounted) return;
+    for (const resolve of waiting) resolve(mounted.scope);
+    waiting.clear();
+};
+
 export const attachPaper = (scope: object): (() => void) => {
     const owner = {scope};
     mounted = owner;
-    for (const resolve of waiting) resolve(scope);
-    waiting.clear();
+    queueMicrotask(notifyWaitingAddons);
     return () => {
         if (mounted === owner) mounted = undefined;
     };
 };
 
 export const getPaper = (): Promise<object> => new Promise(resolve => {
-    if (mounted) resolve(mounted.scope);
-    else waiting.add(resolve);
+    waiting.add(resolve);
+    if (mounted) queueMicrotask(notifyWaitingAddons);
 });
 
 const key = 'mw:onion-skinning';
