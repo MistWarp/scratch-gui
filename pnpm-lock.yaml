@@ -239,14 +239,14 @@ importers:
         specifier: https://codeload.github.com/MistWarp/scratch-paint/tar.gz/49f62fdfb406e5a85e1214125e85077891e05730
         version: https://codeload.github.com/MistWarp/scratch-paint/tar.gz/49f62fdfb406e5a85e1214125e85077891e05730(react-dom@16.14.0(react@16.14.0))(react-intl-redux@0.7.0(react-intl@2.9.0(prop-types@15.8.1)(react@16.14.0))(react-redux@5.0.7(react@16.14.0)(redux@3.7.2)))(react-intl@2.9.0(prop-types@15.8.1)(react@16.14.0))(react-popover@0.5.10)(react-redux@5.0.7(react@16.14.0)(redux@3.7.2))(react-responsive@5.0.0(react@16.14.0))(react-style-proptype@3.2.2)(react-tooltip@5.30.1(react-dom@16.14.0(react@16.14.0))(react@16.14.0))(react@16.14.0)(redux@3.7.2)(scratch-render-fonts@https://codeload.github.com/PenguinMod/penguinmod-render-fonts/tar.gz/4dda62c707f64505266aa62f7a6cc84f0e5812fd)
       scratch-render:
-        specifier: https://codeload.github.com/MistWarp/scratch-render/tar.gz/d8ff852df05762223ad35299a9e731690de001c8
-        version: https://codeload.github.com/MistWarp/scratch-render/tar.gz/d8ff852df05762223ad35299a9e731690de001c8(scratch-render-fonts@https://codeload.github.com/PenguinMod/penguinmod-render-fonts/tar.gz/4dda62c707f64505266aa62f7a6cc84f0e5812fd)(webpack@4.47.0)
+        specifier: https://codeload.github.com/MistWarp/scratch-render/tar.gz/b2ca9d00a1b1ad54e1878029b782bb416814ef05
+        version: https://codeload.github.com/MistWarp/scratch-render/tar.gz/b2ca9d00a1b1ad54e1878029b782bb416814ef05(scratch-render-fonts@https://codeload.github.com/PenguinMod/penguinmod-render-fonts/tar.gz/4dda62c707f64505266aa62f7a6cc84f0e5812fd)(webpack@4.47.0)
       scratch-render-fonts:
         specifier: https://codeload.github.com/PenguinMod/penguinmod-render-fonts/tar.gz/4dda62c707f64505266aa62f7a6cc84f0e5812fd
         version: https://codeload.github.com/PenguinMod/penguinmod-render-fonts/tar.gz/4dda62c707f64505266aa62f7a6cc84f0e5812fd
       scratch-vm:
-        specifier: https://codeload.github.com/MistWarp/scratch-vm/tar.gz/231319ad3c39b520c2089dc44dffee0f8c272e0d
-        version: https://codeload.github.com/MistWarp/scratch-vm/tar.gz/231319ad3c39b520c2089dc44dffee0f8c272e0d(@turbowarp/scratch-svg-renderer@1.1.0(patch_hash=6a39c4eb9275cbf28842ce569b6bb13e38be79342e928f1c1d2163b78c48b482)(scratch-render-fonts@https://codeload.github.com/PenguinMod/penguinmod-render-fonts/tar.gz/4dda62c707f64505266aa62f7a6cc84f0e5812fd))(eslint@8.57.1)(preact@10.29.8)(webpack@4.47.0)
+        specifier: https://codeload.github.com/MistWarp/scratch-vm/tar.gz/1c0e478613821ce98e6f5af265610def60852b0b
+        version: https://codeload.github.com/MistWarp/scratch-vm/tar.gz/1c0e478613821ce98e6f5af265610def60852b0b(@turbowarp/scratch-svg-renderer@1.1.0(patch_hash=6a39c4eb9275cbf28842ce569b6bb13e38be79342e928f1c1d2163b78c48b482)(scratch-render-fonts@https://codeload.github.com/PenguinMod/penguinmod-render-fonts/tar.gz/4dda62c707f64505266aa62f7a6cc84f0e5812fd))(eslint@8.57.1)(preact@10.29.8)(webpack@4.47.0)
       scratchblocks:
         specifier: 3.7.1
         version: 3.7.1
@@ -5939,9 +5939,9 @@ packages:
     resolution: {tarball: https://codeload.github.com/PenguinMod/penguinmod-render-fonts/tar.gz/4dda62c707f64505266aa62f7a6cc84f0e5812fd}
     version: 1.0.0
 
-  scratch-render@https://codeload.github.com/MistWarp/scratch-render/tar.gz/d8ff852df05762223ad35299a9e731690de001c8:
-    resolution: {tarball: https://codeload.github.com/MistWarp/scratch-render/tar.gz/d8ff852df05762223ad35299a9e731690de001c8}
-    version: 0.2.1
+  scratch-render@https://codeload.github.com/MistWarp/scratch-render/tar.gz/b2ca9d00a1b1ad54e1878029b782bb416814ef05:
+    resolution: {tarball: https://codeload.github.com/MistWarp/scratch-render/tar.gz/b2ca9d00a1b1ad54e1878029b782bb416814ef05}
+    version: 0.2.2
 
   scratch-sb1-converter@0.2.7:
     resolution: {integrity: sha512-MF1NzmRLbgCiq7wiSTuk2C9rQC8uM5Wj7SaYsn1SEMWNK9rtK0uc3LSm8FnEt14QS/1Icx2YgMsUPKR0HaPDdQ==}
@@ -5952,9 +5952,9 @@ packages:
   scratch-translate-extension-languages@1.0.7:
     resolution: {integrity: sha512-6+bQU9iVYv23T8J0SjpV6MTugm0y8myh/4DPgu1BGfccysdkaWzu3MkNGQyQRUlbqAiW9wM7ctfv3USPEkzTgg==}
 
-  scratch-vm@https://codeload.github.com/MistWarp/scratch-vm/tar.gz/231319ad3c39b520c2089dc44dffee0f8c272e0d:
-    resolution: {tarball: https://codeload.github.com/MistWarp/scratch-vm/tar.gz/231319ad3c39b520c2089dc44dffee0f8c272e0d}
-    version: 2.6.0
+  scratch-vm@https://codeload.github.com/MistWarp/scratch-vm/tar.gz/1c0e478613821ce98e6f5af265610def60852b0b:
+    resolution: {tarball: https://codeload.github.com/MistWarp/scratch-vm/tar.gz/1c0e478613821ce98e6f5af265610def60852b0b}
+    version: 2.6.1
     peerDependencies:
       '@turbowarp/scratch-svg-renderer': ^1.1.0
 
@@ -13367,7 +13367,7 @@ snapshots:
     dependencies:
       base64-loader: 1.0.0
 
-  scratch-render@https://codeload.github.com/MistWarp/scratch-render/tar.gz/d8ff852df05762223ad35299a9e731690de001c8(scratch-render-fonts@https://codeload.github.com/PenguinMod/penguinmod-render-fonts/tar.gz/4dda62c707f64505266aa62f7a6cc84f0e5812fd)(webpack@4.47.0):
+  scratch-render@https://codeload.github.com/MistWarp/scratch-render/tar.gz/b2ca9d00a1b1ad54e1878029b782bb416814ef05(scratch-render-fonts@https://codeload.github.com/PenguinMod/penguinmod-render-fonts/tar.gz/4dda62c707f64505266aa62f7a6cc84f0e5812fd)(webpack@4.47.0):
     dependencies:
       '@turbowarp/ancient-hull.js': 0.2.13
       '@turbowarp/nanolog': 0.2.0
@@ -13401,7 +13401,7 @@ snapshots:
 
   scratch-translate-extension-languages@1.0.7: {}
 
-  scratch-vm@https://codeload.github.com/MistWarp/scratch-vm/tar.gz/231319ad3c39b520c2089dc44dffee0f8c272e0d(@turbowarp/scratch-svg-renderer@1.1.0(patch_hash=6a39c4eb9275cbf28842ce569b6bb13e38be79342e928f1c1d2163b78c48b482)(scratch-render-fonts@https://codeload.github.com/PenguinMod/penguinmod-render-fonts/tar.gz/4dda62c707f64505266aa62f7a6cc84f0e5812fd))(eslint@8.57.1)(preact@10.29.8)(webpack@4.47.0):
+  scratch-vm@https://codeload.github.com/MistWarp/scratch-vm/tar.gz/1c0e478613821ce98e6f5af265610def60852b0b(@turbowarp/scratch-svg-renderer@1.1.0(patch_hash=6a39c4eb9275cbf28842ce569b6bb13e38be79342e928f1c1d2163b78c48b482)(scratch-render-fonts@https://codeload.github.com/PenguinMod/penguinmod-render-fonts/tar.gz/4dda62c707f64505266aa62f7a6cc84f0e5812fd))(eslint@8.57.1)(preact@10.29.8)(webpack@4.47.0):
     dependencies:
       '@turbowarp/json': 0.1.2
       '@turbowarp/jszip': 3.12.0
