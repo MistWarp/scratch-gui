@@ -1,5 +1,5 @@
 [
-    {"version": "3.92.10", "changes": ["Embedded pictures in SVG costumes and backdrops stay visible when you open, edit and save them."]},
+    {"version": "3.92.10", "changes": ["Embedded pictures in SVG costumes and backdrops stay visible when you edit them.", "SVG artwork with an offset viewBox now opens in the right place."]},
     {"version": "3.92.9", "changes": ["Images and videos you attach to Pounce posts in MistWarp no longer expire with chat uploads."]},
     {"version": "3.92.7", "changes": ["Chat signs messages and unlocks encrypted DMs using MistWarp’s Rotur app."]},
     {"version": "3.92.6", "changes": ["Chat connects as MistWarp instead of originchats.com."]},
