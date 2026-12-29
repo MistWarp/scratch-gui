@@ -32,13 +32,17 @@ diff --git a/dist/paper-full.js b/dist/paper-full.js
 +		if (iframe) iframe.remove();
 +		iframe = sandboxBody = null;
 +		return document.implementation.createHTMLDocument('').body;
-@@ -15622 +15633 @@
+@@ -15337 +15348,2 @@
+-		},
++		},
++		a: importGroup,
+@@ -15622 +15634 @@
 -				node: DomElement.getStyles(node) || {},
 +				node: DomElement.getStyles(node) || (isRoot ? { fill: 'black', fontSize: '16px' } : {}),
-@@ -15650 +15661 @@
+@@ -15650 +15662 @@
 -			sandbox = getSandbox(),
 +			sandbox,
-@@ -15655 +15666,7 @@
+@@ -15655 +15667,7 @@
 -			if (isRoot && isElement) {
 +			if (isRoot && isElement) {
 +				sandbox = getSandbox();
@@ -47,12 +51,12 @@ diff --git a/dist/paper-full.js b/dist/paper-full.js
 +							return style.textContent.trim();
 +						}))
 +					throw new Error('Cannot resolve SVG style sheets without a rendering context');
-@@ -15662 +15679,2 @@
+@@ -15662 +15680,2 @@
 -				next = node.nextSibling;
 +				next = node.nextSibling;
 +				sandbox.appendChild(container);
-@@ -15664 +15681,0 @@
+@@ -15664 +15682,0 @@
 -				sandbox.appendChild(container);
-@@ -15694 +15711 @@
+@@ -15694 +15712 @@
 -				sandbox.removeChild(container);
 +				container.remove();
