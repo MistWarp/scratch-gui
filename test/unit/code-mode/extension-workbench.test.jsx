@@ -64,6 +64,13 @@ jest.mock('../../../src/lib/extension-dev/lint-client.js', () => ({
 }));
 
 const signatures = {
+    events: {
+        blocks: [
+            {opcode: 'stopped', blockType: 'event'},
+            {opcode: 'started', blockType: 'hat'},
+            {opcode: 'start', blockType: 'command'}
+        ]
+    },
     myext: {
         blocks: [
             {opcode: 'double',
@@ -223,9 +230,23 @@ describe('unsandboxedFromFile prompt', () => {
 
 describe('extension completion and block reference', () => {
     const vm = {runtime: {mockSignatures: signatures}, extensionManager: {isCoreExtension: () => false}};
-    const complete = text => {
+    const complete = (text, pos = text.length) => {
         const state = EditorState.create({doc: text});
-        return extensionCompletionSource(() => vm)(new CompletionContext(state, text.length, false));
+        return extensionCompletionSource(() => vm)(new CompletionContext(state, pos, false));
+    };
+
+    const applyCompletion = (marked, label) => {
+        const pos = marked.indexOf('|');
+        const doc = marked.replace('|', '');
+        const result = complete(doc, pos);
+        const option = result.options.find(each => each.label === label);
+        const view = new EditorView({state: EditorState.create({doc, selection: {anchor: pos}})});
+        try {
+            option.apply(view, option, result.from, pos);
+            return view.state;
+        } finally {
+            view.destroy();
+        }
     };
 
     test('offers loaded extension blocks with their argument names', () => {
@@ -236,6 +257,32 @@ describe('extension completion and block reference', () => {
         ]);
         expect(complete('when flag { say mye').options.length).toBe(2);
         expect(complete('when flag { say zz')).toBeNull();
+    });
+
+    test.each(['events.st', 'when events.st'])('completes %s with a single when and an editable body', doc => {
+        for (const label of ['events.started', 'events.stopped']) {
+            const state = applyCompletion(`${doc}|`, label);
+            expect(state.doc.toString()).toBe(`when ${label}() {\n  \n}`);
+            expect(state.selection.main.head).toBe(state.doc.line(2).to);
+        }
+        const labels = complete(doc).options.map(option => option.label);
+        expect(labels.includes('events.start')).toBe(!doc.startsWith('when '));
+    });
+
+    test.each([' { say 1; }', '\n{ say 1; }', ' at 2,4 { say 1; }', '() at 2,4 { say 1; }'])(
+        'completing a hat keeps the existing %s',
+        suffix => {
+            const state = applyCompletion(`when events.st|${suffix}`, 'events.stopped');
+            expect(state.doc.toString()).toBe(`when events.stopped()${suffix.replace(/^\(\)/, '')}`);
+        }
+    );
+
+    test('hat snippets are available in regions and excluded inside scripts and expressions', () => {
+        const labels = text => complete(text).options.map(option => option.label);
+        expect(labels('region "demo" {\n  events.')).toContain('events.started');
+        expect(labels('when flag {\n  events.')).toEqual(['events.start']);
+        expect(labels('when flag { say events.')).toEqual(['events.start']);
+        expect(labels('var x = events.')).toEqual(['events.start']);
     });
 });
 

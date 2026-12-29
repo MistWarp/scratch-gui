@@ -113,8 +113,8 @@ importers:
         specifier: ^6.2.5
         version: 6.2.5
       fractch:
-        specifier: https://codeload.github.com/Mistium/FRACTCH/tar.gz/fb8f30686d20c7da214e791caa7372a87f6f2b5e
-        version: https://codeload.github.com/Mistium/FRACTCH/tar.gz/fb8f30686d20c7da214e791caa7372a87f6f2b5e
+        specifier: https://codeload.github.com/Mistium/FRACTCH/tar.gz/e53e4c6007fad702b4b52fadcd2bedd6460c0498
+        version: https://codeload.github.com/Mistium/FRACTCH/tar.gz/e53e4c6007fad702b4b52fadcd2bedd6460c0498
       get-user-media-promise:
         specifier: 1.1.4
         version: 1.1.4
@@ -3671,9 +3671,9 @@ packages:
   format-message@6.2.1:
     resolution: {integrity: sha512-6gBXI+MOE9pu9QNeZf95V87GKYiLCdUvhisjts75xonaPAshtBu20NTZt2l8kbYcoMtxNyH9E9af+aieIRfVmw==}
 
-  fractch@https://codeload.github.com/Mistium/FRACTCH/tar.gz/fb8f30686d20c7da214e791caa7372a87f6f2b5e:
-    resolution: {tarball: https://codeload.github.com/Mistium/FRACTCH/tar.gz/fb8f30686d20c7da214e791caa7372a87f6f2b5e}
-    version: 0.13.2
+  fractch@https://codeload.github.com/Mistium/FRACTCH/tar.gz/e53e4c6007fad702b4b52fadcd2bedd6460c0498:
+    resolution: {tarball: https://codeload.github.com/Mistium/FRACTCH/tar.gz/e53e4c6007fad702b4b52fadcd2bedd6460c0498}
+    version: 0.13.3
     engines: {node: '>=18'}
     hasBin: true
 
@@ -10635,7 +10635,7 @@ snapshots:
       format-message-parse: 6.2.4
       lookup-closest-locale: 6.2.0
 
-  fractch@https://codeload.github.com/Mistium/FRACTCH/tar.gz/fb8f30686d20c7da214e791caa7372a87f6f2b5e:
+  fractch@https://codeload.github.com/Mistium/FRACTCH/tar.gz/e53e4c6007fad702b4b52fadcd2bedd6460c0498:
     dependencies:
       adm-zip: 0.5.18
       yargs: 17.7.3
