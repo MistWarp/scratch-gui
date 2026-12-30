@@ -29,7 +29,7 @@ const KINDS = [
 const KIND_ICONS = {studio: Layers3, challenge: Trophy, collection: Library};
 const KIND_LABELS = {studio: 'Studio', challenge: 'Challenge', collection: 'Collection'};
 const KIND_DESCRIPTIONS = {
-    studio: 'A shared place where curators organise projects and accept submissions.',
+    studio: 'Join a studio to share projects, discuss ideas and take part in events.',
     challenge: 'A timed event where people make projects around a prompt.',
     collection: 'A curated project list with submissions closed by default.'
 };
@@ -245,7 +245,7 @@ const Spaces = () => {
         <main className={`${styles.page} ${styles.browsePage}`}>
             <SectionHeader
                 active={kind === 'mine' ? 'studios' : `${kind}s`}
-                lead={kind === 'mine' ? communityText('Spaces you own, curate, follow, or have been invited to.') : communityText(KIND_DESCRIPTIONS[kind])}
+                lead={kind === 'mine' ? communityText('Spaces you own, curate, join, follow, or have been invited to.') : communityText(KIND_DESCRIPTIONS[kind])}
                 actions={(
                     <React.Fragment>
                         {kind !== 'mine' ? <Button as={Link} to="/spaces?kind=mine">{communityText('Your spaces')}</Button> : null}

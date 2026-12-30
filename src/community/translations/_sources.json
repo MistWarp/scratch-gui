@@ -11,9 +11,12 @@
   "Sign in to continue": [
     "src/community/api-errors.js:31",
     "src/community/components/ui/EmptyState.jsx:36",
+    "src/community/post-upload.js:18",
+    "src/community/post-upload.js:23",
     "src/community/rotur.js:55",
-    "src/community/rotur.js:151",
-    "src/community/rotur.js:158"
+    "src/community/rotur.js:150",
+    "src/community/rotur.js:152",
+    "src/community/rotur.js:159"
   ],
   "You don't have permission to do that.": [
     "src/community/api-errors.js:32"
@@ -420,12 +423,15 @@
     "src/community/components/ui/ConfirmModal.jsx:22",
     "src/community/pages/Classroom.jsx:93",
     "src/community/pages/Classroom.jsx:348",
-    "src/community/pages/ManageSpace.jsx:783",
-    "src/community/pages/MyStuff.jsx:1684",
+    "src/community/pages/ManageSpace.jsx:788",
+    "src/community/pages/MyStuff.jsx:1691",
     "src/community/pages/News.jsx:309",
     "src/community/pages/PullRequest.jsx:918",
     "src/community/pages/Roadmap.jsx:534",
     "src/community/pages/Spaces.jsx:356",
+    "src/community/pages/Studio.jsx:185",
+    "src/community/pages/StudioDiscussions.jsx:63",
+    "src/community/pages/StudioEvents.jsx:139",
     "src/community/pages/Theme.jsx:237",
     "src/community/pages/manage/TeamTab.jsx:139",
     "src/community/pages/project/ForkSetupModal.jsx:68",
@@ -446,13 +452,13 @@
     "src/community/components/classroom/AssignmentModal.jsx:129",
     "src/community/components/classroom/ClassSettings.jsx:206",
     "src/community/components/extensions/ExtensionDetailsModal.jsx:64",
-    "src/community/pages/Challenge.jsx:466",
+    "src/community/pages/Challenge.jsx:469",
     "src/community/pages/Classroom.jsx:228",
     "src/community/pages/ClassroomAssignment.jsx:63",
     "src/community/pages/Commit.jsx:563",
-    "src/community/pages/ManageSpace.jsx:677",
-    "src/community/pages/ManageSpace.jsx:690",
-    "src/community/pages/ManageSpace.jsx:739",
+    "src/community/pages/ManageSpace.jsx:682",
+    "src/community/pages/ManageSpace.jsx:695",
+    "src/community/pages/ManageSpace.jsx:744",
     "src/community/pages/News.jsx:315",
     "src/community/pages/Theme.jsx:205",
     "src/community/pages/Theme.jsx:238",
@@ -609,7 +615,7 @@
   ],
   "All challenges": [
     "src/community/components/ChallengeCalendar.jsx:144",
-    "src/community/pages/Challenge.jsx:720"
+    "src/community/pages/Challenge.jsx:724"
   ],
   "{value1}, {value2} to {value3}": [
     "src/community/components/ChallengeCalendar.jsx:155"
@@ -1004,9 +1010,9 @@
     "src/community/components/classroom/ClassSettings.jsx:208",
     "src/community/components/extensions/ExtensionDetailsModal.jsx:68",
     "src/community/components/extensions/ExtensionReviews.jsx:49",
-    "src/community/pages/Challenge.jsx:465",
+    "src/community/pages/Challenge.jsx:468",
     "src/community/pages/ClassroomAssignment.jsx:65",
-    "src/community/pages/ManageSpace.jsx:739"
+    "src/community/pages/ManageSpace.jsx:744"
   ],
   "Saved": [
     "src/community/components/CollectionSaveModal.jsx:170",
@@ -1089,7 +1095,8 @@
   "Pinned": [
     "src/community/components/CommentThread.jsx:170",
     "src/community/components/HomeSections.jsx:549",
-    "src/community/components/SocialPost.jsx:401"
+    "src/community/components/SocialPost.jsx:401",
+    "src/community/pages/StudioDiscussions.jsx:117"
   ],
   "Reply": [
     "src/community/components/CommentThread.jsx:178",
@@ -1136,7 +1143,7 @@
   ],
   "Delete comment": [
     "src/community/components/CommentThread.jsx:251",
-    "src/community/components/CommentThread.jsx:1189",
+    "src/community/components/CommentThread.jsx:1195",
     "src/community/components/ProfileComments.jsx:199",
     "src/community/pages/Bounty.jsx:162",
     "src/community/pages/PullRequest.jsx:781"
@@ -1146,7 +1153,7 @@
     "src/community/components/HomeSections.jsx:668",
     "src/community/components/PostComposer.jsx:303",
     "src/community/pages/News.jsx:341",
-    "src/community/pages/Post.jsx:80"
+    "src/community/pages/Post.jsx:85"
   ],
   "Sign in to post": [
     "src/community/components/CommentThread.jsx:309"
@@ -1191,64 +1198,64 @@
     "src/community/pages/project/IssueThread.jsx:136"
   ],
   "Comments are turned off.": [
-    "src/community/components/CommentThread.jsx:924",
+    "src/community/components/CommentThread.jsx:927",
     "src/community/components/ProfileComments.jsx:128",
     "src/community/pages/ProjectCode.jsx:441",
     "src/community/pages/project/ProjectActivity.jsx:83"
   ],
   "Add a comment": [
-    "src/community/components/CommentThread.jsx:935",
-    "src/community/components/CommentThread.jsx:936",
+    "src/community/components/CommentThread.jsx:938",
+    "src/community/components/CommentThread.jsx:939",
     "src/community/components/PostComposer.jsx:301",
     "src/community/components/ProfileComments.jsx:145",
     "src/community/components/ProfileComments.jsx:146"
   ],
   "Search comments": [
-    "src/community/components/CommentThread.jsx:956",
-    "src/community/components/CommentThread.jsx:957"
+    "src/community/components/CommentThread.jsx:959",
+    "src/community/components/CommentThread.jsx:960"
   ],
   "All types": [
-    "src/community/components/CommentThread.jsx:967",
+    "src/community/components/CommentThread.jsx:970",
     "src/community/pages/Roadmap.jsx:545"
   ],
   "Filter comments by type": [
-    "src/community/components/CommentThread.jsx:973"
+    "src/community/components/CommentThread.jsx:976"
   ],
   "Newest": [
-    "src/community/components/CommentThread.jsx:983",
+    "src/community/components/CommentThread.jsx:986",
     "src/community/pages/Extensions.jsx:25",
     "src/community/pages/Themes.jsx:23",
     "src/community/pages/admin/UserManager.jsx:108"
   ],
   "Highest donations": [
-    "src/community/components/CommentThread.jsx:984"
+    "src/community/components/CommentThread.jsx:987"
   ],
   "Sort comments": [
-    "src/community/components/CommentThread.jsx:989"
+    "src/community/components/CommentThread.jsx:992"
   ],
   "Show 1 more reply": [
-    "src/community/components/CommentThread.jsx:1094"
+    "src/community/components/CommentThread.jsx:1097"
   ],
   "Show {value1} more replies": [
-    "src/community/components/CommentThread.jsx:1095"
+    "src/community/components/CommentThread.jsx:1098"
   ],
   "Hide replies": [
-    "src/community/components/CommentThread.jsx:1102"
+    "src/community/components/CommentThread.jsx:1105"
   ],
   "Reply to {value1}": [
-    "src/community/components/CommentThread.jsx:1115",
+    "src/community/components/CommentThread.jsx:1118",
     "src/community/components/ProfileComments.jsx:165"
   ],
   "Write a reply": [
-    "src/community/components/CommentThread.jsx:1116",
+    "src/community/components/CommentThread.jsx:1119",
     "src/community/components/ProfileComments.jsx:166"
   ],
   "Show {value1} more comments": [
-    "src/community/components/CommentThread.jsx:1130",
-    "src/community/components/CommentThread.jsx:1142"
+    "src/community/components/CommentThread.jsx:1133",
+    "src/community/components/CommentThread.jsx:1145"
   ],
   "Loading…": [
-    "src/community/components/CommentThread.jsx:1141",
+    "src/community/components/CommentThread.jsx:1144",
     "src/community/components/ListSkeleton.jsx:16",
     "src/community/components/MyStuffLibrary.jsx:105",
     "src/community/components/MyStuffProjects.jsx:458",
@@ -1268,52 +1275,55 @@
     "src/community/pages/admin/ExtensionManager.jsx:147"
   ],
   "Could not load more comments. Try again.": [
-    "src/community/components/CommentThread.jsx:1149"
+    "src/community/components/CommentThread.jsx:1152"
   ],
   "Loading comments…": [
-    "src/community/components/CommentThread.jsx:1156"
+    "src/community/components/CommentThread.jsx:1159"
   ],
   "Comments could not be loaded right now.": [
-    "src/community/components/CommentThread.jsx:1160"
+    "src/community/components/CommentThread.jsx:1163"
   ],
   "No matching comments": [
-    "src/community/components/CommentThread.jsx:1164"
+    "src/community/components/CommentThread.jsx:1167"
   ],
   "No comments match those filters.": [
-    "src/community/components/CommentThread.jsx:1165"
+    "src/community/components/CommentThread.jsx:1168"
+  ],
+  "This discussion is no longer available.": [
+    "src/community/components/CommentThread.jsx:1172"
   ],
   "No comments yet": [
-    "src/community/components/CommentThread.jsx:1169",
+    "src/community/components/CommentThread.jsx:1175",
     "src/community/components/ProfileComments.jsx:174",
     "src/community/pages/Bounty.jsx:165"
   ],
   "Be the first to leave a comment.": [
-    "src/community/components/CommentThread.jsx:1170",
+    "src/community/components/CommentThread.jsx:1176",
     "src/community/components/ProfileComments.jsx:175"
   ],
   "Delete comment?": [
-    "src/community/components/CommentThread.jsx:1188",
+    "src/community/components/CommentThread.jsx:1194",
     "src/community/components/ProfileComments.jsx:198"
   ],
   "Deleting…": [
-    "src/community/components/CommentThread.jsx:1191",
+    "src/community/components/CommentThread.jsx:1197",
     "src/community/components/NewsItem.jsx:133",
     "src/community/components/ProfileComments.jsx:201",
     "src/community/components/extensions/ExtensionOwnerMenu.jsx:112",
-    "src/community/pages/ManageSpace.jsx:807",
-    "src/community/pages/MyStuff.jsx:1711",
-    "src/community/pages/MyStuff.jsx:1727",
+    "src/community/pages/ManageSpace.jsx:812",
+    "src/community/pages/MyStuff.jsx:1718",
+    "src/community/pages/MyStuff.jsx:1734",
     "src/community/pages/Settings.jsx:992",
     "src/community/pages/Settings.jsx:1007",
     "src/community/pages/Theme.jsx:219",
     "src/community/pages/project/ReviewPanel.jsx:221"
   ],
   "This comment will be deleted permanently.": [
-    "src/community/components/CommentThread.jsx:1198",
+    "src/community/components/CommentThread.jsx:1204",
     "src/community/components/ProfileComments.jsx:207"
   ],
   "This comment and its replies will be deleted permanently.": [
-    "src/community/components/CommentThread.jsx:1199",
+    "src/community/components/CommentThread.jsx:1205",
     "src/community/components/ProfileComments.jsx:208"
   ],
   "This project": [
@@ -1461,7 +1471,7 @@
   ],
   "Nothing to show": [
     "src/community/components/DiffView.jsx:649",
-    "src/community/pages/Notifications.jsx:733"
+    "src/community/pages/Notifications.jsx:734"
   ],
   "by {value1}": [
     "src/community/components/FeaturedProject.jsx:51",
@@ -1551,8 +1561,8 @@
     "src/community/components/NavBar.jsx:677",
     "src/community/components/NavBar.jsx:786",
     "src/community/components/NavBar.jsx:788",
-    "src/community/pages/MyStuff.jsx:1518",
-    "src/community/pages/MyStuff.jsx:1648",
+    "src/community/pages/MyStuff.jsx:1525",
+    "src/community/pages/MyStuff.jsx:1655",
     "src/community/pages/manage/ManageHeader.jsx:24",
     "src/community/site-pages.js:27"
   ],
@@ -1665,9 +1675,9 @@
   ],
   "Decline": [
     "src/community/components/FriendButton.jsx:71",
-    "src/community/pages/Challenge.jsx:711",
-    "src/community/pages/Space.jsx:265",
-    "src/community/pages/Studio.jsx:107"
+    "src/community/pages/Challenge.jsx:715",
+    "src/community/pages/Space.jsx:266",
+    "src/community/pages/Studio.jsx:105"
   ],
   "Cancel your friend request": [
     "src/community/components/FriendButton.jsx:83"
@@ -1761,8 +1771,8 @@
   ],
   "Results": [
     "src/community/components/GifPicker.jsx:61",
-    "src/community/pages/Challenge.jsx:693",
-    "src/community/pages/ManageSpace.jsx:754"
+    "src/community/pages/Challenge.jsx:697",
+    "src/community/pages/ManageSpace.jsx:759"
   ],
   "Popular GIFs": [
     "src/community/components/GifPicker.jsx:61"
@@ -1819,13 +1829,13 @@
   ],
   "Following": [
     "src/community/components/HomeDiscovery.jsx:91",
-    "src/community/components/HomeGames.jsx:98",
+    "src/community/components/HomeGames.jsx:100",
     "src/community/pages/Collection.jsx:76",
     "src/community/pages/Org.jsx:318",
     "src/community/pages/Posts.jsx:143",
     "src/community/pages/Profile.jsx:559",
-    "src/community/pages/Space.jsx:247",
-    "src/community/pages/Studio.jsx:120",
+    "src/community/pages/Space.jsx:248",
+    "src/community/pages/Studio.jsx:130",
     "src/community/pages/admin/UserDetailCard.jsx:471"
   ],
   "Follow": [
@@ -1833,22 +1843,26 @@
     "src/community/pages/Collection.jsx:76",
     "src/community/pages/Org.jsx:318",
     "src/community/pages/Profile.jsx:559",
-    "src/community/pages/Space.jsx:247"
+    "src/community/pages/Space.jsx:248"
   ],
   "Featured": [
-    "src/community/components/HomeGames.jsx:95"
+    "src/community/components/HomeGames.jsx:96"
   ],
   "Trending": [
-    "src/community/components/HomeGames.jsx:96",
+    "src/community/components/HomeGames.jsx:97",
     "src/community/pages/Explore.jsx:23",
     "src/community/pages/Search.jsx:30"
   ],
   "New": [
-    "src/community/components/HomeGames.jsx:97",
+    "src/community/components/HomeGames.jsx:98",
     "src/community/pages/Explore.jsx:24"
   ],
+  "Studios & events": [
+    "src/community/components/HomeGames.jsx:99",
+    "src/community/components/HomeGames.jsx:109"
+  ],
   "Projects": [
-    "src/community/components/HomeGames.jsx:107",
+    "src/community/components/HomeGames.jsx:109",
     "src/community/components/MyStuffOverview.jsx:58",
     "src/community/components/NavBar.jsx:61",
     "src/community/components/classroom/ClassStudents.jsx:225",
@@ -1856,17 +1870,17 @@
     "src/community/pages/ClassroomStudent.jsx:96",
     "src/community/pages/ClassroomStudent.jsx:105",
     "src/community/pages/Collection.jsx:38",
-    "src/community/pages/ManageSpace.jsx:39",
-    "src/community/pages/ManageSpace.jsx:791",
-    "src/community/pages/Notifications.jsx:121",
+    "src/community/pages/ManageSpace.jsx:40",
+    "src/community/pages/ManageSpace.jsx:796",
+    "src/community/pages/Notifications.jsx:122",
     "src/community/pages/Org.jsx:200",
     "src/community/pages/PaidPerks.jsx:276",
     "src/community/pages/Search.jsx:232",
     "src/community/pages/Settings.jsx:79",
     "src/community/pages/Settings.jsx:84",
-    "src/community/pages/Space.jsx:310",
-    "src/community/pages/Studio.jsx:85",
-    "src/community/pages/Studio.jsx:137",
+    "src/community/pages/Space.jsx:311",
+    "src/community/pages/Studio.jsx:81",
+    "src/community/pages/Studio.jsx:159",
     "src/community/pages/admin/ProjectManager.jsx:115",
     "src/community/pages/admin/StatsOverview.jsx:262",
     "src/community/pages/admin/StatsOverview.jsx:468",
@@ -1875,14 +1889,18 @@
     "src/community/pages/admin/UserDetailCard.jsx:428",
     "src/community/site-sections.js:10"
   ],
+  "All studios": [
+    "src/community/components/HomeGames.jsx:111",
+    "src/community/pages/Studio.jsx:95"
+  ],
   "Browse all projects": [
-    "src/community/components/HomeGames.jsx:109"
+    "src/community/components/HomeGames.jsx:113"
   ],
   "Couldn't load projects.": [
-    "src/community/components/HomeGames.jsx:133"
+    "src/community/components/HomeGames.jsx:137"
   ],
   "No projects have been shared yet.": [
-    "src/community/components/HomeGames.jsx:136"
+    "src/community/components/HomeGames.jsx:140"
   ],
   "Scratch Supercharged": [
     "src/community/components/HomeHero.jsx:121"
@@ -1914,7 +1932,7 @@
     "src/community/components/NavBar.jsx:599",
     "src/community/components/NavBar.jsx:762",
     "src/community/components/NavBar.jsx:764",
-    "src/community/pages/MyStuff.jsx:1668"
+    "src/community/pages/MyStuff.jsx:1675"
   ],
   "Continue editing": [
     "src/community/components/HomeHero.jsx:174",
@@ -1978,7 +1996,7 @@
   ],
   "{actor} rated {project} {rating} out of 5": [
     "src/community/components/HomeSections.jsx:297",
-    "src/community/notification-text.jsx:336"
+    "src/community/notification-text.jsx:337"
   ],
   "{actor} posted an update": [
     "src/community/components/HomeSections.jsx:298"
@@ -2008,7 +2026,7 @@
   ],
   "Couldn't load activity.": [
     "src/community/components/HomeSections.jsx:387",
-    "src/community/pages/Notifications.jsx:767"
+    "src/community/pages/Notifications.jsx:768"
   ],
   "Nothing new from people you follow lately.": [
     "src/community/components/HomeSections.jsx:391"
@@ -2083,6 +2101,18 @@
   "Announcements from MistWarp will show up here.": [
     "src/community/components/HomeSections.jsx:700"
   ],
+  "Loading studios…": [
+    "src/community/components/HomeStudios.jsx:51"
+  ],
+  "Could not load studios.": [
+    "src/community/components/HomeStudios.jsx:54"
+  ],
+  "Your studios": [
+    "src/community/components/HomeStudios.jsx:60"
+  ],
+  "Discover studios": [
+    "src/community/components/HomeStudios.jsx:68"
+  ],
   "{value1}, {value2}, on this browser only": [
     "src/community/components/HomeWorkspace.jsx:45"
   ],
@@ -2123,7 +2153,7 @@
     "src/community/components/OrgMoveRow.jsx:39",
     "src/community/components/RouteErrorBoundary.jsx:26",
     "src/community/components/ui/StatusMessage.jsx:26",
-    "src/community/pages/Notifications.jsx:773",
+    "src/community/pages/Notifications.jsx:774",
     "src/community/pages/Random.jsx:56",
     "src/community/pages/Settings.jsx:714",
     "src/community/pages/Settings.jsx:776",
@@ -2172,10 +2202,10 @@
     "src/community/components/PlaytimeLibrary.jsx:75",
     "src/community/components/ProjectCard.jsx:45",
     "src/community/components/SpaceProjectPicker.jsx:233",
-    "src/community/pages/Challenge.jsx:435",
-    "src/community/pages/Challenge.jsx:559",
-    "src/community/pages/Challenge.jsx:574",
-    "src/community/pages/ManageSpace.jsx:796",
+    "src/community/pages/Challenge.jsx:438",
+    "src/community/pages/Challenge.jsx:562",
+    "src/community/pages/Challenge.jsx:577",
+    "src/community/pages/ManageSpace.jsx:801",
     "src/community/pages/Profile.jsx:740"
   ],
   "Hidden from your profile": [
@@ -2217,12 +2247,12 @@
   "1 project": [
     "src/community/components/MyStuffLibrary.jsx:133",
     "src/community/components/SharedProjects.jsx:101",
-    "src/community/pages/MyStuff.jsx:1611"
+    "src/community/pages/MyStuff.jsx:1618"
   ],
   "{value1} projects": [
     "src/community/components/MyStuffLibrary.jsx:134",
     "src/community/components/SharedProjects.jsx:102",
-    "src/community/pages/MyStuff.jsx:1611"
+    "src/community/pages/MyStuff.jsx:1618"
   ],
   "{value1}{value2}% on the week before": [
     "src/community/components/MyStuffOverview.jsx:46"
@@ -2336,8 +2366,8 @@
     "src/community/components/MyStuffProjects.jsx:36",
     "src/community/components/classroom/ClassStudents.jsx:222",
     "src/community/components/extensions/ExtensionForm.jsx:161",
-    "src/community/pages/ManageSpace.jsx:647",
-    "src/community/pages/ManageSpace.jsx:728",
+    "src/community/pages/ManageSpace.jsx:652",
+    "src/community/pages/ManageSpace.jsx:733",
     "src/community/pages/Spaces.jsx:276",
     "src/community/pages/Theme.jsx:243",
     "src/community/pages/Themes.jsx:221",
@@ -2359,7 +2389,7 @@
     "src/community/components/MyStuffProjects.jsx:99",
     "src/community/components/ProjectBranches.jsx:115",
     "src/community/pages/ClassroomStudent.jsx:121",
-    "src/community/pages/MyStuff.jsx:1304",
+    "src/community/pages/MyStuff.jsx:1310",
     "src/community/pages/manage/ManageHeader.jsx:47",
     "src/community/pages/project/HistoryList.jsx:139",
     "src/community/pages/project/ProjectStage.jsx:40"
@@ -2416,7 +2446,7 @@
   ],
   "Manage {value1}": [
     "src/community/components/MyStuffProjects.jsx:215",
-    "src/community/pages/ManageSpace.jsx:612"
+    "src/community/pages/ManageSpace.jsx:617"
   ],
   "Open {value1} in the editor": [
     "src/community/components/MyStuffProjects.jsx:221"
@@ -2435,13 +2465,13 @@
     "src/community/components/classroom/StudentHome.jsx:228",
     "src/community/pages/ClassroomStudent.jsx:132",
     "src/community/pages/Org.jsx:263",
-    "src/community/pages/Space.jsx:317",
-    "src/community/pages/Studio.jsx:144"
+    "src/community/pages/Space.jsx:318",
+    "src/community/pages/Studio.jsx:166"
   ],
   "Upload .sb3": [
     "src/community/components/MyStuffProjects.jsx:328",
-    "src/community/pages/MyStuff.jsx:1662",
-    "src/community/pages/MyStuff.jsx:1665"
+    "src/community/pages/MyStuff.jsx:1669",
+    "src/community/pages/MyStuff.jsx:1672"
   ],
   "You have not created any projects yet.": [
     "src/community/components/MyStuffProjects.jsx:332"
@@ -2694,7 +2724,7 @@
     "src/community/components/classroom/ClassSettings.jsx:266",
     "src/community/pages/ClassroomSchool.jsx:96",
     "src/community/pages/Commit.jsx:542",
-    "src/community/pages/ManageSpace.jsx:728",
+    "src/community/pages/ManageSpace.jsx:733",
     "src/community/pages/manage/TeamTab.jsx:69"
   ],
   "Create a theme": [
@@ -2783,7 +2813,7 @@
   ],
   "Delete forever": [
     "src/community/components/MyStuffTrash.jsx:48",
-    "src/community/pages/MyStuff.jsx:1725"
+    "src/community/pages/MyStuff.jsx:1732"
   ],
   "No deleted projects": [
     "src/community/components/MyStuffTrash.jsx:56"
@@ -2805,7 +2835,8 @@
     "src/community/components/NavBar.jsx:32"
   ],
   "Challenge": [
-    "src/community/components/NavBar.jsx:33"
+    "src/community/components/NavBar.jsx:33",
+    "src/community/pages/StudioEvents.jsx:152"
   ],
   "Collection": [
     "src/community/components/NavBar.jsx:34"
@@ -2835,8 +2866,8 @@
   "Searching…": [
     "src/community/components/NavBar.jsx:210",
     "src/community/components/SpaceProjectPicker.jsx:205",
-    "src/community/pages/ManageSpace.jsx:747",
-    "src/community/pages/ManageSpace.jsx:768",
+    "src/community/pages/ManageSpace.jsx:752",
+    "src/community/pages/ManageSpace.jsx:773",
     "src/community/pages/Search.jsx:211",
     "src/community/pages/Search.jsx:303"
   ],
@@ -2880,7 +2911,7 @@
     "src/community/components/NavBar.jsx:664",
     "src/community/components/NavBar.jsx:771",
     "src/community/components/NavBar.jsx:777",
-    "src/community/pages/Notifications.jsx:754",
+    "src/community/pages/Notifications.jsx:755",
     "src/community/pages/Settings.jsx:105",
     "src/community/pages/Settings.jsx:663",
     "src/community/site-pages.js:35"
@@ -2907,7 +2938,8 @@
   ],
   "Home": [
     "src/community/components/NavBar.jsx:742",
-    "src/community/components/NavBar.jsx:744"
+    "src/community/components/NavBar.jsx:744",
+    "src/community/pages/Studio.jsx:80"
   ],
   "Browse": [
     "src/community/components/NavBar.jsx:756",
@@ -2998,7 +3030,7 @@
   ],
   "Published {value1}": [
     "src/community/components/NewsItem.jsx:204",
-    "src/community/pages/ManageSpace.jsx:755"
+    "src/community/pages/ManageSpace.jsx:760"
   ],
   "Updated {value1}": [
     "src/community/components/NewsItem.jsx:206",
@@ -3062,7 +3094,7 @@
   ],
   "General": [
     "src/community/components/NewsParts.jsx:21",
-    "src/community/pages/ManageSpace.jsx:37",
+    "src/community/pages/ManageSpace.jsx:38",
     "src/community/pages/News.jsx:249"
   ],
   "the space": [
@@ -3150,7 +3182,8 @@
     "src/community/components/PostComposer.jsx:188"
   ],
   "Could not upload this attachment.": [
-    "src/community/components/PostComposer.jsx:204"
+    "src/community/components/PostComposer.jsx:204",
+    "src/community/post-upload.js:36"
   ],
   "Scheduled for {value1}": [
     "src/community/components/PostComposer.jsx:261"
@@ -3224,8 +3257,9 @@
   ],
   "Schedule": [
     "src/community/components/PostComposer.jsx:471",
-    "src/community/pages/ManageSpace.jsx:45",
-    "src/community/pages/ManageSpace.jsx:683"
+    "src/community/pages/ManageSpace.jsx:46",
+    "src/community/pages/ManageSpace.jsx:688",
+    "src/community/pages/StudioEvents.jsx:118"
   ],
   "Add to thread": [
     "src/community/components/PostComposer.jsx:478"
@@ -3318,7 +3352,8 @@
   ],
   "Close": [
     "src/community/components/PostToClawModal.jsx:38",
-    "src/community/components/ui/Modal.jsx:101"
+    "src/community/components/ui/Modal.jsx:101",
+    "src/community/pages/StudioEvents.jsx:139"
   ],
   "Your post about {value1} is on claw.": [
     "src/community/components/PostToClawModal.jsx:51"
@@ -3690,7 +3725,7 @@
   ],
   "Open {value1}": [
     "src/community/components/ProjectCard.jsx:23",
-    "src/community/pages/Challenge.jsx:430",
+    "src/community/pages/Challenge.jsx:433",
     "src/community/pages/Profile.jsx:731",
     "src/community/pages/manage/DetailsTab.jsx:61"
   ],
@@ -3794,7 +3829,7 @@
   ],
   "Source": [
     "src/community/components/ProjectFiles.jsx:327",
-    "src/community/pages/Extension.jsx:244"
+    "src/community/pages/Extension.jsx:249"
   ],
   "Loading file…": [
     "src/community/components/ProjectFiles.jsx:333"
@@ -3859,7 +3894,7 @@
   ],
   "Details": [
     "src/community/components/ProjectInfoPanel.jsx:127",
-    "src/community/pages/ManageSpace.jsx:44",
+    "src/community/pages/ManageSpace.jsx:45",
     "src/community/pages/ProjectCode.jsx:106",
     "src/community/pages/manage/manage-navigation.js:5"
   ],
@@ -3930,9 +3965,9 @@
     "src/community/components/ProjectInfoPanel.jsx:215",
     "src/community/components/classroom/ClassSettings.jsx:254",
     "src/community/pages/ClassroomSchool.jsx:272",
-    "src/community/pages/ManageSpace.jsx:780",
+    "src/community/pages/ManageSpace.jsx:785",
     "src/community/pages/Spaces.jsx:309",
-    "src/community/pages/Studio.jsx:159"
+    "src/community/pages/Studio.jsx:75"
   ],
   "Contributor": [
     "src/community/components/ProjectInfoPanel.jsx:219",
@@ -4481,12 +4516,16 @@
   "{value1} joined": [
     "src/community/components/SpaceCard.jsx:37"
   ],
-  "{count, plural, one {# follower} other {# followers}}": [
+  "{count, plural, one {# member} other {# members}}": [
     "src/community/components/SpaceCard.jsx:41",
+    "src/community/pages/Org.jsx:273"
+  ],
+  "{count, plural, one {# follower} other {# followers}}": [
+    "src/community/components/SpaceCard.jsx:44",
     "src/community/pages/Search.jsx:180"
   ],
   "Ends {value1}": [
-    "src/community/components/SpaceCard.jsx:57"
+    "src/community/components/SpaceCard.jsx:60"
   ],
   "Could not search projects.": [
     "src/community/components/SpaceProjectPicker.jsx:134"
@@ -4820,7 +4859,7 @@
   ],
   "Save changes": [
     "src/community/components/classroom/AssignmentModal.jsx:131",
-    "src/community/pages/ManageSpace.jsx:677",
+    "src/community/pages/ManageSpace.jsx:682",
     "src/community/pages/News.jsx:316",
     "src/community/pages/Theme.jsx:238",
     "src/community/pages/manage/SaveBar.jsx:38"
@@ -4867,7 +4906,10 @@
   ],
   "Members": [
     "src/community/components/classroom/ClassGroups.jsx:60",
-    "src/community/pages/Org.jsx:204"
+    "src/community/pages/Org.jsx:204",
+    "src/community/pages/Studio.jsx:84",
+    "src/community/pages/Studio.jsx:135",
+    "src/community/pages/Studio.jsx:174"
   ],
   "{value1, plural, =0 {Nobody picked yet.} one {# student picked.} other {# students picked.}}": [
     "src/community/components/classroom/ClassGroups.jsx:62"
@@ -5010,7 +5052,7 @@
     "src/community/pages/ClassroomSchool.jsx:110",
     "src/community/pages/Commit.jsx:554",
     "src/community/pages/Commit.jsx:555",
-    "src/community/pages/ManageSpace.jsx:658",
+    "src/community/pages/ManageSpace.jsx:663",
     "src/community/pages/Support.jsx:156",
     "src/community/pages/manage/OwnershipTab.jsx:135",
     "src/community/pages/manage/TeamTab.jsx:37"
@@ -5031,7 +5073,7 @@
   "Transfer": [
     "src/community/components/classroom/ClassSettings.jsx:293",
     "src/community/components/classroom/ClassSettings.jsx:370",
-    "src/community/pages/ManageSpace.jsx:658",
+    "src/community/pages/ManageSpace.jsx:663",
     "src/community/pages/manage/OwnershipTab.jsx:144"
   ],
   "Keep me as a co-teacher": [
@@ -5340,7 +5382,7 @@
   ],
   "Cancelling…": [
     "src/community/components/classroom/ReleaseSection.jsx:77",
-    "src/community/pages/ManageSpace.jsx:783"
+    "src/community/pages/ManageSpace.jsx:788"
   ],
   "Cancel link": [
     "src/community/components/classroom/ReleaseSection.jsx:79"
@@ -5452,7 +5494,7 @@
   "My projects": [
     "src/community/components/classroom/StudentHome.jsx:207",
     "src/community/pages/MyStuff.jsx:260",
-    "src/community/pages/MyStuff.jsx:1608"
+    "src/community/pages/MyStuff.jsx:1615"
   ],
   "Edited {value1}.": [
     "src/community/components/classroom/StudentHome.jsx:216",
@@ -5502,13 +5544,13 @@
   "{count, plural, one {# vote} other {# votes}}": [
     "src/community/components/extensions/ExtensionCard.jsx:38",
     "src/community/components/extensions/MyExtensions.jsx:101",
-    "src/community/pages/Extension.jsx:122"
+    "src/community/pages/Extension.jsx:127"
   ],
   "{count, plural, one {Used by # project} other {Used by # projects}}": [
     "src/community/components/extensions/ExtensionCard.jsx:44",
     "src/community/components/extensions/ExtensionVersions.jsx:97",
     "src/community/components/extensions/MyExtensions.jsx:103",
-    "src/community/pages/Extension.jsx:126"
+    "src/community/pages/Extension.jsx:131"
   ],
   "Edit {name}": [
     "src/community/components/extensions/ExtensionDetailsModal.jsx:56"
@@ -5516,8 +5558,8 @@
   "Description": [
     "src/community/components/extensions/ExtensionDetailsModal.jsx:74",
     "src/community/components/extensions/ExtensionForm.jsx:170",
-    "src/community/pages/ManageSpace.jsx:648",
-    "src/community/pages/ManageSpace.jsx:728",
+    "src/community/pages/ManageSpace.jsx:653",
+    "src/community/pages/ManageSpace.jsx:733",
     "src/community/pages/Roadmap.jsx:516",
     "src/community/pages/Theme.jsx:244",
     "src/community/pages/Themes.jsx:222",
@@ -5634,7 +5676,7 @@
   ],
   "Loading extension…": [
     "src/community/components/extensions/ExtensionReviews.jsx:102",
-    "src/community/pages/Extension.jsx:79",
+    "src/community/pages/Extension.jsx:84",
     "src/community/pages/Extensions.jsx:140"
   ],
   "Only the owner can manage this extension.": [
@@ -5682,7 +5724,7 @@
   "New version": [
     "src/community/components/extensions/ExtensionReviews.jsx:149",
     "src/community/components/extensions/MyExtensions.jsx:120",
-    "src/community/pages/Extension.jsx:174"
+    "src/community/pages/Extension.jsx:179"
   ],
   "Review history": [
     "src/community/components/extensions/ExtensionReviews.jsx:166"
@@ -5775,7 +5817,7 @@
   ],
   "Hidden from the store. Projects that use it keep working.": [
     "src/community/components/extensions/MyExtensions.jsx:54",
-    "src/community/pages/Extension.jsx:204"
+    "src/community/pages/Extension.jsx:209"
   ],
   "Version {version} is published.": [
     "src/community/components/extensions/MyExtensions.jsx:55"
@@ -5797,7 +5839,7 @@
   ],
   "Reviews": [
     "src/community/components/extensions/MyExtensions.jsx:111",
-    "src/community/pages/Extension.jsx:169",
+    "src/community/pages/Extension.jsx:174",
     "src/community/pages/Extensions.jsx:135",
     "src/community/pages/project/ProjectActivity.jsx:38"
   ],
@@ -6281,212 +6323,215 @@
   "{actor} added a project to {space}": [
     "src/community/notification-text.jsx:323"
   ],
-  "{actor} commented on {space}": [
+  "{actor} scheduled {space} in {studio}": [
     "src/community/notification-text.jsx:324"
   ],
-  "{actor} invited you to curate {space}": [
+  "{actor} commented on {space}": [
     "src/community/notification-text.jsx:325"
   ],
-  "{actor} accepted your invitation to curate {space}": [
+  "{actor} invited you to curate {space}": [
     "src/community/notification-text.jsx:326"
   ],
-  "{actor} declined your invitation to curate {space}": [
+  "{actor} accepted your invitation to curate {space}": [
     "src/community/notification-text.jsx:327"
   ],
-  "{actor} removed you as a curator of {space}": [
+  "{actor} declined your invitation to curate {space}": [
     "src/community/notification-text.jsx:328"
   ],
-  "{actor} invited you to judge {space}": [
+  "{actor} removed you as a curator of {space}": [
     "src/community/notification-text.jsx:329"
   ],
-  "{actor} accepted your invitation to judge {space}": [
+  "{actor} invited you to judge {space}": [
     "src/community/notification-text.jsx:330"
   ],
-  "{actor} joined {space}": [
+  "{actor} accepted your invitation to judge {space}": [
     "src/community/notification-text.jsx:331"
   ],
-  "{actor} sent feedback for {project}": [
-    "src/community/notification-text.jsx:333"
+  "{actor} joined {space}": [
+    "src/community/notification-text.jsx:332"
   ],
-  "{actor} sent feedback for your project": [
+  "{actor} sent feedback for {project}": [
     "src/community/notification-text.jsx:334"
   ],
+  "{actor} sent feedback for your project": [
+    "src/community/notification-text.jsx:335"
+  ],
   "{actor} rated your project {rating} out of 5": [
-    "src/community/notification-text.jsx:337"
+    "src/community/notification-text.jsx:338"
   ],
   "{actor} commented on {suggestion}": [
-    "src/community/notification-text.jsx:339"
-  ],
-  "{actor} commented on your suggestion": [
     "src/community/notification-text.jsx:340"
   ],
-  "{extension} {version} is published": [
-    "src/community/notification-text.jsx:342"
+  "{actor} commented on your suggestion": [
+    "src/community/notification-text.jsx:341"
   ],
-  "{extension} {version} was not published. {reason}": [
+  "{extension} {version} is published": [
     "src/community/notification-text.jsx:343"
   ],
+  "{extension} {version} was not published. {reason}": [
+    "src/community/notification-text.jsx:344"
+  ],
   "{className} will be deleted on {date} because no teacher has opened it for 11 months. Open the class to keep it.": [
-    "src/community/notification-text.jsx:348"
+    "src/community/notification-text.jsx:349"
   ],
   "{student} turned in {assignment}": [
-    "src/community/notification-text.jsx:352"
+    "src/community/notification-text.jsx:353"
   ],
   "{student} turned in an assignment": [
-    "src/community/notification-text.jsx:356"
-  ],
-  "{student} moved to their own account from {className}": [
     "src/community/notification-text.jsx:357"
   ],
+  "{student} moved to their own account from {className}": [
+    "src/community/notification-text.jsx:358"
+  ],
   "You were added as a co-teacher of {className}": [
-    "src/community/notification-text.jsx:361"
+    "src/community/notification-text.jsx:362"
   ],
   "You are now the owner of {className}": [
-    "src/community/notification-text.jsx:364"
+    "src/community/notification-text.jsx:365"
   ],
   "Your teacher returned {assignment}": [
-    "src/community/notification-text.jsx:368"
-  ],
-  "Your teacher returned your work": [
     "src/community/notification-text.jsx:369"
   ],
-  "{actor} {message}": [
-    "src/community/notification-text.jsx:373"
+  "Your teacher returned your work": [
+    "src/community/notification-text.jsx:370"
   ],
-  "{actor} sent you a notification": [
+  "{actor} {message}": [
     "src/community/notification-text.jsx:374"
   ],
+  "{actor} sent you a notification": [
+    "src/community/notification-text.jsx:375"
+  ],
   "{actor} {actions} your posts and projects": [
-    "src/community/notification-text.jsx:404"
+    "src/community/notification-text.jsx:405"
   ],
   "{actor} {actions} {project}": [
-    "src/community/notification-text.jsx:406"
+    "src/community/notification-text.jsx:407"
   ],
   "{actor} {actions} your project": [
-    "src/community/notification-text.jsx:408"
-  ],
-  "{actor} {actions} your projects": [
     "src/community/notification-text.jsx:409"
   ],
-  "{actor} {actions} your post": [
-    "src/community/notification-text.jsx:412"
+  "{actor} {actions} your projects": [
+    "src/community/notification-text.jsx:410"
   ],
-  "{actor} {actions} your posts": [
+  "{actor} {actions} your post": [
     "src/community/notification-text.jsx:413"
   ],
+  "{actor} {actions} your posts": [
+    "src/community/notification-text.jsx:414"
+  ],
   "{actor} liked {count} of your posts": [
-    "src/community/notification-text.jsx:425"
+    "src/community/notification-text.jsx:426"
   ],
   "{actor} and {other} liked your posts": [
-    "src/community/notification-text.jsx:428"
-  ],
-  "{actor} and {count, plural, one {# other} other {# others}} liked your posts": [
     "src/community/notification-text.jsx:429"
   ],
-  "{actor} and {other} liked your post": [
-    "src/community/notification-text.jsx:433"
+  "{actor} and {count, plural, one {# other} other {# others}} liked your posts": [
+    "src/community/notification-text.jsx:430"
   ],
-  "{actor} and {count, plural, one {# other} other {# others}} liked your post": [
+  "{actor} and {other} liked your post": [
     "src/community/notification-text.jsx:434"
   ],
+  "{actor} and {count, plural, one {# other} other {# others}} liked your post": [
+    "src/community/notification-text.jsx:435"
+  ],
   "{actor} reposted {count} of your posts": [
-    "src/community/notification-text.jsx:436"
+    "src/community/notification-text.jsx:437"
   ],
   "{actor} and {other} reposted your posts": [
-    "src/community/notification-text.jsx:439"
-  ],
-  "{actor} and {count, plural, one {# other} other {# others}} reposted your posts": [
     "src/community/notification-text.jsx:440"
   ],
-  "{actor} and {other} reposted your post": [
-    "src/community/notification-text.jsx:444"
+  "{actor} and {count, plural, one {# other} other {# others}} reposted your posts": [
+    "src/community/notification-text.jsx:441"
   ],
-  "{actor} and {count, plural, one {# other} other {# others}} reposted your post": [
+  "{actor} and {other} reposted your post": [
     "src/community/notification-text.jsx:445"
   ],
+  "{actor} and {count, plural, one {# other} other {# others}} reposted your post": [
+    "src/community/notification-text.jsx:446"
+  ],
   "{actor} pounced {count} of your posts": [
-    "src/community/notification-text.jsx:447"
+    "src/community/notification-text.jsx:448"
   ],
   "{actor} and {other} pounced your posts": [
-    "src/community/notification-text.jsx:450"
-  ],
-  "{actor} and {count, plural, one {# other} other {# others}} pounced your posts": [
     "src/community/notification-text.jsx:451"
   ],
-  "{actor} and {other} pounced your post": [
-    "src/community/notification-text.jsx:455"
+  "{actor} and {count, plural, one {# other} other {# others}} pounced your posts": [
+    "src/community/notification-text.jsx:452"
   ],
-  "{actor} and {count, plural, one {# other} other {# others}} pounced your post": [
+  "{actor} and {other} pounced your post": [
     "src/community/notification-text.jsx:456"
   ],
-  "{actor} and {other} followed you": [
-    "src/community/notification-text.jsx:458"
+  "{actor} and {count, plural, one {# other} other {# others}} pounced your post": [
+    "src/community/notification-text.jsx:457"
   ],
-  "{actor} and {count, plural, one {# other} other {# others}} followed you": [
+  "{actor} and {other} followed you": [
     "src/community/notification-text.jsx:459"
   ],
-  "{actor} and {other} joined {space}": [
-    "src/community/notification-text.jsx:461"
+  "{actor} and {count, plural, one {# other} other {# others}} followed you": [
+    "src/community/notification-text.jsx:460"
   ],
-  "{actor} and {count, plural, one {# other} other {# others}} joined {space}": [
+  "{actor} and {other} joined {space}": [
     "src/community/notification-text.jsx:462"
   ],
+  "{actor} and {count, plural, one {# other} other {# others}} joined {space}": [
+    "src/community/notification-text.jsx:463"
+  ],
   "{actor} loved {count} of your projects": [
-    "src/community/notification-text.jsx:464"
+    "src/community/notification-text.jsx:465"
   ],
   "{actor} and {other} loved your projects": [
-    "src/community/notification-text.jsx:467"
-  ],
-  "{actor} and {count, plural, one {# other} other {# others}} loved your projects": [
     "src/community/notification-text.jsx:468"
   ],
-  "{actor} and {other} loved {project}": [
-    "src/community/notification-text.jsx:473"
+  "{actor} and {count, plural, one {# other} other {# others}} loved your projects": [
+    "src/community/notification-text.jsx:469"
   ],
-  "{actor} and {count, plural, one {# other} other {# others}} loved {project}": [
+  "{actor} and {other} loved {project}": [
     "src/community/notification-text.jsx:474"
   ],
-  "{actor} and {other} loved your project": [
-    "src/community/notification-text.jsx:478"
+  "{actor} and {count, plural, one {# other} other {# others}} loved {project}": [
+    "src/community/notification-text.jsx:475"
   ],
-  "{actor} and {count, plural, one {# other} other {# others}} loved your project": [
+  "{actor} and {other} loved your project": [
     "src/community/notification-text.jsx:479"
   ],
+  "{actor} and {count, plural, one {# other} other {# others}} loved your project": [
+    "src/community/notification-text.jsx:480"
+  ],
   "{count} of your posts passed new view counts": [
-    "src/community/notification-text.jsx:485"
+    "src/community/notification-text.jsx:486"
   ],
   "Liked your post": [
-    "src/community/notification-text.jsx:490"
-  ],
-  "Pounced your post": [
     "src/community/notification-text.jsx:491"
   ],
-  "Reposted your post": [
+  "Pounced your post": [
     "src/community/notification-text.jsx:492"
   ],
-  "Replied to your post": [
+  "Reposted your post": [
     "src/community/notification-text.jsx:493"
   ],
-  "Loved {project}": [
+  "Replied to your post": [
     "src/community/notification-text.jsx:494"
+  ],
+  "Loved {project}": [
+    "src/community/notification-text.jsx:495"
   ],
   "Loved your project": [
-    "src/community/notification-text.jsx:494"
+    "src/community/notification-text.jsx:495"
   ],
   "Commented on {project}": [
-    "src/community/notification-text.jsx:495"
+    "src/community/notification-text.jsx:496"
   ],
   "Commented on your project": [
-    "src/community/notification-text.jsx:495"
+    "src/community/notification-text.jsx:496"
   ],
   "Remixed {project}": [
-    "src/community/notification-text.jsx:496"
+    "src/community/notification-text.jsx:497"
   ],
   "Remixed your project": [
-    "src/community/notification-text.jsx:496"
+    "src/community/notification-text.jsx:497"
   ],
   "Passed {count, plural, one {# view} other {# views}}": [
-    "src/community/notification-text.jsx:497"
+    "src/community/notification-text.jsx:498"
   ],
   "Could not load this profile.": [
     "src/community/pages/Account.jsx:44",
@@ -6494,7 +6539,7 @@
   ],
   "Overview": [
     "src/community/pages/Admin.jsx:32",
-    "src/community/pages/Challenge.jsx:690",
+    "src/community/pages/Challenge.jsx:694",
     "src/community/pages/MyStuff.jsx:259",
     "src/community/pages/admin/UserDetailCard.jsx:344",
     "src/community/pages/manage/manage-navigation.js:4"
@@ -6541,6 +6586,7 @@
   ],
   "Message": [
     "src/community/pages/Admin.jsx:99",
+    "src/community/pages/StudioDiscussions.jsx:59",
     "src/community/pages/Support.jsx:158",
     "src/community/pages/admin/UserDetailCard.jsx:681"
   ],
@@ -6745,9 +6791,9 @@
   ],
   "Updating…": [
     "src/community/pages/Bounty.jsx:151",
-    "src/community/pages/Challenge.jsx:732",
+    "src/community/pages/Challenge.jsx:736",
     "src/community/pages/Collection.jsx:76",
-    "src/community/pages/Studio.jsx:120",
+    "src/community/pages/Studio.jsx:130",
     "src/community/pages/Theme.jsx:206"
   ],
   "Stop working on this": [
@@ -6785,361 +6831,374 @@
     "src/community/pages/Bounty.jsx:175"
   ],
   "Starts soon": [
-    "src/community/pages/Challenge.jsx:31"
+    "src/community/pages/Challenge.jsx:32"
   ],
   "Submissions open": [
-    "src/community/pages/Challenge.jsx:32",
-    "src/community/pages/Challenge.jsx:483",
-    "src/community/pages/ManageSpace.jsx:686",
+    "src/community/pages/Challenge.jsx:33",
+    "src/community/pages/Challenge.jsx:486",
+    "src/community/pages/ManageSpace.jsx:691",
     "src/community/pages/Spaces.jsx:320"
   ],
   "Judging": [
-    "src/community/pages/Challenge.jsx:33",
-    "src/community/pages/ManageSpace.jsx:46"
+    "src/community/pages/Challenge.jsx:34",
+    "src/community/pages/ManageSpace.jsx:47"
   ],
   "Results pending": [
-    "src/community/pages/Challenge.jsx:34"
-  ],
-  "Finished": [
     "src/community/pages/Challenge.jsx:35"
   ],
+  "Finished": [
+    "src/community/pages/Challenge.jsx:36",
+    "src/community/pages/Challenge.jsx:37"
+  ],
   "Voting open": [
-    "src/community/pages/Challenge.jsx:40"
+    "src/community/pages/Challenge.jsx:42"
   ],
   "Not set": [
-    "src/community/pages/Challenge.jsx:51"
+    "src/community/pages/Challenge.jsx:53"
   ],
   "You rated this {value1} out of 5": [
-    "src/community/pages/Challenge.jsx:159"
+    "src/community/pages/Challenge.jsx:162"
   ],
   "Not rated yet": [
-    "src/community/pages/Challenge.jsx:159"
+    "src/community/pages/Challenge.jsx:162"
   ],
   "Rated {value1} out of 5 from {value2} ratings": [
-    "src/community/pages/Challenge.jsx:160"
+    "src/community/pages/Challenge.jsx:163"
   ],
   "No ratings yet": [
-    "src/community/pages/Challenge.jsx:161"
+    "src/community/pages/Challenge.jsx:164"
   ],
   "Your rating": [
-    "src/community/pages/Challenge.jsx:172",
-    "src/community/pages/Challenge.jsx:194"
+    "src/community/pages/Challenge.jsx:175",
+    "src/community/pages/Challenge.jsx:197"
   ],
   "Rate {value1} out of 5": [
-    "src/community/pages/Challenge.jsx:181"
+    "src/community/pages/Challenge.jsx:184"
   ],
   "Rate it": [
-    "src/community/pages/Challenge.jsx:194"
+    "src/community/pages/Challenge.jsx:197"
   ],
   "({value1})": [
-    "src/community/pages/Challenge.jsx:198"
+    "src/community/pages/Challenge.jsx:201"
   ],
   "No ratings": [
-    "src/community/pages/Challenge.jsx:200",
-    "src/community/pages/Challenge.jsx:539"
+    "src/community/pages/Challenge.jsx:203",
+    "src/community/pages/Challenge.jsx:542"
   ],
   "Challenge winner": [
-    "src/community/pages/Challenge.jsx:209"
+    "src/community/pages/Challenge.jsx:212"
   ],
   "Winning entry by {user}": [
-    "src/community/pages/Challenge.jsx:219"
+    "src/community/pages/Challenge.jsx:222"
   ],
   "{value1} average from {value2} ratings": [
-    "src/community/pages/Challenge.jsx:226"
+    "src/community/pages/Challenge.jsx:229"
   ],
   "Scored {value1} out of 10 by the judges": [
-    "src/community/pages/Challenge.jsx:228"
-  ],
-  "Play the winner": [
-    "src/community/pages/Challenge.jsx:230"
-  ],
-  "Replay the celebration": [
     "src/community/pages/Challenge.jsx:231"
   ],
+  "Play the winner": [
+    "src/community/pages/Challenge.jsx:233"
+  ],
+  "Replay the celebration": [
+    "src/community/pages/Challenge.jsx:234"
+  ],
   "Could not save your rating.": [
-    "src/community/pages/Challenge.jsx:271"
+    "src/community/pages/Challenge.jsx:274"
   ],
   "Judge score": [
-    "src/community/pages/Challenge.jsx:284"
+    "src/community/pages/Challenge.jsx:287"
   ],
   "/ 10": [
-    "src/community/pages/Challenge.jsx:284",
-    "src/community/pages/Challenge.jsx:538"
+    "src/community/pages/Challenge.jsx:287",
+    "src/community/pages/Challenge.jsx:541"
   ],
   "Your entry": [
-    "src/community/pages/Challenge.jsx:293"
+    "src/community/pages/Challenge.jsx:296"
   ],
   "You cannot rate your own entry.": [
-    "src/community/pages/Challenge.jsx:294"
+    "src/community/pages/Challenge.jsx:297"
   ],
   "Give every criterion a score from 1 to 10.": [
-    "src/community/pages/Challenge.jsx:362"
+    "src/community/pages/Challenge.jsx:365"
   ],
   "Saved {value1}.": [
-    "src/community/pages/Challenge.jsx:388"
+    "src/community/pages/Challenge.jsx:391"
   ],
   "Score saved.": [
-    "src/community/pages/Challenge.jsx:388"
+    "src/community/pages/Challenge.jsx:391"
   ],
   "Could not save this score.": [
-    "src/community/pages/Challenge.jsx:390"
+    "src/community/pages/Challenge.jsx:393"
   ],
   "Every entry has your score. You can still change them until judging ends.": [
-    "src/community/pages/Challenge.jsx:400"
+    "src/community/pages/Challenge.jsx:403"
   ],
   "{value1} of {value2} entries scored": [
-    "src/community/pages/Challenge.jsx:400",
-    "src/community/pages/ManageSpace.jsx:755"
+    "src/community/pages/Challenge.jsx:403",
+    "src/community/pages/ManageSpace.jsx:760"
   ],
   "Entries to judge": [
-    "src/community/pages/Challenge.jsx:404"
+    "src/community/pages/Challenge.jsx:407"
   ],
   "Unsaved": [
-    "src/community/pages/Challenge.jsx:414"
+    "src/community/pages/Challenge.jsx:417"
   ],
   "To do": [
-    "src/community/pages/Challenge.jsx:414"
+    "src/community/pages/Challenge.jsx:417"
   ],
   "Play in new tab": [
-    "src/community/pages/Challenge.jsx:436"
+    "src/community/pages/Challenge.jsx:439"
   ],
   "×{value1} weight": [
-    "src/community/pages/Challenge.jsx:444"
+    "src/community/pages/Challenge.jsx:447"
   ],
   "No judging criteria are configured.": [
-    "src/community/pages/Challenge.jsx:455",
-    "src/community/pages/Challenge.jsx:792"
+    "src/community/pages/Challenge.jsx:458",
+    "src/community/pages/Challenge.jsx:796"
   ],
   "Private feedback for the host": [
-    "src/community/pages/Challenge.jsx:457"
+    "src/community/pages/Challenge.jsx:460"
   ],
   "Optional notes on this entry": [
-    "src/community/pages/Challenge.jsx:458"
+    "src/community/pages/Challenge.jsx:461"
   ],
   "/ 10 overall": [
-    "src/community/pages/Challenge.jsx:462"
+    "src/community/pages/Challenge.jsx:465"
   ],
   "Score every criterion to save.": [
-    "src/community/pages/Challenge.jsx:462"
+    "src/community/pages/Challenge.jsx:465"
   ],
   "Save and next": [
-    "src/community/pages/Challenge.jsx:466"
+    "src/community/pages/Challenge.jsx:469"
   ],
   "Save score": [
-    "src/community/pages/Challenge.jsx:466"
+    "src/community/pages/Challenge.jsx:469"
   ],
   "Starts in {value1}": [
-    "src/community/pages/Challenge.jsx:487"
+    "src/community/pages/Challenge.jsx:490"
   ],
   "Submissions close": [
-    "src/community/pages/Challenge.jsx:493",
-    "src/community/pages/ManageSpace.jsx:687",
+    "src/community/pages/Challenge.jsx:496",
+    "src/community/pages/ManageSpace.jsx:692",
     "src/community/pages/Spaces.jsx:321"
   ],
   "{value1} left to enter": [
-    "src/community/pages/Challenge.jsx:497"
+    "src/community/pages/Challenge.jsx:500"
   ],
   "Voting ends": [
-    "src/community/pages/Challenge.jsx:503",
-    "src/community/pages/ManageSpace.jsx:688"
+    "src/community/pages/Challenge.jsx:506",
+    "src/community/pages/ManageSpace.jsx:693"
   ],
   "Judging ends": [
-    "src/community/pages/Challenge.jsx:503",
-    "src/community/pages/ManageSpace.jsx:688"
+    "src/community/pages/Challenge.jsx:506",
+    "src/community/pages/ManageSpace.jsx:693"
   ],
   "{value1} of voting left": [
-    "src/community/pages/Challenge.jsx:507"
+    "src/community/pages/Challenge.jsx:510"
   ],
   "{value1} of judging left": [
-    "src/community/pages/Challenge.jsx:507"
+    "src/community/pages/Challenge.jsx:510"
   ],
   "Winner announced": [
-    "src/community/pages/Challenge.jsx:513"
+    "src/community/pages/Challenge.jsx:516"
   ],
   "Challenge schedule": [
-    "src/community/pages/Challenge.jsx:521"
+    "src/community/pages/Challenge.jsx:524"
   ],
   "/ 5 from {value1} ratings": [
-    "src/community/pages/Challenge.jsx:540"
+    "src/community/pages/Challenge.jsx:543"
   ],
   "Top three": [
-    "src/community/pages/Challenge.jsx:550"
+    "src/community/pages/Challenge.jsx:553"
   ],
   "Other entries": [
-    "src/community/pages/Challenge.jsx:567"
+    "src/community/pages/Challenge.jsx:570"
   ],
   "All entries": [
-    "src/community/pages/Challenge.jsx:567"
+    "src/community/pages/Challenge.jsx:570"
   ],
   "Winner": [
-    "src/community/pages/Challenge.jsx:602"
+    "src/community/pages/Challenge.jsx:606"
   ],
   "Could not respond to the invitation.": [
-    "src/community/pages/Challenge.jsx:650",
-    "src/community/pages/Space.jsx:189",
-    "src/community/pages/Studio.jsx:76"
+    "src/community/pages/Challenge.jsx:654",
+    "src/community/pages/Space.jsx:190"
   ],
   "Remove your submission before leaving the challenge.": [
-    "src/community/pages/Challenge.jsx:664"
+    "src/community/pages/Challenge.jsx:668"
   ],
   "Could not update your participation.": [
-    "src/community/pages/Challenge.jsx:681"
+    "src/community/pages/Challenge.jsx:685"
   ],
   "Submissions": [
-    "src/community/pages/Challenge.jsx:691",
-    "src/community/pages/Challenge.jsx:764",
-    "src/community/pages/Challenge.jsx:815",
-    "src/community/pages/ManageSpace.jsx:47",
-    "src/community/pages/ManageSpace.jsx:791"
+    "src/community/pages/Challenge.jsx:695",
+    "src/community/pages/Challenge.jsx:768",
+    "src/community/pages/Challenge.jsx:819",
+    "src/community/pages/ManageSpace.jsx:48",
+    "src/community/pages/ManageSpace.jsx:796"
   ],
   "Judge entries": [
-    "src/community/pages/Challenge.jsx:692",
-    "src/community/pages/Challenge.jsx:834"
+    "src/community/pages/Challenge.jsx:696",
+    "src/community/pages/Challenge.jsx:838"
   ],
   "{user} invited you to judge this challenge.": [
-    "src/community/pages/Challenge.jsx:707"
+    "src/community/pages/Challenge.jsx:711"
   ],
   "Responding…": [
-    "src/community/pages/Challenge.jsx:710",
-    "src/community/pages/Studio.jsx:106"
+    "src/community/pages/Challenge.jsx:714",
+    "src/community/pages/Studio.jsx:104"
   ],
   "Accept": [
-    "src/community/pages/Challenge.jsx:710",
-    "src/community/pages/Studio.jsx:106"
+    "src/community/pages/Challenge.jsx:714",
+    "src/community/pages/Studio.jsx:104"
   ],
   "Judges score every submission against the published criteria.": [
-    "src/community/pages/Challenge.jsx:715"
+    "src/community/pages/Challenge.jsx:719"
   ],
   "Hosted by {value1}": [
-    "src/community/pages/Challenge.jsx:726"
+    "src/community/pages/Challenge.jsx:730"
+  ],
+  "Leave event": [
+    "src/community/pages/Challenge.jsx:736"
+  ],
+  "Join event": [
+    "src/community/pages/Challenge.jsx:736"
   ],
   "Leave challenge": [
-    "src/community/pages/Challenge.jsx:732"
+    "src/community/pages/Challenge.jsx:736"
   ],
   "Join challenge": [
-    "src/community/pages/Challenge.jsx:732"
+    "src/community/pages/Challenge.jsx:736"
+  ],
+  "Manage event": [
+    "src/community/pages/Challenge.jsx:737"
   ],
   "Manage challenge": [
-    "src/community/pages/Challenge.jsx:733"
+    "src/community/pages/Challenge.jsx:737"
   ],
   "Challenge sections": [
-    "src/community/pages/Challenge.jsx:740"
+    "src/community/pages/Challenge.jsx:744"
   ],
   "Theme": [
-    "src/community/pages/Challenge.jsx:749",
-    "src/community/pages/ManageSpace.jsx:660",
+    "src/community/pages/Challenge.jsx:753",
+    "src/community/pages/ManageSpace.jsx:665",
     "src/community/pages/Settings.jsx:103",
     "src/community/pages/Theme.jsx:102",
     "src/community/pages/Theme.jsx:184"
   ],
+  "About this event": [
+    "src/community/pages/Challenge.jsx:757"
+  ],
   "About this challenge": [
-    "src/community/pages/Challenge.jsx:753"
+    "src/community/pages/Challenge.jsx:757"
   ],
   "The host has not added a description yet.": [
-    "src/community/pages/Challenge.jsx:754"
-  ],
-  "Rules": [
-    "src/community/pages/Challenge.jsx:757",
-    "src/community/pages/ManageSpace.jsx:660"
-  ],
-  "The host has not added rules yet.": [
     "src/community/pages/Challenge.jsx:758"
   ],
+  "Rules": [
+    "src/community/pages/Challenge.jsx:761",
+    "src/community/pages/ManageSpace.jsx:665"
+  ],
+  "The host has not added rules yet.": [
+    "src/community/pages/Challenge.jsx:762"
+  ],
   "Joined": [
-    "src/community/pages/Challenge.jsx:763"
+    "src/community/pages/Challenge.jsx:767"
   ],
   "Winner picked by": [
-    "src/community/pages/Challenge.jsx:765"
+    "src/community/pages/Challenge.jsx:769"
   ],
   "Audience": [
-    "src/community/pages/Challenge.jsx:765"
+    "src/community/pages/Challenge.jsx:769"
   ],
   "Judges": [
-    "src/community/pages/Challenge.jsx:765",
-    "src/community/pages/Challenge.jsx:795",
-    "src/community/pages/ManageSpace.jsx:710",
-    "src/community/pages/ManageSpace.jsx:743",
+    "src/community/pages/Challenge.jsx:769",
+    "src/community/pages/Challenge.jsx:799",
+    "src/community/pages/ManageSpace.jsx:715",
+    "src/community/pages/ManageSpace.jsx:748",
     "src/community/pages/Spaces.jsx:331"
   ],
   "Audience vote": [
-    "src/community/pages/Challenge.jsx:769",
-    "src/community/pages/ManageSpace.jsx:715",
-    "src/community/pages/Spaces.jsx:336"
+    "src/community/pages/Challenge.jsx:773",
+    "src/community/pages/ManageSpace.jsx:720",
+    "src/community/pages/Spaces.jsx:336",
+    "src/community/pages/StudioEvents.jsx:111"
   ],
   "Voting has closed. Signed-in members rated each entry from 1 to 5 stars, and the entry with the highest average rating won.": [
-    "src/community/pages/Challenge.jsx:770"
+    "src/community/pages/Challenge.jsx:774"
   ],
   "Voting has closed. The winner will be announced when the host publishes the results.": [
-    "src/community/pages/Challenge.jsx:771"
-  ],
-  "Once submissions close, anyone signed in can rate each entry from 1 to 5 stars. Ratings stay hidden until voting ends, and the entry with the highest average rating wins.": [
-    "src/community/pages/Challenge.jsx:772"
-  ],
-  "Audience ratings are open during judging. They are shown next to each entry but do not decide the winner.": [
     "src/community/pages/Challenge.jsx:775"
   ],
-  "Judging criteria": [
+  "Once submissions close, anyone signed in can rate each entry from 1 to 5 stars. Ratings stay hidden until voting ends, and the entry with the highest average rating wins.": [
+    "src/community/pages/Challenge.jsx:776"
+  ],
+  "Audience ratings are open during judging. They are shown next to each entry but do not decide the winner.": [
     "src/community/pages/Challenge.jsx:779"
   ],
+  "Judging criteria": [
+    "src/community/pages/Challenge.jsx:783"
+  ],
   "Weight {value1} of 5": [
-    "src/community/pages/Challenge.jsx:786"
+    "src/community/pages/Challenge.jsx:790"
   ],
   "No judges announced yet.": [
-    "src/community/pages/Challenge.jsx:800"
+    "src/community/pages/Challenge.jsx:804"
   ],
   "Community": [
-    "src/community/pages/Challenge.jsx:806",
+    "src/community/pages/Challenge.jsx:810",
     "src/community/pages/Roadmap.jsx:521",
     "src/community/pages/Roadmap.jsx:566",
     "src/community/site-sections.js:53"
   ],
   "Questions, progress updates, and discussion about the challenge.": [
-    "src/community/pages/Challenge.jsx:806"
+    "src/community/pages/Challenge.jsx:810"
   ],
   "Enter a shared or unlisted project before submissions close.": [
-    "src/community/pages/Challenge.jsx:817"
+    "src/community/pages/Challenge.jsx:821"
   ],
   "Click the stars to rate an entry. Ratings stay hidden until voting ends, and you can change yours until then.": [
-    "src/community/pages/Challenge.jsx:818"
+    "src/community/pages/Challenge.jsx:822"
   ],
   "This challenge has finished. Entries are shown in their final ranking.": [
-    "src/community/pages/Challenge.jsx:819"
+    "src/community/pages/Challenge.jsx:823"
   ],
   "Submissions are locked for this challenge.": [
-    "src/community/pages/Challenge.jsx:820"
+    "src/community/pages/Challenge.jsx:824"
   ],
   "No submissions yet": [
-    "src/community/pages/Challenge.jsx:823"
+    "src/community/pages/Challenge.jsx:827"
   ],
   "The first entry will appear here.": [
-    "src/community/pages/Challenge.jsx:823"
+    "src/community/pages/Challenge.jsx:827"
   ],
   "Final results": [
-    "src/community/pages/Challenge.jsx:828"
+    "src/community/pages/Challenge.jsx:832"
   ],
   "Ranked by average audience rating. Ties go to the entry with more ratings.": [
-    "src/community/pages/Challenge.jsx:828"
+    "src/community/pages/Challenge.jsx:832"
   ],
   "Ranked by the judges using the criteria shown on the overview.": [
-    "src/community/pages/Challenge.jsx:828"
+    "src/community/pages/Challenge.jsx:832"
   ],
   "No results": [
-    "src/community/pages/Challenge.jsx:829"
+    "src/community/pages/Challenge.jsx:833"
   ],
   "This challenge did not receive any submissions.": [
-    "src/community/pages/Challenge.jsx:829"
+    "src/community/pages/Challenge.jsx:833"
   ],
   "Play each entry, then score it from 1 to 10 on every criterion. Only the host sees your feedback.": [
-    "src/community/pages/Challenge.jsx:834"
+    "src/community/pages/Challenge.jsx:838"
   ],
   "No entries to judge": [
-    "src/community/pages/Challenge.jsx:835"
+    "src/community/pages/Challenge.jsx:839"
   ],
   "The only entry is your own, and judges cannot score their own entry.": [
-    "src/community/pages/Challenge.jsx:835"
+    "src/community/pages/Challenge.jsx:839"
   ],
   "Submissions will appear here after the deadline.": [
-    "src/community/pages/Challenge.jsx:835"
+    "src/community/pages/Challenge.jsx:839"
   ],
   "Free plan": [
     "src/community/pages/Classroom.jsx:24"
@@ -7844,26 +7903,25 @@
   ],
   "Could not update follow status.": [
     "src/community/pages/Collection.jsx:58",
-    "src/community/pages/Space.jsx:175",
-    "src/community/pages/Studio.jsx:57"
+    "src/community/pages/Space.jsx:176"
   ],
   "All collections": [
     "src/community/pages/Collection.jsx:70"
   ],
   "No description yet.": [
     "src/community/pages/Collection.jsx:73",
-    "src/community/pages/Space.jsx:242",
-    "src/community/pages/Studio.jsx:118"
+    "src/community/pages/Space.jsx:243",
+    "src/community/pages/Studio.jsx:116"
   ],
   "Manage": [
     "src/community/pages/Collection.jsx:77",
     "src/community/pages/Commit.jsx:416",
-    "src/community/pages/Studio.jsx:121",
+    "src/community/pages/Studio.jsx:131",
     "src/community/pages/project/ProjectActions.jsx:230"
   ],
   "Curated by": [
     "src/community/pages/Collection.jsx:81",
-    "src/community/pages/Space.jsx:296"
+    "src/community/pages/Space.jsx:297"
   ],
   "In this collection": [
     "src/community/pages/Collection.jsx:90"
@@ -8002,7 +8060,7 @@
   ],
   "Nothing here yet.": [
     "src/community/pages/Explore.jsx:310",
-    "src/community/pages/Notifications.jsx:728"
+    "src/community/pages/Notifications.jsx:729"
   ],
   "See everything": [
     "src/community/pages/Explore.jsx:313"
@@ -8016,35 +8074,35 @@
     "src/community/pages/Spaces.jsx:401"
   ],
   "{name} was deleted by its author. Projects that use it keep working.": [
-    "src/community/pages/Extension.jsx:89"
+    "src/community/pages/Extension.jsx:94"
   ],
   "All extensions": [
-    "src/community/pages/Extension.jsx:111"
+    "src/community/pages/Extension.jsx:116"
   ],
   "Updated {date}": [
-    "src/community/pages/Extension.jsx:131",
+    "src/community/pages/Extension.jsx:136",
     "src/community/pages/Status.jsx:93"
   ],
   "Voted": [
-    "src/community/pages/Extension.jsx:186"
+    "src/community/pages/Extension.jsx:191"
   ],
   "Vote": [
-    "src/community/pages/Extension.jsx:186"
+    "src/community/pages/Extension.jsx:191"
   ],
   "Use in a new project": [
-    "src/community/pages/Extension.jsx:192"
+    "src/community/pages/Extension.jsx:197"
   ],
   "This extension was removed from MistWarp. Its code is unavailable.": [
-    "src/community/pages/Extension.jsx:200"
+    "src/community/pages/Extension.jsx:205"
   ],
   "What it does": [
-    "src/community/pages/Extension.jsx:221"
+    "src/community/pages/Extension.jsx:226"
   ],
   "Extension ID {id}": [
-    "src/community/pages/Extension.jsx:238"
+    "src/community/pages/Extension.jsx:243"
   ],
   "What it can use": [
-    "src/community/pages/Extension.jsx:251"
+    "src/community/pages/Extension.jsx:256"
   ],
   "Most voted": [
     "src/community/pages/Extensions.jsx:22"
@@ -8107,7 +8165,7 @@
   ],
   "Followers": [
     "src/community/pages/Leaderboard.jsx:22",
-    "src/community/pages/Studio.jsx:125",
+    "src/community/pages/Studio.jsx:137",
     "src/community/pages/admin/UserDetailCard.jsx:469"
   ],
   "Loves": [
@@ -8173,347 +8231,356 @@
     "src/community/pages/ManageProject.jsx:297"
   ],
   "Curators": [
-    "src/community/pages/ManageSpace.jsx:38",
-    "src/community/pages/ManageSpace.jsx:763",
-    "src/community/pages/Studio.jsx:87",
-    "src/community/pages/Studio.jsx:158"
+    "src/community/pages/ManageSpace.jsx:39",
+    "src/community/pages/ManageSpace.jsx:768"
   ],
   "Danger zone": [
-    "src/community/pages/ManageSpace.jsx:40",
-    "src/community/pages/ManageSpace.jsx:49"
+    "src/community/pages/ManageSpace.jsx:41",
+    "src/community/pages/ManageSpace.jsx:50"
   ],
   "Host team": [
-    "src/community/pages/ManageSpace.jsx:48"
+    "src/community/pages/ManageSpace.jsx:49"
   ],
   "Remove project?": [
-    "src/community/pages/ManageSpace.jsx:79"
-  ],
-  "Remove {project} from {space}? The project itself will not be deleted.": [
     "src/community/pages/ManageSpace.jsx:80"
   ],
-  "Remove project": [
+  "Remove {project} from {space}? The project itself will not be deleted.": [
     "src/community/pages/ManageSpace.jsx:81"
   ],
+  "Remove project": [
+    "src/community/pages/ManageSpace.jsx:82"
+  ],
   "Publish final results?": [
-    "src/community/pages/ManageSpace.jsx:86"
+    "src/community/pages/ManageSpace.jsx:87"
   ],
   "Voting and judging are still open. Publishing now closes them and reveals the final rankings to participants. You cannot hide the results again.": [
-    "src/community/pages/ManageSpace.jsx:88"
-  ],
-  "This reveals the final rankings to participants. You cannot hide the results again.": [
     "src/community/pages/ManageSpace.jsx:89"
   ],
+  "This reveals the final rankings to participants. You cannot hide the results again.": [
+    "src/community/pages/ManageSpace.jsx:90"
+  ],
   "Publish results": [
-    "src/community/pages/ManageSpace.jsx:90",
-    "src/community/pages/ManageSpace.jsx:757"
+    "src/community/pages/ManageSpace.jsx:91",
+    "src/community/pages/ManageSpace.jsx:762"
   ],
   "Delete {space}?": [
-    "src/community/pages/ManageSpace.jsx:95"
-  ],
-  "This permanently deletes the space. Its projects will not be deleted.": [
     "src/community/pages/ManageSpace.jsx:96"
   ],
+  "This permanently deletes the space. Its projects will not be deleted.": [
+    "src/community/pages/ManageSpace.jsx:97"
+  ],
   "Delete space": [
-    "src/community/pages/ManageSpace.jsx:97",
-    "src/community/pages/ManageSpace.jsx:803",
-    "src/community/pages/ManageSpace.jsx:809"
+    "src/community/pages/ManageSpace.jsx:98",
+    "src/community/pages/ManageSpace.jsx:808",
+    "src/community/pages/ManageSpace.jsx:814"
   ],
   "Move space to an organisation?": [
-    "src/community/pages/ManageSpace.jsx:102"
-  ],
-  "Move \"{space}\" to @{owner}? Members who can publish for the organisation will manage it.": [
     "src/community/pages/ManageSpace.jsx:103"
   ],
+  "Move \"{space}\" to @{owner}? Members who can publish for the organisation will manage it.": [
+    "src/community/pages/ManageSpace.jsx:104"
+  ],
   "Move to @{owner}": [
-    "src/community/pages/ManageSpace.jsx:104",
+    "src/community/pages/ManageSpace.jsx:105",
     "src/community/pages/manage/project-transfer.js:11"
   ],
   "Move space to your account?": [
-    "src/community/pages/ManageSpace.jsx:109"
-  ],
-  "Move \"{space}\" to your account? The organisation will no longer own it.": [
     "src/community/pages/ManageSpace.jsx:110"
   ],
+  "Move \"{space}\" to your account? The organisation will no longer own it.": [
+    "src/community/pages/ManageSpace.jsx:111"
+  ],
   "Move to your account": [
-    "src/community/pages/ManageSpace.jsx:111",
+    "src/community/pages/ManageSpace.jsx:112",
     "src/community/pages/manage/project-transfer.js:18"
   ],
   "Transfer space?": [
-    "src/community/pages/ManageSpace.jsx:116"
+    "src/community/pages/ManageSpace.jsx:117"
   ],
   "Transfer \"{space}\" to @{owner}? The organisation will no longer own it.": [
-    "src/community/pages/ManageSpace.jsx:118"
-  ],
-  "Transfer \"{space}\" to @{owner}? Your access may change.": [
     "src/community/pages/ManageSpace.jsx:119"
   ],
+  "Transfer \"{space}\" to @{owner}? Your access may change.": [
+    "src/community/pages/ManageSpace.jsx:120"
+  ],
   "Transfer to @{owner}": [
-    "src/community/pages/ManageSpace.jsx:120",
+    "src/community/pages/ManageSpace.jsx:121",
     "src/community/pages/manage/project-transfer.js:26"
   ],
   "Choose an image smaller than 1 MB.": [
-    "src/community/pages/ManageSpace.jsx:289"
+    "src/community/pages/ManageSpace.jsx:290"
+  ],
+  "Submissions must close after they open.": [
+    "src/community/pages/ManageSpace.jsx:324",
+    "src/community/pages/Spaces.jsx:220"
   ],
   "Submissions must open first, close later, and judging must end last.": [
-    "src/community/pages/ManageSpace.jsx:323"
+    "src/community/pages/ManageSpace.jsx:328"
   ],
   "Loading management tools…": [
-    "src/community/pages/ManageSpace.jsx:556",
-    "src/community/pages/ManageSpace.jsx:577"
+    "src/community/pages/ManageSpace.jsx:561",
+    "src/community/pages/ManageSpace.jsx:582"
   ],
   "Sign in to manage this space.": [
-    "src/community/pages/ManageSpace.jsx:561"
+    "src/community/pages/ManageSpace.jsx:566"
   ],
   "Working…": [
-    "src/community/pages/ManageSpace.jsx:597",
+    "src/community/pages/ManageSpace.jsx:602",
     "src/community/pages/admin/AdminActionDialog.jsx:18"
   ],
   "Back to {value1}": [
-    "src/community/pages/ManageSpace.jsx:611"
+    "src/community/pages/ManageSpace.jsx:616"
   ],
   "View public page": [
-    "src/community/pages/ManageSpace.jsx:615"
+    "src/community/pages/ManageSpace.jsx:620"
   ],
   "Space settings": [
-    "src/community/pages/ManageSpace.jsx:619"
+    "src/community/pages/ManageSpace.jsx:624"
   ],
   "Voting": [
-    "src/community/pages/ManageSpace.jsx:631"
+    "src/community/pages/ManageSpace.jsx:636"
   ],
   "Challenge details": [
-    "src/community/pages/ManageSpace.jsx:642"
+    "src/community/pages/ManageSpace.jsx:647"
   ],
   "General details": [
-    "src/community/pages/ManageSpace.jsx:642"
+    "src/community/pages/ManageSpace.jsx:647"
   ],
   "Give participants the context they need before they enter.": [
-    "src/community/pages/ManageSpace.jsx:643"
+    "src/community/pages/ManageSpace.jsx:648"
   ],
   "Change how this space appears and who can submit projects.": [
-    "src/community/pages/ManageSpace.jsx:643"
+    "src/community/pages/ManageSpace.jsx:648"
   ],
   "No thumbnail": [
-    "src/community/pages/ManageSpace.jsx:646"
+    "src/community/pages/ManageSpace.jsx:651"
   ],
   "Uploading…": [
-    "src/community/pages/ManageSpace.jsx:646",
-    "src/community/pages/MyStuff.jsx:1660",
-    "src/community/pages/MyStuff.jsx:1755",
-    "src/community/pages/MyStuff.jsx:1757",
+    "src/community/pages/ManageSpace.jsx:651",
+    "src/community/pages/MyStuff.jsx:1667",
+    "src/community/pages/MyStuff.jsx:1762",
+    "src/community/pages/MyStuff.jsx:1764",
     "src/community/pages/manage/DetailsTab.jsx:74"
   ],
   "Choose image": [
-    "src/community/pages/ManageSpace.jsx:646"
+    "src/community/pages/ManageSpace.jsx:651"
   ],
   "PNG, JPG, or WebP up to 1 MB. A 4:3 image works best.": [
-    "src/community/pages/ManageSpace.jsx:646"
+    "src/community/pages/ManageSpace.jsx:651"
   ],
   "Move this space": [
-    "src/community/pages/ManageSpace.jsx:650",
-    "src/community/pages/ManageSpace.jsx:653"
+    "src/community/pages/ManageSpace.jsx:655",
+    "src/community/pages/ManageSpace.jsx:658"
   ],
   "Only an admin of @{org} can move this space out of the organisation.": [
-    "src/community/pages/ManageSpace.jsx:650"
+    "src/community/pages/ManageSpace.jsx:655"
   ],
   "Move to an organisation": [
-    "src/community/pages/ManageSpace.jsx:653",
+    "src/community/pages/ManageSpace.jsx:658",
     "src/community/pages/manage/OwnershipTab.jsx:97"
   ],
   "Move it to another organisation you publish for, or back to your account.": [
-    "src/community/pages/ManageSpace.jsx:653",
+    "src/community/pages/ManageSpace.jsx:658",
     "src/community/pages/manage/OwnershipTab.jsx:99"
   ],
   "Members of the organisation who can publish for it will manage this space with you.": [
-    "src/community/pages/ManageSpace.jsx:653"
+    "src/community/pages/ManageSpace.jsx:658"
   ],
   "Transfer to another user": [
-    "src/community/pages/ManageSpace.jsx:657"
+    "src/community/pages/ManageSpace.jsx:662"
   ],
   "The new owner receives this {value1}. The organisation will no longer own it.": [
-    "src/community/pages/ManageSpace.jsx:657"
+    "src/community/pages/ManageSpace.jsx:662"
   ],
   "The new owner receives this {value1}.": [
-    "src/community/pages/ManageSpace.jsx:657"
+    "src/community/pages/ManageSpace.jsx:662"
   ],
   "New owner username": [
-    "src/community/pages/ManageSpace.jsx:658",
+    "src/community/pages/ManageSpace.jsx:663",
     "src/community/pages/manage/OwnershipTab.jsx:136"
   ],
   "Optional theme or prompt": [
-    "src/community/pages/ManageSpace.jsx:660"
+    "src/community/pages/ManageSpace.jsx:665"
   ],
   "Eligibility, team rules, allowed tools, and anything that could disqualify an entry": [
-    "src/community/pages/ManageSpace.jsx:660"
+    "src/community/pages/ManageSpace.jsx:665"
   ],
   "Visibility": [
-    "src/community/pages/ManageSpace.jsx:662",
+    "src/community/pages/ManageSpace.jsx:667",
     "src/community/pages/Spaces.jsx:299",
     "src/community/pages/manage/SharingTab.jsx:93",
     "src/community/pages/project/ForkSetupModal.jsx:59"
   ],
   "Let people add their own shared or unlisted projects.": [
-    "src/community/pages/ManageSpace.jsx:672"
+    "src/community/pages/ManageSpace.jsx:677"
   ],
   "Open submissions": [
-    "src/community/pages/ManageSpace.jsx:673"
+    "src/community/pages/ManageSpace.jsx:678"
   ],
-  "Each deadline changes what participants and voters can do.": [
-    "src/community/pages/ManageSpace.jsx:683"
-  ],
-  "Each deadline changes what participants and judges can do.": [
-    "src/community/pages/ManageSpace.jsx:683"
-  ],
-  "People can start entering projects.": [
-    "src/community/pages/ManageSpace.jsx:686"
-  ],
-  "Entries lock and voting starts.": [
-    "src/community/pages/ManageSpace.jsx:687"
-  ],
-  "Entries lock and judging starts.": [
-    "src/community/pages/ManageSpace.jsx:687"
-  ],
-  "The host can publish the final results.": [
+  "Set the window for sharing projects.": [
     "src/community/pages/ManageSpace.jsx:688"
   ],
+  "Each deadline changes what participants and voters can do.": [
+    "src/community/pages/ManageSpace.jsx:688"
+  ],
+  "Each deadline changes what participants and judges can do.": [
+    "src/community/pages/ManageSpace.jsx:688"
+  ],
+  "People can start entering projects.": [
+    "src/community/pages/ManageSpace.jsx:691"
+  ],
+  "Entries close.": [
+    "src/community/pages/ManageSpace.jsx:692"
+  ],
+  "Entries lock and voting starts.": [
+    "src/community/pages/ManageSpace.jsx:692"
+  ],
+  "Entries lock and judging starts.": [
+    "src/community/pages/ManageSpace.jsx:692"
+  ],
+  "The host can publish the final results.": [
+    "src/community/pages/ManageSpace.jsx:693"
+  ],
   "Save schedule": [
-    "src/community/pages/ManageSpace.jsx:690"
+    "src/community/pages/ManageSpace.jsx:695"
   ],
   "Who picks the winner?": [
-    "src/community/pages/ManageSpace.jsx:700",
     "src/community/pages/ManageSpace.jsx:705",
-    "src/community/pages/Spaces.jsx:326"
+    "src/community/pages/ManageSpace.jsx:710",
+    "src/community/pages/Spaces.jsx:326",
+    "src/community/pages/StudioEvents.jsx:108"
   ],
   "Results are published, so this can no longer change.": [
-    "src/community/pages/ManageSpace.jsx:701"
+    "src/community/pages/ManageSpace.jsx:706"
   ],
   "You can switch until results are published.": [
-    "src/community/pages/ManageSpace.jsx:701"
+    "src/community/pages/ManageSpace.jsx:706"
   ],
   "Invited judges score each entry from 1 to 10 against your criteria.": [
-    "src/community/pages/ManageSpace.jsx:710",
+    "src/community/pages/ManageSpace.jsx:715",
     "src/community/pages/Spaces.jsx:331"
   ],
   "Anyone signed in rates entries from 1 to 5 stars. The highest average wins. No judges needed.": [
-    "src/community/pages/ManageSpace.jsx:715",
+    "src/community/pages/ManageSpace.jsx:720",
     "src/community/pages/Spaces.jsx:336"
   ],
   "Scoring criteria": [
-    "src/community/pages/ManageSpace.jsx:724"
+    "src/community/pages/ManageSpace.jsx:729"
   ],
   "Scoring has started, so the criteria are locked.": [
-    "src/community/pages/ManageSpace.jsx:725"
-  ],
-  "Judges score each entry from 1 to 10. Weights decide how much each criterion counts.": [
-    "src/community/pages/ManageSpace.jsx:725"
-  ],
-  "Weight {value1}": [
-    "src/community/pages/ManageSpace.jsx:728"
-  ],
-  "{value1} weight, {value2} of 5": [
-    "src/community/pages/ManageSpace.jsx:728"
-  ],
-  "Add criterion": [
     "src/community/pages/ManageSpace.jsx:730"
   ],
-  "Signed-in users can rate entries from 1 to 5 during judging. Audience ratings are shown separately and do not change the winner.": [
+  "Judges score each entry from 1 to 10. Weights decide how much each criterion counts.": [
+    "src/community/pages/ManageSpace.jsx:730"
+  ],
+  "Weight {value1}": [
     "src/community/pages/ManageSpace.jsx:733"
   ],
+  "{value1} weight, {value2} of 5": [
+    "src/community/pages/ManageSpace.jsx:733"
+  ],
+  "Add criterion": [
+    "src/community/pages/ManageSpace.jsx:735"
+  ],
+  "Signed-in users can rate entries from 1 to 5 during judging. Audience ratings are shown separately and do not change the winner.": [
+    "src/community/pages/ManageSpace.jsx:738"
+  ],
   "Audience ratings": [
-    "src/community/pages/ManageSpace.jsx:734"
+    "src/community/pages/ManageSpace.jsx:739"
   ],
   "Judges accept an invitation before they can score entries.": [
-    "src/community/pages/ManageSpace.jsx:743"
+    "src/community/pages/ManageSpace.jsx:748"
   ],
   "Search for a judge": [
-    "src/community/pages/ManageSpace.jsx:746"
+    "src/community/pages/ManageSpace.jsx:751"
   ],
   "Inviting…": [
-    "src/community/pages/ManageSpace.jsx:748",
-    "src/community/pages/ManageSpace.jsx:772"
+    "src/community/pages/ManageSpace.jsx:753",
+    "src/community/pages/ManageSpace.jsx:777"
   ],
   "MistWarp user": [
-    "src/community/pages/ManageSpace.jsx:748",
-    "src/community/pages/ManageSpace.jsx:772"
+    "src/community/pages/ManageSpace.jsx:753",
+    "src/community/pages/ManageSpace.jsx:777"
   ],
   "No available users found.": [
-    "src/community/pages/ManageSpace.jsx:748",
-    "src/community/pages/ManageSpace.jsx:774"
+    "src/community/pages/ManageSpace.jsx:753",
+    "src/community/pages/ManageSpace.jsx:779"
   ],
   "Judge": [
-    "src/community/pages/ManageSpace.jsx:750"
+    "src/community/pages/ManageSpace.jsx:755"
   ],
   "Removing…": [
-    "src/community/pages/ManageSpace.jsx:750",
-    "src/community/pages/ManageSpace.jsx:781",
-    "src/community/pages/ManageSpace.jsx:796",
+    "src/community/pages/ManageSpace.jsx:755",
+    "src/community/pages/ManageSpace.jsx:786",
+    "src/community/pages/ManageSpace.jsx:801",
     "src/community/pages/Settings.jsx:789",
     "src/community/pages/Settings.jsx:807"
   ],
   "Remove": [
-    "src/community/pages/ManageSpace.jsx:750",
-    "src/community/pages/ManageSpace.jsx:781",
-    "src/community/pages/ManageSpace.jsx:796",
+    "src/community/pages/ManageSpace.jsx:755",
+    "src/community/pages/ManageSpace.jsx:786",
+    "src/community/pages/ManageSpace.jsx:801",
     "src/community/pages/News.jsx:295",
     "src/community/pages/admin/AdminsSection.jsx:42"
   ],
   "No judges have accepted yet.": [
-    "src/community/pages/ManageSpace.jsx:750"
-  ],
-  "Pending invitations": [
-    "src/community/pages/ManageSpace.jsx:751",
-    "src/community/pages/ManageSpace.jsx:783"
-  ],
-  "Invited": [
-    "src/community/pages/ManageSpace.jsx:751",
-    "src/community/pages/ManageSpace.jsx:783"
-  ],
-  "Publishing reveals the ranking by average audience rating on the public challenge page.": [
-    "src/community/pages/ManageSpace.jsx:754"
-  ],
-  "Publishing reveals the ranked judge scores on the public challenge page.": [
-    "src/community/pages/ManageSpace.jsx:754"
-  ],
-  "{value1} of {value2} entries rated": [
     "src/community/pages/ManageSpace.jsx:755"
   ],
-  "Publishing…": [
+  "Pending invitations": [
     "src/community/pages/ManageSpace.jsx:756",
+    "src/community/pages/ManageSpace.jsx:788"
+  ],
+  "Invited": [
+    "src/community/pages/ManageSpace.jsx:756",
+    "src/community/pages/ManageSpace.jsx:788"
+  ],
+  "Publishing reveals the ranking by average audience rating on the public challenge page.": [
+    "src/community/pages/ManageSpace.jsx:759"
+  ],
+  "Publishing reveals the ranked judge scores on the public challenge page.": [
+    "src/community/pages/ManageSpace.jsx:759"
+  ],
+  "{value1} of {value2} entries rated": [
+    "src/community/pages/ManageSpace.jsx:760"
+  ],
+  "Publishing…": [
+    "src/community/pages/ManageSpace.jsx:761",
     "src/community/pages/Themes.jsx:224",
     "src/community/pages/project/ReleaseList.jsx:107"
   ],
   "You can publish results after submissions close.": [
-    "src/community/pages/ManageSpace.jsx:756"
+    "src/community/pages/ManageSpace.jsx:761"
   ],
   "Results are live": [
-    "src/community/pages/ManageSpace.jsx:757"
+    "src/community/pages/ManageSpace.jsx:762"
   ],
   "Curators can edit this space and organise its projects. Invitations must be accepted before access is granted.": [
-    "src/community/pages/ManageSpace.jsx:763"
+    "src/community/pages/ManageSpace.jsx:768"
   ],
   "Search for someone to invite": [
-    "src/community/pages/ManageSpace.jsx:767"
+    "src/community/pages/ManageSpace.jsx:772"
   ],
   "Curator": [
-    "src/community/pages/ManageSpace.jsx:781",
-    "src/community/pages/Studio.jsx:159"
+    "src/community/pages/ManageSpace.jsx:786",
+    "src/community/pages/Studio.jsx:76"
   ],
   "Review entries or remove one that breaks the rules.": [
-    "src/community/pages/ManageSpace.jsx:792"
-  ],
-  "Add, find, and remove projects from this space.": [
-    "src/community/pages/ManageSpace.jsx:792"
-  ],
-  "Score submitted": [
-    "src/community/pages/ManageSpace.jsx:796"
-  ],
-  "View": [
-    "src/community/pages/ManageSpace.jsx:796"
-  ],
-  "No projects have been added yet.": [
     "src/community/pages/ManageSpace.jsx:797"
   ],
+  "Add, find, and remove projects from this space.": [
+    "src/community/pages/ManageSpace.jsx:797"
+  ],
+  "Score submitted": [
+    "src/community/pages/ManageSpace.jsx:801"
+  ],
+  "View": [
+    "src/community/pages/ManageSpace.jsx:801"
+  ],
+  "No projects have been added yet.": [
+    "src/community/pages/ManageSpace.jsx:802"
+  ],
   "This permanently removes the space. Projects are not deleted.": [
-    "src/community/pages/ManageSpace.jsx:803"
+    "src/community/pages/ManageSpace.jsx:808"
   ],
   "Could not load your inventory.": [
     "src/community/pages/MyStuff.jsx:105"
@@ -8569,7 +8636,7 @@
   ],
   "Accepting…": [
     "src/community/pages/MyStuff.jsx:236",
-    "src/community/pages/MyStuff.jsx:1689"
+    "src/community/pages/MyStuff.jsx:1696"
   ],
   "Accept v{value1}": [
     "src/community/pages/MyStuff.jsx:238"
@@ -8588,73 +8655,73 @@
     "src/community/pages/MyStuff.jsx:324"
   ],
   "Restored “{value1}”.": [
-    "src/community/pages/MyStuff.jsx:813"
+    "src/community/pages/MyStuff.jsx:818"
   ],
   "Restored {value1} projects.": [
-    "src/community/pages/MyStuff.jsx:814"
+    "src/community/pages/MyStuff.jsx:819"
   ],
   "Deleted “{value1}” forever.": [
-    "src/community/pages/MyStuff.jsx:836"
+    "src/community/pages/MyStuff.jsx:841"
   ],
   "Deleted {value1} projects forever.": [
-    "src/community/pages/MyStuff.jsx:880"
+    "src/community/pages/MyStuff.jsx:885"
   ],
   "“{value1}” shows in your public library again.": [
-    "src/community/pages/MyStuff.jsx:1014"
+    "src/community/pages/MyStuff.jsx:1019"
   ],
   "“{value1}” is hidden from your public library.": [
-    "src/community/pages/MyStuff.jsx:1015"
+    "src/community/pages/MyStuff.jsx:1020"
   ],
   "Removed “{value1}” from your library.": [
-    "src/community/pages/MyStuff.jsx:1040"
+    "src/community/pages/MyStuff.jsx:1045"
   ],
   "Put “{value1}” back in your library.": [
-    "src/community/pages/MyStuff.jsx:1047"
+    "src/community/pages/MyStuff.jsx:1052"
   ],
   "Shared “{value1}”. Anyone can find and play it now.": [
-    "src/community/pages/MyStuff.jsx:1090"
+    "src/community/pages/MyStuff.jsx:1095"
   ],
   "Unshared “{value1}”. It is a draft again.": [
-    "src/community/pages/MyStuff.jsx:1091"
+    "src/community/pages/MyStuff.jsx:1096"
   ],
   "Moved {value1} of {value2} projects to Trash. {value3}": [
-    "src/community/pages/MyStuff.jsx:1172"
+    "src/community/pages/MyStuff.jsx:1178"
   ],
   "Moved “{value1}” to Trash.": [
-    "src/community/pages/MyStuff.jsx:1181"
+    "src/community/pages/MyStuff.jsx:1187"
   ],
   "Moved {value1} projects to Trash.": [
-    "src/community/pages/MyStuff.jsx:1182"
+    "src/community/pages/MyStuff.jsx:1188"
   ],
   "“{value1}” is featured on your profile.": [
-    "src/community/pages/MyStuff.jsx:1214"
+    "src/community/pages/MyStuff.jsx:1220"
   ],
   "“{value1}” is no longer featured on your profile.": [
-    "src/community/pages/MyStuff.jsx:1215"
+    "src/community/pages/MyStuff.jsx:1221"
   ],
   "Uploaded “{value1}”. It stays a draft until you share it.": [
-    "src/community/pages/MyStuff.jsx:1303"
+    "src/community/pages/MyStuff.jsx:1309"
   ],
   "Sign in to see your projects.": [
-    "src/community/pages/MyStuff.jsx:1526"
+    "src/community/pages/MyStuff.jsx:1533"
   ],
   "Upload agreement v{value1}": [
-    "src/community/pages/MyStuff.jsx:1676"
+    "src/community/pages/MyStuff.jsx:1683"
   ],
   "Accept v{value1} & upload": [
-    "src/community/pages/MyStuff.jsx:1691"
+    "src/community/pages/MyStuff.jsx:1698"
   ],
   "You must accept this agreement before you can upload projects.": [
-    "src/community/pages/MyStuff.jsx:1700"
+    "src/community/pages/MyStuff.jsx:1707"
   ],
   "Empty Trash?": [
-    "src/community/pages/MyStuff.jsx:1724"
+    "src/community/pages/MyStuff.jsx:1731"
   ],
   "Permanently delete {value1} projects in the trash? This cannot be undone.": [
-    "src/community/pages/MyStuff.jsx:1734"
+    "src/community/pages/MyStuff.jsx:1741"
   ],
   "Uploading “{value1}”: {value2}": [
-    "src/community/pages/MyStuff.jsx:1753"
+    "src/community/pages/MyStuff.jsx:1760"
   ],
   "Add at least two poll options.": [
     "src/community/pages/News.jsx:117"
@@ -8760,7 +8827,7 @@
   ],
   "Could not load this post.": [
     "src/community/pages/NewsPost.jsx:71",
-    "src/community/pages/Post.jsx:62"
+    "src/community/pages/Post.jsx:63"
   ],
   "More news": [
     "src/community/pages/NewsPost.jsx:160"
@@ -8781,46 +8848,46 @@
     "src/community/pages/NotFound.jsx:21"
   ],
   "All": [
-    "src/community/pages/Notifications.jsx:118",
+    "src/community/pages/Notifications.jsx:119",
     "src/community/pages/Search.jsx:231",
     "src/community/pages/admin/ErrorManager.jsx:214"
   ],
   "Mentions": [
-    "src/community/pages/Notifications.jsx:119"
-  ],
-  "Claw": [
     "src/community/pages/Notifications.jsx:120"
   ],
+  "Claw": [
+    "src/community/pages/Notifications.jsx:121"
+  ],
   "{message} in #{channel}": [
-    "src/community/pages/Notifications.jsx:358"
+    "src/community/pages/Notifications.jsx:359"
   ],
   "Hide details": [
-    "src/community/pages/Notifications.jsx:463",
-    "src/community/pages/Notifications.jsx:531",
-    "src/community/pages/Notifications.jsx:561"
-  ],
-  "Show all {count}": [
     "src/community/pages/Notifications.jsx:464",
     "src/community/pages/Notifications.jsx:532",
     "src/community/pages/Notifications.jsx:562"
   ],
+  "Show all {count}": [
+    "src/community/pages/Notifications.jsx:465",
+    "src/community/pages/Notifications.jsx:533",
+    "src/community/pages/Notifications.jsx:563"
+  ],
   "Sign in to see your notifications.": [
-    "src/community/pages/Notifications.jsx:697"
+    "src/community/pages/Notifications.jsx:698"
   ],
   "Change preferences": [
-    "src/community/pages/Notifications.jsx:736"
+    "src/community/pages/Notifications.jsx:737"
   ],
   "Your notification preferences hide all current activity.": [
-    "src/community/pages/Notifications.jsx:740"
+    "src/community/pages/Notifications.jsx:741"
   ],
   "Nothing yet": [
-    "src/community/pages/Notifications.jsx:745"
-  ],
-  "Replies, comments, loves and new followers show up here.": [
     "src/community/pages/Notifications.jsx:746"
   ],
+  "Replies, comments, loves and new followers show up here.": [
+    "src/community/pages/Notifications.jsx:747"
+  ],
   "Some activity may be missing.": [
-    "src/community/pages/Notifications.jsx:775"
+    "src/community/pages/Notifications.jsx:776"
   ],
   "Organisation not found.": [
     "src/community/pages/Org.jsx:90"
@@ -8877,14 +8944,12 @@
   "Projects this organisation owns will appear here.": [
     "src/community/pages/Org.jsx:263"
   ],
-  "{count, plural, one {# member} other {# members}}": [
-    "src/community/pages/Org.jsx:273"
-  ],
   "Only members who chose to be listed are shown.": [
     "src/community/pages/Org.jsx:273"
   ],
   "Member": [
-    "src/community/pages/Org.jsx:278"
+    "src/community/pages/Org.jsx:278",
+    "src/community/pages/Studio.jsx:77"
   ],
   "No listed members": [
     "src/community/pages/Org.jsx:281"
@@ -9060,16 +9125,16 @@
     "src/community/pages/PaidPerks.jsx:292"
   ],
   "Post not found.": [
-    "src/community/pages/Post.jsx:47"
+    "src/community/pages/Post.jsx:48"
   ],
   "Post by {value1}": [
-    "src/community/pages/Post.jsx:71"
+    "src/community/pages/Post.jsx:73"
   ],
   "Go back": [
-    "src/community/pages/Post.jsx:77"
+    "src/community/pages/Post.jsx:82"
   ],
   "Loading post…": [
-    "src/community/pages/Post.jsx:82"
+    "src/community/pages/Post.jsx:87"
   ],
   "Popular today": [
     "src/community/pages/Posts.jsx:21"
@@ -9188,10 +9253,12 @@
   "Unblock": [
     "src/community/pages/Profile.jsx:608",
     "src/community/pages/Settings.jsx:792",
+    "src/community/pages/Studio.jsx:197",
     "src/community/pages/admin/ExtensionManager.jsx:308"
   ],
   "Block": [
-    "src/community/pages/Profile.jsx:608"
+    "src/community/pages/Profile.jsx:608",
+    "src/community/pages/Studio.jsx:187"
   ],
   "Edit MistWarp profile": [
     "src/community/pages/Profile.jsx:632"
@@ -9243,9 +9310,7 @@
   "Comments": [
     "src/community/pages/Profile.jsx:839",
     "src/community/pages/ProjectCode.jsx:276",
-    "src/community/pages/Space.jsx:323",
-    "src/community/pages/Studio.jsx:86",
-    "src/community/pages/Studio.jsx:152",
+    "src/community/pages/Space.jsx:324",
     "src/community/pages/admin/UserDetailCard.jsx:347",
     "src/community/pages/project/ProjectActivity.jsx:36"
   ],
@@ -10353,63 +10418,64 @@
     "src/community/pages/Shop.jsx:459"
   ],
   "Could not rate this space.": [
-    "src/community/pages/Space.jsx:208"
+    "src/community/pages/Space.jsx:209"
   ],
   "Loading space…": [
-    "src/community/pages/Space.jsx:226"
+    "src/community/pages/Space.jsx:227"
   ],
   "All spaces": [
-    "src/community/pages/Space.jsx:239"
+    "src/community/pages/Space.jsx:240"
   ],
   "Manage space": [
-    "src/community/pages/Space.jsx:249"
+    "src/community/pages/Space.jsx:250"
   ],
   "Created by": [
-    "src/community/pages/Space.jsx:255",
-    "src/community/pages/Studio.jsx:126"
+    "src/community/pages/Space.jsx:256",
+    "src/community/pages/Studio.jsx:138"
   ],
   "You have been invited to curate this space.": [
-    "src/community/pages/Space.jsx:261"
+    "src/community/pages/Space.jsx:262"
   ],
   "Accept invitation": [
-    "src/community/pages/Space.jsx:264"
+    "src/community/pages/Space.jsx:265"
   ],
   "Curators can add and remove projects and update its details.": [
-    "src/community/pages/Space.jsx:269"
+    "src/community/pages/Space.jsx:270"
   ],
   "{count} comments": [
-    "src/community/pages/Space.jsx:281"
+    "src/community/pages/Space.jsx:282"
   ],
   "{count, plural, one {project} other {projects}}": [
-    "src/community/pages/Space.jsx:285"
-  ],
-  "{count, plural, one {follower} other {followers}}": [
     "src/community/pages/Space.jsx:286"
   ],
-  "{count, plural, one {team member} other {team members}}": [
+  "{count, plural, one {follower} other {followers}}": [
     "src/community/pages/Space.jsx:287"
   ],
+  "{count, plural, one {team member} other {team members}}": [
+    "src/community/pages/Space.jsx:288"
+  ],
   "Ends {date}": [
-    "src/community/pages/Space.jsx:289"
+    "src/community/pages/Space.jsx:290",
+    "src/community/pages/StudioEvents.jsx:156"
   ],
   "The people who choose and organise projects in this space.": [
-    "src/community/pages/Space.jsx:297"
+    "src/community/pages/Space.jsx:298"
   ],
   "This space is open for project submissions.": [
-    "src/community/pages/Space.jsx:311"
+    "src/community/pages/Space.jsx:312"
   ],
   "Curators choose the projects shown here.": [
-    "src/community/pages/Space.jsx:311"
+    "src/community/pages/Space.jsx:312"
   ],
   "Add the first project to get this space started.": [
-    "src/community/pages/Space.jsx:318"
+    "src/community/pages/Space.jsx:319"
   ],
   "The curators have not added anything yet.": [
-    "src/community/pages/Space.jsx:318",
-    "src/community/pages/Studio.jsx:145"
+    "src/community/pages/Space.jsx:319",
+    "src/community/pages/Studio.jsx:167"
   ],
   "Talk about this space and reply to other people.": [
-    "src/community/pages/Space.jsx:323"
+    "src/community/pages/Space.jsx:324"
   ],
   "Your spaces": [
     "src/community/pages/Spaces.jsx:23",
@@ -10421,13 +10487,10 @@
   "Enter a name for this space.": [
     "src/community/pages/Spaces.jsx:216"
   ],
-  "Submissions must close after they open.": [
-    "src/community/pages/Spaces.jsx:220"
-  ],
   "Could not create the space.": [
     "src/community/pages/Spaces.jsx:236"
   ],
-  "Spaces you own, curate, follow, or have been invited to.": [
+  "Spaces you own, curate, join, follow, or have been invited to.": [
     "src/community/pages/Spaces.jsx:248"
   ],
   "New space": [
@@ -10568,32 +10631,189 @@
   "Open the support page": [
     "src/community/pages/Status.jsx:104"
   ],
-  "All studios": [
-    "src/community/pages/Studio.jsx:97"
+  "You cannot participate in this studio.": [
+    "src/community/pages/Studio.jsx:39"
+  ],
+  "Join this studio to start a discussion or reply.": [
+    "src/community/pages/Studio.jsx:40"
+  ],
+  "Could not update this studio.": [
+    "src/community/pages/Studio.jsx:66"
+  ],
+  "Discussions": [
+    "src/community/pages/Studio.jsx:82",
+    "src/community/pages/StudioDiscussions.jsx:165"
+  ],
+  "Events": [
+    "src/community/pages/Studio.jsx:83",
+    "src/community/pages/StudioEvents.jsx:189"
   ],
   "You have been invited to curate this studio.": [
-    "src/community/pages/Studio.jsx:103"
+    "src/community/pages/Studio.jsx:101"
   ],
   "Curators can organise projects and update studio details.": [
-    "src/community/pages/Studio.jsx:112"
+    "src/community/pages/Studio.jsx:110"
+  ],
+  "Stop event notifications": [
+    "src/community/pages/Studio.jsx:126"
+  ],
+  "Leave studio": [
+    "src/community/pages/Studio.jsx:127"
+  ],
+  "Join studio": [
+    "src/community/pages/Studio.jsx:127"
   ],
   "Follow studio": [
-    "src/community/pages/Studio.jsx:120"
+    "src/community/pages/Studio.jsx:130"
+  ],
+  "Joining lists you as a member and turns on event notifications.": [
+    "src/community/pages/Studio.jsx:133"
   ],
   "Total play time": [
-    "src/community/pages/Studio.jsx:124"
+    "src/community/pages/Studio.jsx:136"
+  ],
+  "Studio sections": [
+    "src/community/pages/Studio.jsx:142"
+  ],
+  "Latest projects": [
+    "src/community/pages/Studio.jsx:151"
   ],
   "Projects collected and shared by this studio.": [
-    "src/community/pages/Studio.jsx:138"
+    "src/community/pages/Studio.jsx:160"
   ],
   "Add the first project to this studio.": [
-    "src/community/pages/Studio.jsx:145"
+    "src/community/pages/Studio.jsx:167"
   ],
-  "Talk with the studio community.": [
-    "src/community/pages/Studio.jsx:152"
+  "Remove and block": [
+    "src/community/pages/Studio.jsx:183"
   ],
-  "The people who organise this studio.": [
-    "src/community/pages/Studio.jsx:158"
+  "Blocked members": [
+    "src/community/pages/Studio.jsx:193"
+  ],
+  "Add a title and a message.": [
+    "src/community/pages/StudioDiscussions.jsx:42"
+  ],
+  "Could not start this discussion.": [
+    "src/community/pages/StudioDiscussions.jsx:52"
+  ],
+  "Discussion title": [
+    "src/community/pages/StudioDiscussions.jsx:58"
+  ],
+  "Post discussion": [
+    "src/community/pages/StudioDiscussions.jsx:62"
+  ],
+  "Could not load discussions.": [
+    "src/community/pages/StudioDiscussions.jsx:89"
+  ],
+  "Loading discussions…": [
+    "src/community/pages/StudioDiscussions.jsx:93"
+  ],
+  "No discussions yet. Start by introducing yourself.": [
+    "src/community/pages/StudioDiscussions.jsx:95"
+  ],
+  "Search discussions": [
+    "src/community/pages/StudioDiscussions.jsx:105",
+    "src/community/pages/StudioDiscussions.jsx:106"
+  ],
+  "No discussions match your search.": [
+    "src/community/pages/StudioDiscussions.jsx:111"
+  ],
+  "All discussions": [
+    "src/community/pages/StudioDiscussions.jsx:145"
+  ],
+  "Recent discussions": [
+    "src/community/pages/StudioDiscussions.jsx:165"
+  ],
+  "New discussion": [
+    "src/community/pages/StudioDiscussions.jsx:169"
+  ],
+  "Game jam": [
+    "src/community/pages/StudioEvents.jsx:15"
+  ],
+  "Showcase": [
+    "src/community/pages/StudioEvents.jsx:16"
+  ],
+  "Collaborative build": [
+    "src/community/pages/StudioEvents.jsx:17"
+  ],
+  "Feedback session": [
+    "src/community/pages/StudioEvents.jsx:18"
+  ],
+  "Remix challenge": [
+    "src/community/pages/StudioEvents.jsx:19"
+  ],
+  "Choose an end time after the start and in the future.": [
+    "src/community/pages/StudioEvents.jsx:47"
+  ],
+  "Could not schedule the event.": [
+    "src/community/pages/StudioEvents.jsx:76"
+  ],
+  "Event format": [
+    "src/community/pages/StudioEvents.jsx:85"
+  ],
+  "Event name": [
+    "src/community/pages/StudioEvents.jsx:100"
+  ],
+  "How to take part": [
+    "src/community/pages/StudioEvents.jsx:101"
+  ],
+  "Starts": [
+    "src/community/pages/StudioEvents.jsx:103",
+    "src/community/pages/admin/StatsOverview.jsx:526"
+  ],
+  "Ends": [
+    "src/community/pages/StudioEvents.jsx:104"
+  ],
+  "Invited judges": [
+    "src/community/pages/StudioEvents.jsx:113"
+  ],
+  "Everyone can share projects. There are no scores or winners.": [
+    "src/community/pages/StudioEvents.jsx:116"
+  ],
+  "Once": [
+    "src/community/pages/StudioEvents.jsx:120"
+  ],
+  "Weekly for four weeks": [
+    "src/community/pages/StudioEvents.jsx:121"
+  ],
+  "Each date creates a public event, uses one space and notifies members.": [
+    "src/community/pages/StudioEvents.jsx:125"
+  ],
+  "Already scheduled {count} events. Check the list before adding more.": [
+    "src/community/pages/StudioEvents.jsx:130"
+  ],
+  "Schedule event": [
+    "src/community/pages/StudioEvents.jsx:137"
+  ],
+  "Starts {date}": [
+    "src/community/pages/StudioEvents.jsx:157"
+  ],
+  "Ended {date}": [
+    "src/community/pages/StudioEvents.jsx:158"
+  ],
+  "Voting ends {date}": [
+    "src/community/pages/StudioEvents.jsx:161"
+  ],
+  "Judging ends {date}": [
+    "src/community/pages/StudioEvents.jsx:161"
+  ],
+  "{count} joined": [
+    "src/community/pages/StudioEvents.jsx:170"
+  ],
+  "Happening now and next": [
+    "src/community/pages/StudioEvents.jsx:189"
+  ],
+  "New event": [
+    "src/community/pages/StudioEvents.jsx:193"
+  ],
+  "No events scheduled yet.": [
+    "src/community/pages/StudioEvents.jsx:199"
+  ],
+  "Only public studios can host events.": [
+    "src/community/pages/StudioEvents.jsx:199"
+  ],
+  "Past events": [
+    "src/community/pages/StudioEvents.jsx:203"
   ],
   "Complete every field before sending your request.": [
     "src/community/pages/Support.jsx:81"
@@ -11856,9 +12076,6 @@
     "src/community/pages/manage/FeedbackTab.jsx:115"
   ],
   "Samples": [
-    "src/community/pages/admin/StatsOverview.jsx:526"
-  ],
-  "Starts": [
     "src/community/pages/admin/StatsOverview.jsx:526"
   ],
   "Crashes": [
@@ -13210,6 +13427,16 @@
   "History": [
     "src/community/pages/project/VersionControlPanel.jsx:22"
   ],
+  "Your Rotur account changed. Reload the profile and try again.": [
+    "src/community/post-upload.js:10",
+    "src/community/rotur.js:62"
+  ],
+  "MistWarp needs your permission on Rotur to do this.": [
+    "src/community/post-upload.js:20",
+    "src/community/rotur.js:48",
+    "src/community/rotur.js:161",
+    "src/community/rotur.js:246"
+  ],
   "{value1, plural, one {You have # pounce left.} other {You have # pounces left.}}": [
     "src/community/pounce-quota.js:61"
   ],
@@ -13263,14 +13490,6 @@
   ],
   "{value1} ahead, {value2} behind": [
     "src/community/remix-origin.js:73"
-  ],
-  "MistWarp needs your permission on Rotur to do this.": [
-    "src/community/rotur.js:48",
-    "src/community/rotur.js:160",
-    "src/community/rotur.js:245"
-  ],
-  "Your Rotur account changed. Reload the profile and try again.": [
-    "src/community/rotur.js:62"
   ],
   "Theme settings": [
     "src/community/site-pages.js:47"

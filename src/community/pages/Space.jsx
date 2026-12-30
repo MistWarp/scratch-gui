@@ -102,6 +102,7 @@ const Space = () => {
     const commentSource = useSpaceCommentSource(id);
 
     const load = useCallback(() => {
+        if (currentContext.current !== loadContext) return Promise.resolve();
         const fresh = beginLoad();
         return api.getSpace(id)
             .then(data => {
@@ -225,7 +226,7 @@ const Space = () => {
     // Every kind of space leads with its project grid, so that is what loads in.
     if (!space || spaceLoadContext !== loadContext) return <main className={styles.page}><CardGridSkeleton label={communityText('Loading space…')} /></main>;
     if (space.kind === 'challenge') return <Challenge id={id} space={space} user={user} login={login} load={load} />;
-    if (space.kind === 'studio') return <Studio id={id} space={space} user={user} login={login} load={load} />;
+    if (space.kind === 'studio') return <Studio key={loadContext} id={id} space={space} user={user} login={login} load={load} />;
     if (space.kind === 'collection') return <Collection id={id} space={space} user={user} login={login} load={load} />;
 
     const curators = space.managers || [];

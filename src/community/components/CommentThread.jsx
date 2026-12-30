@@ -394,7 +394,7 @@ export const groupComments = comments => {
 const CommentThread = ({
     source, canModerate, canPin = false, disabled, disabledReason, reportContext, projectComments = false,
     composerAction, onCountChange = null, donationRecipient = '', draftKey = '', authorBadges = null, issues = null,
-    firstRoots = ROOT_PAGE, locationHash = ''
+    firstRoots = ROOT_PAGE, locationHash = '', repliesOnly = false, blocked = false
 }) => {
     const {text: communityText} = useCommunityText();
     const {user} = useUser();
@@ -881,7 +881,7 @@ const CommentThread = ({
 
     const canDelete = comment => Boolean(user) &&
         (canModerate || user.isAdmin || sameUser(comment.author, user.username));
-    const canEdit = comment => Boolean(source.edit && user) && sameUser(comment.author, user.username);
+    const canEdit = comment => !blocked && Boolean(source.edit && user) && sameUser(comment.author, user.username);
     const canPinComment = comment => Boolean(canPin && source.pin && user) && !comment.parent;
     const canIssueComment = comment => Boolean(issues && source.issue && user) && !comment.parent &&
         (Boolean(issues.canTriage) || sameUser(comment.author, user.username));
@@ -916,7 +916,10 @@ const CommentThread = ({
 
     return (
         <div className={styles.thread}>
-            {disabled ? (
+            {(repliesOnly || disabled) && errorFor('general') ? (
+                <Notice variant="error">{errorFor('general')}</Notice>
+            ) : null}
+            {repliesOnly && !disabled ? null : disabled ? (
                 <>
                     {composerAction ? (
                         <div className={styles.disabledComposerAction}>{composerAction}</div>
@@ -1039,7 +1042,7 @@ const CommentThread = ({
                                 editBusy={editBusy}
                                 canReport={canReport(comment)}
                                 deleting={removingId === comment.id}
-                                reacting={Boolean(reactingIds[comment.id])}
+                                reacting={blocked || Boolean(reactingIds[comment.id])}
                                 pinning={Boolean(pinningIds[comment.id])}
                             />
                             <div className={styles.replies}>
@@ -1064,7 +1067,7 @@ const CommentThread = ({
                                                     editBusy={editBusy}
                                                     canReport={canReport(reply)}
                                                     deleting={removingId === reply.id}
-                                                    reacting={Boolean(reactingIds[reply.id])}
+                                                    reacting={blocked || Boolean(reactingIds[reply.id])}
                                                     onReply={() => openReply(comment.id, `@${reply.author} `)}
                                                     onDelete={() => {
                                                         setError(null);
@@ -1165,7 +1168,10 @@ const CommentThread = ({
                             {communityText('No comments match those filters.')}
                         </EmptyState>
                     ) : null}
-                    {!disabled && !loadingComments && !loadFailed && !comments.length ? (
+                    {repliesOnly && !loadingComments && !loadFailed && !comments.length ? (
+                        <Notice>{communityText('This discussion is no longer available.')}</Notice>
+                    ) : null}
+                    {!repliesOnly && !disabled && !loadingComments && !loadFailed && !comments.length ? (
                         <EmptyState compact icon={MessageSquare} title={communityText('No comments yet')}>
                             {communityText('Be the first to leave a comment.')}
                         </EmptyState>

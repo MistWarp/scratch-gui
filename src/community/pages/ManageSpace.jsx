@@ -1,3 +1,4 @@
+import {unrankedEvent} from './StudioEvents.jsx';
 import {formatCommunityMessage} from '../locale.js';
 import {useCommunityIntl as useCommunityText} from '../i18n.jsx';
 /* eslint-disable max-len */
@@ -247,7 +248,7 @@ const ManageSpace = () => {
 
     useEffect(() => {
         if (!space) return;
-        const normalized = normalizeSpaceSectionParam(requestedSection, space.kind, space.isOwner);
+        const normalized = normalizeSpaceSectionParam(unrankedEvent(space) && requestedSection === 'judging' ? 'general' : requestedSection, space.kind, space.isOwner);
         setActive(normalized);
         const routeValue = normalized === 'general' ? '' : normalized;
         if ((requestedSection || '') !== routeValue) setRouteSection(routeValue, {replace: true});
@@ -319,7 +320,11 @@ const ManageSpace = () => {
 
     const save = async event => {
         event.preventDefault();
-        if (active === 'schedule' && !scheduleIsValid(form)) {
+        if (active === 'schedule' && unrankedEvent(space) && !(form.startsAt > 0 && form.endsAt > form.startsAt)) {
+            setError(communityText('Submissions must close after they open.'));
+            return;
+        }
+        if (active === 'schedule' && !unrankedEvent(space) && !scheduleIsValid(form)) {
             setError(communityText('Submissions must open first, close later, and judging must end last.'));
             return;
         }
@@ -617,7 +622,7 @@ const ManageSpace = () => {
             />
             <div className={styles.manageLayout}>
                 <nav className={styles.manageNav} aria-label={communityText('Space settings')}>
-                    {(space.kind === 'challenge' ? CHALLENGE_SECTIONS : SECTIONS).filter(section => section.key !== 'danger' || space.isOwner).map(({key, label, Icon}) => (
+                    {(space.kind === 'challenge' ? CHALLENGE_SECTIONS : SECTIONS).filter(section => section.key !== 'judging' || !unrankedEvent(space)).filter(section => section.key !== 'danger' || space.isOwner).map(({key, label, Icon}) => (
                         <button
                             key={key}
                             type="button"
@@ -680,12 +685,12 @@ const ManageSpace = () => {
                     ) : null}
                     {active === 'schedule' && space.kind === 'challenge' ? (
                         <form className={styles.manageCard} onSubmit={save}>
-                            <SectionHeading icon={CalendarClock} className={styles.manageCardHeading} title={communityText('Schedule')} lead={audienceMode ? communityText('Each deadline changes what participants and voters can do.') : communityText('Each deadline changes what participants and judges can do.')} />
+                            <SectionHeading icon={CalendarClock} className={styles.manageCardHeading} title={communityText('Schedule')} lead={unrankedEvent(space) ? communityText('Set the window for sharing projects.') : audienceMode ? communityText('Each deadline changes what participants and voters can do.') : communityText('Each deadline changes what participants and judges can do.')} />
                             <fieldset className={styles.manageFormFields} disabled={saving}>
                                 <div className={styles.scheduleFields}>
                                     <label><span>{communityText('Submissions open')}</span><input type="datetime-local" value={dateTimeInput(form.startsAt)} onChange={event => updateForm('startsAt', event.target.value ? new Date(event.target.value).getTime() : 0)} /><small>{communityText('People can start entering projects.')}</small></label>
-                                    <label><span>{communityText('Submissions close')}</span><input type="datetime-local" value={dateTimeInput(form.endsAt)} onChange={event => updateForm('endsAt', event.target.value ? new Date(event.target.value).getTime() : 0)} /><small>{audienceMode ? communityText('Entries lock and voting starts.') : communityText('Entries lock and judging starts.')}</small></label>
-                                    <label><span>{audienceMode ? communityText('Voting ends') : communityText('Judging ends')}</span><input type="datetime-local" value={dateTimeInput(form.judgingEndsAt)} onChange={event => updateForm('judgingEndsAt', event.target.value ? new Date(event.target.value).getTime() : 0)} /><small>{communityText('The host can publish the final results.')}</small></label>
+                                    <label><span>{communityText('Submissions close')}</span><input type="datetime-local" value={dateTimeInput(form.endsAt)} onChange={event => updateForm('endsAt', event.target.value ? new Date(event.target.value).getTime() : 0)} /><small>{unrankedEvent(space) ? communityText('Entries close.') : audienceMode ? communityText('Entries lock and voting starts.') : communityText('Entries lock and judging starts.')}</small></label>
+                                    {!unrankedEvent(space) ? <label><span>{audienceMode ? communityText('Voting ends') : communityText('Judging ends')}</span><input type="datetime-local" value={dateTimeInput(form.judgingEndsAt)} onChange={event => updateForm('judgingEndsAt', event.target.value ? new Date(event.target.value).getTime() : 0)} /><small>{communityText('The host can publish the final results.')}</small></label> : null}
                                 </div>
                                 <div className={styles.manageCardActions}><Button type="submit" busy={saving} busyLabel={communityText('Saving…')}>{communityText('Save schedule')}</Button></div>
                             </fieldset>

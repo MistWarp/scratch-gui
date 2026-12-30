@@ -22,6 +22,8 @@ export default {
     deleteSpace: id => request(`/spaces/${id}`, {method: 'DELETE'}),
     addSpaceProject: (id, project) => request(`/spaces/${id}/projects/${project}`, {method: 'POST'}),
     removeSpaceProject: (id, project) => request(`/spaces/${id}/projects/${project}`, {method: 'DELETE'}),
+    studioMembership: (id, join) => request(`/spaces/${id}/membership`, {method: join ? 'POST' : 'DELETE'}),
+    blockStudioMember: (id, name, block) => request(`/spaces/${id}/blocked-members/${encodeURIComponent(name)}`, {method: block ? 'POST' : 'DELETE'}),
     followSpace: id => request(`/spaces/${id}/follow`, {method: 'POST'}),
     unfollowSpace: id => request(`/spaces/${id}/follow`, {method: 'DELETE'}),
     inviteSpaceCurator: (id, username) => request(`/spaces/${id}/curators`, {method: 'POST', body: {username}}),
