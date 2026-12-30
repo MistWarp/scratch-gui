@@ -1,6 +1,5 @@
 import createScalePoints from "./genScalePoints.js";
-import { loadModules, Modes, BitmapModes } from "./helpers.js";
-import { addons, initialize } from "./compatibility.js";
+import { loadModules } from "./helpers.js";
 
 import { snapOn, threshold, guideColor } from "./state.js";
 
@@ -200,50 +199,14 @@ export const updateScaleTool = (paper, tool, vm) => {
     axisLineY.visible = false;
   };
 
-  addons.paintSnap = function (event) {
-    if (!this.active) return;
-    const point = event.point;
+  const prototype = scaleTool.constructor.prototype;
+  prototype.clearScaleGuides = removeGuides;
+  prototype.snapScale = function (event, size, sx, sy) {
+    if (!snapOn) {
+      removeGuides();
+      return false;
+    }
     const bounds = getActionBounds(this.isBitmap);
-    point.x = Math.max(bounds.left, Math.min(point.x, bounds.right));
-    point.y = Math.max(bounds.top, Math.min(point.y, bounds.bottom));
-
-    if (!this.lastPoint) this.lastPoint = event.lastPoint;
-
-    const delta = point.subtract(this.lastPoint);
-    this.lastPoint = point;
-
-    if (event.modifiers.alt) {
-      this.centered = true;
-      this.itemGroup.position = this.origCenter;
-      this.pivot = this.origCenter;
-    } else {
-      if (this.centered) {
-        // Reset position if we were just in alt
-        this.centered = false;
-        this.itemGroup.scale(1 / this.lastSx, 1 / this.lastSy, this.pivot);
-        if (this.selectionAnchor) {
-          this.selectionAnchor.scale(this.lastSx, this.lastSy);
-        }
-        this.lastSx = 1;
-        this.lastSy = 1;
-      }
-      this.pivot = this.origPivot;
-    }
-
-    this.corner = this.corner.add(delta);
-    let size = this.corner.subtract(this.pivot);
-    if (event.modifiers.alt) {
-      size = size.multiply(2);
-    }
-    let sx = 1.0;
-    let sy = 1.0;
-    if (Math.abs(this.origSize.x) > 0.0000001) {
-      sx = size.x / this.origSize.x;
-    }
-    if (Math.abs(this.origSize.y) > 0.0000001) {
-      sy = size.y / this.origSize.y;
-    }
-
     const sortByPrioOrDist = (a, b) => {
       const prioDiff = priority.indexOf(a.type) - priority.indexOf(b.type);
       if (prioDiff) return prioDiff;
@@ -353,10 +316,7 @@ export const updateScaleTool = (paper, tool, vm) => {
     sx = signx * Math.max(Math.abs(sx), MIN_SCALE_FACTOR);
     sy = signy * Math.max(Math.abs(sy), MIN_SCALE_FACTOR);
 
-    this.itemGroup.scale(sx / this.lastSx, sy / this.lastSy, this.pivot);
-    if (this.selectionAnchor) {
-      this.selectionAnchor.scale(this.lastSx / sx, this.lastSy / sy);
-    }
+    this.applyScale(sx, sy);
 
     removeGuides();
 
@@ -498,15 +458,6 @@ export const updateScaleTool = (paper, tool, vm) => {
       }
     }
 
-    this.lastSx = sx;
-    this.lastSy = sy;
-  };
-
-  initialize(paper, scaleTool.constructor);
-
-  const oldMouseUp = scaleTool.constructor.prototype.onMouseUp;
-  scaleTool.constructor.prototype.onMouseUp = function () {
-    removeGuides();
-    oldMouseUp.call(this);
+    return true;
   };
 };

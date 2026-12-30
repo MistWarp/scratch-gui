@@ -12,7 +12,6 @@ const addons = [
     'paint-snap',
     'default-costume-editor-color',
     'bitmap-copy',
-    'paint-skew',
     'better-img-uploads',
     'custom-block-shape',
     'editor-square-inputs',
