@@ -9,7 +9,6 @@ import _remove_sprite_confirm from "../addons/remove-sprite-confirm/_manifest_en
 import _paint_snap from "../addons/paint-snap/_manifest_entry.js";
 import _default_costume_editor_color from "../addons/default-costume-editor-color/_manifest_entry.js";
 import _bitmap_copy from "../addons/bitmap-copy/_manifest_entry.js";
-import _paint_skew from "../addons/paint-skew/_manifest_entry.js";
 import _better_img_uploads from "../addons/better-img-uploads/_manifest_entry.js";
 import _custom_block_shape from "../addons/custom-block-shape/_manifest_entry.js";
 import _editor_square_inputs from "../addons/editor-square-inputs/_manifest_entry.js";
@@ -60,7 +59,6 @@ export default {
   "paint-snap": _paint_snap,
   "default-costume-editor-color": _default_costume_editor_color,
   "bitmap-copy": _bitmap_copy,
-  "paint-skew": _paint_skew,
   "better-img-uploads": _better_img_uploads,
   "custom-block-shape": _custom_block_shape,
   "editor-square-inputs": _editor_square_inputs,

@@ -65,11 +65,12 @@ const HELP_ENTRIES = [
         id: 'costumes',
         title: 'Costumes and the paint editor',
         category: 'Editor',
-        keywords: ['paint', 'draw', 'bitmap', 'vector', 'images', '2D color picker', 'square', 'sliders'],
+        keywords: ['paint', 'draw', 'bitmap', 'vector', 'images', 'skew', '2D color picker', 'square', 'sliders'],
         short: 'Each sprite has one or more costumes. The paint editor edits them in vector or bitmap mode.',
         howTo: [
             'Open the Costumes tab to see and edit a sprite\'s costumes.',
             'Open Fill or Outline and choose Sliders or Square. Hold Shift while dragging in the square to change one value at a time.',
+            'Hold Ctrl (Command on Mac) and drag a middle handle along its edge to skew a selection. Add Alt (Option on Mac) to skew from the center.',
             'Switch between Vector and Bitmap with the button in the corner.',
             'Add costumes from the library, by painting, or by uploading an image.'
         ],

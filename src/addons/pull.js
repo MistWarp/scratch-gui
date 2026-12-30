@@ -266,6 +266,32 @@ const generateRuntimeEntry = (id, manifest, assets) => {
     return result;
 };
 
+const adaptScaleSnapping = contents => {
+    const start = contents.indexOf('  addons.paintSnap = function');
+    const snap = contents.indexOf('    const sortByPrioOrDist', start);
+    const scale = contents.indexOf('    this.itemGroup.scale(', snap);
+    const guides = contents.indexOf('    removeGuides();', scale);
+    const end = contents.indexOf('    this.lastSx = sx;', guides);
+    if ([start, snap, scale, guides, end].includes(-1)) throw new Error('Unexpected paint-snap scale handler');
+    const setup = contents.slice(0, start)
+        .replace('import { addons, initialize } from "./compatibility.js";\n', '')
+        .replace('loadModules, Modes, BitmapModes', 'loadModules');
+    return `${setup}  const prototype = scaleTool.constructor.prototype;
+  prototype.clearScaleGuides = removeGuides;
+  prototype.snapScale = function (event, size, sx, sy) {
+    if (!snapOn) {
+      removeGuides();
+      return false;
+    }
+    const bounds = getActionBounds(this.isBitmap);
+${contents.slice(snap, scale)}    this.applyScale(sx, sy);
+
+${contents.slice(guides, end)}    return true;
+  };
+};
+`;
+};
+
 const addonIdToManifest = {};
 const processAddon = (id, oldDirectory, newDirectory) => {
     const files = walk(oldDirectory);
@@ -277,6 +303,7 @@ const processAddon = (id, oldDirectory, newDirectory) => {
     const assets = files.filter(file => ASSET_EXTENSIONS.some(extension => file.endsWith(extension)));
 
     for (const file of files) {
+        if (id === 'paint-snap' && file === 'compatibility.js') continue;
         const oldPath = pathUtil.join(oldDirectory, file);
         let contents = fs.readFileSync(oldPath);
 
@@ -302,6 +329,7 @@ const processAddon = (id, oldDirectory, newDirectory) => {
 
             if (file.endsWith('.js')) {
                 includeImportedLibraries(contents);
+                if (id === 'paint-snap' && file === 'updateScaleTool.js') contents = adaptScaleSnapping(contents);
                 contents = includePolyfills(contents);
                 contents = rewriteAssetImports(contents);
             }
