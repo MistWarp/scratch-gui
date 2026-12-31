@@ -230,23 +230,23 @@ importers:
         specifier: 3.9.1
         version: 3.9.1(patch_hash=e4ed9051554e8c41af184b14c19514365889ee05a2a54da7eb0ba57ab5a2dfc1)(preact@10.29.8)
       scratch-audio:
-        specifier: https://codeload.github.com/MistWarp/scratch-audio/tar.gz/cf0965f3dd17062107b670262773b94b30fd3a27
-        version: https://codeload.github.com/MistWarp/scratch-audio/tar.gz/cf0965f3dd17062107b670262773b94b30fd3a27
+        specifier: https://codeload.github.com/MistWarp/scratch-audio/tar.gz/ef628fdde4e50d3a643136955e9ed997fe5110ed
+        version: https://codeload.github.com/MistWarp/scratch-audio/tar.gz/ef628fdde4e50d3a643136955e9ed997fe5110ed
       scratch-blocks:
-        specifier: https://codeload.github.com/MistWarp/scratch-blocks/tar.gz/472dac7c6812c43cd7ddfa493813e662aa22e635
-        version: https://codeload.github.com/MistWarp/scratch-blocks/tar.gz/472dac7c6812c43cd7ddfa493813e662aa22e635
+        specifier: https://codeload.github.com/MistWarp/scratch-blocks/tar.gz/a625db45b326be61d10690f5a401990b0a64373f
+        version: https://codeload.github.com/MistWarp/scratch-blocks/tar.gz/a625db45b326be61d10690f5a401990b0a64373f
       scratch-paint:
         specifier: https://codeload.github.com/MistWarp/scratch-paint/tar.gz/5b0f17a043165c1c46a6125710b0aa8bfeb18a02
         version: https://codeload.github.com/MistWarp/scratch-paint/tar.gz/5b0f17a043165c1c46a6125710b0aa8bfeb18a02(react-dom@16.14.0(react@16.14.0))(react-intl-redux@0.7.0(react-intl@2.9.0(prop-types@15.8.1)(react@16.14.0))(react-redux@5.0.7(react@16.14.0)(redux@3.7.2)))(react-intl@2.9.0(prop-types@15.8.1)(react@16.14.0))(react-popover@0.5.10)(react-redux@5.0.7(react@16.14.0)(redux@3.7.2))(react-responsive@5.0.0(react@16.14.0))(react-style-proptype@3.2.2)(react-tooltip@5.30.1(react-dom@16.14.0(react@16.14.0))(react@16.14.0))(react@16.14.0)(redux@3.7.2)(scratch-render-fonts@https://codeload.github.com/PenguinMod/penguinmod-render-fonts/tar.gz/4dda62c707f64505266aa62f7a6cc84f0e5812fd)
       scratch-render:
-        specifier: https://codeload.github.com/MistWarp/scratch-render/tar.gz/d8ff852df05762223ad35299a9e731690de001c8
-        version: https://codeload.github.com/MistWarp/scratch-render/tar.gz/d8ff852df05762223ad35299a9e731690de001c8(scratch-render-fonts@https://codeload.github.com/PenguinMod/penguinmod-render-fonts/tar.gz/4dda62c707f64505266aa62f7a6cc84f0e5812fd)(webpack@4.47.0)
+        specifier: https://codeload.github.com/MistWarp/scratch-render/tar.gz/3f8f68ec00af3988e8e2ea478e1df616da959fd3
+        version: https://codeload.github.com/MistWarp/scratch-render/tar.gz/3f8f68ec00af3988e8e2ea478e1df616da959fd3(scratch-render-fonts@https://codeload.github.com/PenguinMod/penguinmod-render-fonts/tar.gz/4dda62c707f64505266aa62f7a6cc84f0e5812fd)(webpack@4.47.0)
       scratch-render-fonts:
         specifier: https://codeload.github.com/PenguinMod/penguinmod-render-fonts/tar.gz/4dda62c707f64505266aa62f7a6cc84f0e5812fd
         version: https://codeload.github.com/PenguinMod/penguinmod-render-fonts/tar.gz/4dda62c707f64505266aa62f7a6cc84f0e5812fd
       scratch-vm:
-        specifier: https://codeload.github.com/MistWarp/scratch-vm/tar.gz/231319ad3c39b520c2089dc44dffee0f8c272e0d
-        version: https://codeload.github.com/MistWarp/scratch-vm/tar.gz/231319ad3c39b520c2089dc44dffee0f8c272e0d(@turbowarp/scratch-svg-renderer@1.1.0(patch_hash=6a39c4eb9275cbf28842ce569b6bb13e38be79342e928f1c1d2163b78c48b482)(scratch-render-fonts@https://codeload.github.com/PenguinMod/penguinmod-render-fonts/tar.gz/4dda62c707f64505266aa62f7a6cc84f0e5812fd))(eslint@8.57.1)(preact@10.29.8)(webpack@4.47.0)
+        specifier: https://codeload.github.com/MistWarp/scratch-vm/tar.gz/fb62adfb157875118e115aae96c38d87cb030712
+        version: https://codeload.github.com/MistWarp/scratch-vm/tar.gz/fb62adfb157875118e115aae96c38d87cb030712(@turbowarp/scratch-svg-renderer@1.1.0(patch_hash=6a39c4eb9275cbf28842ce569b6bb13e38be79342e928f1c1d2163b78c48b482)(scratch-render-fonts@https://codeload.github.com/PenguinMod/penguinmod-render-fonts/tar.gz/4dda62c707f64505266aa62f7a6cc84f0e5812fd))(eslint@8.57.1)(preact@10.29.8)(webpack@4.47.0)
       scratchblocks:
         specifier: 3.7.1
         version: 3.7.1
@@ -5906,12 +5906,12 @@ packages:
     resolution: {integrity: sha512-i27Mic4KovM/lnGsy8whRCHhc7VicJajAjTrYg11K9zfZXnYIt4k5F+kZkwjnrhKzLic/HLU4j11mjsz2G/75g==}
     engines: {node: '>= 4'}
 
-  scratch-audio@https://codeload.github.com/MistWarp/scratch-audio/tar.gz/cf0965f3dd17062107b670262773b94b30fd3a27:
-    resolution: {tarball: https://codeload.github.com/MistWarp/scratch-audio/tar.gz/cf0965f3dd17062107b670262773b94b30fd3a27}
-    version: 0.1.1
+  scratch-audio@https://codeload.github.com/MistWarp/scratch-audio/tar.gz/ef628fdde4e50d3a643136955e9ed997fe5110ed:
+    resolution: {tarball: https://codeload.github.com/MistWarp/scratch-audio/tar.gz/ef628fdde4e50d3a643136955e9ed997fe5110ed}
+    version: 0.1.2
 
-  scratch-blocks@https://codeload.github.com/MistWarp/scratch-blocks/tar.gz/472dac7c6812c43cd7ddfa493813e662aa22e635:
-    resolution: {tarball: https://codeload.github.com/MistWarp/scratch-blocks/tar.gz/472dac7c6812c43cd7ddfa493813e662aa22e635}
+  scratch-blocks@https://codeload.github.com/MistWarp/scratch-blocks/tar.gz/a625db45b326be61d10690f5a401990b0a64373f:
+    resolution: {tarball: https://codeload.github.com/MistWarp/scratch-blocks/tar.gz/a625db45b326be61d10690f5a401990b0a64373f}
     version: 0.1.5
 
   scratch-paint@https://codeload.github.com/MistWarp/scratch-paint/tar.gz/5b0f17a043165c1c46a6125710b0aa8bfeb18a02:
@@ -5939,9 +5939,9 @@ packages:
     resolution: {tarball: https://codeload.github.com/PenguinMod/penguinmod-render-fonts/tar.gz/4dda62c707f64505266aa62f7a6cc84f0e5812fd}
     version: 1.0.0
 
-  scratch-render@https://codeload.github.com/MistWarp/scratch-render/tar.gz/d8ff852df05762223ad35299a9e731690de001c8:
-    resolution: {tarball: https://codeload.github.com/MistWarp/scratch-render/tar.gz/d8ff852df05762223ad35299a9e731690de001c8}
-    version: 0.2.1
+  scratch-render@https://codeload.github.com/MistWarp/scratch-render/tar.gz/3f8f68ec00af3988e8e2ea478e1df616da959fd3:
+    resolution: {tarball: https://codeload.github.com/MistWarp/scratch-render/tar.gz/3f8f68ec00af3988e8e2ea478e1df616da959fd3}
+    version: 0.2.2
 
   scratch-sb1-converter@0.2.7:
     resolution: {integrity: sha512-MF1NzmRLbgCiq7wiSTuk2C9rQC8uM5Wj7SaYsn1SEMWNK9rtK0uc3LSm8FnEt14QS/1Icx2YgMsUPKR0HaPDdQ==}
@@ -5952,9 +5952,9 @@ packages:
   scratch-translate-extension-languages@1.0.7:
     resolution: {integrity: sha512-6+bQU9iVYv23T8J0SjpV6MTugm0y8myh/4DPgu1BGfccysdkaWzu3MkNGQyQRUlbqAiW9wM7ctfv3USPEkzTgg==}
 
-  scratch-vm@https://codeload.github.com/MistWarp/scratch-vm/tar.gz/231319ad3c39b520c2089dc44dffee0f8c272e0d:
-    resolution: {tarball: https://codeload.github.com/MistWarp/scratch-vm/tar.gz/231319ad3c39b520c2089dc44dffee0f8c272e0d}
-    version: 2.6.0
+  scratch-vm@https://codeload.github.com/MistWarp/scratch-vm/tar.gz/fb62adfb157875118e115aae96c38d87cb030712:
+    resolution: {tarball: https://codeload.github.com/MistWarp/scratch-vm/tar.gz/fb62adfb157875118e115aae96c38d87cb030712}
+    version: 2.6.2
     peerDependencies:
       '@turbowarp/scratch-svg-renderer': ^1.1.0
 
@@ -13320,12 +13320,12 @@ snapshots:
       ajv-errors: 1.0.1(ajv@6.15.0)
       ajv-keywords: 3.5.2(ajv@6.15.0)
 
-  scratch-audio@https://codeload.github.com/MistWarp/scratch-audio/tar.gz/cf0965f3dd17062107b670262773b94b30fd3a27:
+  scratch-audio@https://codeload.github.com/MistWarp/scratch-audio/tar.gz/ef628fdde4e50d3a643136955e9ed997fe5110ed:
     dependencies:
       '@turbowarp/nanolog': 0.2.0
       '@turbowarp/startaudiocontext': 1.0.0
 
-  scratch-blocks@https://codeload.github.com/MistWarp/scratch-blocks/tar.gz/472dac7c6812c43cd7ddfa493813e662aa22e635:
+  scratch-blocks@https://codeload.github.com/MistWarp/scratch-blocks/tar.gz/a625db45b326be61d10690f5a401990b0a64373f:
     dependencies:
       exports-loader: 0.7.0
       imports-loader: 0.8.0
@@ -13367,7 +13367,7 @@ snapshots:
     dependencies:
       base64-loader: 1.0.0
 
-  scratch-render@https://codeload.github.com/MistWarp/scratch-render/tar.gz/d8ff852df05762223ad35299a9e731690de001c8(scratch-render-fonts@https://codeload.github.com/PenguinMod/penguinmod-render-fonts/tar.gz/4dda62c707f64505266aa62f7a6cc84f0e5812fd)(webpack@4.47.0):
+  scratch-render@https://codeload.github.com/MistWarp/scratch-render/tar.gz/3f8f68ec00af3988e8e2ea478e1df616da959fd3(scratch-render-fonts@https://codeload.github.com/PenguinMod/penguinmod-render-fonts/tar.gz/4dda62c707f64505266aa62f7a6cc84f0e5812fd)(webpack@4.47.0):
     dependencies:
       '@turbowarp/ancient-hull.js': 0.2.13
       '@turbowarp/nanolog': 0.2.0
@@ -13401,7 +13401,7 @@ snapshots:
 
   scratch-translate-extension-languages@1.0.7: {}
 
-  scratch-vm@https://codeload.github.com/MistWarp/scratch-vm/tar.gz/231319ad3c39b520c2089dc44dffee0f8c272e0d(@turbowarp/scratch-svg-renderer@1.1.0(patch_hash=6a39c4eb9275cbf28842ce569b6bb13e38be79342e928f1c1d2163b78c48b482)(scratch-render-fonts@https://codeload.github.com/PenguinMod/penguinmod-render-fonts/tar.gz/4dda62c707f64505266aa62f7a6cc84f0e5812fd))(eslint@8.57.1)(preact@10.29.8)(webpack@4.47.0):
+  scratch-vm@https://codeload.github.com/MistWarp/scratch-vm/tar.gz/fb62adfb157875118e115aae96c38d87cb030712(@turbowarp/scratch-svg-renderer@1.1.0(patch_hash=6a39c4eb9275cbf28842ce569b6bb13e38be79342e928f1c1d2163b78c48b482)(scratch-render-fonts@https://codeload.github.com/PenguinMod/penguinmod-render-fonts/tar.gz/4dda62c707f64505266aa62f7a6cc84f0e5812fd))(eslint@8.57.1)(preact@10.29.8)(webpack@4.47.0):
     dependencies:
       '@turbowarp/json': 0.1.2
       '@turbowarp/jszip': 3.12.0
