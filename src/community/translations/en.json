@@ -4607,5 +4607,8 @@
   "Join event": "Join event",
   "Voting ends {date}": "Voting ends {date}",
   "Judging ends {date}": "Judging ends {date}",
-  "Stop event notifications": "Stop event notifications"
+  "Stop event notifications": "Stop event notifications",
+  "Nameplate": "Nameplate",
+  "Nameplates": "Nameplates",
+  "Behind your name in member lists and direct messages in originChats.": "Behind your name in member lists and direct messages in originChats."
 }

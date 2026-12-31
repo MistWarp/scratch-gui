@@ -1,7 +1,7 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useLocation, useNavigate, useSearchParams} from 'react-router-dom';
 import {
-    CircleUser, Clock, ExternalLink, IdCard, Image, MessageSquareText, Shirt, ShoppingBag, Star, Wallpaper
+    CircleUser, Clock, Contact, ExternalLink, IdCard, Image, MessageSquareText, Shirt, ShoppingBag, Star, Wallpaper
 } from 'lucide-react';
 
 import {
@@ -34,6 +34,7 @@ const TYPE_ICONS = {
     profile_overlay: IdCard,
     background: Image,
     wallpaper: Wallpaper,
+    nameplate: Contact,
     typing_indicator: MessageSquareText
 };
 
@@ -53,6 +54,7 @@ const useTypeLabels = () => {
         profile_overlay: text('Profile overlays'),
         background: text('Backgrounds'),
         wallpaper: text('Wallpapers'),
+        nameplate: text('Nameplates'),
         typing_indicator: text('Typing indicators')
     };
 };
@@ -64,6 +66,7 @@ const usePlaces = () => {
         profile_overlay: text('Over your profile, on MistWarp and across Rotur.'),
         background: text('Behind your profile, on MistWarp and across Rotur.'),
         wallpaper: text('Behind your whole profile page, on MistWarp and rotur.dev.'),
+        nameplate: text('Behind your name in member lists and direct messages in originChats.'),
         typing_indicator: text('Beside your name while you type in Rotur chat apps like originChats.')
     };
 };
@@ -100,7 +103,7 @@ const ItemGrid = ({items, wardrobe, onOpen, viewer}) => (
                 wearing={isWearing(wardrobe, item.id)}
                 onOpen={onOpen}
                 viewer={viewer}
-                wide={items.every(other => other.type === 'typing_indicator')}
+                wide={items.every(other => other.type === 'typing_indicator' || other.type === 'nameplate')}
             />
         ))}
     </CardGrid>

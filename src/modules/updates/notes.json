@@ -1,4 +1,5 @@
 [
+    {"version": "3.94.0", "changes": ["Preview Rotur nameplates in the shop and see them on the people who wear them."]},
     {"version": "3.93.1", "changes": ["Skew a costume selection without an addon. Hold Ctrl or Command and drag a side handle along its edge. Add Alt or Option to skew from the center."]},
     {"version": "3.92.13", "changes": ["Encrypted DMs in chat now require setting up or unlocking your post-quantum Rotur encryption identity instead of staying on legacy keys."]},
     {"version": "3.92.12", "changes": ["More vector costumes and backdrops open on restricted browsers. You can retry if an image fails to load.", "Returning from Scripts keeps Undo and Redo with the correct costume or backdrop."]},

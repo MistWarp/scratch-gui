@@ -1080,8 +1080,8 @@
     "src/community/components/ProjectDonationAnalytics.jsx:49",
     "src/community/components/ProjectDonationAnalytics.jsx:70",
     "src/community/components/ShopBalance.jsx:101",
-    "src/community/pages/Shop.jsx:76",
-    "src/community/pages/Shop.jsx:146",
+    "src/community/pages/Shop.jsx:79",
+    "src/community/pages/Shop.jsx:149",
     "src/community/pages/manage/EarningsTab.jsx:48",
     "src/community/pages/project/ProjectBounties.jsx:66"
   ],
@@ -1574,8 +1574,8 @@
   ],
   "Shop": [
     "src/community/components/Footer.jsx:83",
-    "src/community/components/ProfileWearing.jsx:28",
-    "src/community/pages/Shop.jsx:440",
+    "src/community/components/ProfileWearing.jsx:29",
+    "src/community/pages/Shop.jsx:443",
     "src/community/site-pages.js:41"
   ],
   "Classroom for schools": [
@@ -3573,12 +3573,15 @@
   "Wallpaper": [
     "src/community/components/ProfileWearing.jsx:18"
   ],
-  "Typing indicator": [
+  "Nameplate": [
     "src/community/components/ProfileWearing.jsx:19"
   ],
+  "Typing indicator": [
+    "src/community/components/ProfileWearing.jsx:20"
+  ],
   "Wearing": [
-    "src/community/components/ProfileWearing.jsx:27",
-    "src/community/pages/Shop.jsx:78"
+    "src/community/components/ProfileWearing.jsx:28",
+    "src/community/pages/Shop.jsx:81"
   ],
   "Could not load branches.": [
     "src/community/components/ProjectBranches.jsx:60"
@@ -3836,7 +3839,7 @@
   ],
   "Preview of {value1}": [
     "src/community/components/ProjectFiles.jsx:342",
-    "src/community/components/ShopPreview.jsx:240"
+    "src/community/components/ShopPreview.jsx:255"
   ],
   "Binary file": [
     "src/community/components/ProjectFiles.jsx:353"
@@ -4313,10 +4316,10 @@
     "src/community/pages/Wallet.jsx:219"
   ],
   "Pause preview": [
-    "src/community/components/ShopPreview.jsx:234"
+    "src/community/components/ShopPreview.jsx:249"
   ],
   "Play preview": [
-    "src/community/components/ShopPreview.jsx:234"
+    "src/community/components/ShopPreview.jsx:249"
   ],
   "This is where your bio goes.": [
     "src/community/components/ShopProfileCard.jsx:17"
@@ -7466,8 +7469,8 @@
   ],
   "Free": [
     "src/community/pages/ClassroomAbout.jsx:61",
-    "src/community/pages/Shop.jsx:75",
-    "src/community/pages/Shop.jsx:145",
+    "src/community/pages/Shop.jsx:78",
+    "src/community/pages/Shop.jsx:148",
     "src/community/pages/admin/UserDetailCard.jsx:419"
   ],
   "Free for one class": [
@@ -10299,123 +10302,129 @@
     "src/community/pages/Settings.jsx:1012"
   ],
   "Avatar overlays": [
-    "src/community/pages/Shop.jsx:52"
-  ],
-  "Profile overlays": [
     "src/community/pages/Shop.jsx:53"
   ],
-  "Backgrounds": [
+  "Profile overlays": [
     "src/community/pages/Shop.jsx:54"
   ],
-  "Wallpapers": [
+  "Backgrounds": [
     "src/community/pages/Shop.jsx:55"
   ],
-  "Typing indicators": [
+  "Wallpapers": [
     "src/community/pages/Shop.jsx:56"
   ],
+  "Nameplates": [
+    "src/community/pages/Shop.jsx:57"
+  ],
+  "Typing indicators": [
+    "src/community/pages/Shop.jsx:58"
+  ],
   "Around your avatar, on MistWarp and across Rotur.": [
-    "src/community/pages/Shop.jsx:63"
-  ],
-  "Over your profile, on MistWarp and across Rotur.": [
-    "src/community/pages/Shop.jsx:64"
-  ],
-  "Behind your profile, on MistWarp and across Rotur.": [
     "src/community/pages/Shop.jsx:65"
   ],
-  "Behind your whole profile page, on MistWarp and rotur.dev.": [
+  "Over your profile, on MistWarp and across Rotur.": [
     "src/community/pages/Shop.jsx:66"
   ],
-  "Beside your name while you type in Rotur chat apps like originChats.": [
+  "Behind your profile, on MistWarp and across Rotur.": [
     "src/community/pages/Shop.jsx:67"
   ],
+  "Behind your whole profile page, on MistWarp and rotur.dev.": [
+    "src/community/pages/Shop.jsx:68"
+  ],
+  "Behind your name in member lists and direct messages in originChats.": [
+    "src/community/pages/Shop.jsx:69"
+  ],
+  "Beside your name while you type in Rotur chat apps like originChats.": [
+    "src/community/pages/Shop.jsx:70"
+  ],
   "Owned": [
-    "src/community/pages/Shop.jsx:79"
+    "src/community/pages/Shop.jsx:82"
   ],
   "Sold out": [
-    "src/community/pages/Shop.jsx:80"
+    "src/community/pages/Shop.jsx:83"
   ],
   "Coming soon": [
-    "src/community/pages/Shop.jsx:81"
+    "src/community/pages/Shop.jsx:84"
   ],
   "Opens {value1}": [
-    "src/community/pages/Shop.jsx:115"
+    "src/community/pages/Shop.jsx:118"
   ],
   "Available until {value1}": [
-    "src/community/pages/Shop.jsx:117"
+    "src/community/pages/Shop.jsx:120"
   ],
   "{value1} with Plus, {value2} with Pro": [
-    "src/community/pages/Shop.jsx:152"
+    "src/community/pages/Shop.jsx:155"
   ],
   "{value1} with Plus": [
-    "src/community/pages/Shop.jsx:156"
-  ],
-  "This item is not on sale any more.": [
     "src/community/pages/Shop.jsx:159"
   ],
+  "This item is not on sale any more.": [
+    "src/community/pages/Shop.jsx:162"
+  ],
   "You confirm on rotur.dev in its own window. It stays on your Rotur account.": [
-    "src/community/pages/Shop.jsx:161"
+    "src/community/pages/Shop.jsx:164"
   ],
   "This item is not on sale yet.": [
-    "src/community/pages/Shop.jsx:163"
+    "src/community/pages/Shop.jsx:166"
   ],
   "You are wearing this": [
-    "src/community/pages/Shop.jsx:167"
+    "src/community/pages/Shop.jsx:170"
   ],
   "Waiting for rotur.dev…": [
-    "src/community/pages/Shop.jsx:170",
-    "src/community/pages/Shop.jsx:176"
+    "src/community/pages/Shop.jsx:173",
+    "src/community/pages/Shop.jsx:179"
   ],
   "Wear it on rotur.dev": [
-    "src/community/pages/Shop.jsx:171"
+    "src/community/pages/Shop.jsx:174"
   ],
   "Buy on rotur.dev": [
-    "src/community/pages/Shop.jsx:177"
+    "src/community/pages/Shop.jsx:180"
   ],
   "Price": [
-    "src/community/pages/Shop.jsx:194"
+    "src/community/pages/Shop.jsx:197"
   ],
   "Kind": [
-    "src/community/pages/Shop.jsx:201"
+    "src/community/pages/Shop.jsx:204"
   ],
   "Made by": [
-    "src/community/pages/Shop.jsx:206"
+    "src/community/pages/Shop.jsx:209"
   ],
   "Left": [
-    "src/community/pages/Shop.jsx:212"
+    "src/community/pages/Shop.jsx:215"
   ],
   "Where it shows": [
-    "src/community/pages/Shop.jsx:217"
+    "src/community/pages/Shop.jsx:220"
   ],
   "Your browser blocked the rotur.dev window. Allow pop-ups for MistWarp and try again.": [
-    "src/community/pages/Shop.jsx:226"
+    "src/community/pages/Shop.jsx:229"
   ],
   "See it on rotur.dev": [
-    "src/community/pages/Shop.jsx:235"
+    "src/community/pages/Shop.jsx:238"
   ],
   "{value1} is yours.": [
-    "src/community/pages/Shop.jsx:363"
+    "src/community/pages/Shop.jsx:366"
   ],
   "You are now wearing {value1}.": [
-    "src/community/pages/Shop.jsx:370"
+    "src/community/pages/Shop.jsx:373"
   ],
   "Could not load the shop from Rotur.": [
-    "src/community/pages/Shop.jsx:394"
+    "src/community/pages/Shop.jsx:397"
   ],
   "Overlays, backgrounds and more for your Rotur profile. You buy on rotur.dev, and what you wear follows you across Rotur.": [
-    "src/community/pages/Shop.jsx:442"
-  ],
-  "Open on rotur.dev": [
     "src/community/pages/Shop.jsx:445"
   ],
+  "Open on rotur.dev": [
+    "src/community/pages/Shop.jsx:448"
+  ],
   "Waiting for Rotur…": [
-    "src/community/pages/Shop.jsx:454",
+    "src/community/pages/Shop.jsx:457",
     "src/community/pages/Wallet.jsx:197"
   ],
   "Show what I own": [
-    "src/community/pages/Shop.jsx:455"
+    "src/community/pages/Shop.jsx:458"
   ],
   "Let MistWarp see which cosmetics you own and wear, so the shop can mark them.": [
-    "src/community/pages/Shop.jsx:459"
+    "src/community/pages/Shop.jsx:462"
   ],
   "Could not rate this space.": [
     "src/community/pages/Space.jsx:209"

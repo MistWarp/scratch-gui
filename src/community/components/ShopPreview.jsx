@@ -152,6 +152,16 @@ MiniPage.propTypes = {
     large: PropTypes.bool
 };
 
+const Nameplate = ({item, live, viewer}) => (
+    <span className={styles.nameplate}>
+        <img className={styles.plateArt} src={overlayOf(item, live)} alt="" loading="lazy" />
+        <Face className={styles.plateFace} username={viewer.username} />
+        <span className={styles.plateName}>{viewer.displayName}</span>
+    </span>
+);
+
+Nameplate.propTypes = MiniCard.propTypes;
+
 const Typing = ({item, large, live, viewer}) => (
     <span className={classNames(styles.typing, {[styles.typingLarge]: large, [styles.typingLive]: live})}>
         <span className={styles.dots} aria-hidden="true"><i /><i /><i /></span>
@@ -182,6 +192,8 @@ const ShopPreview = ({className, item, live, viewer, wide}) => {
         content = <Worn className={styles.gridWorn} item={item} live={live} username={viewer.username} />;
     } else if (item.type === 'wallpaper') {
         content = <MiniPage item={item} live={live} viewer={viewer} />;
+    } else if (item.type === 'nameplate') {
+        content = <Nameplate item={item} live={live} viewer={viewer} />;
     } else if (item.type === 'typing_indicator') {
         content = <Typing item={item} live={live} viewer={viewer} />;
     }
@@ -223,6 +235,8 @@ export const ShopItemStage = ({className, item, viewer}) => {
         );
     } else if (type === 'wallpaper') {
         content = <MiniPage item={item} large live={moving} viewer={viewer} />;
+    } else if (type === 'nameplate') {
+        content = <Nameplate item={item} live={moving} viewer={viewer} />;
     } else if (type === 'typing_indicator') {
         content = <Typing item={item} large live={moving} viewer={viewer} />;
     } else {
@@ -230,7 +244,9 @@ export const ShopItemStage = ({className, item, viewer}) => {
     }
 
     const canPause = Boolean(item.imageUrl) &&
-        (isVideoType(type) || ((type === 'profile_overlay' || type === 'overlay') && Boolean(item.thumbUrl)));
+        (isVideoType(type) ||
+            (type === 'nameplate' && item.animated && Boolean(item.thumbUrl)) ||
+            ((type === 'profile_overlay' || type === 'overlay') && Boolean(item.thumbUrl)));
     const label = moving ? text('Pause preview') : text('Play preview');
     return (
         <div className={classNames(styles.itemStage, className)}>

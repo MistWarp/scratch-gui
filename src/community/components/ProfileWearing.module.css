@@ -45,3 +45,7 @@ a.row:focus-visible {
 .preview[data-type="profile_overlay"] {
     background: #0d0d0d;
 }
+
+.preview[data-type="nameplate"] img {
+    object-position: right;
+}

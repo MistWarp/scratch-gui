@@ -16,6 +16,7 @@ const ProfileWearing = ({className, displayName, items}) => {
         profile_overlay: text('Profile overlay'),
         background: text('Background'),
         wallpaper: text('Wallpaper'),
+        nameplate: text('Nameplate'),
         typing_indicator: text('Typing indicator')
     };
     if (!items.length) return null;

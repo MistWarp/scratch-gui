@@ -1,4 +1,6 @@
-export const COSMETIC_TYPES = ['overlay', 'profile_overlay', 'background', 'wallpaper', 'typing_indicator'] as const;
+export const COSMETIC_TYPES = [
+    'overlay', 'profile_overlay', 'background', 'wallpaper', 'nameplate', 'typing_indicator'
+] as const;
 
 export type CosmeticType = typeof COSMETIC_TYPES[number];
 
@@ -150,7 +152,8 @@ const TYPE_RANK: Record<CosmeticType, number> = {
     profile_overlay: 1,
     background: 2,
     wallpaper: 3,
-    typing_indicator: 4
+    nameplate: 4,
+    typing_indicator: 5
 };
 
 export const typeRank = (type: CosmeticType): number => TYPE_RANK[type];

@@ -39,6 +39,26 @@ describe('shop previews', () => {
 
     afterEach(() => jest.restoreAllMocks());
 
+    test('places a nameplate behind the viewer in both previews', () => {
+        const plate = item('nameplate', {thumbUrl: 'https://cdn.test/plate.png'});
+        const card = mount(<ShopPreview
+            item={plate}
+            viewer={viewer}
+        />);
+        expect(card.text()).toContain('Kit');
+        expect(sources(card)).toContain(plate.thumbUrl);
+        const stage = mount(<ShopItemStage
+            item={plate}
+            viewer={viewer}
+        />);
+        expect(stage.text()).toContain('Kit');
+        expect(sources(stage)).toContain(plate.imageUrl);
+        expect(stage.find('button')).toHaveLength(0);
+        expect(mockMount).not.toHaveBeenCalled();
+        card.unmount();
+        stage.unmount();
+    });
+
     test('shows the still until the card is live', () => {
         const wrapper = mount(<ShopPreview
             item={overlay}
