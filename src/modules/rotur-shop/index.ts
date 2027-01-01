@@ -1,5 +1,8 @@
 export {
     COSMETIC_TYPES,
+    defaultFilters,
+    filterItems,
+    shopSelection,
     byTypeFirst,
     coverItem,
     isVideoType,

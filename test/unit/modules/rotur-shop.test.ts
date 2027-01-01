@@ -10,6 +10,9 @@ import {
     normalizeWardrobe,
     openCheckout,
     readCheckoutResult,
+    defaultFilters,
+    filterItems,
+    shopSelection,
     shopLayout,
     type CheckoutHost
 } from '../../../src/modules/rotur-shop';
@@ -190,4 +193,35 @@ test('reads what an account wears, one item for each slot', async () => {
     const worn = await fetchWorn('a b', fetchImpl);
     expect(fetchImpl).toHaveBeenCalledWith('https://api.rotur.dev/v2/users/a%20b/cosmetics', expect.anything());
     expect(worn.map(entry => [entry.id, inShop(entry)])).toEqual([['halo', false], ['stars', true]]);
+});
+
+test('indexes cross-listed items once and preserves discovery, Gold gates and viewer prices', () => {
+    const reward = {id: 'stars', creator: 'kit', cosmetic_type: 'overlay', required_gold: 2};
+    const paid = {id: 'ears', creator: 'kit', cosmetic_type: 'overlay', price: 25, viewer_price: 10};
+    const store = normalizeStorefront({
+        discovery: {collection_id: 'gold', picks: ['missing', 'stars'], spotlight: 'kit'},
+        individuals: [paid],
+        collections: [{id: 'gold', items: [reward]}, {id: 'themes', items: [reward]}]
+    });
+    const view = shopSelection(store);
+    expect(view.lead?.id).toBe('gold');
+    expect(view.picks.map(entry => entry.id)).toEqual(['stars']);
+    expect(view.creators.get('kit')).toHaveLength(2);
+    const filtered = filterItems(view.items, {...defaultFilters, price: 10, query: '@KIT'}, () => false);
+    expect(filtered.map(entry => entry.id)).toEqual(['ears']);
+    expect(filterItems(view.items, {...defaultFilters, hideOwned: true}, () => true)).toHaveLength(0);
+});
+
+test('legacy discovery skips unavailable items and duplicate creators and searches collection titles', () => {
+    const cosmetics = [
+        item('event', 'overlay', {creator: 'Kit', status: 'event'}),
+        item('moon', 'overlay', {creator: 'Kit'}),
+        item('sky', 'overlay', {creator: 'Kit'}),
+        item('lamp', 'overlay', {creator: 'Pip'})
+    ];
+    const store = normalizeStorefront({collections: [{id: 'night', name: 'After Dark', items: cosmetics}]});
+    const {picks, items} = shopSelection(store);
+    expect(picks.map(i => i.id)).toEqual(['moon', 'lamp']);
+    const filter = {...defaultFilters, query: 'AFTER DARK'};
+    expect(filterItems(items, filter, () => false, store.collections)).toHaveLength(4);
 });

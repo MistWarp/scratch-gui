@@ -11,7 +11,7 @@
 .sections {
     display: flex;
     flex-direction: column;
-    gap: var(--section-gap);
+    gap: var(--space-5);
 }
 
 .lead {
@@ -21,6 +21,7 @@
 }
 
 .leadBanner {
+    flex: 1;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -31,11 +32,12 @@
 .leadArt {
     display: block;
     width: 100%;
-    height: 240px;
+    height: 145px;
     object-fit: cover;
 }
 
 .leadText {
+    align-items: flex-start;
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
@@ -223,4 +225,85 @@ div.dialog {
     .leadTitle {
         font-size: var(--fs-2xl);
     }
+}
+
+.tabBar, .results, .trio, .shortcuts {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+}
+
+.results { justify-content: space-between; }
+.tabBar > div { flex: 1; min-width: 0; }
+.tabBar a {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--text-dim);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+}
+
+.sections > .search {
+    box-sizing: border-box;
+    width: min(100%, 380px);
+    padding: var(--space-3);
+    font: inherit;
+    color: var(--mw-text);
+    background: var(--bg-field);
+    border: 0;
+    border-radius: var(--radius-xs);
+}
+
+.highlights, .tiles, .catalogue, .filters {
+    display: grid;
+    gap: var(--space-4);
+    min-width: 0;
+}
+
+.catalogue { grid-template-columns: 205px minmax(0, 1fr); gap: var(--space-6); }
+.filters { align-content: start; gap: var(--space-2); }
+.filters button { justify-content: flex-start; }
+.filters button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-strong); }
+.filters label { font-size: var(--fs-sm); padding: var(--space-1); }
+.highlights { grid-template-columns: minmax(0, 2fr) minmax(250px, 1fr); }
+.highlights > :only-child { grid-column: 1 / -1; }
+.tiles { grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); }
+
+.tile, .spotlight {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    background: var(--bg-card);
+    border-radius: var(--radius-sm);
+    border: 0;
+    font: inherit;
+    color: var(--mw-text);
+    text-align: left;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+
+.tile:hover, .spotlight:hover { background: var(--bg-raised); }
+.tileArt { width: 100%; height: 108px; object-fit: cover; border-radius: var(--radius-xs); }
+.tile > span, .spotlight > span, .hint { font-size: var(--fs-sm); color: var(--text-dim); }
+.spotlight { background: var(--accent-soft); gap: var(--space-4); }
+.trio { width: 100%; justify-content: center; flex-wrap: wrap; }
+.trio > * { width: 80px; max-width: 45%; }
+.trio > :only-child { width: 160px; max-width: 100%; }
+.shortcuts { flex-wrap: wrap; gap: var(--space-2); }
+.shortcuts button { flex: 1 1 auto; }
+
+@media (max-width: 820px) {
+    .highlights, .catalogue { grid-template-columns: minmax(0, 1fr); }
+    .filters { display: flex; flex-wrap: wrap; align-items: center; }
+    .spotlight { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+    .trio { grid-column: 2; grid-row: 1 / 4; }
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tile { padding: var(--space-3); }
+    .tabBar > div { gap: var(--space-3); }
 }

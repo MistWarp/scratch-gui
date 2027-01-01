@@ -4,9 +4,12 @@ export const COSMETIC_TYPES = [
 
 export type CosmeticType = typeof COSMETIC_TYPES[number];
 
-export type ItemStatus = 'available' | 'upcoming' | 'sold_out' | 'vaulted' | 'retired';
+export type ItemStatus = 'available' | 'gold_top3' | 'event' | 'upcoming' | 'sold_out' | 'vaulted' | 'retired';
 
 export interface ShopItem {
+    requiredGold?: number;
+    aiLevel?: string;
+    createdAt?: number;
     id: string;
     type: CosmeticType;
     name: string;
@@ -41,6 +44,7 @@ export interface ShopCollection {
 }
 
 export interface Storefront {
+    discovery?: {collectionId: string; spotlight: string; picks: string[]};
     now: number;
     collections: ShopCollection[];
     individuals: ShopItem[];
@@ -62,7 +66,7 @@ const httpsUrl = (value: unknown): string => {
     return /^https:\/\//i.test(url) ? url : '';
 };
 
-const STATUSES: readonly string[] = ['available', 'upcoming', 'sold_out', 'vaulted', 'retired'];
+const STATUSES: readonly string[] = ['available', 'gold_top3', 'event', 'upcoming', 'sold_out', 'vaulted', 'retired'];
 
 const asStatus = (value: unknown): ItemStatus => {
     const status = text(value);
@@ -95,6 +99,9 @@ export const normalizeItem = (raw: unknown): ShopItem | null => {
         proPrice: optionalCount(raw.pro_price),
         tier: text(raw.tier),
         creator: text(raw.creator),
+        requiredGold: count(raw.required_gold),
+        createdAt: count(raw.created_at),
+        aiLevel: text(raw.ai_level),
         status: asStatus(raw.status),
         stock: count(raw.stock),
         remaining: optionalCount(raw.remaining),
@@ -139,7 +146,14 @@ export const normalizeStorefront = (raw: unknown): Storefront => {
             if (collection) collections.push(collection);
         }
     }
+    const feature = body.discovery;
     return {
+        ...(isRaw(feature) ? {discovery: {
+            collectionId: text(feature.collection_id),
+            spotlight: text(feature.spotlight),
+            picks: Array.isArray(feature.picks) ?
+                feature.picks.filter((id): id is string => typeof id === 'string') : []
+        }} : {}),
         now: count(body.now, Date.now()),
         collections,
         individuals: normalizeItems(body.individuals),
@@ -230,3 +244,77 @@ export const isVideoType = (type: CosmeticType): boolean => type === 'background
 export const stillOf = (item: ShopItem): string => (
     isVideoType(item.type) ? item.posterUrl : item.thumbUrl || item.imageUrl
 );
+
+
+export const shopSelection = (store: Storefront): {
+    items: ShopItem[];
+    creators: Map<string, ShopItem[]>;
+    lead: ShopCollection | undefined;
+    picks: ShopItem[];
+    spotlight: string | undefined;
+} => {
+    const all = [...store.collections.flatMap(group => group.items), ...store.individuals];
+    const byId = new Map(all.map(item => [item.id, item]));
+    const items = [...byId.values()].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
+    const creators = new Map<string, ShopItem[]>();
+    for (const item of items) {
+        if (!item.creator) continue;
+        const group = creators.get(item.creator) ?? [];
+        group.push(item);
+        creators.set(item.creator, group);
+    }
+    const feature = store.discovery;
+    const lead = feature ?
+        store.collections.find(group => group.id === feature.collectionId) :
+        leadCollection(store.collections) ?? store.collections[0];
+    const picked = new Set<string>();
+    const picks = feature ?
+        feature.picks.map(id => byId.get(id)).filter((item): item is ShopItem => item?.status === 'available') :
+        items.filter(item => {
+            if (item.status !== 'available' || (item.creator && picked.has(item.creator))) return false;
+            picked.add(item.creator);
+            return true;
+        }).slice(0, 5);
+    const spotlight = feature?.spotlight ?? items.find(item => item.creator)?.creator;
+    return {items, creators, lead, picks, spotlight};
+};
+
+export interface ShopFilters {
+    query: string;
+    category: string;
+    price: number;
+    animated: boolean;
+    hideAI: boolean;
+    hideOwned: boolean;
+    sort: string;
+}
+
+export const defaultFilters: ShopFilters = {
+    query: '', category: '', price: -1, animated: false, hideAI: false, hideOwned: false, sort: 'new'
+};
+
+export const filterItems = (
+    items: ShopItem[],
+    filters: ShopFilters,
+    owned: (item: ShopItem) => boolean,
+    collections: ShopCollection[] = []
+): ShopItem[] => {
+    const query = filters.query.trim().toLowerCase();
+    const term = query.replace(/^@/, '');
+    const grouped = new Set(term ? collections
+        .filter(c => [c.name, c.description].some(word => word.toLowerCase().includes(term)))
+        .flatMap(c => c.items.map(item => item.id)) : []);
+    const matches = items.filter(item =>
+        (!filters.category || item.type === filters.category) &&
+        (!filters.animated || item.animated) &&
+        (!filters.hideOwned || !owned(item)) &&
+        (!filters.hideAI || (item.aiLevel !== 'generated' && item.aiLevel !== 'assisted')) &&
+        (filters.price < 0 || (item.status === 'available' &&
+            !item.requiredGold && item.viewerPrice <= filters.price)) &&
+        (!term || grouped.has(item.id) || [item.name, item.creator, item.description, item.typingText]
+            .some(value => value.toLowerCase().includes(term)))
+    );
+    if (filters.sort === 'price') matches.sort((a, b) => a.viewerPrice - b.viewerPrice);
+    if (filters.sort === 'name') matches.sort((a, b) => a.name.localeCompare(b.name));
+    return matches;
+};
