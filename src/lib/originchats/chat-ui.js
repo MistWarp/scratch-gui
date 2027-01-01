@@ -1,5 +1,6 @@
 import {isStudentSession} from '../rotur/student-flag.js';
 import {local, session} from '../../modules/storage';
+import {readChatInvite} from './invites.js';
 
 const LAYOUT_KEY = 'mw:chat-layout';
 const OPEN_KEY = 'mw:chat-open';
@@ -26,8 +27,8 @@ const readLayout = () => {
 const requestedByUrl = () => {
     if (isStudentSession()) return false;
     try {
-        const params = new URLSearchParams(window.location.search);
-        return params.has('chat') || window.location.hash === '#chat';
+        const {hash, search} = window.location;
+        return new URLSearchParams(search).has('chat') || hash === '#chat' || Boolean(readChatInvite(search));
     } catch (e) {
         return false;
     }

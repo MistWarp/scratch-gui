@@ -9,6 +9,7 @@ import WindowManager from '../../addons/window-system/window-manager';
 import {isSplitEditor} from '../../lib/account/origins.js';
 import {getIdentity, subscribeIdentity} from '../../lib/account/bridge.js';
 import * as identity from '../../lib/rotur/identity.js';
+import {readChatInvite} from '../../lib/originchats/invites.js';
 import {captureScript, renderScriptSvg} from '../../lib/originchats/script-image.js';
 import {chatDragActive} from '../../lib/originchats/script-drag.js';
 import {placeInViewport} from '../../lib/backpack/code-payload.js';
@@ -199,16 +200,6 @@ DockedChat.propTypes = {
     width: PropTypes.number.isRequired
 };
 
-
-const readInviteParam = () => {
-    try {
-        const code = new URLSearchParams(window.location.search).get('chat-invite');
-        return code && /^[A-Za-z0-9_-]{4,64}$/.test(code) ? code : null;
-    } catch (e) {
-        return null;
-    }
-};
-
 const pointInside = (element, point) => {
     if (!element || !point) return false;
     const rect = element.getBoundingClientRect();
@@ -222,7 +213,7 @@ const ChatDock = ({intl, isRtl, onOpenLogin, username, vm, workspaceMetrics}) =>
     const currentUser = account.status === 'ready' && account.user?.id && !account.user.isStudent ?
         account.user : null;
     const viewport = useViewportWidth();
-    const [inviteCode] = useState(readInviteParam);
+    const [invite] = useState(() => readChatInvite(window.location.search));
     const [blockDrag, setBlockDrag] = useState(false);
     const paneRef = useRef(null);
     const metricsRef = useRef(workspaceMetrics);
@@ -333,7 +324,7 @@ const ChatDock = ({intl, isRtl, onOpenLogin, username, vm, workspaceMetrics}) =>
                 dragging={dragging}
                 floating={floating}
                 intl={intl}
-                invite={inviteCode || ''}
+                invite={invite}
                 paneRef={paneRef}
                 username={currentUser?.username || ''}
                 onAdd={addScript}
