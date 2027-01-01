@@ -1,11 +1,13 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useLocation, useNavigate, useSearchParams} from 'react-router-dom';
 import {
-    CircleUser, Clock, Contact, ExternalLink, IdCard, Image, MessageSquareText, Shirt, ShoppingBag, Star, Wallpaper
+    ArrowLeft, CalendarDays, CircleUser, Clock, Contact, Crown, ExternalLink, IdCard, Image, Layers,
+    MessageSquareText, Shirt, ShoppingBag, Trophy, Users, Wallpaper
 } from 'lucide-react';
 
 import {
-    coverItem, fetchStorefront, fetchWardrobe, isWearing, itemPageUrl, mainType, openCheckout, shopLayout, stillOf
+    COSMETIC_TYPES, coverItem, defaultFilters, fetchStorefront, fetchWardrobe, filterItems, isWearing, itemPageUrl,
+    openCheckout, shopSelection, stillOf
 } from '../../modules/rotur-shop';
 import {ensureScopes} from '../../lib/rotur/client.js';
 import {getRoturToken} from '../../lib/rotur/identity.js';
@@ -14,6 +16,8 @@ import {getCommunityLocale} from '../locale.js';
 import {formatDate} from '../format';
 import useShopViewer from '../use-shop-viewer.js';
 import {useUser} from '../UserContext.jsx';
+import SelectMenu from '../../components/dropdown/select-menu.jsx';
+import UnderlineTabs from '../components/UnderlineTabs.jsx';
 import Button from '../components/ui/Button.jsx';
 import CardGrid from '../components/ui/CardGrid.jsx';
 import Modal from '../components/ui/Modal.jsx';
@@ -80,8 +84,11 @@ const ItemCard = ({item, owned, wearing, onOpen, viewer, wide}) => {
     let state = price;
     if (wearing) state = text('Wearing');
     else if (owned) state = text('Owned');
+    else if (item.status === 'gold_top3') state = text('Top 3 Gold');
     else if (item.status === 'sold_out') state = text('Sold out');
     else if (item.status === 'upcoming') state = text('Coming soon');
+    else if (item.status !== 'available') state = text('Not for sale');
+    else if (item.requiredGold) state = text('{value1} Gold', {value1: item.requiredGold});
     return (
         <li>
             <button type="button" className={styles.card} onClick={() => onOpen(item.id)} {...handlers}>
@@ -125,16 +132,15 @@ const Lead = ({collection, children}) => {
                 {still ? <img className={styles.leadArt} src={still} alt="" /> : null}
                 <div className={styles.leadText}>
                     <h2 id="shop-lead" className={styles.leadTitle}>
-                        <Star size={20} aria-hidden="true" />
                         <span>{collection.name}</span>
                     </h2>
                     {collection.description ? <p className={styles.leadDescription}>{collection.description}</p> : null}
                     {when ? (
                         <p className={styles.leadWhen}><Clock size={14} aria-hidden="true" />{when}</p>
                     ) : null}
+                    {children}
                 </div>
             </div>
-            {children}
         </section>
     );
 };
@@ -196,8 +202,11 @@ const ItemDialog = ({item, owned, wearing, onClose, onCheckout, opening, blocked
                         <div>
                             <dt>{text('Price')}</dt>
                             <dd>
-                                {credits(item.viewerPrice)}
-                                {plans ? <span className={styles.memberPrice}>{plans}</span> : null}
+                                {item.status === 'gold_top3' ? text('Top 3 Gold') : credits(item.viewerPrice)}
+                                {item.requiredGold ? (
+                                    <span>{text('Requires {value1} Gold', {value1: item.requiredGold})}</span>
+                                ) : null}
+                                {plans && available ? <span className={styles.memberPrice}>{plans}</span> : null}
                             </dd>
                         </div>
                         <div>
@@ -225,8 +234,7 @@ const ItemDialog = ({item, owned, wearing, onClose, onCheckout, opening, blocked
                     <p className={styles.dialogNote}>{note}</p>
                     {blocked ? (
                         <Notice variant="error">
-                            {/* eslint-disable-next-line max-len */}
-                            {text('Your browser blocked the rotur.dev window. Allow pop-ups for MistWarp and try again.')}
+                            {text('Allow pop-ups for MistWarp and try again.')}
                         </Notice>
                     ) : null}
                     <a
@@ -243,9 +251,293 @@ const ItemDialog = ({item, owned, wearing, onClose, onCheckout, opening, blocked
     );
 };
 
+
+const ShopBrowser = ({storefront, gridProps}) => {
+    const {text} = useCommunityIntl();
+    const labels = useTypeLabels();
+    const [tab, setTab] = useState('discover');
+    const [mode, setMode] = useState('all');
+    const [filters, setFilters] = useState(defaultFilters);
+    const [groupId, setGroup] = useState('');
+    const [artist, setArtist] = useState('');
+    const selection = useMemo(() => shopSelection(storefront), [storefront]);
+    const {items, lead, picks, spotlight, creators} = selection;
+    const people = [...creators.keys()].sort((a, b) => a.localeCompare(b));
+    const owned = item => Boolean(gridProps.wardrobe && gridProps.wardrobe.owned.has(item.id));
+    const worn = item => isWearing(gridProps.wardrobe, item.id);
+    const update = changes => setFilters(current => ({...current, ...changes}));
+    const choose = next => {
+        setTab(next);
+        setMode('all');
+        setFilters(defaultFilters);
+        setGroup('');
+        setArtist('');
+    };
+    const openGroup = id => {
+        choose('collections');
+        setGroup(id);
+    };
+    const group = storefront.collections.find(c => c.id === groupId);
+    const grid = entries => (entries.length ?
+        <ItemGrid items={entries} {...gridProps} /> :
+        <p className={styles.hint}>{text('No matching items.')}</p>);
+    const countLabel = count => (count === 1 ? text('1 item') : text('{value1} items', {value1: count}));
+    const maker = (name, featured = false) => {
+        const entries = creators.get(name) || [];
+        const overlays = entries.filter(item => item.type === 'overlay');
+        const samples = overlays.length ? overlays.slice(0, 3) : entries.slice(0, 1);
+        return (
+            <button
+                key={name}
+                type="button"
+                className={featured ? styles.spotlight : styles.tile}
+                onClick={() => {
+                    choose('collections');
+                    setArtist(name);
+                }}
+            >
+                {featured ? <span>{text('Creator spotlight')}</span> : null}
+                {featured ? (
+                    <span className={styles.trio}>
+                        {samples.map(item => (
+                            <ShopPreview
+                                key={item.id}
+                                item={item}
+                                viewer={gridProps.viewer}
+                                live={false}
+                                wide={false}
+                            />
+                        ))}
+                    </span>
+                ) : null}
+                <strong>{name}</strong>
+                <span>{countLabel(entries.length)}</span>
+            </button>
+        );
+    };
+    const gallery = names => (
+        <div className={styles.tiles}>{names.map(name => maker(name))}</div>
+    );
+    const categories = COSMETIC_TYPES.map(type => {
+        const Icon = TYPE_ICONS[type];
+        return (
+            <Button
+                key={type}
+                size="small"
+                aria-pressed={tab === 'browse' && type === filters.category}
+                onClick={() => {
+                    setTab('browse');
+                    update({category: type});
+                }}
+            >
+                <Icon size={16} />{labels[type]}
+            </Button>
+        );
+    });
+    const choices = [
+        {key: 'discover', label: text('Discover')},
+        {key: 'browse', label: text('Browse')},
+        {key: 'collections', label: text('Collections')},
+        {key: 'owned', label: text('Your items')}
+    ];
+    const groups = [
+        {key: 'all', label: text('All collections')},
+        {key: 'themes', label: text('By theme')},
+        {key: 'creators', label: text('By creator')},
+        {key: 'rewards', label: text('Rewards')}
+    ];
+    const collectionCard = c => {
+        const cover = coverItem(c);
+        const src = cover && stillOf(cover);
+        return (
+            <button type="button" className={styles.tile} key={c.id} onClick={() => openGroup(c.id)}>
+                {src ? <img className={styles.tileArt} src={src} alt="" /> : null}
+                <strong>{c.name}</strong>
+                <span>{c.status === 'upcoming' ?
+                    text('Opens {value1}', {value1: formatDate(c.availableFrom)}) :
+                    countLabel(c.items.length)}</span>
+            </button>
+        );
+    };
+    const collections = () => {
+        if (artist || group) {
+            let results = grid(artist ? creators.get(artist) || [] : group.items);
+            if (group && group.id === 'gold_milestones') {
+                const rewards = group.items.filter(item => item.status !== 'gold_top3');
+                results = (
+                    <>
+                        <SectionHeading icon={Crown} title={text('Gold milestones')} />
+                        {grid(rewards.sort((a, b) => a.requiredGold - b.requiredGold))}
+                        <SectionHeading icon={Trophy} title={text('Top three collectors')} />
+                        {grid(group.items.filter(item => item.status === 'gold_top3'))}
+                    </>
+                );
+            } else if (group && group.status === 'upcoming') {
+                results = <p>{text('Opens {value1}', {value1: formatDate(group.availableFrom)})}</p>;
+            }
+            return (
+                <>
+                    <div><Button size="small" onClick={() => choose('collections')}>
+                        <ArrowLeft size={16} />{text('All collections')}
+                    </Button></div>
+                    <SectionHeading icon={Layers} title={artist || group.name} />
+                    {results}
+                </>
+            );
+        }
+        return (
+            <>
+                <UnderlineTabs
+                    items={groups}
+                    value={mode}
+                    onChange={setMode}
+                    ariaLabel={text('Collections')}
+                    variant="buttons"
+                />
+                {mode !== 'creators' ? (
+                    <div className={styles.tiles}>
+                        {storefront.collections.filter(c => (
+                            mode === 'all' || (mode === 'rewards') === (c.id === 'gold_milestones')
+                        )).map(collectionCard)}
+                    </div>
+                ) : null}
+                {mode === 'all' || mode === 'creators' ? (
+                    <>
+                        <SectionHeading icon={Users} title={text('Creator collections')} />
+                        {gallery(people)}
+                    </>
+                ) : null}
+            </>
+        );
+    };
+    const results = filterItems(items, filters, item => owned(item) || worn(item), storefront.collections);
+    const wearing = items.filter(worn);
+    const other = items.filter(item => owned(item) && !worn(item));
+    return (
+        <div className={styles.sections}>
+            <div className={styles.tabBar}>
+                <UnderlineTabs
+                    items={choices}
+                    value={tab}
+                    onChange={choose}
+                    ariaLabel={text('Shop')}
+                    variant="buttons"
+                />
+                <a href={`${ROTUR_STORE}/gifts`} target="_blank" rel="noopener noreferrer">
+                    {text('Gifts')} <ExternalLink size={14} />
+                </a>
+            </div>
+            {tab === 'discover' || tab === 'browse' ? (
+                <input
+                    type="search"
+                    className={styles.search}
+                    placeholder={text('Search items and creators')}
+                    aria-label={text('Search items and creators')}
+                    value={filters.query}
+                    onChange={event => {
+                        setTab('browse');
+                        update({query: event.target.value});
+                    }}
+                />
+            ) : null}
+            {tab === 'discover' ? (
+                <>
+                    <div className={styles.highlights}>
+                        {lead ? (
+                            <Lead collection={lead}>
+                                <Button size="small" variant="primary" onClick={() => openGroup(lead.id)}>
+                                    <Layers size={16} />{text('Explore collection')}
+                                </Button>
+                            </Lead>
+                        ) : null}
+                        {spotlight && creators.has(spotlight) ? maker(spotlight, true) : null}
+                    </div>
+                    <div className={styles.shortcuts}>{categories}</div>
+                    {picks.length ? (
+                        <>
+                            <SectionHeading icon={CalendarDays} title={text('Today’s picks')} />
+                            {grid(picks)}
+                        </>
+                    ) : null}
+                    {people.length > 1 ? (
+                        <>
+                            <SectionHeading icon={Users} title={text('More creators to discover')} />
+                            {gallery(people.filter(name => name !== spotlight).slice(0, 4))}
+                        </>
+                    ) : null}
+                </>
+            ) : null}
+            {tab === 'browse' ? (
+                <div className={styles.catalogue}>
+                    <div className={styles.filters}>
+                        <Button
+                            size="small"
+                            aria-pressed={!filters.category}
+                            onClick={() => update({category: ''})}
+                        >{text('All items')}</Button>
+                        {categories}
+                        <SelectMenu
+                            ariaLabel={text('Price')}
+                            value={filters.price}
+                            options={[
+                                {value: -1, label: text('All prices')},
+                                {value: 0, label: text('Free to claim')},
+                                {value: 10, label: text('Up to 10 credits')},
+                                {value: 25, label: text('Up to 25 credits')}
+                            ]}
+                            onChange={price => update({price})}
+                        />
+                        {[
+                            ['animated', text('Animated only')],
+                            ['hideOwned', text('Hide owned items')],
+                            ['hideAI', text('Hide AI artwork')]
+                        ].map(([key, label]) => (
+                            <label key={key}>
+                                <input
+                                    type="checkbox"
+                                    checked={filters[key]}
+                                    onChange={() => update({[key]: !filters[key]})}
+                                /> {label}
+                            </label>
+                        ))}
+                    </div>
+                    <div className={styles.sections}>
+                        <div className={styles.results}>
+                            <strong>{countLabel(results.length)}</strong>
+                            <SelectMenu
+                                ariaLabel={text('Sort by')}
+                                value={filters.sort}
+                                options={[
+                                    {value: 'new', label: text('Newest first')},
+                                    {value: 'price', label: text('Lowest price')},
+                                    {value: 'name', label: text('Name A–Z')}
+                                ]}
+                                onChange={sort => update({sort})}
+                            />
+                        </div>
+                        {grid(results)}
+                    </div>
+                </div>
+            ) : null}
+            {tab === 'collections' ? collections() : null}
+            {tab === 'owned' ? (
+                <>
+                    {wearing.length ? <SectionHeading icon={Shirt} title={text('Wearing')} /> : null}
+                    {wearing.length ? grid(wearing) : null}
+                    {other.length ? <SectionHeading icon={ShoppingBag} title={text('Your items')} /> : null}
+                    {other.length ? grid(other) : null}
+                    <div><Button as="a" href={`${ROTUR_STORE}?view=owned`} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink size={16} />{text('All your items on Rotur')}
+                    </Button></div>
+                </>
+            ) : null}
+        </div>
+    );
+};
+
+
 const Shop = () => {
     const {text} = useCommunityIntl();
-    const typeLabels = useTypeLabels();
     const {user} = useUser();
     const username = (user && user.username) || '';
     const viewer = useShopViewer(username);
@@ -312,7 +604,6 @@ const Shop = () => {
         if (checkout.current) checkout.current.stop();
     }, []);
 
-    const layout = useMemo(() => (storefront ? shopLayout(storefront) : null), [storefront]);
     const items = useMemo(() => {
         const byId = new Map();
         if (!storefront) return byId;
@@ -397,43 +688,10 @@ const Shop = () => {
                 {text('Could not load the shop from Rotur.')}
             </StatusMessage>
         );
-    } else if (!layout) {
+    } else if (!storefront) {
         body = <StatusMessage />;
     } else {
-        body = (
-            <div className={styles.sections}>
-                {layout.lead ? (
-                    <Lead collection={layout.lead}>
-                        {layout.lead.items.length ? <ItemGrid items={layout.lead.items} {...gridProps} /> : null}
-                    </Lead>
-                ) : null}
-                {layout.shelves.map(collection => (
-                    <section key={collection.id} aria-labelledby={`shop-${collection.id}`}>
-                        <SectionHeading
-                            id={`shop-${collection.id}`}
-                            as="h2"
-                            icon={TYPE_ICONS[mainType(collection)] || Shirt}
-                            title={collection.name}
-                            lead={collection.description || null}
-                            count={collection.items.length}
-                        />
-                        <ItemGrid items={collection.items} {...gridProps} />
-                    </section>
-                ))}
-                {layout.groups.map(group => (
-                    <section key={group.type} aria-labelledby={`shop-type-${group.type}`}>
-                        <SectionHeading
-                            id={`shop-type-${group.type}`}
-                            as="h2"
-                            icon={TYPE_ICONS[group.type]}
-                            title={typeLabels[group.type]}
-                            count={group.items.length}
-                        />
-                        <ItemGrid items={group.items} {...gridProps} />
-                    </section>
-                ))}
-            </div>
-        );
+        body = <ShopBrowser storefront={storefront} gridProps={gridProps} />;
     }
 
     return (
@@ -441,8 +699,6 @@ const Shop = () => {
             <PageHeader
                 icon={ShoppingBag}
                 title={text('Shop')}
-                // eslint-disable-next-line max-len
-                lead={text('Overlays, backgrounds and more for your Rotur profile. You buy on rotur.dev, and what you wear follows you across Rotur.')}
                 actions={(
                     <Button as="a" href={ROTUR_STORE} target="_blank" rel="noopener noreferrer">
                         <ExternalLink size={16} />{text('Open on rotur.dev')}
