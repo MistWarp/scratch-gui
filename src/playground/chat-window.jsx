@@ -3,6 +3,7 @@ import {subscribeSharedCredentials} from '../lib/account/shared-credentials.js';
 import {accountKey, ensureScopes, getAccessToken, loadRotur, onSessionChange} from '../lib/rotur/client.js';
 import {readSession} from '../lib/rotur/oauth.js';
 import {ROTUR_APP_ID} from '../modules/rotur-profile';
+import {isChatInvite} from '../lib/originchats/invites.js';
 import {CHAT_URL} from '../lib/originchats/links.js';
 
 const root = document.getElementById('app');
@@ -16,7 +17,7 @@ const validInit = data => validName(data.id) && validName(data.username) &&
     typeof data.accent === 'string' && /^#[0-9a-f]{6}$/i.test(data.accent) &&
     typeof data.dark === 'boolean' && typeof data.visible === 'boolean' &&
     ['server', 'dms'].includes(data.space) &&
-    typeof data.invite === 'string' && /^(?:[a-zA-Z0-9_-]{4,64})?$/.test(data.invite);
+    isChatInvite(data.invite);
 
 const listen = () => {
     let request;

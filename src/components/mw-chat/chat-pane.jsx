@@ -215,6 +215,7 @@ const ChatWindow = ({accountId, intl, invite, username, composer, dragging, onAd
             )}
             <iframe
                 ref={frame}
+                allow="clipboard-write"
                 className={styles.inbox}
                 referrerPolicy="no-referrer"
                 sandbox={permissions}
