@@ -1,4 +1,5 @@
 [
+    {"version": "3.96.1", "changes": ["The costume editor background lines up with the pivot at every stage size."]},
     {"version": "3.96.0", "changes": ["Join other originChats servers from chat. Press the server icon to switch between them, join one with an address or invite link, or invite people to yours."]},
     {"version": "3.95.0", "changes": ["Find cosmetics by creator or collection, browse daily picks and see what you own in the Rotur shop."]},
     {"version": "3.94.0", "changes": ["Preview Rotur nameplates in the shop and see them on the people who wear them."]},
