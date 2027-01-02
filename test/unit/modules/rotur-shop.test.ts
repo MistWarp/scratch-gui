@@ -6,6 +6,7 @@ import {
     fetchWorn,
     inShop,
     isWearing,
+    itemPageUrl,
     normalizeStorefront,
     normalizeWardrobe,
     openCheckout,
@@ -14,6 +15,7 @@ import {
     filterItems,
     shopSelection,
     shopLayout,
+    storeUrl,
     type CheckoutHost
 } from '../../../src/modules/rotur-shop';
 
@@ -117,7 +119,15 @@ test('a storefront request with a refused token falls back to signed out', async
 
 test('checkout opens rotur.dev for the MistWarp app at the page origin', () => {
     expect(checkoutUrl('snow day', 'https://mistwarp.org'))
-        .toBe('https://rotur.dev/store/checkout/snow%20day?app=mistwarp&origin=https%3A%2F%2Fmistwarp.org');
+        .toBe('https://rotur.dev/store/checkout/snow%20day' +
+            '?app=mistwarp&origin=https%3A%2F%2Fmistwarp.org&affiliate=mistwarp');
+});
+
+test('links to the Rotur store name MistWarp as the affiliate', () => {
+    expect(storeUrl()).toBe('https://rotur.dev/store?affiliate=mistwarp');
+    expect(storeUrl('/gifts')).toBe('https://rotur.dev/store/gifts?affiliate=mistwarp');
+    expect(storeUrl('', {view: 'owned'})).toBe('https://rotur.dev/store?view=owned&affiliate=mistwarp');
+    expect(itemPageUrl('snow day')).toBe('https://rotur.dev/store/item/snow%20day?affiliate=mistwarp');
 });
 
 test('only well formed checkout results are read', () => {
