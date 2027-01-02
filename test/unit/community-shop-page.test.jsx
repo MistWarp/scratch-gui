@@ -92,6 +92,23 @@ describe('Shop page', () => {
         wrapper.unmount();
     });
 
+    test('every link to the Rotur store names MistWarp as the affiliate', async () => {
+        const wrapper = await render();
+        const links = () => wrapper.find('a[target="_blank"]').map(node => new URL(node.prop('href')));
+        const seen = links();
+        button(wrapper, 'Your items').simulate('click');
+        await flush(wrapper);
+        seen.push(...links());
+        card(wrapper, 'Halo').simulate('click');
+        await flush(wrapper);
+        seen.push(...links());
+        expect(new Set(seen.map(url => url.pathname)))
+            .toEqual(new Set(['/store', '/store/gifts', '/store/item/halo']));
+        expect(seen.some(url => url.searchParams.get('view') === 'owned')).toBe(true);
+        expect(seen.every(url => url.searchParams.get('affiliate') === 'mistwarp')).toBe(true);
+        wrapper.unmount();
+    });
+
     test('keeps a purchase marked after the wardrobe reloads', async () => {
         let handlers = null;
         openCheckout.mockImplementation((id, next) => {

@@ -20,5 +20,7 @@ export {
     normalizeWorn
 } from './api';
 export type {Wardrobe} from './api';
-export {ROTUR_SITE, SHOP_APP, checkoutUrl, itemPageUrl, openCheckout, readCheckoutResult} from './checkout';
+export {
+    ROTUR_SITE, SHOP_APP, checkoutUrl, itemPageUrl, openCheckout, readCheckoutResult, storeUrl
+} from './checkout';
 export type {CheckoutHandlers, CheckoutHost, CheckoutResult, CheckoutStatus, CheckoutWindow} from './checkout';

@@ -10,12 +10,15 @@ export interface CheckoutResult {
 
 const ID = /^[^\s/?#]{1,128}$/;
 
-export const checkoutUrl = (id: string, origin: string): string => {
-    const query = new URLSearchParams({app: SHOP_APP, origin});
-    return `${ROTUR_SITE}/store/checkout/${encodeURIComponent(id)}?${query.toString()}`;
+export const storeUrl = (path = '', params: Record<string, string> = {}): string => {
+    const query = new URLSearchParams({...params, affiliate: SHOP_APP});
+    return `${ROTUR_SITE}/store${path}?${query.toString()}`;
 };
 
-export const itemPageUrl = (id: string): string => `${ROTUR_SITE}/store/item/${encodeURIComponent(id)}`;
+export const checkoutUrl = (id: string, origin: string): string =>
+    storeUrl(`/checkout/${encodeURIComponent(id)}`, {app: SHOP_APP, origin});
+
+export const itemPageUrl = (id: string): string => storeUrl(`/item/${encodeURIComponent(id)}`);
 
 export const readCheckoutResult = (data: unknown): CheckoutResult | null => {
     if (typeof data !== 'object' || data === null) return null;

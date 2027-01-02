@@ -7,7 +7,7 @@ import {
 
 import {
     COSMETIC_TYPES, coverItem, defaultFilters, fetchStorefront, fetchWardrobe, filterItems, isWearing, itemPageUrl,
-    openCheckout, shopSelection, stillOf
+    openCheckout, shopSelection, stillOf, storeUrl
 } from '../../modules/rotur-shop';
 import {ensureScopes} from '../../lib/rotur/client.js';
 import {getRoturToken} from '../../lib/rotur/identity.js';
@@ -30,7 +30,6 @@ import ShopBalance from '../components/ShopBalance.jsx';
 import ShopPreview, {ShopItemStage, useLivePreview} from '../components/ShopPreview.jsx';
 import styles from './Shop.module.css';
 
-const ROTUR_STORE = 'https://rotur.dev/store';
 const VIEW_SCOPE = 'cosmetics:view';
 
 const TYPE_ICONS = {
@@ -423,7 +422,7 @@ const ShopBrowser = ({storefront, gridProps}) => {
                     ariaLabel={text('Shop')}
                     variant="buttons"
                 />
-                <a href={`${ROTUR_STORE}/gifts`} target="_blank" rel="noopener noreferrer">
+                <a href={storeUrl('/gifts')} target="_blank" rel="noopener noreferrer">
                     {text('Gifts')} <ExternalLink size={14} />
                 </a>
             </div>
@@ -526,7 +525,7 @@ const ShopBrowser = ({storefront, gridProps}) => {
                     {wearing.length ? grid(wearing) : null}
                     {other.length ? <SectionHeading icon={ShoppingBag} title={text('Your items')} /> : null}
                     {other.length ? grid(other) : null}
-                    <div><Button as="a" href={`${ROTUR_STORE}?view=owned`} target="_blank" rel="noopener noreferrer">
+                    <div><Button as="a" href={storeUrl('', {view: 'owned'})} target="_blank" rel="noopener noreferrer">
                         <ExternalLink size={16} />{text('All your items on Rotur')}
                     </Button></div>
                 </>
@@ -700,7 +699,7 @@ const Shop = () => {
                 icon={ShoppingBag}
                 title={text('Shop')}
                 actions={(
-                    <Button as="a" href={ROTUR_STORE} target="_blank" rel="noopener noreferrer">
+                    <Button as="a" href={storeUrl()} target="_blank" rel="noopener noreferrer">
                         <ExternalLink size={16} />{text('Open on rotur.dev')}
                     </Button>
                 )}
